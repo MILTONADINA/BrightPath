@@ -1,7 +1,13 @@
 import { useState, useEffect, useCallback } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { DashboardLayout } from "@/components/DashboardLayout";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  CardDescription,
+} from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -14,7 +20,19 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { ArrowLeft, Save, CheckCircle2, Calculator, FileUp, Download, Send, Clock, ShieldCheck, WifiOff, Cloud } from "lucide-react";
+import {
+  ArrowLeft,
+  Save,
+  CheckCircle2,
+  Calculator,
+  FileUp,
+  Download,
+  Send,
+  Clock,
+  ShieldCheck,
+  WifiOff,
+  Cloud,
+} from "lucide-react";
 import {
   useAssessment,
   useAssessmentGrades,
@@ -31,18 +49,20 @@ import { GradeImportDialog } from "@/components/grades/GradeImportDialog";
 import { GradeWorkflowActions } from "@/components/grades/GradeWorkflowActions";
 import { exportAssessmentGrades } from "@/lib/exportUtils";
 import { toast } from "sonner";
-import type { GradeStatus } from "@/types/platform";
+import type { GradeStatus } from "@/types/common";
 
 const GradeEntry = () => {
   const { assessmentId } = useParams<{ assessmentId: string }>();
   const navigate = useNavigate();
 
   // All hooks must be called before any early returns
-  const { data: assessment, isLoading: assessmentLoading } = useAssessment(assessmentId || "");
-  const { data: existingGrades, isLoading: gradesLoading } = useAssessmentGrades(assessmentId || "");
-  const { data: enrollments, isLoading: enrollmentsLoading } = useClassEnrollments(
-    assessment?.class_section_id || ""
+  const { data: assessment, isLoading: assessmentLoading } = useAssessment(
+    assessmentId || ""
   );
+  const { data: existingGrades, isLoading: gradesLoading } =
+    useAssessmentGrades(assessmentId || "");
+  const { data: enrollments, isLoading: enrollmentsLoading } =
+    useClassEnrollments(assessment?.class_section_id || "");
   const { data: stats } = useAssessmentStats(assessmentId || "");
   const bulkUpsertMutation = useBulkUpsertGrades();
   const updateStatusMutation = useUpdateAssessmentStatus();
@@ -69,7 +89,9 @@ const GradeEntry = () => {
 
     enrollments.forEach((enrollment) => {
       const studentId = enrollment.student_id;
-      const existingGrade = existingGrades?.find((g) => g.student_id === studentId);
+      const existingGrade = existingGrades?.find(
+        (g) => g.student_id === studentId
+      );
 
       if (existingGrade) {
         initialGrades[studentId] = {
@@ -133,7 +155,10 @@ const GradeEntry = () => {
     if (!assessmentId) return;
 
     const gradesToSave = Object.entries(grades)
-      .filter(([_, gradeData]) => gradeData.score !== null && gradeData.score !== undefined)
+      .filter(
+        ([_, gradeData]) =>
+          gradeData.score !== null && gradeData.score !== undefined
+      )
       .map(([studentId, gradeData]) => {
         // Type guard to ensure score is not null
         if (gradeData.score === null || gradeData.score === undefined) {
@@ -176,8 +201,12 @@ const GradeEntry = () => {
         });
       }
     } catch (error: unknown) {
-      const errorMessage = error instanceof Error ? error.message : String(error);
-      if (!navigator.onLine || (error instanceof Error && error.message?.includes("fetch"))) {
+      const errorMessage =
+        error instanceof Error ? error.message : String(error);
+      if (
+        !navigator.onLine ||
+        (error instanceof Error && error.message?.includes("fetch"))
+      ) {
         queueOperation({
           type: "create",
           table: "grades",
@@ -188,15 +217,24 @@ const GradeEntry = () => {
         toast.error(`Failed to save draft: ${errorMessage}`);
       }
     }
-  }, [assessmentId, grades, isOnline, queueOperation, bulkUpsertMutation, assessment?.workflow_status, updateStatusMutation]);
+  }, [
+    assessmentId,
+    grades,
+    isOnline,
+    queueOperation,
+    bulkUpsertMutation,
+    assessment?.workflow_status,
+    updateStatusMutation,
+  ]);
 
   // Auto-save draft periodically
   useEffect(() => {
     if (!autoSaveEnabled || !assessmentId) return;
 
     const autoSaveTimer = setInterval(() => {
-      const gradesToSave = Object.entries(grades)
-        .filter(([_, gradeData]) => gradeData.score !== null);
+      const gradesToSave = Object.entries(grades).filter(
+        ([_, gradeData]) => gradeData.score !== null
+      );
 
       if (gradesToSave.length > 0) {
         handleSaveDraft();
@@ -211,7 +249,9 @@ const GradeEntry = () => {
     return (
       <div className="flex items-center justify-center min-h-screen">
         <Alert>
-          <AlertDescription>Assessment ID is missing. Please navigate from a valid assessment.</AlertDescription>
+          <AlertDescription>
+            Assessment ID is missing. Please navigate from a valid assessment.
+          </AlertDescription>
         </Alert>
       </div>
     );
@@ -221,7 +261,10 @@ const GradeEntry = () => {
     if (!assessmentId) return;
 
     const gradesToSave = Object.entries(grades)
-      .filter(([_, gradeData]) => gradeData.score !== null && gradeData.score !== undefined)
+      .filter(
+        ([_, gradeData]) =>
+          gradeData.score !== null && gradeData.score !== undefined
+      )
       .map(([studentId, gradeData]) => {
         // Type guard to ensure score is not null
         if (gradeData.score === null || gradeData.score === undefined) {
@@ -288,8 +331,12 @@ const GradeEntry = () => {
         toast.success("Grades saved successfully");
       }
     } catch (error: unknown) {
-      const errorMessage = error instanceof Error ? error.message : String(error);
-      if (!navigator.onLine || (error instanceof Error && error.message?.includes("fetch"))) {
+      const errorMessage =
+        error instanceof Error ? error.message : String(error);
+      if (
+        !navigator.onLine ||
+        (error instanceof Error && error.message?.includes("fetch"))
+      ) {
         queueOperation({
           type: "create",
           table: "grades",
@@ -302,11 +349,21 @@ const GradeEntry = () => {
     }
   };
 
-  const handleImportSuccess = (importedGrades: Array<{ student_id: string; score: number; grade?: string; remarks?: string }>) => {
+  const handleImportSuccess = (
+    importedGrades: Array<{
+      student_id: string;
+      score: number;
+      grade?: string;
+      remarks?: string;
+    }>
+  ) => {
     const newGrades = { ...grades };
 
     importedGrades.forEach((grade) => {
-      const letterGrade = calculateLetterGrade(grade.score, assessment?.total_marks || 100);
+      const letterGrade = calculateLetterGrade(
+        grade.score,
+        assessment?.total_marks || 100
+      );
       newGrades[grade.student_id] = {
         score: grade.score,
         grade: letterGrade,
@@ -330,11 +387,12 @@ const GradeEntry = () => {
     }
   };
 
-  const students = enrollments?.map(e => ({
-    id: e.student_id,
-    name: e.students?.profiles?.full_name || "N/A",
-    admissionNumber: e.students?.admission_number || "",
-  })) || [];
+  const students =
+    enrollments?.map((e) => ({
+      id: e.student_id,
+      name: e.students?.profiles?.full_name || "N/A",
+      admissionNumber: e.students?.admission_number || "",
+    })) || [];
 
   if (assessmentLoading || gradesLoading || enrollmentsLoading) {
     return (
@@ -358,21 +416,37 @@ const GradeEntry = () => {
         {/* Header */}
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-4">
-            <Button variant="outline" size="icon" onClick={() => {
-              try {
-                navigate("/grades");
-              } catch (error) {
-                import("@/lib/production-logger").then(({ prodConsole }) => {
-                  prodConsole.error('[GradeEntry] Navigation error:', error);
-                }).catch(() => {});
-              }
-            }} aria-label="Go back to grades">
+            <Button
+              variant="outline"
+              size="icon"
+              onClick={() => {
+                try {
+                  navigate("/grades");
+                } catch (error) {
+                  import("@/lib/production-logger")
+                    .then(({ prodConsole }) => {
+                      prodConsole.error(
+                        "[GradeEntry] Navigation error:",
+                        error
+                      );
+                    })
+                    .catch(() =>
+                      console.error(
+                        "[GradeEntry] Logger import failed, error:",
+                        error
+                      )
+                    );
+                }
+              }}
+              aria-label="Go back to grades"
+            >
               <ArrowLeft className="h-4 w-4" aria-hidden="true" />
             </Button>
             <div>
               <h1 className="text-3xl font-bold">{assessment.name}</h1>
               <p className="text-muted-foreground">
-                {assessment.class_sections?.name} - {assessment.courses?.name || "General"}
+                {assessment.class_sections?.name} -{" "}
+                {assessment.courses?.name || "General"}
               </p>
             </div>
           </div>
@@ -416,10 +490,14 @@ const GradeEntry = () => {
             {assessment?.workflow_status === "draft" && (
               <Button
                 onClick={() => handleSaveGrades(true)}
-                disabled={bulkUpsertMutation.isPending || updateStatusMutation.isPending}
+                disabled={
+                  bulkUpsertMutation.isPending || updateStatusMutation.isPending
+                }
               >
                 <Send className="mr-2 h-4 w-4" />
-                {updateStatusMutation.isPending ? "Submitting..." : "Submit for Verification"}
+                {updateStatusMutation.isPending
+                  ? "Submitting..."
+                  : "Submit for Verification"}
               </Button>
             )}
           </div>
@@ -430,7 +508,9 @@ const GradeEntry = () => {
           <Card>
             <CardHeader>
               <CardTitle>Workflow Status</CardTitle>
-              <CardDescription>Current status of this assessment</CardDescription>
+              <CardDescription>
+                Current status of this assessment
+              </CardDescription>
             </CardHeader>
             <CardContent>
               <div className="flex items-center justify-between">
@@ -440,7 +520,9 @@ const GradeEntry = () => {
                       <Clock className="h-5 w-5 text-muted-foreground" />
                       <div>
                         <p className="font-medium">Draft</p>
-                        <p className="text-sm text-muted-foreground">Grades being entered</p>
+                        <p className="text-sm text-muted-foreground">
+                          Grades being entered
+                        </p>
                       </div>
                     </>
                   )}
@@ -449,7 +531,9 @@ const GradeEntry = () => {
                       <Send className="h-5 w-5 text-blue-500" />
                       <div>
                         <p className="font-medium">Submitted</p>
-                        <p className="text-sm text-muted-foreground">Awaiting HOD verification</p>
+                        <p className="text-sm text-muted-foreground">
+                          Awaiting HOD verification
+                        </p>
                       </div>
                     </>
                   )}
@@ -458,7 +542,9 @@ const GradeEntry = () => {
                       <CheckCircle2 className="h-5 w-5 text-purple-500" />
                       <div>
                         <p className="font-medium">HOD Verified</p>
-                        <p className="text-sm text-muted-foreground">Awaiting Exam Officer verification</p>
+                        <p className="text-sm text-muted-foreground">
+                          Awaiting Exam Officer verification
+                        </p>
                       </div>
                     </>
                   )}
@@ -467,7 +553,9 @@ const GradeEntry = () => {
                       <ShieldCheck className="h-5 w-5 text-orange-500" />
                       <div>
                         <p className="font-medium">Exam Verified</p>
-                        <p className="text-sm text-muted-foreground">Awaiting Principal release</p>
+                        <p className="text-sm text-muted-foreground">
+                          Awaiting Principal release
+                        </p>
                       </div>
                     </>
                   )}
@@ -476,7 +564,9 @@ const GradeEntry = () => {
                       <CheckCircle2 className="h-5 w-5 text-green-500" />
                       <div>
                         <p className="font-medium">Released</p>
-                        <p className="text-sm text-muted-foreground">Visible to students and parents</p>
+                        <p className="text-sm text-muted-foreground">
+                          Visible to students and parents
+                        </p>
                       </div>
                     </>
                   )}
@@ -499,7 +589,8 @@ const GradeEntry = () => {
           <Alert>
             <WifiOff className="h-4 w-4" />
             <AlertDescription>
-              You're currently offline. Your changes will be saved locally and synced automatically when you're back online.
+              You're currently offline. Your changes will be saved locally and
+              synced automatically when you're back online.
             </AlertDescription>
           </Alert>
         )}
@@ -519,7 +610,9 @@ const GradeEntry = () => {
               <CardDescription>Passing Marks</CardDescription>
             </CardHeader>
             <CardContent>
-              <p className="text-2xl font-bold">{assessment.passing_marks || "N/A"}</p>
+              <p className="text-2xl font-bold">
+                {assessment.passing_marks || "N/A"}
+              </p>
             </CardContent>
           </Card>
           <Card>
@@ -527,7 +620,9 @@ const GradeEntry = () => {
               <CardDescription>Average Score</CardDescription>
             </CardHeader>
             <CardContent>
-              <p className="text-2xl font-bold">{stats?.average.toFixed(1) || "0"}</p>
+              <p className="text-2xl font-bold">
+                {stats?.average.toFixed(1) || "0"}
+              </p>
             </CardContent>
           </Card>
           <Card>
@@ -535,7 +630,9 @@ const GradeEntry = () => {
               <CardDescription>Passed</CardDescription>
             </CardHeader>
             <CardContent>
-              <p className="text-2xl font-bold text-success">{stats?.passed || 0}</p>
+              <p className="text-2xl font-bold text-success">
+                {stats?.passed || 0}
+              </p>
             </CardContent>
           </Card>
           <Card>
@@ -543,7 +640,9 @@ const GradeEntry = () => {
               <CardDescription>Failed</CardDescription>
             </CardHeader>
             <CardContent>
-              <p className="text-2xl font-bold text-destructive">{stats?.failed || 0}</p>
+              <p className="text-2xl font-bold text-destructive">
+                {stats?.failed || 0}
+              </p>
             </CardContent>
           </Card>
         </div>
@@ -553,7 +652,8 @@ const GradeEntry = () => {
           <CardHeader>
             <CardTitle>Enter Grades</CardTitle>
             <CardDescription>
-              Enter scores for each student. Letter grades will be calculated automatically.
+              Enter scores for each student. Letter grades will be calculated
+              automatically.
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -593,7 +693,9 @@ const GradeEntry = () => {
                         <TableCell className="font-medium">
                           {enrollment.students?.profiles?.full_name || "N/A"}
                         </TableCell>
-                        <TableCell>{enrollment.students?.admission_number}</TableCell>
+                        <TableCell>
+                          {enrollment.students?.admission_number}
+                        </TableCell>
                         <TableCell>
                           <Input
                             type="number"
@@ -601,7 +703,9 @@ const GradeEntry = () => {
                             max={assessment.total_marks || 100}
                             step="0.1"
                             value={gradeData.score ?? ""}
-                            onChange={(e) => handleScoreChange(studentId, e.target.value)}
+                            onChange={(e) =>
+                              handleScoreChange(studentId, e.target.value)
+                            }
                             placeholder="0"
                             className="w-full"
                           />
@@ -623,7 +727,9 @@ const GradeEntry = () => {
                           <Input
                             placeholder="Good, Excellent, Needs improvement..."
                             value={gradeData.remarks}
-                            onChange={(e) => handleRemarksChange(studentId, e.target.value)}
+                            onChange={(e) =>
+                              handleRemarksChange(studentId, e.target.value)
+                            }
                             className="w-full"
                           />
                         </TableCell>
@@ -631,7 +737,9 @@ const GradeEntry = () => {
                           {gradeData.score !== null ? (
                             <CheckCircle2 className="h-4 w-4 text-success" />
                           ) : (
-                            <span className="text-xs text-muted-foreground">Pending</span>
+                            <span className="text-xs text-muted-foreground">
+                              Pending
+                            </span>
                           )}
                         </TableCell>
                       </TableRow>

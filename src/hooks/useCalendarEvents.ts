@@ -17,7 +17,9 @@ export function useCalendarEvents(startDate?: string, endDate?: string) {
 
       let query = supabase
         .from("calendar_events")
-        .select("id, tenant_id, title, description, event_type, start_date, end_date, is_recurring, recurrence_rule, color, is_public_holiday, country_code, class_section_id, created_by, created_at, updated_at, meeting_url, meeting_platform, sync_to_calendar, reminder_enabled, reminder_hours_before")
+        .select(
+          "id, tenant_id, title, description, event_type, start_date, end_date, is_recurring, recurrence_rule, color, is_public_holiday, country_code, class_section_id, created_by, created_at, updated_at, meeting_url, meeting_platform, sync_to_calendar, reminder_enabled, reminder_hours_before"
+        )
         .eq("tenant_id", profile.tenant_id);
 
       if (startDate) {
@@ -46,7 +48,9 @@ export function useCalendarSettings() {
 
       const { data, error } = await supabase
         .from("country_calendar_settings")
-        .select("id, tenant_id, country_code, weekend_days, work_week_start, academic_year_start_month, created_at, updated_at")
+        .select(
+          "id, tenant_id, country_code, weekend_days, work_week_start, academic_year_start_month, created_at, updated_at"
+        )
         .eq("tenant_id", profile.tenant_id)
         .maybeSingle();
 
@@ -62,13 +66,20 @@ export function useCreateCalendarEvent() {
   const { profile } = useAuth();
 
   return useMutation({
-    mutationFn: async (event: Omit<CalendarEvent, "id" | "tenant_id" | "created_at" | "updated_at" | "created_by">) => {
+    mutationFn: async (
+      event: Omit<
+        CalendarEvent,
+        "id" | "tenant_id" | "created_at" | "updated_at" | "created_by"
+      >
+    ) => {
       if (!profile?.tenant_id || !profile?.id) {
         throw new Error("No tenant ID");
       }
 
       // Check authorization
-      const { requirePermission } = await import("@/lib/authorization/checkPermissions");
+      const { requirePermission } = await import(
+        "@/lib/authorization/checkPermissions"
+      );
       await requirePermission(profile.id, "create", "calendar_events");
 
       const { data, error } = await supabase
@@ -89,7 +100,7 @@ export function useCreateCalendarEvent() {
         action: "create_calendar_event",
         entity_type: "calendar_event",
         entity_id: data.id,
-        description: `Calendar event created: ${event.title || 'Untitled'}`,
+        description: `Calendar event created: ${event.title || "Untitled"}`,
         metadata: {
           title: event.title,
           event_type: event.event_type,
@@ -118,13 +129,18 @@ export function useUpdateCalendarEvent() {
   const { profile } = useAuth();
 
   return useMutation({
-    mutationFn: async ({ id, ...updates }: Partial<CalendarEvent> & { id: string }) => {
+    mutationFn: async ({
+      id,
+      ...updates
+    }: Partial<CalendarEvent> & { id: string }) => {
       if (!profile?.tenant_id || !profile?.id) {
         throw new Error("No tenant ID");
       }
 
       // Check authorization
-      const { requirePermission } = await import("@/lib/authorization/checkPermissions");
+      const { requirePermission } = await import(
+        "@/lib/authorization/checkPermissions"
+      );
       await requirePermission(profile.id, "update", "calendar_events", id);
 
       // Get old values for audit log
@@ -152,8 +168,10 @@ export function useUpdateCalendarEvent() {
         action: "update_calendar_event",
         entity_type: "calendar_event",
         entity_id: id,
-        description: `Calendar event updated: ${oldEvent?.title || 'Unknown'}`,
-        old_values: oldEvent ? { title: oldEvent.title, event_type: oldEvent.event_type } : undefined,
+        description: `Calendar event updated: ${oldEvent?.title || "Unknown"}`,
+        old_values: oldEvent
+          ? { title: oldEvent.title, event_type: oldEvent.event_type }
+          : undefined,
         new_values: { title: result.title, event_type: result.event_type },
         user_id: profile.id,
         tenant_id: profile.tenant_id,
@@ -182,7 +200,9 @@ export function useDeleteCalendarEvent() {
       }
 
       // Check authorization
-      const { requirePermission } = await import("@/lib/authorization/checkPermissions");
+      const { requirePermission } = await import(
+        "@/lib/authorization/checkPermissions"
+      );
       await requirePermission(profile.id, "delete", "calendar_events", id);
 
       // Get event data before deletion for audit
@@ -207,7 +227,7 @@ export function useDeleteCalendarEvent() {
         action: "delete_calendar_event",
         entity_type: "calendar_event",
         entity_id: id,
-        description: `Calendar event deleted: ${event?.title || 'Unknown'}`,
+        description: `Calendar event deleted: ${event?.title || "Unknown"}`,
         metadata: {
           title: event?.title,
           event_type: event?.event_type,
@@ -231,7 +251,10 @@ export function useDeleteCalendarEvent() {
 /**
  * Get upcoming events for a student
  */
-export function useStudentUpcomingEvents(studentId: string, limit: number = 10) {
+export function useStudentUpcomingEvents(
+  studentId: string,
+  limit: number = 10
+) {
   const { profile } = useAuth();
 
   return useQuery({
@@ -254,7 +277,8 @@ export function useStudentUpcomingEvents(studentId: string, limit: number = 10) 
       // Get events for the class or general events
       const { data: events, error } = await supabase
         .from("calendar_events")
-        .select(`
+        .select(
+          `
           id,
           title,
           description,
@@ -263,10 +287,13 @@ export function useStudentUpcomingEvents(studentId: string, limit: number = 10) 
           end_date,
           color,
           meeting_url
-        `)
+        `
+        )
         .eq("tenant_id", profile.tenant_id)
         .gte("start_date", today)
-        .or(`class_section_id.eq.${enrollment.class_section_id},class_section_id.is.null`)
+        .or(
+          `class_section_id.eq.${enrollment.class_section_id},class_section_id.is.null`
+        )
         .order("start_date", { ascending: true })
         .limit(limit);
 
@@ -335,21 +362,25 @@ export function useAddEventAttendees() {
   const { profile } = useAuth();
 
   return useMutation({
-    mutationFn: async ({ eventId, attendees }: {
+    mutationFn: async ({
+      eventId,
+      attendees,
+    }: {
       eventId: string;
-      attendees: Omit<EventAttendee, "id" | "event_id" | "tenant_id" | "created_at">[]
+      attendees: Omit<
+        EventAttendee,
+        "id" | "event_id" | "tenant_id" | "created_at" | "updated_at"
+      >[];
     }) => {
       if (!profile?.tenant_id) throw new Error("No tenant ID");
 
-      const { error } = await supabase
-        .from("calendar_event_attendees")
-        .insert(
-          attendees.map(a => ({
-            ...a,
-            event_id: eventId,
-            tenant_id: profile.tenant_id,
-          }))
-        );
+      const { error } = await supabase.from("calendar_event_attendees").insert(
+        attendees.map((a) => ({
+          ...a,
+          event_id: eventId,
+          tenant_id: profile.tenant_id,
+        }))
+      );
 
       if (error) throw error;
     },

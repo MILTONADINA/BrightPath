@@ -57,7 +57,9 @@
     "active": "Actif",
     "inactive": "Inactif",
     "enabled": "Activé",
-    "disabled": "Désactivé"
+    "disabled": "Désactivé",
+    "resource": "ressource",
+    "reconnect": "Reconnecter"
   },
   "errors": {
     "title": "Erreur",

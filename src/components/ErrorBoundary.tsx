@@ -1,9 +1,9 @@
-import { Component, ErrorInfo, ReactNode } from 'react';
-import { Button } from './ui/button';
-import { Alert, AlertDescription, AlertTitle } from './ui/alert';
-import { AlertTriangle } from 'lucide-react';
-import { prodConsole } from '@/lib/production-logger';
-import { supabase } from '@/integrations/supabase/client';
+import { Component, ErrorInfo, ReactNode } from "react";
+import { Button } from "./ui/button";
+import { Alert, AlertDescription, AlertTitle } from "./ui/alert";
+import { AlertTriangle } from "lucide-react";
+import { prodConsole } from "@/lib/production-logger";
+import { supabase } from "@/integrations/supabase/client";
 
 interface Props {
   children: ReactNode;
@@ -26,25 +26,29 @@ export class ErrorBoundary extends Component<Props, State> {
   }
 
   public async componentDidCatch(error: Error, errorInfo: ErrorInfo) {
-    prodConsole.error('ErrorBoundary caught an error:', { error, errorInfo });
-    
+    prodConsole.error("ErrorBoundary caught an error:", { error, errorInfo });
+
     // Use logger for consistent error handling with database logging
     try {
-      const { logger } = await import('@/lib/logger');
-      const { data: { user } } = await supabase.auth.getUser();
-      const { data: profile } = user?.id ? await supabase
-        .from('profiles')
-        .select('tenant_id')
-        .eq('id', user.id)
-        .maybeSingle() : { data: null };
-      
-      logger.error('React Error Boundary caught error', error, {
+      const { logger } = await import("@/lib/logger");
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+      const { data: profile } = user?.id
+        ? await supabase
+            .from("profiles")
+            .select("tenant_id")
+            .eq("id", user.id)
+            .maybeSingle()
+        : { data: null };
+
+      logger.error("React Error Boundary caught error", error, {
         componentStack: errorInfo.componentStack,
         userId: user?.id,
-        tenantId: profile?.tenant_id,
+        tenantId: profile?.tenant_id ?? undefined,
       });
     } catch (logError) {
-      prodConsole.error('Failed to log error:', logError);
+      prodConsole.error("Failed to log error:", logError);
     }
   }
 
@@ -62,12 +66,18 @@ export class ErrorBoundary extends Component<Props, State> {
         <div className="flex items-center justify-center min-h-screen p-6 sm:p-5 md:p-4">
           <Alert variant="destructive" className="max-w-lg sm:max-w-md">
             <AlertTriangle className="h-7 w-7 sm:h-6 sm:w-6 md:h-5 md:w-5" />
-            <AlertTitle className="text-xl sm:text-lg md:text-base">Something went wrong</AlertTitle>
+            <AlertTitle className="text-xl sm:text-lg md:text-base">
+              Something went wrong
+            </AlertTitle>
             <AlertDescription className="mt-4 sm:mt-3 md:mt-2">
               <p className="mb-6 sm:mb-5 md:mb-4 text-lg sm:text-base md:text-sm">
-                {this.state.error?.message || 'An unexpected error occurred'}
+                {this.state.error?.message || "An unexpected error occurred"}
               </p>
-              <Button onClick={this.handleReset} variant="outline" className="min-h-[52px] sm:min-h-[48px] md:min-h-[40px] text-lg sm:text-base md:text-sm touch-manipulation">
+              <Button
+                onClick={this.handleReset}
+                variant="outline"
+                className="min-h-[52px] sm:min-h-[48px] md:min-h-[40px] text-lg sm:text-base md:text-sm touch-manipulation"
+              >
                 Try again
               </Button>
             </AlertDescription>

@@ -38,7 +38,7 @@ interface AssignHODDialogProps {
   department: {
     id: string;
     name: string;
-    hod_id: string | null;
+    head_id: string | null;
   } | null;
 }
 
@@ -61,7 +61,8 @@ export function AssignHODDialog({
 
       const { data, error } = await supabase
         .from("staff")
-        .select(`
+        .select(
+          `
           id,
           profile:profile_id(
             id,
@@ -69,7 +70,8 @@ export function AssignHODDialog({
             email
           ),
           user_roles!inner(role)
-        `)
+        `
+        )
         .eq("profile.school_id", profile.school_id)
         .in("user_roles.role", ["teacher", "hod", "exam_officer"]);
 
@@ -81,20 +83,20 @@ export function AssignHODDialog({
 
   // Get current HOD details
   const { data: currentHOD } = useQuery({
-    queryKey: ["current-hod", department?.hod_id],
+    queryKey: ["current-hod", department?.head_id],
     queryFn: async () => {
-      if (!department?.hod_id) return null;
+      if (!department?.head_id) return null;
 
       const { data, error } = await supabase
         .from("profiles")
         .select("id, full_name")
-        .eq("id", department.hod_id)
+        .eq("id", department.head_id)
         .single();
 
       if (error) throw error;
       return data;
     },
-    enabled: !!department?.hod_id && open,
+    enabled: !!department?.head_id && open,
   });
 
   const handleSubmit = () => {
@@ -122,7 +124,8 @@ export function AssignHODDialog({
   };
 
   const selectedStaffName =
-    eligibleStaff.find((s) => s.id === selectedStaffId)?.profile?.full_name || "";
+    eligibleStaff.find((s) => s.id === selectedStaffId)?.profile?.full_name ||
+    "";
 
   return (
     <>
@@ -130,10 +133,10 @@ export function AssignHODDialog({
         <DialogContent>
           <DialogHeader>
             <DialogTitle>
-              {department?.hod_id ? "Change" : "Assign"} Head of Department
+              {department?.head_id ? "Change" : "Assign"} Head of Department
             </DialogTitle>
             <DialogDescription>
-              {department?.hod_id
+              {department?.head_id
                 ? `Select a new HOD for ${department.name}. The current HOD will immediately lose department access.`
                 : `Select a staff member to assign as HOD for ${department?.name}.`}
             </DialogDescription>
@@ -153,7 +156,10 @@ export function AssignHODDialog({
               <Label htmlFor="staff">
                 {currentHOD ? "New HOD" : "Select Staff Member"} *
               </Label>
-              <Select value={selectedStaffId} onValueChange={setSelectedStaffId}>
+              <Select
+                value={selectedStaffId}
+                onValueChange={setSelectedStaffId}
+              >
                 <SelectTrigger id="staff">
                   <SelectValue placeholder="Choose a staff member" />
                 </SelectTrigger>
@@ -204,13 +210,15 @@ export function AssignHODDialog({
             <AlertDialogDescription>
               {currentHOD ? (
                 <>
-                  This will remove HOD access from <strong>{currentHOD.full_name}</strong>{" "}
-                  for <strong>{department?.name}</strong> immediately and grant it to{" "}
-                  <strong>{selectedStaffName}</strong>.
+                  This will remove HOD access from{" "}
+                  <strong>{currentHOD.full_name}</strong> for{" "}
+                  <strong>{department?.name}</strong> immediately and grant it
+                  to <strong>{selectedStaffName}</strong>.
                 </>
               ) : (
                 <>
-                  This will grant HOD access to <strong>{selectedStaffName}</strong> for{" "}
+                  This will grant HOD access to{" "}
+                  <strong>{selectedStaffName}</strong> for{" "}
                   <strong>{department?.name}</strong>.
                 </>
               )}

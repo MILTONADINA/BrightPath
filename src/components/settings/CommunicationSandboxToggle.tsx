@@ -1,4 +1,10 @@
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  CardDescription,
+} from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
 import { AlertTriangle, Shield, CheckCircle } from "lucide-react";
@@ -14,45 +20,51 @@ export function CommunicationSandboxToggle() {
   const [confirmOpen, setConfirmOpen] = useState(false);
 
   const { data: tenant } = useQuery({
-    queryKey: ['tenant-settings'],
+    queryKey: ["tenant-settings"],
     queryFn: async () => {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) throw new Error('Not authenticated');
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+      if (!user) throw new Error("Not authenticated");
 
       const { data: profile, error: profileError } = await supabase
-        .from('profiles')
-        .select('tenant_id')
-        .eq('id', user.id)
+        .from("profiles")
+        .select("tenant_id")
+        .eq("id", user.id)
         .maybeSingle();
 
       if (profileError) throw profileError;
-      if (!profile) throw new Error('Profile not found');
+      if (!profile?.tenant_id) throw new Error("Profile not found");
 
       const { data, error } = await supabase
-        .from('tenants')
-        .select('communication_sandbox_mode, sandbox_approved_by, sandbox_approved_at')
-        .eq('id', profile.tenant_id)
+        .from("tenants")
+        .select(
+          "communication_sandbox_mode, sandbox_approved_by, sandbox_approved_at"
+        )
+        .eq("id", profile.tenant_id)
         .maybeSingle();
 
       if (error) throw error;
-      if (!data) throw new Error('Tenant configuration not found');
+      if (!data) throw new Error("Tenant configuration not found");
       return data;
     },
   });
 
   const toggleSandbox = useMutation({
     mutationFn: async (enabled: boolean) => {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) throw new Error('Not authenticated');
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+      if (!user) throw new Error("Not authenticated");
 
       const { data: profile, error: profileError } = await supabase
-        .from('profiles')
-        .select('tenant_id')
-        .eq('id', user.id)
+        .from("profiles")
+        .select("tenant_id")
+        .eq("id", user.id)
         .maybeSingle();
 
       if (profileError) throw profileError;
-      if (!profile) throw new Error('Profile not found');
+      if (!profile?.tenant_id) throw new Error("Profile not found");
 
       const updates: Record<string, boolean | string> = {
         communication_sandbox_mode: enabled,
@@ -64,28 +76,28 @@ export function CommunicationSandboxToggle() {
       }
 
       const { error } = await supabase
-        .from('tenants')
+        .from("tenants")
         .update(updates)
-        .eq('id', profile.tenant_id);
+        .eq("id", profile.tenant_id);
 
       if (error) throw error;
     },
     onSuccess: (_, enabled) => {
-      queryClient.invalidateQueries({ queryKey: ['tenant-settings'] });
+      queryClient.invalidateQueries({ queryKey: ["tenant-settings"] });
       toast({
-        title: enabled ? 'Sandbox mode enabled' : 'Live mode enabled',
-        description: enabled 
-          ? 'All communications will be sent to test recipients only'
-          : 'Communications will now be sent to real recipients',
-        variant: enabled ? 'default' : 'destructive',
+        title: enabled ? "Sandbox mode enabled" : "Live mode enabled",
+        description: enabled
+          ? "All communications will be sent to test recipients only"
+          : "Communications will now be sent to real recipients",
+        variant: enabled ? "default" : "destructive",
       });
       setConfirmOpen(false);
     },
     onError: (error: Error) => {
       toast({
-        title: 'Failed to update sandbox mode',
+        title: "Failed to update sandbox mode",
         description: error.message,
-        variant: 'destructive',
+        variant: "destructive",
       });
     },
   });
@@ -121,12 +133,16 @@ export function CommunicationSandboxToggle() {
               </CardTitle>
               <CardDescription>
                 {tenant?.communication_sandbox_mode
-                  ? 'Messages are sent to test recipients only'
-                  : 'Messages are sent to real recipients'}
+                  ? "Messages are sent to test recipients only"
+                  : "Messages are sent to real recipients"}
               </CardDescription>
             </div>
-            <Badge variant={tenant?.communication_sandbox_mode ? "secondary" : "default"}>
-              {tenant?.communication_sandbox_mode ? 'Testing' : 'Production'}
+            <Badge
+              variant={
+                tenant?.communication_sandbox_mode ? "secondary" : "default"
+              }
+            >
+              {tenant?.communication_sandbox_mode ? "Testing" : "Production"}
             </Badge>
           </div>
         </CardHeader>
@@ -134,12 +150,14 @@ export function CommunicationSandboxToggle() {
           <div className="flex items-center justify-between">
             <div className="space-y-1">
               <p className="text-sm font-medium">
-                {tenant?.communication_sandbox_mode ? 'Enable Live Mode' : 'Enable Sandbox Mode'}
+                {tenant?.communication_sandbox_mode
+                  ? "Enable Live Mode"
+                  : "Enable Sandbox Mode"}
               </p>
               <p className="text-sm text-muted-foreground">
                 {tenant?.communication_sandbox_mode
-                  ? 'Switch to production mode to send real communications'
-                  : 'Switch to sandbox mode for testing'}
+                  ? "Switch to production mode to send real communications"
+                  : "Switch to sandbox mode for testing"}
               </p>
             </div>
             <Switch
@@ -149,19 +167,23 @@ export function CommunicationSandboxToggle() {
             />
           </div>
 
-          {!tenant?.communication_sandbox_mode && tenant?.sandbox_approved_at && (
-            <div className="p-3 border border-success bg-success/10 rounded-lg">
-              <div className="flex items-start gap-2">
-                <CheckCircle className="h-5 w-5 text-success mt-0.5" />
-                <div className="text-sm">
-                  <p className="font-medium">Live mode activated</p>
-                  <p className="text-muted-foreground">
-                    Approved on {new Date(tenant.sandbox_approved_at).toLocaleDateString()}
-                  </p>
+          {!tenant?.communication_sandbox_mode &&
+            tenant?.sandbox_approved_at && (
+              <div className="p-3 border border-success bg-success/10 rounded-lg">
+                <div className="flex items-start gap-2">
+                  <CheckCircle className="h-5 w-5 text-success mt-0.5" />
+                  <div className="text-sm">
+                    <p className="font-medium">Live mode activated</p>
+                    <p className="text-muted-foreground">
+                      Approved on{" "}
+                      {new Date(
+                        tenant.sandbox_approved_at
+                      ).toLocaleDateString()}
+                    </p>
+                  </div>
                 </div>
               </div>
-            </div>
-          )}
+            )}
 
           {tenant?.communication_sandbox_mode && (
             <div className="p-3 border border-warning bg-warning/10 rounded-lg">
@@ -170,8 +192,9 @@ export function CommunicationSandboxToggle() {
                 <div className="text-sm">
                   <p className="font-medium">Sandbox Mode Active</p>
                   <p className="text-muted-foreground">
-                    All outbound communications will be intercepted and sent to test recipients only.
-                    No real parents, students, or staff will receive messages.
+                    All outbound communications will be intercepted and sent to
+                    test recipients only. No real parents, students, or staff
+                    will receive messages.
                   </p>
                 </div>
               </div>

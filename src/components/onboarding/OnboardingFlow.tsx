@@ -1,10 +1,14 @@
 import { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import { supabase } from "@/integrations/supabase/client";
 import { Loader2 } from "lucide-react";
 import { useOnboardingState } from "@/hooks/useOnboardingState";
 import { OnboardingLayout } from "./OnboardingLayout";
 import { Analytics } from "@/lib/analytics";
-import type { OnboardingPersona, OnboardingStepConfig } from "@/types/onboarding";
+import type {
+  OnboardingPersona,
+  OnboardingStepConfig,
+} from "@/types/onboarding";
 
 interface OnboardingFlowProps {
   persona: OnboardingPersona;
@@ -18,27 +22,51 @@ export function OnboardingFlow({
   completionRoute,
 }: OnboardingFlowProps) {
   const navigate = useNavigate();
-  const { state, isLoading, goToNextStep, skipStep, goToPreviousStep, refresh } =
-    useOnboardingState({
-      persona,
-      totalSteps: steps.length,
-    });
+  const {
+    state,
+    isLoading,
+    goToNextStep,
+    skipStep,
+    goToPreviousStep,
+    refresh,
+  } = useOnboardingState({
+    persona,
+    totalSteps: steps.length,
+  });
+
+  // Derived state must be unconditional
+  const currentStepConfig =
+    state && state.current_step < steps.length
+      ? steps[state.current_step]
+      : null;
 
   useEffect(() => {
-    if (state && state.current_step < steps.length) {
+    if (state && state.current_step < steps.length && currentStepConfig) {
       Analytics.trackOnboardingStepViewed(
-        steps[state.current_step].id,
+        currentStepConfig.id,
         state.current_step,
         state.correlation_id
       );
     }
-  }, [state, steps]);
+  }, [state, steps, currentStepConfig]);
 
   useEffect(() => {
     if (state && state.completed_at) {
-      navigate(completionRoute);
+      navigate(completionRoute, { replace: true });
     }
   }, [state, navigate, completionRoute]);
+
+  // Handle invalid step state by refreshing session and redirecting
+  useEffect(() => {
+    // Only redirect if state exists (not loading initial) but no config found (out of bounds)
+    // AND not completed (handled by other effect)
+    if (state && !currentStepConfig && !state.completed_at) {
+      // Force session refresh to ensure roles/profile are updated in AuthContext
+      supabase.auth.refreshSession().finally(() => {
+        navigate(completionRoute);
+      });
+    }
+  }, [state, currentStepConfig, navigate, completionRoute]);
 
   if (isLoading) {
     return (
@@ -92,9 +120,7 @@ export function OnboardingFlow({
     );
   }
 
-  const currentStepConfig = steps[state.current_step];
   if (!currentStepConfig) {
-    navigate(completionRoute);
     return null;
   }
 

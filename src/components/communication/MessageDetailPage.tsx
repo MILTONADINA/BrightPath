@@ -6,7 +6,13 @@
 import { useParams, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft } from "lucide-react";
 import { MessageDeliveryStatus } from "./MessageDeliveryStatus";
@@ -24,7 +30,8 @@ export function MessageDetailPage() {
 
       const { data, error } = await supabase
         .from("broadcast_logs")
-        .select(`
+        .select(
+          `
           id,
           message_preview,
           recipient_count,
@@ -35,7 +42,8 @@ export function MessageDetailPage() {
           profiles!broadcast_logs_created_by_fkey (
             full_name
           )
-        `)
+        `
+        )
         .eq("id", messageId)
         .single();
 
@@ -49,7 +57,9 @@ export function MessageDetailPage() {
     return (
       <DashboardLayout>
         <div className="flex items-center justify-center min-h-[400px]">
-          <div className="text-muted-foreground">Loading message details...</div>
+          <div className="text-muted-foreground">
+            Loading message details...
+          </div>
         </div>
       </DashboardLayout>
     );
@@ -65,27 +75,48 @@ export function MessageDetailPage() {
     );
   }
 
-  const creator = message.profiles as { full_name: string } | null;
+  const creator = message.profiles as unknown as { full_name: string } | null;
 
   return (
     <DashboardLayout>
       <div className="space-y-6">
         <div className="flex items-center gap-4">
-          <Button variant="ghost" size="icon" aria-label="Go back" onClick={() => {
-            try {
-              navigate(-1);
-            } catch (error) {
-              import("@/lib/production-logger").then(({ prodConsole }) => {
-                prodConsole.error('[MessageDetailPage] Navigation error:', error);
-              }).catch(() => {});
-            }
-          }}>
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label="Go back"
+            onClick={() => {
+              try {
+                navigate(-1);
+              } catch (error) {
+                import("@/lib/production-logger")
+                  .then(({ prodConsole }) => {
+                    prodConsole.error(
+                      "[MessageDetailPage] Navigation error:",
+                      error
+                    );
+                  })
+                  .catch(() =>
+                    console.error(
+                      "[MessageDetailPage] Logger import failed, error:",
+                      error
+                    )
+                  );
+              }
+            }}
+          >
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           </Button>
           <div>
             <h1 className="text-3xl font-bold">Message Details</h1>
             <p className="text-muted-foreground">
-              Sent on {format(new Date(message.created_at), "MMMM d, yyyy 'at' HH:mm")}
+              Sent on{" "}
+              {message.created_at
+                ? format(
+                    new Date(message.created_at),
+                    "MMMM d, yyyy 'at' HH:mm"
+                  )
+                : "Unknown date"}
             </p>
           </div>
         </div>
@@ -95,7 +126,8 @@ export function MessageDetailPage() {
             <CardTitle>Message Content</CardTitle>
             <CardDescription>
               Created by {creator?.full_name || "Unknown"} •{" "}
-              {message.recipient_count} recipient{message.recipient_count !== 1 ? "s" : ""}
+              {message.recipient_count} recipient
+              {message.recipient_count !== 1 ? "s" : ""}
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -124,4 +156,3 @@ export function MessageDetailPage() {
     </DashboardLayout>
   );
 }
-

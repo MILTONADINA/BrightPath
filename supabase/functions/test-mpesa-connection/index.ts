@@ -1,0 +1,108 @@
+// Edge Function: Test M-Pesa Connection
+import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers":
+    "authorization, x-client-info, apikey, content-type",
+};
+
+serve(async (req: Request) => {
+  if (req.method === "OPTIONS") {
+    return new Response("ok", { headers: corsHeaders });
+  }
+
+  try {
+    const authHeader = req.headers.get("Authorization");
+    if (!authHeader) {
+      return new Response(
+        JSON.stringify({ error: "Missing authorization header" }),
+        {
+          status: 401,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        }
+      );
+    }
+
+    const consumerKey = Deno.env.get("MPESA_CONSUMER_KEY");
+    const consumerSecret = Deno.env.get("MPESA_CONSUMER_SECRET");
+    const environment = Deno.env.get("MPESA_ENVIRONMENT") || "sandbox";
+
+    if (!consumerKey || !consumerSecret) {
+      return new Response(
+        JSON.stringify({
+          success: false,
+          configured: false,
+          message: "M-Pesa credentials not configured",
+          environment: "simulation",
+        }),
+        {
+          status: 200,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        }
+      );
+    }
+
+    const baseUrl =
+      environment === "production"
+        ? "https://api.safaricom.co.ke"
+        : "https://sandbox.safaricom.co.ke";
+
+    // Test by getting access token
+    const authString = btoa(`${consumerKey}:${consumerSecret}`);
+    const response = await fetch(
+      `${baseUrl}/oauth/v1/generate?grant_type=client_credentials`,
+      {
+        method: "GET",
+        headers: {
+          Authorization: `Basic ${authString}`,
+        },
+      }
+    );
+
+    if (response.ok) {
+      const data = await response.json();
+      return new Response(
+        JSON.stringify({
+          success: true,
+          configured: true,
+          environment,
+          message: "M-Pesa connection successful",
+          token_expires_in: data.expires_in,
+        }),
+        {
+          status: 200,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        }
+      );
+    } else {
+      const error = await response.text();
+      return new Response(
+        JSON.stringify({
+          success: false,
+          configured: true,
+          environment,
+          message: "M-Pesa connection failed",
+          error,
+        }),
+        {
+          status: 200,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        }
+      );
+    }
+  } catch (error) {
+    console.error("M-Pesa test error:", error);
+    return new Response(
+      JSON.stringify({
+        success: false,
+        message: "Connection test failed",
+        error: error.message,
+      }),
+      {
+        status: 500,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      }
+    );
+  }
+});

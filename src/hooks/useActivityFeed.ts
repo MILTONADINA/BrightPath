@@ -1,6 +1,25 @@
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
+import { Database } from "@/integrations/supabase/types";
+
+interface Activity {
+  id: string;
+  action: string;
+  entity_type: string;
+  entity_id: string | null;
+  metadata: Record<string, unknown> | null;
+  created_at: string | null;
+  tenant_id: string;
+  user_id: string;
+}
+
+interface ActivityWithProfile extends Activity {
+  profiles: {
+    full_name: string | null;
+    avatar_url: string | null;
+  } | null;
+}
 
 export interface ActivityWithDetails {
   id: string;
@@ -12,9 +31,9 @@ export interface ActivityWithDetails {
     description?: string;
     [key: string]: unknown;
   } | null;
-  created_at: string;
+  created_at: string | null;
   profiles: {
-    full_name: string;
+    full_name: string | null;
     avatar_url: string | null;
   } | null;
 }
@@ -32,32 +51,42 @@ export function useActivities(limit: number = 20) {
 
       const { data, error } = await supabase
         .from("activities")
-        .select(`
+        .select(
+          `
           id,
           action,
           entity_type,
           entity_id,
           metadata,
-          created_at
-        `)
+          created_at,
+          tenant_id,
+          user_id
+        `
+        )
         .eq("tenant_id", profile.tenant_id)
         .order("created_at", { ascending: false })
         .limit(limit);
 
       if (error) throw error;
 
-      return (data || []).map((activity): ActivityWithDetails => ({
-        id: activity.id,
-        type: activity.action,
-        action: activity.action,
-        entity_type: activity.entity_type,
-        entity_id: activity.entity_id,
-        created_at: activity.created_at,
-        metadata: typeof activity.metadata === 'object' && activity.metadata !== null
-          ? activity.metadata as { description?: string; [key: string]: unknown }
-          : null,
-        profiles: null
-      }));
+      return ((data as unknown as Activity[]) || []).map(
+        (activity: Activity): ActivityWithDetails => ({
+          id: activity.id,
+          type: activity.action,
+          action: activity.action,
+          entity_type: activity.entity_type,
+          entity_id: activity.entity_id,
+          created_at: activity.created_at,
+          metadata:
+            typeof activity.metadata === "object" && activity.metadata !== null
+              ? (activity.metadata as {
+                  description?: string;
+                  [key: string]: unknown;
+                })
+              : null,
+          profiles: null,
+        })
+      );
     },
     enabled: !!profile?.tenant_id,
   });
@@ -66,7 +95,10 @@ export function useActivities(limit: number = 20) {
 /**
  * Get recent activities for a teacher
  */
-export function useRecentTeacherActivity(teacherId: string, limit: number = 10) {
+export function useRecentTeacherActivity(
+  teacherId: string,
+  limit: number = 10
+) {
   const { profile } = useAuth();
 
   return useQuery({
@@ -77,18 +109,22 @@ export function useRecentTeacherActivity(teacherId: string, limit: number = 10) 
       // Get activities related to this teacher (grades, attendance, assessments)
       const { data, error } = await supabase
         .from("activities")
-        .select(`
+        .select(
+          `
           id,
           action,
           entity_type,
           entity_id,
           metadata,
           created_at,
+          tenant_id,
+          user_id,
           profiles:created_by(
             full_name,
             avatar_url
           )
-        `)
+        `
+        )
         .eq("tenant_id", profile.tenant_id)
         .or(`entity_id.eq.${teacherId},metadata->>teacher_id.eq.${teacherId}`)
         .order("created_at", { ascending: false })
@@ -96,21 +132,29 @@ export function useRecentTeacherActivity(teacherId: string, limit: number = 10) 
 
       if (error) throw error;
 
-      return (data || []).map((activity): ActivityWithDetails => ({
-        id: activity.id,
-        type: activity.action,
-        action: activity.action,
-        entity_type: activity.entity_type,
-        entity_id: activity.entity_id,
-        created_at: activity.created_at,
-        metadata: typeof activity.metadata === 'object' && activity.metadata !== null
-          ? activity.metadata as { description?: string; [key: string]: unknown }
-          : null,
-        profiles: activity.profiles ? {
-          full_name: activity.profiles.full_name,
-          avatar_url: activity.profiles.avatar_url,
-        } : null,
-      }));
+      return ((data as unknown as ActivityWithProfile[]) || []).map(
+        (activity: ActivityWithProfile): ActivityWithDetails => ({
+          id: activity.id,
+          type: activity.action,
+          action: activity.action,
+          entity_type: activity.entity_type,
+          entity_id: activity.entity_id,
+          created_at: activity.created_at,
+          metadata:
+            typeof activity.metadata === "object" && activity.metadata !== null
+              ? (activity.metadata as {
+                  description?: string;
+                  [key: string]: unknown;
+                })
+              : null,
+          profiles: activity.profiles
+            ? {
+                full_name: activity.profiles.full_name,
+                avatar_url: activity.profiles.avatar_url,
+              }
+            : null,
+        })
+      );
     },
     enabled: !!teacherId && !!profile?.tenant_id,
   });
@@ -129,14 +173,18 @@ export function useActivitiesByType(type: string, limit: number = 20) {
 
       const { data, error } = await supabase
         .from("activities")
-        .select(`
+        .select(
+          `
           id,
           action,
           entity_type,
           entity_id,
           metadata,
-          created_at
-        `)
+          created_at,
+          tenant_id,
+          user_id
+        `
+        )
         .eq("tenant_id", profile.tenant_id)
         .eq("action", type)
         .order("created_at", { ascending: false })
@@ -144,18 +192,24 @@ export function useActivitiesByType(type: string, limit: number = 20) {
 
       if (error) throw error;
 
-      return (data || []).map((activity): ActivityWithDetails => ({
-        id: activity.id,
-        type: activity.action,
-        action: activity.action,
-        entity_type: activity.entity_type,
-        entity_id: activity.entity_id,
-        created_at: activity.created_at,
-        metadata: typeof activity.metadata === 'object' && activity.metadata !== null
-          ? activity.metadata as { description?: string; [key: string]: unknown }
-          : null,
-        profiles: null
-      }));
+      return ((data as unknown as Activity[]) || []).map(
+        (activity: Activity): ActivityWithDetails => ({
+          id: activity.id,
+          type: activity.action,
+          action: activity.action,
+          entity_type: activity.entity_type,
+          entity_id: activity.entity_id,
+          created_at: activity.created_at,
+          metadata:
+            typeof activity.metadata === "object" && activity.metadata !== null
+              ? (activity.metadata as {
+                  description?: string;
+                  [key: string]: unknown;
+                })
+              : null,
+          profiles: null,
+        })
+      );
     },
     enabled: !!profile?.tenant_id,
   });
@@ -203,7 +257,9 @@ export function getActivityColor(type: string): string {
 /**
  * Format activity description (helper)
  */
-export function formatActivityDescription(activity: ActivityWithDetails): string {
+export function formatActivityDescription(
+  activity: ActivityWithDetails
+): string {
   const actor = activity.profiles?.full_name || "Someone";
   const action = activity.action.replace(/_/g, " ");
 

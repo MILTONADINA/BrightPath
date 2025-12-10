@@ -56,17 +56,21 @@ const PRIMARY_NAV_ITEMS: NavItem[] = [
 export function BottomNavigation() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { profile } = useAuth();
+  const { roles } = useAuth();
 
-  // Filter nav items based on user role
+  // Filter nav items based on user roles
   const visibleItems = PRIMARY_NAV_ITEMS.filter((item) => {
     if (!item.roles) return true;
-    if (!profile?.role) return false;
-    return item.roles.includes(profile.role);
+    if (!roles || roles.length === 0) return false;
+    return item.roles.some((requiredRole) =>
+      roles.some((userRole) => userRole.role === requiredRole)
+    );
   });
 
   const isActive = (path: string) => {
-    return location.pathname === path || location.pathname.startsWith(`${path}/`);
+    return (
+      location.pathname === path || location.pathname.startsWith(`${path}/`)
+    );
   };
 
   return (
@@ -83,9 +87,19 @@ export function BottomNavigation() {
                 try {
                   navigate(item.path);
                 } catch (error) {
-                  import("@/lib/production-logger").then(({ prodConsole }) => {
-                    prodConsole.error('[BottomNavigation] Navigation error:', error);
-                  }).catch(() => {});
+                  import("@/lib/production-logger")
+                    .then(({ prodConsole }) => {
+                      prodConsole.error(
+                        "[BottomNavigation] Navigation error:",
+                        error
+                      );
+                    })
+                    .catch(() =>
+                      console.error(
+                        "[BottomNavigation] Logger import failed, error:",
+                        error
+                      )
+                    );
                 }
               }}
               className={cn(
@@ -109,4 +123,3 @@ export function BottomNavigation() {
     </nav>
   );
 }
-

@@ -1,0 +1,92 @@
+// Edge Function: GDPR Delete Data
+import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers":
+    "authorization, x-client-info, apikey, content-type",
+};
+
+serve(async (req: Request) => {
+  if (req.method === "OPTIONS") {
+    return new Response("ok", { headers: corsHeaders });
+  }
+
+  try {
+    const authHeader = req.headers.get("Authorization");
+    if (!authHeader) {
+      return new Response(JSON.stringify({ error: "Missing authorization" }), {
+        status: 401,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    const { confirmDelete } = await req.json();
+    if (!confirmDelete) {
+      return new Response(JSON.stringify({ error: "Deletion not confirmed" }), {
+        status: 400,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
+    const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+    const supabase = createClient(supabaseUrl, supabaseServiceKey, {
+      global: { headers: { Authorization: authHeader } },
+    });
+
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (!user) {
+      return new Response(JSON.stringify({ error: "Unauthorized" }), {
+        status: 401,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    // Mark for deletion (GDPR allows 30 days for processing)
+    await supabase
+      .from("profiles")
+      .update({
+        deletion_requested_at: new Date().toISOString(),
+        is_active: false,
+      })
+      .eq("id", user.id);
+
+    // Log deletion request
+    await supabase
+      .from("gdpr_requests")
+      .insert({
+        user_id: user.id,
+        request_type: "delete",
+        status: "pending",
+      })
+      .catch(() => {});
+
+    return new Response(
+      JSON.stringify({
+        success: true,
+        message:
+          "Deletion request received. Your data will be deleted within 30 days.",
+      }),
+      {
+        status: 200,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      }
+    );
+  } catch (error) {
+    console.error("GDPR delete error:", error);
+    return new Response(
+      JSON.stringify({
+        error: "Deletion request failed",
+        details: error.message,
+      }),
+      {
+        status: 500,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      }
+    );
+  }
+});

@@ -29,7 +29,8 @@ export function useNotifications(limit: number = 20) {
 
       const { data, error } = await supabase
         .from("notifications")
-        .select(`
+        .select(
+          `
           id,
           recipient_id,
           tenant_id,
@@ -42,7 +43,8 @@ export function useNotifications(limit: number = 20) {
           template_id,
           metadata,
           created_at
-        `)
+        `
+        )
         .eq("recipient_id", profile.id)
         .order("created_at", { ascending: false })
         .limit(limit);
@@ -90,7 +92,9 @@ export function useMarkNotificationAsRead() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["notifications"] });
-      queryClient.invalidateQueries({ queryKey: ["notifications_unread_count"] });
+      queryClient.invalidateQueries({
+        queryKey: ["notifications_unread_count"],
+      });
     },
     onError: (error: Error) => {
       toast.error(`Failed to mark notification as read: ${error.message}`);
@@ -116,7 +120,9 @@ export function useMarkAllNotificationsAsRead() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["notifications"] });
-      queryClient.invalidateQueries({ queryKey: ["notifications_unread_count"] });
+      queryClient.invalidateQueries({
+        queryKey: ["notifications_unread_count"],
+      });
       toast.success("All notifications marked as read");
     },
     onError: (error: Error) => {
@@ -139,11 +145,170 @@ export function useDeleteNotification() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["notifications"] });
-      queryClient.invalidateQueries({ queryKey: ["notifications_unread_count"] });
+      queryClient.invalidateQueries({
+        queryKey: ["notifications_unread_count"],
+      });
       toast.success("Notification deleted");
     },
     onError: (error: Error) => {
       toast.error(`Failed to delete notification: ${error.message}`);
+    },
+  });
+}
+
+// Send notification to a user
+export function useSendNotification() {
+  const { profile } = useAuth();
+
+  return useMutation({
+    mutationFn: async (data: {
+      recipientId: string;
+      subject: string;
+      body: string;
+      channel?: string;
+      metadata?: Record<string, unknown>;
+    }) => {
+      if (!profile?.tenant_id) throw new Error("No tenant");
+
+      const { error } = await supabase.from("notifications").insert({
+        tenant_id: profile.tenant_id,
+        recipient_id: data.recipientId,
+        subject: data.subject,
+        body: data.body,
+        channel: data.channel || "in_app",
+        status: "pending",
+        metadata: data.metadata,
+      });
+
+      if (error) throw error;
+    },
+  });
+}
+
+// Send grade release notifications to students and parents
+export function useSendGradeReleaseNotification() {
+  const { profile } = useAuth();
+
+  return useMutation({
+    mutationFn: async (data: {
+      assessmentId: string;
+      assessmentName: string;
+      courseName: string;
+      className: string;
+    }) => {
+      if (!profile?.tenant_id) throw new Error("No tenant");
+
+      // Fetch students who have grades for this assessment
+      const { data: grades, error: gradesError } = await supabase
+        .from("grades")
+        .select(
+          `
+          student_id,
+          students!inner(id, profile_id)
+        `
+        )
+        .eq("assessment_id", data.assessmentId);
+
+      if (gradesError) throw gradesError;
+
+      // Get unique student profile IDs
+      const studentProfileIds = new Set<string>();
+      const studentIds: string[] = [];
+      grades?.forEach((g) => {
+        const student = g.students as { id: string; profile_id: string } | null;
+        if (student?.profile_id) {
+          studentProfileIds.add(student.profile_id);
+          studentIds.push(student.id);
+        }
+      });
+
+      // Fetch parent profile IDs for these students
+      const { data: parentLinks } = await supabase
+        .from("parent_student_relationships")
+        .select("profiles!parent_student_relationships_parent_id_fkey(id)")
+        .in("student_id", studentIds);
+
+      const parentProfileIds = new Set<string>();
+      parentLinks?.forEach((link) => {
+        const parent = link.profiles as { id: string } | null;
+        if (parent?.id) parentProfileIds.add(parent.id);
+      });
+
+      // Combine all recipients
+      const allRecipientIds = [...studentProfileIds, ...parentProfileIds];
+
+      if (allRecipientIds.length === 0) {
+        return { notifiedCount: 0 };
+      }
+
+      // Create notifications for all recipients
+      const notifications = allRecipientIds.map((recipientId) => ({
+        tenant_id: profile.tenant_id,
+        recipient_id: recipientId,
+        subject: "Grades Released",
+        body: `Grades for ${data.assessmentName} (${data.courseName} - ${data.className}) have been released. View your results now.`,
+        channel: "in_app",
+        status: "pending",
+        metadata: {
+          assessment_id: data.assessmentId,
+          assessment_name: data.assessmentName,
+          course_name: data.courseName,
+          class_name: data.className,
+          type: "grade_release",
+        },
+      }));
+
+      const { error } = await supabase
+        .from("notifications")
+        .insert(notifications);
+
+      if (error) throw error;
+
+      return { notifiedCount: allRecipientIds.length };
+    },
+    onSuccess: (result) => {
+      if (result?.notifiedCount && result.notifiedCount > 0) {
+        toast.success(`Notified ${result.notifiedCount} students and parents`);
+      }
+    },
+    onError: (error: Error) => {
+      console.error("Failed to send grade notifications:", error);
+      toast.error("Failed to send notifications");
+    },
+  });
+}
+
+// Send report card via email (placeholder for email service integration)
+export function useSendReportCardEmail() {
+  return useMutation({
+    mutationFn: async (data: {
+      studentId: string;
+      termId: string;
+      recipientEmail: string;
+      recipientName?: string;
+    }) => {
+      // This would call an Edge Function that generates PDF and sends email
+      const { data: response, error } = await supabase.functions.invoke(
+        "send-report-card-email",
+        {
+          body: data,
+        }
+      );
+
+      if (error) {
+        // If function doesn't exist, throw helpful error
+        throw new Error(
+          "Email service not configured. Please contact administrator."
+        );
+      }
+
+      return response;
+    },
+    onSuccess: () => {
+      toast.success("Report card sent via email");
+    },
+    onError: (error: Error) => {
+      toast.error(error.message);
     },
   });
 }

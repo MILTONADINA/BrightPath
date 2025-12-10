@@ -20,12 +20,20 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
-import { CheckCircle, XCircle, AlertCircle, FileText, Clock, Download, RefreshCw } from "lucide-react";
+import {
+  CheckCircle,
+  XCircle,
+  AlertCircle,
+  FileText,
+  Clock,
+  Download,
+  RefreshCw,
+} from "lucide-react";
 import { format } from "date-fns";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
-import * as XLSX from "xlsx";
+import { exportToExcel } from "@/lib/excel-utils";
 
 interface ImportDetailsDialogProps {
   importId: string;
@@ -76,7 +84,9 @@ export function ImportDetailsDialog({
 
   const errors = errorDetails?.errors || [];
 
-  const getStatusVariant = (status: string): "default" | "destructive" | "secondary" => {
+  const getStatusVariant = (
+    status: string
+  ): "default" | "destructive" | "secondary" => {
     if (status === "completed") return "default";
     if (status === "failed") return "destructive";
     return "secondary";
@@ -110,17 +120,16 @@ export function ImportDetailsDialog({
         Reason: error.reason || "N/A",
       }));
 
-      const ws = XLSX.utils.json_to_sheet(csvData);
-      const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, ws, "Failed Rows");
-
       const timestamp = new Date().toISOString().split("T")[0];
-      const filename = `failed_rows_${importDetails.import_type}_${timestamp}.xlsx`;
-      XLSX.writeFile(wb, filename);
+      const filename = `failed_rows_${importDetails.entity_type}_${timestamp}`;
+      await exportToExcel(csvData, filename, "Failed Rows");
 
-      toast.success("Failed rows downloaded. Fix the errors and re-upload the file.");
+      toast.success(
+        "Failed rows downloaded. Fix the errors and re-upload the file."
+      );
     } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : "Failed to download";
+      const errorMessage =
+        error instanceof Error ? error.message : "Failed to download";
       const { prodConsole } = await import("@/lib/production-logger");
       prodConsole.error("Failed to download error CSV:", error);
       toast.error(`Failed to download: ${errorMessage}`);
@@ -178,7 +187,7 @@ export function ImportDetailsDialog({
               <div className="space-y-2">
                 <div className="flex items-center gap-2 text-sm text-muted-foreground">
                   <Badge variant="outline" className="capitalize">
-                    {importDetails.import_type}
+                    {importDetails.entity_type}
                   </Badge>
                   <span>Type</span>
                 </div>
@@ -190,9 +199,13 @@ export function ImportDetailsDialog({
                   <span>Status</span>
                 </div>
                 <div className="flex items-center gap-2">
-                  {getStatusIcon(importDetails.status)}
-                  <Badge variant={getStatusVariant(importDetails.status)}>
-                    {importDetails.status}
+                  {getStatusIcon(importDetails.status ?? "pending")}
+                  <Badge
+                    variant={getStatusVariant(
+                      importDetails.status ?? "pending"
+                    )}
+                  >
+                    {importDetails.status ?? "pending"}
                   </Badge>
                 </div>
               </div>
@@ -203,7 +216,10 @@ export function ImportDetailsDialog({
                   <span>Started</span>
                 </div>
                 <p className="text-sm">
-                  {format(new Date(importDetails.started_at), "PPpp")}
+                  {format(
+                    new Date(importDetails.created_at || new Date()),
+                    "PPpp"
+                  )}
                 </p>
                 {importDetails.completed_at && (
                   <>
@@ -218,7 +234,9 @@ export function ImportDetailsDialog({
                       Duration:{" "}
                       {Math.round(
                         (new Date(importDetails.completed_at).getTime() -
-                          new Date(importDetails.started_at).getTime()) /
+                          new Date(
+                            importDetails.created_at || new Date()
+                          ).getTime()) /
                           1000
                       )}{" "}
                       seconds
@@ -232,27 +250,31 @@ export function ImportDetailsDialog({
             <div className="grid gap-4 md:grid-cols-4 border-t pt-4">
               <div className="text-center">
                 <div className="text-2xl font-bold text-primary">
-                  {importDetails.records_total}
+                  {importDetails.total_records ?? 0}
                 </div>
-                <div className="text-sm text-muted-foreground">Total Records</div>
+                <div className="text-sm text-muted-foreground">
+                  Total Records
+                </div>
               </div>
               <div className="text-center">
                 <div className="text-2xl font-bold text-success">
-                  {importDetails.records_success}
+                  {importDetails.processed_records ?? 0}
                 </div>
-                <div className="text-sm text-muted-foreground">Successful</div>
+                <div className="text-sm text-muted-foreground">Processed</div>
               </div>
               <div className="text-center">
                 <div className="text-2xl font-bold text-destructive">
-                  {importDetails.records_failed}
+                  {importDetails.failed_records ?? 0}
                 </div>
                 <div className="text-sm text-muted-foreground">Failed</div>
               </div>
               <div className="text-center">
-                <div className="text-2xl font-bold text-warning">
-                  {importDetails.records_duplicates}
+                <div className="text-2xl font-bold text-muted-foreground">
+                  {importDetails.file_size
+                    ? `${Math.round(importDetails.file_size / 1024)} KB`
+                    : "N/A"}
                 </div>
-                <div className="text-sm text-muted-foreground">Duplicates</div>
+                <div className="text-sm text-muted-foreground">File Size</div>
               </div>
             </div>
 
@@ -307,16 +329,16 @@ export function ImportDetailsDialog({
                     <div className="space-y-2 text-sm">
                       <div className="flex justify-between">
                         <span>Total Records:</span>
-                        <strong>{importDetails.records_total}</strong>
+                        <strong>{importDetails.total_records ?? 0}</strong>
                       </div>
                       <div className="flex justify-between">
-                        <span>Successfully Imported:</span>
+                        <span>Processed:</span>
                         <strong className="text-success">
-                          {importDetails.records_success} (
-                          {importDetails.records_total > 0
+                          {importDetails.processed_records ?? 0} (
+                          {(importDetails.total_records ?? 0) > 0
                             ? Math.round(
-                                (importDetails.records_success /
-                                  importDetails.records_total) *
+                                ((importDetails.processed_records ?? 0) /
+                                  (importDetails.total_records ?? 1)) *
                                   100
                               )
                             : 0}
@@ -326,25 +348,17 @@ export function ImportDetailsDialog({
                       <div className="flex justify-between">
                         <span>Failed:</span>
                         <strong className="text-destructive">
-                          {importDetails.records_failed} (
-                          {importDetails.records_total > 0
+                          {importDetails.failed_records ?? 0} (
+                          {(importDetails.total_records ?? 0) > 0
                             ? Math.round(
-                                (importDetails.records_failed /
-                                  importDetails.records_total) *
+                                ((importDetails.failed_records ?? 0) /
+                                  (importDetails.total_records ?? 1)) *
                                   100
                               )
                             : 0}
                           %)
                         </strong>
                       </div>
-                      {importDetails.records_duplicates > 0 && (
-                        <div className="flex justify-between">
-                          <span>Duplicates Skipped:</span>
-                          <strong className="text-warning">
-                            {importDetails.records_duplicates}
-                          </strong>
-                        </div>
-                      )}
                     </div>
                   </div>
                 </TabsContent>
@@ -358,27 +372,27 @@ export function ImportDetailsDialog({
                   <div className="space-y-2 text-sm">
                     <div className="flex justify-between">
                       <span>Total Records:</span>
-                      <strong>{importDetails.records_total}</strong>
+                      <strong>{importDetails.total_records ?? 0}</strong>
                     </div>
                     <div className="flex justify-between">
-                      <span>Successfully Imported:</span>
+                      <span>Processed:</span>
                       <strong className="text-success">
-                        {importDetails.records_success} (
-                        {importDetails.records_total > 0
+                        {importDetails.processed_records ?? 0} (
+                        {(importDetails.total_records ?? 0) > 0
                           ? Math.round(
-                              (importDetails.records_success /
-                                importDetails.records_total) *
+                              ((importDetails.processed_records ?? 0) /
+                                (importDetails.total_records ?? 1)) *
                                 100
                             )
                           : 0}
                         %)
                       </strong>
                     </div>
-                    {importDetails.records_duplicates > 0 && (
+                    {(importDetails.failed_records ?? 0) > 0 && (
                       <div className="flex justify-between">
-                        <span>Duplicates Skipped:</span>
-                        <strong className="text-warning">
-                          {importDetails.records_duplicates}
+                        <span>Failed:</span>
+                        <strong className="text-destructive">
+                          {importDetails.failed_records ?? 0}
                         </strong>
                       </div>
                     )}
@@ -395,14 +409,19 @@ export function ImportDetailsDialog({
                   onClick={handleDownloadFailedRows}
                   disabled={isDownloading}
                 >
-                  <Download className={`mr-2 h-4 w-4 ${isDownloading ? "animate-spin" : ""}`} />
+                  <Download
+                    className={`mr-2 h-4 w-4 ${
+                      isDownloading ? "animate-spin" : ""
+                    }`}
+                  />
                   {isDownloading ? "Downloading..." : "Download Failed Rows"}
                 </Button>
-                <Button
-                  onClick={handleReimportFailed}
-                  disabled={isDownloading}
-                >
-                  <RefreshCw className={`mr-2 h-4 w-4 ${isDownloading ? "animate-spin" : ""}`} />
+                <Button onClick={handleReimportFailed} disabled={isDownloading}>
+                  <RefreshCw
+                    className={`mr-2 h-4 w-4 ${
+                      isDownloading ? "animate-spin" : ""
+                    }`}
+                  />
                   Re-import Failed Records
                 </Button>
               </div>
@@ -418,4 +437,3 @@ export function ImportDetailsDialog({
     </Dialog>
   );
 }
-

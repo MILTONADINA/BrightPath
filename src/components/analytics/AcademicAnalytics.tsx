@@ -3,32 +3,38 @@ import { GradeDistributionChart } from "./GradeDistributionChart";
 import { TrendChart } from "./TrendChart";
 import { StudentRankingCard } from "./StudentRankingCard";
 import { CoursePerformanceCard } from "./CoursePerformanceCard";
-import { useAdvancedAnalytics, useStudentsAtRisk, useClassPerformanceComparison } from "@/hooks/useAdvancedAnalytics";
+import {
+  useAdvancedAnalytics,
+  useStudentsAtRisk,
+  useClassPerformanceComparison,
+} from "@/hooks/useAdvancedAnalytics";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { BookOpen, TrendingUp, Users, Award } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
-import type { AdvancedAnalyticsData } from "@/types/analytics";
 
 export function AcademicAnalytics() {
   const { profile } = useAuth();
   const { data: analyticsData, isLoading, error } = useAdvancedAnalytics();
   const { data: studentsAtRisk } = useStudentsAtRisk();
-  const { data: classPerformance } = useClassPerformanceComparison(profile?.school_id || "");
+  const { data: classPerformance } = useClassPerformanceComparison(
+    profile?.school_id || ""
+  );
 
   if (isLoading) return <LoadingSpinner text="Analyzing academic data..." />;
   if (error) {
     return (
       <Alert variant="destructive">
         <AlertDescription>
-          Failed to load academic analytics: {error instanceof Error ? error.message : String(error)}
+          Failed to load academic analytics:{" "}
+          {error instanceof Error ? error.message : String(error)}
         </AlertDescription>
       </Alert>
     );
   }
 
   const topPerformers = analyticsData?.overview?.topPerformers || 0;
-  const atRiskCount = studentsAtRisk?.length || 0;
+  const atRiskCount = Array.isArray(studentsAtRisk) ? studentsAtRisk.length : 0;
 
   return (
     <div className="space-y-6 sm:space-y-5 md:space-y-6">
@@ -36,11 +42,15 @@ export function AcademicAnalytics() {
       <div className="grid gap-5 sm:gap-4 grid-cols-1 sm:grid-cols-2 md:grid-cols-4">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4 sm:pb-3 md:pb-2 p-5 sm:p-4 md:p-6">
-            <CardTitle className="text-base sm:text-sm md:text-sm font-medium">Average GPA</CardTitle>
+            <CardTitle className="text-base sm:text-sm md:text-sm font-medium">
+              Average GPA
+            </CardTitle>
             <BookOpen className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent className="p-5 sm:p-4 md:p-6">
-            <div className="text-3xl sm:text-2xl md:text-2xl font-bold">{analyticsData?.overview?.averageGPA.toFixed(2) || 'N/A'}</div>
+            <div className="text-3xl sm:text-2xl md:text-2xl font-bold">
+              {analyticsData?.overview?.averageGPA.toFixed(2) || "N/A"}
+            </div>
             <p className="text-sm sm:text-xs md:text-xs text-muted-foreground mt-2 sm:mt-1">
               School-wide average
             </p>
@@ -48,11 +58,15 @@ export function AcademicAnalytics() {
         </Card>
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4 sm:pb-3 md:pb-2 p-5 sm:p-4 md:p-6">
-            <CardTitle className="text-base sm:text-sm md:text-sm font-medium">Pass Rate</CardTitle>
+            <CardTitle className="text-base sm:text-sm md:text-sm font-medium">
+              Pass Rate
+            </CardTitle>
             <TrendingUp className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent className="p-5 sm:p-4 md:p-6">
-            <div className="text-3xl sm:text-2xl md:text-2xl font-bold">{analyticsData?.overview?.passRate?.toFixed(1) || 'N/A'}%</div>
+            <div className="text-3xl sm:text-2xl md:text-2xl font-bold">
+              {analyticsData?.overview?.passRate?.toFixed(1) || "N/A"}%
+            </div>
             <p className="text-sm sm:text-xs md:text-xs text-muted-foreground mt-2 sm:mt-1">
               Across all subjects
             </p>
@@ -60,11 +74,15 @@ export function AcademicAnalytics() {
         </Card>
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4 sm:pb-3 md:pb-2 p-5 sm:p-4 md:p-6">
-            <CardTitle className="text-base sm:text-sm md:text-sm font-medium">Top Performers</CardTitle>
+            <CardTitle className="text-base sm:text-sm md:text-sm font-medium">
+              Top Performers
+            </CardTitle>
             <Award className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent className="p-5 sm:p-4 md:p-6">
-            <div className="text-3xl sm:text-2xl md:text-2xl font-bold">{topPerformers}</div>
+            <div className="text-3xl sm:text-2xl md:text-2xl font-bold">
+              {topPerformers}
+            </div>
             <p className="text-sm sm:text-xs md:text-xs text-muted-foreground mt-2 sm:mt-1">
               Students with A- average
             </p>
@@ -72,11 +90,15 @@ export function AcademicAnalytics() {
         </Card>
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4 sm:pb-3 md:pb-2 p-5 sm:p-4 md:p-6">
-            <CardTitle className="text-base sm:text-sm md:text-sm font-medium">At Risk</CardTitle>
+            <CardTitle className="text-base sm:text-sm md:text-sm font-medium">
+              At Risk
+            </CardTitle>
             <Users className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent className="p-5 sm:p-4 md:p-6">
-            <div className="text-3xl sm:text-2xl md:text-2xl font-bold">{atRiskCount}</div>
+            <div className="text-3xl sm:text-2xl md:text-2xl font-bold">
+              {atRiskCount}
+            </div>
             <p className="text-sm sm:text-xs md:text-xs text-muted-foreground mt-2 sm:mt-1">
               Students with low grades
             </p>
@@ -89,7 +111,12 @@ export function AcademicAnalytics() {
         <GradeDistributionChart />
         <TrendChart
           title="Class Performance Trend"
-          data={classPerformance?.map(c => ({ name: c.className, value: c.averagePerformance })) || []}
+          data={
+            classPerformance?.map((c) => ({
+              name: c.className,
+              value: c.averagePerformance,
+            })) || []
+          }
         />
       </div>
 

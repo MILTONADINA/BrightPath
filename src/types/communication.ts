@@ -14,6 +14,11 @@ export interface CommunicationWithDetails {
     full_name?: string;
     avatar_url?: string;
   } | null;
+  _count?: {
+    recipients: number;
+    sent: number;
+    failed: number;
+  };
 }
 
 export interface CommunicationRecipient {
@@ -37,27 +42,51 @@ export interface CommunicationSettings {
   sms_provider?: string | null;
   created_at: string;
   updated_at: string;
+  require_approval?: boolean | null;
 }
 
 export interface CommunicationTemplate {
   id: string;
   tenant_id: string;
-  name: string;
-  type: "email" | "sms" | "push";
-  subject?: string | null;
-  body: string;
+  organization_id?: string | null;
+  template_name: string;
+  template_type:
+    | "announcement"
+    | "alert"
+    | "reminder"
+    | "newsletter"
+    | "emergency";
+  subject_template?: string | null;
+  body_template: string;
   variables?: Record<string, string> | null;
+  default_channels: string[];
+  requires_approval: boolean;
+  is_active: boolean;
+  created_by?: string | null;
   created_at: string;
   updated_at: string;
 }
 
 export interface MessageApproval {
   id: string;
-  communication_id: string;
-  approver_id: string;
+  tenant_id: string;
+  message_id: string;
+  reviewer_role: string;
+  reviewer_id?: string | null;
   status: "pending" | "approved" | "rejected";
-  comments?: string | null;
+  rejection_reason?: string | null;
   created_at: string;
   updated_at: string;
 }
 
+export interface MessageApprovalWithDetails extends MessageApproval {
+  recipient_count: number;
+  message_preview: string;
+  requested_by_profile?: {
+    full_name: string;
+    email?: string;
+  } | null;
+  reviewed_by_profile?: {
+    full_name: string;
+  } | null;
+}

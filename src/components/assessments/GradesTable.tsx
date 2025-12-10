@@ -16,26 +16,54 @@ interface GradesTableProps {
   searchQuery: string;
 }
 
+interface GradeWithDetails {
+  id: string;
+  created_at: string;
+  score: number;
+  remarks: string | null;
+  student_id: string;
+  assessment_id: string;
+  students: {
+    admission_number: string;
+    profiles: {
+      full_name: string | null;
+    }[];
+  } | null;
+  assessments: {
+    name: string;
+    total_marks: number;
+    courses: {
+      name: string;
+      code: string;
+    } | null;
+  } | null;
+}
+
 export default function GradesTable({ searchQuery }: GradesTableProps) {
   const { data: grades, isLoading } = useQuery({
     queryKey: ["grades", searchQuery],
     queryFn: async () => {
+      // Define the expected return type to avoid "Type instantiation is excessively deep" error
+
       const query = supabase
         .from("grades")
-        .select(`
+        .select(
+          `
           *,
-          students (
+          students!student_id (
             admission_number,
-            profiles (full_name)
+            profiles!user_id (full_name)
           ),
           assessments (
             name,
             total_marks,
             courses (name, code)
           )
-        `)
+        ` as any
+        )
         .order("created_at", { ascending: false })
-        .limit(100);
+        .limit(100)
+        .returns<GradeWithDetails[]>();
 
       const { data, error } = await query;
       if (error) throw error;
@@ -61,56 +89,67 @@ export default function GradesTable({ searchQuery }: GradesTableProps) {
       <div className="overflow-x-auto">
         <Table role="table" aria-label="Grades list">
           <TableHeader>
-        <TableRow>
-          <TableHead scope="col">Student</TableHead>
-          <TableHead scope="col">Admission No.</TableHead>
-          <TableHead scope="col">Assessment</TableHead>
-          <TableHead scope="col">Course</TableHead>
-          <TableHead scope="col">Score</TableHead>
-          <TableHead scope="col">Grade</TableHead>
-          <TableHead scope="col">Remarks</TableHead>
-          <TableHead scope="col" className="text-right">Actions</TableHead>
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {grades?.map((grade) => (
-          <TableRow key={grade.id}>
-            <TableCell className="font-medium">
-              {grade.students?.profiles?.full_name}
-            </TableCell>
-            <TableCell>{grade.students?.admission_number}</TableCell>
-            <TableCell>{grade.assessments?.name}</TableCell>
-            <TableCell>
-              {grade.assessments?.courses?.code} - {grade.assessments?.courses?.name}
-            </TableCell>
-            <TableCell>
-              {grade.score} / {grade.assessments?.total_marks}
-            </TableCell>
-            <TableCell>
-              {getGradeBadge(grade.score, grade.assessments?.total_marks || 100)}
-            </TableCell>
-            <TableCell className="max-w-xs truncate">{grade.remarks || "-"}</TableCell>
-            <TableCell className="text-right">
-              <div className="flex justify-end gap-2">
-                <Button variant="ghost" size="icon" aria-label="View grade">
-                  <Eye className="h-4 w-4" aria-hidden="true" />
-                </Button>
-                <Button variant="ghost" size="icon" aria-label="Edit grade">
-                  <Edit className="h-4 w-4" aria-hidden="true" />
-                </Button>
-              </div>
-            </TableCell>
-          </TableRow>
-        ))}
-        {grades?.length === 0 && (
-          <TableRow>
-            <TableCell colSpan={8} className="text-center py-8 text-muted-foreground">
-              No grades found
-            </TableCell>
-          </TableRow>
-        )}
-      </TableBody>
-    </Table>
+            <TableRow>
+              <TableHead scope="col">Student</TableHead>
+              <TableHead scope="col">Admission No.</TableHead>
+              <TableHead scope="col">Assessment</TableHead>
+              <TableHead scope="col">Course</TableHead>
+              <TableHead scope="col">Score</TableHead>
+              <TableHead scope="col">Grade</TableHead>
+              <TableHead scope="col">Remarks</TableHead>
+              <TableHead scope="col" className="text-right">
+                Actions
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {grades?.map((grade) => (
+              <TableRow key={grade.id}>
+                <TableCell className="font-medium">
+                  {grade.students?.profiles?.[0]?.full_name}
+                </TableCell>
+                <TableCell>{grade.students?.admission_number}</TableCell>
+                <TableCell>{grade.assessments?.name}</TableCell>
+                <TableCell>
+                  {grade.assessments?.courses?.code} -{" "}
+                  {grade.assessments?.courses?.name}
+                </TableCell>
+                <TableCell>
+                  {grade.score} / {grade.assessments?.total_marks}
+                </TableCell>
+                <TableCell>
+                  {getGradeBadge(
+                    grade.score,
+                    grade.assessments?.total_marks || 100
+                  )}
+                </TableCell>
+                <TableCell className="max-w-xs truncate">
+                  {grade.remarks || "-"}
+                </TableCell>
+                <TableCell className="text-right">
+                  <div className="flex justify-end gap-2">
+                    <Button variant="ghost" size="icon" aria-label="View grade">
+                      <Eye className="h-4 w-4" aria-hidden="true" />
+                    </Button>
+                    <Button variant="ghost" size="icon" aria-label="Edit grade">
+                      <Edit className="h-4 w-4" aria-hidden="true" />
+                    </Button>
+                  </div>
+                </TableCell>
+              </TableRow>
+            ))}
+            {grades?.length === 0 && (
+              <TableRow>
+                <TableCell
+                  colSpan={8}
+                  className="text-center py-8 text-muted-foreground"
+                >
+                  No grades found
+                </TableCell>
+              </TableRow>
+            )}
+          </TableBody>
+        </Table>
       </div>
     </div>
   );

@@ -18,6 +18,7 @@ import { useNavigate } from "react-router-dom";
 import { InvoiceCard } from "./InvoiceCard";
 import { useGenerateInvoicePDF } from "@/hooks/useFees";
 import { useAuth } from "@/contexts/AuthContext";
+import { INVOICE_STATUS } from "@/lib/constants/finance";
 
 interface InvoicesTableProps {
   searchQuery: string;
@@ -38,19 +39,23 @@ export default function InvoicesTable({ searchQuery }: InvoicesTableProps) {
 
       let query = supabase
         .from("invoices")
-        .select(`
+        .select(
+          `
           *,
           students (
             admission_number,
             profiles (full_name)
           )
-        `)
+        `
+        )
         .eq("tenant_id", profile.tenant_id)
         .order("created_at", { ascending: false });
 
       if (searchQuery && searchQuery.trim()) {
         // Sanitize search query to prevent SQL injection
-        const { sanitizeSearchQuery } = await import("@/lib/input-sanitization");
+        const { sanitizeSearchQuery } = await import(
+          "@/lib/input-sanitization"
+        );
         const sanitizedQuery = sanitizeSearchQuery(searchQuery.trim());
         query = query.or(`invoice_number.ilike.%${sanitizedQuery}%`);
       }
@@ -87,13 +92,18 @@ export default function InvoicesTable({ searchQuery }: InvoicesTableProps) {
   });
 
   const getStatusBadge = (status: string) => {
-    const variants: Record<string, "default" | "secondary" | "destructive" | "outline"> = {
-      paid: "default",
-      partial: "secondary",
-      pending: "outline",
-      overdue: "destructive",
+    const variants: Record<
+      string,
+      "default" | "secondary" | "destructive" | "outline"
+    > = {
+      [INVOICE_STATUS.PAID]: "default",
+      [INVOICE_STATUS.PARTIAL]: "secondary",
+      [INVOICE_STATUS.PENDING]: "outline",
+      [INVOICE_STATUS.OVERDUE]: "destructive",
+      [INVOICE_STATUS.DRAFT]: "outline",
+      [INVOICE_STATUS.CANCELLED]: "outline",
     };
-    return <Badge variant={variants[status] || "outline"}>{status}</Badge>;
+    return <Badge variant={variants[status] ?? "outline"}>{status}</Badge>;
   };
 
   if (isLoading) {
@@ -123,7 +133,8 @@ export default function InvoicesTable({ searchQuery }: InvoicesTableProps) {
                 onError: (error: Error) => {
                   toast({
                     title: "Error",
-                    description: error.message || "Failed to generate invoice PDF",
+                    description:
+                      error.message || "Failed to generate invoice PDF",
                     variant: "destructive",
                   });
                 },
@@ -146,92 +157,110 @@ export default function InvoicesTable({ searchQuery }: InvoicesTableProps) {
       <div className="overflow-x-auto">
         <Table role="table" aria-label="Invoices list">
           <TableHeader>
-        <TableRow>
-          <TableHead scope="col">Invoice #</TableHead>
-          <TableHead scope="col">Student</TableHead>
-          <TableHead scope="col">Total Amount</TableHead>
-          <TableHead scope="col">Paid Amount</TableHead>
-          <TableHead scope="col">Balance</TableHead>
-          <TableHead scope="col">Due Date</TableHead>
-          <TableHead scope="col">Status</TableHead>
-          <TableHead scope="col" className="text-right">Actions</TableHead>
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {invoices?.map((invoice) => (
-          <TableRow key={invoice.id}>
-            <TableCell className="font-medium">{invoice.invoice_number}</TableCell>
-            <TableCell>
-              {invoice.students?.profiles?.full_name}
-              <br />
-              <span className="text-xs text-muted-foreground">
-                {invoice.students?.admission_number}
-              </span>
-            </TableCell>
-            <TableCell>${invoice.total_amount.toLocaleString()}</TableCell>
-            <TableCell>${(invoice.paid_amount || 0).toLocaleString()}</TableCell>
-            <TableCell>
-              ${(invoice.total_amount - (invoice.paid_amount || 0)).toLocaleString()}
-            </TableCell>
-            <TableCell>
-              {invoice.due_date ? format(new Date(invoice.due_date), "PP") : "-"}
-            </TableCell>
-            <TableCell>{getStatusBadge(invoice.status)}</TableCell>
-            <TableCell className="text-right">
-              <div className="flex justify-end gap-2">
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  aria-label="View invoice"
-                  onClick={() => navigate(`/invoice/${invoice.id}`)}
-                >
-                  <Eye className="h-4 w-4" aria-hidden="true" />
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  aria-label="Download invoice"
-                  onClick={() => {
-                    generateInvoicePDF.mutate(invoice.id, {
-                      onSuccess: () => {
-                        toast({
-                          title: "Success",
-                          description: "Invoice PDF generated successfully",
+            <TableRow>
+              <TableHead scope="col">Invoice #</TableHead>
+              <TableHead scope="col">Student</TableHead>
+              <TableHead scope="col">Total Amount</TableHead>
+              <TableHead scope="col">Paid Amount</TableHead>
+              <TableHead scope="col">Balance</TableHead>
+              <TableHead scope="col">Due Date</TableHead>
+              <TableHead scope="col">Status</TableHead>
+              <TableHead scope="col" className="text-right">
+                Actions
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {invoices?.map((invoice) => (
+              <TableRow key={invoice.id}>
+                <TableCell className="font-medium">
+                  {invoice.invoice_number}
+                </TableCell>
+                <TableCell>
+                  {/* @ts-expect-error: Joined relation properties may be array or object depending on query */}
+                  {invoice.students?.profiles?.full_name}
+                  <br />
+                  <span className="text-xs text-muted-foreground">
+                    {/* @ts-expect-error: Joined relation properties may be array or object depending on query */}
+                    {invoice.students?.admission_number}
+                  </span>
+                </TableCell>
+                <TableCell>${invoice.total_amount.toLocaleString()}</TableCell>
+                <TableCell>
+                  ${(invoice.paid_amount || 0).toLocaleString()}
+                </TableCell>
+                <TableCell>
+                  $
+                  {(
+                    invoice.total_amount - (invoice.paid_amount || 0)
+                  ).toLocaleString()}
+                </TableCell>
+                <TableCell>
+                  {invoice.due_date
+                    ? format(new Date(invoice.due_date), "PP")
+                    : "-"}
+                </TableCell>
+                <TableCell>{getStatusBadge(invoice.status)}</TableCell>
+                <TableCell className="text-right">
+                  <div className="flex justify-end gap-2">
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      aria-label="View invoice"
+                      onClick={() => navigate(`/invoice/${invoice.id}`)}
+                    >
+                      <Eye className="h-4 w-4" aria-hidden="true" />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      aria-label="Download invoice"
+                      onClick={() => {
+                        generateInvoicePDF.mutate(invoice.id, {
+                          onSuccess: () => {
+                            toast({
+                              title: "Success",
+                              description: "Invoice PDF generated successfully",
+                            });
+                          },
+                          onError: (error: Error) => {
+                            toast({
+                              title: "Error",
+                              description:
+                                error.message ||
+                                "Failed to generate invoice PDF",
+                              variant: "destructive",
+                            });
+                          },
                         });
-                      },
-                      onError: (error: Error) => {
-                        toast({
-                          title: "Error",
-                          description: error.message || "Failed to generate invoice PDF",
-                          variant: "destructive",
-                        });
-                      },
-                    });
-                  }}
+                      }}
+                    >
+                      <Download className="h-4 w-4" aria-hidden="true" />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => deleteMutation.mutate(invoice.id)}
+                      aria-label="Delete invoice"
+                    >
+                      <Trash2 className="h-4 w-4" aria-hidden="true" />
+                    </Button>
+                  </div>
+                </TableCell>
+              </TableRow>
+            ))}
+            {invoices?.length === 0 && (
+              <TableRow>
+                <TableCell
+                  colSpan={8}
+                  className="text-center py-8 text-muted-foreground"
                 >
-                  <Download className="h-4 w-4" aria-hidden="true" />
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  onClick={() => deleteMutation.mutate(invoice.id)}
-                  aria-label="Delete invoice"
-                >
-                  <Trash2 className="h-4 w-4" aria-hidden="true" />
-                </Button>
-              </div>
-            </TableCell>
-          </TableRow>
-        ))}
-        {invoices?.length === 0 && (
-          <TableRow>
-            <TableCell colSpan={8} className="text-center py-8 text-muted-foreground">
-              No invoices found
-            </TableCell>
-          </TableRow>
-        )}
-      </TableBody>
-    </Table>
+                  No invoices found
+                </TableCell>
+              </TableRow>
+            )}
+          </TableBody>
+        </Table>
       </div>
     </div>
   );

@@ -1,10 +1,23 @@
 import { useState } from "react";
 import { z } from "zod";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Mail, AlertCircle } from "lucide-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/contexts/AuthContext";
@@ -14,13 +27,32 @@ import { createInvitation } from "@/lib/auth/invitations";
 
 // Validation schema
 const invitationSchema = z.object({
-  fullName: z.string().trim().min(2, "Name must be at least 2 characters").max(100, "Name too long"),
-  email: z.string().trim().email("Invalid email address").max(255, "Email too long"),
-  phone: z.string().trim().optional().refine((val) => {
-    if (!val) return true;
-    return /^\+?[1-9]\d{1,14}$/.test(val);
-  }, "Invalid phone number format"),
-  role: z.enum(["admin", "principal", "teacher", "exam_officer", "hod", "finance"]),
+  fullName: z
+    .string()
+    .trim()
+    .min(2, "Name must be at least 2 characters")
+    .max(100, "Name too long"),
+  email: z
+    .string()
+    .trim()
+    .email("Invalid email address")
+    .max(255, "Email too long"),
+  phone: z
+    .string()
+    .trim()
+    .optional()
+    .refine((value) => {
+      if (!value) return true;
+      return /^\+?[1-9]\d{1,14}$/.test(value);
+    }, "Invalid phone number format"),
+  role: z.enum([
+    "admin",
+    "principal",
+    "teacher",
+    "exam_officer",
+    "hod",
+    "finance",
+  ]),
 });
 
 interface SendInvitationDialogProps {
@@ -28,7 +60,10 @@ interface SendInvitationDialogProps {
   onOpenChange: (open: boolean) => void;
 }
 
-export function SendInvitationDialog({ open, onOpenChange }: SendInvitationDialogProps) {
+export function SendInvitationDialog({
+  open,
+  onOpenChange,
+}: SendInvitationDialogProps) {
   const { profile } = useAuth();
   const queryClient = useQueryClient();
   const [formData, setFormData] = useState({
@@ -37,7 +72,9 @@ export function SendInvitationDialog({ open, onOpenChange }: SendInvitationDialo
     phone: "",
     role: "",
   });
-  const [validationErrors, setValidationErrors] = useState<Record<string, string>>({});
+  const [validationErrors, setValidationErrors] = useState<
+    Record<string, string>
+  >({});
 
   const sendInvitationMutation = useMutation({
     mutationFn: async () => {
@@ -46,7 +83,10 @@ export function SendInvitationDialog({ open, onOpenChange }: SendInvitationDialo
       }
 
       // Generate username from email
-      const username = formData.email.split('@')[0].toLowerCase().replace(/[^a-z0-9_]/g, '_');
+      const username = formData.email
+        .split("@")[0]
+        .toLowerCase()
+        .replace(/[^a-z0-9_]/g, "_");
 
       // Use the createInvitation function which handles:
       // - Secure password hashing via edge function
@@ -77,7 +117,8 @@ export function SendInvitationDialog({ open, onOpenChange }: SendInvitationDialo
       onOpenChange(false);
     },
     onError: async (error: unknown) => {
-      const errorMessage = (error as Error).message || "Failed to send invitation";
+      const errorMessage =
+        (error as Error).message || "Failed to send invitation";
       toast.error(errorMessage);
       const { prodConsole } = await import("@/lib/production-logger");
       prodConsole.error("Invitation error:", error);
@@ -95,9 +136,9 @@ export function SendInvitationDialog({ open, onOpenChange }: SendInvitationDialo
     } catch (error) {
       if (error instanceof z.ZodError) {
         const errors: Record<string, string> = {};
-        error.errors.forEach((err) => {
-          if (err.path[0]) {
-            errors[err.path[0].toString()] = err.message;
+        error.errors.forEach((zodError) => {
+          if (zodError.path[0]) {
+            errors[zodError.path[0].toString()] = zodError.message;
           }
         });
         setValidationErrors(errors);
@@ -115,7 +156,8 @@ export function SendInvitationDialog({ open, onOpenChange }: SendInvitationDialo
             Send User Invitation
           </DialogTitle>
           <DialogDescription>
-            Invite a new user to join your school. They'll receive an email with setup instructions.
+            Invite a new user to join your school. They'll receive an email with
+            setup instructions.
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit}>
@@ -144,10 +186,14 @@ export function SendInvitationDialog({ open, onOpenChange }: SendInvitationDialo
                 }}
                 placeholder="John Doe"
                 required
-                className={validationErrors.fullName ? "border-destructive" : ""}
+                className={
+                  validationErrors.fullName ? "border-destructive" : ""
+                }
               />
               {validationErrors.fullName && (
-                <p className="text-sm text-destructive">{validationErrors.fullName}</p>
+                <p className="text-sm text-destructive">
+                  {validationErrors.fullName}
+                </p>
               )}
             </div>
             <div className="space-y-2">
@@ -169,7 +215,9 @@ export function SendInvitationDialog({ open, onOpenChange }: SendInvitationDialo
                 className={validationErrors.email ? "border-destructive" : ""}
               />
               {validationErrors.email && (
-                <p className="text-sm text-destructive">{validationErrors.email}</p>
+                <p className="text-sm text-destructive">
+                  {validationErrors.email}
+                </p>
               )}
             </div>
             <div className="space-y-2">
@@ -188,7 +236,9 @@ export function SendInvitationDialog({ open, onOpenChange }: SendInvitationDialo
                 className={validationErrors.phone ? "border-destructive" : ""}
               />
               {validationErrors.phone && (
-                <p className="text-sm text-destructive">{validationErrors.phone}</p>
+                <p className="text-sm text-destructive">
+                  {validationErrors.phone}
+                </p>
               )}
             </div>
             <div className="space-y-2">
@@ -204,7 +254,10 @@ export function SendInvitationDialog({ open, onOpenChange }: SendInvitationDialo
                   }
                 }}
               >
-                <SelectTrigger id="role" className={validationErrors.role ? "border-destructive" : ""}>
+                <SelectTrigger
+                  id="role"
+                  className={validationErrors.role ? "border-destructive" : ""}
+                >
                   <SelectValue placeholder="Select role" />
                 </SelectTrigger>
                 <SelectContent>
@@ -217,16 +270,24 @@ export function SendInvitationDialog({ open, onOpenChange }: SendInvitationDialo
                 </SelectContent>
               </Select>
               {validationErrors.role && (
-                <p className="text-sm text-destructive">{validationErrors.role}</p>
+                <p className="text-sm text-destructive">
+                  {validationErrors.role}
+                </p>
               )}
             </div>
           </div>
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => onOpenChange(false)}
+            >
               Cancel
             </Button>
             <Button type="submit" disabled={sendInvitationMutation.isPending}>
-              {sendInvitationMutation.isPending ? "Sending..." : "Send Invitation"}
+              {sendInvitationMutation.isPending
+                ? "Sending..."
+                : "Send Invitation"}
             </Button>
           </DialogFooter>
         </form>

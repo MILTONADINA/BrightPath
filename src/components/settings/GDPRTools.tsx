@@ -2,14 +2,31 @@ import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import { Download, Trash2, AlertCircle, Shield } from "lucide-react";
 import { toast } from "sonner";
+import { downloadBlob } from "@/lib/utils/download";
 
 export function GDPRTools() {
   const { profile: _profile } = useAuth();
@@ -17,8 +34,10 @@ export function GDPRTools() {
 
   const exportTenantData = useMutation({
     mutationFn: async () => {
-      const { data, error } = await supabase.functions.invoke("gdpr-export-data");
-      
+      const { data, error } = await supabase.functions.invoke(
+        "gdpr-export-data"
+      );
+
       if (error) throw error;
       return data;
     },
@@ -26,11 +45,10 @@ export function GDPRTools() {
       const blob = new Blob([JSON.stringify(data, null, 2)], {
         type: "application/json",
       });
-      const url = window.URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `data-export-${new Date().toISOString().split("T")[0]}.json`;
-      a.click();
+      downloadBlob(
+        blob,
+        `data-export-${new Date().toISOString().split("T")[0]}.json`
+      );
       toast.success("Data exported successfully");
     },
     onError: (error: Error) => {
@@ -40,10 +58,13 @@ export function GDPRTools() {
 
   const deleteTenantData = useMutation({
     mutationFn: async (reason: string) => {
-      const { data, error } = await supabase.functions.invoke("gdpr-delete-data", {
-        body: { reason },
-      });
-      
+      const { data, error } = await supabase.functions.invoke(
+        "gdpr-delete-data",
+        {
+          body: { reason },
+        }
+      );
+
       if (error) throw error;
       return data;
     },
@@ -65,8 +86,8 @@ export function GDPRTools() {
         <AlertDescription>
           <strong>Data Privacy & GDPR Compliance Tools</strong>
           <p className="mt-2 text-sm">
-            These tools help you comply with data protection regulations like GDPR. Use
-            with caution as some actions are irreversible.
+            These tools help you comply with data protection regulations like
+            GDPR. Use with caution as some actions are irreversible.
           </p>
         </AlertDescription>
       </Alert>
@@ -76,15 +97,16 @@ export function GDPRTools() {
         <CardHeader>
           <CardTitle>Export All Tenant Data</CardTitle>
           <CardDescription>
-            Download a complete copy of all data associated with your organization
+            Download a complete copy of all data associated with your
+            organization
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <Alert>
             <AlertCircle className="h-4 w-4" />
             <AlertDescription>
-              This export includes students, grades, financial records, and all other
-              data. The file will be in JSON format.
+              This export includes students, grades, financial records, and all
+              other data. The file will be in JSON format.
             </AlertDescription>
           </Alert>
 
@@ -101,7 +123,9 @@ export function GDPRTools() {
       {/* Delete Data */}
       <Card className="border-destructive">
         <CardHeader>
-          <CardTitle className="text-destructive">Delete All Tenant Data</CardTitle>
+          <CardTitle className="text-destructive">
+            Delete All Tenant Data
+          </CardTitle>
           <CardDescription>
             Permanently delete all data associated with your organization
           </CardDescription>
@@ -112,9 +136,9 @@ export function GDPRTools() {
             <AlertDescription>
               <strong>Warning: This action cannot be undone!</strong>
               <p className="mt-2">
-                This will permanently delete all students, grades, financial records,
-                and all other data. Your account will be closed and you will lose
-                access to the system.
+                This will permanently delete all students, grades, financial
+                records, and all other data. Your account will be closed and you
+                will lose access to the system.
               </p>
             </AlertDescription>
           </Alert>
@@ -138,15 +162,18 @@ export function GDPRTools() {
                 disabled={!isDeleteConfirmed || deleteTenantData.isPending}
               >
                 <Trash2 className="mr-2 h-4 w-4" />
-                {deleteTenantData.isPending ? "Processing..." : "Delete All Data"}
+                {deleteTenantData.isPending
+                  ? "Processing..."
+                  : "Delete All Data"}
               </Button>
             </AlertDialogTrigger>
             <AlertDialogContent>
               <AlertDialogHeader>
                 <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
                 <AlertDialogDescription>
-                  This will permanently delete all data for your organization. This
-                  action cannot be undone. All users will lose access immediately.
+                  This will permanently delete all data for your organization.
+                  This action cannot be undone. All users will lose access
+                  immediately.
                   <br />
                   <br />
                   <strong>
@@ -158,7 +185,9 @@ export function GDPRTools() {
               <AlertDialogFooter>
                 <AlertDialogCancel>Cancel</AlertDialogCancel>
                 <AlertDialogAction
-                  onClick={() => deleteTenantData.mutate("User requested full data deletion")}
+                  onClick={() =>
+                    deleteTenantData.mutate("User requested full data deletion")
+                  }
                   className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
                 >
                   Submit Deletion Request

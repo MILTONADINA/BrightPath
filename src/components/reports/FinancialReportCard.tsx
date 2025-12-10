@@ -1,14 +1,32 @@
 import { useState } from "react";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { DollarSign, Download, TrendingUp, AlertCircle, CheckCircle } from "lucide-react";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  DollarSign,
+  Download,
+  TrendingUp,
+  AlertCircle,
+  CheckCircle,
+} from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
-import * as XLSX from "xlsx";
+import { exportToExcel } from "@/lib/excel-utils";
 import type { InvoiceWithStudent } from "@/types/database";
 
 export function FinancialReportCard() {
@@ -30,7 +48,7 @@ export function FinancialReportCard() {
       if (error) throw error;
       return data || [];
     },
-    enabled: !!profile?.school_id
+    enabled: !!profile?.school_id,
   });
 
   // Fetch financial data
@@ -41,7 +59,8 @@ export function FinancialReportCard() {
 
       const { data: invoices, error } = await supabase
         .from("invoices")
-        .select(`
+        .select(
+          `
           id,
           total_amount,
           paid_amount,
@@ -53,23 +72,33 @@ export function FinancialReportCard() {
               full_name
             )
           )
-        `)
+        `
+        )
         .eq("term_id", selectedTerm)
         .eq("students.profiles.school_id", profile.school_id);
 
       if (error) throw error;
 
       // Calculate statistics
-      const totalExpected = invoices?.reduce((sum, inv) => sum + (inv.total_amount || 0), 0) || 0;
-      const totalCollected = invoices?.reduce((sum, inv) => sum + (inv.paid_amount || 0), 0) || 0;
+      const totalExpected =
+        invoices?.reduce((sum, inv) => sum + (inv.total_amount || 0), 0) || 0;
+      const totalCollected =
+        invoices?.reduce((sum, inv) => sum + (inv.paid_amount || 0), 0) || 0;
       const totalOutstanding = totalExpected - totalCollected;
-      const collectionRate = totalExpected > 0 ? (totalCollected / totalExpected) * 100 : 0;
+      const collectionRate =
+        totalExpected > 0 ? (totalCollected / totalExpected) * 100 : 0;
 
-      const paidCount = invoices?.filter(inv => inv.status === 'paid').length || 0;
-      const pendingCount = invoices?.filter(inv => inv.status === 'pending').length || 0;
-      const overdueCount = invoices?.filter(inv =>
-        inv.status === 'pending' && inv.due_date && new Date(inv.due_date) < new Date()
-      ).length || 0;
+      const paidCount =
+        invoices?.filter((inv) => inv.status === "paid").length || 0;
+      const pendingCount =
+        invoices?.filter((inv) => inv.status === "pending").length || 0;
+      const overdueCount =
+        invoices?.filter(
+          (inv) =>
+            inv.status === "pending" &&
+            inv.due_date &&
+            new Date(inv.due_date) < new Date()
+        ).length || 0;
 
       return {
         totalExpected,
@@ -79,33 +108,39 @@ export function FinancialReportCard() {
         paidCount,
         pendingCount,
         overdueCount,
-        invoices: invoices || []
+        invoices: invoices || [],
       };
     },
-    enabled: !!selectedTerm && !!profile?.school_id
+    enabled: !!selectedTerm && !!profile?.school_id,
   });
 
-  const handleExport = () => {
+  const handleExport = async () => {
     if (!financialData || !financialData.invoices) {
       toast.error("No data to export");
       return;
     }
 
-    const exportData = financialData.invoices.map((inv: InvoiceWithStudent) => ({
-      Student: inv.students?.profiles?.full_name || 'N/A',
-      'Total Amount': inv.total_amount,
-      'Paid Amount': inv.paid_amount || 0,
-      'Outstanding': inv.total_amount - (inv.paid_amount || 0),
-      Status: inv.status,
-      'Due Date': inv.due_date || 'N/A'
-    }));
+    const exportData = financialData.invoices.map(
+      (inv: InvoiceWithStudent) => ({
+        Student: inv.students?.profiles?.full_name || "N/A",
+        "Total Amount": inv.total_amount,
+        "Paid Amount": inv.paid_amount || 0,
+        Outstanding: inv.total_amount - (inv.paid_amount || 0),
+        Status: inv.status,
+        "Due Date": inv.due_date || "N/A",
+      })
+    );
 
-    const worksheet = XLSX.utils.json_to_sheet(exportData);
-    const workbook = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(workbook, worksheet, "Financial Report");
-    XLSX.writeFile(workbook, `financial_report_${Date.now()}.xlsx`);
-
-    toast.success("Financial report exported successfully");
+    try {
+      await exportToExcel(
+        exportData,
+        `financial_report_${Date.now()}`,
+        "Financial Report"
+      );
+      toast.success("Financial report exported successfully");
+    } catch (error) {
+      toast.error("Failed to export report");
+    }
   };
 
   return (
@@ -154,7 +189,10 @@ export function FinancialReportCard() {
           </div>
 
           {selectedTerm && (
-            <Button onClick={handleExport} disabled={isLoading || !financialData}>
+            <Button
+              onClick={handleExport}
+              disabled={isLoading || !financialData}
+            >
               <Download className="mr-2 h-4 w-4" />
               Export Report
             </Button>
@@ -167,15 +205,17 @@ export function FinancialReportCard() {
           <Card>
             <CardHeader className="pb-3">
               <div className="flex items-center justify-between">
-                <CardTitle className="text-sm font-medium">Total Expected</CardTitle>
+                <CardTitle className="text-sm font-medium">
+                  Total Expected
+                </CardTitle>
                 <DollarSign className="h-4 w-4 text-muted-foreground" />
               </div>
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold">
-                {new Intl.NumberFormat('en-US', {
-                  style: 'currency',
-                  currency: 'USD'
+                {new Intl.NumberFormat("en-US", {
+                  style: "currency",
+                  currency: "USD",
                 }).format(financialData.totalExpected)}
               </div>
               <p className="text-xs text-muted-foreground mt-1">
@@ -193,9 +233,9 @@ export function FinancialReportCard() {
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold text-success">
-                {new Intl.NumberFormat('en-US', {
-                  style: 'currency',
-                  currency: 'USD'
+                {new Intl.NumberFormat("en-US", {
+                  style: "currency",
+                  currency: "USD",
                 }).format(financialData.totalCollected)}
               </div>
               <p className="text-xs text-muted-foreground mt-1">
@@ -207,15 +247,17 @@ export function FinancialReportCard() {
           <Card>
             <CardHeader className="pb-3">
               <div className="flex items-center justify-between">
-                <CardTitle className="text-sm font-medium">Outstanding</CardTitle>
+                <CardTitle className="text-sm font-medium">
+                  Outstanding
+                </CardTitle>
                 <AlertCircle className="h-4 w-4 text-warning" />
               </div>
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold text-warning">
-                {new Intl.NumberFormat('en-US', {
-                  style: 'currency',
-                  currency: 'USD'
+                {new Intl.NumberFormat("en-US", {
+                  style: "currency",
+                  currency: "USD",
                 }).format(financialData.totalOutstanding)}
               </div>
               <p className="text-xs text-muted-foreground mt-1">

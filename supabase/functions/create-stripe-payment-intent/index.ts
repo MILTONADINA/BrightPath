@@ -1,0 +1,150 @@
+// Edge Function: Create Stripe Payment Intent
+import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import Stripe from "https://esm.sh/stripe@14.10.0?target=deno";
+
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers":
+    "authorization, x-client-info, apikey, content-type",
+};
+
+interface PaymentIntentRequest {
+  amount: number;
+  currency?: string;
+  invoice_id: string;
+  customer_email?: string;
+  metadata?: Record<string, string>;
+}
+
+serve(async (req: Request) => {
+  if (req.method === "OPTIONS") {
+    return new Response("ok", { headers: corsHeaders });
+  }
+
+  try {
+    const authHeader = req.headers.get("Authorization");
+    if (!authHeader) {
+      return new Response(
+        JSON.stringify({ error: "Missing authorization header" }),
+        {
+          status: 401,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        }
+      );
+    }
+
+    const body: PaymentIntentRequest = await req.json();
+    const {
+      amount,
+      currency = "kes",
+      invoice_id,
+      customer_email,
+      metadata,
+    } = body;
+
+    if (!amount || !invoice_id) {
+      return new Response(
+        JSON.stringify({
+          error: "Missing required fields: amount, invoice_id",
+        }),
+        {
+          status: 400,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        }
+      );
+    }
+
+    const stripeSecretKey = Deno.env.get("STRIPE_SECRET_KEY");
+    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
+    const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+    const supabase = createClient(supabaseUrl, supabaseServiceKey);
+
+    if (!stripeSecretKey) {
+      // Simulation mode
+      const mockIntentId = `pi_sim_${Date.now()}`;
+      const mockClientSecret = `${mockIntentId}_secret_sim`;
+
+      await supabase.from("payments").insert({
+        invoice_id,
+        amount,
+        payment_method: "card",
+        transaction_reference: mockIntentId,
+        status: "pending",
+        metadata: { simulation: true },
+      });
+
+      return new Response(
+        JSON.stringify({
+          success: true,
+          simulation: true,
+          payment_intent_id: mockIntentId,
+          client_secret: mockClientSecret,
+          message: "Stripe payment simulated",
+        }),
+        {
+          status: 200,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        }
+      );
+    }
+
+    // Production: Create actual Stripe Payment Intent
+    const stripe = new Stripe(stripeSecretKey, {
+      apiVersion: "2023-10-16",
+      httpClient: Stripe.createFetchHttpClient(),
+    });
+
+    // Convert to smallest currency unit (cents for most currencies)
+    const amountInCents = Math.round(amount * 100);
+
+    const paymentIntent = await stripe.paymentIntents.create({
+      amount: amountInCents,
+      currency: currency.toLowerCase(),
+      metadata: {
+        invoice_id,
+        ...metadata,
+      },
+      receipt_email: customer_email,
+      automatic_payment_methods: {
+        enabled: true,
+      },
+    });
+
+    await supabase.from("payments").insert({
+      invoice_id,
+      amount,
+      payment_method: "card",
+      transaction_reference: paymentIntent.id,
+      status: "pending",
+      metadata: {
+        stripe_payment_intent_id: paymentIntent.id,
+        customer_email,
+      },
+    });
+
+    return new Response(
+      JSON.stringify({
+        success: true,
+        payment_intent_id: paymentIntent.id,
+        client_secret: paymentIntent.client_secret,
+      }),
+      {
+        status: 200,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      }
+    );
+  } catch (error) {
+    console.error("Stripe payment error:", error);
+    return new Response(
+      JSON.stringify({
+        error: "Payment intent creation failed",
+        details: error.message,
+      }),
+      {
+        status: 500,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      }
+    );
+  }
+});

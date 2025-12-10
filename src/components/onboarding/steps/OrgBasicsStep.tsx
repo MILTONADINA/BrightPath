@@ -23,6 +23,8 @@ import {
 } from "@/components/ui/select";
 import { Loader2 } from "lucide-react";
 import type { OnboardingStepProps } from "@/types/onboarding";
+import { TIMEZONES } from "@/lib/constants/timezones";
+import { LOCALES } from "@/lib/constants/locales";
 
 const orgBasicsSchema = z.object({
   orgName: z
@@ -72,7 +74,12 @@ export function OrgBasicsStep({ onNext }: OnboardingStepProps) {
         .order("name");
 
       if (error) throw error;
-      setCountryPresets(data || []);
+      setCountryPresets(
+        (data || []).map((p) => ({
+          id: p.id,
+          name: p.name || "Unknown Country",
+        }))
+      );
     } catch (error: unknown) {
       const { prodConsole } = await import("@/lib/production-logger");
       prodConsole.error("Failed to load country presets:", error);
@@ -97,9 +104,10 @@ export function OrgBasicsStep({ onNext }: OnboardingStepProps) {
 
     const loadCountryDetails = async () => {
       try {
+        // Use actual DB columns: timezone, date_format, academic_structure (not 'formats')
         const { data: countryPreset, error } = await supabase
           .from("country_presets")
-          .select("formats, currency")
+          .select("timezone, date_format, currency, academic_structure")
           .eq("id", selectedCountry)
           .maybeSingle();
 
@@ -115,29 +123,26 @@ export function OrgBasicsStep({ onNext }: OnboardingStepProps) {
           return;
         }
 
-        // Parse formats JSONB if it's a string
-        const formatsData =
-          typeof countryPreset.formats === "string"
-            ? JSON.parse(countryPreset.formats)
-            : countryPreset.formats;
+        // Auto-set timezone if available
+        if (countryPreset.timezone) {
+          setValue("timezone", countryPreset.timezone, {
+            shouldValidate: true,
+          });
+        }
 
-        if (formatsData) {
-          const formats = formatsData as {
-            timezone?: string;
-            language?: string;
-            dateFormat?: string;
-            timeFormat?: string;
-          };
+        // Try to determine locale from academic_structure or default
+        // academic_structure may contain language info
+        if (countryPreset.academic_structure) {
+          const structure =
+            typeof countryPreset.academic_structure === "string"
+              ? JSON.parse(countryPreset.academic_structure)
+              : countryPreset.academic_structure;
 
-          // Auto-set timezone if available (newer format has timezone field)
-          if (formats.timezone) {
-            setValue("timezone", formats.timezone, { shouldValidate: true });
-          }
-
-          // Auto-set locale if available (format: "en-US" or "ar,fr")
-          if (formats.language) {
-            const languages = formats.language.split(",").map((l) => l.trim());
-            // Use first language, convert to locale format if needed
+          // Check if academic_structure has language info
+          if (structure?.language) {
+            const languages = String(structure.language)
+              .split(",")
+              .map((l: string) => l.trim());
             const locale = languages[0]?.includes("-")
               ? languages[0]
               : languages[0] === "ar"
@@ -194,7 +199,12 @@ export function OrgBasicsStep({ onNext }: OnboardingStepProps) {
       let tenantId: string;
 
       // If no profile exists, create tenant and profile first
-      if (!profile || profileError?.code === "PGRST116") {
+      if (
+        !profile ||
+        (profileError &&
+          "code" in profileError &&
+          profileError.code === "PGRST116")
+      ) {
         // Get user metadata for name/email
         const fullName =
           (user.user_metadata as UserMetadata)?.full_name ||
@@ -320,13 +330,50 @@ export function OrgBasicsStep({ onNext }: OnboardingStepProps) {
           throw new Error("Failed to get tenant ID after creation");
         }
 
+        // CRITICAL: Assign user role after tenant creation
+        // This is required for the dashboard to know where to redirect the user
+        const roleToAssign = isGroupSignup ? "owner" : "school_admin";
+        const { error: roleError } = await supabase.from("user_roles").upsert(
+          {
+            user_id: user.id,
+            role: roleToAssign,
+            tenant_id: tenantId,
+          },
+          { onConflict: "user_id,role" }
+        );
+
+        if (roleError) {
+          const { prodConsole } = await import("@/lib/production-logger");
+          prodConsole.error("Failed to assign user role:", roleError);
+          // Don't throw - role may have been created by trigger, continue anyway
+        }
+
+        // CRITICAL: Update user profile with tenant_id (and school_id for standalone)
+        const schoolId = !isGroupSignup ? initData[0]?.school_id : null;
+        const { error: profileError } = await supabase.from("profiles").upsert(
+          {
+            id: user.id,
+            tenant_id: tenantId,
+            school_id: schoolId,
+            full_name: fullName,
+            email: userEmail,
+          },
+          { onConflict: "id" }
+        );
+
+        if (profileError) {
+          const { prodConsole } = await import("@/lib/production-logger");
+          prodConsole.error("Failed to update profile:", profileError);
+          // Don't throw - profile may exist, continue anyway
+        }
+
         // Wait a moment for profile to be available
         await new Promise((resolve) => setTimeout(resolve, 500));
       } else {
-        tenantId = profile.tenant_id;
-        if (!tenantId) {
+        if (!profile.tenant_id) {
           throw new Error("No tenant found in profile");
         }
+        tenantId = profile.tenant_id as string;
       }
 
       // Update tenant with selected country code and org name
@@ -353,7 +400,7 @@ export function OrgBasicsStep({ onNext }: OnboardingStepProps) {
       // Update or create onboarding state with tenant_id
       const { data: existingState } = await supabase
         .from("onboarding_state")
-        .select("id")
+        .select("id, metadata")
         .eq("user_id", user.id)
         .eq("persona", "school_admin")
         .maybeSingle();
@@ -365,6 +412,7 @@ export function OrgBasicsStep({ onNext }: OnboardingStepProps) {
           .update({
             tenant_id: tenantId, // Ensure tenant_id is set
             metadata: {
+              ...((existingState.metadata as Record<string, unknown>) || {}),
               timezone: data.timezone,
               locale: data.locale,
               country_preset_id: data.countryPresetId,
@@ -508,44 +556,11 @@ export function OrgBasicsStep({ onNext }: OnboardingStepProps) {
                 <SelectValue placeholder="Select timezone" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="Africa/Nairobi">
-                  Africa/Nairobi (EAT)
-                </SelectItem>
-                <SelectItem value="Africa/Lagos">Africa/Lagos (WAT)</SelectItem>
-                <SelectItem value="Africa/Johannesburg">
-                  Africa/Johannesburg (SAST)
-                </SelectItem>
-                <SelectItem value="Africa/Cairo">Africa/Cairo (EET)</SelectItem>
-                <SelectItem value="Europe/London">
-                  Europe/London (GMT/BST)
-                </SelectItem>
-                <SelectItem value="Europe/Paris">
-                  Europe/Paris (CET/CEST)
-                </SelectItem>
-                <SelectItem value="America/New_York">
-                  America/New_York (EST/EDT)
-                </SelectItem>
-                <SelectItem value="America/Chicago">
-                  America/Chicago (CST/CDT)
-                </SelectItem>
-                <SelectItem value="America/Denver">
-                  America/Denver (MST/MDT)
-                </SelectItem>
-                <SelectItem value="America/Los_Angeles">
-                  America/Los_Angeles (PST/PDT)
-                </SelectItem>
-                <SelectItem value="Asia/Dubai">Asia/Dubai (GST)</SelectItem>
-                <SelectItem value="Asia/Kolkata">Asia/Kolkata (IST)</SelectItem>
-                <SelectItem value="Asia/Singapore">
-                  Asia/Singapore (SGT)
-                </SelectItem>
-                <SelectItem value="Asia/Tokyo">Asia/Tokyo (JST)</SelectItem>
-                <SelectItem value="Australia/Sydney">
-                  Australia/Sydney (AEDT/AEST)
-                </SelectItem>
-                <SelectItem value="Pacific/Auckland">
-                  Pacific/Auckland (NZDT/NZST)
-                </SelectItem>
+                {TIMEZONES.map((tz) => (
+                  <SelectItem key={tz.value} value={tz.value}>
+                    {tz.label}
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
             <p className="text-sm text-muted-foreground">
@@ -565,12 +580,11 @@ export function OrgBasicsStep({ onNext }: OnboardingStepProps) {
                 <SelectValue placeholder="Select language" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="en-US">English (US)</SelectItem>
-                <SelectItem value="en-GB">English (UK)</SelectItem>
-                <SelectItem value="en-KE">English (Kenya)</SelectItem>
-                <SelectItem value="sw-KE">Swahili (Kenya)</SelectItem>
-                <SelectItem value="fr-FR">Français</SelectItem>
-                <SelectItem value="es-ES">Español</SelectItem>
+                {LOCALES.map((locale) => (
+                  <SelectItem key={locale.value} value={locale.value}>
+                    {locale.label}
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
           </div>

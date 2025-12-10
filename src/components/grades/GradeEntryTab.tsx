@@ -1,4 +1,10 @@
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  CardDescription,
+} from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { FileSpreadsheet } from "lucide-react";
 import {
@@ -11,6 +17,7 @@ import {
 import { useState } from "react";
 import { useAssessments } from "@/hooks/useGrades";
 import { useNavigate } from "react-router-dom";
+import { ASSESSMENT_TYPES } from "@/lib/constants/grades";
 
 export function GradeEntryTab() {
   const [selectedAssessment, setSelectedAssessment] = useState<string>("");
@@ -26,7 +33,9 @@ export function GradeEntryTab() {
   return (
     <Card>
       <CardHeader className="p-6 sm:p-5 md:p-6">
-        <CardTitle className="text-2xl sm:text-xl md:text-lg">Grade Entry</CardTitle>
+        <CardTitle className="text-2xl sm:text-xl md:text-lg">
+          Grade Entry
+        </CardTitle>
         <CardDescription className="text-lg sm:text-base md:text-sm mt-2 sm:mt-1">
           Select an assessment to enter or edit student grades
         </CardDescription>
@@ -43,9 +52,18 @@ export function GradeEntryTab() {
               </SelectTrigger>
               <SelectContent>
                 {assessments?.map((assessment) => (
-                  <SelectItem key={assessment.id} value={assessment.id} className="text-lg sm:text-base md:text-sm py-4 sm:py-3 md:py-2">
+                  <SelectItem
+                    key={assessment.id}
+                    value={assessment.id}
+                    className="text-lg sm:text-base md:text-sm py-4 sm:py-3 md:py-2"
+                  >
                     {assessment.name} - {assessment.class_sections?.name}
                     {assessment.courses && ` (${assessment.courses.code})`}
+                    <span className="ml-2 text-muted-foreground text-xs">
+                      {ASSESSMENT_TYPES.find(
+                        (t) => t.value === assessment.assessment_type
+                      )?.label || assessment.assessment_type}
+                    </span>
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -63,7 +81,9 @@ export function GradeEntryTab() {
           {!assessments || assessments.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-16 sm:py-14 md:py-12 text-center border-2 border-dashed rounded-lg">
               <FileSpreadsheet className="h-20 w-20 sm:h-16 sm:w-16 md:h-12 md:w-12 text-muted-foreground mb-6 sm:mb-5 md:mb-4" />
-              <h3 className="text-2xl sm:text-xl md:text-lg font-semibold mb-3 sm:mb-2">No Assessments Available</h3>
+              <h3 className="text-2xl sm:text-xl md:text-lg font-semibold mb-3 sm:mb-2">
+                No Assessments Available
+              </h3>
               <p className="text-base sm:text-sm md:text-sm text-muted-foreground mb-4 max-w-md">
                 Create an assessment first in the Assessments tab
               </p>

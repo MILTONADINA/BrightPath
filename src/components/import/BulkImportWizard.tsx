@@ -5,20 +5,51 @@
 
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Upload, Download, CheckCircle, XCircle, AlertTriangle, ArrowRight } from "lucide-react";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import {
+  Upload,
+  Download,
+  CheckCircle,
+  XCircle,
+  AlertTriangle,
+  ArrowRight,
+} from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
-import { secureReadFile, secureSheetToJson, utils } from "@/lib/xlsx-secure-wrapper";
+import {
+  secureReadFile,
+  secureSheetToJson,
+  utils,
+} from "@/lib/xlsx-secure-wrapper";
 import { safeLogger } from "@/lib/pii-safe-logger";
 import { FeatureGate } from "@/components/ui/FeatureGate";
+import { downloadBlob } from "@/lib/utils/download";
 
 type Step = "upload" | "map-preview" | "validate";
 type EntityType = "students" | "staff";
@@ -56,19 +87,28 @@ export function BulkImportWizard({ onComplete }: BulkImportWizardProps) {
   const [headers, setHeaders] = useState<string[]>([]);
   const [rows, setRows] = useState<Record<string, unknown>[]>([]);
   const [mapping, setMapping] = useState<FieldMapping>({});
-  const [validationResult, setValidationResult] = useState<ValidationResult | null>(null);
+  const [validationResult, setValidationResult] =
+    useState<ValidationResult | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
   const [_progress, setProgress] = useState(0);
   const { toast } = useToast();
 
   const requiredFields: Record<EntityType, string[]> = {
     students: ["full_name", "admission_number"],
-    staff: ["full_name", "role"]
+    staff: ["full_name", "role"],
   };
 
   const optionalFields: Record<EntityType, string[]> = {
-    students: ["email", "phone", "date_of_birth", "gender", "guardian_name", "guardian_phone", "guardian_email"],
-    staff: ["email", "phone", "department_name", "hire_date"]
+    students: [
+      "email",
+      "phone",
+      "date_of_birth",
+      "gender",
+      "guardian_name",
+      "guardian_phone",
+      "guardian_email",
+    ],
+    staff: ["email", "phone", "department_name", "hire_date"],
   };
 
   const fieldAliases: Record<string, string[]> = {
@@ -78,22 +118,23 @@ export function BulkImportWizard({ onComplete }: BulkImportWizardProps) {
     guardian_name: ["parent name", "guardian", "parent"],
     guardian_phone: ["parent phone", "guardian contact"],
     guardian_email: ["parent email"],
-    department_name: ["department", "dept"]
+    department_name: ["department", "dept"],
   };
 
   const downloadTemplate = () => {
     const templates = {
-      students: "full_name,admission_number,email,phone,date_of_birth,gender,guardian_name,guardian_phone,guardian_email,guardian_relationship\nJohn Doe,STU2025001,john@example.com,+254712345678,2010-01-15,male,Jane Doe,+254723456789,jane@example.com,Mother",
-      staff: "full_name,role,email,phone,department_name,hire_date\nJohn Smith,teacher,john@school.com,+254712345678,Mathematics,2025-01-01"
+      students:
+        "full_name,admission_number,email,phone,date_of_birth,gender,guardian_name,guardian_phone,guardian_email,guardian_relationship\nJohn Doe,STU2025001,john@example.com,+254712345678,2010-01-15,male,Jane Doe,+254723456789,jane@example.com,Mother",
+      staff:
+        "full_name,role,email,phone,department_name,hire_date\nJohn Smith,teacher,john@school.com,+254712345678,Mathematics,2025-01-01",
     };
 
     const blob = new Blob([templates[entityType]], { type: "text/csv" });
-    const url = window.URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `${entityType}_import_template.csv`;
-    a.click();
-    toast({ title: "Template downloaded", description: `${entityType} template ready to use` });
+    downloadBlob(blob, `${entityType}_import_template.csv`);
+    toast({
+      title: "Template downloaded",
+      description: `${entityType} template ready to use`,
+    });
   };
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -106,9 +147,9 @@ export function BulkImportWizard({ onComplete }: BulkImportWizardProps) {
       const validation = validateFile(uploadedFile, {
         maxSize: 10 * 1024 * 1024, // 10MB for import files
         allowedTypes: [
-          'application/vnd.ms-excel',
-          'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-          'text/csv',
+          "application/vnd.ms-excel",
+          "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+          "text/csv",
         ],
       });
 
@@ -125,7 +166,8 @@ export function BulkImportWizard({ onComplete }: BulkImportWizardProps) {
       if (!navigator.onLine) {
         toast({
           title: "Offline",
-          description: "You're offline. Please check your connection and try again.",
+          description:
+            "You're offline. Please check your connection and try again.",
           variant: "destructive",
         });
         return;
@@ -135,30 +177,47 @@ export function BulkImportWizard({ onComplete }: BulkImportWizardProps) {
       safeLogger.log("Parsing uploaded file:", uploadedFile.name);
 
       // Read file using secure wrapper (protects against prototype pollution and ReDoS)
-      const workbook = await secureReadFile(uploadedFile, { cellDates: true, raw: false });
+      const workbook = await secureReadFile(uploadedFile, {
+        cellDates: true,
+        raw: false,
+      });
       const worksheet = workbook.Sheets[workbook.SheetNames[0]];
-      const jsonData = secureSheetToJson(worksheet, { defval: "", raw: false, dateNF: "yyyy-mm-dd" });
+      const jsonData = secureSheetToJson(worksheet, {
+        defval: "",
+        raw: false,
+        dateNF: "yyyy-mm-dd",
+      });
 
       if (jsonData.length === 0) {
         throw new Error("No data rows found in file");
       }
 
       // Generate file hash for idempotency
-      const hashBuffer = await crypto.subtle.digest('SHA-256', arrayBuffer);
+      const hashBuffer = await crypto.subtle.digest("SHA-256", arrayBuffer);
       const hashArray = Array.from(new Uint8Array(hashBuffer));
-      const hash = hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+      const hash = hashArray
+        .map((b) => b.toString(16).padStart(2, "0"))
+        .join("");
 
-      const detectedHeaders = Object.keys(jsonData[0] as Record<string, unknown>);
+      const detectedHeaders = Object.keys(
+        jsonData[0] as Record<string, unknown>
+      );
       const autoMapping: FieldMapping = {};
 
       // Auto-detect mapping
-      const allFields = [...requiredFields[entityType], ...optionalFields[entityType]];
-      allFields.forEach(field => {
-        const normalized = field.toLowerCase().replace(/_/g, ' ');
-        const match = detectedHeaders.find(h => {
+      const allFields = [
+        ...requiredFields[entityType],
+        ...optionalFields[entityType],
+      ];
+      allFields.forEach((field) => {
+        const normalized = field.toLowerCase().replace(/_/g, " ");
+        const match = detectedHeaders.find((h) => {
           const hNorm = h.toLowerCase();
-          if (hNorm === normalized || hNorm.replace(/\s+/g, '_') === field) return true;
-          return fieldAliases[field]?.some(alias => hNorm === alias.toLowerCase());
+          if (hNorm === normalized || hNorm.replace(/\s+/g, "_") === field)
+            return true;
+          return fieldAliases[field]?.some(
+            (alias) => hNorm === alias.toLowerCase()
+          );
         });
         if (match) autoMapping[field] = match;
       });
@@ -171,21 +230,29 @@ export function BulkImportWizard({ onComplete }: BulkImportWizardProps) {
       setStep("map-preview");
       setIsProcessing(false);
 
-      safeLogger.logMetrics({ action: "file_parsed", rows: jsonData.length, headers: detectedHeaders.length });
+      safeLogger.logMetrics({
+        action: "file_parsed",
+        rows: jsonData.length,
+        headers: detectedHeaders.length,
+      });
     } catch (error: unknown) {
       safeLogger.error("File upload error:", error);
-      toast({ title: "Upload failed", description: (error instanceof Error ? error.message : String(error)), variant: "destructive" });
+      toast({
+        title: "Upload failed",
+        description: error instanceof Error ? error.message : String(error),
+        variant: "destructive",
+      });
       setIsProcessing(false);
     }
   };
 
   const handleValidate = async () => {
-    const missingFields = requiredFields[entityType].filter(f => !mapping[f]);
+    const missingFields = requiredFields[entityType].filter((f) => !mapping[f]);
     if (missingFields.length > 0) {
       toast({
         title: "Missing required fields",
         description: `Please map: ${missingFields.join(", ")}`,
-        variant: "destructive"
+        variant: "destructive",
       });
       return;
     }
@@ -197,7 +264,7 @@ export function BulkImportWizard({ onComplete }: BulkImportWizardProps) {
       safeLogger.log("Starting validation for", rows.length, "rows");
 
       // Map rows to target schema
-      const mappedRows = rows.map(row => {
+      const mappedRows = rows.map((row) => {
         const mapped: Record<string, unknown> = {};
         Object.entries(mapping).forEach(([target, source]) => {
           mapped[target] = row[source];
@@ -206,13 +273,16 @@ export function BulkImportWizard({ onComplete }: BulkImportWizardProps) {
       });
 
       // Call edge function for validation
-      const { data, error } = await supabase.functions.invoke('bulk-import-validate', {
-        body: {
-          entityType,
-          rows: mappedRows,
-          isDryRun: true
+      const { data, error } = await supabase.functions.invoke(
+        "bulk-import-validate",
+        {
+          body: {
+            entityType,
+            rows: mappedRows,
+            isDryRun: true,
+          },
         }
-      });
+      );
 
       if (error) throw error;
 
@@ -224,21 +294,28 @@ export function BulkImportWizard({ onComplete }: BulkImportWizardProps) {
         action: "validation_complete",
         total: data.totalRows,
         valid: data.validRows,
-        invalid: data.invalidRows
+        invalid: data.invalidRows,
       });
 
       if (data.valid) {
-        toast({ title: "Validation passed", description: `${data.validRows} rows ready to import` });
+        toast({
+          title: "Validation passed",
+          description: `${data.validRows} rows ready to import`,
+        });
       } else {
         toast({
           title: "Validation errors found",
           description: `${data.invalidRows} rows have errors`,
-          variant: "destructive"
+          variant: "destructive",
         });
       }
     } catch (error: unknown) {
       safeLogger.error("Validation error:", error);
-      toast({ title: "Validation failed", description: (error instanceof Error ? error.message : String(error)), variant: "destructive" });
+      toast({
+        title: "Validation failed",
+        description: error instanceof Error ? error.message : String(error),
+        variant: "destructive",
+      });
     } finally {
       setIsProcessing(false);
     }
@@ -248,11 +325,11 @@ export function BulkImportWizard({ onComplete }: BulkImportWizardProps) {
     if (!validationResult || validationResult.errors.length === 0) return;
 
     // Create enhanced error CSV with original row data for easy fixing
-    const errorRowNums = new Set(validationResult.errors.map(e => e.row));
+    const errorRowNums = new Set(validationResult.errors.map((e) => e.row));
     const failedRows = rows.filter((_, idx) => errorRowNums.has(idx + 2)); // +2 for header and 0-index
 
     const errorMap = new Map<number, ValidationError[]>();
-    validationResult.errors.forEach(err => {
+    validationResult.errors.forEach((err) => {
       if (!errorMap.has(err.row)) errorMap.set(err.row, []);
       errorMap.get(err.row)!.push(err);
     });
@@ -260,32 +337,33 @@ export function BulkImportWizard({ onComplete }: BulkImportWizardProps) {
     const csvRows = failedRows.map((row, idx) => {
       const rowNum = Array.from(errorRowNums)[idx];
       const errors = errorMap.get(rowNum) || [];
-      const errorDesc = errors.map(e => `${e.field}: ${e.message}`).join('; ');
+      const errorDesc = errors
+        .map((e) => `${e.field}: ${e.message}`)
+        .join("; ");
 
       // Include original data + error column
       return {
         _ERROR: errorDesc,
-        ...row
+        ...row,
       };
     });
 
-    const csvHeaders = Object.keys(csvRows[0]).join(',');
-    const csvData = csvRows.map(r =>
-      Object.values(r).map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')
-    ).join('\n');
+    const csvHeaders = Object.keys(csvRows[0]).join(",");
+    const csvData = csvRows
+      .map((r) =>
+        Object.values(r)
+          .map((v) => `"${String(v).replace(/"/g, '""')}"`)
+          .join(",")
+      )
+      .join("\n");
     const csv = `${csvHeaders}\n${csvData}`;
 
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-    const url = window.URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `import_errors_${entityType}_${Date.now()}.csv`;
-    a.click();
-    window.URL.revokeObjectURL(url);
+    downloadBlob(blob, `import_errors_${entityType}_${Date.now()}.csv`);
 
     toast({
       title: "Errors-only CSV downloaded",
-      description: "Fix the _ERROR column issues and re-upload this file"
+      description: "Fix the _ERROR column issues and re-upload this file",
     });
   };
 
@@ -296,34 +374,43 @@ export function BulkImportWizard({ onComplete }: BulkImportWizardProps) {
     setProgress(0);
 
     try {
-      safeLogger.log("Starting import commit for", validationResult.validRows, "rows");
+      safeLogger.log(
+        "Starting import commit for",
+        validationResult.validRows,
+        "rows"
+      );
 
       // Get user context
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) throw new Error('Not authenticated');
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+      if (!user) throw new Error("Not authenticated");
 
       const { data: profile } = await supabase
-        .from('profiles')
-        .select('tenant_id')
-        .eq('id', user.id)
+        .from("profiles")
+        .select("tenant_id")
+        .eq("id", user.id)
         .single();
 
-      if (!profile?.tenant_id) throw new Error('Tenant ID not found');
+      if (!profile?.tenant_id) throw new Error("Tenant ID not found");
 
       // Try to acquire import lock
-      const { data: lockResultData } = await supabase.rpc('acquire_import_lock', {
-        p_tenant_id: profile.tenant_id,
-        p_entity_type: entityType,
-        p_user_id: user.id
-      });
+      const { data: lockResultData } = await supabase.rpc(
+        "acquire_import_lock",
+        {
+          p_tenant_id: profile.tenant_id,
+          p_entity_type: entityType,
+          p_user_id: user.id,
+        }
+      );
 
       const lockResult = lockResultData as { success: boolean; error?: string };
       if (!lockResult?.success) {
-        throw new Error(lockResult?.error || 'Unable to acquire import lock');
+        throw new Error(lockResult?.error || "Unable to acquire import lock");
       }
 
       // Map rows to target schema
-      const mappedRows = rows.map(row => {
+      const mappedRows = rows.map((row) => {
         const mapped: Record<string, unknown> = {};
         Object.entries(mapping).forEach(([target, source]) => {
           mapped[target] = row[source];
@@ -332,74 +419,91 @@ export function BulkImportWizard({ onComplete }: BulkImportWizardProps) {
       });
 
       // Call edge function for execution
-      const { data, error } = await supabase.functions.invoke('bulk-import-execute', {
-        body: {
-          entityType,
-          rows: mappedRows,
-          idempotencyKey: fileHash,
-          mapping
+      const { data, error } = await supabase.functions.invoke(
+        "bulk-import-execute",
+        {
+          body: {
+            entityType,
+            rows: mappedRows,
+            idempotencyKey: fileHash,
+            mapping,
+          },
         }
-      });
+      );
 
       if (error) throw error;
 
       setProgress(100);
 
-      const result = data as { success: boolean; created: number; updated: number; failed: number; errors: unknown[] };
+      const result = data as {
+        success: boolean;
+        created: number;
+        updated: number;
+        failed: number;
+        errors: unknown[];
+      };
 
       safeLogger.logMetrics({
         action: "import_complete",
         created: result.created,
         updated: result.updated,
-        failed: result.failed
+        failed: result.failed,
       });
 
       // Release lock
-      await supabase.rpc('release_import_lock', {
+      await supabase.rpc("release_import_lock", {
         p_tenant_id: profile.tenant_id,
         p_entity_type: entityType,
-        p_user_id: user.id
+        p_user_id: user.id,
       });
 
       if (result.success) {
         toast({
           title: "Import complete",
-          description: `${result.created} created, ${result.updated} updated${result.failed > 0 ? `, ${result.failed} failed` : ''}`
+          description: `${result.created} created, ${result.updated} updated${
+            result.failed > 0 ? `, ${result.failed} failed` : ""
+          }`,
         });
         onComplete?.();
       } else {
         toast({
           title: "Import completed with errors",
           description: `${result.failed} rows failed. Download error report for details.`,
-          variant: "destructive"
+          variant: "destructive",
         });
       }
     } catch (error: unknown) {
       safeLogger.error("Import error:", error);
-      toast({ title: "Import failed", description: (error instanceof Error ? error.message : String(error)), variant: "destructive" });
+      toast({
+        title: "Import failed",
+        description: error instanceof Error ? error.message : String(error),
+        variant: "destructive",
+      });
 
       // Release lock on error
       try {
-        const { data: { user } } = await supabase.auth.getUser();
+        const {
+          data: { user },
+        } = await supabase.auth.getUser();
         if (user) {
           const { data: profile } = await supabase
-            .from('profiles')
-            .select('tenant_id')
-            .eq('id', user.id)
+            .from("profiles")
+            .select("tenant_id")
+            .eq("id", user.id)
             .single();
 
           if (profile?.tenant_id) {
-            await supabase.rpc('release_import_lock', {
+            await supabase.rpc("release_import_lock", {
               p_tenant_id: profile.tenant_id,
               p_entity_type: entityType,
-              p_user_id: user.id
+              p_user_id: user.id,
             });
           }
         }
-        } catch (error) {
-          const { prodConsole } = await import("@/lib/production-logger");
-          prodConsole.error("Error releasing import lock:", error);
-        }
+      } catch (error) {
+        const { prodConsole } = await import("@/lib/production-logger");
+        prodConsole.error("Error releasing import lock:", error);
+      }
     } finally {
       setIsProcessing(false);
     }
@@ -411,162 +515,227 @@ export function BulkImportWizard({ onComplete }: BulkImportWizardProps) {
     <FeatureGate featureKey="bulk_operations">
       <Card className="w-full">
         <CardHeader>
-        <CardTitle>Bulk Import</CardTitle>
-        <CardDescription>Upload → Map & Preview → Validate & Commit</CardDescription>
-        <Progress value={stepProgress[step] + (isProcessing ? 25 : 0)} className="mt-4" />
-      </CardHeader>
+          <CardTitle>Bulk Import</CardTitle>
+          <CardDescription>
+            Upload → Map & Preview → Validate & Commit
+          </CardDescription>
+          <Progress
+            value={stepProgress[step] + (isProcessing ? 25 : 0)}
+            className="mt-4"
+          />
+        </CardHeader>
 
-      <CardContent className="space-y-6">
-        {/* Step 1: Upload */}
-        {step === "upload" && (
-          <div className="space-y-4">
-            <div>
-              <Label>Entity Type</Label>
-              <Select value={entityType} onValueChange={(v) => setEntityType(v as EntityType)}>
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="students">Students</SelectItem>
-                  <SelectItem value="staff">Staff</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
+        <CardContent className="space-y-6">
+          {/* Step 1: Upload */}
+          {step === "upload" && (
+            <div className="space-y-4">
+              <div>
+                <Label>Entity Type</Label>
+                <Select
+                  value={entityType}
+                  onValueChange={(v) => setEntityType(v as EntityType)}
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="students">Students</SelectItem>
+                    <SelectItem value="staff">Staff</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
 
-            <div className="border-2 border-dashed rounded-lg p-12 text-center">
-              <Upload className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
-              <p className="text-sm text-muted-foreground mb-4">Upload CSV or Excel file</p>
-              <Input type="file" accept=".csv,.xlsx,.xls" onChange={handleFileUpload} className="hidden" id="file-upload" />
-              <label htmlFor="file-upload">
-                <Button asChild disabled={isProcessing}>
-                  <span>Choose file</span>
-                </Button>
-              </label>
-            </div>
+              <div className="border-2 border-dashed rounded-lg p-12 text-center">
+                <Upload className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
+                <p className="text-sm text-muted-foreground mb-4">
+                  Upload CSV or Excel file
+                </p>
+                <Input
+                  type="file"
+                  accept=".csv,.xlsx,.xls"
+                  onChange={handleFileUpload}
+                  className="hidden"
+                  id="file-upload"
+                />
+                <label htmlFor="file-upload">
+                  <Button asChild disabled={isProcessing}>
+                    <span>Choose file</span>
+                  </Button>
+                </label>
+              </div>
 
-            <Button variant="outline" onClick={downloadTemplate} className="w-full">
-              <Download className="mr-2 h-4 w-4" />
-              Download Template
-            </Button>
-          </div>
-        )}
-
-        {/* Step 2: Map & Preview */}
-        {step === "map-preview" && (
-          <div className="space-y-4">
-            <div className="flex justify-between items-center">
-              <p className="text-sm font-medium">Map columns ({rows.length} rows detected)</p>
-              {file && <p className="text-xs text-muted-foreground">{file.name}</p>}
-            </div>
-
-            <div className="space-y-3">
-              {requiredFields[entityType].map(field => (
-                <div key={field} className="flex items-center gap-4">
-                  <span className="text-sm font-medium w-40">{field} *</span>
-                  <ArrowRight className="h-4 w-4 text-muted-foreground" />
-                  <Select value={mapping[field] || ""} onValueChange={(v) => setMapping({ ...mapping, [field]: v })}>
-                    <SelectTrigger className="flex-1">
-                      <SelectValue placeholder="-- Select column --" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {headers.map(h => <SelectItem key={h} value={h}>{h}</SelectItem>)}
-                    </SelectContent>
-                  </Select>
-                </div>
-              ))}
-            </div>
-
-            <div className="border rounded-lg p-4">
-              <p className="text-sm font-medium mb-2">Preview (first 5 rows)</p>
-              <ScrollArea className="h-48">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      {requiredFields[entityType].map(f => <TableHead key={f}>{f}</TableHead>)}
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {rows.slice(0, 5).map((row, idx) => (
-                      <TableRow key={idx}>
-                        {requiredFields[entityType].map(f => (
-                          <TableCell key={f}>{mapping[f] ? String(row[mapping[f]] ?? '-') : "-"}</TableCell>
-                        ))}
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </ScrollArea>
-            </div>
-
-            <div className="flex gap-3">
-              <Button variant="outline" onClick={() => setStep("upload")}>Back</Button>
-              <Button onClick={handleValidate} disabled={isProcessing}>
-                Next: Validate
+              <Button
+                variant="outline"
+                onClick={downloadTemplate}
+                className="w-full"
+              >
+                <Download className="mr-2 h-4 w-4" />
+                Download Template
               </Button>
             </div>
-          </div>
-        )}
+          )}
 
-        {/* Step 3: Validate */}
-        {step === "validate" && validationResult && (
-          <div className="space-y-4">
-            <div className="flex justify-between items-center">
-              <div>
-                <p className="font-medium">Validation results</p>
-                <p className="text-sm text-muted-foreground">
-                  {validationResult.validRows} valid, {validationResult.invalidRows} errors
+          {/* Step 2: Map & Preview */}
+          {step === "map-preview" && (
+            <div className="space-y-4">
+              <div className="flex justify-between items-center">
+                <p className="text-sm font-medium">
+                  Map columns ({rows.length} rows detected)
                 </p>
-              </div>
-              {validationResult.errors.length > 0 && (
-                <Button variant="outline" size="sm" onClick={downloadErrorsCSV}>
-                  <Download className="h-4 w-4 mr-2" />
-                  Download errors
-                </Button>
-              )}
-            </div>
-
-            {validationResult.valid ? (
-              <Alert className="border-success bg-success/10">
-                <CheckCircle className="h-4 w-4 text-success" />
-                <AlertDescription>All rows valid. Ready to import.</AlertDescription>
-              </Alert>
-            ) : (
-              <div className="space-y-2">
-                <ScrollArea className="h-48 border rounded-lg p-2">
-                  {validationResult.errors.slice(0, 20).map((err, idx) => (
-                    <div key={idx} className="flex items-start gap-2 py-1 text-sm">
-                      <XCircle className="h-4 w-4 text-destructive mt-0.5" />
-                      <span>Row {err.row}: {err.field} - {err.message}</span>
-                    </div>
-                  ))}
-                  {validationResult.errors.length > 20 && (
-                    <p className="text-xs text-muted-foreground mt-2">
-                      ... and {validationResult.errors.length - 20} more errors
-                    </p>
-                  )}
-                </ScrollArea>
-
-                {validationResult.warnings.length > 0 && (
-                  <Alert>
-                    <AlertTriangle className="h-4 w-4" />
-                    <AlertDescription>
-                      {validationResult.warnings.length} warnings (will update existing records)
-                    </AlertDescription>
-                  </Alert>
+                {file && (
+                  <p className="text-xs text-muted-foreground">{file.name}</p>
                 )}
               </div>
-            )}
 
-            <div className="flex gap-3">
-              <Button variant="outline" onClick={() => setStep("map-preview")}>Back</Button>
-              <Button onClick={handleCommit} disabled={!validationResult.valid || isProcessing}>
-                Commit Import
-              </Button>
+              <div className="space-y-3">
+                {requiredFields[entityType].map((field) => (
+                  <div key={field} className="flex items-center gap-4">
+                    <span className="text-sm font-medium w-40">{field} *</span>
+                    <ArrowRight className="h-4 w-4 text-muted-foreground" />
+                    <Select
+                      value={mapping[field] || ""}
+                      onValueChange={(v) =>
+                        setMapping({ ...mapping, [field]: v })
+                      }
+                    >
+                      <SelectTrigger className="flex-1">
+                        <SelectValue placeholder="-- Select column --" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {headers.map((h) => (
+                          <SelectItem key={h} value={h}>
+                            {h}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                ))}
+              </div>
+
+              <div className="border rounded-lg p-4">
+                <p className="text-sm font-medium mb-2">
+                  Preview (first 5 rows)
+                </p>
+                <ScrollArea className="h-48">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        {requiredFields[entityType].map((f) => (
+                          <TableHead key={f}>{f}</TableHead>
+                        ))}
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {rows.slice(0, 5).map((row, idx) => (
+                        <TableRow key={idx}>
+                          {requiredFields[entityType].map((f) => (
+                            <TableCell key={f}>
+                              {mapping[f]
+                                ? String(row[mapping[f]] ?? "-")
+                                : "-"}
+                            </TableCell>
+                          ))}
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </ScrollArea>
+              </div>
+
+              <div className="flex gap-3">
+                <Button variant="outline" onClick={() => setStep("upload")}>
+                  Back
+                </Button>
+                <Button onClick={handleValidate} disabled={isProcessing}>
+                  Next: Validate
+                </Button>
+              </div>
             </div>
-          </div>
-        )}
-      </CardContent>
-    </Card>
+          )}
+
+          {/* Step 3: Validate */}
+          {step === "validate" && validationResult && (
+            <div className="space-y-4">
+              <div className="flex justify-between items-center">
+                <div>
+                  <p className="font-medium">Validation results</p>
+                  <p className="text-sm text-muted-foreground">
+                    {validationResult.validRows} valid,{" "}
+                    {validationResult.invalidRows} errors
+                  </p>
+                </div>
+                {validationResult.errors.length > 0 && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={downloadErrorsCSV}
+                  >
+                    <Download className="h-4 w-4 mr-2" />
+                    Download errors
+                  </Button>
+                )}
+              </div>
+
+              {validationResult.valid ? (
+                <Alert className="border-success bg-success/10">
+                  <CheckCircle className="h-4 w-4 text-success" />
+                  <AlertDescription>
+                    All rows valid. Ready to import.
+                  </AlertDescription>
+                </Alert>
+              ) : (
+                <div className="space-y-2">
+                  <ScrollArea className="h-48 border rounded-lg p-2">
+                    {validationResult.errors.slice(0, 20).map((err, idx) => (
+                      <div
+                        key={idx}
+                        className="flex items-start gap-2 py-1 text-sm"
+                      >
+                        <XCircle className="h-4 w-4 text-destructive mt-0.5" />
+                        <span>
+                          Row {err.row}: {err.field} - {err.message}
+                        </span>
+                      </div>
+                    ))}
+                    {validationResult.errors.length > 20 && (
+                      <p className="text-xs text-muted-foreground mt-2">
+                        ... and {validationResult.errors.length - 20} more
+                        errors
+                      </p>
+                    )}
+                  </ScrollArea>
+
+                  {validationResult.warnings.length > 0 && (
+                    <Alert>
+                      <AlertTriangle className="h-4 w-4" />
+                      <AlertDescription>
+                        {validationResult.warnings.length} warnings (will update
+                        existing records)
+                      </AlertDescription>
+                    </Alert>
+                  )}
+                </div>
+              )}
+
+              <div className="flex gap-3">
+                <Button
+                  variant="outline"
+                  onClick={() => setStep("map-preview")}
+                >
+                  Back
+                </Button>
+                <Button
+                  onClick={handleCommit}
+                  disabled={!validationResult.valid || isProcessing}
+                >
+                  Commit Import
+                </Button>
+              </div>
+            </div>
+          )}
+        </CardContent>
+      </Card>
     </FeatureGate>
   );
 }

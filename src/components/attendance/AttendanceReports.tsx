@@ -26,8 +26,12 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Skeleton } from "@/components/ui/skeleton";
-import type { AttendanceRecord, AttendanceSummary } from "@/types/attendance";
-import type { ClassSectionBasic, AttendanceRecordWithRelations } from "@/types/database";
+import type { AttendanceSummary } from "@/types/attendance";
+import type {
+  ClassSectionBasic,
+  AttendanceRecordWithRelations,
+} from "@/types/database";
+import { ATTENDANCE_STATUS_VALUES } from "@/lib/constants/attendance";
 
 export function AttendanceReports() {
   const [selectedClass, setSelectedClass] = useState<string>("all");
@@ -49,9 +53,7 @@ export function AttendanceReports() {
   const { data: reportData, isLoading } = useQuery({
     queryKey: ["attendance-report", selectedClass, reportType],
     queryFn: async () => {
-      let query = supabase
-        .from("attendance_records")
-        .select(`
+      let query = supabase.from("attendance_records").select(`
           id,
           status,
           student_id,
@@ -76,27 +78,31 @@ export function AttendanceReports() {
 
       // Group by student for summary
       const studentStats = new Map<string, AttendanceSummary>();
-      (data as AttendanceRecordWithRelations[] | null)?.forEach((record) => {
-        const studentId = record.student_id;
-        if (!studentStats.has(studentId)) {
-          studentStats.set(studentId, {
-            student_id: studentId,
-            name: record.students?.profiles?.full_name || "Unknown",
-            admission_number: record.students?.admission_number || "N/A",
-            present: 0,
-            absent: 0,
-            late: 0,
-            total: 0,
-          });
+      (data as unknown as AttendanceRecordWithRelations[] | null)?.forEach(
+        (record) => {
+          const studentId = record.student_id;
+          if (!studentStats.has(studentId)) {
+            studentStats.set(studentId, {
+              student_id: studentId,
+              name: record.students?.profiles?.full_name || "Unknown",
+              admission_number: record.students?.admission_number || "N/A",
+              present: 0,
+              absent: 0,
+              late: 0,
+              total: 0,
+            });
+          }
+          const stats = studentStats.get(studentId);
+          if (stats) {
+            stats.total++;
+            if (record.status === ATTENDANCE_STATUS_VALUES.PRESENT)
+              stats.present++;
+            if (record.status === ATTENDANCE_STATUS_VALUES.ABSENT)
+              stats.absent++;
+            if (record.status === ATTENDANCE_STATUS_VALUES.LATE) stats.late++;
+          }
         }
-        const stats = studentStats.get(studentId);
-        if (stats) {
-          stats.total++;
-          if (record.status === "present") stats.present++;
-          if (record.status === "absent") stats.absent++;
-          if (record.status === "late") stats.late++;
-        }
-      });
+      );
 
       return Array.from(studentStats.values()).map((stats) => ({
         ...stats,
@@ -143,7 +149,10 @@ export function AttendanceReports() {
             </SelectContent>
           </Select>
 
-          <Button variant="outline" className="w-full sm:w-auto sm:ml-auto text-base sm:text-sm min-h-[48px] sm:min-h-[44px] touch-manipulation">
+          <Button
+            variant="outline"
+            className="w-full sm:w-auto sm:ml-auto text-base sm:text-sm min-h-[48px] sm:min-h-[44px] touch-manipulation"
+          >
             <Download className="mr-2.5 sm:mr-2 h-5 w-5 sm:h-4 sm:w-4" />
             Export
           </Button>

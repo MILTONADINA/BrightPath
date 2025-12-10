@@ -62,12 +62,14 @@ export const AccessibleButton = React.forwardRef<
     // Warn in development if icon-only button lacks aria-label
     if (process.env.NODE_ENV === "development" && isIconOnly && !ariaLabel) {
       // Only warn in dev - this is intentional for development feedback
-      import("@/lib/production-logger").then(({ prodConsole }) => {
-        prodConsole.warn(
-          `AccessibleButton: Icon-only button missing aria-label. Add aria-label prop for accessibility.`,
-          props
-        );
-      }).catch(() => {});
+      import("@/lib/production-logger")
+        .then(({ prodConsole }) => {
+          prodConsole.warn(
+            `AccessibleButton: Icon-only button missing aria-label. Add aria-label prop for accessibility.`,
+            props
+          );
+        })
+        .catch(() => console.warn("[AccessibleButton] Logger import failed"));
     }
 
     const isDisabled = disabled || isLoading;
@@ -96,4 +98,3 @@ export const AccessibleButton = React.forwardRef<
 );
 
 AccessibleButton.displayName = "AccessibleButton";
-

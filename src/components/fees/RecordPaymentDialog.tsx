@@ -68,8 +68,11 @@ export function RecordPaymentDialog({
 
   const isPartialPayment = formData.amount < balance;
   const remainingAfterPayment = balance - formData.amount;
-  const shouldCheckDuplicate = formData.payment_reference.length > 0 &&
-    (formData.method === "mpesa" || formData.method === "mtn_momo" || formData.method === "airtel_money");
+  const shouldCheckDuplicate =
+    formData.payment_reference.length > 0 &&
+    (formData.method === "mpesa" ||
+      formData.method === "mtn_momo" ||
+      formData.method === "airtel_money");
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -80,7 +83,12 @@ export function RecordPaymentDialog({
     }
 
     if (formData.amount > balance) {
-      toast.error(`Payment amount cannot exceed balance of ${formatCurrency(balance, profile?.currency || "KES")}`);
+      toast.error(
+        `Payment amount cannot exceed balance of ${formatCurrency(
+          balance,
+          profile?.currency || "KES"
+        )}`
+      );
       return;
     }
 
@@ -109,22 +117,25 @@ export function RecordPaymentDialog({
           // Get parent/guardian profile ID from invoice
           const { data: invoiceData } = await supabase
             .from("invoices")
-            .select(`
+            .select(
+              `
               students(
                 profiles(id)
               )
-            `)
+            `
+            )
             .eq("id", invoice.id)
             .maybeSingle();
 
-          const parentProfileId = invoiceData?.students &&
-            typeof invoiceData.students === 'object' &&
-            'profiles' in invoiceData.students &&
+          const parentProfileId =
+            invoiceData?.students &&
+            typeof invoiceData.students === "object" &&
+            "profiles" in invoiceData.students &&
             invoiceData.students.profiles &&
-            typeof invoiceData.students.profiles === 'object' &&
-            'id' in invoiceData.students.profiles
-            ? (invoiceData.students.profiles as { id: string }).id
-            : undefined;
+            typeof invoiceData.students.profiles === "object" &&
+            "id" in invoiceData.students.profiles
+              ? (invoiceData.students.profiles as { id: string }).id
+              : undefined;
 
           if (parentProfileId) {
             await sendReceiptEmailMutation.mutateAsync({
@@ -136,11 +147,13 @@ export function RecordPaymentDialog({
           }
         } catch (emailError) {
           // Log error using production logger
-          import("@/lib/production-logger").then(({ prodConsole }) => {
-            prodConsole.error("Failed to send email receipt:", emailError);
-          }).catch(() => {
-            // Silently fail if logger unavailable
-          });
+          import("@/lib/production-logger")
+            .then(({ prodConsole }) => {
+              prodConsole.error("Failed to send email receipt:", emailError);
+            })
+            .catch(() => {
+              // Silently fail if logger unavailable
+            });
           toast.error("Failed to send email receipt");
         }
       }
@@ -151,7 +164,12 @@ export function RecordPaymentDialog({
           await sendSMSAsync({
             tenant_id: profile?.tenant_id || "",
             to: formData.phone_number,
-            message: `Payment Receipt: Invoice ${invoice.invoice_number}, Amount: ${formatCurrency(formData.amount, profile?.currency || "KES")}, Reference: ${paymentRef}`,
+            message: `Payment Receipt: Invoice ${
+              invoice.invoice_number
+            }, Amount: ${formatCurrency(
+              formData.amount,
+              profile?.currency || "KES"
+            )}, Reference: ${paymentRef}`,
           });
           toast.success("SMS receipt sent");
         } catch (error) {
@@ -170,7 +188,8 @@ export function RecordPaymentDialog({
       setSendEmailReceipt(false);
       setSendSMSReceipt(false);
     } catch (error: unknown) {
-      const errorMessage = error instanceof Error ? error.message : String(error);
+      const errorMessage =
+        error instanceof Error ? error.message : String(error);
       toast.error(`Failed to record payment: ${errorMessage}`);
     }
   };
@@ -198,16 +217,28 @@ export function RecordPaymentDialog({
                 </div>
                 <div className="flex justify-between text-sm">
                   <span className="text-muted-foreground">Total Amount:</span>
-                  <span className="font-medium">{formatCurrency(invoice.total_amount, profile?.currency || "KES")}</span>
+                  <span className="font-medium">
+                    {formatCurrency(
+                      invoice.total_amount,
+                      profile?.currency || "KES"
+                    )}
+                  </span>
                 </div>
                 <div className="flex justify-between text-sm">
                   <span className="text-muted-foreground">Paid Amount:</span>
-                  <span className="font-medium">{formatCurrency(invoice.paid_amount || 0, profile?.currency || "KES")}</span>
+                  <span className="font-medium">
+                    {formatCurrency(
+                      invoice.paid_amount || 0,
+                      profile?.currency || "KES"
+                    )}
+                  </span>
                 </div>
                 <Separator />
                 <div className="flex justify-between text-sm font-semibold">
                   <span>Balance Due:</span>
-                  <span className="text-primary">{formatCurrency(balance, profile?.currency || "KES")}</span>
+                  <span className="text-primary">
+                    {formatCurrency(balance, profile?.currency || "KES")}
+                  </span>
                 </div>
               </CardContent>
             </Card>
@@ -223,18 +254,27 @@ export function RecordPaymentDialog({
                 step="0.01"
                 value={formData.amount || ""}
                 onChange={(e) =>
-                  setFormData({ ...formData, amount: parseFloat(e.target.value) || 0 })
+                  setFormData({
+                    ...formData,
+                    amount: parseFloat(e.target.value) || 0,
+                  })
                 }
                 required
                 className="min-h-[44px]"
               />
               <div className="flex items-center justify-between text-sm">
                 <p className="text-muted-foreground">
-                  Balance due: {formatCurrency(balance, profile?.currency || "KES")}
+                  Balance due:{" "}
+                  {formatCurrency(balance, profile?.currency || "KES")}
                 </p>
                 {isPartialPayment && (
                   <Badge variant="secondary">
-                    Partial payment - {formatCurrency(remainingAfterPayment, profile?.currency || "KES")} remaining
+                    Partial payment -{" "}
+                    {formatCurrency(
+                      remainingAfterPayment,
+                      profile?.currency || "KES"
+                    )}{" "}
+                    remaining
                   </Badge>
                 )}
               </div>
@@ -254,7 +294,9 @@ export function RecordPaymentDialog({
             {/* Payment Method */}
             <PaymentMethodSelector
               value={formData.method}
-              onValueChange={(value) => setFormData({ ...formData, method: value })}
+              onValueChange={(value) =>
+                setFormData({ ...formData, method: value })
+              }
               includeManualMethods={true}
             />
 
@@ -266,23 +308,29 @@ export function RecordPaymentDialog({
                 placeholder="e.g., Cheque #12345, M-Pesa code, Bank transfer reference, etc."
                 value={formData.payment_reference}
                 onChange={(e) =>
-                  setFormData({ ...formData, payment_reference: e.target.value })
+                  setFormData({
+                    ...formData,
+                    payment_reference: e.target.value,
+                  })
                 }
                 className="min-h-[44px]"
               />
               <p className="text-xs text-muted-foreground">
-                Optional: Enter transaction reference, cheque number, or payment code
+                Optional: Enter transaction reference, cheque number, or payment
+                code
               </p>
               {shouldCheckDuplicate && (
                 <DuplicatePaymentDetector
-                  transactionCode={formData.payment_reference}
+                  transactionId={formData.payment_reference}
                   paymentMethod={formData.method}
                 />
               )}
             </div>
 
             {/* Phone Number (for SMS receipt) */}
-            {(formData.method === "mpesa" || formData.method === "airtel" || formData.method === "mtn") && (
+            {(formData.method === "mpesa" ||
+              formData.method === "airtel" ||
+              formData.method === "mtn") && (
               <div className="space-y-2">
                 <Label htmlFor="phone_number">Phone Number</Label>
                 <Input
@@ -306,9 +354,14 @@ export function RecordPaymentDialog({
                 <Checkbox
                   id="generate_receipt"
                   checked={generateReceipt}
-                  onCheckedChange={(checked) => setGenerateReceipt(checked === true)}
+                  onCheckedChange={(checked) =>
+                    setGenerateReceipt(checked === true)
+                  }
                 />
-                <Label htmlFor="generate_receipt" className="font-medium cursor-pointer flex items-center gap-2">
+                <Label
+                  htmlFor="generate_receipt"
+                  className="font-medium cursor-pointer flex items-center gap-2"
+                >
                   <FileText className="h-4 w-4" />
                   Generate Receipt
                 </Label>
@@ -320,9 +373,14 @@ export function RecordPaymentDialog({
                     <Checkbox
                       id="send_email_receipt"
                       checked={sendEmailReceipt}
-                      onCheckedChange={(checked) => setSendEmailReceipt(checked === true)}
+                      onCheckedChange={(checked) =>
+                        setSendEmailReceipt(checked === true)
+                      }
                     />
-                    <Label htmlFor="send_email_receipt" className="text-sm cursor-pointer flex items-center gap-2">
+                    <Label
+                      htmlFor="send_email_receipt"
+                      className="text-sm cursor-pointer flex items-center gap-2"
+                    >
                       <Mail className="h-4 w-4" />
                       Send Email Receipt
                     </Label>
@@ -331,14 +389,21 @@ export function RecordPaymentDialog({
                     <Checkbox
                       id="send_sms_receipt"
                       checked={sendSMSReceipt}
-                      onCheckedChange={(checked) => setSendSMSReceipt(checked === true)}
+                      onCheckedChange={(checked) =>
+                        setSendSMSReceipt(checked === true)
+                      }
                       disabled={!formData.phone_number}
                     />
-                    <Label htmlFor="send_sms_receipt" className="text-sm cursor-pointer flex items-center gap-2">
+                    <Label
+                      htmlFor="send_sms_receipt"
+                      className="text-sm cursor-pointer flex items-center gap-2"
+                    >
                       <Smartphone className="h-4 w-4" />
                       Send SMS Receipt
                       {!formData.phone_number && (
-                        <span className="text-xs text-muted-foreground ml-2">(Enter phone number above)</span>
+                        <span className="text-xs text-muted-foreground ml-2">
+                          (Enter phone number above)
+                        </span>
                       )}
                     </Label>
                   </div>
@@ -347,11 +412,17 @@ export function RecordPaymentDialog({
             </div>
           </div>
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => onOpenChange(false)}
+            >
               Cancel
             </Button>
             <Button type="submit" disabled={recordPaymentMutation.isPending}>
-              {recordPaymentMutation.isPending ? "Recording..." : "Record Payment"}
+              {recordPaymentMutation.isPending
+                ? "Recording..."
+                : "Record Payment"}
             </Button>
           </DialogFooter>
         </form>

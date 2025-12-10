@@ -1,11 +1,6 @@
 import { useEntitlements } from "@/hooks/useEntitlements";
 import { ReactNode, useEffect, useState } from "react";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Lock, TrendingUp, Loader2 } from "lucide-react";
-import { useNavigate } from "react-router-dom";
-import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { Loader2 } from "lucide-react";
 
 interface FeatureGuardProps {
   /** The feature key required to render the children. */
@@ -29,29 +24,11 @@ export function FeatureGuard({
   feature,
   children,
   fallback,
-  featureName,
-  featureDescription
 }: FeatureGuardProps) {
-  const { hasFeature, subscription } = useEntitlements();
-  const navigate = useNavigate();
+  const { hasFeature } = useEntitlements();
+
   const [canAccess, setCanAccess] = useState<boolean>(false);
   const [isLoading, setIsLoading] = useState<boolean>(true);
-
-  // Fetch feature definition to get plan requirement
-  const { data: featureDef } = useQuery({
-    queryKey: ["feature-flag", feature],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("feature_flags")
-        .select("name, tier_required, description")
-        .eq("name", feature)
-        .maybeSingle();
-
-      if (error) throw error;
-      return data;
-    },
-    enabled: !!feature,
-  });
 
   useEffect(() => {
     let isMounted = true;

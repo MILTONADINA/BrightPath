@@ -30,22 +30,32 @@ export function OnboardingGuard({ children }: OnboardingGuardProps) {
   const [hasTimedOut, setHasTimedOut] = useState(false);
 
   useEffect(() => {
-    const isSkipped = ONBOARDING_ROUTES.some(route => location.pathname.startsWith(route));
+    const isSkipped = ONBOARDING_ROUTES.some((route) =>
+      location.pathname.startsWith(route)
+    );
 
     if (isSkipped) {
       return;
     }
 
     if (!isLoading && shouldRedirect && redirectPath) {
+      prodConsole.info("[OnboardingGuard] Redirecting", {
+        from: location.pathname,
+        to: redirectPath,
+        isLoading,
+        shouldRedirect,
+      });
       try {
         navigate(redirectPath, { replace: true });
       } catch (error) {
         // Silently handle navigation errors to prevent console errors
-        import("@/lib/production-logger").then(({ prodConsole }) => {
-          prodConsole.error('[OnboardingGuard] Navigation error:', error);
-        }).catch(() => {
-          // Silently fail if logger unavailable
-        });
+        import("@/lib/production-logger")
+          .then(({ prodConsole }) => {
+            prodConsole.error("[OnboardingGuard] Navigation error:", error);
+          })
+          .catch(() => {
+            // Silently fail if logger unavailable
+          });
       }
     }
   }, [isLoading, shouldRedirect, redirectPath, location.pathname, navigate]);
@@ -54,14 +64,18 @@ export function OnboardingGuard({ children }: OnboardingGuardProps) {
     let timeoutId: NodeJS.Timeout;
     if (isLoading) {
       timeoutId = setTimeout(() => {
-        prodConsole.warn("OnboardingGuard: Loading timeout - rendering children anyway");
+        prodConsole.warn(
+          "OnboardingGuard: Loading timeout - rendering children anyway"
+        );
         setHasTimedOut(true);
       }, 5000);
     }
     return () => clearTimeout(timeoutId);
   }, [isLoading]);
 
-  const isSkipped = ONBOARDING_ROUTES.some(route => location.pathname.startsWith(route));
+  const isSkipped = ONBOARDING_ROUTES.some((route) =>
+    location.pathname.startsWith(route)
+  );
 
   if (isLoading && !isSkipped && !hasTimedOut) {
     return (

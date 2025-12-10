@@ -10,6 +10,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { USER_ROLES } from "@/lib/constants/roles";
 
 interface StaffFormValidatedProps {
   onSubmit: (data: StaffFormData) => Promise<void>;
@@ -79,7 +80,10 @@ export function StaffFormValidated({
             value={form.values.department_id || ""}
             onValueChange={(value) => form.handleChange("department_id", value)}
           >
-            <SelectTrigger id="department_id" aria-invalid={form.hasError("department_id")}>
+            <SelectTrigger
+              id="department_id"
+              aria-invalid={form.hasError("department_id")}
+            >
               <SelectValue placeholder="Select department" />
             </SelectTrigger>
             <SelectContent>
@@ -98,11 +102,14 @@ export function StaffFormValidated({
           <Input
             id="hire_date"
             type="date"
-            value={form.values.hire_date instanceof Date
-              ? form.values.hire_date.toISOString().split('T')[0]
-              : ""
+            value={
+              form.values.hire_date instanceof Date
+                ? form.values.hire_date.toISOString().split("T")[0]
+                : ""
             }
-            onChange={(e) => form.handleChange("hire_date", new Date(e.target.value))}
+            onChange={(e) =>
+              form.handleChange("hire_date", new Date(e.target.value))
+            }
             aria-invalid={form.hasError("hire_date")}
           />
           <FieldError error={form.getFieldError("hire_date")} />
@@ -115,11 +122,14 @@ export function StaffFormValidated({
           <Input
             id="date_of_birth"
             type="date"
-            value={form.values.date_of_birth instanceof Date
-              ? form.values.date_of_birth.toISOString().split('T')[0]
-              : ""
+            value={
+              form.values.date_of_birth instanceof Date
+                ? form.values.date_of_birth.toISOString().split("T")[0]
+                : ""
             }
-            onChange={(e) => form.handleChange("date_of_birth", new Date(e.target.value))}
+            onChange={(e) =>
+              form.handleChange("date_of_birth", new Date(e.target.value))
+            }
             aria-invalid={form.hasError("date_of_birth")}
           />
           <FieldError error={form.getFieldError("date_of_birth")} />
@@ -135,12 +145,11 @@ export function StaffFormValidated({
               <SelectValue placeholder="Select role" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="teacher">Teacher</SelectItem>
-              <SelectItem value="hod">Head of Department</SelectItem>
-              <SelectItem value="admin">Administrator</SelectItem>
-              <SelectItem value="principal">Principal</SelectItem>
-              <SelectItem value="finance_officer">Finance Officer</SelectItem>
-              <SelectItem value="exam_officer">Exam Officer</SelectItem>
+              {USER_ROLES.map((role) => (
+                <SelectItem key={role.value} value={role.value}>
+                  {role.label}
+                </SelectItem>
+              ))}
             </SelectContent>
           </Select>
           <FieldError error={form.getFieldError("role")} />

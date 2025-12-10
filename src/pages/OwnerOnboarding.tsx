@@ -13,7 +13,13 @@ import { TemplatesStep } from "@/components/onboarding/steps/TemplatesStep";
 import { AcademicStructureStep } from "@/components/onboarding/steps/AcademicStructureStep";
 import { OnboardingSuccessStep } from "@/components/onboarding/steps/OnboardingSuccessStep";
 import { PlanSelectionStep } from "@/components/onboarding/PlanSelectionStep";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { Loader2 } from "lucide-react";
@@ -39,34 +45,37 @@ import type { OnboardingStepProps } from "@/types/onboarding";
  */
 function ErrorStep({ stepId }: { stepId: string }) {
   if (typeof window !== "undefined") {
-    import("@/lib/production-logger").then(({ prodConsole }) => {
-      prodConsole.error(
-        `[Onboarding] Unmapped step "${stepId}" reached. This indicates a configuration error. All steps in OWNER_ONBOARDING_STEPS should be mapped.`,
-        { stepId, allSteps: OWNER_ONBOARDING_STEPS.map(s => s.id) }
-      );
-    }).catch(() => {});
+    import("@/lib/production-logger")
+      .then(({ prodConsole }) => {
+        prodConsole.error(
+          `[Onboarding] Unmapped step "${stepId}" reached. This indicates a configuration error. All steps in OWNER_ONBOARDING_STEPS should be mapped.`,
+          { stepId, allSteps: OWNER_ONBOARDING_STEPS.map((s) => s.id) }
+        );
+      })
+      .catch(() => console.error("[OwnerOnboarding] Logger import failed"));
   }
 
   return (
     <Card className="max-w-4xl sm:max-w-2xl mx-auto">
       <CardHeader>
-        <CardTitle className="text-4xl sm:text-2xl">Configuration Error</CardTitle>
+        <CardTitle className="text-4xl sm:text-2xl">
+          Configuration Error
+        </CardTitle>
         <CardDescription className="text-lg sm:text-base">
-          This onboarding step has not been properly configured. Please contact support.
+          This onboarding step has not been properly configured. Please contact
+          support.
         </CardDescription>
       </CardHeader>
       <CardContent>
-        <p className="text-sm text-muted-foreground">
-          Step ID: {stepId}
-        </p>
+        <p className="text-sm text-muted-foreground">Step ID: {stepId}</p>
         <p className="text-xs text-muted-foreground mt-2">
-          All steps should be mapped. This is a fallback that should never be reached.
+          All steps should be mapped. This is a fallback that should never be
+          reached.
         </p>
       </CardContent>
     </Card>
   );
 }
-
 
 // Adapt existing plan selection to new interface
 function PlanStepAdapter({ onNext, onSkip }: OnboardingStepProps) {
@@ -136,7 +145,9 @@ export default function OwnerOnboarding() {
   useEffect(() => {
     const checkOnboardingCompletion = async () => {
       try {
-        const { data: { user } } = await supabase.auth.getUser();
+        const {
+          data: { user },
+        } = await supabase.auth.getUser();
         if (!user) {
           navigate("/auth");
           return;

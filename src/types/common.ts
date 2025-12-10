@@ -74,7 +74,7 @@ export interface Student {
   date_of_birth: string | null;
   gender: string | null;
   address: string | null;
-  enrollment_date: string | null; // DB column name
+  enrollment_date?: string | null; // Deprecated: Use admission_date
   graduation_date: string | null;
   household_id: string | null;
   status: "active" | "inactive" | "graduated" | "transferred";
@@ -85,10 +85,20 @@ export interface Student {
   metadata: Record<string, unknown> | null;
   created_at: string;
   updated_at: string;
-  // Legacy alias for backward compatibility
-  admission_date?: string;
+  admission_date: string | null; // Canonical DB column
   guardian_relationship?: string | null;
 }
+
+export type GradeStatus =
+  | "draft"
+  | "published"
+  | "locked"
+  | "submitted"
+  | "verified"
+  | "hod_verified"
+  | "exam_verified"
+  | "released"
+  | "locked_for_release";
 
 // Re-export StudentWithProfile from database types for convenience
 // Note: database.ts has the canonical definition

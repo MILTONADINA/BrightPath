@@ -1,4 +1,10 @@
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Badge } from "@/components/ui/badge";
 import { useActivities } from "@/hooks/useActivityFeed";
@@ -13,10 +19,15 @@ export function AuditLog() {
   const [searchTerm, setSearchTerm] = useState("");
   const { data: activities, isLoading } = useActivities(100);
 
-  const filteredActivities = activities?.filter((activity) =>
-    activity.metadata?.description?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    activity.profiles?.full_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    activity.entity_type?.toLowerCase().includes(searchTerm.toLowerCase())
+  const filteredActivities = activities?.filter(
+    (activity) =>
+      activity.metadata?.description
+        ?.toLowerCase()
+        .includes(searchTerm.toLowerCase()) ||
+      activity.profiles?.full_name
+        ?.toLowerCase()
+        .includes(searchTerm.toLowerCase()) ||
+      activity.entity_type?.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
   return (
@@ -73,9 +84,12 @@ export function AuditLog() {
                       {activity.metadata?.description || activity.action}
                     </p>
                     <p className="text-xs text-muted-foreground">
-                      {formatDistanceToNow(new Date(activity.created_at), {
-                        addSuffix: true,
-                      })}
+                      {formatDistanceToNow(
+                        new Date(activity.created_at ?? new Date()),
+                        {
+                          addSuffix: true,
+                        }
+                      )}
                     </p>
                   </div>
                 </div>

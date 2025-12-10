@@ -1,0 +1,254 @@
+// Edge Function: Initiate M-Pesa Payment
+// Integrates with Safaricom Daraja API for STK Push
+import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers":
+    "authorization, x-client-info, apikey, content-type",
+};
+
+interface MpesaRequest {
+  phone_number: string;
+  amount: number;
+  invoice_id: string;
+  account_reference?: string;
+  description?: string;
+}
+
+interface MpesaTokenResponse {
+  access_token: string;
+  expires_in: string;
+}
+
+interface StkPushResponse {
+  MerchantRequestID: string;
+  CheckoutRequestID: string;
+  ResponseCode: string;
+  ResponseDescription: string;
+  CustomerMessage: string;
+}
+
+serve(async (req: Request) => {
+  // Handle CORS preflight
+  if (req.method === "OPTIONS") {
+    return new Response("ok", { headers: corsHeaders });
+  }
+
+  try {
+    const authHeader = req.headers.get("Authorization");
+    if (!authHeader) {
+      return new Response(
+        JSON.stringify({ error: "Missing authorization header" }),
+        {
+          status: 401,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        }
+      );
+    }
+
+    // Parse request body
+    const body: MpesaRequest = await req.json();
+    const { phone_number, amount, invoice_id, account_reference, description } =
+      body;
+
+    if (!phone_number || !amount || !invoice_id) {
+      return new Response(
+        JSON.stringify({
+          error: "Missing required fields: phone_number, amount, invoice_id",
+        }),
+        {
+          status: 400,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        }
+      );
+    }
+
+    // Format phone number (ensure 254XXXXXXXXX format)
+    const formattedPhone = formatPhoneNumber(phone_number);
+
+    // Get M-Pesa credentials from environment
+    const consumerKey = Deno.env.get("MPESA_CONSUMER_KEY");
+    const consumerSecret = Deno.env.get("MPESA_CONSUMER_SECRET");
+    const passkey = Deno.env.get("MPESA_PASSKEY");
+    const shortcode = Deno.env.get("MPESA_SHORTCODE") || "174379"; // Sandbox default
+    const callbackUrl = Deno.env.get("MPESA_CALLBACK_URL");
+    const environment = Deno.env.get("MPESA_ENVIRONMENT") || "sandbox";
+
+    // Check if we're in simulation mode (no credentials)
+    if (!consumerKey || !consumerSecret) {
+      // Simulation mode - return mock success
+      const mockCheckoutId = `sim_${Date.now()}_${Math.random()
+        .toString(36)
+        .substring(7)}`;
+
+      // Store pending transaction
+      const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
+      const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+      const supabase = createClient(supabaseUrl, supabaseServiceKey);
+
+      await supabase.from("payments").insert({
+        invoice_id,
+        amount,
+        payment_method: "mpesa",
+        transaction_reference: mockCheckoutId,
+        status: "pending",
+        metadata: {
+          phone_number: formattedPhone,
+          simulation: true,
+          checkout_request_id: mockCheckoutId,
+        },
+      });
+
+      return new Response(
+        JSON.stringify({
+          success: true,
+          simulation: true,
+          checkout_request_id: mockCheckoutId,
+          message:
+            "M-Pesa STK push simulated. No actual transaction will occur.",
+        }),
+        {
+          status: 200,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        }
+      );
+    }
+
+    // Production mode - call Daraja API
+    const baseUrl =
+      environment === "production"
+        ? "https://api.safaricom.co.ke"
+        : "https://sandbox.safaricom.co.ke";
+
+    // Step 1: Get access token
+    const authString = btoa(`${consumerKey}:${consumerSecret}`);
+    const tokenResponse = await fetch(
+      `${baseUrl}/oauth/v1/generate?grant_type=client_credentials`,
+      {
+        method: "GET",
+        headers: {
+          Authorization: `Basic ${authString}`,
+        },
+      }
+    );
+
+    if (!tokenResponse.ok) {
+      throw new Error("Failed to get M-Pesa access token");
+    }
+
+    const tokenData: MpesaTokenResponse = await tokenResponse.json();
+    const accessToken = tokenData.access_token;
+
+    // Step 2: Generate timestamp and password
+    const timestamp = getTimestamp();
+    const password = btoa(`${shortcode}${passkey}${timestamp}`);
+
+    // Step 3: Initiate STK Push
+    const stkPushPayload = {
+      BusinessShortCode: shortcode,
+      Password: password,
+      Timestamp: timestamp,
+      TransactionType: "CustomerPayBillOnline",
+      Amount: Math.round(amount),
+      PartyA: formattedPhone,
+      PartyB: shortcode,
+      PhoneNumber: formattedPhone,
+      CallBackURL:
+        callbackUrl ||
+        `${Deno.env.get("SUPABASE_URL")}/functions/v1/mpesa-callback`,
+      AccountReference:
+        account_reference || `INV-${invoice_id.substring(0, 8)}`,
+      TransactionDesc: description || "School Fee Payment",
+    };
+
+    const stkResponse = await fetch(
+      `${baseUrl}/mpesa/stkpush/v1/processrequest`,
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(stkPushPayload),
+      }
+    );
+
+    const stkData: StkPushResponse = await stkResponse.json();
+
+    if (stkData.ResponseCode !== "0") {
+      throw new Error(stkData.ResponseDescription || "STK Push failed");
+    }
+
+    // Store pending transaction
+    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
+    const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+    const supabase = createClient(supabaseUrl, supabaseServiceKey);
+
+    await supabase.from("payments").insert({
+      invoice_id,
+      amount,
+      payment_method: "mpesa",
+      transaction_reference: stkData.CheckoutRequestID,
+      status: "pending",
+      metadata: {
+        phone_number: formattedPhone,
+        merchant_request_id: stkData.MerchantRequestID,
+        checkout_request_id: stkData.CheckoutRequestID,
+      },
+    });
+
+    return new Response(
+      JSON.stringify({
+        success: true,
+        checkout_request_id: stkData.CheckoutRequestID,
+        merchant_request_id: stkData.MerchantRequestID,
+        message: stkData.CustomerMessage,
+      }),
+      {
+        status: 200,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      }
+    );
+  } catch (error) {
+    console.error("M-Pesa payment error:", error);
+    return new Response(
+      JSON.stringify({
+        error: "Payment initiation failed",
+        details: error.message,
+      }),
+      {
+        status: 500,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      }
+    );
+  }
+});
+
+function formatPhoneNumber(phone: string): string {
+  // Remove all non-digits
+  let cleaned = phone.replace(/\D/g, "");
+
+  // Handle various formats
+  if (cleaned.startsWith("0")) {
+    cleaned = "254" + cleaned.substring(1);
+  } else if (cleaned.startsWith("+")) {
+    cleaned = cleaned.substring(1);
+  } else if (!cleaned.startsWith("254")) {
+    cleaned = "254" + cleaned;
+  }
+
+  return cleaned;
+}
+
+function getTimestamp(): string {
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = String(now.getMonth() + 1).padStart(2, "0");
+  const day = String(now.getDate()).padStart(2, "0");
+  const hours = String(now.getHours()).padStart(2, "0");
+  const minutes = String(now.getMinutes()).padStart(2, "0");
+  const seconds = String(now.getSeconds()).padStart(2, "0");
+  return `${year}${month}${day}${hours}${minutes}${seconds}`;
+}

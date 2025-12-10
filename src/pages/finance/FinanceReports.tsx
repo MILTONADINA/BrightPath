@@ -1,11 +1,23 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import {
   Dialog,
   DialogContent,
@@ -19,8 +31,11 @@ import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
-import * as XLSX from "xlsx";
-import type { InvoiceWithStudentRelations, PaymentWithInvoiceRelations } from "@/types/database";
+import ExcelJS from "exceljs";
+import type {
+  InvoiceWithStudentRelations,
+  PaymentWithInvoiceRelations,
+} from "@/types/database";
 
 const FinanceReports = () => {
   const navigate = useNavigate();
@@ -35,13 +50,19 @@ const FinanceReports = () => {
 
   // Fetch invoices for export
   const { data: invoices, isLoading: isLoadingInvoices } = useQuery({
-    queryKey: ["finance-export-invoices", profile?.school_id, dateRange.start, dateRange.end],
+    queryKey: [
+      "finance-export-invoices",
+      profile?.school_id,
+      dateRange.start,
+      dateRange.end,
+    ],
     queryFn: async () => {
       if (!profile?.school_id) return [];
 
       let query = supabase
         .from("invoices")
-        .select(`
+        .select(
+          `
           id,
           invoice_number,
           total_amount,
@@ -55,7 +76,8 @@ const FinanceReports = () => {
           ),
           terms(name),
           payments(id, amount, method, paid_at, status)
-        `)
+        `
+        )
         .eq("students.profiles.school_id", profile.school_id);
 
       if (dateRange.start) {
@@ -65,7 +87,9 @@ const FinanceReports = () => {
         query = query.lte("created_at", dateRange.end);
       }
 
-      const { data, error } = await query.order("created_at", { ascending: false });
+      const { data, error } = await query.order("created_at", {
+        ascending: false,
+      });
 
       if (error) throw error;
       return data || [];
@@ -75,13 +99,19 @@ const FinanceReports = () => {
 
   // Fetch payments for export
   const { data: payments } = useQuery({
-    queryKey: ["finance-export-payments", profile?.school_id, dateRange.start, dateRange.end],
+    queryKey: [
+      "finance-export-payments",
+      profile?.school_id,
+      dateRange.start,
+      dateRange.end,
+    ],
     queryFn: async () => {
       if (!profile?.school_id) return [];
 
       let query = supabase
         .from("payments")
-        .select(`
+        .select(
+          `
           id,
           amount,
           method,
@@ -96,7 +126,8 @@ const FinanceReports = () => {
               profiles!inner(full_name, school_id)
             )
           )
-        `)
+        `
+        )
         .eq("invoices.students.profiles.school_id", profile.school_id);
 
       if (dateRange.start) {
@@ -106,7 +137,9 @@ const FinanceReports = () => {
         query = query.lte("paid_at", dateRange.end);
       }
 
-      const { data, error } = await query.order("paid_at", { ascending: false });
+      const { data, error } = await query.order("paid_at", {
+        ascending: false,
+      });
 
       if (error) throw error;
       return data || [];
@@ -126,76 +159,107 @@ const FinanceReports = () => {
       const filename = `finance_report_${timestamp}`;
 
       // Prepare invoice data
-      const invoiceData = (invoices as InvoiceWithStudentRelations[]).map((invoice) => {
-        return {
-          "Invoice Number": invoice.invoice_number || "N/A",
-          "Student Name": invoice.students?.profiles?.full_name || "N/A",
-          "Admission Number": invoice.students?.admission_number || "N/A",
-          "Student Email": invoice.students?.profiles?.email || "N/A",
-          "Total Amount": invoice.total_amount || 0,
-          "Paid Amount": invoice.paid_amount || 0,
-          "Outstanding": (invoice.total_amount || 0) - (invoice.paid_amount || 0),
-          Status: invoice.status || "N/A",
-          "Due Date": invoice.due_date ? new Date(invoice.due_date).toLocaleDateString() : "N/A",
-          "Term": invoice.terms?.name || "N/A",
-          "Created At": invoice.created_at ? new Date(invoice.created_at).toLocaleDateString() : "N/A",
-        };
-      });
+      const invoiceData = (invoices as InvoiceWithStudentRelations[]).map(
+        (invoice) => {
+          return {
+            "Invoice Number": invoice.invoice_number || "N/A",
+            "Student Name": invoice.students?.profiles?.full_name || "N/A",
+            "Admission Number": invoice.students?.admission_number || "N/A",
+            "Student Email": invoice.students?.profiles?.email || "N/A",
+            "Total Amount": invoice.total_amount || 0,
+            "Paid Amount": invoice.paid_amount || 0,
+            Outstanding:
+              (invoice.total_amount || 0) - (invoice.paid_amount || 0),
+            Status: invoice.status || "N/A",
+            "Due Date": invoice.due_date
+              ? new Date(invoice.due_date).toLocaleDateString()
+              : "N/A",
+            Term: invoice.terms?.name || "N/A",
+            "Created At": invoice.created_at
+              ? new Date(invoice.created_at).toLocaleDateString()
+              : "N/A",
+          };
+        }
+      );
 
       // Prepare payment data
       const paymentData =
-        (payments as PaymentWithInvoiceRelations[] | undefined)?.map((payment) => {
-          return {
-            "Payment Reference": payment.payment_reference || "N/A",
-            "Invoice Number": payment.invoices?.invoice_number || "N/A",
-            "Student Name": payment.invoices?.students?.profiles?.full_name || "N/A",
-            "Admission Number": payment.invoices?.students?.admission_number || "N/A",
-            Amount: payment.amount || 0,
-            Method: payment.method || "N/A",
-            Status: payment.status || "N/A",
-            "Paid At": payment.paid_at ? new Date(payment.paid_at).toLocaleDateString() : "N/A",
-          };
-        }) || [];
+        (payments as PaymentWithInvoiceRelations[] | undefined)?.map(
+          (payment) => {
+            return {
+              "Payment Reference": payment.payment_reference || "N/A",
+              "Invoice Number": payment.invoices?.invoice_number || "N/A",
+              "Student Name":
+                payment.invoices?.students?.profiles?.full_name || "N/A",
+              "Admission Number":
+                payment.invoices?.students?.admission_number || "N/A",
+              Amount: payment.amount || 0,
+              Method: payment.method || "N/A",
+              Status: payment.status || "N/A",
+              "Paid At": payment.paid_at
+                ? new Date(payment.paid_at).toLocaleDateString()
+                : "N/A",
+            };
+          }
+        ) || [];
 
       if (exportFormat === "excel") {
-        const wb = XLSX.utils.book_new();
+        const workbook = new ExcelJS.Workbook();
 
         // Add summary sheet
-        const summaryData = [
-          { Metric: "Total Invoices", Value: invoices.length },
-          {
-            Metric: "Total Expected",
-            Value: (invoices as InvoiceWithStudentRelations[]).reduce((sum, inv) => {
-              return sum + (inv.total_amount || 0);
-            }, 0),
-          },
-          {
-            Metric: "Total Collected",
-            Value: (invoices as InvoiceWithStudentRelations[]).reduce((sum, inv) => {
-              return sum + (inv.paid_amount || 0);
-            }, 0),
-          },
-          {
-            Metric: "Total Outstanding",
-            Value: (invoices as InvoiceWithStudentRelations[]).reduce((sum, inv) => {
-              return sum + ((inv.total_amount || 0) - (inv.paid_amount || 0));
-            }, 0),
-          },
-        ];
-        const summaryWs = XLSX.utils.json_to_sheet(summaryData);
-        XLSX.utils.book_append_sheet(wb, summaryWs, "Summary");
+        const summaryWs = workbook.addWorksheet("Summary");
+        summaryWs.addRow(["Metric", "Value"]);
+        summaryWs.addRow(["Total Invoices", invoices.length]);
+        summaryWs.addRow([
+          "Total Expected",
+          (invoices as InvoiceWithStudentRelations[]).reduce(
+            (sum, inv) => sum + (inv.total_amount || 0),
+            0
+          ),
+        ]);
+        summaryWs.addRow([
+          "Total Collected",
+          (invoices as InvoiceWithStudentRelations[]).reduce(
+            (sum, inv) => sum + (inv.paid_amount || 0),
+            0
+          ),
+        ]);
+        summaryWs.addRow([
+          "Total Outstanding",
+          (invoices as InvoiceWithStudentRelations[]).reduce(
+            (sum, inv) =>
+              sum + ((inv.total_amount || 0) - (inv.paid_amount || 0)),
+            0
+          ),
+        ]);
 
         // Add invoices sheet
-        const invoicesWs = XLSX.utils.json_to_sheet(invoiceData);
-        XLSX.utils.book_append_sheet(wb, invoicesWs, "Invoices");
+        const invoicesWs = workbook.addWorksheet("Invoices");
+        if (invoiceData.length > 0) {
+          invoicesWs.addRow(Object.keys(invoiceData[0]));
+          invoiceData.forEach((row) => invoicesWs.addRow(Object.values(row)));
+        }
 
         // Add payments sheet if available
         if (paymentData.length > 0) {
-          const paymentsWs = XLSX.utils.json_to_sheet(paymentData);
-          XLSX.utils.book_append_sheet(wb, paymentsWs, "Payments");
+          const paymentsWs = workbook.addWorksheet("Payments");
+          paymentsWs.addRow(Object.keys(paymentData[0]));
+          paymentData.forEach((row) => paymentsWs.addRow(Object.values(row)));
         }
 
-        XLSX.writeFile(wb, `${filename}.xlsx`);
+        // Download file
+        const buffer = await workbook.xlsx.writeBuffer();
+        const blob = new Blob([buffer], {
+          type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = `${filename}.xlsx`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
         toast.success("Financial report exported successfully");
       } else {
         // CSV export
@@ -204,7 +268,9 @@ const FinanceReports = () => {
           ...invoiceData.map((row) => Object.values(row).join(",")),
         ].join("\n");
 
-        const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+        const blob = new Blob([csvContent], {
+          type: "text/csv;charset=utf-8;",
+        });
         const link = document.createElement("a");
         link.href = URL.createObjectURL(blob);
         link.download = `${filename}.csv`;
@@ -214,7 +280,8 @@ const FinanceReports = () => {
 
       setShowExportDialog(false);
     } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : "Failed to export report";
+      const errorMessage =
+        error instanceof Error ? error.message : "Failed to export report";
       const { prodConsole } = await import("@/lib/production-logger");
       prodConsole.error("Failed to export finance report:", error);
       toast.error(`Failed to export report: ${errorMessage}`);
@@ -235,11 +302,13 @@ const FinanceReports = () => {
 
       const { data, error } = await supabase
         .from("students")
-        .select(`
+        .select(
+          `
           id,
           admission_number,
           profiles!inner(full_name, email, school_id)
-        `)
+        `
+        )
         .eq("profiles.school_id", profile.school_id)
         .order("admission_number");
 
@@ -258,7 +327,8 @@ const FinanceReports = () => {
       const [invoicesResult, paymentsResult] = await Promise.all([
         supabase
           .from("invoices")
-          .select(`
+          .select(
+            `
             id,
             invoice_number,
             total_amount,
@@ -268,12 +338,14 @@ const FinanceReports = () => {
             created_at,
             terms(name),
             invoice_items(description, amount)
-          `)
+          `
+          )
           .eq("student_id", selectedStudent)
           .order("created_at", { ascending: false }),
         supabase
           .from("payments")
-          .select(`
+          .select(
+            `
             id,
             amount,
             method,
@@ -282,7 +354,8 @@ const FinanceReports = () => {
             payment_reference,
             invoice_id,
             invoices(invoice_number)
-          `)
+          `
+          )
           .eq("student_id", selectedStudent)
           .order("paid_at", { ascending: false }),
       ]);
@@ -290,8 +363,16 @@ const FinanceReports = () => {
       if (invoicesResult.error) throw invoicesResult.error;
       if (paymentsResult.error) throw paymentsResult.error;
 
-      const totalInvoiced = invoicesResult.data?.reduce((sum, inv) => sum + (inv.total_amount || 0), 0) || 0;
-      const totalPaid = invoicesResult.data?.reduce((sum, inv) => sum + (inv.paid_amount || 0), 0) || 0;
+      const totalInvoiced =
+        invoicesResult.data?.reduce(
+          (sum, inv) => sum + (inv.total_amount || 0),
+          0
+        ) || 0;
+      const totalPaid =
+        invoicesResult.data?.reduce(
+          (sum, inv) => sum + (inv.paid_amount || 0),
+          0
+        ) || 0;
       const totalOutstanding = totalInvoiced - totalPaid;
 
       return {
@@ -331,7 +412,9 @@ const FinanceReports = () => {
         <html>
           <head>
             <meta charset="utf-8">
-            <title>Account Statement - ${student.profiles?.full_name || "Student"}</title>
+            <title>Account Statement - ${
+              student.profiles?.full_name || "Student"
+            }</title>
             <style>
               body { font-family: Arial, sans-serif; margin: 40px; line-height: 1.6; }
               .header { text-align: center; margin-bottom: 30px; border-bottom: 2px solid #333; padding-bottom: 20px; }
@@ -353,7 +436,9 @@ const FinanceReports = () => {
 
             <div class="student-info">
               <h2>${student.profiles?.full_name || "Student"}</h2>
-              <p><strong>Admission Number:</strong> ${student.admission_number || "N/A"}</p>
+              <p><strong>Admission Number:</strong> ${
+                student.admission_number || "N/A"
+              }</p>
               <p><strong>Email:</strong> ${student.profiles?.email || "N/A"}</p>
             </div>
 
@@ -387,20 +472,31 @@ const FinanceReports = () => {
                 </tr>
               </thead>
               <tbody>
-                ${(statementData.invoices as InvoiceWithStudentRelations[]).map((invoice) => {
-                  const outstanding = (invoice.total_amount || 0) - (invoice.paid_amount || 0);
-                  return `
+                ${(statementData.invoices as InvoiceWithStudentRelations[])
+                  .map((invoice) => {
+                    const outstanding =
+                      (invoice.total_amount || 0) - (invoice.paid_amount || 0);
+                    return `
                     <tr>
                       <td>${invoice.invoice_number || "N/A"}</td>
                       <td>${invoice.terms?.name || "N/A"}</td>
-                      <td class="amount">KES ${(invoice.total_amount || 0).toLocaleString()}</td>
-                      <td class="amount">KES ${(invoice.paid_amount || 0).toLocaleString()}</td>
+                      <td class="amount">KES ${(
+                        invoice.total_amount || 0
+                      ).toLocaleString()}</td>
+                      <td class="amount">KES ${(
+                        invoice.paid_amount || 0
+                      ).toLocaleString()}</td>
                       <td class="amount">KES ${outstanding.toLocaleString()}</td>
                       <td>${invoice.status || "N/A"}</td>
-                      <td>${invoice.due_date ? new Date(invoice.due_date).toLocaleDateString() : "N/A"}</td>
+                      <td>${
+                        invoice.due_date
+                          ? new Date(invoice.due_date).toLocaleDateString()
+                          : "N/A"
+                      }</td>
                     </tr>
                   `;
-                }).join("")}
+                  })
+                  .join("")}
               </tbody>
             </table>
 
@@ -417,18 +513,26 @@ const FinanceReports = () => {
                 </tr>
               </thead>
               <tbody>
-                ${(statementData.payments as PaymentWithInvoiceRelations[]).map((payment) => {
-                  return `
+                ${(statementData.payments as PaymentWithInvoiceRelations[])
+                  .map((payment) => {
+                    return `
                     <tr>
                       <td>${payment.payment_reference || "N/A"}</td>
                       <td>${payment.invoices?.invoice_number || "N/A"}</td>
-                      <td class="amount">KES ${(payment.amount || 0).toLocaleString()}</td>
+                      <td class="amount">KES ${(
+                        payment.amount || 0
+                      ).toLocaleString()}</td>
                       <td>${payment.method || "N/A"}</td>
                       <td>${payment.status || "N/A"}</td>
-                      <td>${payment.paid_at ? new Date(payment.paid_at).toLocaleDateString() : "N/A"}</td>
+                      <td>${
+                        payment.paid_at
+                          ? new Date(payment.paid_at).toLocaleDateString()
+                          : "N/A"
+                      }</td>
                     </tr>
                   `;
-                }).join("")}
+                  })
+                  .join("")}
               </tbody>
             </table>
 
@@ -445,7 +549,9 @@ const FinanceReports = () => {
       const url = window.URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = url;
-      link.download = `statement_${student.admission_number || student.id}_${new Date().toISOString().split("T")[0]}.html`;
+      link.download = `statement_${student.admission_number || student.id}_${
+        new Date().toISOString().split("T")[0]
+      }.html`;
       document.body.appendChild(link);
       link.click();
       window.URL.revokeObjectURL(url);
@@ -459,10 +565,13 @@ const FinanceReports = () => {
         };
       }
 
-      toast.success("Statement generated successfully. Use browser print to save as PDF.");
+      toast.success(
+        "Statement generated successfully. Use browser print to save as PDF."
+      );
       setShowStatementDialog(false);
     } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : "Failed to generate statement";
+      const errorMessage =
+        error instanceof Error ? error.message : "Failed to generate statement";
       const { prodConsole } = await import("@/lib/production-logger");
       prodConsole.error("Failed to generate statement:", error);
       toast.error(`Failed to generate statement: ${errorMessage}`);
@@ -500,7 +609,11 @@ const FinanceReports = () => {
             <CardDescription>Student account statements</CardDescription>
           </CardHeader>
           <CardContent>
-            <Button variant="outline" className="w-full" onClick={handleGenerateStatements}>
+            <Button
+              variant="outline"
+              className="w-full"
+              onClick={handleGenerateStatements}
+            >
               Generate Statements
             </Button>
           </CardContent>
@@ -515,7 +628,11 @@ const FinanceReports = () => {
             <CardDescription>Aging and efficiency metrics</CardDescription>
           </CardHeader>
           <CardContent>
-            <Button variant="outline" className="w-full" onClick={handleViewAnalysis}>
+            <Button
+              variant="outline"
+              className="w-full"
+              onClick={handleViewAnalysis}
+            >
               View Analysis
             </Button>
           </CardContent>
@@ -528,13 +645,19 @@ const FinanceReports = () => {
           <DialogHeader>
             <DialogTitle>Export Finance Report</DialogTitle>
             <DialogDescription>
-              Export invoices, payments, and financial data in your preferred format
+              Export invoices, payments, and financial data in your preferred
+              format
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4 py-4">
             <div className="space-y-2">
               <Label htmlFor="format">Export Format</Label>
-              <Select value={exportFormat} onValueChange={(value: "excel" | "csv") => setExportFormat(value)}>
+              <Select
+                value={exportFormat}
+                onValueChange={(value: "excel" | "csv") =>
+                  setExportFormat(value)
+                }
+              >
                 <SelectTrigger id="format">
                   <SelectValue />
                 </SelectTrigger>
@@ -551,7 +674,9 @@ const FinanceReports = () => {
                   id="start-date"
                   type="date"
                   value={dateRange.start}
-                  onChange={(e) => setDateRange({ ...dateRange, start: e.target.value })}
+                  onChange={(e) =>
+                    setDateRange({ ...dateRange, start: e.target.value })
+                  }
                 />
               </div>
               <div className="space-y-2">
@@ -560,30 +685,48 @@ const FinanceReports = () => {
                   id="end-date"
                   type="date"
                   value={dateRange.end}
-                  onChange={(e) => setDateRange({ ...dateRange, end: e.target.value })}
+                  onChange={(e) =>
+                    setDateRange({ ...dateRange, end: e.target.value })
+                  }
                 />
               </div>
             </div>
             {isLoadingInvoices && (
               <div className="flex items-center justify-center py-4">
                 <LoadingSpinner />
-                <span className="ml-2 text-sm text-muted-foreground">Loading data...</span>
+                <span className="ml-2 text-sm text-muted-foreground">
+                  Loading data...
+                </span>
               </div>
             )}
             {!isLoadingInvoices && invoices && (
               <div className="rounded-lg bg-muted p-3 text-sm">
                 <p>
-                  <strong>{invoices.length}</strong> invoice{invoices.length !== 1 ? "s" : ""} found
-                  {dateRange.start || dateRange.end ? " for selected date range" : ""}
+                  <strong>{invoices.length}</strong> invoice
+                  {invoices.length !== 1 ? "s" : ""} found
+                  {dateRange.start || dateRange.end
+                    ? " for selected date range"
+                    : ""}
                 </p>
               </div>
             )}
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setShowExportDialog(false)}>
+            <Button
+              variant="outline"
+              onClick={() => setShowExportDialog(false)}
+            >
               Cancel
             </Button>
-            <Button onClick={handleExport} disabled={isExporting || isLoadingInvoices || !invoices || invoices.length === 0}>
+            <Button
+              onClick={handleExport}
+              disabled={
+                isExporting ||
+                isLoadingInvoices ||
+                !invoices ||
+                invoices.length === 0
+              }
+            >
               {isExporting ? (
                 <>
                   <LoadingSpinner className="mr-2 h-4 w-4" />
@@ -606,20 +749,25 @@ const FinanceReports = () => {
           <DialogHeader>
             <DialogTitle>Generate Student Account Statement</DialogTitle>
             <DialogDescription>
-              Select a student to generate their account statement with invoices and payment history
+              Select a student to generate their account statement with invoices
+              and payment history
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4 py-4">
             <div className="space-y-2">
               <Label htmlFor="student-select">Select Student</Label>
-              <Select value={selectedStudent} onValueChange={setSelectedStudent}>
+              <Select
+                value={selectedStudent}
+                onValueChange={setSelectedStudent}
+              >
                 <SelectTrigger id="student-select">
                   <SelectValue placeholder="Choose a student" />
                 </SelectTrigger>
                 <SelectContent>
                   {students?.map((student) => (
                     <SelectItem key={student.id} value={student.id}>
-                      {student.profiles?.full_name || "Unknown"} ({student.admission_number || "N/A"})
+                      {student.profiles?.full_name || "Unknown"} (
+                      {student.admission_number || "N/A"})
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -629,7 +777,9 @@ const FinanceReports = () => {
             {isLoadingStatement && selectedStudent && (
               <div className="flex items-center justify-center py-4">
                 <LoadingSpinner />
-                <span className="ml-2 text-sm text-muted-foreground">Loading statement data...</span>
+                <span className="ml-2 text-sm text-muted-foreground">
+                  Loading statement data...
+                </span>
               </div>
             )}
 
@@ -640,36 +790,58 @@ const FinanceReports = () => {
                   <div className="space-y-1 text-sm">
                     <div className="flex justify-between">
                       <span>Total Invoiced:</span>
-                      <strong>KES {statementData.summary.totalInvoiced.toLocaleString()}</strong>
+                      <strong>
+                        KES{" "}
+                        {statementData.summary.totalInvoiced.toLocaleString()}
+                      </strong>
                     </div>
                     <div className="flex justify-between">
                       <span>Total Paid:</span>
-                      <strong>KES {statementData.summary.totalPaid.toLocaleString()}</strong>
+                      <strong>
+                        KES {statementData.summary.totalPaid.toLocaleString()}
+                      </strong>
                     </div>
                     <div className="flex justify-between">
                       <span>Outstanding:</span>
-                      <strong className={statementData.summary.totalOutstanding > 0 ? "text-destructive" : ""}>
-                        KES {statementData.summary.totalOutstanding.toLocaleString()}
+                      <strong
+                        className={
+                          statementData.summary.totalOutstanding > 0
+                            ? "text-destructive"
+                            : ""
+                        }
+                      >
+                        KES{" "}
+                        {statementData.summary.totalOutstanding.toLocaleString()}
                       </strong>
                     </div>
                   </div>
                 </div>
                 <div className="text-sm text-muted-foreground">
                   <p>
-                    {statementData.invoices.length} invoice{statementData.invoices.length !== 1 ? "s" : ""} •{" "}
-                    {statementData.payments.length} payment{statementData.payments.length !== 1 ? "s" : ""}
+                    {statementData.invoices.length} invoice
+                    {statementData.invoices.length !== 1 ? "s" : ""} •{" "}
+                    {statementData.payments.length} payment
+                    {statementData.payments.length !== 1 ? "s" : ""}
                   </p>
                 </div>
               </div>
             )}
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setShowStatementDialog(false)}>
+            <Button
+              variant="outline"
+              onClick={() => setShowStatementDialog(false)}
+            >
               Cancel
             </Button>
             <Button
               onClick={handleGenerateStatementPDF}
-              disabled={isGeneratingStatement || !selectedStudent || isLoadingStatement || !statementData}
+              disabled={
+                isGeneratingStatement ||
+                !selectedStudent ||
+                isLoadingStatement ||
+                !statementData
+              }
             >
               {isGeneratingStatement ? (
                 <>

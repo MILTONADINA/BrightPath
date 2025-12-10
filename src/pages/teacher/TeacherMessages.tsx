@@ -5,7 +5,13 @@
 
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -20,6 +26,7 @@ import { useTeacherCourses } from "@/hooks/useTeacherCourses";
 import { useDeliveryTracking } from "@/hooks/useDeliveryTracking";
 import { QuotaWarningBanner } from "@/components/quota/QuotaWarningBanner";
 import { supabase } from "@/integrations/supabase/client";
+import { useAIMessageDraft } from "@/hooks/useAI";
 import {
   MessageSquare,
   Send,
@@ -36,6 +43,7 @@ import {
   TrendingUp,
   Eye,
   History,
+  Sparkles,
 } from "lucide-react";
 import {
   Select,
@@ -49,7 +57,14 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { toast } from "sonner";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 
 type MessageChannel = "email" | "sms" | "whatsapp";
 type RecipientType = "all_parents" | "class" | "individual";
@@ -98,13 +113,16 @@ export default function TeacherMessages() {
   const queryClient = useQueryClient();
   const { sendSMSAsync, isLoading: smsLoading } = useSMS();
   const { sendWhatsAppAsync, isLoading: whatsappLoading } = useWhatsApp();
-  const { checkAndPrompt, smsConfigured, whatsappConfigured } = useFeatureConfigurationPrompt();
+  const { checkAndPrompt, smsConfigured, whatsappConfigured } =
+    useFeatureConfigurationPrompt();
   const emailQuota = useQuota("email_messages");
   const smsQuota = useQuota("sms_messages");
   const whatsappQuota = useQuota("whatsapp_messages");
+  const { suggestMessage, isLoading: aiLoading } = useAIMessageDraft();
 
   const [channel, setChannel] = useState<MessageChannel>("email");
-  const [recipientType, setRecipientType] = useState<RecipientType>("all_parents");
+  const [recipientType, setRecipientType] =
+    useState<RecipientType>("all_parents");
   const [selectedClassId, setSelectedClassId] = useState<string>("");
   const [selectedRecipients, setSelectedRecipients] = useState<string[]>([]);
   const [subject, setSubject] = useState("");
@@ -115,7 +133,9 @@ export default function TeacherMessages() {
   const [showSentMessages, setShowSentMessages] = useState(false);
 
   // Get teacher's classes
-  const { data: teacherCourses, isLoading: coursesLoading } = useTeacherCourses(user?.id || "");
+  const { data: teacherCourses, isLoading: coursesLoading } = useTeacherCourses(
+    user?.id || ""
+  );
 
   // Get parents for selected class
   const { data: classParents, isLoading: parentsLoading } = useQuery({
@@ -126,7 +146,8 @@ export default function TeacherMessages() {
       // Get students in the class
       const { data: enrollments } = await supabase
         .from("enrollments")
-        .select(`
+        .select(
+          `
           student_id,
           students!inner(
             id,
@@ -145,7 +166,8 @@ export default function TeacherMessages() {
               )
             )
           )
-        `)
+        `
+        )
         .eq("class_section_id", selectedClassId)
         .eq("status", "active");
 
@@ -158,18 +180,20 @@ export default function TeacherMessages() {
         students?: { households?: Household[] | null } | null;
       };
       const parentMap = new Map<string, ParentProfile>();
-      (enrollments as EnrollmentWithStudent[]).forEach((enrollment: EnrollmentWithStudent) => {
-        if (enrollment.students?.households) {
-          enrollment.students.households.forEach((household: Household) => {
-            if (household.parent_profiles) {
-              const parent = household.parent_profiles;
-              if (!parentMap.has(parent.id)) {
-                parentMap.set(parent.id, parent);
+      (enrollments as EnrollmentWithStudent[]).forEach(
+        (enrollment: EnrollmentWithStudent) => {
+          if (enrollment.students?.households) {
+            enrollment.students.households.forEach((household: Household) => {
+              if (household.parent_profiles) {
+                const parent = household.parent_profiles;
+                if (!parentMap.has(parent.id)) {
+                  parentMap.set(parent.id, parent);
+                }
               }
-            }
-          });
+            });
+          }
         }
-      });
+      );
 
       return Array.from(parentMap.values());
     },
@@ -184,7 +208,8 @@ export default function TeacherMessages() {
 
       const { data } = await supabase
         .from("notifications")
-        .select(`
+        .select(
+          `
           id,
           subject,
           body,
@@ -198,7 +223,8 @@ export default function TeacherMessages() {
             full_name,
             email
           )
-        `)
+        `
+        )
         .eq("sender_id", profile.id)
         .order("created_at", { ascending: false })
         .limit(20);
@@ -216,14 +242,16 @@ export default function TeacherMessages() {
 
       const { data } = await supabase
         .from("households")
-        .select(`
+        .select(
+          `
           parent_profiles:parent_profile_id(
             id,
             full_name,
             email,
             phone
           )
-        `)
+        `
+        )
         .eq("school_id", profile.school_id);
 
       if (!data) return [];
@@ -254,17 +282,47 @@ export default function TeacherMessages() {
       : selectedRecipients.length;
 
   // Check quota warnings
-  const quotaStatus = channel === "email"
-    ? emailQuota.status
-    : channel === "sms"
-    ? smsQuota.status
-    : whatsappQuota.status;
-  const quotaWarning = quotaStatus && !quotaStatus.unlimited && quotaStatus.percentUsed && quotaStatus.percentUsed >= 80;
-  const quotaBlocked = quotaStatus && !quotaStatus.unlimited && !quotaStatus.allowed;
+  const quotaStatus =
+    channel === "email"
+      ? emailQuota.status
+      : channel === "sms"
+      ? smsQuota.status
+      : whatsappQuota.status;
+  const quotaWarning =
+    quotaStatus &&
+    !quotaStatus.unlimited &&
+    quotaStatus.percentUsed &&
+    quotaStatus.percentUsed >= 80;
+  const quotaBlocked =
+    quotaStatus && !quotaStatus.unlimited && !quotaStatus.allowed;
+
+  // Handle AI suggestion
+  const handleAISuggest = async () => {
+    if (!subject.trim()) {
+      toast.error("Please enter a subject first");
+      return;
+    }
+    try {
+      const result = await suggestMessage({
+        context: subject,
+        recipientType:
+          recipientType === "all_parents" || recipientType === "individual"
+            ? "parent"
+            : "parent",
+        messageType: "announcement",
+      });
+      if (result?.text) {
+        setBody(result.text);
+        toast.success("Message suggestion applied");
+      }
+    } catch {
+      // Error handled by hook
+    }
+  };
 
   // Apply template
   const handleTemplateSelect = (templateId: string) => {
-    const template = MESSAGE_TEMPLATES.find(t => t.id === templateId);
+    const template = MESSAGE_TEMPLATES.find((t) => t.id === templateId);
     if (template) {
       setSubject(template.subject);
       setBody(template.body);
@@ -276,11 +334,12 @@ export default function TeacherMessages() {
   // Check quota before sending
   const checkQuotaBeforeSend = async (): Promise<boolean> => {
     // Check quota for all channels including email
-    const quota = channel === "email"
-      ? emailQuota
-      : channel === "sms"
-      ? smsQuota
-      : whatsappQuota;
+    const quota =
+      channel === "email"
+        ? emailQuota
+        : channel === "sms"
+        ? smsQuota
+        : whatsappQuota;
 
     if (!quota.status) {
       toast.error("Unable to check quota. Please try again.");
@@ -290,23 +349,32 @@ export default function TeacherMessages() {
     if (quota.status.unlimited) return true;
 
     if (!quota.status.allowed) {
-      toast.error(`Quota exceeded. You've reached your ${channel.toUpperCase()} limit.`, {
-        description: `Limit: ${quota.status.limit} messages. Please upgrade your plan.`,
-        action: {
-          label: "Upgrade",
-          onClick: () => window.location.href = "/settings/subscription",
-        },
-      });
+      toast.error(
+        `Quota exceeded. You've reached your ${channel.toUpperCase()} limit.`,
+        {
+          description: `Limit: ${quota.status.limit} messages. Please upgrade your plan.`,
+          action: {
+            label: "Upgrade",
+            onClick: () => (window.location.href = "/settings/subscription"),
+          },
+        }
+      );
       return false;
     }
 
-    if (quota.status.available !== undefined && quota.status.available < recipientCount) {
-      toast.error(`Insufficient quota. You need ${recipientCount} messages but only have ${quota.status.available} remaining.`, {
-        action: {
-          label: "Upgrade",
-          onClick: () => window.location.href = "/settings/subscription",
-        },
-      });
+    if (
+      quota.status.available !== undefined &&
+      quota.status.available < recipientCount
+    ) {
+      toast.error(
+        `Insufficient quota. You need ${recipientCount} messages but only have ${quota.status.available} remaining.`,
+        {
+          action: {
+            label: "Upgrade",
+            onClick: () => (window.location.href = "/settings/subscription"),
+          },
+        }
+      );
       return false;
     }
 
@@ -342,21 +410,24 @@ export default function TeacherMessages() {
 
     try {
       // Get recipient IDs and contact info
-      let recipients: Array<{ id: string; email?: string; phone?: string }> = [];
+      let recipients: Array<{ id: string; email?: string; phone?: string }> =
+        [];
 
       type ParentInfo = { id: string; email?: string; phone?: string };
       if (recipientType === "all_parents") {
-        recipients = (allParents as ParentInfo[] | undefined)?.map((p: ParentInfo) => ({
-          id: p.id,
-          email: p.email,
-          phone: p.phone,
-        })) || [];
+        recipients =
+          (allParents as ParentInfo[] | undefined)?.map((p: ParentInfo) => ({
+            id: p.id,
+            email: p.email,
+            phone: p.phone,
+          })) || [];
       } else if (recipientType === "class") {
-        recipients = (classParents as ParentInfo[] | undefined)?.map((p: ParentInfo) => ({
-          id: p.id,
-          email: p.email,
-          phone: p.phone,
-        })) || [];
+        recipients =
+          (classParents as ParentInfo[] | undefined)?.map((p: ParentInfo) => ({
+            id: p.id,
+            email: p.email,
+            phone: p.phone,
+          })) || [];
       } else {
         // Individual - get details for selected IDs
         const { data: parentData } = await supabase
@@ -364,11 +435,12 @@ export default function TeacherMessages() {
           .select("id, email, phone")
           .in("id", selectedRecipients);
 
-        recipients = parentData?.map(p => ({
-          id: p.id,
-          email: p.email,
-          phone: p.phone,
-        })) || [];
+        recipients =
+          parentData?.map((p) => ({
+            id: p.id,
+            email: p.email,
+            phone: p.phone,
+          })) || [];
       }
 
       // Send messages based on channel
@@ -380,7 +452,7 @@ export default function TeacherMessages() {
         }
 
         const phoneNumbers = recipients
-          .map(r => r.phone)
+          .map((r) => r.phone)
           .filter((phone): phone is string => !!phone);
 
         if (phoneNumbers.length === 0) {
@@ -402,7 +474,7 @@ export default function TeacherMessages() {
           return; // User was prompted to set up, don't proceed
         }
         const phoneNumbers = recipients
-          .map(r => r.phone)
+          .map((r) => r.phone)
           .filter((phone): phone is string => !!phone);
 
         if (phoneNumbers.length === 0) {
@@ -411,7 +483,7 @@ export default function TeacherMessages() {
         }
 
         // Create notification records first
-        const notifications = recipients.map(recipient => ({
+        const notifications = recipients.map((recipient) => ({
           recipient_id: recipient.id,
           sender_id: profile?.id,
           subject,
@@ -421,10 +493,11 @@ export default function TeacherMessages() {
           tenant_id: profile?.tenant_id,
         }));
 
-        const { data: insertedNotifications, error: notificationError } = await supabase
-          .from("notifications")
-          .insert(notifications)
-          .select("id");
+        const { data: insertedNotifications, error: notificationError } =
+          await supabase
+            .from("notifications")
+            .insert(notifications)
+            .select("id");
 
         if (notificationError) throw notificationError;
 
@@ -446,10 +519,15 @@ export default function TeacherMessages() {
                   status: "sent",
                   sent_at: new Date().toISOString(),
                 })
-                .in("id", insertedNotifications.map(n => n.id));
+                .in(
+                  "id",
+                  insertedNotifications.map((n) => n.id)
+                );
             }
 
-            toast.success(`WhatsApp message sent to ${phoneNumbers.length} recipients`);
+            toast.success(
+              `WhatsApp message sent to ${phoneNumbers.length} recipients`
+            );
           }
         } catch (whatsappError: unknown) {
           // Update notifications to failed status
@@ -460,13 +538,16 @@ export default function TeacherMessages() {
                 status: "failed",
                 metadata: { error: whatsappError.message },
               })
-              .in("id", insertedNotifications.map(n => n.id));
+              .in(
+                "id",
+                insertedNotifications.map((n) => n.id)
+              );
           }
           throw whatsappError;
         }
       } else {
         // Email - create notifications
-        const notifications = recipients.map(recipient => ({
+        const notifications = recipients.map((recipient) => ({
           recipient_id: recipient.id,
           sender_id: profile?.id,
           subject,
@@ -494,9 +575,9 @@ export default function TeacherMessages() {
       setSelectedClassId("");
       setSelectedRecipients([]);
       setSelectedTemplate("");
-
     } catch (error: unknown) {
-      const errorMessage = error instanceof Error ? error.message : String(error);
+      const errorMessage =
+        error instanceof Error ? error.message : String(error);
       toast.error(`Failed to send message: ${errorMessage}`);
     } finally {
       setIsSending(false);
@@ -547,13 +628,18 @@ export default function TeacherMessages() {
           <Card>
             <CardHeader>
               <CardTitle>Compose Message</CardTitle>
-              <CardDescription>Select recipients and compose your message</CardDescription>
+              <CardDescription>
+                Select recipients and compose your message
+              </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               {/* Channel Selection */}
               <div className="space-y-2">
                 <Label>Message Channel</Label>
-                <Select value={channel} onValueChange={(v) => setChannel(v as MessageChannel)}>
+                <Select
+                  value={channel}
+                  onValueChange={(v) => setChannel(v as MessageChannel)}
+                >
                   <SelectTrigger className="min-h-[44px]">
                     <SelectValue />
                   </SelectTrigger>
@@ -583,7 +669,10 @@ export default function TeacherMessages() {
               {/* Recipient Type */}
               <div className="space-y-2">
                 <Label>Recipients</Label>
-                <Select value={recipientType} onValueChange={(v) => setRecipientType(v as RecipientType)}>
+                <Select
+                  value={recipientType}
+                  onValueChange={(v) => setRecipientType(v as RecipientType)}
+                >
                   <SelectTrigger className="min-h-[44px]">
                     <SelectValue />
                   </SelectTrigger>
@@ -614,16 +703,29 @@ export default function TeacherMessages() {
               {recipientType === "class" && (
                 <div className="space-y-2">
                   <Label>Select Class</Label>
-                  <Select value={selectedClassId} onValueChange={setSelectedClassId}>
+                  <Select
+                    value={selectedClassId}
+                    onValueChange={setSelectedClassId}
+                  >
                     <SelectTrigger className="min-h-[44px]">
                       <SelectValue placeholder="Select a class" />
                     </SelectTrigger>
                     <SelectContent>
-                      {teacherCourses?.map((course: { class_section_id: string; class_sections?: { name?: string } | null; courses?: { name?: string } | null }) => (
-                        <SelectItem key={course.class_section_id} value={course.class_section_id}>
-                          {course.class_sections?.name} - {course.courses?.name}
-                        </SelectItem>
-                      ))}
+                      {teacherCourses?.map(
+                        (course: {
+                          class_section_id: string;
+                          class_sections?: { name?: string } | null;
+                          courses?: { name?: string } | null;
+                        }) => (
+                          <SelectItem
+                            key={course.class_section_id}
+                            value={course.class_section_id}
+                          >
+                            {course.class_sections?.name} -{" "}
+                            {course.courses?.name}
+                          </SelectItem>
+                        )
+                      )}
                     </SelectContent>
                   </Select>
                   {classParents && (
@@ -639,23 +741,36 @@ export default function TeacherMessages() {
                 <div className="space-y-2">
                   <Label>Select Recipients</Label>
                   <div className="border rounded-md p-3 max-h-48 overflow-y-auto space-y-2">
-                    {(allParents || []).map((parent: { id: string; [key: string]: unknown }) => (
-                      <div key={parent.id} className="flex items-center space-x-2">
-                        <Checkbox
-                          checked={selectedRecipients.includes(parent.id)}
-                          onCheckedChange={(checked) => {
-                            if (checked) {
-                              setSelectedRecipients([...selectedRecipients, parent.id]);
-                            } else {
-                              setSelectedRecipients(selectedRecipients.filter(id => id !== parent.id));
-                            }
-                          }}
-                        />
-                        <Label className="font-normal cursor-pointer">
-                          {parent.full_name} {parent.email && `(${parent.email})`}
-                        </Label>
-                      </div>
-                    ))}
+                    {(allParents || []).map(
+                      (parent: { id: string; [key: string]: unknown }) => (
+                        <div
+                          key={parent.id}
+                          className="flex items-center space-x-2"
+                        >
+                          <Checkbox
+                            checked={selectedRecipients.includes(parent.id)}
+                            onCheckedChange={(checked) => {
+                              if (checked) {
+                                setSelectedRecipients([
+                                  ...selectedRecipients,
+                                  parent.id,
+                                ]);
+                              } else {
+                                setSelectedRecipients(
+                                  selectedRecipients.filter(
+                                    (id) => id !== parent.id
+                                  )
+                                );
+                              }
+                            }}
+                          />
+                          <Label className="font-normal cursor-pointer">
+                            {parent.full_name}{" "}
+                            {parent.email && `(${parent.email})`}
+                          </Label>
+                        </div>
+                      )
+                    )}
                   </div>
                 </div>
               )}
@@ -663,12 +778,17 @@ export default function TeacherMessages() {
               {/* Template Selection */}
               <div className="space-y-2">
                 <Label>Message Template (Optional)</Label>
-                <Select value={selectedTemplate} onValueChange={handleTemplateSelect}>
+                <Select
+                  value={selectedTemplate}
+                  onValueChange={handleTemplateSelect}
+                >
                   <SelectTrigger className="min-h-[44px]">
                     <SelectValue placeholder="Select a template" />
                   </SelectTrigger>
                   <SelectContent>
-                    {MESSAGE_TEMPLATES.filter(t => t.channel === channel || channel === "email").map((template) => (
+                    {MESSAGE_TEMPLATES.filter(
+                      (t) => t.channel === channel || channel === "email"
+                    ).map((template) => (
                       <SelectItem key={template.id} value={template.id}>
                         <div className="flex items-center gap-2">
                           <FileText className="h-4 w-4" />
@@ -693,7 +813,20 @@ export default function TeacherMessages() {
 
               {/* Message Body */}
               <div className="space-y-2">
-                <Label>Message</Label>
+                <div className="flex items-center justify-between">
+                  <Label>Message</Label>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={handleAISuggest}
+                    disabled={aiLoading || !subject.trim()}
+                    className="text-xs"
+                  >
+                    <Sparkles className="mr-1 h-3 w-3" />
+                    {aiLoading ? "Generating..." : "AI Suggest"}
+                  </Button>
+                </div>
                 <Textarea
                   value={body}
                   onChange={(e) => setBody(e.target.value)}
@@ -717,7 +850,13 @@ export default function TeacherMessages() {
               {/* Send Button */}
               <Button
                 onClick={handleSend}
-                disabled={isSendingMessage || quotaBlocked || !subject.trim() || !body.trim() || recipientCount === 0}
+                disabled={
+                  isSendingMessage ||
+                  quotaBlocked ||
+                  !subject.trim() ||
+                  !body.trim() ||
+                  recipientCount === 0
+                }
                 className="w-full min-h-[44px]"
                 size="lg"
               >
@@ -729,7 +868,8 @@ export default function TeacherMessages() {
                 ) : (
                   <>
                     <Send className="mr-2 h-4 w-4" />
-                    Send to {recipientCount} {recipientCount === 1 ? "recipient" : "recipients"}
+                    Send to {recipientCount}{" "}
+                    {recipientCount === 1 ? "recipient" : "recipients"}
                   </>
                 )}
               </Button>
@@ -745,7 +885,9 @@ export default function TeacherMessages() {
               <CardDescription>Pre-written message templates</CardDescription>
             </CardHeader>
             <CardContent className="space-y-2">
-              {MESSAGE_TEMPLATES.filter(t => t.channel === channel || channel === "email").map((template) => (
+              {MESSAGE_TEMPLATES.filter(
+                (t) => t.channel === channel || channel === "email"
+              ).map((template) => (
                 <Button
                   key={template.id}
                   variant="outline"
@@ -760,33 +902,36 @@ export default function TeacherMessages() {
           </Card>
 
           {/* Quota Status */}
-          {(channel === "sms" || channel === "whatsapp" || channel === "email") && quotaStatus && (
-            <Card>
-              <CardHeader>
-                <CardTitle>Quota Status</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-2">
-                {quotaStatus.unlimited ? (
-                  <p className="text-sm text-muted-foreground">Unlimited</p>
-                ) : (
-                  <>
-                    <div className="flex items-center justify-between text-sm">
-                      <span>Used</span>
-                      <span className="font-medium">
-                        {quotaStatus.current} / {quotaStatus.limit}
-                      </span>
-                    </div>
-                    <Progress value={quotaStatus.percentUsed || 0} />
-                    {quotaStatus.available !== undefined && (
-                      <p className="text-xs text-muted-foreground">
-                        {quotaStatus.available} remaining
-                      </p>
-                    )}
-                  </>
-                )}
-              </CardContent>
-            </Card>
-          )}
+          {(channel === "sms" ||
+            channel === "whatsapp" ||
+            channel === "email") &&
+            quotaStatus && (
+              <Card>
+                <CardHeader>
+                  <CardTitle>Quota Status</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-2">
+                  {quotaStatus.unlimited ? (
+                    <p className="text-sm text-muted-foreground">Unlimited</p>
+                  ) : (
+                    <>
+                      <div className="flex items-center justify-between text-sm">
+                        <span>Used</span>
+                        <span className="font-medium">
+                          {quotaStatus.current} / {quotaStatus.limit}
+                        </span>
+                      </div>
+                      <Progress value={quotaStatus.percentUsed || 0} />
+                      {quotaStatus.available !== undefined && (
+                        <p className="text-xs text-muted-foreground">
+                          {quotaStatus.available} remaining
+                        </p>
+                      )}
+                    </>
+                  )}
+                </CardContent>
+              </Card>
+            )}
         </div>
       </div>
 
@@ -799,7 +944,9 @@ export default function TeacherMessages() {
                 <History className="h-5 w-5" />
                 Sent Messages
               </CardTitle>
-              <CardDescription>Track delivery status of your messages</CardDescription>
+              <CardDescription>
+                Track delivery status of your messages
+              </CardDescription>
             </div>
             <Button
               variant="outline"
@@ -818,68 +965,114 @@ export default function TeacherMessages() {
               </div>
             ) : sentMessages && sentMessages.length > 0 ? (
               <div className="space-y-3">
-                {sentMessages.map((message: { id: string; subject?: string; created_at: string; [key: string]: unknown }) => {
-                  const getStatusBadge = (status: string) => {
-                    switch (status) {
-                      case "sent":
-                      case "delivered":
-                        return <Badge variant="default" className="bg-green-500"><CheckCircle className="h-3 w-3 mr-1" />Delivered</Badge>;
-                      case "pending":
-                        return <Badge variant="secondary"><Clock className="h-3 w-3 mr-1" />Pending</Badge>;
-                      case "failed":
-                        return <Badge variant="destructive"><AlertTriangle className="h-3 w-3 mr-1" />Failed</Badge>;
-                      case "read":
-                        return <Badge variant="default" className="bg-blue-500"><Eye className="h-3 w-3 mr-1" />Read</Badge>;
-                      default:
-                        return <Badge variant="outline">{status}</Badge>;
-                    }
-                  };
+                {sentMessages.map(
+                  (message: {
+                    id: string;
+                    subject?: string;
+                    created_at: string;
+                    [key: string]: unknown;
+                  }) => {
+                    const getStatusBadge = (status: string) => {
+                      switch (status) {
+                        case "sent":
+                        case "delivered":
+                          return (
+                            <Badge variant="default" className="bg-green-500">
+                              <CheckCircle className="h-3 w-3 mr-1" />
+                              Delivered
+                            </Badge>
+                          );
+                        case "pending":
+                          return (
+                            <Badge variant="secondary">
+                              <Clock className="h-3 w-3 mr-1" />
+                              Pending
+                            </Badge>
+                          );
+                        case "failed":
+                          return (
+                            <Badge variant="destructive">
+                              <AlertTriangle className="h-3 w-3 mr-1" />
+                              Failed
+                            </Badge>
+                          );
+                        case "read":
+                          return (
+                            <Badge variant="default" className="bg-blue-500">
+                              <Eye className="h-3 w-3 mr-1" />
+                              Read
+                            </Badge>
+                          );
+                        default:
+                          return <Badge variant="outline">{status}</Badge>;
+                      }
+                    };
 
-                  const getChannelIcon = (channel: string) => {
-                    switch (channel) {
-                      case "email":
-                        return <Mail className="h-4 w-4" />;
-                      case "sms":
-                        return <Smartphone className="h-4 w-4" />;
-                      case "whatsapp":
-                        return <MessageCircle className="h-4 w-4" />;
-                      default:
-                        return <MessageSquare className="h-4 w-4" />;
-                    }
-                  };
+                    const getChannelIcon = (channel: string) => {
+                      switch (channel) {
+                        case "email":
+                          return <Mail className="h-4 w-4" />;
+                        case "sms":
+                          return <Smartphone className="h-4 w-4" />;
+                        case "whatsapp":
+                          return <MessageCircle className="h-4 w-4" />;
+                        default:
+                          return <MessageSquare className="h-4 w-4" />;
+                      }
+                    };
 
-                  return (
-                    <div key={message.id} className="border rounded-lg p-4 space-y-2">
-                      <div className="flex items-start justify-between">
-                        <div className="flex-1">
-                          <div className="flex items-center gap-2 mb-1">
-                            {getChannelIcon(message.channel)}
-                            <h3 className="font-semibold">{message.subject || "No subject"}</h3>
-                            {getStatusBadge(message.status)}
-                          </div>
-                          <p className="text-sm text-muted-foreground line-clamp-2">
-                            {message.body}
-                          </p>
-                          <div className="flex items-center gap-4 mt-2 text-xs text-muted-foreground">
-                            <span>
-                              Sent: {format(new Date(message.created_at), "MMM d, yyyy h:mm a")}
-                            </span>
-                            {message.sent_at && (
+                    return (
+                      <div
+                        key={message.id}
+                        className="border rounded-lg p-4 space-y-2"
+                      >
+                        <div className="flex items-start justify-between">
+                          <div className="flex-1">
+                            <div className="flex items-center gap-2 mb-1">
+                              {getChannelIcon(message.channel)}
+                              <h3 className="font-semibold">
+                                {message.subject || "No subject"}
+                              </h3>
+                              {getStatusBadge(message.status)}
+                            </div>
+                            <p className="text-sm text-muted-foreground line-clamp-2">
+                              {message.body}
+                            </p>
+                            <div className="flex items-center gap-4 mt-2 text-xs text-muted-foreground">
                               <span>
-                                Delivered: {format(new Date(message.sent_at), "MMM d, yyyy h:mm a")}
+                                Sent:{" "}
+                                {format(
+                                  new Date(message.created_at),
+                                  "MMM d, yyyy h:mm a"
+                                )}
                               </span>
-                            )}
-                            {message.metadata?.read_at && (
-                              <span>
-                                Read: {format(new Date(message.metadata.read_at as string), "MMM d, yyyy h:mm a")}
-                              </span>
-                            )}
+                              {message.sent_at && (
+                                <span>
+                                  Delivered:{" "}
+                                  {format(
+                                    new Date(message.sent_at),
+                                    "MMM d, yyyy h:mm a"
+                                  )}
+                                </span>
+                              )}
+                              {message.metadata?.read_at && (
+                                <span>
+                                  Read:{" "}
+                                  {format(
+                                    new Date(
+                                      message.metadata.read_at as string
+                                    ),
+                                    "MMM d, yyyy h:mm a"
+                                  )}
+                                </span>
+                              )}
+                            </div>
                           </div>
                         </div>
                       </div>
-                    </div>
-                  );
-                })}
+                    );
+                  }
+                )}
               </div>
             ) : (
               <div className="text-center py-8 text-muted-foreground">

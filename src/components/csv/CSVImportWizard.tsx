@@ -1,16 +1,35 @@
 import { useState } from "react";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Upload, Download, CheckCircle, XCircle } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { Progress } from "@/components/ui/progress";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { parseCSV, bulkImportStudents, bulkImportStaff, bulkImportCourses, bulkImportFeeStructures } from "@/lib/csvParser";
+import {
+  parseCSV,
+  bulkImportStudents,
+  bulkImportStaff,
+  bulkImportCourses,
+  bulkImportFeeStructures,
+} from "@/lib/csvParser";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useAuth } from "@/contexts/AuthContext";
+import { downloadBlob } from "@/lib/utils/download";
 
 import { safeLogger } from "@/lib/pii-safe-logger";
 
@@ -20,7 +39,11 @@ interface LocalImportResult {
   success: number;
   failed: number;
   errors: string[];
-  credentials?: Array<{ email: string; name: string; temporaryPassword: string }>;
+  credentials?: Array<{
+    email: string;
+    name: string;
+    temporaryPassword: string;
+  }>;
 }
 
 export function CSVImportWizard() {
@@ -53,27 +76,30 @@ export function CSVImportWizard() {
     if (!profile?.school_id) {
       toast({
         title: "School Context Required",
-        description: "You must have a school assigned to import data. Contact your administrator.",
+        description:
+          "You must have a school assigned to import data. Contact your administrator.",
         variant: "destructive",
       });
       setResult({
         success: 0,
         failed: 0,
-        errors: ["School context missing. You must have a school assigned to import data."],
+        errors: [
+          "School context missing. You must have a school assigned to import data.",
+        ],
       });
       return;
     }
 
-    safeLogger.log('Starting CSV import for:', entityType);
+    safeLogger.log("Starting CSV import for:", entityType);
     setImporting(true);
     setProgress(0);
     setResult(null);
 
     try {
       // Parse CSV
-      safeLogger.log('Parsing CSV file');
+      safeLogger.log("Parsing CSV file");
       const data = await parseCSV(file);
-      safeLogger.logMetrics({ action: 'csv_parsed', rows: data.length });
+      safeLogger.logMetrics({ action: "csv_parsed", rows: data.length });
 
       if (data.length === 0) {
         throw new Error("No data found in CSV file");
@@ -82,64 +108,89 @@ export function CSVImportWizard() {
       // Import based on entity type
       let importResult;
 
-      safeLogger.log('Executing bulk import for:', entityType);
+      safeLogger.log("Executing bulk import for:", entityType);
       if (entityType === "students") {
         importResult = await bulkImportStudents(data, (prog) => {
           setProgress(prog);
         });
       } else if (entityType === "staff") {
-      importResult = await bulkImportStaff(data, (prog) => {
-        setProgress(prog);
-      });
+        importResult = await bulkImportStaff(data, (prog) => {
+          setProgress(prog);
+        });
       } else if (entityType === "courses") {
-      importResult = await bulkImportCourses(data, (prog) => {
-        setProgress(prog);
-      });
+        importResult = await bulkImportCourses(data, (prog) => {
+          setProgress(prog);
+        });
       } else if (entityType === "fees") {
-      importResult = await bulkImportFeeStructures(data, (prog) => {
-        setProgress(prog);
-      });
+        importResult = await bulkImportFeeStructures(data, (prog) => {
+          setProgress(prog);
+        });
       } else {
         // This should never be reached due to TypeScript type checking, but serves as a safety check
         // Supported entity types: students, staff, courses, fees
         // If additional entity types are needed, implement the corresponding bulkImport function
         throw new Error(
           `Bulk import for "${entityType}" is not yet supported. ` +
-          `Currently supported entity types are: students, staff, courses, and fees.`
+            `Currently supported entity types are: students, staff, courses, and fees.`
         );
       }
 
-      safeLogger.logMetrics({ action: 'import_completed', success: importResult.success, failed: importResult.failed });
+      safeLogger.logMetrics({
+        action: "import_completed",
+        success: importResult.success,
+        failed: importResult.failed,
+      });
 
       // Format errors for display
-      const formattedErrors = importResult.errors.map(err =>
-        `Row ${err.row}: ${err.error} (${JSON.stringify(err.data)})`
+      const formattedErrors = importResult.errors.map(
+        (err) => `Row ${err.row}: ${err.error} (${JSON.stringify(err.data)})`
       );
 
       setResult({
         success: importResult.success,
         failed: importResult.failed,
         errors: formattedErrors,
-        credentials: (importResult as { credentials?: Array<{ email: string; name: string; temporaryPassword: string }> }).credentials,
+        credentials: (
+          importResult as {
+            credentials?: Array<{
+              email: string;
+              name: string;
+              temporaryPassword: string;
+            }>;
+          }
+        ).credentials,
       });
 
       if (importResult.success > 0) {
         toast({
-          title: importResult.failed > 0 ? "Import Complete (with errors)" : "Import Complete",
-          description: `Successfully created ${importResult.success} ${entityType} record${importResult.success === 1 ? '' : 's'}${importResult.failed > 0 ? `. ${importResult.failed} failed - see details below.` : ''}`,
+          title:
+            importResult.failed > 0
+              ? "Import Complete (with errors)"
+              : "Import Complete",
+          description: `Successfully created ${
+            importResult.success
+          } ${entityType} record${importResult.success === 1 ? "" : "s"}${
+            importResult.failed > 0
+              ? `. ${importResult.failed} failed - see details below.`
+              : ""
+          }`,
         });
       } else {
         toast({
           title: "Import Failed",
-          description: formattedErrors[0] || "No records were created. Check the error details below.",
+          description:
+            formattedErrors[0] ||
+            "No records were created. Check the error details below.",
           variant: "destructive",
         });
       }
-
     } catch (error) {
       toast({
         title: "Import Failed",
-        description: error instanceof Error ? error.message : "An error occurred during import",
+        description:
+          error instanceof Error
+            ? error.message
+            : "An error occurred during import",
         variant: "destructive",
       });
       setResult({
@@ -147,7 +198,6 @@ export function CSVImportWizard() {
         failed: 0,
         errors: [error instanceof Error ? error.message : "Unknown error"],
       });
-
     } finally {
       setImporting(false);
       setProgress(100);
@@ -156,19 +206,18 @@ export function CSVImportWizard() {
 
   const downloadTemplate = () => {
     const templates = {
-      students: "full_name,email,phone,date_of_birth,gender,admission_number,admission_date,guardian_name,guardian_phone,guardian_email,guardian_relationship,medical_info\nJohn Doe,john@example.com,+254712345678,2010-01-15,male,STU-2025-001,2025-01-17,Jane Doe,+254723456789,jane@example.com,Mother,No known allergies",
-      staff: "full_name,role,email,phone,department_name,username\nJohn Smith,teacher,john.smith@school.com,+254712345678,Mathematics,john.smith",
-      courses: "code,name,program,department,credits,description\nMATH101,Introduction to Algebra,Form 1,Mathematics,4,Basic algebraic concepts\nPHYS101,Physics Fundamentals,Form 1,Science,4,Introduction to physics principles",
+      students:
+        "full_name,email,phone,date_of_birth,gender,admission_number,admission_date,guardian_name,guardian_phone,guardian_email,guardian_relationship,medical_info\nJohn Doe,john@example.com,+254712345678,2010-01-15,male,STU-2025-001,2025-01-17,Jane Doe,+254723456789,jane@example.com,Mother,No known allergies",
+      staff:
+        "full_name,role,email,phone,department_name,username\nJohn Smith,teacher,john.smith@school.com,+254712345678,Mathematics,john.smith",
+      courses:
+        "code,name,program,department,credits,description\nMATH101,Introduction to Algebra,Form 1,Mathematics,4,Basic algebraic concepts\nPHYS101,Physics Fundamentals,Form 1,Science,4,Introduction to physics principles",
       fees: "name,description,amount,due_date,category,is_mandatory\nTuition Fees,Annual tuition fees,50000,2025-09-01,tuition,true\nActivity Fees,School activities and events,5000,2025-09-01,activities,false",
     };
 
     const content = templates[entityType];
     const blob = new Blob([content], { type: "text/csv" });
-    const url = window.URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `${entityType}_template.csv`;
-    a.click();
+    downloadBlob(blob, `${entityType}_template.csv`);
 
     toast({
       title: "Template Downloaded",
@@ -185,74 +234,94 @@ export function CSVImportWizard() {
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-3">
-          <div>
-            <Label htmlFor="entity-type">Entity Type</Label>
-            <Select value={entityType} onValueChange={(value) => setEntityType(value as EntityType)}>
-              <SelectTrigger id="entity-type">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="students">Students</SelectItem>
-                <SelectItem value="staff">Staff</SelectItem>
-                <SelectItem value="courses">Courses</SelectItem>
-                <SelectItem value="fees">Fee Structures</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
+        <div>
+          <Label htmlFor="entity-type">Entity Type</Label>
+          <Select
+            value={entityType}
+            onValueChange={(value) => setEntityType(value as EntityType)}
+          >
+            <SelectTrigger id="entity-type">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="students">Students</SelectItem>
+              <SelectItem value="staff">Staff</SelectItem>
+              <SelectItem value="courses">Courses</SelectItem>
+              <SelectItem value="fees">Fee Structures</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
 
-          <div>
-            <Label htmlFor="csv-file">CSV File</Label>
-            <Input
-              id="csv-file"
-              type="file"
-              accept=".csv"
-              onChange={handleFileChange}
-              disabled={importing}
-            />
-            {file && (
-              <p className="text-sm text-muted-foreground mt-1">
-                Selected: {file.name} ({(file.size / 1024).toFixed(2)} KB)
-              </p>
-            )}
-          </div>
-
-          {importing && (
-            <div className="space-y-1">
-              <Progress value={progress} />
-              <p className="text-xs text-muted-foreground">{progress}% complete</p>
-            </div>
+        <div>
+          <Label htmlFor="csv-file">CSV File</Label>
+          <Input
+            id="csv-file"
+            type="file"
+            accept=".csv"
+            onChange={handleFileChange}
+            disabled={importing}
+          />
+          {file && (
+            <p className="text-sm text-muted-foreground mt-1">
+              Selected: {file.name} ({(file.size / 1024).toFixed(2)} KB)
+            </p>
           )}
+        </div>
 
-          {result && (
-            <Alert className="py-2">
-              <AlertDescription>
-                <div className="space-y-1.5">
-                  <div className="flex items-center gap-2">
-                    <CheckCircle className="h-3.5 w-3.5 text-success" />
-                    <span className="text-sm font-medium">{result.success} imported</span>
-                  </div>
-                  {result.failed > 0 && (
-                    <>
-                      <div className="flex items-center gap-2">
-                        <XCircle className="h-3.5 w-3.5 text-destructive" />
-                        <span className="text-sm font-medium">{result.failed} failed</span>
+        {importing && (
+          <div className="space-y-1">
+            <Progress value={progress} />
+            <p className="text-xs text-muted-foreground">
+              {progress}% complete
+            </p>
+          </div>
+        )}
+
+        {result && (
+          <Alert className="py-2">
+            <AlertDescription>
+              <div className="space-y-1.5">
+                <div className="flex items-center gap-2">
+                  <CheckCircle className="h-3.5 w-3.5 text-success" />
+                  <span className="text-sm font-medium">
+                    {result.success} imported
+                  </span>
+                </div>
+                {result.failed > 0 && (
+                  <>
+                    <div className="flex items-center gap-2">
+                      <XCircle className="h-3.5 w-3.5 text-destructive" />
+                      <span className="text-sm font-medium">
+                        {result.failed} failed
+                      </span>
+                    </div>
+                    <ScrollArea className="h-24 w-full rounded border p-1.5 mt-1">
+                      <div className="space-y-0.5">
+                        {result.errors.map((error, i) => (
+                          <p
+                            key={i}
+                            className="text-xs text-muted-foreground font-mono leading-tight"
+                          >
+                            {error}
+                          </p>
+                        ))}
                       </div>
-                      <ScrollArea className="h-24 w-full rounded border p-1.5 mt-1">
-                        <div className="space-y-0.5">
-                          {result.errors.map((error, i) => (
-                            <p key={i} className="text-xs text-muted-foreground font-mono leading-tight">{error}</p>
-                          ))}
-                        </div>
-                      </ScrollArea>
-                    </>
-                  )}
-                  {Array.isArray(result.credentials) && result.credentials.length > 0 && (
+                    </ScrollArea>
+                  </>
+                )}
+                {Array.isArray(result.credentials) &&
+                  result.credentials.length > 0 && (
                     <div className="mt-2">
-                      <p className="text-xs font-medium">Temporary credentials</p>
+                      <p className="text-xs font-medium">
+                        Temporary credentials
+                      </p>
                       <ScrollArea className="h-20 w-full rounded border p-1 mt-1">
                         <div className="space-y-0.5">
                           {result.credentials.map((c, i) => (
-                            <p key={i} className="text-xs text-muted-foreground font-mono leading-tight">
+                            <p
+                              key={i}
+                              className="text-xs text-muted-foreground font-mono leading-tight"
+                            >
                               {c.name} — {c.email}: {c.temporaryPassword}
                             </p>
                           ))}
@@ -260,22 +329,26 @@ export function CSVImportWizard() {
                       </ScrollArea>
                     </div>
                   )}
-                </div>
-              </AlertDescription>
-            </Alert>
-          )}
+              </div>
+            </AlertDescription>
+          </Alert>
+        )}
 
-          <div className="flex gap-2">
-            <Button onClick={handleImport} disabled={!file || importing} size="sm">
-              <Upload className="mr-2 h-4 w-4" />
-              Import
-            </Button>
-            <Button variant="outline" onClick={downloadTemplate} size="sm">
-              <Download className="mr-2 h-4 w-4" />
-              Template
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
+        <div className="flex gap-2">
+          <Button
+            onClick={handleImport}
+            disabled={!file || importing}
+            size="sm"
+          >
+            <Upload className="mr-2 h-4 w-4" />
+            Import
+          </Button>
+          <Button variant="outline" onClick={downloadTemplate} size="sm">
+            <Download className="mr-2 h-4 w-4" />
+            Template
+          </Button>
+        </div>
+      </CardContent>
+    </Card>
   );
 }

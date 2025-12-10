@@ -31,7 +31,10 @@ export function CommandDialog({
   children,
   open,
   onOpenChange,
-}: React.PropsWithChildren<{ open: boolean; onOpenChange: (open: boolean) => void }>) {
+}: React.PropsWithChildren<{
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}>) {
   return (
     <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
       <DialogPrimitive.Portal>
@@ -42,12 +45,14 @@ export function CommandDialog({
         />
         <DialogPrimitive.Content
           className={cn(
+            // Base: Full viewport for mobile, centered modal for desktop
             "fixed z-50 gap-4 border bg-background p-0 shadow-lg duration-200",
-            "inset-0 w-full h-full max-w-none max-h-none translate-x-0 translate-y-0 rounded-none",
-            // Desktop: Centered with viewport constraints to prevent off-screen positioning
-            "sm:left-[50%] sm:top-[50%] sm:inset-auto sm:w-[calc(100%-1rem)] sm:max-w-lg sm:translate-x-[-50%] sm:translate-y-[-50%] sm:rounded-lg sm:max-h-[95vh]",
-            // Ensure dialog never goes outside viewport
-            "sm:max-w-[min(calc(100vw-1rem),32rem)] sm:max-h-[min(calc(100vh-1rem),90vh)]",
+            // Mobile: Full screen - explicit positioning to prevent offset
+            "inset-0 left-0 top-0 w-full h-full max-w-none max-h-none translate-x-0 translate-y-0 rounded-none",
+            // Desktop: Centered modal with safe area constraints
+            "sm:inset-auto sm:left-1/2 sm:top-1/2 sm:-translate-x-1/2 sm:-translate-y-1/2",
+            "sm:w-auto sm:min-w-[320px] sm:max-w-lg sm:h-auto sm:max-h-[90vh] sm:rounded-lg",
+            // Animations
             "data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0",
             "data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95",
             "overflow-hidden"
@@ -73,7 +78,10 @@ export const CommandInput = React.forwardRef<
   React.ElementRef<typeof CommandPrimitive.Input>,
   React.ComponentPropsWithoutRef<typeof CommandPrimitive.Input>
 >(({ className, ...props }, ref) => (
-  <div className="flex items-center border-b px-3 sm:px-3" cmdk-input-wrapper="">
+  <div
+    className="flex items-center border-b px-3 sm:px-3"
+    cmdk-input-wrapper=""
+  >
     <Search className="mr-2 h-5 w-5 sm:h-4 sm:w-4 shrink-0 opacity-50" />
     <CommandPrimitive.Input
       ref={ref}

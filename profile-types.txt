@@ -1,0 +1,43 @@
+
+> src\integrations\supabase\types.ts:9190:      profiles: {
+  src\integrations\supabase\types.ts:9191:        Row: {
+  src\integrations\supabase\types.ts:9192:          address: string | null
+  src\integrations\supabase\types.ts:9193:          archived_at: string | null
+  src\integrations\supabase\types.ts:9194:          avatar_url: string | null
+  src\integrations\supabase\types.ts:9195:          created_at: string | null
+  src\integrations\supabase\types.ts:9196:          date_of_birth: string | null
+  src\integrations\supabase\types.ts:9197:          email: string | null
+  src\integrations\supabase\types.ts:9198:          full_name: string
+  src\integrations\supabase\types.ts:9199:          gender: string | null
+  src\integrations\supabase\types.ts:9200:          id: string
+  src\integrations\supabase\types.ts:9201:          must_change_password: boolean | null
+  src\integrations\supabase\types.ts:9202:          onboarding_complete: boolean | null
+  src\integrations\supabase\types.ts:9203:          phone: string | null
+  src\integrations\supabase\types.ts:9204:          school_id: string | null
+  src\integrations\supabase\types.ts:9205:          status: string | null
+  src\integrations\supabase\types.ts:9206:          tenant_id: string | null
+  src\integrations\supabase\types.ts:9207:          updated_at: string | null
+  src\integrations\supabase\types.ts:9208:        }
+  src\integrations\supabase\types.ts:9209:        Insert: {
+  src\integrations\supabase\types.ts:9210:          address?: string | null
+  src\integrations\supabase\types.ts:9211:          archived_at?: string | null
+  src\integrations\supabase\types.ts:9212:          avatar_url?: string | null
+  src\integrations\supabase\types.ts:9213:          created_at?: string | null
+  src\integrations\supabase\types.ts:9214:          date_of_birth?: string | null
+  src\integrations\supabase\types.ts:9215:          email?: string | null
+  src\integrations\supabase\types.ts:9216:          full_name: string
+  src\integrations\supabase\types.ts:9217:          gender?: string | null
+  src\integrations\supabase\types.ts:9218:          id: string
+  src\integrations\supabase\types.ts:9219:          must_change_password?: boolean | null
+  src\integrations\supabase\types.ts:9220:          onboarding_complete?: boolean | null
+  src\integrations\supabase\types.ts:9221:          phone?: string | null
+  src\integrations\supabase\types.ts:9222:          school_id?: string | null
+  src\integrations\supabase\types.ts:9223:          status?: string | null
+  src\integrations\supabase\types.ts:9224:          tenant_id?: string | null
+  src\integrations\supabase\types.ts:9225:          updated_at?: string | null
+  src\integrations\supabase\types.ts:9226:        }
+  src\integrations\supabase\types.ts:9227:        Update: {
+  src\integrations\supabase\types.ts:9228:          address?: string | null
+  src\integrations\supabase\types.ts:9229:          archived_at?: string | null
+  src\integrations\supabase\types.ts:9230:          avatar_url?: string | null
+

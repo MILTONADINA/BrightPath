@@ -17,25 +17,31 @@ interface CourseMaterialsTableProps {
   searchQuery: string;
 }
 
-export function CourseMaterialsTable({ searchQuery }: CourseMaterialsTableProps) {
+export function CourseMaterialsTable({
+  searchQuery,
+}: CourseMaterialsTableProps) {
   const { data: materials, isLoading } = useQuery({
     queryKey: ["course-materials", searchQuery],
     queryFn: async () => {
       let query = supabase
         .from("course_materials")
-        .select(`
+        .select(
+          `
           *,
           course:courses(name, code),
           class_section:class_sections(name),
-          uploader:profiles!uploaded_by(full_name)
-        `)
+          uploader:profiles!created_by(full_name)
+        `
+        )
         .order("created_at", { ascending: false });
 
       if (searchQuery && searchQuery.trim()) {
         // Sanitize search query to prevent SQL injection
-        const { sanitizeSearchQuery } = await import("@/lib/input-sanitization");
+        const { sanitizeSearchQuery } = await import(
+          "@/lib/input-sanitization"
+        );
         const sanitizedQuery = sanitizeSearchQuery(searchQuery.trim());
-        query = query.or(`title.ilike.%${sanitizedQuery}%,file_name.ilike.%${sanitizedQuery}%`);
+        query = query.or(`title.ilike.%${sanitizedQuery}%`);
       }
 
       const { data, error } = await query;
@@ -44,8 +50,9 @@ export function CourseMaterialsTable({ searchQuery }: CourseMaterialsTableProps)
     },
   });
 
-  const getFileIcon = (fileType: string) => {
-    if (fileType.includes("pdf")) return <FileText className="h-4 w-4" />;
+  const getFileIcon = (mimeType: string | null) => {
+    if (mimeType?.includes("pdf") || mimeType?.includes("application/pdf"))
+      return <FileText className="h-4 w-4" />;
     return <File className="h-4 w-4" />;
   };
 
@@ -95,12 +102,14 @@ export function CourseMaterialsTable({ searchQuery }: CourseMaterialsTableProps)
                 </div>
               </TableCell>
               <TableCell>
-                <Badge variant="outline">{material.category}</Badge>
+                <Badge variant="outline">{material.material_type}</Badge>
               </TableCell>
               <TableCell>
                 <div className="flex items-center gap-2">
-                  {getFileIcon(material.file_type)}
-                  <span className="text-sm">{material.file_name}</span>
+                  {getFileIcon(material.mime_type)}
+                  <span className="text-sm">
+                    {material.storage_path?.split("/").pop() || material.title}
+                  </span>
                 </div>
               </TableCell>
               <TableCell className="text-sm text-muted-foreground">
@@ -118,13 +127,25 @@ export function CourseMaterialsTable({ searchQuery }: CourseMaterialsTableProps)
               </TableCell>
               <TableCell className="text-right">
                 <div className="flex justify-end gap-2">
-                  <Button variant="ghost" size="sm" aria-label={`View ${material.title}`}>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    aria-label={`View ${material.title}`}
+                  >
                     <Eye className="h-4 w-4" aria-hidden="true" />
                   </Button>
-                  <Button variant="ghost" size="sm" aria-label={`Download ${material.title}`}>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    aria-label={`Download ${material.title}`}
+                  >
                     <Download className="h-4 w-4" aria-hidden="true" />
                   </Button>
-                  <Button variant="ghost" size="sm" aria-label={`Delete ${material.title}`}>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    aria-label={`Delete ${material.title}`}
+                  >
                     <Trash2 className="h-4 w-4" aria-hidden="true" />
                   </Button>
                 </div>

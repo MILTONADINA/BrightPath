@@ -2,7 +2,10 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "@/hooks/use-toast";
-import type { CommunicationWithDetails, CommunicationRecipient } from "@/types/communication";
+import type {
+  CommunicationWithDetails,
+  CommunicationRecipient,
+} from "@/types/communication";
 
 // Re-export for backwards compatibility
 export type { CommunicationWithDetails, CommunicationRecipient };
@@ -17,7 +20,8 @@ export function useCommunications(limit: number = 20) {
 
       const { data, error } = await supabase
         .from("communications")
-        .select(`
+        .select(
+          `
           id,
           type,
           subject,
@@ -28,14 +32,32 @@ export function useCommunications(limit: number = 20) {
           profiles:created_by (
             full_name,
             avatar_url
+          ),
+          communication_recipients (
+            status
           )
-        `)
+        `
+        )
         .eq("tenant_id", profile.tenant_id)
         .order("created_at", { ascending: false })
         .limit(limit);
 
       if (error) throw error;
-      return (data || []) as CommunicationWithDetails[];
+
+      return (data || []).map((comm: any) => ({
+        ...comm,
+        _count: {
+          recipients: comm.communication_recipients?.length || 0,
+          sent:
+            comm.communication_recipients?.filter(
+              (r: any) => r.status === "sent"
+            ).length || 0,
+          failed:
+            comm.communication_recipients?.filter(
+              (r: any) => r.status === "failed"
+            ).length || 0,
+        },
+      })) as CommunicationWithDetails[];
     },
     enabled: !!profile?.tenant_id,
   });
@@ -56,7 +78,9 @@ export function useCreateCommunication() {
       }
 
       // Check authorization
-      const { requirePermission } = await import("@/lib/authorization/checkPermissions");
+      const { requirePermission } = await import(
+        "@/lib/authorization/checkPermissions"
+      );
       await requirePermission(profile.id, "create", "communications");
 
       const { data: result, error } = await supabase
@@ -94,7 +118,9 @@ export function useSendCommunication() {
       }
 
       // Check authorization
-      const { requirePermission } = await import("@/lib/authorization/checkPermissions");
+      const { requirePermission } = await import(
+        "@/lib/authorization/checkPermissions"
+      );
       await requirePermission(profile.id, "create", "communications");
 
       const { error } = await supabase
@@ -105,11 +131,19 @@ export function useSendCommunication() {
 
       if (error) {
         // Convert technical errors to user-friendly messages
-        if (error.code === "PGRST301" || error.message?.includes("permission")) {
+        if (
+          error.code === "PGRST301" ||
+          error.message?.includes("permission")
+        ) {
           throw new Error("You don't have permission to send this message");
         }
-        if (error.message?.includes("network") || error.message?.includes("fetch")) {
-          throw new Error("Couldn't connect to the server. Please check your internet connection and try again.");
+        if (
+          error.message?.includes("network") ||
+          error.message?.includes("fetch")
+        ) {
+          throw new Error(
+            "Couldn't connect to the server. Please check your internet connection and try again."
+          );
         }
         throw new Error("Failed to send message. Please try again.");
       }
@@ -152,18 +186,17 @@ export function useAddCommunicationRecipients() {
         .maybeSingle();
 
       if (commError) throw commError;
-      if (!communication) throw new Error("Communication not found or access denied");
+      if (!communication)
+        throw new Error("Communication not found or access denied");
 
-      const { error } = await supabase
-        .from("communication_recipients")
-        .insert(
-          data.recipients.map(r => ({
-            communication_id: data.communicationId,
-            recipient_id: r.recipient_id,
-            recipient_type: r.recipient_type,
-            status: "pending",
-          }))
-        );
+      const { error } = await supabase.from("communication_recipients").insert(
+        data.recipients.map((r) => ({
+          communication_id: data.communicationId,
+          recipient_id: r.recipient_id,
+          recipient_type: r.recipient_type,
+          status: "pending",
+        }))
+      );
 
       if (error) throw error;
       return data;
@@ -179,20 +212,26 @@ export function useStudentsForCommunication() {
   const { profile } = useAuth();
 
   return useQuery({
-    queryKey: ["students_for_communication", profile?.tenant_id, profile?.school_id],
+    queryKey: [
+      "students_for_communication",
+      profile?.tenant_id,
+      profile?.school_id,
+    ],
     queryFn: async () => {
       if (!profile?.tenant_id || !profile?.school_id) return [];
 
       const { data, error } = await supabase
         .from("students")
-        .select(`
+        .select(
+          `
           id,
-          profiles!inner(
+          profiles:profiles!students_profile_id_fkey!inner(
             full_name,
             email,
             school_id
           )
-        `)
+        `
+        )
         .eq("tenant_id", profile.tenant_id)
         .eq("profiles.school_id", profile.school_id);
 
@@ -207,19 +246,25 @@ export function useParentsForCommunication() {
   const { profile } = useAuth();
 
   return useQuery({
-    queryKey: ["parents_for_communication", profile?.tenant_id, profile?.school_id],
+    queryKey: [
+      "parents_for_communication",
+      profile?.tenant_id,
+      profile?.school_id,
+    ],
     queryFn: async () => {
       if (!profile?.tenant_id || !profile?.school_id) return [];
 
       // Parents are students' guardians - query students with guardian info
       const { data, error } = await supabase
         .from("students")
-        .select(`
+        .select(
+          `
           guardian_name,
           guardian_email,
           guardian_phone,
-          profiles!inner(school_id)
-        `)
+          profiles:profiles!students_profile_id_fkey!inner(school_id)
+        `
+        )
         .eq("tenant_id", profile.tenant_id)
         .eq("profiles.school_id", profile.school_id)
         .not("guardian_email", "is", null);
@@ -235,20 +280,26 @@ export function useStaffForCommunication() {
   const { profile } = useAuth();
 
   return useQuery({
-    queryKey: ["staff_for_communication", profile?.tenant_id, profile?.school_id],
+    queryKey: [
+      "staff_for_communication",
+      profile?.tenant_id,
+      profile?.school_id,
+    ],
     queryFn: async () => {
       if (!profile?.tenant_id || !profile?.school_id) return [];
 
       const { data, error } = await supabase
         .from("staff")
-        .select(`
+        .select(
+          `
           id,
-          profiles!inner(
+          profiles:profiles!staff_profile_id_fkey!inner(
             full_name,
             email,
             school_id
           )
-        `)
+        `
+        )
         .eq("tenant_id", profile.tenant_id)
         .eq("profiles.school_id", profile.school_id);
 
@@ -294,14 +345,20 @@ export function useUnreadMessages(parentProfileId: string, studentId?: string) {
   const { profile } = useAuth();
 
   return useQuery({
-    queryKey: ["unread_messages", parentProfileId, studentId, profile?.tenant_id],
+    queryKey: [
+      "unread_messages",
+      parentProfileId,
+      studentId,
+      profile?.tenant_id,
+    ],
     queryFn: async () => {
       if (!parentProfileId || !profile?.tenant_id) return [];
 
       // Get communications where parent is a recipient and not read
       const { data: recipients, error } = await supabase
         .from("communication_recipients")
-        .select(`
+        .select(
+          `
           id,
           status,
           read_at,
@@ -317,7 +374,8 @@ export function useUnreadMessages(parentProfileId: string, studentId?: string) {
               full_name
             )
           )
-        `)
+        `
+        )
         .eq("recipient_id", parentProfileId)
         .eq("recipient_type", "parent")
         .eq("communications.tenant_id", profile.tenant_id)
@@ -329,7 +387,7 @@ export function useUnreadMessages(parentProfileId: string, studentId?: string) {
 
       // If studentId is provided, filter by student-related communications
       // (This would require additional logic to link communications to students)
-      return (recipients || []).map(r => ({
+      return (recipients || []).map((r) => ({
         id: r.communications.id,
         type: r.communications.type,
         subject: r.communications.subject,
@@ -367,7 +425,8 @@ export function useStudentAnnouncements(studentId: string) {
       // Get communications sent to the class or all students
       const { data: communications, error } = await supabase
         .from("communications")
-        .select(`
+        .select(
+          `
           id,
           type,
           subject,
@@ -381,7 +440,8 @@ export function useStudentAnnouncements(studentId: string) {
             recipient_type,
             recipient_id
           )
-        `)
+        `
+        )
         .eq("tenant_id", profile.tenant_id)
         .eq("type", "announcement")
         .eq("status", "sent")
@@ -396,19 +456,25 @@ export function useStudentAnnouncements(studentId: string) {
         recipient_type?: string;
         recipient_id?: string;
       };
-      return (communications || []).filter(comm => {
-        const recipients = (comm.communication_recipients || []) as CommunicationRecipient[];
-        return recipients.some((r: CommunicationRecipient) =>
-          r.recipient_type === "student" && r.recipient_id === studentId
-        ) || recipients.length === 0; // If no specific recipients, it's a broadcast
-      }).map(comm => ({
-        id: comm.id,
-        subject: comm.subject || "Announcement",
-        body: comm.body,
-        created_at: comm.created_at,
-        sent_at: comm.sent_at,
-        sender_name: comm.profiles?.full_name || "School",
-      }));
+      return (communications || [])
+        .filter((comm) => {
+          const recipients = (comm.communication_recipients ||
+            []) as CommunicationRecipient[];
+          return (
+            recipients.some(
+              (r: CommunicationRecipient) =>
+                r.recipient_type === "student" && r.recipient_id === studentId
+            ) || recipients.length === 0
+          ); // If no specific recipients, it's a broadcast
+        })
+        .map((comm) => ({
+          id: comm.id,
+          subject: comm.subject || "Announcement",
+          body: comm.body,
+          created_at: comm.created_at,
+          sent_at: comm.sent_at,
+          sender_name: comm.profiles?.full_name || "School",
+        }));
     },
     enabled: !!studentId && !!profile?.tenant_id,
   });

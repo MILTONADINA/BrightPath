@@ -26,6 +26,11 @@ import { useGenerateReceiptPDF } from "@/hooks/useFees";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/contexts/AuthContext";
 import type { PaymentWithInvoiceRelations } from "@/types/database";
+import {
+  PAYMENT_METHODS,
+  PAYMENT_STATUS,
+  PAYMENT_STATUSES,
+} from "@/lib/constants/finance";
 
 interface PaymentsTableProps {
   searchQuery: string;
@@ -36,7 +41,8 @@ export default function PaymentsTable({ searchQuery }: PaymentsTableProps) {
   const { toast } = useToast();
   const { profile } = useAuth();
   const generateReceiptPDF = useGenerateReceiptPDF();
-  const [selectedPayment, setSelectedPayment] = useState<PaymentWithInvoiceRelations | null>(null);
+  const [selectedPayment, setSelectedPayment] =
+    useState<PaymentWithInvoiceRelations | null>(null);
   const [isViewDialogOpen, setIsViewDialogOpen] = useState(false);
   const { data: payments, isLoading } = useQuery({
     queryKey: ["payments", searchQuery, profile?.tenant_id],
@@ -45,7 +51,8 @@ export default function PaymentsTable({ searchQuery }: PaymentsTableProps) {
 
       const query = supabase
         .from("payments")
-        .select(`
+        .select(
+          `
           *,
           invoices (
             invoice_number,
@@ -54,9 +61,10 @@ export default function PaymentsTable({ searchQuery }: PaymentsTableProps) {
               profiles (full_name)
             )
           )
-        `)
+        `
+        )
         .eq("tenant_id", profile.tenant_id)
-        .order("payment_date", { ascending: false})
+        .order("payment_date", { ascending: false })
         .limit(100);
 
       const { data, error } = await query;
@@ -66,8 +74,11 @@ export default function PaymentsTable({ searchQuery }: PaymentsTableProps) {
     enabled: !!profile?.tenant_id,
   });
 
-  const getMethodBadge = (method: string) => {
-    return <Badge variant="outline">{method}</Badge>;
+  const getMethodBadge = (method: string | null) => {
+    if (!method) return <Badge variant="outline">-</Badge>;
+    const label =
+      PAYMENT_METHODS.find((m) => m.value === method)?.label || method;
+    return <Badge variant="outline">{label}</Badge>;
   };
 
   if (isLoading) {
@@ -103,7 +114,8 @@ export default function PaymentsTable({ searchQuery }: PaymentsTableProps) {
                     onError: (error: Error) => {
                       toast({
                         title: "Error",
-                        description: error.message || "Failed to generate receipt PDF",
+                        description:
+                          error.message || "Failed to generate receipt PDF",
                         variant: "destructive",
                       });
                     },
@@ -130,44 +142,70 @@ export default function PaymentsTable({ searchQuery }: PaymentsTableProps) {
               <div className="space-y-4">
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <p className="text-sm font-medium text-muted-foreground">Payment Amount</p>
+                    <p className="text-sm font-medium text-muted-foreground">
+                      Payment Amount
+                    </p>
                     <p className="text-2xl font-bold text-primary">
                       ${selectedPayment.amount.toLocaleString()}
                     </p>
                   </div>
                   <div>
-                    <p className="text-sm font-medium text-muted-foreground">Payment Method</p>
-                    <p className="text-lg font-semibold">{selectedPayment.method}</p>
+                    <p className="text-sm font-medium text-muted-foreground">
+                      Payment Method
+                    </p>
+                    <p className="text-lg font-semibold">
+                      {selectedPayment.method}
+                    </p>
                   </div>
                 </div>
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <p className="text-sm font-medium text-muted-foreground">Payment Date</p>
+                    <p className="text-sm font-medium text-muted-foreground">
+                      Payment Date
+                    </p>
                     <p className="text-base">
-                      {selectedPayment.payment_date || selectedPayment.created_at
-                        ? format(new Date(selectedPayment.payment_date || selectedPayment.created_at), "PPp")
+                      {selectedPayment.payment_date ||
+                      selectedPayment.created_at
+                        ? format(
+                            new Date(
+                              selectedPayment.payment_date ||
+                                selectedPayment.created_at
+                            ),
+                            "PPp"
+                          )
                         : "-"}
                     </p>
                   </div>
                   <div>
-                    <p className="text-sm font-medium text-muted-foreground">Status</p>
-                    <Badge variant="outline">{selectedPayment.status || "Completed"}</Badge>
+                    <p className="text-sm font-medium text-muted-foreground">
+                      Status
+                    </p>
+                    <Badge variant="outline">
+                      {selectedPayment.status || "Completed"}
+                    </Badge>
                   </div>
                 </div>
                 {selectedPayment.invoices?.invoice_number && (
                   <div>
-                    <p className="text-sm font-medium text-muted-foreground">Invoice Number</p>
-                    <p className="text-base font-medium">{selectedPayment.invoices.invoice_number}</p>
+                    <p className="text-sm font-medium text-muted-foreground">
+                      Invoice Number
+                    </p>
+                    <p className="text-base font-medium">
+                      {selectedPayment.invoices.invoice_number}
+                    </p>
                   </div>
                 )}
                 {selectedPayment.invoices?.students?.profiles?.full_name && (
                   <div>
-                    <p className="text-sm font-medium text-muted-foreground">Student</p>
+                    <p className="text-sm font-medium text-muted-foreground">
+                      Student
+                    </p>
                     <p className="text-base">
                       {selectedPayment.invoices.students.profiles.full_name}
                       {selectedPayment.invoices.students.admission_number && (
                         <span className="text-sm text-muted-foreground ml-2">
-                          (#{selectedPayment.invoices.students.admission_number})
+                          (#{selectedPayment.invoices.students.admission_number}
+                          )
                         </span>
                       )}
                     </p>
@@ -175,8 +213,10 @@ export default function PaymentsTable({ searchQuery }: PaymentsTableProps) {
                 )}
                 {selectedPayment.idempotency_key && (
                   <div>
-                    <p className="text-sm font-medium text-muted-foreground">Transaction Reference</p>
-                    <p className="text-base font-mono text-sm bg-muted p-2 rounded">
+                    <p className="text-sm font-medium text-muted-foreground">
+                      Transaction Reference
+                    </p>
+                    <p className="font-mono text-sm bg-muted p-2 rounded">
                       {selectedPayment.idempotency_key}
                     </p>
                   </div>
@@ -196,7 +236,9 @@ export default function PaymentsTable({ searchQuery }: PaymentsTableProps) {
                           onError: (error: Error) => {
                             toast({
                               title: "Error",
-                              description: error.message || "Failed to generate receipt PDF",
+                              description:
+                                error.message ||
+                                "Failed to generate receipt PDF",
                               variant: "destructive",
                             });
                           },
@@ -224,92 +266,102 @@ export default function PaymentsTable({ searchQuery }: PaymentsTableProps) {
         <div className="overflow-x-auto">
           <Table role="table" aria-label="Payments list">
             <TableHeader>
-          <TableRow>
-            <TableHead scope="col">Payment Date</TableHead>
-            <TableHead scope="col">Student</TableHead>
-            <TableHead scope="col">Invoice #</TableHead>
-            <TableHead scope="col">Amount</TableHead>
-            <TableHead scope="col">Method</TableHead>
-            <TableHead scope="col">Reference</TableHead>
-            <TableHead scope="col" className="text-right">Actions</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {payments?.map((payment) => (
-            <TableRow key={payment.id}>
-              <TableCell>
-                {payment.created_at ? format(new Date(payment.created_at), "PP") : "-"}
-              </TableCell>
-              <TableCell>
-                {payment.invoices?.students?.profiles?.full_name}
-                <br />
-                <span className="text-xs text-muted-foreground">
-                  {payment.invoices?.students?.admission_number}
-                </span>
-              </TableCell>
-              <TableCell className="font-medium">
-                {payment.invoices?.invoice_number}
-              </TableCell>
-              <TableCell className="font-semibold">
-                ${payment.amount.toLocaleString()}
-              </TableCell>
-              <TableCell>{getMethodBadge(payment.method)}</TableCell>
-              <TableCell className="text-xs text-muted-foreground">
-                {payment.idempotency_key || "-"}
-              </TableCell>
-              <TableCell className="text-right">
-                <div className="flex justify-end gap-2">
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    aria-label="View payment"
-                    onClick={() => {
-                      setSelectedPayment(payment);
-                      setIsViewDialogOpen(true);
-                    }}
+              <TableRow>
+                <TableHead scope="col">Payment Date</TableHead>
+                <TableHead scope="col">Student</TableHead>
+                <TableHead scope="col">Invoice #</TableHead>
+                <TableHead scope="col">Amount</TableHead>
+                <TableHead scope="col">Method</TableHead>
+                <TableHead scope="col">Reference</TableHead>
+                <TableHead scope="col" className="text-right">
+                  Actions
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {payments?.map((payment) => (
+                <TableRow key={payment.id}>
+                  <TableCell>
+                    {payment.created_at
+                      ? format(new Date(payment.created_at), "PP")
+                      : "-"}
+                  </TableCell>
+                  <TableCell>
+                    {payment.invoices?.students?.profiles?.full_name}
+                    <br />
+                    <span className="text-xs text-muted-foreground">
+                      {payment.invoices?.students?.admission_number}
+                    </span>
+                  </TableCell>
+                  <TableCell className="font-medium">
+                    {payment.invoices?.invoice_number}
+                  </TableCell>
+                  <TableCell className="font-semibold">
+                    ${payment.amount.toLocaleString()}
+                  </TableCell>
+                  <TableCell>{getMethodBadge(payment.method || "")}</TableCell>
+                  <TableCell className="text-xs text-muted-foreground">
+                    {payment.idempotency_key || "-"}
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <div className="flex justify-end gap-2">
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        aria-label="View payment"
+                        onClick={() => {
+                          setSelectedPayment(payment);
+                          setIsViewDialogOpen(true);
+                        }}
+                      >
+                        <Eye className="h-4 w-4" aria-hidden="true" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        aria-label="Download payment receipt"
+                        onClick={() => {
+                          generateReceiptPDF.mutate(
+                            { paymentId: payment.id },
+                            {
+                              onSuccess: () => {
+                                toast({
+                                  title: "Success",
+                                  description:
+                                    "Receipt PDF generated successfully",
+                                });
+                              },
+                              onError: (error: Error) => {
+                                toast({
+                                  title: "Error",
+                                  description:
+                                    error.message ||
+                                    "Failed to generate receipt PDF",
+                                  variant: "destructive",
+                                });
+                              },
+                            }
+                          );
+                        }}
+                      >
+                        <Download className="h-4 w-4" aria-hidden="true" />
+                      </Button>
+                    </div>
+                  </TableCell>
+                </TableRow>
+              ))}
+              {payments?.length === 0 && (
+                <TableRow>
+                  <TableCell
+                    colSpan={7}
+                    className="text-center py-8 text-muted-foreground"
                   >
-                    <Eye className="h-4 w-4" aria-hidden="true" />
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    aria-label="Download payment receipt"
-                    onClick={() => {
-                      generateReceiptPDF.mutate(
-                        { paymentId: payment.id },
-                        {
-                          onSuccess: () => {
-                            toast({
-                              title: "Success",
-                              description: "Receipt PDF generated successfully",
-                            });
-                          },
-                          onError: (error: Error) => {
-                            toast({
-                              title: "Error",
-                              description: error.message || "Failed to generate receipt PDF",
-                              variant: "destructive",
-                            });
-                          },
-                        }
-                      );
-                    }}
-                  >
-                    <Download className="h-4 w-4" aria-hidden="true" />
-                  </Button>
-                </div>
-              </TableCell>
-            </TableRow>
-          ))}
-          {payments?.length === 0 && (
-            <TableRow>
-              <TableCell colSpan={7} className="text-center py-8 text-muted-foreground">
-                No payments found
-              </TableCell>
-            </TableRow>
-          )}
-        </TableBody>
-      </Table>
+                    No payments found
+                  </TableCell>
+                </TableRow>
+              )}
+            </TableBody>
+          </Table>
         </div>
       </div>
       {selectedPayment && (
@@ -324,39 +376,63 @@ export default function PaymentsTable({ searchQuery }: PaymentsTableProps) {
             <div className="space-y-4">
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <p className="text-sm font-medium text-muted-foreground">Payment Amount</p>
+                  <p className="text-sm font-medium text-muted-foreground">
+                    Payment Amount
+                  </p>
                   <p className="text-2xl font-bold text-primary">
                     ${selectedPayment.amount.toLocaleString()}
                   </p>
                 </div>
                 <div>
-                  <p className="text-sm font-medium text-muted-foreground">Payment Method</p>
-                  <p className="text-lg font-semibold">{selectedPayment.method}</p>
+                  <p className="text-sm font-medium text-muted-foreground">
+                    Payment Method
+                  </p>
+                  <p className="text-lg font-semibold">
+                    {selectedPayment.method}
+                  </p>
                 </div>
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <p className="text-sm font-medium text-muted-foreground">Payment Date</p>
+                  <p className="text-sm font-medium text-muted-foreground">
+                    Payment Date
+                  </p>
                   <p className="text-base">
                     {selectedPayment.payment_date || selectedPayment.created_at
-                      ? format(new Date(selectedPayment.payment_date || selectedPayment.created_at), "PPp")
+                      ? format(
+                          new Date(
+                            selectedPayment.payment_date ||
+                              selectedPayment.created_at
+                          ),
+                          "PPp"
+                        )
                       : "-"}
                   </p>
                 </div>
                 <div>
-                  <p className="text-sm font-medium text-muted-foreground">Status</p>
-                  <Badge variant="outline">{selectedPayment.status || "Completed"}</Badge>
+                  <p className="text-sm font-medium text-muted-foreground">
+                    Status
+                  </p>
+                  <Badge variant="outline">
+                    {selectedPayment.status || "Completed"}
+                  </Badge>
                 </div>
               </div>
               {selectedPayment.invoices?.invoice_number && (
                 <div>
-                  <p className="text-sm font-medium text-muted-foreground">Invoice Number</p>
-                  <p className="text-base font-medium">{selectedPayment.invoices.invoice_number}</p>
+                  <p className="text-sm font-medium text-muted-foreground">
+                    Invoice Number
+                  </p>
+                  <p className="text-base font-medium">
+                    {selectedPayment.invoices.invoice_number}
+                  </p>
                 </div>
               )}
               {selectedPayment.invoices?.students?.profiles?.full_name && (
                 <div>
-                  <p className="text-sm font-medium text-muted-foreground">Student</p>
+                  <p className="text-sm font-medium text-muted-foreground">
+                    Student
+                  </p>
                   <p className="text-base">
                     {selectedPayment.invoices.students.profiles.full_name}
                     {selectedPayment.invoices.students.admission_number && (
@@ -369,8 +445,10 @@ export default function PaymentsTable({ searchQuery }: PaymentsTableProps) {
               )}
               {selectedPayment.idempotency_key && (
                 <div>
-                  <p className="text-sm font-medium text-muted-foreground">Transaction Reference</p>
-                  <p className="text-base font-mono text-sm bg-muted p-2 rounded">
+                  <p className="text-sm font-medium text-muted-foreground">
+                    Transaction Reference
+                  </p>
+                  <p className="font-mono text-sm bg-muted p-2 rounded">
                     {selectedPayment.idempotency_key}
                   </p>
                 </div>
@@ -390,7 +468,8 @@ export default function PaymentsTable({ searchQuery }: PaymentsTableProps) {
                         onError: (error: Error) => {
                           toast({
                             title: "Error",
-                            description: error.message || "Failed to generate receipt PDF",
+                            description:
+                              error.message || "Failed to generate receipt PDF",
                             variant: "destructive",
                           });
                         },

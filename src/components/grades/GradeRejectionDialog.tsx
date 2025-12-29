@@ -19,7 +19,7 @@ import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { AlertCircle } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import { supabase } from "@/integrations/supabase/client";
+import { backendApi } from "@/lib/backend-api";
 import { useQueryClient } from "@tanstack/react-query";
 
 interface GradeRejectionDialogProps {
@@ -74,13 +74,12 @@ export function GradeRejectionDialog({
         .single();
 
       if (assessment?.created_by) {
-        await supabase.from("notifications").insert({
-          tenant_id: assessment.tenant_id,
-          recipient_id: assessment.created_by,
-          channel: "email",
+        // Use backend API for notification
+        await backendApi.post("/notifications", {
+          recipientId: assessment.created_by,
           subject: "Grades Rejected",
           body: `Your grades for assessment have been rejected. Reason: ${reason}`,
-          status: "pending",
+          channel: "email",
         });
       }
 

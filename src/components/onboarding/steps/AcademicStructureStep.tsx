@@ -20,7 +20,6 @@ import type { OnboardingStepProps } from "@/types/onboarding";
 
 export function AcademicStructureStep({ onNext, onSkip, stepNumber, totalSteps }: OnboardingStepProps) {
   const navigate = useNavigate();
-  const [hasSetup, setHasSetup] = useState(false);
 
   const handleSkip = () => {
     if (onSkip) {
@@ -48,7 +47,7 @@ export function AcademicStructureStep({ onNext, onSkip, stepNumber, totalSteps }
             <div>
               <CardTitle className="text-3xl sm:text-2xl">Academic Structure Setup</CardTitle>
               <CardDescription className="text-lg sm:text-base mt-1">
-                Step {stepNumber} of {totalSteps}
+                Step {stepNumber + 1} of {totalSteps}
               </CardDescription>
             </div>
           </div>
@@ -74,23 +73,22 @@ export function AcademicStructureStep({ onNext, onSkip, stepNumber, totalSteps }
           </div>
 
           <Tabs defaultValue="years" className="space-y-4">
-            <TabsList className="grid w-full grid-cols-5 gap-2 h-auto p-2">
-              <TabsTrigger value="years" className="text-sm min-h-[44px] px-2 touch-manipulation">
+            <TabsList className="grid w-full grid-cols-5 h-auto">
+              <TabsTrigger value="years" className="data-[state=active]:bg-background">
                 <span className="hidden lg:inline">Academic Years</span>
                 <span className="lg:hidden">Years</span>
               </TabsTrigger>
-              <TabsTrigger value="terms" className="text-sm min-h-[44px] px-2 touch-manipulation">
+              <TabsTrigger value="terms" className="data-[state=active]:bg-background">
                 Terms
               </TabsTrigger>
-              <TabsTrigger value="programs" className="text-sm min-h-[44px] px-2 touch-manipulation">
+              <TabsTrigger value="programs" className="data-[state=active]:bg-background">
                 <span className="hidden lg:inline">Programs</span>
                 <span className="lg:hidden">Prog</span>
               </TabsTrigger>
-              <TabsTrigger value="classes" className="text-sm min-h-[44px] px-2 touch-manipulation">
-                <span className="hidden lg:inline">Classes</span>
-                <span className="lg:hidden">Classes</span>
+              <TabsTrigger value="classes" className="data-[state=active]:bg-background">
+                Classes
               </TabsTrigger>
-              <TabsTrigger value="courses" className="text-sm min-h-[44px] px-2 touch-manipulation">
+              <TabsTrigger value="courses" className="data-[state=active]:bg-background">
                 Courses
               </TabsTrigger>
             </TabsList>

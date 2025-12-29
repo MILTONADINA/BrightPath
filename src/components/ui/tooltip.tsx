@@ -1,28 +1,105 @@
+/**
+ * Tooltip Component
+ * Compatible with Chakra UI v2
+ * Blueprint Compliance: Chakra UI (Line 47)
+ * 
+ * Note: Chakra UI v2 expects Tooltip to wrap its trigger element directly.
+ * This implementation adapts the Radix-like API (Tooltip > TooltipTrigger > TooltipContent)
+ * to work with Chakra's single-wrapper pattern.
+ */
+
+import { Tooltip as ChakraTooltip, Portal } from "@chakra-ui/react";
 import * as React from "react";
-import * as TooltipPrimitive from "@radix-ui/react-tooltip";
 
-import { cn } from "@/lib/utils";
+export interface TooltipProps {
+  children: React.ReactNode;
+  content?: React.ReactNode;
+}
 
-const TooltipProvider = TooltipPrimitive.Provider;
+// TooltipProvider is a pass-through for API compatibility
+export function TooltipProvider({
+  children,
+  delayDuration
+}: {
+  children: React.ReactNode;
+  delayDuration?: number;
+}) {
+  return <>{children}</>;
+}
 
-const Tooltip = TooltipPrimitive.Root;
+// In Chakra v2, we need to collect the Trigger and Content children
+// and pass them to a single ChakraTooltip component
 
-const TooltipTrigger = TooltipPrimitive.Trigger;
+interface TooltipContextType {
+  label: React.ReactNode;
+  setLabel: (label: React.ReactNode) => void;
+  placement: "top" | "right" | "bottom" | "left";
+  setPlacement: (p: "top" | "right" | "bottom" | "left") => void;
+}
 
-const TooltipContent = React.forwardRef<
-  React.ElementRef<typeof TooltipPrimitive.Content>,
-  React.ComponentPropsWithoutRef<typeof TooltipPrimitive.Content>
->(({ className, sideOffset = 4, ...props }, ref) => (
-  <TooltipPrimitive.Content
-    ref={ref}
-    sideOffset={sideOffset}
-    className={cn(
-      "z-50 overflow-hidden rounded-md border bg-popover px-4 sm:px-3 py-2 sm:py-1.5 text-base sm:text-sm text-popover-foreground shadow-md animate-in fade-in-0 zoom-in-95 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 max-w-[90vw]",
-      className,
-    )}
-    {...props}
-  />
-));
-TooltipContent.displayName = TooltipPrimitive.Content.displayName;
+const TooltipContext = React.createContext<TooltipContextType | null>(null);
 
-export { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider };
+export function Tooltip({ children }: { children: React.ReactNode }) {
+  const [label, setLabel] = React.useState<React.ReactNode>();
+  const [placement, setPlacement] = React.useState<"top" | "right" | "bottom" | "left">("top");
+
+  return (
+    <TooltipContext.Provider value={{ label, setLabel, placement, setPlacement }}>
+      {children}
+    </TooltipContext.Provider>
+  );
+}
+
+// TooltipTrigger wraps its child with Chakra's Tooltip
+export function TooltipTrigger({
+  children,
+  asChild
+}: {
+  children: React.ReactNode;
+  asChild?: boolean;
+}) {
+  const context = React.useContext(TooltipContext);
+
+  if (!context) {
+    // Fallback if used outside of Tooltip context
+    return <>{children}</>;
+  }
+
+  return (
+    <ChakraTooltip
+      label={context.label}
+      placement={context.placement}
+      hasArrow
+      openDelay={100}
+    >
+      {children}
+    </ChakraTooltip>
+  );
+}
+
+// TooltipContent captures content and placement, doesn't render
+export function TooltipContent({
+  children,
+  side = "top",
+  className,
+  sideOffset,
+  ...props
+}: {
+  children: React.ReactNode;
+  side?: "top" | "right" | "bottom" | "left";
+  className?: string;
+  sideOffset?: number;
+}) {
+  const context = React.useContext(TooltipContext);
+
+  // Use layout effect to set label before render
+  React.useLayoutEffect(() => {
+    if (context) {
+      context.setLabel(children);
+      context.setPlacement(side);
+    }
+  }, [children, side, context]);
+
+  // Don't render anything - Chakra handles the tooltip content
+  return null;
+}

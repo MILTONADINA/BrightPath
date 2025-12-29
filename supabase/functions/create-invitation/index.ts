@@ -1,4 +1,4 @@
-// Edge Function: Create User Invitation
+// Edge Function: Create User Invitation with Email & SMS Support
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
@@ -11,9 +11,147 @@ const corsHeaders = {
 interface CreateInvitationRequest {
   email: string;
   role: string;
+  username?: string;
+  display_name?: string;
+  temp_password?: string;
+  phone?: string;
+  channel?: "email" | "sms" | "whatsapp";
   tenant_id?: string;
   metadata?: Record<string, unknown>;
   expires_in_hours?: number;
+}
+
+// Email sending function using Resend
+async function sendInvitationEmail(
+  email: string,
+  displayName: string,
+  role: string,
+  invitationUrl: string,
+  tempPassword: string,
+  expiresInHours: number
+) {
+  const resendApiKey = Deno.env.get("RESEND_API_KEY");
+  if (!resendApiKey) {
+    console.warn("RESEND_API_KEY not configured - skipping email");
+    return { success: false, error: "Email service not configured" };
+  }
+
+  const schoolName = Deno.env.get("SCHOOL_NAME") || "BrightPath";
+  const fromEmail = Deno.env.get("FROM_EMAIL") || `noreply@${Deno.env.get("DOMAIN") || "brightpath.edu"}`;
+
+  try {
+    const response = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: {
+        "Authorization": `Bearer ${resendApiKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        from: `${schoolName} <${fromEmail}>`,
+        to: [email],
+        subject: `Welcome to ${schoolName}!`,
+        html: `
+          <!DOCTYPE html>
+          <html>
+            <head>
+              <meta charset="utf-8">
+              <meta name="viewport" content="width=device-width, initial-scale=1.0">
+            </head>
+            <body style="font-family: Arial, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto; padding: 20px;">
+              <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 30px; text-align: center; border-radius: 10px 10px 0 0;">
+                <h1 style="color: white; margin: 0;">Welcome to ${schoolName}!</h1>
+              </div>
+              
+              <div style="background: #f9f9f9; padding: 30px; border-radius: 0 0 10px 10px;">
+                <p style="font-size: 16px;">Hello ${displayName},</p>
+                
+                <p style="font-size: 16px;">You've been invited to join <strong>${schoolName}</strong> as a <strong>${role}</strong>.</p>
+                
+                <div style="background: white; padding: 20px; border-radius: 8px; margin: 20px 0; border-left: 4px solid #667eea;">
+                  <h3 style="margin-top: 0; color: #667eea;">Your Login Credentials</h3>
+                  <p style="margin: 10px 0;"><strong>Email:</strong> ${email}</p>
+                  <p style="margin: 10px 0;"><strong>Temporary Password:</strong> <code style="background: #f0f0f0; padding: 4px 8px; border-radius: 4px; font-size: 14px;">${tempPassword}</code></p>
+                </div>
+                
+                <div style="text-align: center; margin: 30px 0;">
+                  <a href="${invitationUrl}" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 14px 28px; text-decoration: none; border-radius: 6px; font-size: 16px; font-weight: bold; display: inline-block;">Accept Invitation</a>
+                </div>
+                
+                <p style="font-size: 14px; color: #666;">This invitation expires in ${expiresInHours} hours.</p>
+                
+                <p style="font-size: 14px; color: #666; margin-top: 30px;">
+                  <strong>Important:</strong> Please change your password after your first login for security.
+                </p>
+              </div>
+              
+              <div style="text-align: center; margin-top: 20px; padding: 20px; font-size: 12px; color: #999;">
+                <p>If you didn't expect this invitation, please ignore this email.</p>
+                <p>&copy; ${new Date().getFullYear()} ${schoolName}. All rights reserved.</p>
+              </div>
+            </body>
+          </html>
+        `,
+      }),
+    });
+
+    if (!response.ok) {
+      const error = await response.text();
+      console.error("Resend API error:", error);
+      return { success: false, error: `Email failed: ${error}` };
+    }
+
+    return { success: true };
+  } catch (error) {
+    console.error("Email sending error:", error);
+    return { success: false, error: error.message };
+  }
+}
+
+// SMS sending function using Africa's Talking
+async function sendInvitationSMS(
+  phone: string,
+  displayName: string,
+  invitationUrl: string,
+  tempPassword: string
+) {
+  const apiKey = Deno.env.get("AFRICAS_TALKING_API_KEY");
+  const username = Deno.env.get("AFRICAS_TALKING_USERNAME");
+
+  if (!apiKey || !username) {
+    console.warn("Africa's Talking not configured - skipping SMS");
+    return { success: false, error: "SMS service not configured" };
+  }
+
+  const schoolName = Deno.env.get("SCHOOL_NAME") || "BrightPath";
+  const message = `Welcome to ${schoolName}! Login: ${invitationUrl} Password: ${tempPassword}. Change password after first login.`;
+
+  try {
+    const response = await fetch("https://api.africastalking.com/version1/messaging", {
+      method: "POST",
+      headers: {
+        "apiKey": apiKey,
+        "Content-Type": "application/json",
+        "Accept": "application/json",
+      },
+      body: JSON.stringify({
+        username: username,
+        to: [phone],
+        message: message,
+      }),
+    });
+
+    if (!response.ok) {
+      const error = await response.text();
+      console.error("Africa's Talking API error:", error);
+      return { success: false, error: `SMS failed: ${error}` };
+    }
+
+    const result = await response.json();
+    return { success: true, data: result };
+  } catch (error) {
+    console.error("SMS sending error:", error);
+    return { success: false, error: error.message };
+  }
 }
 
 serve(async (req: Request) => {
@@ -58,7 +196,17 @@ serve(async (req: Request) => {
       .single();
 
     const body: CreateInvitationRequest = await req.json();
-    const { email, role, tenant_id, metadata, expires_in_hours = 72 } = body;
+    const { 
+      email, 
+      role, 
+      display_name,
+      temp_password,
+      phone,
+      channel = "email",
+      tenant_id, 
+      metadata, 
+      expires_in_hours = 168 // 7 days default
+    } = body;
 
     if (!email || !role) {
       return new Response(
@@ -112,7 +260,11 @@ serve(async (req: Request) => {
         token,
         expires_at: expiresAt.toISOString(),
         status: "pending",
-        metadata,
+        metadata: {
+          ...metadata,
+          temp_password,
+          channel,
+        },
       })
       .select()
       .single();
@@ -125,12 +277,38 @@ serve(async (req: Request) => {
       Deno.env.get("FRONTEND_URL") || "https://app.brightpath.edu"
     }/accept-invitation?token=${token}`;
 
+    // Send invitation via selected channel
+    let sendResult = { success: false, error: "No channel selected" };
+    
+    if (channel === "email") {
+      sendResult = await sendInvitationEmail(
+        email,
+        display_name || email.split("@")[0],
+        role,
+        invitationUrl,
+        temp_password || "Please contact admin",
+        expires_in_hours
+      );
+    } else if (channel === "sms" && phone) {
+      sendResult = await sendInvitationSMS(
+        phone,
+        display_name || "User",
+        invitationUrl,
+        temp_password || "Please contact admin"
+      );
+    } else if (channel === "whatsapp") {
+      // WhatsApp support can be added here using Twilio or similar
+      sendResult = { success: false, error: "WhatsApp not yet implemented" };
+    }
+
     return new Response(
       JSON.stringify({
         success: true,
         invitation_id: invitation.id,
         invitation_url: invitationUrl,
         expires_at: expiresAt.toISOString(),
+        notification_sent: sendResult.success,
+        notification_error: sendResult.error,
       }),
       {
         status: 200,

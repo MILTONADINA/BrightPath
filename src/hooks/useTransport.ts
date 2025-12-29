@@ -506,9 +506,13 @@ export function useTransportStats() {
     queryFn: async () => {
       if (!profile?.tenant_id) throw new Error("No tenant context");
 
+      // Fetch routes with stop counts
       const { data: routes, error } = await supabase
         .from("transport_routes")
-        .select("id, capacity, current_passengers, monthly_fee, is_active")
+        .select(`
+          id, capacity, current_passengers, monthly_fee, is_active,
+          stops:route_stops(id)
+        `)
         .eq("tenant_id", profile.tenant_id);
 
       if (error) throw error;
@@ -526,16 +530,113 @@ export function useTransportStats() {
         (sum, r) => sum + r.monthly_fee * r.current_passengers,
         0
       );
+      const totalStops = routes?.reduce(
+        (sum, r) => sum + (r.stops?.length || 0),
+        0
+      ) || 0;
+      const totalStudents = totalPassengers; // Alias for clarity
 
       return {
         totalRoutes: activeRoutes.length,
+        totalStops,
         totalCapacity,
         totalPassengers,
+        totalStudents,
         utilizationRate:
           totalCapacity > 0 ? (totalPassengers / totalCapacity) * 100 : 0,
         monthlyRevenue,
       };
     },
     enabled: !!profile?.tenant_id,
+  });
+}
+
+// ============================================
+// Aliases for compatibility
+// ============================================
+
+/**
+ * Alias for useAssignStudentTransport
+ */
+export function useAssignStudentToRoute() {
+  return useAssignStudentTransport();
+}
+
+/**
+ * Alias for useRemoveStudentTransport  
+ */
+export function useRemoveStudentFromRoute() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (assignmentId: string) => {
+      // First get the assignment to find route_id
+      const { data: assignment, error: fetchError } = await supabase
+        .from("student_transport")
+        .select("id, route_id")
+        .eq("id", assignmentId)
+        .single();
+
+      if (fetchError) throw fetchError;
+
+      const { error } = await supabase
+        .from("student_transport")
+        .update({
+          is_active: false,
+          end_date: new Date().toISOString().split("T")[0],
+        })
+        .eq("id", assignmentId);
+
+      if (error) throw error;
+
+      // Decrement passenger count
+      if (assignment?.route_id) {
+        await supabase.rpc("decrement_route_passengers", {
+          p_route_id: assignment.route_id,
+        });
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["route-students"] });
+      queryClient.invalidateQueries({ queryKey: ["route-assignments"] });
+      queryClient.invalidateQueries({ queryKey: ["student-transport"] });
+      queryClient.invalidateQueries({ queryKey: ["transport-routes"] });
+      toast.success("Student removed from route");
+    },
+    onError: (error: Error) => {
+      toast.error(`Failed to remove student: ${error.message}`);
+    },
+  });
+}
+
+/**
+ * Alias for useRouteStudents - Get assignments for a route
+ */
+export function useRouteAssignments(routeId?: string) {
+  const { profile } = useAuth();
+
+  return useQuery({
+    queryKey: ["route-assignments", routeId],
+    queryFn: async () => {
+      if (!routeId) throw new Error("Route ID required");
+
+      const { data, error } = await supabase
+        .from("student_transport")
+        .select(
+          `
+          id,
+          student_id,
+          route_id,
+          student:students(id, first_name, last_name, admission_number)
+        `
+        )
+        .eq("route_id", routeId)
+        .eq("is_active", true)
+        .order("created_at");
+
+      if (error) throw error;
+      return data;
+    },
+    enabled: !!routeId && !!profile?.tenant_id,
   });
 }

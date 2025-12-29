@@ -4,7 +4,7 @@
  * Enables per-schema isolation without rewriting 100+ queries
  */
 
-import { supabase } from "@/integrations/supabase/client";
+// import { supabase } from "@/integrations/supabase/client";
 
 /**
  * NOTE (V1 IMPLEMENTATION):
@@ -36,64 +36,30 @@ class TenantResolverService {
       return cached;
     }
 
-    // Fetch from platform.tenants_registry
-    try {
-      // @ts-expect-error - platform schema not in types yet
-      const { data, error } = await (supabase as Record<string, unknown>)
-        .from("tenants_registry")
-        .select("id, schema_name, isolation_type, migrated_at, created_at, updated_at, metadata")
-        .eq("id", tenantId)
-        .maybeSingle();
-
-      if (error || !data) {
-        // Tenant not in registry yet (legacy tenant)
-        const info: TenantInfo = {
-          tenantId,
-          schemaName: null,
-          isolationType: "shared",
-        };
-        this.cache.set(tenantId, info);
-        return info;
-      }
-
-      const record = data as { id: string; schema_name: string | null; isolation_type: string };
+      // NOTE: Schema support for per-schema isolation is currently not in the database.
+      // Defaulting to shared isolation.
+      
+      // We can verify tenant existence if needed, but for now purely resolving to shared.
+      
       const info: TenantInfo = {
-        tenantId: record.id,
-        schemaName: record.schema_name,
-        isolationType: record.isolation_type as "shared" | "per_schema" | "per_database",
-      };
-
-      this.cache.set(tenantId, info);
-      return info;
-    } catch (error) {
-      import("@/lib/production-logger").then(({ prodConsole }) => {
-        prodConsole.error("Error resolving tenant:", error);
-      });
-      // Fallback to shared
-      return {
         tenantId,
         schemaName: null,
         isolationType: "shared",
       };
-    }
+
+      this.cache.set(tenantId, info);
+      return info;
   }
+
 
   /**
    * Register a new tenant with per-schema isolation
    */
   async registerTenant(tenantId: string, schemaName: string): Promise<void> {
     try {
-      // @ts-expect-error - platform schema not in types yet
-      const { error } = await (supabase as Record<string, unknown>)
-        .from("tenants_registry")
-        .insert({
-          id: tenantId,
-          schema_name: schemaName,
-          isolation_type: "per_schema",
-        } as Record<string, unknown>);
-
-      if (error) throw error;
-
+      // NOTE: tenants_registry table does not support schema_name. 
+      // This function is effectively a no-op for the database side regarding schema registry.
+      
       // Update cache
       this.cache.set(tenantId, {
         tenantId,

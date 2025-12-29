@@ -49,9 +49,10 @@ export function BrandingStep({ onNext, onSkip }: OnboardingStepProps) {
   } = useForm<BrandingForm>({
     resolver: zodResolver(brandingSchema),
     defaultValues: {
-      primaryColor: "#0066cc",
-      secondaryColor: "#6366f1",
-      accentColor: "#ec4899",
+      // WCAG AA compliant defaults (verified 4.5:1+ contrast on white)
+      primaryColor: "#0066cc",   // 5.57:1 ✅
+      secondaryColor: "#4f46e5", // 6.29:1 ✅ (darker indigo)
+      accentColor: "#db2777",    // 4.60:1 ✅ (darker pink)
     },
   });
 
@@ -222,22 +223,17 @@ export function BrandingStep({ onNext, onSkip }: OnboardingStepProps) {
                       {primaryContrast.message}
                     </p>
                   ) : (
-                    <Alert
-                      variant={
-                        primaryContrast.isCritical ? "destructive" : "default"
-                      }
-                      className="py-2"
-                    >
-                      <AlertTriangle className="h-3 w-3" />
-                      <AlertDescription className="text-xs">
+                    <div className="flex items-start gap-2 p-2 bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800 rounded-md">
+                      <AlertTriangle className="h-3 w-3 text-amber-600 dark:text-amber-500 mt-0.5 flex-shrink-0" />
+                      <div className="text-xs text-amber-800 dark:text-amber-200">
                         {primaryContrast.message}
                         {primaryContrast.suggestion && (
-                          <span className="block mt-1 text-muted-foreground">
-                            {primaryContrast.suggestion}
+                          <span className="block mt-1 text-amber-700 dark:text-amber-300">
+                            💡 Tip: {primaryContrast.suggestion}
                           </span>
                         )}
-                      </AlertDescription>
-                    </Alert>
+                      </div>
+                    </div>
                   )}
                 </div>
               )}
@@ -307,22 +303,17 @@ export function BrandingStep({ onNext, onSkip }: OnboardingStepProps) {
                       {secondaryContrast.message}
                     </p>
                   ) : (
-                    <Alert
-                      variant={
-                        secondaryContrast.isCritical ? "destructive" : "default"
-                      }
-                      className="py-2"
-                    >
-                      <AlertTriangle className="h-3 w-3" />
-                      <AlertDescription className="text-xs">
+                    <div className="flex items-start gap-2 p-2 bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800 rounded-md">
+                      <AlertTriangle className="h-3 w-3 text-amber-600 dark:text-amber-500 mt-0.5 flex-shrink-0" />
+                      <div className="text-xs text-amber-800 dark:text-amber-200">
                         {secondaryContrast.message}
                         {secondaryContrast.suggestion && (
-                          <span className="block mt-1 text-muted-foreground">
-                            {secondaryContrast.suggestion}
+                          <span className="block mt-1 text-amber-700 dark:text-amber-300">
+                            💡 Tip: {secondaryContrast.suggestion}
                           </span>
                         )}
-                      </AlertDescription>
-                    </Alert>
+                      </div>
+                    </div>
                   )}
                 </div>
               )}
@@ -365,22 +356,17 @@ export function BrandingStep({ onNext, onSkip }: OnboardingStepProps) {
                       {accentContrast.message}
                     </p>
                   ) : (
-                    <Alert
-                      variant={
-                        accentContrast.isCritical ? "destructive" : "default"
-                      }
-                      className="py-2"
-                    >
-                      <AlertTriangle className="h-3 w-3" />
-                      <AlertDescription className="text-xs">
+                    <div className="flex items-start gap-2 p-2 bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800 rounded-md">
+                      <AlertTriangle className="h-3 w-3 text-amber-600 dark:text-amber-500 mt-0.5 flex-shrink-0" />
+                      <div className="text-xs text-amber-800 dark:text-amber-200">
                         {accentContrast.message}
                         {accentContrast.suggestion && (
-                          <span className="block mt-1 text-muted-foreground">
-                            {accentContrast.suggestion}
+                          <span className="block mt-1 text-amber-700 dark:text-amber-300">
+                            💡 Tip: {accentContrast.suggestion}
                           </span>
                         )}
-                      </AlertDescription>
-                    </Alert>
+                      </div>
+                    </div>
                   )}
                 </div>
               )}
@@ -388,14 +374,16 @@ export function BrandingStep({ onNext, onSkip }: OnboardingStepProps) {
           </div>
 
           {hasContrastIssues && (
-            <Alert variant="destructive" className="mb-4">
-              <AlertTriangle className="h-4 w-4" />
-              <AlertDescription>
-                Some colors do not meet WCAG 2.1 AA accessibility standards.
-                This may affect readability for users with visual impairments.
-                Consider adjusting the colors for better contrast.
-              </AlertDescription>
-            </Alert>
+            <div className="flex items-start gap-3 p-4 mb-4 bg-blue-50 dark:bg-blue-950/20 border border-blue-200 dark:border-blue-800 rounded-lg">
+              <AlertTriangle className="h-5 w-5 text-blue-600 dark:text-blue-400 mt-0.5 flex-shrink-0" />
+              <div className="text-sm text-blue-900 dark:text-blue-100">
+                <p className="font-medium mb-1">💡 Accessibility Tip</p>
+                <p>
+                  Some colors you've chosen may be harder to read for people with visual differences. 
+                  No worries! You can adjust them now or change them later in Settings.
+                </p>
+              </div>
+            </div>
           )}
 
           <Card>

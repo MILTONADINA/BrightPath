@@ -32,6 +32,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import ExcelJS from "exceljs";
 import { exportAOAToExcel, readExcelFile } from "@/lib/excel-utils";
 import { downloadBlob } from "@/lib/utils/download";
 
@@ -51,6 +52,7 @@ interface ParsedStudent {
   gender: string;
   admission_number: string;
   admission_date: string;
+  class_name?: string; // NEW: Assign student to class
   guardian_name: string;
   guardian_phone: string;
   guardian_email: string;
@@ -93,6 +95,7 @@ export function StudentImport({
         "gender",
         "admission_number",
         "admission_date",
+        "class_name",
         "guardian_name",
         "guardian_phone",
         "guardian_email",
@@ -107,6 +110,7 @@ export function StudentImport({
         "male",
         "STD001",
         "2024-01-10",
+        "Form 1A",
         "Jane Doe",
         "+254700000002",
         "jane.doe@example.com",
@@ -121,6 +125,7 @@ export function StudentImport({
         "female",
         "STD002",
         "2024-01-10",
+        "Form 1A",
         "Robert Smith",
         "+254700000004",
         "robert.smith@example.com",
@@ -130,12 +135,174 @@ export function StudentImport({
     ];
 
     if (format === "xlsx") {
+      const workbook = new ExcelJS.Workbook();
+      const ws = workbook.addWorksheet("Students");
+      
+      // Add headers
+      ws.addRow(data[0]);
+      
+      // Add sample data
+      data.slice(1).forEach(row => ws.addRow(row));
+      
+      // Add dropdown validation for gender (column E, index 5)
+      for (let i = 2; i <= 100; i++) {
+        ws.getCell(`E${i}`).dataValidation = {
+          type: "list",
+          allowBlank: false,
+          formulae: ['"male,female,other"'],
+          showErrorMessage: true,
+          errorTitle: "Invalid Gender",
+          error: "Please select: male, female, or other"
+        };
+      }
+      
+      // Add dropdown for guardian_relationship (column L, index 12)
+      for (let i = 2; i <= 100; i++) {
+        ws.getCell(`L${i}`).dataValidation = {
+          type: "list",
+          allowBlank: true,
+          formulae: ['"mother,father,guardian,grandmother,grandfather,aunt,uncle,other"'],
+          showErrorMessage: true,
+          errorTitle: "Invalid Relationship",
+          error: "Please select a valid guardian relationship"
+        };
+      }
+      
+      // Try to add dropdown for class_name (column H, index 8) from database
+      try {
+        const { data: { user } } = await supabase.auth.getUser();
+        if (user) {
+          const { data: profile } = await supabase
+            .from("profiles")
+            .select("tenant_id")
+            .eq("id", user.id)
+            .single();
+          
+          if (profile?.tenant_id) {
+            const { data: classes } = await supabase
+              .from("class_sections")
+              .select("name")
+              .eq("tenant_id", profile.tenant_id);
+            
+            if (classes && classes.length > 0) {
+              const classNames = classes.map(c => c.name).join(",");
+              if (classNames.length < 250) {
+                for (let i = 2; i <= 100; i++) {
+                  ws.getCell(`H${i}`).dataValidation = {
+                    type: "list",
+                    allowBlank: true,
+                    formulae: [`"${classNames}"`],
+                    showErrorMessage: true,
+                    errorTitle: "Invalid Class",
+                    error: "Select from available classes or download reference list"
+                  };
+                }
+              }
+            }
+          }
+        }
+      } catch (error) {
+        console.warn("Could not add class dropdown:", error);
+      }
+      
       await exportAOAToExcel(data, "students_template", "Students");
     } else {
       const csv = data.map((row) => row.join(",")).join("\n");
       const blob = new Blob([csv], { type: "text/csv" });
       downloadBlob(blob, "students_template.csv");
     }
+  };
+
+
+  const downloadReferenceData = async () => {
+    try {
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+      if (!user) throw new Error("Not authenticated");
+
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("tenant_id")
+        .eq("id", user.id)
+        .single();
+
+      if (!profile?.tenant_id) throw new Error("No tenant found");
+
+      const { data: classes } = await supabase
+        .from("class_sections")
+        .select("name, program:programs(name)")
+        .eq("tenant_id", profile.tenant_id);
+
+      if (!classes || classes.length === 0) {
+        toast({
+          title: "No classes found",
+          description: "Please create classes first before importing students",
+          variant: "destructive",
+        });
+        return;
+      }
+
+      const csv = [
+        ["class_name", "program"],
+        ...classes.map((c) => [
+          c.name,
+          c.program?.name || "N/A",
+        ]),
+      ]
+        .map((row) => row.join(","))
+        .join("\n");
+
+      const blob = new Blob([csv], { type: "text/csv" });
+      downloadBlob(blob, "available_classes.csv");
+
+      toast({
+        title: "Reference Data Downloaded",
+        description: `Downloaded ${classes.length} available classes`,
+      });
+    } catch (error: unknown) {
+      toast({
+        title: "Error",
+        description:
+          error instanceof Error ? error.message : "Failed to download reference data",
+        variant: "destructive",
+      });
+    }
+  };
+
+  // Phase 3: Input Normalization Helpers
+  const normalizeGender = (input: string): string => {
+    const normalized = input.toLowerCase().trim();
+    
+    // Male variants
+    if (["m", "male", "boy", "man"].includes(normalized)) return "male";
+    
+    // Female variants
+    if (["f", "female", "girl", "woman"].includes(normalized)) return "female";
+    
+    // Other variants
+    if (["o", "other", "non-binary", "nb", "prefer not to say"].includes(normalized)) 
+      return "other";
+    
+    return normalized; // Return as-is if no match
+  };
+
+  const normalizeGuardianRelationship = (input: string): string => {
+    const normalized = input.toLowerCase().trim();
+    
+    // Mother variants
+    if (["mom", "mother", "mum", "mama", "ma"].includes(normalized)) return "mother";
+    
+    // Father variants
+    if (["dad", "father", "papa", "pa"].includes(normalized)) return "father";
+    
+    // Grandmother variants
+    if (["grandma", "grandmother", "nana", "granny"].includes(normalized)) return "grandmother";
+    
+    // Grandfather variants
+    if (["grandpa", "grandfather", "gramps"].includes(normalized)) return "grandfather";
+    
+    return normalized; // Return as-is
   };
 
   const validateRow = (row: ParsedStudent): ValidationError[] => {
@@ -238,6 +405,7 @@ export function StudentImport({
         gender: "",
         admission_number: "",
         admission_date: "",
+        class_name: "",
         guardian_name: "",
         guardian_phone: "",
         guardian_email: "",
@@ -251,6 +419,14 @@ export function StudentImport({
           (row as unknown as Record<string, string>)[header] = value;
         }
       });
+
+      // Apply normalization
+      if (row.gender) {
+        row.gender = normalizeGender(row.gender);
+      }
+      if (row.guardian_relationship) {
+        row.guardian_relationship = normalizeGuardianRelationship(row.guardian_relationship);
+      }
 
       return row;
     });
@@ -277,6 +453,7 @@ export function StudentImport({
           gender: "",
           admission_number: "",
           admission_date: "",
+          class_name: "",
           guardian_name: "",
           guardian_phone: "",
           guardian_email: "",
@@ -299,6 +476,8 @@ export function StudentImport({
           row.admission_number = String(rowData.admission_number).trim();
         if (rowData.admission_date !== undefined)
           row.admission_date = String(rowData.admission_date).trim();
+        if (rowData.class_name !== undefined)
+          row.class_name = String(rowData.class_name).trim();
         if (rowData.guardian_name !== undefined)
           row.guardian_name = String(rowData.guardian_name).trim();
         if (rowData.guardian_phone !== undefined)
@@ -311,6 +490,14 @@ export function StudentImport({
           ).trim();
         if (rowData.medical_info !== undefined)
           row.medical_info = String(rowData.medical_info).trim();
+
+        // Apply normalization
+        if (row.gender) {
+          row.gender = normalizeGender(row.gender);
+        }
+        if (row.guardian_relationship) {
+          row.guardian_relationship = normalizeGuardianRelationship(row.guardian_relationship);
+        }
 
         return row;
       });
@@ -479,7 +666,16 @@ export function StudentImport({
             .select()
             .single();
 
-          if (profileError) throw profileError;
+          if (profileError) {
+            console.error('[IMPORT DEBUG] Student profile insert error:', {
+              message: profileError.message,
+              details: profileError.details,
+              hint: profileError.hint,
+              code: profileError.code,
+              profileData: profileInsert
+            });
+            throw profileError;
+          }
           if (!profileData) throw new Error("Failed to create profile");
 
           const { error: studentError } = await supabase
@@ -498,7 +694,32 @@ export function StudentImport({
               school_id: profile.school_id,
             });
 
-          if (studentError) throw studentError;
+          if (studentError) {
+            console.error('[IMPORT DEBUG] Student record insert error:', {
+              message: studentError.message,
+              details: studentError.details,
+              hint: studentError.hint,
+              code: studentError.code
+            });
+            throw studentError;
+          }
+
+          // Assign to class if provided
+          if (student.class_name && student.class_name.trim()) {
+            const { data: classSection } = await supabase
+              .from("class_sections")
+              .select("id")
+              .eq("name", student.class_name.trim())
+              .eq("tenant_id", profile.tenant_id)
+              .maybeSingle();
+
+            if (classSection) {
+              await supabase
+                .from("students")
+                .update({ class_section_id: classSection.id })
+                .eq("profile_id", profileData.id);
+            }
+          }
 
           result.successful++;
         } catch (error: unknown) {
@@ -556,6 +777,10 @@ export function StudentImport({
           <Button variant="outline" onClick={() => downloadTemplate("xlsx")}>
             <FileSpreadsheet className="h-4 w-4 mr-2" />
             Download Excel Template
+          </Button>
+          <Button variant="outline" onClick={downloadReferenceData}>
+            <Download className="h-4 w-4 mr-2" />
+            Download Available Classes
           </Button>
           <Button
             variant="outline"

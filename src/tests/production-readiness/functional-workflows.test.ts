@@ -46,7 +46,7 @@ describe('Production Readiness: Functional Workflows', () => {
 
     it('should validate student enrollment data integrity', async () => {
       const { data: enrollments } = await supabase
-        .from('enrollments')
+        .from('student_enrollments')
         .select('student_id, class_section_id, academic_year_id, status')
         .limit(50);
 

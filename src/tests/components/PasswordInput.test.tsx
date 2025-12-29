@@ -1,11 +1,19 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { ChakraProvider } from '@chakra-ui/react';
 import { PasswordInput } from '@/components/auth/PasswordInput';
+
+// Wrapper for ChakraProvider (Chakra v2 compatible)
+const renderWithChakra = (component: React.ReactElement) => {
+  return render(
+    <ChakraProvider>{component}</ChakraProvider>
+  );
+};
 
 describe('PasswordInput - Security & Memory Management', () => {
   it('should render password input with all security features', () => {
     const onChange = vi.fn();
-    render(
+    renderWithChakra(
       <PasswordInput
         id="test-password-render"
         value=""
@@ -21,7 +29,7 @@ describe('PasswordInput - Security & Memory Management', () => {
 
   it('should show/hide password on toggle', () => {
     const onChange = vi.fn();
-    const { container } = render(
+    const { container } = renderWithChakra(
       <PasswordInput
         id="test-password-toggle"
         value="SecurePass123!"
@@ -45,7 +53,7 @@ describe('PasswordInput - Security & Memory Management', () => {
 
   it('should validate password strength requirements', () => {
     const onChange = vi.fn();
-    const { rerender, container } = render(
+    const { rerender } = renderWithChakra(
       <PasswordInput
         id="test-password"
         value=""
@@ -56,12 +64,14 @@ describe('PasswordInput - Security & Memory Management', () => {
 
     // Weak password
     rerender(
-      <PasswordInput
-        id="test-password"
-        value="weak"
-        onChange={onChange}
-        showStrength={true}
-      />
+      <ChakraProvider>
+        <PasswordInput
+          id="test-password"
+          value="weak"
+          onChange={onChange}
+          showStrength={true}
+        />
+      </ChakraProvider>
     );
 
     // Use getAllByText and check the first one, or use container to scope
@@ -70,12 +80,14 @@ describe('PasswordInput - Security & Memory Management', () => {
 
     // Strong password
     rerender(
-      <PasswordInput
-        id="test-password"
-        value="StrongPass123!"
-        onChange={onChange}
-        showStrength={true}
-      />
+      <ChakraProvider>
+        <PasswordInput
+          id="test-password"
+          value="StrongPass123!"
+          onChange={onChange}
+          showStrength={true}
+        />
+      </ChakraProvider>
     );
 
     const uppercaseTexts = screen.getAllByText(/one uppercase letter/i);
@@ -91,7 +103,7 @@ describe('PasswordInput - Security & Memory Management', () => {
 
   it('should show password match indicator', () => {
     const onChange = vi.fn();
-    render(
+    renderWithChakra(
       <PasswordInput
         id="test-password"
         value="Password123!"
@@ -106,7 +118,7 @@ describe('PasswordInput - Security & Memory Management', () => {
 
   it('should show password mismatch indicator', () => {
     const onChange = vi.fn();
-    render(
+    renderWithChakra(
       <PasswordInput
         id="test-password"
         value="Password123!"
@@ -123,7 +135,7 @@ describe('PasswordInput - Security & Memory Management', () => {
     const onChange = vi.fn();
     const onClear = vi.fn();
 
-    const { unmount } = render(
+    const { unmount } = renderWithChakra(
       <PasswordInput
         id="test-password"
         value="SecurePass123!"
@@ -141,7 +153,7 @@ describe('PasswordInput - Security & Memory Management', () => {
 
   it('should handle empty password value', () => {
     const onChange = vi.fn();
-    render(
+    renderWithChakra(
       <PasswordInput
         id="test-password-empty"
         value=""
@@ -155,7 +167,7 @@ describe('PasswordInput - Security & Memory Management', () => {
 
   it('should call onChange when password is typed', () => {
     const onChange = vi.fn();
-    render(
+    renderWithChakra(
       <PasswordInput
         id="test-password-change"
         value=""
@@ -171,7 +183,7 @@ describe('PasswordInput - Security & Memory Management', () => {
 
   it('should show strength indicators only when focused or has value', () => {
     const onChange = vi.fn();
-    const { rerender } = render(
+    const { rerender } = renderWithChakra(
       <PasswordInput
         id="test-password"
         value=""
@@ -185,12 +197,14 @@ describe('PasswordInput - Security & Memory Management', () => {
 
     // Should show when has value
     rerender(
-      <PasswordInput
-        id="test-password"
-        value="test"
-        onChange={onChange}
-        showStrength={true}
-      />
+      <ChakraProvider>
+        <PasswordInput
+          id="test-password"
+          value="test"
+          onChange={onChange}
+          showStrength={true}
+        />
+      </ChakraProvider>
     );
 
     expect(screen.getByText(/at least 8 characters/i)).toBeInTheDocument();
@@ -198,7 +212,7 @@ describe('PasswordInput - Security & Memory Management', () => {
 
   it('should support custom labels', () => {
     const onChange = vi.fn();
-    render(
+    renderWithChakra(
       <PasswordInput
         id="test-password"
         value=""
@@ -212,7 +226,7 @@ describe('PasswordInput - Security & Memory Management', () => {
 
   it('should support required attribute', () => {
     const onChange = vi.fn();
-    render(
+    renderWithChakra(
       <PasswordInput
         id="test-password-required"
         value=""
@@ -225,4 +239,3 @@ describe('PasswordInput - Security & Memory Management', () => {
     expect(input).toBeRequired();
   });
 });
-

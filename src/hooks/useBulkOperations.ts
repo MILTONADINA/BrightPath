@@ -8,7 +8,7 @@ export function useBulkEnrollStudents() {
   return useMutation({
     mutationFn: async ({
       studentIds,
-      classSectionId,
+      classId,
       academicYearId,
     }: {
       studentIds: string[];
@@ -36,7 +36,7 @@ export function useBulkEnrollStudents() {
       }));
 
       const { data, error } = await supabase
-        .from("enrollments")
+        .from("student_enrollments")
         .insert(enrollments)
         .select();
 
@@ -251,7 +251,7 @@ export function useBulkPromoteStudents() {
     }) => {
       // Archive old enrollments
       const { error: archiveError } = await supabase
-        .from("enrollments")
+        .from("student_enrollments")
         .update({ status: "completed" })
         .in("id", enrollmentIds);
 
@@ -259,7 +259,7 @@ export function useBulkPromoteStudents() {
 
       // Get student IDs from old enrollments
       const { data: oldEnrollments, error: fetchError } = await supabase
-        .from("enrollments")
+        .from("student_enrollments")
         .select("student_id")
         .in("id", enrollmentIds);
 
@@ -287,7 +287,7 @@ export function useBulkPromoteStudents() {
       }));
 
       const { data, error: insertError } = await supabase
-        .from("enrollments")
+        .from("student_enrollments")
         .insert(newEnrollments)
         .select();
 

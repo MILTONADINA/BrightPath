@@ -25,7 +25,7 @@ interface SignupIntent {
 interface OnboardingState {
   current_step: number;
   total_steps: number;
-  completed_steps: string[];
+  completed_steps: number[];
   started_at: string;
 }
 
@@ -72,7 +72,7 @@ export default function ResumeSignup() {
     if (tokenFromUrl) {
       loadSignupIntent(tokenFromUrl);
     }
-     
+
   }, [tokenFromUrl]);
 
   const loadSignupIntent = async (intentToken: string) => {

@@ -25,8 +25,13 @@ export function UpdateNotification() {
   const [dismissalCount, setDismissalCount] = useState(0);
   const [forceUpdate, setForceUpdate] = useState(false);
 
+  // Disable in development mode to prevent intrusive popups from HMR updates
+  // Service workers and PWA updates should only run in production
+  const isDev = import.meta.env.DEV;
+
   // Load dismissal count from localStorage
   useEffect(() => {
+    if (isDev) return;
     const stored = localStorage.getItem(DISMISSAL_KEY);
     if (stored) {
       try {
@@ -49,10 +54,11 @@ export function UpdateNotification() {
         localStorage.removeItem(DISMISSAL_KEY);
       }
     }
-  }, []);
+  }, [isDev]);
 
   // Check for service worker updates
   useEffect(() => {
+    if (isDev) return;
     if (!("serviceWorker" in navigator)) return;
 
     let reg: ServiceWorkerRegistration | null = null;
@@ -116,7 +122,7 @@ export function UpdateNotification() {
         clearInterval(updateIntervalId);
       }
     };
-  }, []);
+  }, [isDev]);
 
   const handleReload = useCallback(() => {
     if (!registration?.waiting) {
@@ -188,7 +194,8 @@ export function UpdateNotification() {
     }
   }, [forceUpdate, showUpdate, handleReload]);
 
-  if (!showUpdate) {
+  // Disable in development mode
+  if (isDev || !showUpdate) {
     return null;
   }
 

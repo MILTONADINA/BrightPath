@@ -11,6 +11,8 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Eye, Edit } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import { toast } from "sonner";
 
 interface GradesTableProps {
   searchQuery: string;
@@ -40,6 +42,17 @@ interface GradeWithDetails {
 }
 
 export default function GradesTable({ searchQuery }: GradesTableProps) {
+  const navigate = useNavigate();
+
+  const handleViewGrade = (assessmentId: string) => {
+    navigate(`/grades/assessment/${assessmentId}`);
+  };
+
+  const handleEditGrade = (gradeId: string) => {
+    toast.info("Opening grade editor...");
+    navigate(`/teacher/grade-entry?gradeId=${gradeId}`);
+  };
+
   const { data: grades, isLoading } = useQuery({
     queryKey: ["grades", searchQuery],
     queryFn: async () => {
@@ -59,7 +72,7 @@ export default function GradesTable({ searchQuery }: GradesTableProps) {
             total_marks,
             courses (name, code)
           )
-        ` as any
+        `
         )
         .order("created_at", { ascending: false })
         .limit(100)
@@ -128,10 +141,20 @@ export default function GradesTable({ searchQuery }: GradesTableProps) {
                 </TableCell>
                 <TableCell className="text-right">
                   <div className="flex justify-end gap-2">
-                    <Button variant="ghost" size="icon" aria-label="View grade">
+                    <Button 
+                      variant="ghost" 
+                      size="icon" 
+                      aria-label="View grade"
+                      onClick={() => handleViewGrade(grade.assessment_id)}
+                    >
                       <Eye className="h-4 w-4" aria-hidden="true" />
                     </Button>
-                    <Button variant="ghost" size="icon" aria-label="Edit grade">
+                    <Button 
+                      variant="ghost" 
+                      size="icon" 
+                      aria-label="Edit grade"
+                      onClick={() => handleEditGrade(grade.id)}
+                    >
                       <Edit className="h-4 w-4" aria-hidden="true" />
                     </Button>
                   </div>

@@ -17,6 +17,7 @@ const PlatformAuditLogs = lazy(() => import("@/pages/platform/PlatformAuditLogs"
 const RateLimitConfiguration = lazy(() => import("@/pages/platform/RateLimitConfiguration"));
 const MaintenanceMode = lazy(() => import("@/pages/platform/MaintenanceMode"));
 const GlobalAnnouncements = lazy(() => import("@/pages/platform/GlobalAnnouncements"));
+const PlatformPaymentSettingsPage = lazy(() => import("@/pages/platform/PlatformPaymentSettings"));
 
 export const platformRoutes = (
   <>
@@ -32,5 +33,6 @@ export const platformRoutes = (
     <Route path="/platform-admin/rate-limits" element={<RBACRoute path="/platform-admin/rate-limits"><RateLimitConfiguration /></RBACRoute>} />
     <Route path="/platform-admin/maintenance" element={<RBACRoute path="/platform-admin/maintenance"><MaintenanceMode /></RBACRoute>} />
     <Route path="/platform-admin/announcements" element={<RBACRoute path="/platform-admin/announcements"><GlobalAnnouncements /></RBACRoute>} />
+    <Route path="/platform-admin/payment-settings" element={<RBACRoute path="/platform-admin/payment-settings"><PlatformPaymentSettingsPage /></RBACRoute>} />
   </>
 );

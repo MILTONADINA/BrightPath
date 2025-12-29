@@ -22,7 +22,7 @@ import { ErrorState } from "@/components/shared/ErrorState";
 import { useAuth } from "@/contexts/AuthContext";
 import { useStudents, useStudentStats } from "@/hooks/useStudents";
 import { useStaff } from "@/hooks/useStaff";
-import { useSchoolAttendanceStats } from "@/hooks/useAttendance";
+import { useSchoolAttendanceStats } from "@/hooks/use-attendance-stats";
 import { useFeeStats } from "@/hooks/useFees";
 import { useAssessments } from "@/hooks/useGrades";
 import { supabase } from "@/integrations/supabase/client";
@@ -132,7 +132,7 @@ export default function PrincipalDashboard() {
         // Try to query leave_requests table if it exists
         const { count: leaveRequestApprovalCount, error: leaveError } =
           await supabase
-            .from("leave_requests")
+            .from("staff_leave_requests")
             .select("*", { count: "exact", head: true })
             .eq("status", "pending")
             .eq("school_id", profile.school_id);

@@ -42,6 +42,10 @@ const CommunicationsPolicies = lazyWithRetry(
   () => import("@/pages/admin/CommunicationsPolicies"),
   "CommunicationsPolicies"
 );
+const DataImport = lazyWithRetry(
+  () => import("@/pages/admin/DataImport"),
+  "DataImport"
+);
 
 // Legacy admin pages
 const TenantManagement = lazyWithRetry(
@@ -91,6 +95,36 @@ const GoogleSSOSetup = lazyWithRetry(
 const ImpersonationAudit = lazyWithRetry(
   () => import("@/pages/admin/ImpersonationAudit"),
   "ImpersonationAudit"
+);
+
+// Additional Admin pages
+const TransportManagement = lazyWithRetry(
+  () => import("@/pages/admin/TransportManagement"),
+  "TransportManagement"
+);
+const DisciplinaryManagement = lazyWithRetry(
+  () => import("@/pages/admin/DisciplinaryManagement"),
+  "DisciplinaryManagement"
+);
+const ActivitiesManagement = lazyWithRetry(
+  () => import("@/pages/admin/ActivitiesManagement"),
+  "ActivitiesManagement"
+);
+const BoardingManagement = lazyWithRetry(
+  () => import("@/pages/admin/BoardingManagement"),
+  "BoardingManagement"
+);
+const ExamManagement = lazyWithRetry(
+  () => import("@/pages/admin/ExamManagement"),
+  "ExamManagement"
+);
+const AssetManagement = lazyWithRetry(
+  () => import("@/pages/admin/AssetManagement"),
+  "AssetManagement"
+);
+const Library = lazyWithRetry(
+  () => import("@/pages/Library"),
+  "Library"
 );
 
 const AdminLayout = ({
@@ -172,10 +206,74 @@ export const adminRoutes: RouteObject[] = [
     ),
   },
   {
+    path: "/admin/data-import",
+    element: (
+      <AdminLayout path="/admin/data-import">
+        <DataImport />
+      </AdminLayout>
+    ),
+  },
+  {
     path: "/admin/impersonation-audit",
     element: (
       <AdminLayout path="/admin/impersonation-audit">
         <ImpersonationAudit />
+      </AdminLayout>
+    ),
+  },
+  {
+    path: "/admin/transport",
+    element: (
+      <AdminLayout path="/admin/transport">
+        <TransportManagement />
+      </AdminLayout>
+    ),
+  },
+  {
+    path: "/admin/disciplinary",
+    element: (
+      <AdminLayout path="/admin/disciplinary">
+        <DisciplinaryManagement />
+      </AdminLayout>
+    ),
+  },
+  {
+    path: "/admin/activities",
+    element: (
+      <AdminLayout path="/admin/activities">
+        <ActivitiesManagement />
+      </AdminLayout>
+    ),
+  },
+  {
+    path: "/admin/boarding",
+    element: (
+      <AdminLayout path="/admin/boarding">
+        <BoardingManagement />
+      </AdminLayout>
+    ),
+  },
+  {
+    path: "/admin/exams",
+    element: (
+      <AdminLayout path="/admin/exams">
+        <ExamManagement />
+      </AdminLayout>
+    ),
+  },
+  {
+    path: "/admin/assets",
+    element: (
+      <AdminLayout path="/admin/assets">
+        <AssetManagement />
+      </AdminLayout>
+    ),
+  },
+  {
+    path: "/library",
+    element: (
+      <AdminLayout path="/library">
+        <Library />
       </AdminLayout>
     ),
   },

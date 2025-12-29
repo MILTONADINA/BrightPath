@@ -14,8 +14,7 @@ import { PageHeader } from "@/components/shared/PageHeader";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { useAuth } from "@/contexts/AuthContext";
 import { useTeacherTimetable } from "@/hooks/useTimetable";
-import { useAttendanceSessions } from "@/hooks/useAttendance";
-import { supabase } from "@/integrations/supabase/client";
+import { useAttendance } from "@/hooks/use-attendance";
 import { format } from "date-fns";
 import {
   Calendar,
@@ -51,11 +50,11 @@ const TeacherAttendance = () => {
   // Filter to selected date's schedule
   type TimetableSlot = {
     day_of_week: number;
-    class_section_id: string;
+    class_id: string;
     start_time: string;
     end_time: string;
-    class_sections?: { name?: string } | null;
-    courses?: { name?: string } | null;
+    classes?: { name?: string } | null;
+    subjects?: { name?: string } | null;
   };
   const daySlots = (teacherTimetable || []).filter((slot: TimetableSlot) => slot.day_of_week === dayOfWeek);
 
@@ -63,11 +62,11 @@ const TeacherAttendance = () => {
   const uniqueClasses = Array.from(
     new Map(
       daySlots.map((slot: TimetableSlot) => [
-        slot.class_section_id,
+        slot.class_id,
         {
-          id: slot.class_section_id,
-          name: slot.class_sections?.name,
-          course: slot.courses?.name,
+          id: slot.class_id,
+          name: slot.classes?.name,
+          course: slot.subjects?.name,
           time: `${slot.start_time} - ${slot.end_time}`,
         },
       ])
@@ -75,31 +74,7 @@ const TeacherAttendance = () => {
   );
 
   // Get attendance sessions for selected date
-  const { data: attendanceSessions } = useQuery({
-    queryKey: ["teacher-attendance-sessions", selectedDate],
-    queryFn: async () => {
-      if (!profile?.school_id) return [];
-
-      type ClassItem = { id: string; [key: string]: unknown };
-      const classIds = uniqueClasses.map((c: ClassItem) => c.id);
-      if (classIds.length === 0) return [];
-
-      const { data } = await supabase
-        .from("attendance_sessions")
-        .select(`
-          id,
-          class_section_id,
-          date,
-          session_type,
-          class_sections(name)
-        `)
-        .in("class_section_id", classIds)
-        .eq("date", selectedDate);
-
-      return data || [];
-    },
-    enabled: !!profile?.school_id && uniqueClasses.length > 0,
-  });
+  const { data: attendanceSessions } = useAttendance({ date: selectedDate });
 
   const isLoading = timetableLoading;
 
@@ -143,7 +118,7 @@ const TeacherAttendance = () => {
                     <SelectValue placeholder="Select a class" />
                   </SelectTrigger>
                   <SelectContent>
-                    {uniqueClasses.map((classItem: { id: string; name?: string; [key: string]: unknown }) => (
+                    {uniqueClasses.map((classItem: { id: string; name?: string;[key: string]: unknown }) => (
                       <SelectItem key={classItem.id} value={classItem.id}>
                         {classItem.name} - {classItem.course}
                       </SelectItem>
@@ -181,19 +156,18 @@ const TeacherAttendance = () => {
         <CardContent>
           {daySlots.length > 0 ? (
             <div className="space-y-3">
-              {uniqueClasses.map((classItem: { id: string; name?: string; [key: string]: unknown }) => {
-                type AttendanceSession = { class_section_id?: string; [key: string]: unknown };
+              {uniqueClasses.map((classItem: { id: string; name?: string;[key: string]: unknown }) => {
+                type AttendanceSession = { class_id?: string;[key: string]: unknown };
                 const session = (attendanceSessions as AttendanceSession[] | undefined)?.find(
-                  (s: AttendanceSession) => s.class_section_id === classItem.id
+                  (s: AttendanceSession) => s.class_id === classItem.id
                 );
                 const isMarked = !!session;
 
                 return (
                   <Card
                     key={classItem.id}
-                    className={`cursor-pointer hover:bg-accent/50 transition-colors ${
-                      isMarked ? "border-success" : ""
-                    }`}
+                    className={`cursor-pointer hover:bg-accent/50 transition-colors ${isMarked ? "border-success" : ""
+                      }`}
                     onClick={() => navigate(`/attendance/mark/${classItem.id}?date=${selectedDate}`)}
                   >
                     <CardContent className="p-4">

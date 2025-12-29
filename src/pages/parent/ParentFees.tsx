@@ -32,7 +32,8 @@ import { StripePaymentDialog } from "@/components/fees/StripePaymentDialog";
 import { ManualPaymentDialog } from "@/components/fees/ManualPaymentDialog";
 import { BankTransferDialog } from "@/components/fees/BankTransferDialog";
 import { PaymentHistoryTimeline } from "@/components/fees/PaymentHistoryTimeline";
-import { useGenerateReceiptPDF } from "@/hooks/useFees";
+import { useGenerateReceiptPDF } from "@/hooks/use-pdf";
+import { useInvoices } from "@/hooks/use-finance";
 import { useFeatureConfigurationPrompt } from "@/hooks/useFeatureConfigurationPrompt";
 import {
   Select,
@@ -79,46 +80,29 @@ export default function ParentFees() {
   const [stripeDialogOpen, setStripeDialogOpen] = useState(false);
   const [bankTransferDialogOpen, setBankTransferDialogOpen] = useState(false);
 
-  // Get invoices for selected child
-  const { data: invoices, isLoading: invoicesLoading } = useQuery({
-    queryKey: ["parent-invoices", selectedChildId],
-    queryFn: async () => {
-      if (!selectedChildId) return [];
-
-      const { data, error } = await supabase
-        .from("invoices")
-        .select(`
-          id,
-          invoice_number,
-          total_amount,
-          paid_amount,
-          status,
-          due_date,
-          student_id,
-          students!inner(
-            profiles:profile_id(
-              full_name
-            ),
-            admission_number
-          )
-        `)
-        .eq("student_id", selectedChildId)
-        .order("created_at", { ascending: false });
-
-      if (error) throw error;
-
-      type InvoiceRow = {
-        total_amount: number | string;
-        paid_amount?: number | string | null;
-        [key: string]: unknown;
-      };
-      return (data || []).map((inv: InvoiceRow) => ({
-        ...inv,
-        balance: Number(inv.total_amount) - Number(inv.paid_amount || 0),
-      })) as InvoiceWithDetails[];
-    },
-    enabled: !!selectedChildId,
+  // Get invoices for selected child using Backend API
+  const { invoices: rawInvoices, isLoading: invoicesLoading } = useInvoices({
+    student_id: selectedChildId
   });
+
+  // Transform invoices to include balance
+  const invoices: InvoiceWithDetails[] = (rawInvoices || []).map((inv) => ({
+    ...inv,
+    // Ensure we map backend fields to expected UI fields
+    total_amount: inv.total_amount,
+    paid_amount: inv.paid_amount,
+    balance: Number(inv.total_amount) - Number(inv.paid_amount || 0),
+    // Map status if needed (backend likely matches)
+    status: inv.status,
+    student_id: inv.student_id,
+    // Optional: map student details if available, or fallback
+    students: inv.students ? {
+      admission_number: inv.students.admission_number,
+      profiles: {
+        full_name: inv.students.profiles?.full_name || "Unknown"
+      }
+    } : undefined
+  }));
 
   // Auto-select first child
   useEffect(() => {
@@ -314,10 +298,10 @@ export default function ParentFees() {
                               invoice.status === "paid"
                                 ? "default"
                                 : invoice.status === "partial"
-                                ? "secondary"
-                                : invoice.status === "overdue"
-                                ? "destructive"
-                                : "outline"
+                                  ? "secondary"
+                                  : invoice.status === "overdue"
+                                    ? "destructive"
+                                    : "outline"
                             }
                           >
                             {invoice.status}

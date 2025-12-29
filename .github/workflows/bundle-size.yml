@@ -1,0 +1,72 @@
+name: Bundle Size Check
+
+on:
+  pull_request:
+    branches: [main, develop]
+  push:
+    branches: [main]
+
+jobs:
+  bundle-size:
+    runs-on: ubuntu-latest
+    
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+      
+      - name: Install dependencies
+        run: npm ci
+      
+      - name: Build application
+        run: npm run build
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+      
+      - name: Analyze bundle size
+        run: npm run build:analyze
+      
+      - name: Check bundle size limits
+        run: |
+          # Get main bundle size in KB
+          BUNDLE_SIZE=$(du -k dist/assets/index-*.js | cut -f1)
+          MAX_SIZE=500
+          
+          echo "Bundle size: ${BUNDLE_SIZE}KB"
+          echo "Maximum allowed: ${MAX_SIZE}KB"
+          
+          if [ "$BUNDLE_SIZE" -gt "$MAX_SIZE" ]; then
+            echo "❌ Bundle size exceeds limit!"
+            echo "Current: ${BUNDLE_SIZE}KB"
+            echo "Limit: ${MAX_SIZE}KB"
+            exit 1
+          else
+            echo "✅ Bundle size within limit"
+          fi
+      
+      - name: Upload bundle analysis
+        uses: actions/upload-artifact@v4
+        with:
+          name: bundle-analysis
+          path: dist/stats.html
+          retention-days: 30
+      
+      - name: Comment PR with bundle size
+        if: github.event_name == 'pull_request'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const bundleSize = fs.statSync('dist/assets/index-*.js').size / 1024;
+            
+            github.rest.issues.createComment({
+              issue_number: context.issue.number,
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              body: `## 📦 Bundle Size Report\n\n**Main Bundle:** ${bundleSize.toFixed(2)} KB\n**Limit:** 500 KB\n\n${bundleSize < 500 ? '✅ Within limit' : '❌ Exceeds limit'}`
+            });

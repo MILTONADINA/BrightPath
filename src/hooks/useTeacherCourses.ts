@@ -3,141 +3,187 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 
-// Hook to get all courses for a school (for assignment)
-export function useAvailableCourses() {
+// Hook to get all subjects for a school (for assignment)
+export function useAvailableSubjects() {
   const { profile } = useAuth();
 
   return useQuery({
-    queryKey: ["available_courses", profile?.school_id],
+    queryKey: ["available_subjects", profile?.tenant_id],
     queryFn: async () => {
-      if (!profile?.school_id) return [];
+      if (!profile?.tenant_id) return [];
 
       const { data, error } = await supabase
-        .from("courses")
-        .select(`
-          *,
-          programs!inner(
-            name,
-            school_id
-          ),
-          departments(
-            name,
-            code
-          )
-        `)
-        .eq("programs.school_id", profile.school_id)
+        .from("subjects")
+        .select(`id, name, code, category`)
+        .eq("tenant_id", profile.tenant_id)
+        .eq("is_active", true)
         .order("name");
 
       if (error) throw error;
       return data || [];
     },
-    enabled: !!profile?.school_id,
+    enabled: !!profile?.tenant_id,
   });
 }
 
-// Hook to get class sections for a school
+// Alias for backward compatibility
+export const useAvailableCourses = useAvailableSubjects;
+
+// Hook to get classes for a school
 export function useAvailableClasses() {
   const { profile } = useAuth();
 
   return useQuery({
-    queryKey: ["available_classes", profile?.school_id],
+    queryKey: ["available_classes", profile?.tenant_id],
     queryFn: async () => {
-      if (!profile?.school_id) return [];
+      if (!profile?.tenant_id) return [];
 
       const { data, error } = await supabase
-        .from("class_sections")
+        .from("classes")
         .select(`
-          *,
-          programs!inner(
-            name,
-            school_id
-          )
+          id,
+          name,
+          code,
+          grade_levels(name)
         `)
-        .eq("programs.school_id", profile.school_id)
+        .eq("tenant_id", profile.tenant_id)
+        .eq("is_active", true)
         .order("name");
 
       if (error) throw error;
       return data || [];
     },
-    enabled: !!profile?.school_id,
+    enabled: !!profile?.tenant_id,
   });
 }
 
-// Hook to get teacher's assigned courses
-export function useTeacherCourses(teacherId?: string) {
+// Hook to get teacher's assigned subjects via timetable_entries
+// teacherId here is the user.id - we need to look up the staff record
+export function useTeacherCourses(userId?: string) {
   return useQuery({
-    queryKey: ["teacher_courses", teacherId],
+    queryKey: ["teacher_subjects", userId],
     queryFn: async () => {
-      if (!teacherId) return [];
+      if (!userId) return [];
 
+      // First, get staff record for this user
+      const { data: staffRecord, error: staffError } = await supabase
+        .from("staff")
+        .select("id")
+        .eq("user_id", userId)
+        .maybeSingle();
+
+      if (staffError || !staffRecord) {
+        console.warn("No staff record found for user:", userId);
+        return [];
+      }
+
+      // Get subjects from timetable_entries
       const { data, error } = await supabase
-        .from("timetable_slots")
+        .from("timetable_entries")
         .select(`
-          course_id,
-          courses(
+          subject_id,
+          subjects(
             id,
             name,
             code,
-            programs(name),
-            departments(name)
+            category
           )
         `)
-        .eq("teacher_id", teacherId);
+        .eq("teacher_id", staffRecord.id);
 
       if (error) throw error;
 
-      // Get unique courses
-      const uniqueCourses = Array.from(
+      // Get unique subjects
+      const uniqueSubjects = Array.from(
         new Map(
-          data
-            .filter((slot) => slot.courses)
-            .map((slot) => [slot.courses.id, slot.courses])
+          (data || [])
+            .filter((entry): entry is typeof entry & { subjects: NonNullable<typeof entry.subjects> } => 
+              entry.subjects !== null
+            )
+            .map((entry) => [entry.subjects.id, entry.subjects])
         ).values()
       );
 
-      return uniqueCourses;
+      return uniqueSubjects;
     },
-    enabled: !!teacherId,
+    enabled: !!userId,
   });
 }
 
-// Hook to assign courses to a teacher (via timetable_slots)
+// Alias for backward compatibility
+export const useTeacherSubjects = useTeacherCourses;
+
+// Hook to assign subjects to a teacher via timetable_entries
+// Note: This requires a timetable to exist first
 export function useAssignTeacherCourse() {
   const queryClient = useQueryClient();
+  const { profile } = useAuth();
 
   return useMutation({
     mutationFn: async ({
-      teacherId,
-      courseId,
-      classSectionId,
+      userId, // The user ID (not staff ID)
+      subjectId, // Subject to assign (formerly courseId)
+      classId, // Class to assign (formerly classSectionId)
+      timetableId, // Required: parent timetable
     }: {
-      teacherId: string;
-      courseId: string;
-      classSectionId: string;
+      userId: string;
+      subjectId: string;
+      classId: string;
+      timetableId?: string;
     }) => {
-      if (!teacherId || !courseId || !classSectionId) {
-        throw new Error("Teacher, course, and class are required");
+      if (!userId || !subjectId || !classId) {
+        throw new Error("User, subject, and class are required");
       }
 
-      // Create timetable slot to assign teacher to course
+      // Get staff record for user
+      const { data: staffRecord, error: staffError } = await supabase
+        .from("staff")
+        .select("id")
+        .eq("user_id", userId)
+        .maybeSingle();
+
+      if (staffError || !staffRecord) {
+        throw new Error("No staff record found for user. Please ensure the user has a staff profile.");
+      }
+
+      // If no timetable provided, try to find an active one
+      let targetTimetableId = timetableId;
+      if (!targetTimetableId && profile?.tenant_id) {
+        const { data: timetable } = await supabase
+          .from("timetables")
+          .select("id")
+          .eq("tenant_id", profile.tenant_id)
+          .eq("is_active", true)
+          .maybeSingle();
+        
+        targetTimetableId = timetable?.id;
+      }
+
+      if (!targetTimetableId) {
+        throw new Error("No active timetable found. Please create a timetable first.");
+      }
+
+      // Create timetable entry
       const { data, error } = await supabase
-        .from("timetable_slots")
+        .from("timetable_entries")
         .insert({
-          teacher_id: teacherId,
-          course_id: courseId,
-          class_section_id: classSectionId,
-          day_of_week: 1, // Monday as default - can be updated in timetable
-          start_time: "08:00",
-          end_time: "09:00",
+          tenant_id: profile?.tenant_id,
+          timetable_id: targetTimetableId,
+          teacher_id: staffRecord.id,
+          subject_id: subjectId,
+          class_id: classId,
+          day_of_week: "monday",
+          period_number: 1,
+          start_time: "08:00:00",
+          end_time: "09:00:00",
           room: null,
         })
         .select()
         .maybeSingle();
 
       if (error) {
-        // Handle duplicate assignment
         if (error.code === '23505') {
-          throw new Error("Teacher is already assigned to this course and class");
+          throw new Error("Teacher is already assigned to this subject/class/period");
         }
         throw error;
       }
@@ -145,11 +191,14 @@ export function useAssignTeacherCourse() {
       return data;
     },
     onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({ queryKey: ["teacher_courses", variables.teacherId] });
-      toast.success("Course assigned to teacher. Update schedule in Timetable as needed.");
+      queryClient.invalidateQueries({ queryKey: ["teacher_subjects", variables.userId] });
+      toast.success("Subject assigned to teacher. Update schedule in Timetable as needed.");
     },
     onError: (error: Error) => {
-      toast.error(`Failed to assign course: ${error.message}`);
+      toast.error(`Failed to assign subject: ${error.message}`);
     },
   });
 }
+
+// Alias for backward compatibility
+export const useAssignTeacherSubject = useAssignTeacherCourse;

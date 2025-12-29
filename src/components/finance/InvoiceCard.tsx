@@ -1,7 +1,7 @@
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Eye, Trash2, Download, Calendar } from "lucide-react";
+import { Eye, Trash2, Download, Calendar, Smartphone, CreditCard } from "lucide-react";
 import { format } from "date-fns";
 import { INVOICE_STATUS } from "@/lib/constants/finance";
 
@@ -24,6 +24,8 @@ interface InvoiceCardProps {
   onView?: (id: string) => void;
   onDelete?: (id: string) => void;
   onDownload?: (id: string) => void;
+  onMpesaPayment?: () => void;
+  onStripePayment?: () => void;
 }
 
 export function InvoiceCard({
@@ -31,7 +33,10 @@ export function InvoiceCard({
   onView,
   onDelete,
   onDownload,
+  onMpesaPayment,
+  onStripePayment,
 }: InvoiceCardProps) {
+  const hasBalance = invoice.balance > 0 && invoice.status !== "paid" && invoice.status !== "cancelled";
   const studentName = invoice.students?.profiles?.full_name;
   const admissionNumber = invoice.students?.admission_number;
 
@@ -101,6 +106,35 @@ export function InvoiceCard({
           <div className="flex items-center gap-2 text-sm text-muted-foreground">
             <Calendar className="h-4 w-4 shrink-0" />
             <span>Due: {format(new Date(invoice.due_date), "PP")}</span>
+          </div>
+        )}
+
+        {/* Payment Actions */}
+        {hasBalance && (onMpesaPayment || onStripePayment) && (
+          <div className="flex gap-2 pt-2 border-t">
+            {onMpesaPayment && (
+              <Button
+                size="sm"
+                className="flex-1 min-h-[44px] touch-manipulation"
+                onClick={onMpesaPayment}
+              >
+                <Smartphone className="h-4 w-4 sm:mr-2" />
+                <span className="hidden sm:inline">Pay with M-Pesa</span>
+                <span className="sm:hidden">M-Pesa</span>
+              </Button>
+            )}
+            {onStripePayment && (
+              <Button
+                size="sm"
+                variant="outline"
+                className="flex-1 min-h-[44px] touch-manipulation"
+                onClick={onStripePayment}
+              >
+                <CreditCard className="h-4 w-4 sm:mr-2" />
+                <span className="hidden sm:inline">Pay with Card</span>
+                <span className="sm:hidden">Card</span>
+              </Button>
+            )}
           </div>
         )}
 

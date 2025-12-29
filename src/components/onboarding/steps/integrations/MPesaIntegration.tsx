@@ -123,35 +123,25 @@ export function MPesaIntegration({
   const onSubmit = async (data: MPesaForm) => {
     setIsSaving(true);
     try {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) throw new Error("Not authenticated");
-
-      const { data: profile } = await supabase
-        .from("profiles")
-        .select("tenant_id")
-        .eq("id", user.id)
-        .single();
-
-      if (!profile?.tenant_id) throw new Error("No tenant found");
-
-      // Save M-Pesa settings
-      const { error } = await supabase
-        .from("mpesa_settings")
-        .upsert({
-          tenant_id: profile.tenant_id,
-          shortcode: data.shortcode,
-          consumer_key: data.consumerKey,
-          consumer_secret: data.consumerSecret,
-          passkey: data.passkey,
-          is_sandbox: data.isSandbox,
-          is_enabled: true,
-        });
+      // Use Edge Function for secure credential storage
+      const { error } = await supabase.functions.invoke("store-integration-credentials", {
+        body: {
+          type: "mpesa",
+          credentials: {
+            shortcode: data.shortcode,
+            consumerKey: data.consumerKey,
+            consumerSecret: data.consumerSecret,
+            passkey: data.passkey,
+            isSandbox: data.isSandbox,
+          },
+        },
+      });
 
       if (error) throw error;
 
       toast({
         title: "Success",
-        description: "M-Pesa settings saved successfully",
+        description: "M-Pesa settings saved securely",
       });
 
       onComplete();

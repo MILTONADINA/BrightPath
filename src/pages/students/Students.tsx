@@ -41,22 +41,9 @@ const Students = () => {
 
   const { profile } = useAuth();
 
-  // Fetch students count to check if empty - filtered by school_id
-  const { data: studentsCount } = useQuery({
-    queryKey: ["students-count", profile?.school_id],
-    queryFn: async () => {
-      if (!profile?.school_id) return 0;
-
-      const { count, error } = await supabase
-        .from("students")
-        .select("id, profiles!inner(school_id)", { count: "exact", head: true })
-        .eq("profiles.school_id", profile.school_id);
-
-      if (error) throw error;
-      return count || 0;
-    },
-    enabled: !!profile?.school_id,
-  });
+  // Fetch students to check if empty
+  const { students, isLoading, error } = useStudents();
+  const studentsCount = students?.length || 0;
 
   // Keyboard shortcuts (desktop only)
   useKeyboardShortcuts([
@@ -76,8 +63,8 @@ const Students = () => {
     },
   ]);
 
-  // Show empty state if no students
-  if (studentsCount === 0) {
+  // Show empty state if no students and not loading
+  if (!isLoading && studentsCount === 0 && !error) {
     return (
       <DashboardLayout>
         <div className="space-y-6 pb-20 md:pb-6">

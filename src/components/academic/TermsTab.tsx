@@ -28,12 +28,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { useTerms, useCreateTerm, useUpdateTerm, useDeleteTerm } from "@/hooks/useAcademicData";
-import { useAcademicYears } from "@/hooks/useAcademicData";
+import { useTerms, useCreateTerm, useUpdateTerm, useDeleteTerm, useAcademicYears } from "@/hooks/useAcademicData";
 import { format } from "date-fns";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Term, TermFormData } from "@/types/database";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
+import { toast } from "sonner";
 
 export function TermsTab() {
   const { data: allTerms, isLoading } = useTerms();
@@ -47,7 +47,7 @@ export function TermsTab() {
   const [formData, setFormData] = useState<TermFormData>({
     academic_year_id: "",
     name: "",
-    term_number: 1,
+    number: 1,
     start_date: "",
     end_date: "",
     is_current: false,
@@ -59,7 +59,7 @@ export function TermsTab() {
     setFormData({
       academic_year_id: "",
       name: "",
-      term_number: 1,
+      number: 1,
       start_date: "",
       end_date: "",
       is_current: false,
@@ -72,7 +72,7 @@ export function TermsTab() {
     setFormData({
       academic_year_id: term.academic_year_id,
       name: term.name,
-      term_number: term.term_number,
+      number: term.number,
       start_date: term.start_date,
       end_date: term.end_date,
       is_current: term.is_current ?? false,
@@ -82,6 +82,45 @@ export function TermsTab() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+
+    // Validate end date is after start date
+    if (formData.start_date && formData.end_date) {
+      const startDate = new Date(formData.start_date);
+      const endDate = new Date(formData.end_date);
+
+      if (endDate <= startDate) {
+        toast.error("End date must be after start date");
+        return;
+      }
+    }
+
+    // Check for overlapping terms in the same academic year
+    if (allTerms && formData.academic_year_id) {
+      const overlappingTerm = allTerms.find((term) => {
+        // Skip the current term if editing
+        if (editingTerm && term.id === editingTerm.id) return false;
+
+        // Only check terms in the same academic year
+        if (term.academic_year_id !== formData.academic_year_id) return false;
+
+        const termStart = new Date(term.start_date);
+        const termEnd = new Date(term.end_date);
+        const newStart = new Date(formData.start_date);
+        const newEnd = new Date(formData.end_date);
+
+        // Check if dates overlap
+        return (
+          (newStart >= termStart && newStart <= termEnd) ||
+          (newEnd >= termStart && newEnd <= termEnd) ||
+          (newStart <= termStart && newEnd >= termEnd)
+        );
+      });
+
+      if (overlappingTerm) {
+        toast.error(`This term overlaps with "${overlappingTerm.name}". Please adjust the dates.`);
+        return;
+      }
+    }
 
     if (editingTerm) {
       await updateMutation.mutateAsync({
@@ -119,7 +158,7 @@ export function TermsTab() {
             </div>
             <Button onClick={handleCreate} disabled={!academicYears || academicYears.length === 0} className="w-full sm:w-auto h-12 sm:h-10 md:h-9 touch-manipulation">
               <Plus className="mr-2 h-5 w-5 sm:h-4 sm:w-4" />
-              Add Term
+              Create
             </Button>
           </div>
         </CardHeader>
@@ -159,7 +198,7 @@ export function TermsTab() {
               <TableBody>
                 {allTerms.map((term) => (
                   <TableRow key={term.id}>
-                    <TableCell className="font-medium">Term {term.term_number}</TableCell>
+                    <TableCell className="font-medium">Term {term.number}</TableCell>
                     <TableCell>{term.name}</TableCell>
                     <TableCell>{format(new Date(term.start_date), "MMM d, yyyy")}</TableCell>
                     <TableCell>{format(new Date(term.end_date), "MMM d, yyyy")}</TableCell>
@@ -234,24 +273,29 @@ export function TermsTab() {
                   </SelectContent>
                 </Select>
               </div>
+
+
               <div className="space-y-2">
                 <Label htmlFor="name">Term Name *</Label>
                 <Input
                   id="name"
+                  name="term-name"
                   placeholder="e.g., Term 1, First Term"
                   value={formData.name}
                   onChange={(e) =>
                     setFormData({ ...formData, name: e.target.value })
                   }
                   required
+                  aria-label="Term name"
                 />
+                <p className="text-xs text-muted-foreground">Enter a name for this term (e.g., Term 1, First Term)</p>
               </div>
               <div className="space-y-2">
                 <Label htmlFor="term_number">Term Number *</Label>
                 <Select
-                  value={formData.term_number.toString()}
+                  value={formData.number.toString()}
                   onValueChange={(value) =>
-                    setFormData({ ...formData, term_number: parseInt(value) })
+                    setFormData({ ...formData, number: parseInt(value) })
                   }
                   required
                 >
@@ -262,6 +306,7 @@ export function TermsTab() {
                     <SelectItem value="1">1</SelectItem>
                     <SelectItem value="2">2</SelectItem>
                     <SelectItem value="3">3</SelectItem>
+                    <SelectItem value="4">4</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -274,8 +319,12 @@ export function TermsTab() {
                   onChange={(e) =>
                     setFormData({ ...formData, start_date: e.target.value })
                   }
+                  min="2020-01-01"
+                  max="2050-12-31"
+                  className="[&::-webkit-calendar-picker-indicator]:dark:invert"
                   required
                 />
+                <p className="text-xs text-muted-foreground">Type or pick a date (2020-2050)</p>
               </div>
               <div className="space-y-2">
                 <Label htmlFor="end_date">End Date *</Label>
@@ -286,10 +335,14 @@ export function TermsTab() {
                   onChange={(e) =>
                     setFormData({ ...formData, end_date: e.target.value })
                   }
+                  min={formData.start_date || "2020-01-01"}
+                  max="2050-12-31"
+                  className="[&::-webkit-calendar-picker-indicator]:dark:invert"
                   required
                 />
+                <p className="text-xs text-muted-foreground">{formData.start_date ? "Must be after start date" : "Type or pick a date (2020-2050)"}</p>
               </div>
-              <div className="flex items-center space-x-2">
+              <div className="flex items-center space-x-2 pt-2">
                 <Checkbox
                   id="is_current"
                   checked={formData.is_current}
@@ -302,11 +355,13 @@ export function TermsTab() {
                 </Label>
               </div>
             </div>
-            <DialogFooter>
-              <Button type="button" variant="outline" onClick={() => setIsDialogOpen(false)}>
+            {/* Spacer to prevent footer from blocking checkbox */}
+            <div className="h-4"></div>
+            <DialogFooter className="flex-col sm:flex-row gap-2">
+              <Button type="button" variant="outline" onClick={() => setIsDialogOpen(false)} className="w-full sm:w-auto">
                 Cancel
               </Button>
-              <Button type="submit" disabled={createMutation.isPending || updateMutation.isPending}>
+              <Button type="submit" disabled={createMutation.isPending || updateMutation.isPending} className="w-full sm:w-auto">
                 {editingTerm ? "Update" : "Create"}
               </Button>
             </DialogFooter>

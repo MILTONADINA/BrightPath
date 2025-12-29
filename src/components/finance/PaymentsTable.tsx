@@ -1,6 +1,5 @@
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { usePayments, Payment } from "@/hooks/use-finance";
 import {
   Table,
   TableBody,
@@ -24,12 +23,8 @@ import { useIsMobile } from "@/hooks/use-mobile";
 import { PaymentCard } from "./PaymentCard";
 import { useGenerateReceiptPDF } from "@/hooks/useFees";
 import { useToast } from "@/hooks/use-toast";
-import { useAuth } from "@/contexts/AuthContext";
-import type { PaymentWithInvoiceRelations } from "@/types/database";
 import {
   PAYMENT_METHODS,
-  PAYMENT_STATUS,
-  PAYMENT_STATUSES,
 } from "@/lib/constants/finance";
 
 interface PaymentsTableProps {
@@ -39,39 +34,22 @@ interface PaymentsTableProps {
 export default function PaymentsTable({ searchQuery }: PaymentsTableProps) {
   const isMobile = useIsMobile();
   const { toast } = useToast();
-  const { profile } = useAuth();
   const generateReceiptPDF = useGenerateReceiptPDF();
   const [selectedPayment, setSelectedPayment] =
-    useState<PaymentWithInvoiceRelations | null>(null);
+    useState<Payment | null>(null);
   const [isViewDialogOpen, setIsViewDialogOpen] = useState(false);
-  const { data: payments, isLoading } = useQuery({
-    queryKey: ["payments", searchQuery, profile?.tenant_id],
-    queryFn: async () => {
-      if (!profile?.tenant_id) return [];
 
-      const query = supabase
-        .from("payments")
-        .select(
-          `
-          *,
-          invoices (
-            invoice_number,
-            students (
-              admission_number,
-              profiles (full_name)
-            )
-          )
-        `
-        )
-        .eq("tenant_id", profile.tenant_id)
-        .order("payment_date", { ascending: false })
-        .limit(100);
+  const { payments: allPayments, isLoading } = usePayments();
 
-      const { data, error } = await query;
-      if (error) throw error;
-      return data;
-    },
-    enabled: !!profile?.tenant_id,
+  // Client-side filtering
+  const payments = allPayments.filter((payment) => {
+    if (!searchQuery) return true;
+    const searchLower = searchQuery.toLowerCase();
+    return (
+      payment.invoices?.invoice_number?.toLowerCase().includes(searchLower) ||
+      payment.students?.profiles?.full_name?.toLowerCase().includes(searchLower) ||
+      payment.students?.admission_number?.toLowerCase().includes(searchLower)
+    );
   });
 
   const getMethodBadge = (method: string | null) => {
@@ -93,7 +71,10 @@ export default function PaymentsTable({ searchQuery }: PaymentsTableProps) {
           {payments?.map((payment) => (
             <PaymentCard
               key={payment.id}
-              payment={payment}
+              payment={{
+                ...payment,
+                method: payment.method || 'Unknown'
+              }}
               onView={(id) => {
                 const payment = payments?.find((p) => p.id === id);
                 if (payment) {
@@ -165,14 +146,14 @@ export default function PaymentsTable({ searchQuery }: PaymentsTableProps) {
                     </p>
                     <p className="text-base">
                       {selectedPayment.payment_date ||
-                      selectedPayment.created_at
+                        selectedPayment.created_at
                         ? format(
-                            new Date(
-                              selectedPayment.payment_date ||
-                                selectedPayment.created_at
-                            ),
-                            "PPp"
-                          )
+                          new Date(
+                            selectedPayment.payment_date ||
+                            selectedPayment.created_at
+                          ),
+                          "PPp"
+                        )
                         : "-"}
                     </p>
                   </div>
@@ -400,12 +381,12 @@ export default function PaymentsTable({ searchQuery }: PaymentsTableProps) {
                   <p className="text-base">
                     {selectedPayment.payment_date || selectedPayment.created_at
                       ? format(
-                          new Date(
-                            selectedPayment.payment_date ||
-                              selectedPayment.created_at
-                          ),
-                          "PPp"
-                        )
+                        new Date(
+                          selectedPayment.payment_date ||
+                          selectedPayment.created_at
+                        ),
+                        "PPp"
+                      )
                       : "-"}
                   </p>
                 </div>

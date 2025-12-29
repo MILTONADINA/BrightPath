@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { backendApi } from "@/lib/backend-api";
 import {
   Dialog,
   DialogContent,
@@ -45,29 +45,16 @@ export function UpgradeRequestDialog({
   const { data: templates } = useQuery({
     queryKey: ["available-templates"],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("plan_templates")
-        .select(`
-          id,
-          name,
-          status,
-          pricing,
-          features,
-          parameters,
-          created_at
-        `)
-        .eq("status", "active")
-        .order("name")
-        .limit(20);
-
-      if (error) throw error;
-      return data || [];
+      const response = await backendApi.get("/plan-templates", {
+        params: { status: "active", limit: 20 }
+      });
+      return response.data || [];
     },
   });
 
   const submitRequest = useMutation({
     mutationFn: async () => {
-      const { error } = await supabase.from("upgrade_requests").insert({
+      await backendApi.post("/upgrade-requests", {
         organization_id: profile?.tenant_id || '',
         requested_by: profile?.id || '',
         current_plan_id: currentPlan?.id || null,
@@ -75,8 +62,6 @@ export function UpgradeRequestDialog({
         reason: reason,
         status: "pending",
       });
-
-      if (error) throw error;
     },
     onSuccess: () => {
       toast({

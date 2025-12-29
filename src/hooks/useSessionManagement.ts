@@ -6,7 +6,7 @@
  */
 
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { backendApi } from "@/lib/backend-api";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 
@@ -186,16 +186,13 @@ export function useUpdateSessionSettings() {
         throw new Error("Insufficient permissions");
       }
 
-      const { error } = await supabase.from("tenant_settings").upsert(
-        {
-          tenant_id: profile.tenant_id,
-          session_settings: settings,
-          updated_at: new Date().toISOString(),
-        },
-        { onConflict: "tenant_id" }
-      );
-
-      if (error) throw error;
+      // Use backend API for session settings
+      try {
+        await backendApi.patch('/auth/session-settings', settings);
+      } catch (error) {
+        console.error('Failed to update session settings:', error);
+        throw error;
+      }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["session-settings"] });
@@ -227,7 +224,7 @@ export function useRevokeSession() {
         return;
       }
 
-      if (error) throw error;
+      }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["active-sessions"] });

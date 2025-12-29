@@ -24,9 +24,13 @@ serve(async (req: Request) => {
       );
     }
 
-    const consumerKey = Deno.env.get("MPESA_CONSUMER_KEY");
-    const consumerSecret = Deno.env.get("MPESA_CONSUMER_SECRET");
-    const environment = Deno.env.get("MPESA_ENVIRONMENT") || "sandbox";
+    const body = await req.json().catch(() => ({}));
+    
+    // Prefer credentials from body (for testing new inputs), fall back to env (for status checks)
+    const consumerKey = body.consumer_key || Deno.env.get("MPESA_CONSUMER_KEY");
+    const consumerSecret = body.consumer_secret || Deno.env.get("MPESA_CONSUMER_SECRET");
+    const envParam = body.environment || (body.is_sandbox ? "sandbox" : "production");
+    const environment = envParam || Deno.env.get("MPESA_ENVIRONMENT") || "sandbox";
 
     if (!consumerKey || !consumerSecret) {
       return new Response(

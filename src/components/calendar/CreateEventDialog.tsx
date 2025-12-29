@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { useQueryClient } from "@tanstack/react-query";
+import { useCreateCalendarEvent } from "@/hooks/useCalendarEvents";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
@@ -62,34 +62,36 @@ export default function CreateEventDialog() {
     },
   });
 
-  const createMutation = useMutation({
-    mutationFn: async (values: EventFormData) => {
-      const { error } = await supabase.from("calendar_events").insert([{
+  const createEventMutation = useCreateCalendarEvent();
+
+  const handleSubmit = async (values: EventFormData) => {
+    try {
+      await createEventMutation.mutateAsync({
         title: values.title,
         event_type: values.event_type,
         start_date: values.start_date,
         end_date: values.end_date,
         description: values.description || null,
         color: values.color || null,
-        created_by: user?.id || "",
-        tenant_id: profile?.tenant_id || "",
-      }]);
-      if (error) throw error;
-    },
-    onSuccess: () => {
+        meeting_url: null,
+        meeting_platform: null,
+        sync_to_calendar: false,
+        reminder_enabled: false,
+        reminder_hours_before: null,
+      });
       queryClient.invalidateQueries({ queryKey: ["calendar-events"] });
       queryClient.invalidateQueries({ queryKey: ["events-list"] });
       toast({ title: "Event created successfully" });
       setOpen(false);
       form.reset();
-    },
-    onError: () => {
+    } catch (error) {
       toast({
         title: "Error creating event",
+        description: error instanceof Error ? error.message : "Unknown error",
         variant: "destructive",
       });
-    },
-  });
+    }
+  };
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -105,7 +107,7 @@ export default function CreateEventDialog() {
         </DialogHeader>
         <Form {...form}>
           <form
-            onSubmit={form.handleSubmit((data) => createMutation.mutate(data))}
+            onSubmit={form.handleSubmit(handleSubmit)}
             className="space-y-4"
           >
             <FormField
@@ -213,8 +215,8 @@ export default function CreateEventDialog() {
               <Button type="button" variant="outline" onClick={() => setOpen(false)}>
                 Cancel
               </Button>
-              <Button type="submit" disabled={createMutation.isPending}>
-                {createMutation.isPending ? "Creating..." : "Create Event"}
+              <Button type="submit" disabled={createEventMutation.isPending}>
+                {createEventMutation.isPending ? "Creating..." : "Create Event"}
               </Button>
             </div>
           </form>

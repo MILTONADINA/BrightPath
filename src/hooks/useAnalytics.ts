@@ -24,16 +24,16 @@ export function useStudentAnalytics() {
 
       // Get class distribution
       const { data: enrollments } = await supabase
-        .from("enrollments")
+        .from("student_enrollments")
         .select(`
-          class_section_id,
-          class_sections!inner(name)
+          class_id,
+          classes!inner(name)
         `)
         .eq("status", "active");
 
       const classDistribution: Record<string, number> = {};
       enrollments?.forEach((e) => {
-        const className = (e as { class_sections: { name: string } }).class_sections.name;
+        const className = (e as { classes: { name: string } }).classes.name;
         classDistribution[className] = (classDistribution[className] || 0) + 1;
       });
 
@@ -218,7 +218,7 @@ export function useAttendanceAnalytics() {
     queryFn: async () => {
       // Get attendance records
       const { data: records, count: totalRecords } = await supabase
-        .from("attendance_records")
+        .from("attendance_entries")
         .select("status, created_at", { count: "exact" });
 
       // Status distribution

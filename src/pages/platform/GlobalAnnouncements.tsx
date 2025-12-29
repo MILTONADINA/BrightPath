@@ -4,8 +4,6 @@
  */
 
 import { useState } from "react";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -19,23 +17,9 @@ import { Megaphone, Plus, Edit, Trash2, Loader2, AlertCircle } from "lucide-reac
 import { toast } from "sonner";
 import { format } from "date-fns";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-
-interface Announcement {
-  id: string;
-  title: string;
-  message: string;
-  type: "info" | "warning" | "error" | "success";
-  priority: "low" | "medium" | "high";
-  start_date?: string;
-  end_date?: string;
-  is_active: boolean;
-  created_at: string;
-  updated_at: string;
-  created_by?: string;
-}
+import { useAnnouncements, type Announcement } from "@/hooks/use-announcements";
 
 export default function GlobalAnnouncements() {
-  const queryClient = useQueryClient();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingAnnouncement, setEditingAnnouncement] = useState<Announcement | null>(null);
   const [formData, setFormData] = useState({
@@ -45,99 +29,19 @@ export default function GlobalAnnouncements() {
     priority: "medium" as "low" | "medium" | "high",
     start_date: "",
     end_date: "",
-    is_active: true,
+    is_published: true,
   });
 
-  const { data: announcements, isLoading } = useQuery({
-    queryKey: ["global-announcements"],
-    queryFn: async () => {
-      // Try to fetch from platform_settings or use a dedicated table
-      const { data, error } = await supabase
-        .from("platform_settings")
-        .select("*")
-        .eq("key", "global_announcements")
-        .maybeSingle();
-
-      if (error && error.code !== "PGRST116") {
-        throw error;
-      }
-
-      if (data) {
-        const parsed = typeof data.value === "string" ? JSON.parse(data.value) : data.value;
-        return (parsed.announcements || []) as Announcement[];
-      }
-
-      return [] as Announcement[];
-    },
-  });
-
-  const saveMutation = useMutation({
-    mutationFn: async (announcement: Partial<Announcement>) => {
-      const current = announcements || [];
-      let updated: Announcement[];
-
-      if (editingAnnouncement) {
-        updated = current.map((a) =>
-          a.id === editingAnnouncement.id
-            ? { ...a, ...announcement, updated_at: new Date().toISOString() }
-            : a
-        );
-      } else {
-        updated = [
-          ...current,
-          {
-            ...announcement,
-            id: crypto.randomUUID(),
-            created_at: new Date().toISOString(),
-            updated_at: new Date().toISOString(),
-          } as Announcement,
-        ];
-      }
-
-      const { error } = await supabase
-        .from("platform_settings")
-        .upsert({
-          key: "global_announcements",
-          value: { announcements: updated },
-          updated_at: new Date().toISOString(),
-        });
-
-      if (error) throw error;
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["global-announcements"] });
-      toast.success(editingAnnouncement ? "Announcement updated" : "Announcement created");
-      setIsDialogOpen(false);
-      setEditingAnnouncement(null);
-      resetForm();
-    },
-    onError: (error: Error) => {
-      toast.error(`Failed to save announcement: ${error.message}`);
-    },
-  });
-
-  const deleteMutation = useMutation({
-    mutationFn: async (id: string) => {
-      const updated = (announcements || []).filter((a) => a.id !== id);
-
-      const { error } = await supabase
-        .from("platform_settings")
-        .upsert({
-          key: "global_announcements",
-          value: { announcements: updated },
-          updated_at: new Date().toISOString(),
-        });
-
-      if (error) throw error;
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["global-announcements"] });
-      toast.success("Announcement deleted");
-    },
-    onError: (error: Error) => {
-      toast.error(`Failed to delete: ${error.message}`);
-    },
-  });
+  const {
+    announcements,
+    isLoading,
+    createAnnouncement,
+    updateAnnouncement,
+    deleteAnnouncement,
+    isCreating,
+    isUpdating,
+    isDeleting,
+  } = useAnnouncements();
 
   const resetForm = () => {
     setFormData({
@@ -147,7 +51,7 @@ export default function GlobalAnnouncements() {
       priority: "medium",
       start_date: "",
       end_date: "",
-      is_active: true,
+      is_published: true,
     });
   };
 
@@ -156,11 +60,11 @@ export default function GlobalAnnouncements() {
     setFormData({
       title: announcement.title,
       message: announcement.message,
-      type: announcement.type,
-      priority: announcement.priority,
+      type: (announcement.type || "info") as "info" | "warning" | "error" | "success",
+      priority: (announcement.priority || "medium") as "low" | "medium" | "high",
       start_date: announcement.start_date || "",
       end_date: announcement.end_date || "",
-      is_active: announcement.is_active,
+      is_published: announcement.is_published !== false,
     });
     setIsDialogOpen(true);
   };
@@ -171,7 +75,31 @@ export default function GlobalAnnouncements() {
       return;
     }
 
-    saveMutation.mutate(formData);
+    if (editingAnnouncement) {
+      updateAnnouncement(
+        { id: editingAnnouncement.id, data: formData },
+        {
+          onSuccess: () => {
+            setIsDialogOpen(false);
+            setEditingAnnouncement(null);
+            resetForm();
+          },
+        }
+      );
+    } else {
+      createAnnouncement(formData, {
+        onSuccess: () => {
+          setIsDialogOpen(false);
+          resetForm();
+        },
+      });
+    }
+  };
+
+  const handleDelete = (id: string) => {
+    if (confirm("Are you sure you want to delete this announcement?")) {
+      deleteAnnouncement(id);
+    }
   };
 
   const getTypeColor = (type: string) => {
@@ -188,7 +116,11 @@ export default function GlobalAnnouncements() {
   };
 
   const isActive = (announcement: Announcement) => {
-    if (!announcement.is_active) return false;
+    // Check if published (is_published defaults to true if undefined)
+    if (announcement.is_published === false) return false;
+    // For backward compatibility, also check is_active
+    if (announcement.is_active === false) return false;
+
     const now = new Date();
     if (announcement.start_date && new Date(announcement.start_date) > now) return false;
     if (announcement.end_date && new Date(announcement.end_date) < now) return false;
@@ -253,10 +185,10 @@ export default function GlobalAnnouncements() {
                     <TableRow key={announcement.id}>
                       <TableCell className="font-medium">{announcement.title}</TableCell>
                       <TableCell>
-                        <Badge variant={getTypeColor(announcement.type)}>{announcement.type}</Badge>
+                        <Badge variant={getTypeColor(announcement.type || 'info')}>{announcement.type || 'info'}</Badge>
                       </TableCell>
                       <TableCell>
-                        <Badge variant="outline">{announcement.priority}</Badge>
+                        <Badge variant="outline">{announcement.priority || 'medium'}</Badge>
                       </TableCell>
                       <TableCell>
                         {isActive(announcement) ? (
@@ -286,11 +218,7 @@ export default function GlobalAnnouncements() {
                           <Button
                             variant="ghost"
                             size="sm"
-                            onClick={() => {
-                              if (confirm("Are you sure you want to delete this announcement?")) {
-                                deleteMutation.mutate(announcement.id);
-                              }
-                            }}
+                            onClick={() => handleDelete(announcement.id)}
                           >
                             <Trash2 className="h-4 w-4" />
                           </Button>
@@ -397,8 +325,8 @@ export default function GlobalAnnouncements() {
             <Button variant="outline" onClick={() => setIsDialogOpen(false)}>
               Cancel
             </Button>
-            <Button onClick={handleSave} disabled={saveMutation.isPending}>
-              {saveMutation.isPending ? (
+            <Button onClick={handleSave} disabled={isCreating || isUpdating}>
+              {(isCreating || isUpdating) ? (
                 <>
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                   Saving...

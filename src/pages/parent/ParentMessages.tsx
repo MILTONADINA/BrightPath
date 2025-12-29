@@ -5,7 +5,7 @@
  */
 
 import { useState, useEffect } from "react";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -13,6 +13,7 @@ import { PageHeader } from "@/components/shared/PageHeader";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { useAuth } from "@/contexts/AuthContext";
 import { useChildrenForParent } from "@/hooks/useStudents";
+import { useMessages } from "@/hooks/use-messages";
 import { supabase } from "@/integrations/supabase/client";
 import {
   MessageSquare,
@@ -66,7 +67,8 @@ export default function ParentMessages() {
   const [subject, setSubject] = useState("");
   const [body, setBody] = useState("");
   const [priority, setPriority] = useState<Priority>("normal");
-  const [isSending, setIsSending] = useState(false);
+  // Hook replaces local state for sending
+  const { messages: messageThreads, isLoading: threadsLoading, sendMessage, isSending } = useMessages();
   const [selectedThread, setSelectedThread] = useState<MessageThread | null>(null);
   const [viewThreadDialogOpen, setViewThreadDialogOpen] = useState(false);
 
@@ -85,10 +87,10 @@ export default function ParentMessages() {
 
       // Get student's enrollment
       const { data: enrollment } = await supabase
-        .from("enrollments")
+        .from("student_enrollments")
         .select(`
-          class_section_id,
-          class_sections(
+          class_id,
+          classes(
             id,
             name,
             class_teacher_id,
@@ -105,27 +107,36 @@ export default function ParentMessages() {
 
       if (!enrollment) return null;
 
-      // Get subject teachers for this class
+      // Get subject teachers for this class via timetable_entries
+      // teacher_id in timetable_entries references staff.id
       const { data: timetable } = await supabase
-        .from("timetable_slots")
+        .from("timetable_entries")
         .select(`
           teacher_id,
-          courses(
+          subjects(
             name,
             code
           ),
-          profiles:teacher_id(
+          staff!inner(
             id,
-            full_name,
-            email
+            user_id,
+            profiles(
+              id,
+              full_name,
+              email
+            )
           )
         `)
         .eq("class_section_id", enrollment.class_section_id);
 
-      type TimetableSlot = {
+      type TimetableEntry = {
         teacher_id?: string | null;
-        profiles?: { full_name?: string; email?: string } | null;
-        courses?: { name?: string } | null;
+        staff?: {
+          id: string;
+          user_id?: string | null;
+          profiles?: { id?: string; full_name?: string; email?: string } | null;
+        } | null;
+        subjects?: { name?: string; code?: string } | null;
       };
       type TeacherInfo = {
         id: string;
@@ -133,13 +144,13 @@ export default function ParentMessages() {
         email: string;
         subject: string;
       };
-      const subjectTeachers: TeacherInfo[] = (timetable as TimetableSlot[] | null)
-        ?.filter((slot: TimetableSlot) => slot.teacher_id && slot.profiles)
-        .map((slot: TimetableSlot) => ({
-          id: slot.teacher_id!,
-          name: slot.profiles!.full_name || "Unknown",
-          email: slot.profiles!.email || "",
-          subject: slot.courses?.name || "Unknown",
+      const subjectTeachers: TeacherInfo[] = (timetable as TimetableEntry[] | null)
+        ?.filter((entry: TimetableEntry) => entry.teacher_id && entry.staff?.profiles)
+        .map((entry: TimetableEntry) => ({
+          id: entry.staff!.profiles!.id || entry.staff!.user_id || entry.teacher_id!,
+          name: entry.staff!.profiles!.full_name || "Unknown",
+          email: entry.staff!.profiles!.email || "",
+          subject: entry.subjects?.name || "Unknown",
         })) || [];
 
       // Get unique subject teachers
@@ -148,19 +159,20 @@ export default function ParentMessages() {
       );
 
       return {
-        classTeacher: enrollment.class_sections?.profiles
+        classTeacher: enrollment.classes?.profiles
           ? {
-              id: enrollment.class_sections.profiles.id,
-              name: enrollment.class_sections.profiles.full_name,
-              email: enrollment.class_sections.profiles.email,
-            }
+            id: enrollment.classes.profiles.id,
+            name: enrollment.classes.profiles.full_name,
+            email: enrollment.classes.profiles.email,
+          }
           : null,
         subjectTeachers: uniqueTeachers,
-        className: enrollment.class_sections?.name || "Unknown",
+        className: enrollment.classes?.name || "Unknown",
       };
     },
     enabled: !!selectedChildId && !!profile?.school_id,
   });
+
 
   // Get principal
   const { data: principal, isLoading: principalLoading } = useQuery({
@@ -184,130 +196,77 @@ export default function ParentMessages() {
 
       return data?.profiles
         ? {
-            id: data.profiles.id,
-            name: data.profiles.full_name,
-            email: data.profiles.email,
-          }
+          id: data.profiles.id,
+          name: data.profiles.full_name,
+          email: data.profiles.email,
+        }
         : null;
     },
     enabled: !!profile?.school_id,
   });
 
-  // Get message threads
-  const { data: messageThreads, isLoading: threadsLoading } = useQuery({
-    queryKey: ["parent-message-threads", profile?.id, selectedChildId],
-    queryFn: async () => {
-      if (!profile?.id) return [];
+  // Map messages to threads format
+  // Note: Backend might need to filtering adjustments if we only want "threads" relevant to child
+  // For now we use the flat messages structure from hook
+  const mappedThreads = (messageThreads as any[])?.map(msg => ({
+    id: msg.id,
+    subject: msg.subject,
+    body: msg.body,
+    priority: msg.priority || "normal",
+    created_at: msg.created_at,
+    sender_id: msg.sender_id,
+    recipient_id: msg.message_recipients?.[0]?.recipient_id, // Basic assumption
+    sender_name: msg.users?.first_name ? `${msg.users.first_name} ${msg.users.last_name}` : "Unknown",
+    recipient_name: msg.message_recipients?.[0]?.users?.first_name
+      ? `${msg.message_recipients[0].users.first_name} ${msg.message_recipients[0].users.last_name}`
+      : "Unknown",
+    status: msg.status || 'sent',
+    thread_id: undefined,
+  })) || [];
 
-      const { data, error } = await supabase
-        .from("notifications")
-        .select(`
-          id,
-          subject,
-          body,
-          priority,
-          created_at,
-          sender_id,
-          recipient_id,
-          status,
-          thread_id,
-          sender:profiles!sender_id(
-            full_name
-          ),
-          recipient:profiles!recipient_id(
-            full_name
-          )
-        `)
-        .or(`sender_id.eq.${profile.id},recipient_id.eq.${profile.id}`)
-        .order("created_at", { ascending: false })
-        .limit(50);
-
-      if (error) throw error;
-
-      type MessageRow = {
-        id: string;
-        subject?: string | null;
-        body?: string | null;
-        [key: string]: unknown;
-      };
-      return (data || []).map((msg: MessageRow) => ({
-        id: msg.id,
-        subject: msg.subject || "No Subject",
-        body: msg.body,
-        priority: msg.priority || "normal",
-        created_at: msg.created_at,
-        sender_id: msg.sender_id,
-        recipient_id: msg.recipient_id,
-        sender_name: msg.sender?.full_name || "Unknown",
-        recipient_name: msg.recipient?.full_name || "Unknown",
-        status: msg.status,
-        thread_id: msg.thread_id,
-      })) as MessageThread[];
-    },
-    enabled: !!profile?.id,
-  });
-
-  const sendMessageMutation = useMutation({
-    mutationFn: async () => {
-      if (!subject.trim() || !body.trim()) {
-        throw new Error("Please fill in subject and message");
-      }
-
-      if (!profile?.id || !profile?.tenant_id) {
-        throw new Error("User profile not found");
-      }
-
-      // Determine recipient based on type
-      let recipientId: string | null = null;
-
-      if (recipientType === "principal") {
-        recipientId = principal?.id || null;
-      } else if (recipientType === "class_teacher") {
-        recipientId = studentClassInfo?.classTeacher?.id || null;
-      } else if (recipientType === "subject_teacher") {
-        recipientId = selectedSubjectTeacherId || null;
-      }
-
-      if (!recipientId) {
-        throw new Error(`Recipient not found. Please select a valid ${recipientType.replace("_", " ")}.`);
-      }
-
-      // Create notification/message
-      const { error } = await supabase
-        .from("notifications")
-        .insert({
-          recipient_id: recipientId,
-          sender_id: profile.id,
-          subject,
-          body,
-          priority,
-          channel: "email",
-          status: "pending",
-          tenant_id: profile.tenant_id,
-        });
-
-      if (error) throw error;
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["parent-message-threads"] });
-      toast.success("Message sent successfully");
-      setSubject("");
-      setBody("");
-      setPriority("normal");
-      setSelectedSubjectTeacherId("");
-    },
-    onError: (error: Error) => {
-      toast.error(`Failed to send message: ${error.message}`);
-    },
-  });
-
-  const handleSend = async () => {
-    setIsSending(true);
-    try {
-      await sendMessageMutation.mutateAsync();
-    } finally {
-      setIsSending(false);
+  const handleSend = () => {
+    if (!subject.trim() || !body.trim()) {
+      toast.error("Please fill in subject and message");
+      return;
     }
+
+    if (!profile?.id) {
+      toast.error("User profile not found");
+      return;
+    }
+
+    // Determine recipient based on type
+    let recipientId: string | null = null;
+
+    if (recipientType === "principal") {
+      recipientId = principal?.id || null;
+    } else if (recipientType === "class_teacher") {
+      recipientId = studentClassInfo?.classTeacher?.id || null;
+    } else if (recipientType === "subject_teacher") {
+      recipientId = selectedSubjectTeacherId || null;
+    }
+
+    if (!recipientId) {
+      toast.error(`Recipient not found. Please select a valid ${recipientType.replace("_", " ")}.`);
+      return;
+    }
+
+    sendMessage({
+      subject,
+      body,
+      recipients: [recipientId], // Send as array
+      recipient_type: 'individual',
+      priority,
+      status: 'sent'
+    }, {
+      onSuccess: () => {
+        setSubject("");
+        setBody("");
+        setPriority("normal");
+        setSelectedSubjectTeacherId("");
+        // Hook handles invalidation/toast
+      }
+    });
   };
 
   const isLoading = childrenLoading || classInfoLoading || principalLoading || threadsLoading;
@@ -512,7 +471,7 @@ export default function ParentMessages() {
             <CardDescription>Your conversation history</CardDescription>
           </CardHeader>
           <CardContent>
-            {!messageThreads || messageThreads.length === 0 ? (
+            {!mappedThreads || mappedThreads.length === 0 ? (
               <div className="text-center py-12 text-muted-foreground">
                 <MessageSquare className="h-12 w-12 mx-auto mb-4 opacity-50" />
                 <p>No messages yet</p>
@@ -520,12 +479,12 @@ export default function ParentMessages() {
               </div>
             ) : (
               <div className="space-y-3">
-                {messageThreads.map((thread) => (
+                {mappedThreads.map((thread) => (
                   <Card
                     key={thread.id}
                     className="cursor-pointer hover:bg-accent/50 transition-colors"
                     onClick={() => {
-                      setSelectedThread(thread);
+                      setSelectedThread(thread as any);
                       setViewThreadDialogOpen(true);
                     }}
                   >
@@ -583,7 +542,7 @@ export default function ParentMessages() {
                     ? `To: ${selectedThread.recipient_name}`
                     : `From: ${selectedThread.sender_name}`}
                   {" • "}
-                  {format(new Date(selectedThread.created_at), "MMM d, yyyy 'at' h:mm a")}
+                  {selectedThread.created_at && format(new Date(selectedThread.created_at), "MMM d, yyyy 'at' h:mm a")}
                 </>
               )}
             </DialogDescription>

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
+import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { Analytics } from "@/lib/analytics";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -57,15 +58,24 @@ export function WhatsAppIntegration({
 
     const startTime = Date.now();
     try {
-      await new Promise<void>((resolve) => setTimeout(resolve, 2000));
+      // Call real WhatsApp test Edge Function
+      const { data: testResult, error } = await supabase.functions.invoke("test-whatsapp-connection", {
+        body: {
+          business_id: data.businessId,
+          access_token: data.accessToken,
+          phone_number_id: data.phoneNumberId,
+          test_phone: data.testPhone,
+          test_message: data.testMessage,
+        },
+      });
 
-      const success = Math.random() > 0.2;
       const durationMs = Date.now() - startTime;
+      const success = !error && testResult?.success === true;
       const result: TestResult = {
         success,
         message: success
-          ? `Test WhatsApp message sent successfully to ${data.testPhone}`
-          : "Failed to send WhatsApp message. Please verify your credentials",
+          ? testResult?.message || `Test WhatsApp message sent successfully to ${data.testPhone}`
+          : error?.message || testResult?.message || "Failed to send WhatsApp message. Please verify your credentials",
         timestamp: new Date().toISOString(),
       };
 
@@ -100,14 +110,26 @@ export function WhatsAppIntegration({
     }
   };
 
-  const onSubmit = async (_data: WhatsAppForm) => {
+  const onSubmit = async (data: WhatsAppForm) => {
     setIsSaving(true);
     try {
-      await new Promise<void>((resolve) => setTimeout(resolve, 1000));
+      // Use Edge Function for secure credential storage
+      const { error } = await supabase.functions.invoke("store-integration-credentials", {
+        body: {
+          type: "whatsapp",
+          credentials: {
+            businessId: data.businessId,
+            accessToken: data.accessToken,
+            phoneNumberId: data.phoneNumberId,
+          },
+        },
+      });
+
+      if (error) throw error;
 
       toast({
         title: "Success",
-        description: "WhatsApp settings saved successfully",
+        description: "WhatsApp settings saved securely",
       });
 
       onComplete();

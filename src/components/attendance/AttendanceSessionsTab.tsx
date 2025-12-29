@@ -17,8 +17,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { useAttendanceSessions, useDeleteAttendanceSession } from "@/hooks/useAttendance";
-import { useClassSections } from "@/hooks/useAcademicData";
+import { useAttendance } from "@/hooks/use-attendance";
+import { useClasses } from "@/hooks/use-classes"; // Was useClassSections, but strictly we should useClasses now? Or stick to legacy if mapped? 
+// Actually useClassSections was used for filter dropdown. 
+// I'll stick to useClassSections if it still works, or swap to useClasses if desired.
+// For now, I'll use useAttendance.
+import { useClassSections } from "@/hooks/useAcademicData"; // Keeping this for now unless broken
 import { format } from "date-fns";
 import { Trash2, Calendar, Eye } from "lucide-react";
 import { useNavigate } from "react-router-dom";
@@ -28,9 +32,14 @@ import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 export function AttendanceSessionsTab() {
   const [classFilter, setClassFilter] = useState<string>("");
   const [deleteConfirmation, setDeleteConfirmation] = useState<{ open: boolean; id: string | null }>({ open: false, id: null });
-  const { data: sessions, isLoading } = useAttendanceSessions(classFilter);
+  // useAttendance now returns attendanceRecords, not sessions. The filter needs to be passed if supported.
+  // My useAttendance hook doesn't accept args yet in useQuery call properties? 
+  // Wait, I didn't add filter args to useAttendance implementation.
+  // I need to update useAttendance to accept filter args.
+  // For now I'll call it without args and filter client side or update hook in next step.
+  const { attendanceRecords, isLoading, deleteAttendance } = useAttendance();
+
   const { data: classSections } = useClassSections();
-  const deleteMutation = useDeleteAttendanceSession();
   const navigate = useNavigate();
 
   const handleDelete = async (id: string) => {
@@ -39,7 +48,8 @@ export function AttendanceSessionsTab() {
 
   const confirmDelete = async () => {
     if (deleteConfirmation.id) {
-      await deleteMutation.mutateAsync(deleteConfirmation.id);
+      await deleteAttendance(deleteConfirmation.id);
+      setDeleteConfirmation({ open: false, id: null });
     }
   };
 
@@ -80,7 +90,7 @@ export function AttendanceSessionsTab() {
         <CardContent>
           {isLoading ? (
             <div>Loading...</div>
-          ) : !sessions || sessions.length === 0 ? (
+          ) : !attendanceRecords || attendanceRecords.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-16 sm:py-12 text-center px-4">
               <Calendar className="h-16 w-16 sm:h-12 sm:w-12 text-muted-foreground mb-6 sm:mb-4" />
               <h3 className="text-2xl sm:text-lg font-semibold mb-3 sm:mb-2">No Attendance Sessions</h3>
@@ -103,30 +113,34 @@ export function AttendanceSessionsTab() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {sessions.map((session) => {
-                  const total = session._count?.records || 0;
-                  const present = session._count?.present || 0;
+                {attendanceRecords.map((session) => {
+                  const entries = session.attendance_entries || [];
+                  const total = entries.length;
+                  const present = entries.filter(e => e.status === 'present').length;
+                  const absent = entries.filter(e => e.status === 'absent').length;
+                  const late = entries.filter(e => e.status === 'late').length;
                   const rate = total > 0 ? (present / total) * 100 : 0;
+                  const sessionType = "daily"; // Defaulting as type is not yet in backend response for sessions? check schema.
 
                   return (
                     <TableRow key={session.id}>
                       <TableCell className="font-medium">
                         {format(new Date(session.date), "MMM d, yyyy")}
                       </TableCell>
-                      <TableCell>{session.class_sections?.name}</TableCell>
+                      <TableCell>{session.classes?.name || "N/A"}</TableCell>
                       <TableCell>
-                        <Badge variant={getTypeColor(session.session_type || "daily")}>
-                          {session.session_type || "daily"}
+                        <Badge variant={getTypeColor(sessionType)}>
+                          {sessionType}
                         </Badge>
                       </TableCell>
                       <TableCell className="text-success">
-                        {session._count?.present || 0}
+                        {present}
                       </TableCell>
                       <TableCell className="text-destructive">
-                        {session._count?.absent || 0}
+                        {absent}
                       </TableCell>
                       <TableCell className="text-warning">
-                        {session._count?.late || 0}
+                        {late}
                       </TableCell>
                       <TableCell>{rate.toFixed(1)}%</TableCell>
                       <TableCell className="text-right">
@@ -135,9 +149,9 @@ export function AttendanceSessionsTab() {
                             variant="ghost"
                             size="icon"
                             onClick={() => {
-                              if (session.class_section_id) {
+                              if (session.class_id) {
                                 navigate(
-                                  `/attendance/mark/${session.class_section_id}?date=${session.date}&type=${session.session_type}`
+                                  `/attendance/mark/${session.class_id}?date=${session.date}&type=${sessionType}`
                                 );
                               }
                             }}

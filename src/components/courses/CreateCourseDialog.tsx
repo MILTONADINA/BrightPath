@@ -2,7 +2,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { backendApi } from "@/lib/backend-api";
 import {
   Dialog,
   DialogContent,
@@ -61,38 +61,28 @@ export function CreateCourseDialog({ open, onOpenChange }: CreateCourseDialogPro
   const { data: programs } = useQuery({
     queryKey: ["programs"],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("programs")
-        .select("id, name")
-        .order("name");
-      if (error) throw error;
-      return data;
+      const response = await backendApi.get('/programs');
+      return response.data || [];
     },
   });
 
   const { data: departments } = useQuery({
     queryKey: ["departments"],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("departments")
-        .select("id, name")
-        .order("name");
-      if (error) throw error;
-      return data;
+      const response = await backendApi.get('/departments');
+      return response.data || [];
     },
   });
 
   const createCourseMutation = useMutation({
     mutationFn: async (values: FormData) => {
-      const { error } = await supabase.from("courses").insert({
+      await backendApi.post('/courses', {
         code: values.code,
         name: values.name,
         program_id: values.program_id,
         department_id: values.department_id || null,
         credits: values.credits || null,
       });
-
-      if (error) throw error;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["courses"] });

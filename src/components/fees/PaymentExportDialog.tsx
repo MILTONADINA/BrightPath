@@ -15,7 +15,7 @@ import { CalendarIcon, Download } from "lucide-react";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
 import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { backendApi } from "@/lib/backend-api";
 import { exportPayments } from "@/lib/exportUtils";
 import { toast } from "sonner";
 import { z } from "zod";
@@ -57,12 +57,8 @@ export function PaymentExportDialog({ open, onOpenChange }: PaymentExportDialogP
   const { data: classes } = useQuery({
     queryKey: ["classes-for-filter"],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("class_sections")
-        .select("id, name")
-        .order("name");
-      if (error) throw error;
-      return data;
+      const response = await backendApi.get('/class-sections');
+      return response.data || [];
     },
   });
 
@@ -80,41 +76,19 @@ export function PaymentExportDialog({ open, onOpenChange }: PaymentExportDialogP
         method: selectedMethod !== "all" ? selectedMethod : undefined,
       });
 
-      // Build query
-      let query = supabase.from("payments").select(`
-        *,
-        invoices(
-          invoice_number,
-          students(
-            id,
-            admission_number,
-            profiles(full_name, email, phone)
-          ),
-          terms(name)
-        )
-      `);
-
-      // Apply filters
-      if (validated.startDate) {
-        query = query.gte("created_at", validated.startDate.toISOString());
-      }
+      // Fetch payments via API
+      const params = new URLSearchParams();
+      if (validated.startDate) params.append('start_date', validated.startDate.toISOString());
       if (validated.endDate) {
         const endOfDay = new Date(validated.endDate);
         endOfDay.setHours(23, 59, 59, 999);
-        query = query.lte("created_at", endOfDay.toISOString());
+        params.append('end_date', endOfDay.toISOString());
       }
-      if (validated.status) {
-        query = query.eq("status", validated.status as PaymentStatus);
-      }
-      if (validated.method) {
-        query = query.eq("method", validated.method as PaymentMethod);
-      }
-
-      query = query.order("created_at", { ascending: false });
-
-      const { data: payments, error } = await query;
-
-      if (error) throw error;
+      if (validated.status) params.append('status', validated.status);
+      if (validated.method) params.append('method', validated.method);
+      
+      const paymentsResponse = await backendApi.get(`/payments?${params.toString()}`);
+      const payments = paymentsResponse.data;
 
       if (!payments || payments.length === 0) {
         toast.error("No payments found with the selected filters");
@@ -125,20 +99,21 @@ export function PaymentExportDialog({ open, onOpenChange }: PaymentExportDialogP
       // Filter by class if selected (requires checking through invoice relationship)
       let filteredPayments = payments;
       if (validated.classId) {
-        const { data: enrollments } = await supabase
-          .from("enrollments")
-          .select("student_id")
-          .eq("class_section_id", validated.classId);
+        const enrollmentsResponse = await backendApi.get('/student-enrollments', {
+          params: { class_section_id: validated.classId }
+        });
+        const enrollments = enrollmentsResponse.data || [];
 
-        const studentIds = new Set((enrollments || []).map(e => e.student_id));
+        const studentIds = new Set((enrollments).map((e: { student_id: string }) => e.student_id));
 
-        const { data: relatedInvoices } = await supabase
-          .from("invoices")
-          .select("id")
-          .in("student_id", Array.from(studentIds));
+        // Get invoices for these students
+        const invoicesResponse = await backendApi.get('/invoices');
+        const relatedInvoices = (invoicesResponse.data || []).filter(
+          (inv: { student_id?: string }) => inv.student_id && studentIds.has(inv.student_id)
+        );
 
-        const invoiceIds = new Set((relatedInvoices || []).map(inv => inv.id));
-        filteredPayments = payments.filter(p => p.invoice_id && invoiceIds.has(p.invoice_id));
+        const invoiceIds = new Set((relatedInvoices).map((inv: { id: string }) => inv.id));
+        filteredPayments = payments.filter((p: { invoice_id?: string }) => p.invoice_id && invoiceIds.has(p.invoice_id));
       }
 
       if (filteredPayments.length === 0) {

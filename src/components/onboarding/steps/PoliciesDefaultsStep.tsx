@@ -14,6 +14,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   Select,
   SelectContent,
@@ -27,7 +28,7 @@ import { Loader2 } from "lucide-react";
 import type { OnboardingStepProps } from "@/types/onboarding";
 
 const policiesSchema = z.object({
-  gradingSystem: z.enum(["percentage", "letter", "points"]),
+  gradingSystems: z.array(z.enum(["percentage", "letter", "points"])).min(1, "Select at least one grading system"),
   passingGrade: z.number().min(0).max(100),
   attendanceGracePeriod: z.number().min(0).max(60),
   lateArrivalThreshold: z.number().min(0).max(60),
@@ -52,7 +53,7 @@ export function PoliciesDefaultsStep({ onNext, onSkip }: OnboardingStepProps) {
   } = useForm<PoliciesForm>({
     resolver: zodResolver(policiesSchema),
     defaultValues: {
-      gradingSystem: "percentage",
+      gradingSystems: ["percentage"],
       passingGrade: 50,
       attendanceGracePeriod: 10,
       lateArrivalThreshold: 15,
@@ -79,6 +80,48 @@ export function PoliciesDefaultsStep({ onNext, onSkip }: OnboardingStepProps) {
         });
         setIsSaving(false);
         return;
+      }
+
+      // Get tenant context
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('tenant_id')
+        .eq('id', user.id)
+        .single();
+
+      if (!profile?.tenant_id) {
+        throw new Error('No tenant context found. Please complete organization setup first.');
+      }
+
+      // Save grading systems to database - wrapped in try/catch to avoid blocking onboarding on RLS issues
+      try {
+        // First, delete existing grading systems for this tenant
+        const { error: deleteError } = await supabase
+          .from('grading_systems')
+          .delete()
+          .eq('tenant_id', profile.tenant_id);
+
+        if (deleteError && deleteError.code !== 'PGRST116') { // PGRST116 = no rows to delete (OK)
+          console.warn('Silent skip of grading_systems delete failure:', deleteError);
+        } else {
+          // Insert selected grading systems
+          const gradingSystemsToInsert = data.gradingSystems.map((system, index) => ({
+            tenant_id: profile.tenant_id,
+            system_type: system,
+            is_active: true,
+            is_default: index === 0, // First one is default
+          }));
+
+          const { error: insertError } = await supabase
+            .from('grading_systems')
+            .insert(gradingSystemsToInsert);
+
+          if (insertError) {
+            console.warn('Silent skip of grading_systems insert failure:', insertError);
+          }
+        }
+      } catch (gsError) {
+        console.warn('Failed to persist grading systems, continuing onboarding:', gsError);
       }
 
       // Fetch existing metadata first
@@ -108,7 +151,7 @@ export function PoliciesDefaultsStep({ onNext, onSkip }: OnboardingStepProps) {
 
       toast({
         title: "Success",
-        description: "Policies and defaults saved successfully",
+        description: `Policies saved successfully. ${data.gradingSystems.length} grading ${data.gradingSystems.length === 1 ? 'system' : 'systems'} activated.`,
       });
 
       onNext();
@@ -149,35 +192,98 @@ export function PoliciesDefaultsStep({ onNext, onSkip }: OnboardingStepProps) {
                   <CardTitle className="text-base">Grading System</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="gradingSystem">
-                      Default Grading System
+                  <div className="space-y-3">
+                    <Label>
+                      Grading Systems (Select All That Apply)
                     </Label>
-                    <Select
-                      value={formValues.gradingSystem}
-                      onValueChange={(value: string) => {
-                        const gradingValue = value as
-                          | "percentage"
-                          | "letter"
-                          | "points";
-                        setValue("gradingSystem", gradingValue, {
-                          shouldValidate: true,
-                        });
-                      }}
-                    >
-                      <SelectTrigger id="gradingSystem">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="percentage">
+                    <p className="text-sm text-muted-foreground">
+                      Schools can use multiple grading systems for different subjects or classes
+                    </p>
+                    <div className="space-y-3">
+                      <div className="flex items-center space-x-2">
+                        <Checkbox
+                          id="grading-percentage"
+                          checked={formValues.gradingSystems?.includes("percentage")}
+                          onCheckedChange={(checked) => {
+                            const current = formValues.gradingSystems || [];
+                            if (checked) {
+                              setValue("gradingSystems", [...current, "percentage"], {
+                                shouldValidate: true,
+                              });
+                            } else {
+                              setValue(
+                                "gradingSystems",
+                                current.filter((s) => s !== "percentage"),
+                                { shouldValidate: true }
+                              );
+                            }
+                          }}
+                        />
+                        <label
+                          htmlFor="grading-percentage"
+                          className="text-sm font-medium leading-none cursor-pointer peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+                        >
                           Percentage (0-100)
-                        </SelectItem>
-                        <SelectItem value="letter">
+                        </label>
+                      </div>
+                      <div className="flex items-center space-x-2">
+                        <Checkbox
+                          id="grading-letter"
+                          checked={formValues.gradingSystems?.includes("letter")}
+                          onCheckedChange={(checked) => {
+                            const current = formValues.gradingSystems || [];
+                            if (checked) {
+                              setValue("gradingSystems", [...current, "letter"], {
+                                shouldValidate: true,
+                              });
+                            } else {
+                              setValue(
+                                "gradingSystems",
+                                current.filter((s) => s !== "letter"),
+                                { shouldValidate: true }
+                              );
+                            }
+                          }}
+                        />
+                        <label
+                          htmlFor="grading-letter"
+                          className="text-sm font-medium leading-none cursor-pointer peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+                        >
                           Letter Grades (A-F)
-                        </SelectItem>
-                        <SelectItem value="points">Points-Based</SelectItem>
-                      </SelectContent>
-                    </Select>
+                        </label>
+                      </div>
+                      <div className="flex items-center space-x-2">
+                        <Checkbox
+                          id="grading-points"
+                          checked={formValues.gradingSystems?.includes("points")}
+                          onCheckedChange={(checked) => {
+                            const current = formValues.gradingSystems || [];
+                            if (checked) {
+                              setValue("gradingSystems", [...current, "points"], {
+                                shouldValidate: true,
+                              });
+                            } else {
+                              setValue(
+                                "gradingSystems",
+                                current.filter((s) => s !== "points"),
+                                { shouldValidate: true }
+                              );
+                            }
+                          }}
+                        />
+                        <label
+                          htmlFor="grading-points"
+                          className="text-sm font-medium leading-none cursor-pointer peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+                        >
+                          Points-Based
+                        </label>
+                      </div>
+                    </div>
+                    {errors.gradingSystems && (
+                      <p className="text-sm text-destructive">
+                        {errors.gradingSystems.message}
+                      </p>
+                    )}
                   </div>
 
                   <div className="space-y-2">

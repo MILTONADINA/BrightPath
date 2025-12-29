@@ -6,6 +6,7 @@
 import { useParams, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { useMessage } from "@/hooks/use-messages";
 import {
   Card,
   CardContent,
@@ -23,8 +24,12 @@ export function MessageDetailPage() {
   const { messageId } = useParams<{ messageId: string }>();
   const navigate = useNavigate();
 
-  const { data: message, isLoading } = useQuery({
-    queryKey: ["message-detail", messageId],
+  // Try fetching as internal message
+  const { data: internalMessage, isLoading: isInternalLoading } = useMessage(messageId);
+
+  // Fetch as broadcast log (fallback)
+  const { data: broadcastMessage, isLoading: isBroadcastLoading } = useQuery({
+    queryKey: ["message-detail-broadcast", messageId],
     queryFn: async () => {
       if (!messageId) throw new Error("Message ID required");
 
@@ -47,11 +52,16 @@ export function MessageDetailPage() {
         .eq("id", messageId)
         .single();
 
-      if (error) throw error;
+      if (error) {
+        if (error.code === "PGRST116") return null; // Not found
+        throw error;
+      }
       return data;
     },
-    enabled: !!messageId,
+    enabled: !!messageId && !internalMessage,
   });
+
+  const isLoading = isInternalLoading || (isBroadcastLoading && !internalMessage && !broadcastMessage);
 
   if (isLoading) {
     return (
@@ -65,6 +75,8 @@ export function MessageDetailPage() {
     );
   }
 
+  const message = internalMessage || broadcastMessage;
+
   if (!message) {
     return (
       <DashboardLayout>
@@ -75,7 +87,32 @@ export function MessageDetailPage() {
     );
   }
 
-  const creator = message.profiles as unknown as { full_name: string } | null;
+  const creatorName = internalMessage
+    ? (internalMessage.users ? `${internalMessage.users.first_name} ${internalMessage.users.last_name}`.trim() : "Unknown")
+    : (message as any).profiles?.full_name || "Unknown";
+
+  const messageBody = internalMessage ? internalMessage.body : (message as any).message_preview;
+  const recipientCount = internalMessage ? (internalMessage.message_recipients?.length || 0) : (message as any).recipient_count;
+
+  // Determine channel based on message properties
+  let channel: "internal" | "sms" | "whatsapp" | "email" = "sms";
+  if (internalMessage) {
+    channel = "internal";
+  } else if (broadcastMessage) {
+    // For broadcast messages, try to determine channel from status or message content
+    const status = (broadcastMessage as { status?: string }).status?.toLowerCase() || "";
+    const preview = (broadcastMessage as { message_preview?: string }).message_preview?.toLowerCase() || "";
+    
+    // Check status for channel hints (e.g., "sms_sent", "email_delivered", "whatsapp_pending")
+    if (status.includes("email") || preview.includes("email")) {
+      channel = "email";
+    } else if (status.includes("whatsapp") || preview.includes("whatsapp")) {
+      channel = "whatsapp";
+    } else {
+      // Default to SMS for broadcast messages (most common channel in this system)
+      channel = "sms";
+    }
+  }
 
   return (
     <DashboardLayout>
@@ -89,19 +126,7 @@ export function MessageDetailPage() {
               try {
                 navigate(-1);
               } catch (error) {
-                import("@/lib/production-logger")
-                  .then(({ prodConsole }) => {
-                    prodConsole.error(
-                      "[MessageDetailPage] Navigation error:",
-                      error
-                    );
-                  })
-                  .catch(() =>
-                    console.error(
-                      "[MessageDetailPage] Logger import failed, error:",
-                      error
-                    )
-                  );
+                // Ignore navigation errors
               }
             }}
           >
@@ -113,9 +138,9 @@ export function MessageDetailPage() {
               Sent on{" "}
               {message.created_at
                 ? format(
-                    new Date(message.created_at),
-                    "MMMM d, yyyy 'at' HH:mm"
-                  )
+                  new Date(message.created_at),
+                  "MMMM d, yyyy 'at' HH:mm"
+                )
                 : "Unknown date"}
             </p>
           </div>
@@ -125,18 +150,18 @@ export function MessageDetailPage() {
           <CardHeader>
             <CardTitle>Message Content</CardTitle>
             <CardDescription>
-              Created by {creator?.full_name || "Unknown"} •{" "}
-              {message.recipient_count} recipient
-              {message.recipient_count !== 1 ? "s" : ""}
+              Created by {creatorName} •{" "}
+              {recipientCount} recipient
+              {recipientCount !== 1 ? "s" : ""}
             </CardDescription>
           </CardHeader>
           <CardContent>
             <div className="prose max-w-none">
-              <p className="whitespace-pre-wrap">{message.message_preview}</p>
+              <p className="whitespace-pre-wrap">{messageBody}</p>
             </div>
             <div className="mt-4 pt-4 border-t space-y-2 text-sm text-muted-foreground">
               <div>
-                <span className="font-medium">Status:</span> {message.status}
+                <span className="font-medium">Status:</span> {message.status || 'Sent'}
               </div>
               {message.sent_at && (
                 <div>
@@ -150,7 +175,7 @@ export function MessageDetailPage() {
 
         <MessageDeliveryStatus
           messageId={messageId!}
-          channel="sms" // This should be determined from the message data
+          channel={channel}
         />
       </div>
     </DashboardLayout>

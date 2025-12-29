@@ -1,9 +1,3 @@
-/**
- * Suspend/Reactivate School Dialog
- * Allows owners to suspend or reactivate schools in their network
- * Matches specification: Suspend/Reactivate school functionality in UI
- */
-
 import { useState } from "react";
 import {
   Dialog,
@@ -19,8 +13,9 @@ import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { AlertTriangle, Ban, CheckCircle } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import { supabase } from "@/integrations/supabase/client";
+import { backendApi } from "@/lib/backend-api";
 import { useQueryClient } from "@tanstack/react-query";
+import { useAuth } from "@/contexts/AuthContext";
 
 interface SuspendSchoolDialogProps {
   open: boolean;
@@ -41,6 +36,7 @@ export function SuspendSchoolDialog({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const { profile } = useAuth();
 
   const handleAction = async () => {
     if (!reason.trim() && isSuspended) {
@@ -66,35 +62,21 @@ export function SuspendSchoolDialog({
         },
       };
 
-      const { error } = await supabase
-        .from("schools")
-        .update(updateData)
-        .eq("id", schoolId);
+      await backendApi.put(`/schools/${schoolId}`, updateData);
 
-      if (error) throw error;
-
-      // Log audit event
-      const { data: { user } } = await supabase.auth.getUser();
-      if (user) {
-        const { data: profile } = await supabase
-          .from("profiles")
-          .select("tenant_id")
-          .eq("id", user.id)
-          .single();
-
-        if (profile) {
-          await supabase.from("audit_logs").insert({
-            tenant_id: profile.tenant_id,
-            user_id: user.id,
-            action: isSuspended ? "reactivate_school" : "suspend_school",
-            entity_type: "school",
-            entity_id: schoolId,
-            metadata: {
-              school_name: schoolName,
-              reason: isSuspended ? "Reactivated" : reason,
-            },
-          });
-        }
+      // Log audit event via API
+      if (profile?.tenant_id) {
+        await backendApi.post('/audit-logs', {
+          tenant_id: profile.tenant_id,
+          user_id: profile.id,
+          action: isSuspended ? "reactivate_school" : "suspend_school",
+          entity_type: "school",
+          entity_id: schoolId,
+          metadata: {
+            school_name: schoolName,
+            reason: isSuspended ? "Reactivated" : reason,
+          },
+        });
       }
 
       queryClient.invalidateQueries({ queryKey: ["schools"] });

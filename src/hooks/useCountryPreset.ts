@@ -10,7 +10,13 @@ interface CountryPreset {
   education: EducationConfig;
   formats: FormatsConfig;
   messaging: Json;
-  country_code: string;
+  id: string; // This stores the country code (e.g. "KE")
+  name: string;
+  currency: string;
+  education: EducationConfig;
+  formats: FormatsConfig;
+  messaging: Json;
+  country_code?: string; // Optional since it may not be in DB
 }
 
 interface FormatsConfig {
@@ -62,13 +68,11 @@ export function useCountryPreset(tenantId?: string) {
           `
           id,
           name,
-          country_code,
           currency,
           education,
           formats,
           messaging,
-          created_at,
-          updated_at
+          created_at
         `
         )
         .eq("id", typedTenant.country_preset_id)
@@ -120,7 +124,7 @@ export function useCountryPreset(tenantId?: string) {
     // Most Intl.NumberFormat can handle this.
 
     try {
-      return new Intl.NumberFormat("en-" + (preset.country_code || "US"), {
+      return new Intl.NumberFormat("en-" + (preset.country_code || (preset.id?.length === 2 ? preset.id : "US")), {
         style: "currency",
         currency: currencyCode,
       }).format(amount);

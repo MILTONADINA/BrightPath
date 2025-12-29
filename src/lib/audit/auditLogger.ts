@@ -87,7 +87,7 @@ export async function logAuditEvent(entry: AuditLogEntry): Promise<void> {
 export async function logGradeRelease(
   assessmentId: string,
   assessmentName: string,
-  classSectionId?: string
+  classId?: string
 ): Promise<void> {
   await logAuditEvent({
     action: "grade_release",
@@ -99,7 +99,7 @@ export async function logGradeRelease(
     },
     metadata: {
       assessment_name: assessmentName,
-      class_section_id: classSectionId,
+      class_id: classId,
     },
   });
 }

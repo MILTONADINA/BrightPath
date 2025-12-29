@@ -225,7 +225,7 @@ export function CreateCommunicationDialog({
     try {
       // Fetch students enrolled in this class
       const { data: enrollments, error } = await supabase
-        .from("enrollments")
+        .from("student_enrollments")
         .select("student_id")
         .eq("class_section_id", classId)
         .eq("status", "active");

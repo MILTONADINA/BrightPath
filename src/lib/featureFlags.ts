@@ -24,13 +24,14 @@ type FeatureFlagKey =
 
 interface FeatureFlag {
   key: string;
-  value: boolean | Record<string, unknown>;
+  value: boolean;
+  conditions?: Record<string, unknown>;
   description?: string;
   updated_at: string;
 }
 
 class FeatureFlagsService {
-  private cache: Map<string, { value: boolean | Record<string, unknown>; expiresAt: number }> = new Map();
+  private cache: Map<string, { value: boolean; expiresAt: number }> = new Map();
   private cacheTTL = 60000; // 60 seconds
 
   /**
@@ -48,22 +49,20 @@ class FeatureFlagsService {
     // Check cache
     const cached = this.cache.get(key);
     if (cached && cached.expiresAt > Date.now()) {
-      return typeof cached.value === "boolean" ? cached.value : false;
+      return cached.value;
     }
 
     // Fetch from database
     try {
-      // @ts-expect-error - platform schema not in types yet
-      const { data, error } = await (supabase as Record<string, unknown>)
+      const { data, error } = await supabase
         .from("feature_flags")
-        .select("value")
+        .select("is_enabled")
         .eq("key", key)
         .single();
 
       if (error) throw error;
 
-      const value = (data as { value?: boolean | Record<string, unknown> })?.value;
-      const enabled = typeof value === "boolean" ? value : value === true;
+      const enabled = data?.is_enabled ?? false;
 
       // Update cache
       this.cache.set(key, {
@@ -84,19 +83,20 @@ class FeatureFlagsService {
    */
   async getAll(): Promise<FeatureFlag[]> {
     try {
-      // @ts-expect-error - platform schema not in types yet
-      const { data, error } = await (supabase as Record<string, unknown>)
+      const { data, error } = await supabase
         .from("feature_flags")
-        .select("id, name, tier_required, description, created_at")
+        .select("id, name, is_enabled, conditions, description, created_at, updated_at")
         .order("name");
 
       if (error) throw error;
 
-      return ((data as Array<{ key: string; value: boolean | Record<string, unknown>; description?: string; updated_at: string }>) || []).map((flag) => ({
-        key: flag.key,
-        value: flag.value,
+      return (data || []).map((flag) => ({
+        key: flag.name, // Using name as key or explicit key column if available? Types say key exists.
+        // Wait, types say 'key' exists.
+        value: flag.is_enabled ?? false, 
+        conditions: (flag.conditions as Record<string, unknown>) || undefined,
         description: flag.description || undefined,
-        updated_at: flag.updated_at,
+        updated_at: flag.updated_at || new Date().toISOString(),
       }));
     } catch (error) {
       const { prodConsole } = await import("@/lib/production-logger");
@@ -110,10 +110,9 @@ class FeatureFlagsService {
    */
   async toggle(key: FeatureFlagKey, value: boolean): Promise<void> {
     try {
-      // @ts-expect-error - platform schema not in types yet
-      const { error } = await (supabase as Record<string, unknown>)
+      const { error } = await supabase
         .from("feature_flags")
-        .update({ value } as Record<string, unknown>)
+        .update({ is_enabled: value })
         .eq("key", key);
 
       if (error) throw error;

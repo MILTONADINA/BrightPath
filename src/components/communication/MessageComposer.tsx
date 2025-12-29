@@ -12,8 +12,8 @@ import {
 } from "@/components/ui/select";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { X, Send, Loader2 } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
+import { X, Send, Loader2, Sparkles, Check, XCircle } from "lucide-react";
+import { backendApi } from "@/lib/backend-api";
 import { toast } from "sonner";
 import {
   checkRateLimit,
@@ -41,6 +41,62 @@ export function MessageComposer({ onSent }: MessageComposerProps) {
   >("all");
   const [recipients, setRecipients] = useState<string[]>([]);
   const [isSending, setIsSending] = useState(false);
+  
+  // AI Suggestion state
+  const [isGeneratingAI, setIsGeneratingAI] = useState(false);
+  const [aiSuggestion, setAiSuggestion] = useState<string | null>(null);
+  const [showAiSuggestion, setShowAiSuggestion] = useState(false);
+  
+  // AI suggestion handler
+  const handleAiSuggest = async () => {
+    if (!subject) {
+      toast.error("Please enter a subject first to help AI generate a relevant message.");
+      return;
+    }
+    
+    setIsGeneratingAI(true);
+    setAiSuggestion(null);
+    
+    try {
+      const { data, error } = await supabase.functions.invoke('ai-suggest-message', {
+        body: {
+          context: subject,
+          message_type: channel === 'sms' ? 'sms' : 'email',
+          recipient_type: recipientType,
+          tone: 'professional',
+          language: 'en',
+        }
+      });
+      
+      if (error) throw error;
+      
+      if (data?.suggestion) {
+        setAiSuggestion(data.suggestion);
+        setShowAiSuggestion(true);
+      } else {
+        toast.error("AI couldn't generate a suggestion. Please try again.");
+      }
+    } catch (error) {
+      console.error('AI suggestion error:', error);
+      toast.error("Failed to generate AI suggestion. Please try again.");
+    } finally {
+      setIsGeneratingAI(false);
+    }
+  };
+  
+  const handleUseAiSuggestion = () => {
+    if (aiSuggestion) {
+      setBody(aiSuggestion);
+      setShowAiSuggestion(false);
+      setAiSuggestion(null);
+      toast.success("AI suggestion applied! Feel free to edit it.");
+    }
+  };
+  
+  const handleDismissAiSuggestion = () => {
+    setShowAiSuggestion(false);
+    setAiSuggestion(null);
+  };
 
   // Check feature access
   const smsAccess = checkFeatureAccess("communication.sms");
@@ -93,14 +149,20 @@ export function MessageComposer({ onSent }: MessageComposerProps) {
       let recipientIds: string[] = [];
 
       if (recipientType === "all") {
-        const { data: profiles } = await supabase.from("profiles").select("id");
-        recipientIds = profiles?.map((p) => p.id) || [];
+        // Use backend API for getting all profiles
+        try {
+          const response = await backendApi.get("/users/profiles");
+          recipientIds = response.data?.map((p: any) => p.id) || [];
+        } catch (error) {
+          console.error('Failed to fetch all profiles:', error);
+          recipientIds = [];
+        }
       } else if (recipientType === "class" && recipients.length > 0) {
         interface EnrollmentWithStudent {
           students: { profile_id: string };
         }
         const { data: enrollments } = await supabase
-          .from("enrollments")
+          .from("student_enrollments")
           .select("students!inner(profile_id)")
           .eq("class_section_id", recipients[0]);
         recipientIds =
@@ -261,12 +323,12 @@ export function MessageComposer({ onSent }: MessageComposerProps) {
           throw error;
         }
       } else {
-        // Email - create notifications
+        // Email - create notifications via API
         if (!profile?.tenant_id) {
           throw new Error("User profile not fully loaded");
         }
         const promises = recipientIds.map(async (recipientId) => {
-          const { error } = await supabase.from("notifications").insert({
+          await backendApi.post('/notifications', {
             user_id: recipientId,
             message: body,
             type: channel,
@@ -276,7 +338,6 @@ export function MessageComposer({ onSent }: MessageComposerProps) {
               status: "pending",
             },
           });
-          if (error) throw error;
         });
 
         await Promise.all(promises);
@@ -398,7 +459,76 @@ export function MessageComposer({ onSent }: MessageComposerProps) {
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="body">Message</Label>
+          <div className="flex items-center justify-between">
+            <Label htmlFor="body">Message</Label>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={handleAiSuggest}
+              disabled={isGeneratingAI || !subject}
+              className="text-xs"
+            >
+              {isGeneratingAI ? (
+                <>
+                  <Loader2 className="mr-1 h-3 w-3 animate-spin" />
+                  Generating...
+                </>
+              ) : (
+                <>
+                  <Sparkles className="mr-1 h-3 w-3" />
+                  Suggest Message
+                </>
+              )}
+            </Button>
+          </div>
+          
+          {/* AI Suggestion Card */}
+          {showAiSuggestion && aiSuggestion && (
+            <Card className="border-primary/20 bg-primary/5">
+              <CardContent className="p-3 space-y-2">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-1 text-xs font-medium text-primary">
+                    <Sparkles className="h-3 w-3" />
+                    AI Suggestion
+                  </div>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={handleDismissAiSuggestion}
+                    className="h-6 w-6 p-0"
+                  >
+                    <XCircle className="h-4 w-4" />
+                  </Button>
+                </div>
+                <p className="text-sm text-muted-foreground whitespace-pre-wrap">
+                  {aiSuggestion}
+                </p>
+                <div className="flex gap-2">
+                  <Button
+                    type="button"
+                    size="sm"
+                    onClick={handleUseAiSuggestion}
+                    className="text-xs"
+                  >
+                    <Check className="mr-1 h-3 w-3" />
+                    Use This
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={handleDismissAiSuggestion}
+                    className="text-xs"
+                  >
+                    Dismiss
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+          )}
+          
           <Textarea
             id="body"
             value={body}

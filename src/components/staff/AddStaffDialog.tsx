@@ -26,6 +26,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useDepartments } from "@/hooks/useDepartments";
+import { useCreateStaff } from "@/hooks/useStaff";
 import { createInvitation } from "@/lib/auth/invitations";
 import { useToast } from "@/hooks/use-toast";
 import { useQueryClient } from "@tanstack/react-query";
@@ -70,6 +71,7 @@ export function AddStaffDialog({ open, onOpenChange }: AddStaffDialogProps) {
   const { data: departments = [], isLoading: isDepartmentsLoading } =
     useDepartments();
   const { checkQuota, isChecking } = useQuotaCheck();
+  const { mutate: createStaff } = useCreateStaff();
 
   const form = useForm<StaffFormData>({
     resolver: zodResolver(staffSchema),
@@ -149,128 +151,87 @@ export function AddStaffDialog({ open, onOpenChange }: AddStaffDialogProps) {
         hire_date: data.hire_date,
       });
 
-      // Step 1: Create staff in database first (DB-first approach)
-      const { data: dbResult, error: dbError } = await supabase.rpc(
-        "create_staff_member_atomic",
-        {
-          p_full_name: data.full_name,
-          p_email:
-            (data.email && data.email.trim()) ||
-            `${username}-${Date.now()}@temp.local`,
-          p_phone: data.phone || "",
-          p_role: data.role,
-          p_department_id: data.department_id || "",
-          p_hire_date: data.hire_date,
-        }
-      );
+      // Step 1: Create Invitation (which creates the User account)
+      let userId: string | undefined;
+      let tempPassword = "";
+      let inviteSuccess = false;
 
-      const result = dbResult as {
-        success?: boolean;
-        error?: string;
-        staff_id?: string;
-        profile_id?: string;
+      // Prepare invitation data
+      const inviteData = {
+        username,
+        display_name: data.full_name,
+        email: data.email || undefined,
+        phone: data.phone || undefined,
+        role: data.role,
+        department_id: data.department_id || undefined,
+        tenant_note: `Staff member - Hire date: ${data.hire_date}`,
       };
 
-      if (dbError || !result?.success) {
-        const errorMsg =
-          result?.error || dbError?.message || "Failed to create staff member";
-        prodConsole.error("DB Error details:", { dbError, result, data });
-
-        // Provide user-friendly error messages
-        if (
-          errorMsg.includes("foreign key") &&
-          errorMsg.includes("department")
-        ) {
-          toast({
-            title: "Invalid Department",
-            description:
-              "The selected department is invalid. Please refresh the page and try again.",
-            variant: "destructive",
-          });
-        } else if (errorMsg.includes("principal already exists")) {
-          toast({
-            title: "Principal Already Exists",
-            description: "This school already has a principal assigned.",
-            variant: "destructive",
-          });
-        } else if (
-          errorMsg.includes("duplicate") ||
-          errorMsg.includes("already exists")
-        ) {
-          toast({
-            title: "Duplicate Entry",
-            description:
-              "A staff member with this email or employee number already exists.",
-            variant: "destructive",
-          });
-        } else {
-          toast({
-            title: "Failed to Create Staff",
-            description: errorMsg,
-            variant: "destructive",
-          });
-        }
-        return;
-      }
-
-      // Invalidate immediately so staff appears in directory
-      queryClient.invalidateQueries({ queryKey: ["staff"] });
-
-      // Step 2: Optionally create invitation for login (skip if no contact info)
-      if (!data.email && !data.phone) {
-        toast({
-          title: "Staff Created",
-          description: `${data.full_name} added to directory. No invitation sent (no email/phone).`,
-        });
-        form.reset();
-        onOpenChange(false);
-        return;
-      }
-
       try {
-        const inviteResult = await createInvitation({
-          username,
-          display_name: data.full_name,
-          email: data.email || undefined,
-          phone: data.phone || undefined,
-          role: data.role,
-          department_id: data.department_id || undefined,
-          tenant_note: `Staff member - Hire date: ${data.hire_date}`,
-        });
+        const inviteResult = await createInvitation(inviteData);
+
+        if (!inviteResult.success) {
+          throw new Error(inviteResult.error || "Failed to create user invitation");
+        }
+
+        inviteSuccess = true;
+        tempPassword = inviteResult.tempPassword || "";
+        // Assuming invitation creation might return a user or we relay on email lookup.
+        // If inviteResult.invitation has a userId, we'd use it. But interface doesn't show it.
+        // We will proceed hoping backend looks up by email/username.
 
         queryClient.invalidateQueries({ queryKey: ["staff-invitations"] });
 
-        if (inviteResult.success) {
-          toast({
-            title: "Staff Created",
-            description: `${data.full_name} added. Temp password: ${inviteResult.tempPassword}`,
-            duration: 10000,
-          });
-        } else {
-          toast({
-            title: "Staff Created (Invitation Failed)",
-            description: `${data.full_name} added to directory, but invitation failed: ${inviteResult.error}`,
-          });
-        }
-      } catch (inviteError: unknown) {
-        // Staff was created, just invitation failed
-        prodConsole.warn("Invitation error:", inviteError);
+      } catch (inviteError: any) {
+        prodConsole.error("Invitation error:", inviteError);
         toast({
-          title: "Staff Created",
-          description: `${data.full_name} added to directory (invitation not sent)`,
+          title: "Invitation Failed",
+          description: inviteError.message,
+          variant: "destructive"
         });
+        return; // specific exit
       }
 
-      form.reset();
-      onOpenChange(false);
+      // Step 2: Create Staff in database via Backend API
+      createStaff(
+        {
+          full_name: data.full_name,
+          email: (data.email && data.email.trim()) || `${username}-${Date.now()}@temp.local`,
+          phone: data.phone || "",
+          designation: data.role, // Map role to designation
+          department_id: data.department_id || null,
+          hire_date: data.hire_date,
+          // user_id: userId // If we had it.
+        },
+        {
+          onSuccess: async (createdStaff) => {
+            toast({
+              title: "Staff Created",
+              description: `${data.full_name} added successfully. Temp Password: ${tempPassword}`,
+              duration: 10000,
+            });
+            form.reset();
+            onOpenChange(false);
+          },
+          onError: (error) => {
+            prodConsole.error("Staff creation error:", error);
+            // Ideally rollback invitation here?
+            toast({
+              title: "Staff Creation Failed",
+              description: error.message + " (User account was created via invitation)",
+              variant: "destructive",
+            });
+          }
+        }
+      );
+
     } catch (error: unknown) {
-      prodConsole.error("Staff creation error:", error);
+      // Catch synchronous errors if any
+      prodConsole.error("Unexpected error:", error);
       toast({
         title: "Error",
-        description:
-          (error instanceof Error ? error.message : String(error)) ||
-          "Failed to create staff member",
-        variant: "destructive",
+        description: "An unexpected error occurred",
+        variant: "destructive"
       });
     }
   };
@@ -400,8 +361,8 @@ export function AddStaffDialog({ open, onOpenChange }: AddStaffDialogProps) {
                               isDepartmentsLoading
                                 ? "Loading departments..."
                                 : departments.length === 0
-                                ? "No departments found"
-                                : "Select department"
+                                  ? "No departments found"
+                                  : "Select department"
                             }
                           />
                         </SelectTrigger>
@@ -476,8 +437,8 @@ export function AddStaffDialog({ open, onOpenChange }: AddStaffDialogProps) {
                 {isChecking
                   ? "Checking..."
                   : form.formState.isSubmitting
-                  ? "Creating..."
-                  : "Create & Invite"}
+                    ? "Creating..."
+                    : "Create & Invite"}
               </Button>
             </div>
           </form>

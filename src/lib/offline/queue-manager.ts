@@ -1,0 +1,210 @@
+import { openDB, DBSchema, IDBPDatabase } from 'idb';
+
+interface OfflineDB extends DBSchema {
+  requests: {
+    key: string;
+    value: {
+      id: string;
+      url: string;
+      method: string;
+      headers: Record<string, string>;
+      body: string | null;
+      timestamp: number;
+      retryCount: number;
+    };
+  };
+  cache: {
+    key: string;
+    value: {
+      key: string;
+      data: any;
+      timestamp: number;
+      expiresAt: number;
+    };
+  };
+}
+
+class OfflineQueueManager {
+  private db: IDBPDatabase<OfflineDB> | null = null;
+  private processing = false;
+
+  async init() {
+    this.db = await openDB<OfflineDB>('offline-queue', 1, {
+      upgrade(db) {
+        // Store for pending requests
+        if (!db.objectStoreNames.contains('requests')) {
+          db.createObjectStore('requests', { keyPath: 'id' });
+        }
+        // Store for cached data
+        if (!db.objectStoreNames.contains('cache')) {
+          db.createObjectStore('cache', { keyPath: 'key' });
+        }
+      },
+    });
+
+    // Listen for online event
+    window.addEventListener('online', () => {
+      this.processQueue();
+    });
+
+    // Process queue on init if online
+    if (navigator.onLine) {
+      this.processQueue();
+    }
+  }
+
+  /**
+   * Add a request to the offline queue
+   */
+  async addRequest(
+    url: string,
+    options: RequestInit = {}
+  ): Promise<string> {
+    if (!this.db) await this.init();
+
+    const id = crypto.randomUUID();
+    const request = {
+      id,
+      url,
+      method: options.method || 'GET',
+      headers: options.headers as Record<string, string> || {},
+      body: options.body ? String(options.body) : null,
+      timestamp: Date.now(),
+      retryCount: 0,
+    };
+
+    await this.db!.put('requests', request);
+    
+    // Try to process immediately if online
+    if (navigator.onLine) {
+      setTimeout(() => this.processQueue(), 0);
+    }
+
+    return id;
+  }
+
+  /**
+   * Process all pending requests in the queue
+   */
+  async processQueue(): Promise<void> {
+    if (!this.db) await this.init();
+    if (this.processing) return;
+    if (!navigator.onLine) {
+      return;
+    }
+
+    this.processing = true;
+
+    try {
+      const requests = await this.db!.getAll('requests');
+      
+      for (const request of requests) {
+        try {
+          const response = await fetch(request.url, {
+            method: request.method,
+            headers: request.headers,
+            body: request.body,
+          });
+
+          if (response.ok) {
+            // Success - remove from queue
+            await this.db!.delete('requests', request.id);
+          } else {
+            // Server error - retry with backoff
+            request.retryCount++;
+            if (request.retryCount < 3) {
+              await this.db!.put('requests', request);
+            } else {
+              // Max retries reached - remove from queue
+              await this.db!.delete('requests', request.id);
+              console.error(`[Offline Queue] Request ${request.id} failed after 3 retries`);
+            }
+          }
+        } catch (error) {
+          console.error(`[Offline Queue] Error processing request ${request.id}:`, error);
+          // Keep in queue for next processing attempt
+        }
+      }
+    } finally {
+      this.processing = false;
+    }
+  }
+
+  /**
+   * Get number of pending requests
+   */
+  async getPendingCount(): Promise<number> {
+    if (!this.db) await this.init();
+    const requests = await this.db!.getAll('requests');
+    return requests.length;
+  }
+
+  /**
+   * Clear all pending requests
+   */
+  async clearQueue(): Promise<void> {
+    if (!this.db) await this.init();
+    await this.db!.clear('requests');
+  }
+
+  /**
+   * Cache data for offline access
+   */
+  async cacheData(key: string, data: any, ttlSeconds: number = 3600): Promise<void> {
+    if (!this.db) await this.init();
+    
+    const cacheEntry = {
+      key,
+      data,
+      timestamp: Date.now(),
+      expiresAt: Date.now() + (ttlSeconds * 1000),
+    };
+
+    await this.db!.put('cache', cacheEntry);
+  }
+
+  /**
+   * Get cached data
+   */
+  async getCachedData<T = any>(key: string): Promise<T | null> {
+    if (!this.db) await this.init();
+    
+    const entry = await this.db!.get('cache', key);
+    if (!entry) return null;
+
+    // Check if expired
+    if (Date.now() > entry.expiresAt) {
+      await this.db!.delete('cache', key);
+      return null;
+    }
+
+    return entry.data as T;
+  }
+
+  /**
+   * Clear expired cache entries
+   */
+  async cleanupCache(): Promise<void> {
+    if (!this.db) await this.init();
+    
+    const entries = await this.db!.getAll('cache');
+    const now = Date.now();
+    
+    for (const entry of entries) {
+      if (now > entry.expiresAt) {
+        await this.db!.delete('cache', entry.key);
+      }
+    }
+  }
+}
+
+// Singleton instance
+export const offlineQueue = new OfflineQueueManager();
+
+// Auto-initialize
+if (typeof window !== 'undefined') {
+  offlineQueue.init();
+  
+  // Cleanup cache every hour
+  setInterval(() => offlineQueue.cleanupCache(), 60 * 60 * 1000);
+}

@@ -1,5 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { backendApi } from "@/lib/backend-api";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import { getConfig } from "@/lib/config";
@@ -49,8 +49,14 @@ export function useNotifications(limit: number = 20) {
         .order("created_at", { ascending: false })
         .limit(limit);
 
-      if (error) throw error;
-      return data as NotificationWithDetails[];
+      // Use backend API for notifications
+      try {
+        const response = await backendApi.get(`/notifications?limit=${limit}`);
+        return response.data || [];
+      } catch (error) {
+        console.error('Failed to fetch notifications:', error);
+        throw error;
+      }
     },
     enabled: !!profile?.id,
   });
@@ -170,17 +176,19 @@ export function useSendNotification() {
     }) => {
       if (!profile?.tenant_id) throw new Error("No tenant");
 
-      const { error } = await supabase.from("notifications").insert({
-        tenant_id: profile.tenant_id,
-        recipient_id: data.recipientId,
-        subject: data.subject,
-        body: data.body,
-        channel: data.channel || "in_app",
-        status: "pending",
-        metadata: data.metadata,
-      });
-
-      if (error) throw error;
+      // Use backend API for creating notifications
+      try {
+        await backendApi.post('/notifications', {
+          recipientId: data.recipientId,
+          subject: data.subject,
+          body: data.body,
+          channel: data.channel || "in_app",
+          metadata: data.metadata,
+        });
+      } catch (error) {
+        console.error('Failed to create notification:', error);
+        throw error;
+      }
     },
   });
 }

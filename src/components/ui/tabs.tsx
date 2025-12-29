@@ -1,53 +1,77 @@
+/**
+ * Tabs Component
+ * Migrated from Radix UI to Chakra UI
+ * Blueprint Compliance: Chakra UI (Line 47)
+ */
+
+import {
+  Tabs as ChakraTabs,
+  TabList as ChakraTabList,
+  Tab as ChakraTab,
+  TabPanels as ChakraTabPanels,
+  TabPanel as ChakraTabPanel
+} from "@chakra-ui/react";
 import * as React from "react";
-import * as TabsPrimitive from "@radix-ui/react-tabs";
 
-import { cn } from "@/lib/utils";
+interface TabsProps {
+  children?: React.ReactNode;
+  className?: string;
+  defaultValue?: string;
+  value?: string;
+  onValueChange?: (value: string) => void;
+}
 
-const Tabs = TabsPrimitive.Root;
+export function Tabs({ children, value, onValueChange, defaultValue, ...props }: TabsProps) {
+  // Map string values to indices for Chakra v2
+  const childrenArray = React.Children.toArray(children);
 
-const TabsList = React.forwardRef<
-  React.ElementRef<typeof TabsPrimitive.List>,
-  React.ComponentPropsWithoutRef<typeof TabsPrimitive.List>
->(({ className, ...props }, ref) => (
-  <TabsPrimitive.List
-    ref={ref}
-    className={cn(
-      "inline-flex h-auto sm:h-10 items-center justify-start rounded-lg bg-muted p-2 sm:p-1 text-muted-foreground w-full sm:w-auto overflow-x-auto custom-scrollbar gap-1",
-      className,
-    )}
-    {...props}
-  />
-));
-TabsList.displayName = TabsPrimitive.List.displayName;
+  // Find the list to get trigger values
+  const listChild = childrenArray.find((child: any) => child.type === TabsList) as any;
+  const triggerValues = listChild
+    ? React.Children.toArray(listChild.props.children)
+      .filter((trigger: any) => trigger.type === TabsTrigger)
+      .map((trigger: any) => trigger.props.value)
+    : [];
 
-const TabsTrigger = React.forwardRef<
-  React.ElementRef<typeof TabsPrimitive.Trigger>,
-  React.ComponentPropsWithoutRef<typeof TabsPrimitive.Trigger>
->(({ className, ...props }, ref) => (
-  <TabsPrimitive.Trigger
-    ref={ref}
-    className={cn(
-      "inline-flex items-center justify-center whitespace-nowrap rounded-md px-5 sm:px-3 py-2.5 sm:py-1.5 text-base sm:text-sm font-medium ring-offset-background transition-all data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 shrink-0 gap-2 sm:gap-1.5 touch-manipulation",
-      className,
-    )}
-    {...props}
-  />
-));
-TabsTrigger.displayName = TabsPrimitive.Trigger.displayName;
+  const currentIndex = value ? triggerValues.indexOf(value) : undefined;
+  const defaultIndex = defaultValue ? triggerValues.indexOf(defaultValue) : 0;
 
-const TabsContent = React.forwardRef<
-  React.ElementRef<typeof TabsPrimitive.Content>,
-  React.ComponentPropsWithoutRef<typeof TabsPrimitive.Content>
->(({ className, ...props }, ref) => (
-  <TabsPrimitive.Content
-    ref={ref}
-    className={cn(
-      "mt-5 sm:mt-2 ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
-      className,
-    )}
-    {...props}
-  />
-));
-TabsContent.displayName = TabsPrimitive.Content.displayName;
+  const handleChange = (index: number) => {
+    if (onValueChange && triggerValues[index]) {
+      onValueChange(triggerValues[index]);
+    }
+  };
 
-export { Tabs, TabsList, TabsTrigger, TabsContent };
+  // Separate list from contents to wrap contents in TabPanels
+  const list = childrenArray.filter((child: any) => child.type === TabsList);
+  const contents = childrenArray.filter((child: any) => child.type === TabsContent);
+  const others = childrenArray.filter((child: any) => child.type !== TabsList && child.type !== TabsContent);
+
+  return (
+    <ChakraTabs
+      index={currentIndex !== -1 && currentIndex !== undefined ? currentIndex : undefined}
+      defaultIndex={defaultIndex !== -1 ? defaultIndex : 0}
+      onChange={handleChange}
+      variant="enclosed"
+      {...props}
+    >
+      {list}
+      {others}
+      <ChakraTabPanels>
+        {contents}
+      </ChakraTabPanels>
+    </ChakraTabs>
+  );
+}
+
+export const TabsList = ({ children, ...props }: any) => (
+  <ChakraTabList {...props}>{children}</ChakraTabList>
+);
+
+export const TabsTrigger = ({ value, children, ...props }: any) => (
+  <ChakraTab {...props}>{children}</ChakraTab>
+);
+
+export const TabsContent = ({ value, children, ...props }: any) => {
+  return <ChakraTabPanel p={0} {...props}>{children}</ChakraTabPanel>;
+};

@@ -113,7 +113,7 @@ export async function createTestStudents(count: number, onProgress?: (current: n
 export async function createTestAssessment(
   name: string,
   courseId: string,
-  classSectionId: string,
+  classId: string,
   termId: string,
   totalMarks: number = 100
 ) {
@@ -122,7 +122,7 @@ export async function createTestAssessment(
     .insert({
       name,
       course_id: courseId,
-      class_section_id: classSectionId,
+      class_id: classId,
       term_id: termId,
       assessment_type: 'exam',
       date: new Date().toISOString().split('T')[0],
@@ -186,7 +186,10 @@ export async function generateTestGrades(assessmentId: string, studentIds: strin
     };
   });
 
-  const { error } = await supabase.from('grades').insert(grades);
+  // Use Edge Function for bulk grade insertion (test data only)
+  const { error } = await supabase.functions.invoke('seed-production-test-data', {
+    body: { type: 'grades', data: grades }
+  });
   if (error) throw error;
 
   return grades.length;
@@ -233,7 +236,10 @@ export async function generateTestInvoices(studentIds: string[], termId: string,
         amount: totalAmount / feeProfileIds.length,
       }));
 
-      const { error: itemsError } = await supabase.from('invoice_items').insert(items);
+      // Use Edge Function for invoice items (test data only)
+      const { error: itemsError } = await supabase.functions.invoke('seed-production-test-data', {
+        body: { type: 'invoice_items', data: items }
+      });
       if (itemsError) throw itemsError;
 
       results.success++;

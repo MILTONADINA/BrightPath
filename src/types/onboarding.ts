@@ -15,8 +15,8 @@ export interface OnboardingState {
   persona: OnboardingPersona;
   current_step: number;
   total_steps: number;
-  completed_steps: string[];
-  skipped_steps: SkippedStep[];
+  completed_steps: number[];
+  skipped_steps: number[];
   started_at: string;
   last_updated_at: string;
   completed_at: string | null;
@@ -49,6 +49,13 @@ export const OWNER_ONBOARDING_STEPS: OnboardingStepConfig[] = [
     description: "Set up your organization's basic information",
     skippable: false,
     component: null as React.ComponentType<OnboardingStepProps> | null, // Will be set in actual implementation
+  },
+  {
+    id: "identity",
+    name: "Identity & Security",
+    description: "Secure your account with MFA",
+    skippable: false,
+    component: null as React.ComponentType<OnboardingStepProps> | null,
   },
   {
     id: "branding",

@@ -1,8 +1,6 @@
 import { toast } from "sonner";
-import {
-  checkRateLimit,
-  recordUsage,
-} from "@/lib/rate-limiting/rateLimitService";
+import { backendApi } from "@/lib/backend-api";
+import { useAuth } from "@/contexts/AuthContext";
 
 export interface ExportData {
   [key: string]:
@@ -16,20 +14,87 @@ export interface ExportData {
     | unknown[];
 }
 
+/**
+ * Hook for exporting data via backend API
+ * Uses the backend export endpoints for production-ready exports
+ */
 export function useExport() {
+  const { profile } = useAuth();
+
+  const exportStudents = async (format: 'csv' | 'excel' | 'pdf') => {
+    if (!profile?.tenant_id) {
+      toast.error("No tenant ID available");
+      return;
+    }
+
+    try {
+      const response = await backendApi.get(
+        `/export/students/${format}?tenantId=${profile.tenant_id}`,
+        {
+          responseType: 'blob',
+        }
+      );
+
+      // Create download link
+      const blob = new Blob([response.data]);
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `students-${Date.now()}.${format === 'excel' ? 'xlsx' : format}`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+
+      toast.success("Export successful");
+    } catch (error: any) {
+      toast.error(`Export failed: ${error.message}`);
+      throw error;
+    }
+  };
+
+  const exportGrades = async (
+    format: 'csv' | 'excel' | 'pdf',
+    studentId?: string,
+    termId?: string
+  ) => {
+    try {
+      const params = new URLSearchParams();
+      if (studentId) params.append('studentId', studentId);
+      if (termId) params.append('termId', termId);
+
+      const response = await backendApi.get(
+        `/export/grades/${format}?${params.toString()}`,
+        {
+          responseType: 'blob',
+        }
+      );
+
+      // Create download link
+      const blob = new Blob([response.data]);
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `grades-${Date.now()}.${format === 'excel' ? 'xlsx' : format}`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+
+      toast.success("Export successful");
+    } catch (error: any) {
+      toast.error(`Export failed: ${error.message}`);
+      throw error;
+    }
+  };
+
+  // Legacy client-side export functions (for simple data exports)
   const exportToCSV = async (
     data: Record<string, unknown>[],
     filename: string
   ) => {
     if (!data.length) {
       toast.error("No data to export");
-      return;
-    }
-
-    // Check rate limit
-    const rateLimit = await checkRateLimit("export", 1);
-    if (!rateLimit.allowed) {
-      toast.error(rateLimit.message || "Export rate limit exceeded");
       return;
     }
 
@@ -40,7 +105,6 @@ export function useExport() {
         headers
           .map((header) => {
             const cell = row[header];
-            // Escape quotes and wrap in quotes if contains comma
             const cellStr = String(cell ?? "");
             return cellStr.includes(",") || cellStr.includes('"')
               ? `"${cellStr.replace(/"/g, '""')}"`
@@ -64,9 +128,6 @@ export function useExport() {
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
-
-    // Record usage
-    await recordUsage("export", 1);
 
     toast.success("Export successful");
   };
@@ -96,5 +157,10 @@ export function useExport() {
     toast.success("Export successful");
   };
 
-  return { exportToCSV, exportToJSON };
+  return {
+    exportStudents,
+    exportGrades,
+    exportToCSV,
+    exportToJSON,
+  };
 }

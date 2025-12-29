@@ -324,7 +324,7 @@ export function getOneRosterMapping(entityType: OneRosterEntityType): Record<str
       return {
         'sourcedId': 'external_system_id',
         'userSourcedId': 'student_id',
-        'classSourcedId': 'class_section_id',
+        'classSourcedId': 'class_id',
         'role': 'role',
         'primary': 'is_primary',
         'beginDate': 'enrollment_date',

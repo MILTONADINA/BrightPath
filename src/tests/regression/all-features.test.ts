@@ -172,11 +172,11 @@ describe('Regression Tests - All Features', () => {
         signOut: vi.fn(),
       });
 
-      const { useBulkUpsertAttendance } = await import('@/hooks/useAttendance');
-      const { result } = renderHook(() => useBulkUpsertAttendance(), { wrapper });
+      const { useAttendance } = await import('@/hooks/use-attendance');
+      const { result } = renderHook(() => useAttendance(), { wrapper });
 
       expect(result.current).toBeDefined();
-      expect(typeof result.current.mutate).toBe('function');
+      expect(typeof result.current.bulkUpsertAttendance).toBe('function');
     }, 10000);
   });
 

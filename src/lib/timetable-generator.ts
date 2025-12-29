@@ -544,28 +544,36 @@ export async function generateTimetable(
 
 export async function saveTimetableToDatabase(
   assignments: Assignment[],
-  termId: string,
+  timetableId: string,
   tenantId: string
 ): Promise<{ success: boolean; error?: string }> {
   try {
-    // Delete existing slots for this term
-    await supabase.from("timetable_slots").delete().eq("term_id", termId);
+    // Delete existing entries for this timetable
+    // Use Edge Function for timetable management
+    await supabase.functions.invoke('manage-timetable', {
+      body: { action: 'delete_entries', timetableId }
+    });
 
-    // Insert new slots
-    const slots = assignments.map((a, index) => ({
-      class_section_id: a.classSectionId,
-      course_id: a.courseId,
+    // Insert new entries
+    const entries = assignments.map((a, index) => ({
+      class_id: a.classSectionId,
+      subject_id: a.courseId,
       teacher_id: a.teacherId,
-      term_id: termId,
+      timetable_id: timetableId,
       tenant_id: tenantId,
-      day_of_week: a.slot.day,
+      day_of_week: typeof a.slot.day === 'number' 
+        ? ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'][a.slot.day] || a.slot.day.toString()
+        : a.slot.day,
       start_time: a.slot.startTime,
       end_time: a.slot.endTime,
-      room: a.room,
+      room: a.room || null,
       period_number: index + 1,
     }));
 
-    const { error } = await supabase.from("timetable_slots").insert(slots);
+    // Use Edge Function for timetable entry creation
+    const { error } = await supabase.functions.invoke('manage-timetable', {
+      body: { action: 'create_entries', entries }
+    });
 
     if (error) throw error;
 

@@ -1,7 +1,7 @@
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import { FEE_TYPES } from "@/lib/constants/finance";
+import { FEE_CATEGORIES, BILLING_FREQUENCIES } from "@/lib/constants/finance";
 import {
   Dialog,
   DialogContent,
@@ -27,14 +27,13 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
-import { toast } from "sonner";
-import { useState } from "react";
+import { useFeeStructures } from "@/hooks/use-finance";
 
 const feeStructureSchema = z.object({
   name: z.string().min(2, "Name is required"),
   amount: z.string().min(1, "Amount is required"),
-  fee_type: z.string().min(1, "Fee type is required"),
-  frequency: z.enum(["term", "annual", "monthly", "one-time"]),
+  category: z.enum(["tuition", "boarding", "transport", "activity", "exam", "uniform", "books", "lunch", "miscellaneous"]),
+  frequency: z.enum(["one_time", "per_term", "per_semester", "annual", "monthly"]),
   is_active: z.boolean().default(true),
 });
 
@@ -49,33 +48,32 @@ export function CreateFeeStructureDialog({
   open,
   onOpenChange,
 }: CreateFeeStructureDialogProps) {
-  const [isLoading, setIsLoading] = useState(false);
+  const { createFeeStructure, isCreating } = useFeeStructures();
 
   const form = useForm<FeeStructureFormData>({
     resolver: zodResolver(feeStructureSchema),
     defaultValues: {
       name: "",
       amount: "",
-      fee_type: "tuition",
-      frequency: "term",
+      category: "tuition",
+      frequency: "per_term",
       is_active: true,
     },
   });
 
-  const onSubmit = async (_data: FeeStructureFormData) => {
-    setIsLoading(true);
-    try {
-      toast.success("Fee structure created successfully");
-      form.reset();
-      onOpenChange(false);
-    } catch (error: unknown) {
-      toast.error(
-        (error instanceof Error ? error.message : String(error)) ||
-          "Failed to create fee structure"
-      );
-    } finally {
-      setIsLoading(false);
-    }
+  const onSubmit = (data: FeeStructureFormData) => {
+    createFeeStructure({
+      name: data.name,
+      amount: parseFloat(data.amount),
+      category: data.category,
+      frequency: data.frequency,
+      is_active: data.is_active,
+    }, {
+      onSuccess: () => {
+        form.reset();
+        onOpenChange(false);
+      }
+    });
   };
 
   return (
@@ -98,7 +96,7 @@ export function CreateFeeStructureDialog({
                   <FormLabel>Fee Name</FormLabel>
                   <FormControl>
                     <Input
-                      placeholder="e.g., Tuition Fee, Lab Fee"
+                      placeholder="e.g., Term 1 Tuition, Lab Fee"
                       {...field}
                     />
                   </FormControl>
@@ -117,6 +115,7 @@ export function CreateFeeStructureDialog({
                     <Input
                       type="number"
                       step="0.01"
+                      min="0"
                       placeholder="0.00"
                       {...field}
                     />
@@ -128,23 +127,23 @@ export function CreateFeeStructureDialog({
 
             <FormField
               control={form.control}
-              name="fee_type"
+              name="category"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Fee Type</FormLabel>
+                  <FormLabel>Category</FormLabel>
                   <Select
                     onValueChange={field.onChange}
                     defaultValue={field.value}
                   >
                     <FormControl>
                       <SelectTrigger>
-                        <SelectValue placeholder="Select type" />
+                        <SelectValue placeholder="Select category" />
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
-                      {FEE_TYPES.map((type) => (
-                        <SelectItem key={type.value} value={type.value}>
-                          {type.label}
+                      {FEE_CATEGORIES.map((cat) => (
+                        <SelectItem key={cat.value} value={cat.value}>
+                          {cat.label}
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -159,7 +158,7 @@ export function CreateFeeStructureDialog({
               name="frequency"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Frequency</FormLabel>
+                  <FormLabel>Billing Frequency</FormLabel>
                   <Select
                     onValueChange={field.onChange}
                     defaultValue={field.value}
@@ -170,10 +169,11 @@ export function CreateFeeStructureDialog({
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
-                      <SelectItem value="term">Per Term</SelectItem>
-                      <SelectItem value="annual">Annual</SelectItem>
-                      <SelectItem value="monthly">Monthly</SelectItem>
-                      <SelectItem value="one-time">One-time</SelectItem>
+                      {BILLING_FREQUENCIES.map((freq) => (
+                        <SelectItem key={freq.value} value={freq.value}>
+                          {freq.label}
+                        </SelectItem>
+                      ))}
                     </SelectContent>
                   </Select>
                   <FormMessage />
@@ -207,8 +207,8 @@ export function CreateFeeStructureDialog({
               >
                 Cancel
               </Button>
-              <Button type="submit" disabled={isLoading}>
-                {isLoading ? "Creating..." : "Create Structure"}
+              <Button type="submit" disabled={isCreating}>
+                {isCreating ? "Creating..." : "Create Structure"}
               </Button>
             </div>
           </form>

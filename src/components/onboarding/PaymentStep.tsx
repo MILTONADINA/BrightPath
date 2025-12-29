@@ -1,14 +1,17 @@
-import { useState } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { Loader2, CreditCard, Smartphone } from "lucide-react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Loader2, CreditCard, Smartphone, AlertCircle } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { subscribeToPlan } from "@/lib/entitlements/planService";
+import { StripeProvider } from "@/components/payments/StripeProvider";
+import { StripeCardForm } from "@/components/payments/StripeCardForm";
 
 interface PaymentStepProps {
   onNext: () => void;
@@ -30,6 +33,10 @@ export function PaymentStep({ onNext, onBack, planId, planDetails }: PaymentStep
   const [isProcessing, setIsProcessing] = useState(false);
   const [phoneNumber, setPhoneNumber] = useState("");
   const [bankDetails, setBankDetails] = useState({ accountName: "", accountNumber: "", bank: "" });
+  const [stripeClientSecret, setStripeClientSecret] = useState<string | null>(null);
+  const [stripePublishableKey, setStripePublishableKey] = useState<string | null>(null);
+  const [stripeInitializing, setStripeInitializing] = useState(false);
+  const [stripeError, setStripeError] = useState<string | null>(null);
   const { toast } = useToast();
   const { profile } = useAuth();
 
@@ -140,11 +147,37 @@ export function PaymentStep({ onNext, onBack, planId, planDetails }: PaymentStep
         // Subscribe to plan first
         await subscribeToPlan(profile.tenant_id, planId, false);
 
-        // Store bank transfer details for manual verification
-        // This would typically be stored in a pending_payments or bank_transfer_requests table
+        // Generate idempotency key
+        const idempotencyKey = `bank-${Date.now()}-${Math.random().toString(36).substring(7)}`;
+
+        // Process bank transfer request via Edge Function
+        const { data: transferData, error: transferError } = await supabase.functions.invoke("process-bank-transfer", {
+          body: {
+            subscriptionId: planId,
+            amount,
+            currency: "KES",
+            userBankName: bankDetails.bank,
+            userAccountName: bankDetails.accountName,
+            userAccountNumber: bankDetails.accountNumber,
+          },
+          headers: {
+            "idempotency-key": idempotencyKey,
+          },
+        });
+
+        if (transferError || !transferData?.success) {
+          toast({
+            title: "Request Failed",
+            description: transferError?.message || "Failed to process bank transfer request. Please try again.",
+            variant: "destructive",
+          });
+          setIsProcessing(false);
+          return;
+        }
+
         toast({
-          title: "Bank Transfer Details Received",
-          description: "Your subscription is pending payment verification. You'll receive bank details via email.",
+          title: "Bank Transfer Instructions Sent",
+          description: `Payment instructions sent to your email. Reference: ${transferData.transferRequest.reference_number}`,
         });
         onNext();
       } else {
@@ -208,6 +241,92 @@ export function PaymentStep({ onNext, onBack, planId, planDetails }: PaymentStep
 
   const amount = planDetails?.pricing?.base_monthly || planDetails?.pricing?.monthly || 0;
 
+  // Initialize Stripe when card payment is selected
+  const initializeStripe = useCallback(async () => {
+    setStripeInitializing(true);
+    setStripeError(null);
+
+    try {
+      const currentProfile = await getCurrentProfile();
+      if (!currentProfile?.tenant_id) {
+        throw new Error("User profile not found");
+      }
+
+      // CRITICAL: Use PLATFORM Stripe settings for subscriptions (schools pay platform admin)
+      // NOT tenant stripe_settings (which are for students paying schools)
+      const { data: platformSettings, error: settingsError } = await supabase
+        .rpc("get_platform_stripe_settings");
+
+      if (settingsError) {
+        throw new Error(`Failed to fetch platform payment settings: ${settingsError.message}`);
+      }
+
+      if (!platformSettings || platformSettings.length === 0 || !platformSettings[0].enabled) {
+        throw new Error(
+          "Card payments are not currently available. Please contact support or choose bank transfer."
+        );
+      }
+
+      const settings = platformSettings[0];
+
+      // Subscribe to plan first
+      await subscribeToPlan(currentProfile.tenant_id, planId, false);
+
+      // Generate invoice
+      const { data: invoiceData, error: invoiceError } = await supabase.functions.invoke(
+        "generate-subscription-invoice",
+        {
+          body: {
+            planInstanceId: planId,
+            billingPeriodStart: new Date().toISOString(),
+            billingPeriodEnd: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
+          },
+        }
+      );
+
+      if (invoiceError || !invoiceData?.invoice?.id) {
+        throw new Error("Failed to generate invoice");
+      }
+
+      // Create payment intent using platform Stripe (schools → platform admin)
+      const { data: paymentIntentData, error: paymentIntentError} = await supabase.functions.invoke(
+        "create-stripe-payment-intent",  // Uses platform credentials server-side
+        {
+          body: {
+            invoiceId: invoiceData.invoice.id,
+            amount: Math.ceil(amount * 100), // Convert to cents
+            currency: "kes",
+            description: `${planDetails?.name} subscription`,
+          },
+        }
+      );
+
+      if (paymentIntentError || !paymentIntentData?.clientSecret) {
+        throw new Error("Failed to create payment intent");
+      }
+
+      setStripeClientSecret(paymentIntentData.clientSecret);
+      setStripePublishableKey(settings.publishable_key);
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : "Failed to initialize payment";
+      setStripeError(errorMessage);
+      toast({
+        title: "Payment Initialization Failed",
+        description: errorMessage,
+        variant: "destructive",
+      });
+    } finally {
+      setStripeInitializing(false);
+    }
+   
+  }, [amount, planDetails?.name, planId, toast]);
+
+  useEffect(() => {
+    if (paymentMethod === "card" && planDetails) {
+      initializeStripe();
+    }
+  }, [paymentMethod, planDetails, initializeStripe]);
+
   return (
     <div className="space-y-6">
       <div className="text-center">
@@ -250,24 +369,40 @@ export function PaymentStep({ onNext, onBack, planId, planDetails }: PaymentStep
           </RadioGroup>
 
           {paymentMethod === "card" && (
-            <div className="space-y-4 p-4 border rounded-lg bg-muted/50">
-              <p className="text-sm text-muted-foreground">
-                Card payment interface will be available once Stripe is configured
-              </p>
-              <div className="space-y-2">
-                <Label htmlFor="card-number">Card Number</Label>
-                <Input id="card-number" placeholder="4242 4242 4242 4242" disabled />
-              </div>
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label htmlFor="expiry">Expiry Date</Label>
-                  <Input id="expiry" placeholder="MM/YY" disabled />
+            <div className="space-y-4 p-4 border rounded-lg bg-card">
+              {stripeClientSecret && stripePublishableKey ? (
+                <StripeProvider clientSecret={stripeClientSecret} publishableKey={stripePublishableKey}>
+                  <StripeCardForm
+                    amount={amount}
+                    onSuccess={() => {
+                      toast({
+                        title: "Payment Successful",
+                        description: "Your subscription has been activated!",
+                      });
+                      setTimeout(() => onNext(), 1500);
+                    }}
+                    onError={(error) => {
+                      toast({
+                        title: "Payment Failed",
+                        description: error,
+                        variant: "destructive",
+                      });
+                    }}
+                  />
+                </StripeProvider>
+              ) : stripeInitializing ? (
+                <div className="flex items-center justify-center p-8">
+                  <Loader2 className="h-6 w-6 animate-spin mr-2" />
+                  <span className="text-muted-foreground">Initializing payment...</span>
                 </div>
-                <div className="space-y-2">
-                  <Label htmlFor="cvc">CVC</Label>
-                  <Input id="cvc" placeholder="123" disabled />
-                </div>
-              </div>
+              ) : (
+                <Alert variant="destructive">
+                  <AlertCircle className="h-4 w-4" />
+                  <AlertDescription>
+                    {stripeError || "Card payment is not available. Please choose another payment method or try again later."}
+                  </AlertDescription>
+                </Alert>
+              )}
             </div>
           )}
 

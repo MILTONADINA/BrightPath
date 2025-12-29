@@ -3,6 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { Database } from "@/integrations/supabase/types";
 import { toast } from "sonner";
+import { backendApi } from "@/lib/api/backend-api-client";
 
 type AcademicYear = Database["public"]["Tables"]["academic_years"]["Row"];
 type AcademicYearInsert =
@@ -11,9 +12,9 @@ type Term = Database["public"]["Tables"]["terms"]["Row"];
 type TermInsert = Database["public"]["Tables"]["terms"]["Insert"];
 type Program = Database["public"]["Tables"]["programs"]["Row"];
 type ProgramInsert = Database["public"]["Tables"]["programs"]["Insert"];
-type ClassSection = Database["public"]["Tables"]["class_sections"]["Row"];
+type ClassSection = Database["public"]["Tables"]["classes"]["Row"];
 type ClassSectionInsert =
-  Database["public"]["Tables"]["class_sections"]["Insert"];
+  Database["public"]["Tables"]["classes"]["Insert"];
 type Course = Database["public"]["Tables"]["courses"]["Row"];
 type CourseInsert = Database["public"]["Tables"]["courses"]["Insert"];
 
@@ -22,35 +23,16 @@ type CourseInsert = Database["public"]["Tables"]["courses"]["Insert"];
 // ============================================================================
 
 export function useAcademicYears() {
-  const { profile } = useAuth();
+  const { profile } = useAuth(); // authentication is handled via session, but we keep profile for consistency check if needed
 
   return useQuery({
     queryKey: ["academic_years", profile?.school_id],
     queryFn: async () => {
-      if (!profile?.school_id) return [];
-
-      const { data, error } = await supabase
-        .from("academic_years")
-        .select(
-          `
-          id,
-          tenant_id,
-          school_id,
-          name,
-          start_date,
-          end_date,
-          is_current,
-          created_at
-        `
-        )
-        .eq("school_id", profile.school_id)
-        .order("start_date", { ascending: false })
-        .limit(100);
-
-      if (error) throw error;
-      return data as AcademicYear[];
+      // We can rely on backendApi scoped queries, but keeping enable check is good
+      const { data } = await backendApi.get("/academic/years");
+      return Array.isArray(data) ? (data as AcademicYear[]) : [];
     },
-    enabled: !!profile?.school_id,
+    enabled: !!profile?.school_id, // Keep enabled check to ensure we have context
   });
 }
 
@@ -62,66 +44,41 @@ export function useCreateAcademicYear() {
     mutationFn: async (
       data: Omit<AcademicYearInsert, "tenant_id" | "school_id">
     ) => {
-      if (!profile?.tenant_id || !profile?.school_id || !profile?.id) {
-        throw new Error("Missing tenant or school information");
+      if (!profile?.tenant_id || !profile?.id) {
+        throw new Error("Missing tenant information");
       }
 
-      // Check authorization
-      const { requirePermission } = await import(
-        "@/lib/authorization/checkPermissions"
-      );
-      await requirePermission(profile.id, "create", "academic_years");
+      // Get school_id from profile or fetch from schools table (legacy logic preserved for payload)
+      let schoolId = profile.school_id;
 
-      const { data: result, error } = await supabase
-        .from("academic_years")
-        .insert({
-          ...data,
-          tenant_id: profile.tenant_id,
-          school_id: profile.school_id,
-        })
-        .select(
-          `
-          id,
-          tenant_id,
-          school_id,
-          name,
-          start_date,
-          end_date,
-          is_current,
-          created_at
-        `
-        )
-        .maybeSingle();
+      if (!schoolId) {
+        const { data: schoolData, error: schoolError } = await supabase
+          .from("schools")
+          .select("id")
+          .eq("tenant_id", profile.tenant_id)
+          .maybeSingle();
 
-      if (error) throw error;
-      if (!result) throw new Error("Failed to create academic year");
+        if (schoolError) throw new Error(`Failed to fetch school: ${schoolError.message}`);
+        if (!schoolData) throw new Error("No school found for this tenant. Please complete organization setup first.");
+        schoolId = schoolData.id;
+      }
 
-      // Log audit event
-      const { logAuditEvent } = await import("@/lib/audit/auditLogger");
-      await logAuditEvent({
-        action: "create_academic_year",
-        entity_type: "academic_year",
-        entity_id: result.id,
-        description: `Academic year created: ${data.name}`,
-        metadata: {
-          name: data.name,
-          start_date: data.start_date,
-          end_date: data.end_date,
-        },
-        user_id: profile.id,
+      // Construct payload with manual injection as backend years service doesn't auto-scope fully yet
+      const payload = {
+        ...data,
         tenant_id: profile.tenant_id,
-      }).catch((err) => {
-        prodConsole.error("Failed to log audit event:", err);
-      });
+        school_id: schoolId,
+      };
 
+      const { data: result } = await backendApi.post("/academic/years", payload);
       return result;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["academic_years"] });
       toast.success("Academic year created successfully");
     },
-    onError: (error) => {
-      toast.error(`Failed to create academic year: ${error.message}`);
+    onError: (error: any) => {
+      toast.error(`Failed to create academic year: ${error.message || "Unknown error"}`);
     },
   });
 }
@@ -138,71 +95,17 @@ export function useUpdateAcademicYear() {
       id: string;
       data: Partial<AcademicYear>;
     }) => {
-      if (!profile?.tenant_id || !profile?.id) {
-        throw new Error("User profile is not fully loaded");
-      }
+      if (!profile?.tenant_id) throw new Error("User profile not loaded");
 
-      // Check authorization
-      const { requirePermission } = await import(
-        "@/lib/authorization/checkPermissions"
-      );
-      await requirePermission(profile.id, "update", "academic_years", id);
-
-      // Get old values for audit log
-      const { data: oldYear } = await supabase
-        .from("academic_years")
-        .select("name, is_current")
-        .eq("id", id)
-        .eq("tenant_id", profile.tenant_id)
-        .maybeSingle();
-
-      const { data: result, error } = await supabase
-        .from("academic_years")
-        .update(data)
-        .eq("id", id)
-        .eq("tenant_id", profile.tenant_id)
-        .select(
-          `
-          id,
-          tenant_id,
-          school_id,
-          name,
-          start_date,
-          end_date,
-          is_current,
-          created_at
-        `
-        )
-        .maybeSingle();
-
-      if (error) throw error;
-      if (!result) throw new Error("Academic year not found");
-
-      // Log audit event
-      const { logAuditEvent } = await import("@/lib/audit/auditLogger");
-      await logAuditEvent({
-        action: "update_academic_year",
-        entity_type: "academic_year",
-        entity_id: id,
-        description: `Academic year updated: ${oldYear?.name || "Unknown"}`,
-        old_values: oldYear
-          ? { name: oldYear.name, is_current: oldYear.is_current }
-          : undefined,
-        new_values: { name: result.name, is_current: result.is_current },
-        user_id: profile.id,
-        tenant_id: profile.tenant_id,
-      }).catch((err) => {
-        prodConsole.error("Failed to log audit event:", err);
-      });
-
+      const { data: result } = await backendApi.patch(`/academic/years/${id}`, data);
       return result;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["academic_years"] });
       toast.success("Academic year updated successfully");
     },
-    onError: (error) => {
-      toast.error(`Failed to update academic year: ${error.message}`);
+    onError: (error: any) => {
+      toast.error(`Failed to update academic year: ${error.message || "Unknown error"}`);
     },
   });
 }
@@ -213,56 +116,16 @@ export function useDeleteAcademicYear() {
 
   return useMutation({
     mutationFn: async (id: string) => {
-      if (!profile?.tenant_id || !profile?.id) {
-        throw new Error("User profile is not fully loaded");
-      }
+      if (!profile?.tenant_id) throw new Error("User profile not loaded");
 
-      // Check authorization
-      const { requirePermission } = await import(
-        "@/lib/authorization/checkPermissions"
-      );
-      await requirePermission(profile.id, "delete", "academic_years", id);
-
-      // Get academic year data before deletion for audit
-      const { data: academicYear } = await supabase
-        .from("academic_years")
-        .select("name")
-        .eq("id", id)
-        .eq("tenant_id", profile.tenant_id)
-        .maybeSingle();
-
-      const { error } = await supabase
-        .from("academic_years")
-        .delete()
-        .eq("id", id)
-        .eq("tenant_id", profile.tenant_id);
-
-      if (error) throw error;
-
-      // Log audit event
-      const { logAuditEvent } = await import("@/lib/audit/auditLogger");
-      await logAuditEvent({
-        action: "delete_academic_year",
-        entity_type: "academic_year",
-        entity_id: id,
-        description: `Academic year deleted: ${
-          academicYear?.name || "Unknown"
-        }`,
-        metadata: {
-          name: academicYear?.name,
-        },
-        user_id: profile.id,
-        tenant_id: profile.tenant_id,
-      }).catch((err) => {
-        prodConsole.error("Failed to log audit event:", err);
-      });
+      await backendApi.delete(`/academic/years/${id}`);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["academic_years"] });
       toast.success("Academic year deleted successfully");
     },
-    onError: (error) => {
-      toast.error(`Failed to delete academic year: ${error.message}`);
+    onError: (error: any) => {
+      toast.error(`Failed to delete academic year: ${error.message || "Unknown error"}`);
     },
   });
 }
@@ -279,32 +142,11 @@ export function useTerms(academicYearId?: string) {
     queryFn: async () => {
       if (!profile?.tenant_id) return [];
 
-      let query = supabase
-        .from("terms")
-        .select(
-          `
-        id,
-        academic_year_id,
-        term_number,
-        name,
-        start_date,
-        end_date,
-        is_current,
-        created_at
-      `
-        )
-        .eq("tenant_id", profile.tenant_id);
+      const params: Record<string, unknown> = {};
+      if (academicYearId) params.academic_year_id = academicYearId;
 
-      if (academicYearId) {
-        query = query.eq("academic_year_id", academicYearId);
-      }
-
-      const { data, error } = await query
-        .order("term_number", { ascending: true })
-        .limit(50);
-
-      if (error) throw error;
-      return data as Term[];
+      const { data } = await backendApi.get("/academic/terms", { params });
+      return Array.isArray(data) ? (data as Term[]) : [];
     },
     enabled: !!profile?.tenant_id,
   });
@@ -316,57 +158,10 @@ export function useCreateTerm() {
 
   return useMutation({
     mutationFn: async (data: Omit<TermInsert, "tenant_id">) => {
-      if (!profile?.tenant_id || !profile?.id) {
-        throw new Error("Missing tenant information");
-      }
+      if (!profile?.tenant_id) throw new Error("Missing tenant information");
 
-      // Check authorization
-      const { requirePermission } = await import(
-        "@/lib/authorization/checkPermissions"
-      );
-      await requirePermission(profile.id, "create", "terms");
-
-      const { data: result, error } = await supabase
-        .from("terms")
-        .insert({
-          ...data,
-          tenant_id: profile.tenant_id,
-        })
-        .select(
-          `
-          id,
-          name,
-          start_date,
-          end_date,
-          academic_year_id,
-          term_number,
-          is_current,
-          created_at
-        `
-        )
-        .maybeSingle();
-
-      if (error) throw error;
-      if (!result) throw new Error("Failed to create term");
-
-      // Log audit event
-      const { logAuditEvent } = await import("@/lib/audit/auditLogger");
-      await logAuditEvent({
-        action: "create_term",
-        entity_type: "term",
-        entity_id: result.id,
-        description: `Term created: ${data.name}`,
-        metadata: {
-          name: data.name,
-          term_number: data.term_number,
-          academic_year_id: data.academic_year_id,
-        },
-        user_id: profile.id,
-        tenant_id: profile.tenant_id,
-      }).catch((err) => {
-        prodConsole.error("Failed to log audit event:", err);
-      });
-
+      const payload = { ...data, tenant_id: profile.tenant_id };
+      const { data: result } = await backendApi.post("/academic/terms", payload);
       return result;
     },
     onSuccess: () => {
@@ -385,63 +180,9 @@ export function useUpdateTerm() {
 
   return useMutation({
     mutationFn: async ({ id, data }: { id: string; data: Partial<Term> }) => {
-      if (!profile?.tenant_id || !profile?.id) {
-        throw new Error("User profile is not fully loaded");
-      }
+      if (!profile?.tenant_id) throw new Error("User profile not loaded");
 
-      // Check authorization
-      const { requirePermission } = await import(
-        "@/lib/authorization/checkPermissions"
-      );
-      await requirePermission(profile.id, "update", "terms", id);
-
-      // Get old values for audit log
-      const { data: oldTerm } = await supabase
-        .from("terms")
-        .select("name, is_current")
-        .eq("id", id)
-        .eq("tenant_id", profile.tenant_id)
-        .maybeSingle();
-
-      const { data: result, error } = await supabase
-        .from("terms")
-        .update(data)
-        .eq("id", id)
-        .eq("tenant_id", profile.tenant_id)
-        .select(
-          `
-          id,
-          name,
-          start_date,
-          end_date,
-          academic_year_id,
-          term_number,
-          is_current,
-          created_at
-        `
-        )
-        .maybeSingle();
-
-      if (error) throw error;
-      if (!result) throw new Error("Term not found");
-
-      // Log audit event
-      const { logAuditEvent } = await import("@/lib/audit/auditLogger");
-      await logAuditEvent({
-        action: "update_term",
-        entity_type: "term",
-        entity_id: id,
-        description: `Term updated: ${oldTerm?.name || "Unknown"}`,
-        old_values: oldTerm
-          ? { name: oldTerm.name, is_current: oldTerm.is_current }
-          : undefined,
-        new_values: { name: result.name, is_current: result.is_current },
-        user_id: profile.id,
-        tenant_id: profile.tenant_id,
-      }).catch((err) => {
-        prodConsole.error("Failed to log audit event:", err);
-      });
-
+      const { data: result } = await backendApi.patch(`/academic/terms/${id}`, data);
       return result;
     },
     onSuccess: () => {
@@ -460,46 +201,9 @@ export function useDeleteTerm() {
 
   return useMutation({
     mutationFn: async (id: string) => {
-      if (!profile?.tenant_id || !profile?.id) {
-        throw new Error("User profile is not fully loaded");
-      }
+      if (!profile?.tenant_id) throw new Error("User profile not loaded");
 
-      // Check authorization
-      const { requirePermission } = await import(
-        "@/lib/authorization/checkPermissions"
-      );
-      await requirePermission(profile.id, "delete", "terms", id);
-
-      // Get term data before deletion for audit
-      const { data: term } = await supabase
-        .from("terms")
-        .select("name")
-        .eq("id", id)
-        .eq("tenant_id", profile.tenant_id)
-        .maybeSingle();
-
-      const { error } = await supabase
-        .from("terms")
-        .delete()
-        .eq("id", id)
-        .eq("tenant_id", profile.tenant_id);
-      if (error) throw error;
-
-      // Log audit event
-      const { logAuditEvent } = await import("@/lib/audit/auditLogger");
-      await logAuditEvent({
-        action: "delete_term",
-        entity_type: "term",
-        entity_id: id,
-        description: `Term deleted: ${term?.name || "Unknown"}`,
-        metadata: {
-          name: term?.name,
-        },
-        user_id: profile.id,
-        tenant_id: profile.tenant_id,
-      }).catch((err) => {
-        prodConsole.error("Failed to log audit event:", err);
-      });
+      await backendApi.delete(`/academic/terms/${id}`);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["terms"] });
@@ -521,26 +225,8 @@ export function usePrograms() {
   return useQuery({
     queryKey: ["programs", profile?.school_id],
     queryFn: async () => {
-      if (!profile?.school_id) return [];
-
-      const { data, error } = await supabase
-        .from("programs")
-        .select(
-          `
-          id,
-          school_id,
-          name,
-          level,
-          duration_years,
-          created_at
-        `
-        )
-        .eq("school_id", profile.school_id)
-        .order("name", { ascending: true })
-        .limit(100);
-
-      if (error) throw error;
-      return data as Program[];
+      const { data } = await backendApi.get("/academic/programs");
+      return Array.isArray(data) ? (data as Program[]) : [];
     },
     enabled: !!profile?.school_id,
   });
@@ -554,54 +240,18 @@ export function useCreateProgram() {
     mutationFn: async (
       data: Omit<ProgramInsert, "school_id" | "tenant_id">
     ) => {
-      if (!profile?.school_id || !profile?.tenant_id || !profile?.id) {
-        throw new Error("Missing school or tenant information");
-      }
+      if (!profile?.tenant_id) throw new Error("Missing tenant information");
 
-      // Check authorization
-      const { requirePermission } = await import(
-        "@/lib/authorization/checkPermissions"
-      );
-      await requirePermission(profile.id, "create", "programs");
-
-      const { data: result, error } = await supabase
-        .from("programs")
-        .insert({
-          ...data,
-          school_id: profile.school_id,
-          tenant_id: profile.tenant_id,
-        })
-        .select()
-        .maybeSingle();
-
-      if (error) throw error;
-      if (!result) throw new Error("Failed to create program");
-
-      // Log audit event
-      const { logAuditEvent } = await import("@/lib/audit/auditLogger");
-      await logAuditEvent({
-        action: "create_program",
-        entity_type: "program",
-        entity_id: result.id,
-        description: `Program created: ${data.name}`,
-        metadata: {
-          name: data.name,
-          code: data.code,
-        },
-        user_id: profile.id,
-        tenant_id: profile.tenant_id,
-      }).catch((err) => {
-        prodConsole.error("Failed to log audit event:", err);
-      });
-
+      // Backend will handle school_id lookup from profile/user
+      const { data: result } = await backendApi.post("/academic/programs", data);
       return result;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["programs"] });
       toast.success("Program created successfully");
     },
-    onError: (error) => {
-      toast.error(`Failed to create program: ${error.message}`);
+    onError: (error: any) => {
+      toast.error(`Failed to create program: ${error.message || "Unknown error"}`);
     },
   });
 }
@@ -618,46 +268,17 @@ export function useUpdateProgram() {
       id: string;
       data: Partial<Program>;
     }) => {
-      if (!profile?.tenant_id) {
-        throw new Error("User profile is not fully loaded");
-      }
+      if (!profile?.tenant_id) throw new Error("User profile not loaded");
 
-      const { data: result, error } = await supabase
-        .from("programs")
-        .update(data)
-        .eq("id", id)
-        .eq("tenant_id", profile.tenant_id)
-        .select()
-        .maybeSingle();
-
-      if (error) throw error;
-      if (!result) throw new Error("Program not found");
-
-      // Log audit event
-      const { logAuditEvent } = await import("@/lib/audit/auditLogger");
-      await logAuditEvent({
-        action: "update_program",
-        entity_type: "program",
-        entity_id: id,
-        description: `Program updated: ${oldProgram?.name || "Unknown"}`,
-        old_values: oldProgram
-          ? { name: oldProgram.name, code: oldProgram.code }
-          : undefined,
-        new_values: { name: result.name, code: result.code },
-        user_id: profile.id,
-        tenant_id: profile.tenant_id,
-      }).catch((err) => {
-        prodConsole.error("Failed to log audit event:", err);
-      });
-
+      const { data: result } = await backendApi.patch(`/academic/programs/${id}`, data);
       return result;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["programs"] });
       toast.success("Program updated successfully");
     },
-    onError: (error) => {
-      toast.error(`Failed to update program: ${error.message}`);
+    onError: (error: any) => {
+      toast.error(`Failed to update program: ${error.message || "Unknown error"}`);
     },
   });
 }
@@ -668,56 +289,16 @@ export function useDeleteProgram() {
 
   return useMutation({
     mutationFn: async (id: string) => {
-      if (!profile?.tenant_id || !profile?.id) {
-        throw new Error("User profile is not fully loaded");
-      }
+      if (!profile?.tenant_id) throw new Error("User profile not loaded");
 
-      // Check authorization
-      const { requirePermission } = await import(
-        "@/lib/authorization/checkPermissions"
-      );
-      await requirePermission(profile.id, "delete", "programs", id);
-
-      // Get program data before deletion for audit
-      const { data: program } = await supabase
-        .from("programs")
-        .select("name, code")
-        .eq("id", id)
-        .eq("tenant_id", profile.tenant_id)
-        .maybeSingle();
-
-      const { error } = await supabase
-        .from("programs")
-        .delete()
-        .eq("id", id)
-        .eq("tenant_id", profile.tenant_id);
-      if (error) throw error;
-
-      // Log audit event
-      const { logAuditEvent } = await import("@/lib/audit/auditLogger");
-      await logAuditEvent({
-        action: "delete_program",
-        entity_type: "program",
-        entity_id: id,
-        description: `Program deleted: ${program?.name || "Unknown"} (${
-          program?.code || "Unknown"
-        })`,
-        metadata: {
-          name: program?.name,
-          code: program?.code,
-        },
-        user_id: profile.id,
-        tenant_id: profile.tenant_id,
-      }).catch((err) => {
-        prodConsole.error("Failed to log audit event:", err);
-      });
+      await backendApi.delete(`/academic/programs/${id}`);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["programs"] });
       toast.success("Program deleted successfully");
     },
-    onError: (error) => {
-      toast.error(`Failed to delete program: ${error.message}`);
+    onError: (error: any) => {
+      toast.error(`Failed to delete program: ${error.message || "Unknown error"}`);
     },
   });
 }
@@ -736,19 +317,11 @@ export function useClassSections(programId?: string) {
     queryFn: async () => {
       if (!profile?.tenant_id) return [];
 
-      let query = supabase
-        .from("class_sections")
-        .select("*, programs(name)")
-        .eq("tenant_id", profile.tenant_id);
+      const params: Record<string, unknown> = {};
+      if (programId) params.program_id = programId;
 
-      if (programId) {
-        query = query.eq("program_id", programId);
-      }
-
-      const { data, error } = await query.order("name", { ascending: true });
-
-      if (error) throw error;
-      return data as ClassSectionWithProgram[];
+      const { data } = await backendApi.get("/classes", { params });
+      return Array.isArray(data) ? (data as ClassSectionWithProgram[]) : [];
     },
     enabled: !!profile?.tenant_id,
   });
@@ -760,53 +333,17 @@ export function useCreateClassSection() {
 
   return useMutation({
     mutationFn: async (data: Omit<ClassSectionInsert, "tenant_id">) => {
-      if (!profile?.tenant_id || !profile?.id) {
-        throw new Error("Missing tenant information");
-      }
+      if (!profile?.tenant_id) throw new Error("Missing tenant information");
 
-      // Check authorization
-      const { requirePermission } = await import(
-        "@/lib/authorization/checkPermissions"
-      );
-      await requirePermission(profile.id, "create", "class_sections");
-
-      const { data: result, error } = await supabase
-        .from("class_sections")
-        .insert({
-          ...data,
-          tenant_id: profile.tenant_id,
-        })
-        .select()
-        .maybeSingle();
-
-      if (error) throw error;
-      if (!result) throw new Error("Failed to create class section");
-
-      // Log audit event
-      const { logAuditEvent } = await import("@/lib/audit/auditLogger");
-      await logAuditEvent({
-        action: "create_class_section",
-        entity_type: "class_section",
-        entity_id: result.id,
-        description: `Class section created: ${data.name}`,
-        metadata: {
-          name: data.name,
-          program_id: data.program_id,
-        },
-        user_id: profile.id,
-        tenant_id: profile.tenant_id,
-      }).catch((err) => {
-        prodConsole.error("Failed to log audit event:", err);
-      });
-
+      const { data: result } = await backendApi.post("/classes", data);
       return result;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["class_sections"] });
       toast.success("Class section created successfully");
     },
-    onError: (error) => {
-      toast.error(`Failed to create class section: ${error.message}`);
+    onError: (error: any) => {
+      toast.error(`Failed to create class section: ${error.message || "Unknown error"}`);
     },
   });
 }
@@ -823,58 +360,17 @@ export function useUpdateClassSection() {
       id: string;
       data: Partial<ClassSection>;
     }) => {
-      if (!profile?.tenant_id || !profile?.id) {
-        throw new Error("User profile is not fully loaded");
-      }
+      if (!profile?.tenant_id) throw new Error("User profile not loaded");
 
-      // Check authorization
-      const { requirePermission } = await import(
-        "@/lib/authorization/checkPermissions"
-      );
-      await requirePermission(profile.id, "update", "class_sections", id);
-
-      // Get old values for audit log
-      const { data: oldSection } = await supabase
-        .from("class_sections")
-        .select("name")
-        .eq("id", id)
-        .eq("tenant_id", profile.tenant_id)
-        .maybeSingle();
-
-      const { data: result, error } = await supabase
-        .from("class_sections")
-        .update(data)
-        .eq("id", id)
-        .eq("tenant_id", profile.tenant_id)
-        .select()
-        .maybeSingle();
-
-      if (error) throw error;
-      if (!result) throw new Error("Class section not found");
-
-      // Log audit event
-      const { logAuditEvent } = await import("@/lib/audit/auditLogger");
-      await logAuditEvent({
-        action: "update_class_section",
-        entity_type: "class_section",
-        entity_id: id,
-        description: `Class section updated: ${oldSection?.name || "Unknown"}`,
-        old_values: oldSection ? { name: oldSection.name } : undefined,
-        new_values: { name: result.name },
-        user_id: profile.id,
-        tenant_id: profile.tenant_id,
-      }).catch((err) => {
-        prodConsole.error("Failed to log audit event:", err);
-      });
-
+      const { data: result } = await backendApi.patch(`/classes/${id}`, data);
       return result;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["class_sections"] });
       toast.success("Class section updated successfully");
     },
-    onError: (error) => {
-      toast.error(`Failed to update class section: ${error.message}`);
+    onError: (error: any) => {
+      toast.error(`Failed to update class section: ${error.message || "Unknown error"}`);
     },
   });
 }
@@ -885,55 +381,16 @@ export function useDeleteClassSection() {
 
   return useMutation({
     mutationFn: async (id: string) => {
-      if (!profile?.tenant_id || !profile?.id) {
-        throw new Error("User profile is not fully loaded");
-      }
+      if (!profile?.tenant_id) throw new Error("User profile not loaded");
 
-      // Check authorization
-      const { requirePermission } = await import(
-        "@/lib/authorization/checkPermissions"
-      );
-      await requirePermission(profile.id, "delete", "class_sections", id);
-
-      // Get class section data before deletion for audit
-      const { data: classSection } = await supabase
-        .from("class_sections")
-        .select("name")
-        .eq("id", id)
-        .eq("tenant_id", profile.tenant_id)
-        .maybeSingle();
-
-      const { error } = await supabase
-        .from("class_sections")
-        .delete()
-        .eq("id", id)
-        .eq("tenant_id", profile.tenant_id);
-      if (error) throw error;
-
-      // Log audit event
-      const { logAuditEvent } = await import("@/lib/audit/auditLogger");
-      await logAuditEvent({
-        action: "delete_class_section",
-        entity_type: "class_section",
-        entity_id: id,
-        description: `Class section deleted: ${
-          classSection?.name || "Unknown"
-        }`,
-        metadata: {
-          name: classSection?.name,
-        },
-        user_id: profile.id,
-        tenant_id: profile.tenant_id,
-      }).catch((err) => {
-        prodConsole.error("Failed to log audit event:", err);
-      });
+      await backendApi.delete(`/classes/${id}`);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["class_sections"] });
       toast.success("Class section deleted successfully");
     },
-    onError: (error) => {
-      toast.error(`Failed to delete class section: ${error.message}`);
+    onError: (error: any) => {
+      toast.error(`Failed to delete class section: ${error.message || "Unknown error"}`);
     },
   });
 }
@@ -950,19 +407,11 @@ export function useCourses(programId?: string) {
     queryFn: async () => {
       if (!profile?.tenant_id) return [];
 
-      let query = supabase
-        .from("courses")
-        .select("*, programs(name)")
-        .eq("tenant_id", profile.tenant_id);
+      const params: Record<string, unknown> = {};
+      if (programId) params.program_id = programId;
 
-      if (programId) {
-        query = query.eq("program_id", programId);
-      }
-
-      const { data, error } = await query.order("name", { ascending: true });
-
-      if (error) throw error;
-      return data as CourseWithDetails[];
+      const { data } = await backendApi.get("/academic/courses", { params });
+      return Array.isArray(data) ? (data as CourseWithDetails[]) : [];
     },
     enabled: !!profile?.tenant_id,
   });
@@ -974,54 +423,17 @@ export function useCreateCourse() {
 
   return useMutation({
     mutationFn: async (data: Omit<CourseInsert, "tenant_id">) => {
-      if (!profile?.tenant_id || !profile?.id) {
-        throw new Error("Missing tenant information");
-      }
+      if (!profile?.tenant_id) throw new Error("Missing tenant information");
 
-      // Check authorization
-      const { requirePermission } = await import(
-        "@/lib/authorization/checkPermissions"
-      );
-      await requirePermission(profile.id, "create", "courses");
-
-      const { data: result, error } = await supabase
-        .from("courses")
-        .insert({
-          ...data,
-          tenant_id: profile.tenant_id,
-        })
-        .select()
-        .maybeSingle();
-
-      if (error) throw error;
-      if (!result) throw new Error("Failed to create course");
-
-      // Log audit event
-      const { logAuditEvent } = await import("@/lib/audit/auditLogger");
-      await logAuditEvent({
-        action: "create_course",
-        entity_type: "course",
-        entity_id: result.id,
-        description: `Course created: ${data.name}`,
-        metadata: {
-          name: data.name,
-          code: data.code,
-          program_id: data.program_id,
-        },
-        user_id: profile.id,
-        tenant_id: profile.tenant_id,
-      }).catch((err) => {
-        prodConsole.error("Failed to log audit event:", err);
-      });
-
+      const { data: result } = await backendApi.post("/academic/courses", data);
       return result;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["courses"] });
       toast.success("Course created successfully");
     },
-    onError: (error) => {
-      toast.error(`Failed to create course: ${error.message}`);
+    onError: (error: any) => {
+      toast.error(`Failed to create course: ${error.message || "Unknown error"}`);
     },
   });
 }
@@ -1032,60 +444,17 @@ export function useUpdateCourse() {
 
   return useMutation({
     mutationFn: async ({ id, data }: { id: string; data: Partial<Course> }) => {
-      if (!profile?.tenant_id || !profile?.id) {
-        throw new Error("User profile is not fully loaded");
-      }
+      if (!profile?.tenant_id) throw new Error("User profile not loaded");
 
-      // Check authorization
-      const { requirePermission } = await import(
-        "@/lib/authorization/checkPermissions"
-      );
-      await requirePermission(profile.id, "update", "courses", id);
-
-      // Get old values for audit log
-      const { data: oldCourse } = await supabase
-        .from("courses")
-        .select("name, code")
-        .eq("id", id)
-        .eq("tenant_id", profile.tenant_id)
-        .maybeSingle();
-
-      const { data: result, error } = await supabase
-        .from("courses")
-        .update(data)
-        .eq("id", id)
-        .eq("tenant_id", profile.tenant_id)
-        .select()
-        .maybeSingle();
-
-      if (error) throw error;
-      if (!result) throw new Error("Course not found");
-
-      // Log audit event
-      const { logAuditEvent } = await import("@/lib/audit/auditLogger");
-      await logAuditEvent({
-        action: "update_course",
-        entity_type: "course",
-        entity_id: id,
-        description: `Course updated: ${oldCourse?.name || "Unknown"}`,
-        old_values: oldCourse
-          ? { name: oldCourse.name, code: oldCourse.code }
-          : undefined,
-        new_values: { name: result.name, code: result.code },
-        user_id: profile.id,
-        tenant_id: profile.tenant_id,
-      }).catch((err) => {
-        prodConsole.error("Failed to log audit event:", err);
-      });
-
+      const { data: result } = await backendApi.patch(`/academic/courses/${id}`, data);
       return result;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["courses"] });
       toast.success("Course updated successfully");
     },
-    onError: (error) => {
-      toast.error(`Failed to update course: ${error.message}`);
+    onError: (error: any) => {
+      toast.error(`Failed to update course: ${error.message || "Unknown error"}`);
     },
   });
 }
@@ -1096,56 +465,16 @@ export function useDeleteCourse() {
 
   return useMutation({
     mutationFn: async (id: string) => {
-      if (!profile?.tenant_id || !profile?.id) {
-        throw new Error("User profile is not fully loaded");
-      }
+      if (!profile?.tenant_id) throw new Error("User profile not loaded");
 
-      // Check authorization
-      const { requirePermission } = await import(
-        "@/lib/authorization/checkPermissions"
-      );
-      await requirePermission(profile.id, "delete", "courses", id);
-
-      // Get course data before deletion for audit
-      const { data: course } = await supabase
-        .from("courses")
-        .select("name, code")
-        .eq("id", id)
-        .eq("tenant_id", profile.tenant_id)
-        .maybeSingle();
-
-      const { error } = await supabase
-        .from("courses")
-        .delete()
-        .eq("id", id)
-        .eq("tenant_id", profile.tenant_id);
-      if (error) throw error;
-
-      // Log audit event
-      const { logAuditEvent } = await import("@/lib/audit/auditLogger");
-      await logAuditEvent({
-        action: "delete_course",
-        entity_type: "course",
-        entity_id: id,
-        description: `Course deleted: ${course?.name || "Unknown"} (${
-          course?.code || "Unknown"
-        })`,
-        metadata: {
-          name: course?.name,
-          code: course?.code,
-        },
-        user_id: profile.id,
-        tenant_id: profile.tenant_id,
-      }).catch((err) => {
-        prodConsole.error("Failed to log audit event:", err);
-      });
+      await backendApi.delete(`/academic/courses/${id}`);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["courses"] });
       toast.success("Course deleted successfully");
     },
-    onError: (error) => {
-      toast.error(`Failed to delete course: ${error.message}`);
+    onError: (error: any) => {
+      toast.error(`Failed to delete course: ${error.message || "Unknown error"}`);
     },
   });
 }

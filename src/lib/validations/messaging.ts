@@ -44,7 +44,7 @@ export const bulkMessageSchema = messageSchema.extend({
   
   recipient_filters: z
     .object({
-      class_section_id: z.string().uuid().optional(),
+      class_id: z.string().uuid().optional(),
       department_id: z.string().uuid().optional(),
       role: z.string().optional(),
     })

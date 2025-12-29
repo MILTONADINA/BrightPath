@@ -9,9 +9,10 @@ import { useAuth } from "@/contexts/AuthContext";
 import { format, startOfMonth, endOfMonth, isSameDay, isWeekend } from "date-fns";
 import { Plus, Calendar as CalendarIcon, Trash2, Edit, Globe } from "lucide-react";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import { ErrorState } from "@/components/shared/ErrorState";
 
 const Calendar = () => {
-  const { hasRole } = useAuth();
+  const { hasRole, profile } = useAuth();
   const [selectedMonth, setSelectedMonth] = useState(new Date());
   const [selectedDate, setSelectedDate] = useState<Date | undefined>(new Date());
   const [eventDialogOpen, setEventDialogOpen] = useState(false);
@@ -21,11 +22,23 @@ const Calendar = () => {
   const monthStart = format(startOfMonth(selectedMonth), "yyyy-MM-dd");
   const monthEnd = format(endOfMonth(selectedMonth), "yyyy-MM-dd");
   
-  const { data: events = [], isLoading } = useCalendarEvents(monthStart, monthEnd);
-  const { data: calendarSettings } = useCalendarSettings();
+  const { data: events = [], isLoading, error: eventsError } = useCalendarEvents(monthStart, monthEnd);
+  const { data: calendarSettings, error: settingsError } = useCalendarSettings();
   const deleteMutation = useDeleteCalendarEvent();
 
   const canManage = hasRole('admin') || hasRole('principal');
+
+  // Show error state if critical data fails to load
+  if (eventsError && !profile?.tenant_id) {
+    return (
+      <ErrorState
+        error={eventsError as Error}
+        title="Failed to load calendar"
+        message="Unable to load calendar events. Please try again."
+        retry={() => window.location.reload()}
+      />
+    );
+  }
 
   // Get events for selected date
   const selectedDateEvents = selectedDate
@@ -104,7 +117,7 @@ const Calendar = () => {
             <CardHeader className="p-6 sm:p-5 md:p-6">
               <CardTitle className="text-3xl sm:text-2xl md:text-xl">Calendar</CardTitle>
               <CardDescription className="text-lg sm:text-base md:text-sm">
-                Select a date to view events. {calendarSettings && (
+                Select a date to view events. {calendarSettings?.weekend_days && calendarSettings.weekend_days.length > 0 && (
                   <span className="flex items-center gap-2 sm:gap-1 mt-2 sm:mt-1">
                     <Globe className="h-4 w-4 sm:h-3 sm:w-3" />
                     Weekends: {calendarSettings.weekend_days.map(d => 

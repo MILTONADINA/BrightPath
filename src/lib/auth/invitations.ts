@@ -195,10 +195,15 @@ export async function resendInvitation(invitationId: string): Promise<{ success:
 
     if (error) throw error;
 
-    // Email notification - optional feature; can be enabled via edge function
-    // await supabase.functions.invoke('send-invitation-email', {
-    //   body: { invitation_id: invitationId }
-    // });
+    // Email notification - enabled via edge function
+    try {
+      await supabase.functions.invoke('send-invitation-email', {
+        body: { invitation_id: invitationId }
+      });
+    } catch (emailError) {
+      // Log but don't fail the invitation resend if email fails
+      prodConsole.warn('Failed to send invitation email:', emailError);
+    }
 
     return { success: true };
   } catch (error: unknown) {

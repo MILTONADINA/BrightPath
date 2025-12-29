@@ -380,7 +380,7 @@ const Index = () => {
         <div className="container relative mx-auto px-4 sm:px-6 py-16 sm:py-20 md:py-32 lg:py-40">
           <div className="mx-auto max-w-6xl text-center">
             <div className="space-y-6 sm:space-y-8 flex flex-col items-center">
-               <h1 className="text-4xl sm:text-4xl md:text-5xl lg:text-7xl xl:text-8xl font-bold tracking-tight animate-fade-in leading-tight">
+              <h1 className="text-4xl sm:text-4xl md:text-5xl lg:text-7xl xl:text-8xl font-bold tracking-tight animate-fade-in leading-tight">
                 Modern School
                 <br className="hidden sm:block" />
                 <span className="sm:inline"> </span>management for
@@ -461,9 +461,8 @@ const Index = () => {
             {features.map((feature, index) => (
               <div
                 key={index}
-                className={`group bg-card border rounded-xl sm:rounded-xl p-8 sm:p-8 transition-all duration-500 hover:shadow-xl hover:-translate-y-1 sm:hover:-translate-y-2 cursor-pointer touch-manipulation ${
-                  featuresVisible ? 'animate-fade-in' : 'opacity-0'
-                }`}
+                className={`group bg-card border rounded-xl sm:rounded-xl p-8 sm:p-8 transition-all duration-500 hover:shadow-xl hover:-translate-y-1 sm:hover:-translate-y-2 cursor-pointer touch-manipulation ${featuresVisible ? 'animate-fade-in' : 'opacity-0'
+                  }`}
                 style={{ animationDelay: `${index * 100}ms` }}
               >
                 <div className="mb-6 sm:mb-6 inline-flex items-center justify-center h-16 w-16 sm:h-14 sm:w-14 rounded-xl sm:rounded-xl bg-primary/10 text-primary transition-all duration-300 group-hover:bg-primary group-hover:text-primary-foreground group-hover:scale-110 group-hover:rotate-3 pointer-events-none">
@@ -519,66 +518,66 @@ const Index = () => {
                   <AccordionContent className="px-6 pb-6">
                     <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 mt-4">
                       {standalonePlans.map((plan, idx) => {
-                         const planKey = plan.name.toLowerCase() as keyof typeof STANDALONE_BASE_PRICES;
-                         const standalonePrice = planKey === 'free'
-                           ? 0
-                           : (STANDALONE_BASE_PRICES[planKey] ?? 0);
-                         return (
-                        <Card key={plan.id} className="p-6 card-interactive h-[400px] flex flex-col">
-                          <div className="mb-3 flex-shrink-0">
-                            <h4 className="text-lg font-semibold mb-2">{plan.name}</h4>
-                            <div className="flex items-baseline gap-1">
-                              <span className="text-3xl font-bold">
-                                {standalonePrice === 0 ? "Free" : `KES ${standalonePrice.toLocaleString()}`}
-                              </span>
-                              {standalonePrice > 0 && (
-                                <span className="text-muted-foreground text-sm">/month</span>
+                        const planKey = plan.name.toLowerCase() as keyof typeof STANDALONE_BASE_PRICES;
+                        const standalonePrice = planKey === 'free'
+                          ? 0
+                          : (STANDALONE_BASE_PRICES[planKey] ?? 0);
+                        return (
+                          <Card key={plan.id} className="p-6 card-interactive h-[400px] flex flex-col">
+                            <div className="mb-3 flex-shrink-0">
+                              <h4 className="text-lg font-semibold mb-2">{plan.name}</h4>
+                              <div className="flex items-baseline gap-1">
+                                <span className="text-3xl font-bold">
+                                  {standalonePrice === 0 ? "Free" : `KES ${standalonePrice.toLocaleString()}`}
+                                </span>
+                                {standalonePrice > 0 && (
+                                  <span className="text-muted-foreground text-sm">/month</span>
+                                )}
+                              </div>
+                            </div>
+                            <div className="flex-1 overflow-y-auto custom-scrollbar space-y-2 pr-2 min-h-0">
+                              {Object.entries(plan.features || {}).slice(0, 4).map(([key, value]) => (
+                                <div key={key} className="flex items-start gap-2">
+                                  <CheckCircle2 className="h-4 w-4 shrink-0 mt-0.5 text-success" />
+                                  <span className="text-sm">{getFeatureDisplay(key, value)}</span>
+                                </div>
+                              ))}
+                              {Object.keys(plan.features || {}).length > 4 && (
+                                <Collapsible
+                                  open={expandedPlan === `standalone-${plan.id}`}
+                                  onOpenChange={(open) => setExpandedPlan(open ? `standalone-${plan.id}` : null)}
+                                >
+                                  <CollapsibleContent className="space-y-2 mt-2">
+                                    {Object.entries(plan.features || {}).slice(4).map(([key, value]) => (
+                                      <div key={key} className="flex items-start gap-2">
+                                        <CheckCircle2 className="h-4 w-4 shrink-0 mt-0.5 text-success" />
+                                        <span className="text-sm">{getFeatureDisplay(key, value)}</span>
+                                      </div>
+                                    ))}
+                                  </CollapsibleContent>
+                                  <CollapsibleTrigger className="flex items-center gap-1 text-xs text-primary hover:underline w-full mt-2">
+                                    {expandedPlan === `standalone-${plan.id}` ? (
+                                      <>
+                                        <ChevronDown className="h-3 w-3 rotate-180" />
+                                        Show less
+                                      </>
+                                    ) : (
+                                      <>
+                                        <ChevronDown className="h-3 w-3" />
+                                        +{Object.keys(plan.features || {}).length - 4} more
+                                      </>
+                                    )}
+                                  </CollapsibleTrigger>
+                                </Collapsible>
                               )}
                             </div>
-                          </div>
-                          <div className="flex-1 overflow-y-auto custom-scrollbar space-y-2 pr-2 min-h-0">
-                            {Object.entries(plan.features || {}).slice(0, 4).map(([key, value]) => (
-                              <div key={key} className="flex items-start gap-2">
-                                <CheckCircle2 className="h-4 w-4 shrink-0 mt-0.5 text-success" />
-                                <span className="text-sm">{getFeatureDisplay(key, value)}</span>
-                              </div>
-                            ))}
-                            {Object.keys(plan.features || {}).length > 4 && (
-                              <Collapsible
-                                open={expandedPlan === `standalone-${plan.id}`}
-                                onOpenChange={(open) => setExpandedPlan(open ? `standalone-${plan.id}` : null)}
-                              >
-                                <CollapsibleContent className="space-y-2 mt-2">
-                                  {Object.entries(plan.features || {}).slice(4).map(([key, value]) => (
-                                    <div key={key} className="flex items-start gap-2">
-                                      <CheckCircle2 className="h-4 w-4 shrink-0 mt-0.5 text-success" />
-                                      <span className="text-sm">{getFeatureDisplay(key, value)}</span>
-                                    </div>
-                                  ))}
-                                </CollapsibleContent>
-                                <CollapsibleTrigger className="flex items-center gap-1 text-xs text-primary hover:underline w-full mt-2">
-                                  {expandedPlan === `standalone-${plan.id}` ? (
-                                    <>
-                                      <ChevronDown className="h-3 w-3 rotate-180" />
-                                      Show less
-                                    </>
-                                  ) : (
-                                    <>
-                                      <ChevronDown className="h-3 w-3" />
-                                      +{Object.keys(plan.features || {}).length - 4} more
-                                    </>
-                                  )}
-                                </CollapsibleTrigger>
-                              </Collapsible>
-                            )}
-                          </div>
-                          <Button
-                            className="w-full mt-3 flex-shrink-0"
-                            onClick={() => navigate("/school-admin/signup")}
-                          >
-                            {standalonePrice === 0 ? "Start Free" : "Get Started"}
-                          </Button>
-                        </Card>
+                            <Button
+                              className="w-full mt-3 flex-shrink-0"
+                              onClick={() => navigate("/school-admin/signup")}
+                            >
+                              {standalonePrice === 0 ? "Start Free" : "Get Started"}
+                            </Button>
+                          </Card>
                         );
                       })}
                     </div>
@@ -602,7 +601,7 @@ const Index = () => {
                       <strong>Group pricing shown.</strong> Volume discounts available for multiple schools. Contact sales for custom quotes.
                     </div>
                     <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 mt-4">
-                       {groupPlans.map((plan, idx) => {
+                      {groupPlans.map((plan, idx) => {
                         const planKey = plan.name.toLowerCase();
                         const groupPrice = groupPricing[planKey] || 0;
                         return (

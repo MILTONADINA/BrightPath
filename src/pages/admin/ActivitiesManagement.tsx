@@ -10,11 +10,13 @@ import { Plus, Users, Pencil, Trash2, X, MoreVertical } from 'lucide-react';
 import { PageHeader } from '@/components/shared/PageHeader';
 import {
     useActivities,
-    useActivityParticipation,
     useDeleteActivity,
-    useUnenrollFromActivity,
     Activity,
 } from '@/hooks/useActivities';
+import {
+    useActivityParticipation,
+    useUnenrollFromActivity,
+} from '@/hooks/use-extra-curricular';
 import {
     Table,
     TableBody,
@@ -69,7 +71,7 @@ export default function ActivitiesManagementPage() {
     // Data hooks
     const { data: activities, isLoading: activitiesLoading } = useActivities();
     const { data: participation, isLoading: participationLoading } = useActivityParticipation(
-        selectedActivityId || undefined
+        selectedActivityId ? { activityId: selectedActivityId } : undefined
     );
     const deleteActivityMutation = useDeleteActivity();
     const unenrollMutation = useUnenrollFromActivity();
@@ -84,7 +86,7 @@ export default function ActivitiesManagementPage() {
         if (!activities) return { total: 0, sports: 0, clubs: 0, totalParticipants: 0 };
 
         const totalParticipants = activities.reduce((sum, a) => {
-            const count = a.participants?.[0]?.count || 0;
+            const count = a._count?.activity_participation || 0;
             return sum + count;
         }, 0);
 
@@ -151,7 +153,7 @@ export default function ActivitiesManagementPage() {
             <PageHeader
                 title="Extra-Curricular Activities"
                 description="Manage clubs, sports, and student activities"
-                action={
+                actions={
                     <Button onClick={() => setCreateDialogOpen(true)}>
                         <Plus className="h-4 w-4 mr-2" />
                         Create Activity
@@ -233,12 +235,12 @@ export default function ActivitiesManagementPage() {
                                             onClick={() => handleViewParticipants(activity)}
                                         >
                                             <Users className="h-4 w-4 mr-2" />
-                                            {activity.participants?.[0]?.count || 0}
+                                            {activity._count?.activity_participation || 0}
                                         </Button>
                                     </TableCell>
                                     <TableCell>
-                                        <Badge variant={activity.is_active ? 'default' : 'secondary'}>
-                                            {activity.is_active ? 'Active' : 'Inactive'}
+                                        <Badge variant={activity.status === 'active' ? 'default' : 'secondary'}>
+                                            {activity.status === 'active' ? 'Active' : 'Inactive'}
                                         </Badge>
                                     </TableCell>
                                     <TableCell className="text-right">
@@ -324,13 +326,13 @@ export default function ActivitiesManagementPage() {
                             </TableHeader>
                             <TableBody>
                                 {participation?.map((p) => {
-                                    const studentName = p.student
-                                        ? `${p.student.first_name} ${p.student.last_name}`
+                                    const studentName = p.students
+                                        ? `${p.students.first_name} ${p.students.last_name}`
                                         : 'Unknown';
                                     return (
                                         <TableRow key={p.id}>
                                             <TableCell className="font-medium">{studentName}</TableCell>
-                                            <TableCell>{p.student?.admission_number || '-'}</TableCell>
+                                            <TableCell>-</TableCell>
                                             <TableCell>
                                                 {p.role ? (
                                                     <Badge variant="outline">{p.role}</Badge>
@@ -339,7 +341,7 @@ export default function ActivitiesManagementPage() {
                                                 )}
                                             </TableCell>
                                             <TableCell>
-                                                {new Date(p.enrollment_date).toLocaleDateString()}
+                                                {new Date(p.enrolled_at).toLocaleDateString()}
                                             </TableCell>
                                             <TableCell>
                                                 <Badge variant={p.status === 'active' ? 'default' : 'secondary'}>

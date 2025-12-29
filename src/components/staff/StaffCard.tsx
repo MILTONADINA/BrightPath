@@ -82,20 +82,20 @@ export function StaffCard({ member, onManageRoles }: StaffCardProps) {
           ))}
         </div>
 
-        {/* Temp Password */}
+        {/* Temp Password - masked for security */}
         {member.isPending && member.temp_password && (
           <div className="flex items-center gap-2 p-2 bg-muted rounded text-xs">
-            <code className="flex-1 font-mono">{member.temp_password}</code>
+            <span className="flex-1 font-mono text-muted-foreground">••••••••</span>
             <Button
               size="sm"
               variant="ghost"
-              className="h-6 w-6 p-0"
+              className="h-6 px-2 text-xs"
               onClick={() => {
                 navigator.clipboard.writeText(member.temp_password as string);
               }}
               aria-label="Copy password"
             >
-              📋
+              📋 Copy
             </Button>
           </div>
         )}

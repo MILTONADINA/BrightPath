@@ -69,7 +69,7 @@ export class AirtelMoneyGateway implements PaymentGateway {
 
         return {
             transactionId,
-            status: payment.status as any,
+            status: payment.status as 'pending' | 'completed' | 'failed' | 'cancelled',
             amount: payment.amount,
             currency: 'UGX',
             providerReference: payment.payment_reference,

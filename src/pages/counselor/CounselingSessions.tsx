@@ -49,9 +49,10 @@ export default function CounselingSessions() {
         });
     };
 
-    const getStudentName = (s: any) => {
-        if (!s.student) return "Unknown Student";
-        return `${s.student.first_name} ${s.student.last_name}`;
+    const getStudentName = (s: Record<string, unknown>) => {
+        const studentData = s.student as { first_name?: string; last_name?: string } | null;
+        if (!studentData) return "Unknown Student";
+        return `${studentData.first_name} ${studentData.last_name}`;
     }
 
     const filteredSessions = sessions.filter(s => {
@@ -109,7 +110,7 @@ export default function CounselingSessions() {
                                     <Label>Type</Label>
                                     <select
                                         className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
-                                        onChange={(e) => setNewSession({ ...newSession, type: e.target.value as any })}
+                                        onChange={(e) => setNewSession({ ...newSession, type: e.target.value as 'academic' | 'behavioral' | 'career' | 'personal' })}
                                         value={newSession.type}
                                     >
                                         <option value="academic">Academic Guidance</option>

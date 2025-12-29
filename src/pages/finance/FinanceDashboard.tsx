@@ -323,13 +323,15 @@ export default function FinanceDashboard() {
             />
           ) : recentPaymentsData && recentPaymentsData.length > 0 ? (
             <div className="space-y-3">
-              {recentPaymentsData.slice(0, 5).map((payment: any) => {
+              {recentPaymentsData.slice(0, 5).map((payment: Record<string, unknown>) => {
                 const paymentAmount = Number(payment.amount) || 0;
                 // Use students relation if available, or fall back
-                const studentName = payment.students?.profiles?.full_name || "Unknown Student";
-                const invoiceNumber = payment.invoices?.invoice_number || "N/A";
-                const paymentMethod = payment.method || "unknown";
-                const createdAt = payment.payment_date || payment.created_at || new Date().toISOString();
+                const studentsData = payment.students as { profiles?: { full_name?: string } } | undefined;
+                const invoicesData = payment.invoices as { invoice_number?: string } | undefined;
+                const studentName = studentsData?.profiles?.full_name || "Unknown Student";
+                const invoiceNumber = invoicesData?.invoice_number || "N/A";
+                const paymentMethod = (payment.method as string) || "unknown";
+                const createdAt = (payment.payment_date as string) || (payment.created_at as string) || new Date().toISOString();
 
                 return (
                   <div

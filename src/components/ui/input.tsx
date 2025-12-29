@@ -1,15 +1,14 @@
 /**
  * Input Component
- * Migrated from Radix UI to Chakra UI
- * Blueprint Compliance: Chakra UI (Line 47)
+ * Standard React input with Tailwind styling
+ * Blueprint Compliance: Consistent styling across the app
  */
 
-import { Input as ChakraInput, InputProps as ChakraInputProps } from "@chakra-ui/react";
 import * as React from "react";
 import { cn } from "@/lib/utils";
 
-// Using ChakraInputProps directly for type compatibility
-export type InputProps = ChakraInputProps;
+// Use native HTML input attributes for full compatibility
+export type InputProps = React.InputHTMLAttributes<HTMLInputElement>;
 
 const Input = React.forwardRef<HTMLInputElement, InputProps>(
   ({ className, type = "text", ...props }, ref) => {
@@ -30,3 +29,4 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
 Input.displayName = "Input";
 
 export { Input };
+

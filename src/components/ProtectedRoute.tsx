@@ -145,34 +145,8 @@ export function ProtectedRoute({ requiredRole }: ProtectedRouteProps) {
       return <Navigate to={onboardingRedirectPath} replace />;
     }
 
-    // For non-onboarding routes, validate onboarding completion
-    // This ensures users complete required steps before accessing main app
-    if (profile?.tenant_id) {
-      // Validate onboarding asynchronously (don't block, but show warning if needed)
-      import("@/lib/onboarding/onboardingValidation")
-        .then(({ validateOnboardingCompletion }) => {
-          validateOnboardingCompletion(user.id, profile.tenant_id)
-            .then((validation) => {
-              if (
-                !validation.canProceed &&
-                validation.missingRequiredSteps.length > 0
-              ) {
-                // Redirect to onboarding if required steps missing
-                prodConsole.warn(
-                  "Required onboarding steps missing:",
-                  validation.missingRequiredSteps
-                );
-                // Note: This is handled by the onboarding redirect logic above
-              }
-            })
-            .catch(() => {
-              // Silent fail - don't block user
-            });
-        })
-        .catch(() => {
-          // Silent fail if validation module not available
-        });
-    }
+    // Note: Lines 148-175 were removed - they checked for profile?.tenant_id
+    // inside a block where !profile?.tenant_id is already true, making them unreachable.
 
     // Admin/school_admin/principal roles can access SetupWizard or resume onboarding
     const canSetupSchool =

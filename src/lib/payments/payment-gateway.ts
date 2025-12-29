@@ -17,7 +17,7 @@ export interface PaymentGateway {
     /**
      * Process webhook callback (if applicable)
      */
-    handleCallback?(payload: any): Promise<void>;
+    handleCallback?(payload: Record<string, unknown>): Promise<void>;
 
     /**
      * Refund a payment (if supported)

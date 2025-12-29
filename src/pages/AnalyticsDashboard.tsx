@@ -50,7 +50,7 @@ export default function AnalyticsDashboard() {
                                 mode="range"
                                 defaultMonth={dateRange.from}
                                 selected={{ from: dateRange.from, to: dateRange.to }}
-                                onSelect={(range: any) => {
+                                onSelect={(range: { from?: Date; to?: Date } | undefined) => {
                                     if (range?.from && range?.to) {
                                         setDateRange({ from: range.from, to: range.to });
                                     }

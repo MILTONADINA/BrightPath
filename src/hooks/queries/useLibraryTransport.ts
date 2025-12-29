@@ -23,8 +23,8 @@ import {
 // Query Keys
 export const libraryKeys = {
     all: ['library'] as const,
-    books: (params: any) => [...libraryKeys.all, 'books', params] as const,
-    borrowing: (params: any) => [...libraryKeys.all, 'borrowing', params] as const,
+    books: (params: Record<string, unknown>) => [...libraryKeys.all, 'books', params] as const,
+    borrowing: (params: Record<string, unknown>) => [...libraryKeys.all, 'borrowing', params] as const,
     overdue: () => [...libraryKeys.all, 'overdue'] as const,
 };
 
@@ -83,7 +83,7 @@ export function useReturnBook() {
     const { user } = useAuth();
 
     return useMutation({
-        mutationFn: ({ borrowingId, condition }: { borrowingId: string; condition: any }) =>
+        mutationFn: ({ borrowingId, condition }: { borrowingId: string; condition: string }) =>
             returnBookFn(borrowingId, condition, user?.id || ''),
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: libraryKeys.all });
@@ -94,7 +94,7 @@ export function useReturnBook() {
 export function useBorrowingHistory(params: {
     borrowerType?: 'student' | 'staff';
     borrowerId?: string;
-    status?: any;
+    status?: string;
 }) {
     return useQuery({
         queryKey: libraryKeys.borrowing(params),
@@ -122,7 +122,7 @@ export function useAddRouteStops() {
     const queryClient = useQueryClient();
 
     return useMutation({
-        mutationFn: ({ routeId, stops }: { routeId: string; stops: any[] }) => addRouteStops(routeId, stops),
+        mutationFn: ({ routeId, stops }: { routeId: string; stops: Record<string, unknown>[] }) => addRouteStops(routeId, stops),
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: transportKeys.all });
         },

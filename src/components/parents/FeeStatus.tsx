@@ -10,71 +10,112 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { CreditCard, Download, AlertCircle, CheckCircle } from "lucide-react";
+import { CreditCard, Download, AlertCircle, CheckCircle, Loader2 } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { format } from "date-fns";
 
 interface FeeStatusProps {
   studentId: string;
 }
 
-export function FeeStatus({ studentId: _studentId }: FeeStatusProps) {
-  // Mock data for demonstration
-  const feeSummary = {
-    totalFees: 150000,
-    paidFees: 120000,
-    pendingFees: 30000,
-    paymentPercentage: 80,
-  };
+interface FeeBreakdown {
+  term: string;
+  amount: number;
+  paid: number;
+  status: string;
+  dueDate: string;
+  paymentDate: string | null;
+}
 
-  const feeBreakdown = [
-    {
-      term: "Term 1 2024",
-      amount: 50000,
-      paid: 50000,
-      status: "Paid",
-      dueDate: "2024-01-15",
-      paymentDate: "2024-01-10",
-    },
-    {
-      term: "Term 2 2024",
-      amount: 50000,
-      paid: 40000,
-      status: "Partial",
-      dueDate: "2024-04-15",
-      paymentDate: "2024-04-05",
-    },
-    {
-      term: "Term 3 2024",
-      amount: 50000,
-      paid: 30000,
-      status: "Pending",
-      dueDate: "2024-07-15",
-      paymentDate: null,
-    },
-  ];
+interface Payment {
+  date: string;
+  amount: number;
+  method: string;
+  reference: string;
+  status: string;
+}
 
-  const recentPayments = [
-    {
-      date: "2024-04-05",
-      amount: 20000,
-      method: "M-Pesa",
-      reference: "MP240405001",
-      status: "Completed",
+export function FeeStatus({ studentId }: FeeStatusProps) {
+  // Fetch real fee data from Supabase
+  const { data, isLoading, error } = useQuery({
+    queryKey: ["student-fee-status", studentId],
+    queryFn: async () => {
+      if (!studentId) return null;
+
+      // Fetch invoices for student
+      const { data: invoices, error: invoiceError } = await supabase
+        .from("invoices")
+        .select(`
+          id,
+          total_amount,
+          amount_paid,
+          balance,
+          status,
+          due_date,
+          issue_date,
+          terms (
+            name
+          )
+        `)
+        .eq("student_id", studentId)
+        .order("due_date", { ascending: true });
+
+      if (invoiceError) throw invoiceError;
+
+      // Fetch payments for student
+      const { data: payments, error: paymentError } = await supabase
+        .from("payments")
+        .select(`
+          amount,
+          payment_date,
+          payment_method,
+          payment_reference,
+          status
+        `)
+        .eq("student_id", studentId)
+        .order("payment_date", { ascending: false })
+        .limit(5);
+
+      if (paymentError) throw paymentError;
+
+      // Calculate summary
+      const totalFees = (invoices || []).reduce((sum, inv) => sum + Number(inv.total_amount || 0), 0);
+      const paidFees = (invoices || []).reduce((sum, inv) => sum + Number(inv.amount_paid || 0), 0);
+      const pendingFees = totalFees - paidFees;
+      const paymentPercentage = totalFees > 0 ? Math.round((paidFees / totalFees) * 100) : 0;
+
+      // Build fee breakdown
+      const feeBreakdown: FeeBreakdown[] = (invoices || []).map(inv => ({
+        term: (inv.terms as { name: string } | null)?.name || "Term Payment",
+        amount: Number(inv.total_amount || 0),
+        paid: Number(inv.amount_paid || 0),
+        status: inv.status === "paid" ? "Paid" : inv.status === "partially_paid" ? "Partial" : "Pending",
+        dueDate: inv.due_date ? format(new Date(inv.due_date), "yyyy-MM-dd") : "N/A",
+        paymentDate: inv.status === "paid" ? format(new Date(inv.issue_date), "yyyy-MM-dd") : null,
+      }));
+
+      // Build recent payments
+      const recentPayments: Payment[] = (payments || []).map(p => ({
+        date: p.payment_date ? format(new Date(p.payment_date), "yyyy-MM-dd") : "N/A",
+        amount: Number(p.amount || 0),
+        method: p.payment_method || "Unknown",
+        reference: p.payment_reference || "N/A",
+        status: p.status === "completed" ? "Completed" : p.status,
+      }));
+
+      return {
+        feeSummary: { totalFees, paidFees, pendingFees, paymentPercentage },
+        feeBreakdown,
+        recentPayments,
+      };
     },
-    {
-      date: "2024-03-15",
-      amount: 30000,
-      method: "Bank Transfer",
-      reference: "BT240315001",
-      status: "Completed",
-    },
-    {
-      date: "2024-02-10",
-      amount: 50000,
-      method: "M-Pesa",
-      reference: "MP240210001",
-      status: "Completed",
-    },
-  ];
+    enabled: !!studentId,
+  });
+
+  const feeSummary = data?.feeSummary || { totalFees: 0, paidFees: 0, pendingFees: 0, paymentPercentage: 0 };
+  const feeBreakdown = data?.feeBreakdown || [];
+  const recentPayments = data?.recentPayments || [];
 
   const getStatusColor = (status: string) => {
     switch (status) {
@@ -102,6 +143,24 @@ export function FeeStatus({ studentId: _studentId }: FeeStatusProps) {
     }
   };
 
+  if (isLoading) {
+    return (
+      <div className="py-12 flex justify-center">
+        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <Card>
+        <CardContent className="py-12 text-center text-muted-foreground">
+          <AlertCircle className="mx-auto h-8 w-8 mb-2" />
+          <p>Unable to load fee information</p>
+        </CardContent>
+      </Card>
+    );
+  }
   return (
     <div className="space-y-6">
       {/* Fee Summary */}

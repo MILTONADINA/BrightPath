@@ -118,7 +118,7 @@ export const useActivity = (id: string) => {
             try {
                 const response = await backendApi.get<Activity>(`/activities/${id}`);
                 return response.data;
-            } catch (error: any) {
+            } catch (error: unknown) {
                 if (error.response?.status === 404) {
                     return null;
                 }
@@ -310,7 +310,7 @@ export const useCreateSession = () => {
             sessionData 
         }: { 
             activityId: string; 
-            sessionData: any; 
+            sessionData: Record<string, unknown>; 
         }) => {
             try {
                 const response = await backendApi.post(`/activities/${activityId}/sessions`, sessionData);

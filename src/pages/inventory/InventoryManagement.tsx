@@ -192,16 +192,16 @@ export default function InventoryManagement() {
                   <TableCell colSpan={5} className="text-center">No items found</TableCell>
                 </TableRow>
               ) : (
-                items?.map((item: any) => (
-                  <TableRow key={item.id}>
-                    <TableCell className="font-medium">{item.item_name}</TableCell>
-                    <TableCell>{item.category || '-'}</TableCell>
+                items?.map((item: Record<string, unknown>) => (
+                  <TableRow key={item.id as string}>
+                    <TableCell className="font-medium">{item.item_name as string}</TableCell>
+                    <TableCell>{(item.category as string) || '-'}</TableCell>
                     <TableCell>
-                      {item.quantity} {item.unit || ''}
+                      {item.quantity as number} {(item.unit as string) || ''}
                     </TableCell>
-                    <TableCell>{item.unit_price || 0}</TableCell>
+                    <TableCell>{(item.unit_price as number) || 0}</TableCell>
                     <TableCell>
-                      {item.quantity <= (item.reorder_level || 0) ? (
+                      {(item.quantity as number) <= ((item.reorder_level as number) || 0) ? (
                         <Badge variant="destructive" className="flex items-center gap-1 w-fit">
                           <AlertCircle className="h-3 w-3" />
                           Low Stock

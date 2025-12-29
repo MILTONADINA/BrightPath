@@ -3,6 +3,7 @@ import react from "@vitejs/plugin-react-swc";
 import { VitePWA } from "vite-plugin-pwa";
 import tailwindcss from "@tailwindcss/vite";
 import path from "path";
+import { componentTagger } from "lovable-tagger";
 import type {
   OutputOptions,
   OutputBundle,
@@ -33,6 +34,7 @@ export default defineConfig(({ mode }) => ({
   plugins: [
     react(),
     tailwindcss(),
+    mode === 'development' && componentTagger(),
     // PWA Plugin temporarily disabled to unblock E2E testing
     // TODO: Re-enable after investigating PWA build errors
     // The build was failing at vite-plugin-pwa:build step

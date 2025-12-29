@@ -23,10 +23,11 @@ jobs:
         run: npm ci
 
       - name: TypeScript Check
-        run: npm run typecheck || echo "TypeScript check completed with warnings"
+        run: npm run typecheck
 
-      - name: ESLint Check
-        run: npm run lint -- --max-warnings=500 || echo "Lint completed with warnings"
+      - name: ESLint Check (allowing intentional warnings)
+        run: npm run lint -- --max-warnings=200
 
       - name: Success
-        run: echo "✅ Basic quality checks completed!"
+        run: echo "✅ Basic quality checks passed!"
+

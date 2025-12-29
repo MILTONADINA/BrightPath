@@ -262,7 +262,7 @@ export async function generateReportCard(studentId: string, termId: string) {
 
     // Group by subject
     const bySubject = new Map();
-    data?.forEach((grade: any) => {
+    data?.forEach((grade: { subject_id: string; subjects?: { id: string; name: string; code: string; category?: string }; marks_obtained: number; max_marks: number }) => {
         const subjectId = grade.subject_id;
         if (!bySubject.has(subjectId)) {
             bySubject.set(subjectId, {

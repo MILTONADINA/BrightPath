@@ -81,7 +81,7 @@ export function AddBookDialog({ open, onOpenChange }: AddBookDialogProps) {
         school_id: profile.school_id,
         available_copies: values.total_copies, // Initially available = total
         created_by: profile.id, // Optional depending on schema
-      } as any); // Cast to any because UseAddBook expects exact match but we handle transformations
+      } as Parameters<typeof addBook.mutateAsync>[0]); // UseAddBook expects exact match but we handle transformations
 
       form.reset();
       onOpenChange(false);

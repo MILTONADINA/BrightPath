@@ -121,7 +121,7 @@ export function useCreateGuardian() {
             queryClient.invalidateQueries({ queryKey: ['guardians'] });
             toast.success('Guardian created successfully');
         },
-        onError: (error: any) => {
+        onError: (error: Error) => {
             toast.error(error.response?.data?.message || 'Failed to create guardian');
         },
     });
@@ -139,7 +139,7 @@ export function useUpdateGuardian() {
             queryClient.invalidateQueries({ queryKey: ['guardians'] });
             toast.success('Guardian updated successfully');
         },
-        onError: (error: any) => {
+        onError: (error: Error) => {
             toast.error(error.response?.data?.message || 'Failed to update guardian');
         },
     });
@@ -156,7 +156,7 @@ export function useDeleteGuardian() {
             queryClient.invalidateQueries({ queryKey: ['guardians'] });
             toast.success('Guardian deleted successfully');
         },
-        onError: (error: any) => {
+        onError: (error: Error) => {
             toast.error(error.response?.data?.message || 'Failed to delete guardian');
         },
     });
@@ -175,7 +175,7 @@ export function useLinkGuardianToStudent() {
             queryClient.invalidateQueries({ queryKey: ['students'] });
             toast.success('Guardian linked to student successfully');
         },
-        onError: (error: any) => {
+        onError: (error: Error) => {
             toast.error(error.response?.data?.message || 'Failed to link guardian');
         },
     });
@@ -193,7 +193,7 @@ export function useUnlinkGuardianFromStudent() {
             queryClient.invalidateQueries({ queryKey: ['students'] });
             toast.success('Guardian unlinked from student');
         },
-        onError: (error: any) => {
+        onError: (error: Error) => {
             toast.error(error.response?.data?.message || 'Failed to unlink guardian');
         },
     });

@@ -1,6 +1,9 @@
+-- Ensure uuid extension is available
+CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
+
 -- Create Plan Catalog table
 CREATE TABLE IF NOT EXISTS public.plan_catalog (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     name TEXT NOT NULL UNIQUE, -- e.g., 'basic', 'pro'
     display_name TEXT NOT NULL,
     monthly_price_cents INTEGER NOT NULL DEFAULT 0,
@@ -12,7 +15,7 @@ CREATE TABLE IF NOT EXISTS public.plan_catalog (
 
 -- Create Tenant Subscription table
 CREATE TABLE IF NOT EXISTS public.tenant_subscription (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     tenant_id UUID NOT NULL REFERENCES public.tenants(id),
     plan_id UUID REFERENCES public.plan_catalog(id),
     status TEXT NOT NULL CHECK (status IN ('active', 'trialing', 'past_due', 'canceled', 'incomplete')),
@@ -26,7 +29,7 @@ CREATE TABLE IF NOT EXISTS public.tenant_subscription (
 
 -- Create Integrations table
 CREATE TABLE IF NOT EXISTS public.integrations (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     tenant_id UUID NOT NULL REFERENCES public.tenants(id),
     provider TEXT NOT NULL, -- 'google_classroom', 'teams', 'zoom', 'slack', 'google_drive'
     config JSONB DEFAULT '{}'::jsonb, -- Store tokens or settings here (encrypted in real app)
@@ -88,7 +91,7 @@ USING (
 
 -- Create Analytics Metrics table for historical trends
 CREATE TABLE IF NOT EXISTS public.analytics_monthly_metrics (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     report_month DATE NOT NULL, -- First day of the month
     total_revenue_cents BIGINT DEFAULT 0,
     total_tenants INTEGER DEFAULT 0,

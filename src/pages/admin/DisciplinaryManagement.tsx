@@ -174,16 +174,16 @@ export default function DisciplinaryManagement() {
         setIncidentDialogOpen(true);
     };
 
-    const handleEditIncident = (incident: any) => {
-        setEditingIncidentId(incident.id);
+    const handleEditIncident = (incident: Record<string, unknown>) => {
+        setEditingIncidentId(incident.id as string);
         setFormData({
-            student_id: incident.student_id,
-            incident_date: incident.incident_date.split('T')[0],
-            category: incident.category,
-            severity: incident.severity,
-            description: incident.description,
-            location: incident.location || '',
-            witnesses: incident.witnesses || '',
+            student_id: incident.student_id as string,
+            incident_date: (incident.incident_date as string).split('T')[0],
+            category: incident.category as string,
+            severity: incident.severity as string,
+            description: incident.description as string,
+            location: (incident.location as string) || '',
+            witnesses: (incident.witnesses as string) || '',
         });
         setIncidentDialogOpen(true);
     };

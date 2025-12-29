@@ -8,86 +8,90 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
-- Complete GraphQL API layer with comprehensive schema
-- Socket.io real-time messaging and notifications
-- BullMQ job queue for background processing
-- Redis caching layer for performance
-- i18n support for 7 languages (EN, FR, SW, AR, HA, YO, AM)
-- PDF generation for report cards, transcripts, invoices, timetables
-- SMS integration with Africa's Talking and Twilio
-- Data compliance features (GDPR, Kenya DPA, Nigeria NDPR)
-- Consent management UI
-- Data export and erasure workflows
-- Comprehensive RLS policy consolidation
-- Full offline-first architecture with IndexedDB and Background Sync
+- Comprehensive privacy policy with GDPR compliance
+- Dynamic CORS with origin validation for Edge Functions
+- Environment-gated test fallbacks (VITE_SANDBOX)
+- Complete documentation structure
 
 ### Changed
-- Enhanced error handling with PII-safe logging
-- Improved accessibility with Radix UI components
-- Optimized database queries with strategic indexes
-
-### Fixed
-- RLS policy conflicts resolved
-- Signup flow authentication issues
-- Data residency compliance gaps
-
-## [1.0.0] - 2025-01-19
-
-### Added
-- Initial production-ready release
-- Complete student management system
-- Multi-tenant architecture with RLS
-- RBAC with granular permissions
-- M-Pesa, Airtel Money, MTN MoMo payment integrations
-- Attendance tracking and reporting
-- Grade management with report cards
-- Fee management and invoicing
-- Communication system (messages, announcements)
-- Library management
-- Timetable management
-- Multiple education level support (Primary, Secondary, Tertiary, TVET)
-- Comprehensive admin dashboard
-- Parent portal
-- Teacher portal
-- Student portal
+- Debug logging wrapped in DEV environment check
+- Profile validation before state setting (TypeScript safety)
 
 ### Security
-- Row-Level Security (RLS) implementation
-- Role-Based Access Control (RBAC)
-- Audit logging
-- PII-safe logging
-- Input sanitization and validation
+- Restricted CORS origins in all Edge Functions
+- Test UUID fallbacks now gated by VITE_SANDBOX environment variable
+
+---
+
+## [1.0.0] - 2025-12-29
+
+### Added
+
+#### Core Platform
+- Multi-tenant architecture with complete tenant isolation
+- 12+ user roles with hierarchical RBAC
+- School groups support (multi-school organizations)
+
+#### Academic Management
+- Student enrollment and profile management
+- Staff management with role assignments
+- Class and section organization
+- Subject and curriculum management
+- Assessment creation and grading
+- Transcript generation
+- Attendance tracking
+
+#### Financial Management
+- Invoice generation and management
+- Payment processing (M-Pesa, Stripe)
+- Payment plans and installments
+- Receipt generation
+- Financial reporting
+
+#### Communication
+- In-app messaging system
+- SMS notifications
+- WhatsApp integration
+- Email notifications
+- Broadcast messaging
+
+#### Security
+- Two-factor authentication (TOTP)
+- Rate limiting on authentication
+- Row-Level Security (RLS) for all tables
+- Audit logging for sensitive actions
 - CSRF protection
-- Rate limiting
-- Secure storage for sensitive data
+
+#### User Experience
+- Mobile-first responsive design
+- PWA support with offline capabilities
+- Dark/light theme
+- Accessibility compliance (WCAG 2.1)
+
+### Technical
+- React 18 with TypeScript
+- Vite build system
+- Supabase backend
+- 98 unit test files
+- Playwright E2E test suite
+- Sentry error monitoring
 
 ---
 
-## Version History
+## [0.9.0] - 2025-12-01
 
-- **v1.0.0** (2025-01-19): Initial production release
-- **v2.0.0** (TBD): Enhanced features with real-time, GraphQL, and advanced compliance
+### Added
+- Initial beta release
+- Core multi-tenancy framework
+- Basic student and staff management
+- Authentication system
 
----
-
-## Migration Guide
-
-### Upgrading from Pre-1.0
-
-1. Run all database migrations sequentially
-2. Update environment  variables with new requirements
-3. Clear browser cache to load new static assets
-4. Review updated RBAC permissions
-
-### Breaking Changes in 2.0
-
-- GraphQL API introduced (REST API still supported)
-- i18n configuration required for multi-language support
-- Redis required for caching and job queue
-- Socket.io server required for real-time features
+### Known Issues
+- Some Edge Functions had open CORS (fixed in 1.0.0)
+- Debug logging in production code (fixed in 1.0.0)
 
 ---
 
-## Support
-
-For questions or issues, see [CONTRIBUTING.md](./CONTRIBUTING.md) or contact support@brightpath.education.
+[Unreleased]: https://github.com/MILTONADINA/BrightPath/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/MILTONADINA/BrightPath/releases/tag/v1.0.0
+[0.9.0]: https://github.com/MILTONADINA/BrightPath/releases/tag/v0.9.0

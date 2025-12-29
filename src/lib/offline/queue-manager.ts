@@ -17,7 +17,7 @@ interface OfflineDB extends DBSchema {
     key: string;
     value: {
       key: string;
-      data: any;
+      data: unknown;
       timestamp: number;
       expiresAt: number;
     };
@@ -150,7 +150,7 @@ class OfflineQueueManager {
   /**
    * Cache data for offline access
    */
-  async cacheData(key: string, data: any, ttlSeconds: number = 3600): Promise<void> {
+  async cacheData(key: string, data: unknown, ttlSeconds: number = 3600): Promise<void> {
     if (!this.db) await this.init();
     
     const cacheEntry = {

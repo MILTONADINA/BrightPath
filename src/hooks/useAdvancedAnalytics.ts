@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
 import { backendApi } from "@/lib/backend-api";
 import { useAuth } from "@/contexts/AuthContext";
 import type {
@@ -38,81 +39,10 @@ export function useAttendancePatterns(
         
         const response = await backendApi.get(`/analytics/attendance?${params.toString()}`);
         return response.data;
-
-      if (classSectionId) {
-        query = query.eq(
-          "attendance_records.class_id",
-          classSectionId
-        );
+      } catch (error) {
+        console.error('Failed to fetch attendance patterns:', error);
+        throw error;
       }
-
-      if (startDate) {
-        query = query.gte("attendance_records.date", startDate);
-      }
-
-      if (endDate) {
-        query = query.lte("attendance_records.date", endDate);
-      }
-
-      const { data, error } = await query;
-      if (error) throw error;
-
-      // Analyze patterns
-      const studentStats = new Map<
-        string,
-        {
-          name: string;
-          total: number;
-          present: number;
-          absent: number;
-          late: number;
-          attendanceRate: number;
-          consecutiveAbsences: number;
-        }
-      >();
-
-      interface AttendanceRecord {
-        student_id: string;
-        status: string;
-        students?: {
-          profiles?: {
-            full_name: string;
-          } | null;
-        } | null;
-      }
-
-      data?.forEach((record: AttendanceRecord) => {
-        const studentId = record.student_id;
-        if (!studentStats.has(studentId)) {
-          studentStats.set(studentId, {
-            name: record.students?.profiles?.full_name || "Unknown",
-            total: 0,
-            present: 0,
-            absent: 0,
-            late: 0,
-            attendanceRate: 0,
-            consecutiveAbsences: 0,
-          });
-        }
-
-        const stats = studentStats.get(studentId)!;
-        stats.total++;
-        if (record.status === "present") stats.present++;
-        if (record.status === "absent") stats.absent++;
-        if (record.status === "late") stats.late++;
-      });
-
-      // Calculate rates and identify at-risk students
-      const patterns = Array.from(studentStats.entries()).map(
-        ([id, stats]) => ({
-          student_id: id,
-          ...stats,
-          attendanceRate: (stats.present / stats.total) * 100,
-          isAtRisk: stats.present / stats.total < 0.75, // Less than 75% attendance
-        })
-      );
-
-      return patterns.sort((a, b) => a.attendanceRate - b.attendanceRate);
     },
     enabled: !!profile?.tenant_id,
   });
@@ -249,41 +179,14 @@ export function useFeeCollectionAnalytics(academicYearId?: string) {
       // Use backend API for fee collection analytics
       try {
         const params = new URLSearchParams();
-        if (classSectionId) params.append('class_id', classSectionId);
-        if (termId) params.append('term_id', termId);
+        if (academicYearId) params.append('academic_year_id', academicYearId);
         
         const response = await backendApi.get(`/analytics/fees?${params.toString()}`);
         return response.data;
-
-      if (academicYearId) {
-        query = query.eq("academic_year_id", academicYearId);
+      } catch (error) {
+        console.error('Failed to fetch fee collection analytics:', error);
+        throw error;
       }
-
-      const { data, error } = await query;
-      if (error) throw error;
-
-      const totalInvoiced =
-        data?.reduce((sum, inv) => sum + Number(inv.total_amount), 0) || 0;
-      const totalPaid =
-        data?.reduce((sum, inv) => sum + Number(inv.paid_amount || 0), 0) || 0;
-      const totalOutstanding = totalInvoiced - totalPaid;
-
-      const statusBreakdown = {
-        paid: data?.filter((inv) => inv.status === "paid").length || 0,
-        pending: data?.filter((inv) => inv.status === "pending").length || 0,
-        overdue: data?.filter((inv) => inv.status === "overdue").length || 0,
-      };
-
-      const collectionRate = (totalPaid / totalInvoiced) * 100;
-
-      return {
-        totalInvoiced,
-        totalPaid,
-        totalOutstanding,
-        collectionRate,
-        statusBreakdown,
-        invoiceCount: data?.length || 0,
-      };
     },
     enabled: !!profile?.tenant_id,
   });

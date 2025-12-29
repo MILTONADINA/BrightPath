@@ -212,7 +212,7 @@ export function AfricanPaymentGatewayIntegration({
                 </CardDescription>
             </CardHeader>
             <CardContent>
-                <Tabs value={activeProvider} onValueChange={(v) => setActiveProvider(v as any)}>
+                <Tabs value={activeProvider} onValueChange={(v) => setActiveProvider(v as "flutterwave" | "paystack")}>
                     <TabsList className="grid w-full grid-cols-2">
                         <TabsTrigger value="flutterwave">Flutterwave</TabsTrigger>
                         <TabsTrigger value="paystack">Paystack</TabsTrigger>

@@ -4,11 +4,11 @@
  */
 
 import { createSlice, PayloadAction } from '@reduxjs/toolkit';
-import type { User } from '@supabase/supabase-js';
+import type { User, Session } from '@supabase/supabase-js';
 
 interface AuthState {
     user: User | null;
-    session: any | null;
+    session: Session | null;
     loading: boolean;
     initialized: boolean;
 }
@@ -29,7 +29,7 @@ const authSlice = createSlice({
             state.loading = false;
             state.initialized = true;
         },
-        setSession: (state, action: PayloadAction<any | null>) => {
+        setSession: (state, action: PayloadAction<Session | null>) => {
             state.session = action.payload;
         },
         setLoading: (state, action: PayloadAction<boolean>) => {

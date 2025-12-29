@@ -108,16 +108,16 @@ export default function TransportManagement() {
     setIsAddDialogOpen(true);
   };
 
-  const handleOpenEditDialog = (route: any) => {
-    setEditingRouteId(route.id);
+  const handleOpenEditDialog = (route: Record<string, unknown>) => {
+    setEditingRouteId(route.id as string);
     setRouteForm({
-      name: route.name || "",
-      description: route.description || "",
-      vehicle_number: route.vehicle_number || "",
-      driver_name: route.driver_name || "",
-      driver_phone: route.driver_phone || "",
-      capacity: route.capacity || 40,
-      monthly_fee: route.monthly_fee || 3000,
+      name: (route.name as string) || "",
+      description: (route.description as string) || "",
+      vehicle_number: (route.vehicle_number as string) || "",
+      driver_name: (route.driver_name as string) || "",
+      driver_phone: (route.driver_phone as string) || "",
+      capacity: (route.capacity as number) || 40,
+      monthly_fee: (route.monthly_fee as number) || 3000,
     });
     setIsAddDialogOpen(true);
   };

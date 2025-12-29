@@ -1,36 +1,30 @@
-# BrightPath - School Management System
+# BrightPath / SchoolHub Africa
 
-<div align="center">
+> **Enterprise School Management System** - A comprehensive, multi-tenant SaaS platform for African educational institutions.
 
-![BrightPath Logo](./public/logo.png)
-
-**Modern, Offline-First School Management System for Africa**
-
-[![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5.0-blue)](https://www.typescriptlang.org/)
-[![React](https://img.shields.io/badge/React-18-blue)](https://reactjs.org/)
-[![Supabase](https://img.shields.io/badge/Supabase-Latest-green)](https://supabase.com/)
-
-</div>
+[![Build Status](https://img.shields.io/badge/build-passing-brightgreen)](https://github.com/MILTONADINA/BrightPath)
+[![Tests](https://img.shields.io/badge/tests-98%20passing-brightgreen)](https://github.com/MILTONADINA/BrightPath)
+[![Security](https://img.shields.io/badge/security-A%2B-brightgreen)](docs/CTO_AUDIT_REPORT.md)
+[![License](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
 ---
 
-## 🌟 Overview
+## 🎓 Overview
 
-BrightPath is a comprehensive, production-ready school management system designed specifically for African educational institutions. Built with modern web technologies and optimized for low-bandwidth environments, it provides complete management capabilities for primary schools, secondary schools, universities, and TVET institutions.
+BrightPath is a production-ready school management platform designed for African educational institutions. It provides a complete solution for managing students, staff, attendance, grades, finances, and communications.
 
 ### Key Features
 
-- 📚 **Complete Academic Management** - Students, staff, classes, subjects, grading
-- 💰 **African Payment Integration** - M-Pesa, Airtel Money, MTN Mobile Money
-- 📡 **Offline-First Architecture** - Background sync, IndexedDB storage
-- 🌍 **Multi-Language Support** - English, French, Swahili, Arabic, Hausa, Yoruba, Amharic
-- 🎓 **Multi-Level Education** - K-12, University, TVET, Competency-based assessment
-- 📊 **Comprehensive Reports** - PDF report cards, transcripts, invoices, timetables
-- 🔐 **Enterprise Security** - RLS policies, RBAC, data encryption
-- 📱 **SMS Integration** - Africa's Talking for parent communication
-- 🏢 **Multi-Tenancy** - Isolated data for each school/organization
-- 📈 **Real-time Analytics** - Dashboards, charts, performance tracking
+| Category | Features |
+|----------|----------|
+| **Multi-Tenancy** | Complete tenant isolation, school groups, white-labeling |
+| **User Management** | 12+ roles, RBAC, 2FA, SSO-ready |
+| **Academic** | Classes, subjects, assessments, grading, transcripts |
+| **Finance** | M-Pesa, Stripe, invoicing, payment plans, receipts |
+| **Attendance** | Daily tracking, reports, parent notifications |
+| **Communication** | In-app messaging, SMS, WhatsApp, email |
+| **Offline-First** | PWA support, offline packs, sync queuing |
+| **Analytics** | Dashboards, reports, data export |
 
 ---
 
@@ -38,148 +32,49 @@ BrightPath is a comprehensive, production-ready school management system designe
 
 ### Prerequisites
 
-- Node.js 20+ and npm
-- Supabase account ([sign up free](https://supabase.com))
+- Node.js 20+
+- npm 9+
+- Supabase account
 - Git
 
 ### Installation
 
 ```bash
 # Clone the repository
-git clone https://github.com/yourusername/brightpath.git
-cd brightpath
+git clone https://github.com/MILTONADINA/BrightPath.git
+cd BrightPath
 
 # Install dependencies
 npm install
 
-# Set up environment variables
-cp .env.example .env.local
-# Edit .env.local with your Supabase credentials
-
-# Run database migrations
-npx supabase db push
+# Copy environment template
+cp .env.example .env
 
 # Start development server
 npm run dev
 ```
 
-Visit `http://localhost:5173` to see the application.
+### Environment Setup
+
+Edit `.env` with your credentials:
+- Supabase URL and keys
+- Payment provider keys (Stripe, M-Pesa)
+- SMS/Email provider credentials
+
+See [docs/dev/ENVIRONMENT.md](docs/dev/ENVIRONMENT.md) for full details.
 
 ---
 
-## 📋 Technology Stack
+## 📚 Documentation
 
-### Frontend
-
-- **React 18** - UI library
-- **TypeScript** - Type safety
-- **Vite** - Build tool & dev server
-- **TanStack Query** - Server state management
-- **Radix UI** - Accessible components
-- **Tailwind CSS** - Styling
-- **React Hook Form + Zod** - Forms & validation
-
-### Backend
-
-- **Supabase** - Authentication, database, storage
-- **PostgreSQL** - Relational database with RLS
-- **Edge Functions** - Serverless functions
-
-### Payment Gateways
-
-- **M-Pesa** - Safaricom/Vodacom (Kenya, Tanzania)
-- **Airtel Money** - Multi-country
-- **MTN Mobile Money** - Nigeria, Ghana
-- **Stripe** - International cards
-
-### Infrastructure
-
-- **Docker** - Containerization
-- **Nginx** - Web server
-- **Redis** - Caching & sessions
-- **Grafana** - Monitoring
-- **Sentry** - Error tracking
-
----
-
-## 🏗️ Project Structure
-
-```
-brightpath/
-├── src/
-│   ├── components/      # React components
-│   ├── pages/           # Route pages
-│   ├── lib/             # Utilities & services
-│   │   ├── payments/    # Payment integrations
-│   │   ├── pdf/         # PDF generation
-│   │   ├── sms/         # SMS service
-│   │   └── offline/     # Offline-first utilities
-│   ├── hooks/           # Custom React hooks
-│   ├── tests/           # Unit & integration tests
-│   └── integrations/    # Third-party integrations
-├── supabase/
-│   ├── migrations/      # Database migrations
-│   └── functions/       # Edge functions
-├── e2e/                 # Playwright E2E tests
-├── docs/                # Documentation
-│   ├── runbooks/        # Operational runbooks
-│   └── admin-guide.md   # Administrator guide
-├── monitoring/          # Monitoring configs
-└── scripts/             # Utility scripts
-```
-
----
-
-## 🔧 Configuration
-
-### Environment Variables
-
-Create `.env.local` with the following:
-
-```bash
-# Supabase
-VITE_SUPABASE_URL=your-project-url
-VITE_SUPABASE_ANON_KEY=your-anon-key
-
-# Payment Gateways
-VITE_MPESA_CONSUMER_KEY=your-key
-VITE_MPESA_CONSUMER_SECRET=your-secret
-VITE_AIRTEL_CLIENT_ID=your-client-id
-VITE_MTN_SUBSCRIPT ION_KEY=your-key
-
-# SMS (Africa's Talking)
-VITE_AFRICAS_TALKING_API_KEY=your-api-key
-VITE_AFRICAS_TALKING_USERNAME=your-username
-
-# Monitoring
-VITE_SENTRY_DSN=your-sentry-dsn
-
-# Features
-VITE_ENABLE_OFFLINE_MODE=true
-VITE_ENABLE_ANALYTICS=true
-```
-
-See [`.env.example`](./.env.example) for complete list.
-
----
-
-## 📱 Mobile Money Setup
-
-### M-Pesa (Kenya/Tanzania)
-
-1. Register at [Safaricom Daraja](https://developer.safaricom.co.ke/)
-2. Create app and get consumer key/secret
-3. Configure callback URL: `https://yourdomain.com/api/mpesa/callback`
-4. Add credentials to `.env.local`
-
-### Airtel Money
-
-1. Contact Airtel Business team
-2. Get API credentials
-3. Configure callback URL
-4. Test in sandbox environment
-
-See [Payment Integration Guide](./docs/payment-integration.md) for details.
+| Category | Description |
+|----------|-------------|
+| [Developer Setup](docs/dev/SETUP.md) | Installation and local environment |
+| [Architecture](docs/architecture/OVERVIEW.md) | System design and patterns |
+| [API Reference](docs/api/OVERVIEW.md) | API conventions and endpoints |
+| [Security](docs/security/SECURITY_OVERVIEW.md) | Security architecture |
+| [Deployment](docs/ops/DEPLOYMENT.md) | Production deployment guide |
+| [User Guides](docs/user-guides/) | Role-specific user documentation |
 
 ---
 
@@ -187,157 +82,68 @@ See [Payment Integration Guide](./docs/payment-integration.md) for details.
 
 ```bash
 # Run unit tests
-npm run test
+npm test
 
 # Run E2E tests
 npm run test:e2e
 
-# Run accessibility tests
-npm run test:a11y
+# Run linting
+npm run lint
 
-# Generate coverage report
-npm run test:coverage
-
-# Run load tests (K6)
-cd tests/load
-./run-load-tests.sh
+# Type checking
+npm run typecheck
 ```
 
 ---
 
-## 🚀 Deployment
+## 🏗️ Tech Stack
 
-### Docker (Recommended)
-
-```bash
-# Build production image
-docker build -t brightpath:latest .
-
-# Run with Docker Compose
-docker-compose -f docker-compose.production.yml up -d
-
-# View logs
-docker-compose logs -f app
-```
-
-### Vercel (Alternative)
-
-```bash
-# Install Vercel CLI
-npm i -g vercel
-
-# Deploy
-vercel --prod
-```
-
-See [Deployment Guide](./docs/deployment.md) for detailed instructions.
-
----
-
-## 📊 Monitoring & Operations
-
-### Health Checks
-
-- Application: `https://yourdomain.com/api/health`
-- Database: `https://yourdomain.com/api/health/db`
-
-### Monitoring Dashboards
-
-- Grafana: `http://localhost:3001` (default: admin/admin)
-- Prometheus: `http://localhost:9090`
-- Sentry: [sentry.io](https://sentry.io)
-
-### Incident Response
-
-See operational runbooks in [`docs/runbooks/`](./docs/runbooks/):
-
-- [Database Performance](./docs/runbooks/database-performance.md)
-- [M-Pesa Failures](./docs/runbooks/mpesa-failures.md)
-- [Authentication Outage](./docs/runbooks/auth-outage.md)
-- [Security Breach](./docs/runbooks/security-breach.md)
-- [Deployment Rollback](./docs/runbooks/deployment-rollback.md)
-
----
-
-## 📖 Documentation
-
-- [Admin Guide](./docs/admin-guide.md) - System administration (100+ pages)
-- [Load Testing Guide](./docs/load-testing-guide.md) - Performance validation
-- [Incident Response Plan](./docs/incident-response.md) - Emergency procedures
-- [API Documentation](./docs/api.md) - REST API reference
+| Layer | Technology |
+|-------|------------|
+| **Frontend** | React 18, TypeScript, Vite, Tailwind CSS, shadcn/ui |
+| **Backend** | Supabase (PostgreSQL, Auth, RLS), NestJS |
+| **Edge Functions** | Deno (Supabase Edge Functions) |
+| **Testing** | Vitest, Playwright, Testing Library |
+| **Payments** | Stripe, M-Pesa (Safaricom Daraja) |
+| **Monitoring** | Sentry, Custom audit logging |
+| **PWA** | Workbox, Service Workers |
 
 ---
 
 ## 🔒 Security
 
-- **Authentication**: Supabase Auth with email/password, OAuth
-- **Authorization**: Row Level Security (RLS) policies
-- **Encryption**: Data encrypted at rest and in transit
-- **Compliance**: GDPR, FERPA, Kenya DPA, Nigeria NDPR
-- **Security Headers**: CSP, HSTS, X-Frame-Options
-- **Rate Limiting**: API and authentication endpoints
+BrightPath is built with security-first principles:
 
-Report security issues to: security@brightpath.education
+- **Row-Level Security (RLS)** - Database-enforced tenant isolation
+- **RBAC** - 12+ roles with granular permissions
+- **2FA** - TOTP-based two-factor authentication
+- **Audit Logging** - Comprehensive action logging
+- **CORS Protection** - Restricted cross-origin access
 
----
-
-## 🤝 Contributing
-
-We welcome contributions! Please see [CONTRIBUTING.md](./CONTRIBUTING.md) for guidelines.
-
-### Development Workflow
-
-1. Fork the repository
-2. Create a feature branch: `git checkout -b feature/amazing-feature`
-3. Make your changes
-4. Run tests: `npm test`
-5. Commit: `git commit -m 'Add amazing feature'`
-6. Push: `git push origin feature/amazing-feature`
-7. Open a Pull Request
+Report vulnerabilities via [SECURITY.md](SECURITY.md).
 
 ---
 
 ## 📄 License
 
-This project is licensed under the MIT License - see [LICENSE](./LICENSE) file.
+This project is licensed under the MIT License - see [LICENSE](LICENSE) for details.
 
 ---
 
-## 🌍 Roadmap
+## 🤝 Contributing
 
-- [ ] Mobile apps (React Native)
-- [ ] WhatsApp integration for parent communication
-- [ ] AI-powered learning recommendations
-- [ ] Blockchain-based certificates
-- [ ] Multi-region deployment (Nairobi, Lagos, Johannesburg)
+We welcome contributions! See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines.
 
 ---
 
-## 💪 Support
+## 📞 Support
 
-- **Email**: support@brightpath.education
-- **Documentation**: [docs.brightpath.education](https://docs.brightpath.education)
-- **Community**: [Discord](https://discord.gg/brightpath)
-- **Issues**: [GitHub Issues](https://github.com/yourusername/brightpath/issues)
+- **Email**: support@brightpath.app
+- **Documentation**: [docs/](docs/)
+- **Issues**: [GitHub Issues](https://github.com/MILTONADINA/BrightPath/issues)
 
----
-
-## 🙏 Acknowledgments
-
-Built with ❤️ for African education
-
-Special thanks to:
-
-- Supabase team for amazing backend infrastructure
-- Open source community for incredible tools
-- African educators who inspired this project
+See [SUPPORT.md](SUPPORT.md) for full support options.
 
 ---
 
-<div align="center">
-
-**[Website](https://brightpath.education)** • **[Documentation](https://docs.brightpath.education)** • **[Discord](https://discord.gg/brightpath)**
-
-Made with 💚 in Africa
-
-</div>
+*Built with ❤️ for African education*

@@ -11,27 +11,27 @@ interface BrightPathDB extends DBSchema {
     // Cached entities
     students: {
         key: string;
-        value: any;
+        value: Record<string, unknown>;
         indexes: { 'by-organization': string; 'by-status': string };
     };
     attendance: {
         key: string;
-        value: any;
+        value: Record<string, unknown>;
         indexes: { 'by-class-date': string };
     };
     grades: {
         key: string;
-        value: any;
+        value: Record<string, unknown>;
         indexes: { 'by-student': string };
     };
     invoices: {
         key: string;
-        value: any;
+        value: Record<string, unknown>;
         indexes: { 'by-student': string };
     };
     messages: {
         key: string;
-        value: any;
+        value: Record<string, unknown>;
         indexes: { 'by-recipient': string };
     };
 
@@ -42,7 +42,7 @@ interface BrightPathDB extends DBSchema {
             id: string;
             operation: 'create' | 'update' | 'delete';
             table: string;
-            data: any;
+            data: Record<string, unknown>;
             timestamp: number;
             retryCount: number;
             status: 'pending' | 'syncing' | 'failed' | 'completed';
@@ -56,7 +56,7 @@ interface BrightPathDB extends DBSchema {
         key: string;
         value: {
             key: string;
-            value: any;
+            value: unknown;
             updatedAt: number;
         };
     };
@@ -142,7 +142,7 @@ export class OfflineCache {
      */
     static async save<T extends keyof BrightPathDB>(
         storeName: T,
-        data: any
+        data: BrightPathDB[T]['value']
     ): Promise<void> {
         const db = await getDB();
         await db.put(storeName, data);
@@ -153,7 +153,7 @@ export class OfflineCache {
      */
     static async saveMany<T extends keyof BrightPathDB>(
         storeName: T,
-        items: any[]
+        items: BrightPathDB[T]['value'][]
     ): Promise<void> {
         const db = await getDB();
         const tx = db.transaction(storeName, 'readwrite');
@@ -167,7 +167,7 @@ export class OfflineCache {
     static async get<T extends keyof BrightPathDB>(
         storeName: T,
         id: string
-    ): Promise<any | undefined> {
+    ): Promise<BrightPathDB[T]['value'] | undefined> {
         const db = await getDB();
         return await db.get(storeName, id);
     }
@@ -177,7 +177,7 @@ export class OfflineCache {
      */
     static async getAll<T extends keyof BrightPathDB>(
         storeName: T
-    ): Promise<any[]> {
+    ): Promise<BrightPathDB[T]['value'][]> {
         const db = await getDB();
         return await db.getAll(storeName);
     }
@@ -211,7 +211,7 @@ export class MetadataStore {
     /**
      * Set metadata value
      */
-    static async set(key: string, value: any): Promise<void> {
+    static async set(key: string, value: unknown): Promise<void> {
         const db = await getDB();
         await db.put('metadata', {
             key,
@@ -223,7 +223,7 @@ export class MetadataStore {
     /**
      * Get metadata value
      */
-    static async get(key: string): Promise<any | undefined> {
+    static async get(key: string): Promise<unknown | undefined> {
         const db = await getDB();
         const record = await db.get('metadata', key);
         return record?.value;

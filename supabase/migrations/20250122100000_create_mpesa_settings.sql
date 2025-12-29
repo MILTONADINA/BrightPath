@@ -1,6 +1,6 @@
 -- Create M-Pesa Settings table
 CREATE TABLE IF NOT EXISTS public.mpesa_settings (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     tenant_id UUID NOT NULL REFERENCES public.tenants(id),
     consumer_key TEXT NOT NULL,
     consumer_secret TEXT NOT NULL,

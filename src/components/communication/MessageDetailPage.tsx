@@ -89,10 +89,10 @@ export function MessageDetailPage() {
 
   const creatorName = internalMessage
     ? (internalMessage.users ? `${internalMessage.users.first_name} ${internalMessage.users.last_name}`.trim() : "Unknown")
-    : (message as any).profiles?.full_name || "Unknown";
+    : (message as { profiles?: { full_name?: string } }).profiles?.full_name || "Unknown";
 
-  const messageBody = internalMessage ? internalMessage.body : (message as any).message_preview;
-  const recipientCount = internalMessage ? (internalMessage.message_recipients?.length || 0) : (message as any).recipient_count;
+  const messageBody = internalMessage ? internalMessage.body : (message as { message_preview?: string }).message_preview;
+  const recipientCount = internalMessage ? (internalMessage.message_recipients?.length || 0) : (message as { recipient_count?: number }).recipient_count;
 
   // Determine channel based on message properties
   let channel: "internal" | "sms" | "whatsapp" | "email" = "sms";

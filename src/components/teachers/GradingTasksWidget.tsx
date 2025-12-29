@@ -2,37 +2,119 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
-import { ClipboardCheck, AlertCircle } from "lucide-react";
+import { ClipboardCheck, AlertCircle, Loader2 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/contexts/AuthContext";
+import { format } from "date-fns";
+
+interface GradingTask {
+  id: string;
+  assessment: string;
+  class: string;
+  subject: string;
+  submitted: number;
+  total: number;
+  pending: number;
+  deadline: string;
+}
 
 export function GradingTasksWidget() {
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const staffId = user?.user_metadata?.staff_id;
 
-  // Mock data - in real app, fetch pending grading tasks
-  const tasks = [
-    {
-      id: "1",
-      assessment: "Mid-Term Exam",
-      class: "Form 3 East",
-      subject: "Mathematics",
-      submitted: 42,
-      total: 42,
-      pending: 0,
-      deadline: "2025-10-15",
+  // Fetch real grading tasks from Supabase
+  const { data: tasks = [], isLoading, error } = useQuery({
+    queryKey: ["teacher-grading-tasks", staffId],
+    queryFn: async () => {
+      if (!staffId) return [];
+
+      // Get assessments for this teacher's classes
+      const { data: assessments, error: fetchError } = await supabase
+        .from("assessments")
+        .select(`
+          id,
+          name,
+          due_date,
+          class_id,
+          subject_id,
+          classes (
+            name
+          ),
+          subjects (
+            name
+          )
+        `)
+        .eq("created_by", staffId)
+        .eq("status", "published")
+        .order("due_date", { ascending: true })
+        .limit(5);
+
+      if (fetchError) {
+        console.error("Error fetching assessments:", fetchError);
+        throw fetchError;
+      }
+
+      // For each assessment, get submission counts
+      const gradingTasks: GradingTask[] = [];
+      
+      for (const assessment of assessments || []) {
+        // Get total students in class
+        const { count: totalStudents } = await supabase
+          .from("students")
+          .select("id", { count: "exact", head: true })
+          .eq("class_id", assessment.class_id);
+
+        // Get count of graded submissions
+        const { count: gradedCount } = await supabase
+          .from("grades")
+          .select("id", { count: "exact", head: true })
+          .eq("assessment_id", assessment.id);
+
+        const total = totalStudents || 0;
+        const submitted = gradedCount || 0;
+
+        gradingTasks.push({
+          id: assessment.id,
+          assessment: assessment.name,
+          class: (assessment.classes as { name: string } | null)?.name || "Unknown Class",
+          subject: (assessment.subjects as { name: string } | null)?.name || "Unknown Subject",
+          submitted,
+          total,
+          pending: total - submitted,
+          deadline: assessment.due_date ? format(new Date(assessment.due_date), "yyyy-MM-dd") : "N/A",
+        });
+      }
+
+      return gradingTasks;
     },
-    {
-      id: "2",
-      assessment: "Quiz 2",
-      class: "Form 4 West",
-      subject: "Physics",
-      submitted: 35,
-      total: 38,
-      pending: 3,
-      deadline: "2025-10-12",
-    },
-  ];
+    enabled: !!staffId,
+  });
 
   const pendingCount = tasks.reduce((sum, task) => sum + task.pending, 0);
+
+  if (isLoading) {
+    return (
+      <Card>
+        <CardContent className="py-8 flex justify-center">
+          <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+        </CardContent>
+      </Card>
+    );
+  }
+
+  if (error) {
+    return (
+      <Card>
+        <CardContent className="py-8 text-center text-muted-foreground">
+          <AlertCircle className="mx-auto h-6 w-6 mb-2" />
+          <p>Unable to load grading tasks</p>
+        </CardContent>
+      </Card>
+    );
+  }
 
   return (
     <Card>
@@ -72,7 +154,7 @@ export function GradingTasksWidget() {
                 </span>
               </div>
               <Progress
-                value={(task.submitted / task.total) * 100}
+                value={task.total > 0 ? (task.submitted / task.total) * 100 : 0}
                 className="h-2"
               />
             </div>

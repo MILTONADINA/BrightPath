@@ -556,7 +556,7 @@ export function OrgBasicsStep({ onNext }: OnboardingStepProps) {
               gender: data.gender || null,
               capacity: data.capacity || null,
               // Preserve existing settings
-              ...(orgs[0] as any).settings || {},
+              ...((orgs[0] as { settings?: Record<string, unknown> }).settings || {}),
             },
           })
           .eq("id", orgId);

@@ -8,7 +8,7 @@ import { createSlice, PayloadAction } from '@reduxjs/toolkit';
 interface QueuedAction {
     id: string;
     type: string;
-    payload: any;
+    payload: Record<string, unknown>;
     timestamp: number;
     retries: number;
 }

@@ -208,7 +208,7 @@ export default function ParentMessages() {
   // Map messages to threads format
   // Note: Backend might need to filtering adjustments if we only want "threads" relevant to child
   // For now we use the flat messages structure from hook
-  const mappedThreads = (messageThreads as any[])?.map(msg => ({
+  const mappedThreads: MessageThread[] = (messageThreads as Array<{ id: string; subject: string; body: string; priority?: string; created_at: string; sender_id: string; status?: string; users?: { first_name?: string; last_name?: string }; message_recipients?: Array<{ recipient_id?: string; users?: { first_name?: string; last_name?: string } }> }>)?.map(msg => ({
     id: msg.id,
     subject: msg.subject,
     body: msg.body,
@@ -484,7 +484,7 @@ export default function ParentMessages() {
                     key={thread.id}
                     className="cursor-pointer hover:bg-accent/50 transition-colors"
                     onClick={() => {
-                      setSelectedThread(thread as any);
+                      setSelectedThread(thread);
                       setViewThreadDialogOpen(true);
                     }}
                   >

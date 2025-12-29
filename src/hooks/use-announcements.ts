@@ -58,7 +58,7 @@ export function useAnnouncements(targetAudience?: string) {
             queryClient.invalidateQueries({ queryKey: ['announcements'] });
             toast.success('Announcement created successfully');
         },
-        onError: (error: any) => {
+        onError: (error: Error) => {
             toast.error(`Failed to create announcement: ${error.response?.data?.message || error.message}`);
         },
     });
@@ -73,7 +73,7 @@ export function useAnnouncements(targetAudience?: string) {
             queryClient.invalidateQueries({ queryKey: ['announcements'] });
             toast.success('Announcement updated successfully');
         },
-        onError: (error: any) => {
+        onError: (error: Error) => {
             toast.error(`Failed to update announcement: ${error.response?.data?.message || error.message}`);
         },
     });
@@ -87,7 +87,7 @@ export function useAnnouncements(targetAudience?: string) {
             queryClient.invalidateQueries({ queryKey: ['announcements'] });
             toast.success('Announcement deleted successfully');
         },
-        onError: (error: any) => {
+        onError: (error: Error) => {
             toast.error(`Failed to delete announcement: ${error.response?.data?.message || error.message}`);
         },
     });

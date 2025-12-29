@@ -196,7 +196,7 @@ function SchoolAdminSignup() {
         console.error("DEBUG: Signup error object:", JSON.stringify(signUpError));
         // Check for common error codes
         let errorMessage = signUpError.message;
-        const errorStatus = (signUpError as any).status;
+        const errorStatus = (signUpError as { status?: number }).status;
 
         if (errorStatus === 429) {
           errorMessage = "Too many sign-up attempts. Please try again later.";
@@ -482,7 +482,7 @@ function SchoolAdminSignup() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center p-4 sm:p-6 bg-gradient-to-br from-primary/5 via-background to-secondary/5">
+    <div className="flex min-h-screen items-center justify-center p-4 sm:p-6 bg-linear-to-br from-primary/5 via-background to-secondary/5">
       <div className="absolute top-2 right-2 sm:top-4 sm:right-4">
         {import.meta.env.DEV && <CleanupTestUsers />}
       </div>

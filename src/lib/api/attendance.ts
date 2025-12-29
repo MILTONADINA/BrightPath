@@ -164,7 +164,7 @@ export async function getStudentAttendanceSummary(
         total: data?.length || 0,
     };
 
-    data?.forEach((entry: any) => {
+    data?.forEach((entry: { status: 'present' | 'absent' | 'late' | 'excused' }) => {
         summary[entry.status as keyof Omit<typeof summary, 'total'>]++;
     });
 

@@ -166,7 +166,7 @@ export function AlumniDashboardPage() {
     );
 }
 
-function AlumniDirectory({ alumni }: { alumni: any[] }) {
+function AlumniDirectory({ alumni }: { alumni: Record<string, unknown>[] }) {
     return (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {alumni.map((alumnus) => (
@@ -205,7 +205,7 @@ function AlumniDirectory({ alumni }: { alumni: any[] }) {
     );
 }
 
-function DonationsTable({ donations }: { donations: any[] }) {
+function DonationsTable({ donations }: { donations: Record<string, unknown>[] }) {
     return (
         <Card>
             <CardContent className="pt-6">
@@ -240,7 +240,7 @@ function DonationsTable({ donations }: { donations: any[] }) {
     );
 }
 
-function AlumniEvents({ events }: { events: any[] }) {
+function AlumniEvents({ events }: { events: Record<string, unknown>[] }) {
     return (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {events.map((event) => (
@@ -272,7 +272,7 @@ function AlumniEvents({ events }: { events: any[] }) {
     );
 }
 
-function MentorsList({ alumni }: { alumni: any[] }) {
+function MentorsList({ alumni }: { alumni: Record<string, unknown>[] }) {
     return (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {alumni.map((alumnus) => (
@@ -307,7 +307,7 @@ function RecordDonationDialog({ open, onOpenChange }: { open: boolean; onOpenCha
         alumni_id: '',
         amount: 0,
         currency: 'KES',
-        donation_type: 'monetary' as any,
+        donation_type: 'monetary' as 'monetary' | 'in_kind' | 'scholarship' | 'infrastructure',
         purpose: '',
         payment_method: '',
         payment_reference: '',
@@ -347,7 +347,7 @@ function RecordDonationDialog({ open, onOpenChange }: { open: boolean; onOpenCha
                     </div>
                     <div className="space-y-2">
                         <Label>Donation Type *</Label>
-                        <Select value={formData.donation_type} onValueChange={(v) => setFormData({ ...formData, donation_type: v as any })}>
+                        <Select value={formData.donation_type} onValueChange={(v) => setFormData({ ...formData, donation_type: v as 'monetary' | 'in_kind' | 'scholarship' | 'infrastructure' })}>
                             <SelectTrigger><SelectValue /></SelectTrigger>
                             <SelectContent>
                                 <SelectItem value="monetary">Monetary</SelectItem>
@@ -381,7 +381,7 @@ function CreateAlumniEventDialog({ open, onOpenChange }: { open: boolean; onOpen
         description: '',
         event_date: '',
         location: '',
-        event_type: 'reunion' as any,
+        event_type: 'reunion' as 'reunion' | 'networking' | 'fundraising' | 'mentorship' | 'social' | 'other',
     });
 
     const createMutation = useCreateAlumniEvent();
@@ -406,7 +406,7 @@ function CreateAlumniEventDialog({ open, onOpenChange }: { open: boolean; onOpen
                     </div>
                     <div className="space-y-2">
                         <Label>Event Type</Label>
-                        <Select value={formData.event_type} onValueChange={(v) => setFormData({ ...formData, event_type: v as any })}>
+                        <Select value={formData.event_type} onValueChange={(v) => setFormData({ ...formData, event_type: v as 'reunion' | 'networking' | 'fundraising' | 'mentorship' | 'social' | 'other' })}>
                             <SelectTrigger><SelectValue /></SelectTrigger>
                             <SelectContent>
                                 <SelectItem value="reunion">Reunion</SelectItem>

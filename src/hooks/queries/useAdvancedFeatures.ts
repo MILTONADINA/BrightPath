@@ -59,7 +59,7 @@ export const behaviorKeys = {
     all: ['behavior'] as const,
     houses: (orgId?: string) => [...behaviorKeys.all, 'houses', orgId] as const,
     houseLeaderboard: (yearId?: string) => [...behaviorKeys.all, 'leaderboard', yearId] as const,
-    incidents: (params: any) => [...behaviorKeys.all, 'incidents', params] as const,
+    incidents: (params: Record<string, unknown>) => [...behaviorKeys.all, 'incidents', params] as const,
     incidentSummary: (studentId: string) => [...behaviorKeys.all, 'summary', studentId] as const,
 };
 
@@ -97,7 +97,7 @@ export function useHouseLeaderboard(academicYearId?: string) {
     });
 }
 
-export function useBehaviorIncidents(params: any = {}) {
+export function useBehaviorIncidents(params: Record<string, unknown> = {}) {
     return useQuery({
         queryKey: behaviorKeys.incidents(params),
         queryFn: () => fetchBehaviorIncidents(params),
@@ -117,7 +117,7 @@ export function useCreateBehaviorIncident() {
 export function useUpdateIncidentStatus() {
     const queryClient = useQueryClient();
     return useMutation({
-        mutationFn: ({ id, status }: { id: string; status: any }) =>
+        mutationFn: ({ id, status }: { id: string; status: string }) =>
             updateIncidentStatus(id, status),
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: behaviorKeys.all });
@@ -172,7 +172,7 @@ export function useCreateExamSession() {
     const { user } = useAuth();
 
     return useMutation({
-        mutationFn: (input: any) => createExamSession({ ...input, created_by: user?.id || '' }),
+        mutationFn: (input: Record<string, unknown>) => createExamSession({ ...input, created_by: user?.id || '' }),
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: examKeys.all });
         },
@@ -275,7 +275,7 @@ export function useExamStatistics(examSessionId: string) {
 
 export const healthKeys = {
     all: ['health'] as const,
-    clinicVisits: (params: any) => [...healthKeys.all, 'clinic', params] as const,
+    clinicVisits: (params: Record<string, unknown>) => [...healthKeys.all, 'clinic', params] as const,
     studentHistory: (studentId: string) => [...healthKeys.all, 'history', studentId] as const,
     clinicStats: (start?: string, end?: string) =>
         [...healthKeys.all, 'clinic-stats', start, end] as const,
@@ -286,7 +286,7 @@ export const healthKeys = {
     healthProfile: (studentId: string) => [...healthKeys.all, 'profile', studentId] as const,
 };
 
-export function useClinicVisits(params: any = {}) {
+export function useClinicVisits(params: Record<string, unknown> = {}) {
     return useQuery({
         queryKey: healthKeys.clinicVisits(params),
         queryFn: () => fetchClinicVisits(params),

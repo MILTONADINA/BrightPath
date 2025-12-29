@@ -1,41 +1,94 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Bell, Mail, AlertTriangle, Info, CheckCircle } from "lucide-react";
+import { Bell, Mail, AlertTriangle, Info, CheckCircle, Loader2 } from "lucide-react";
 import { format } from "date-fns";
 import { BillingNotification } from "@/types/common";
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/contexts/AuthContext";
+
+interface BillingNotificationData {
+  id: string;
+  type: string;
+  title: string;
+  message: string;
+  timestamp: Date;
+  priority: string;
+}
 
 interface BillingNotificationsProps {
   notifications?: BillingNotification[];
 }
 
 export function BillingNotifications({ notifications: _notifications = [] }: BillingNotificationsProps) {
-  const mockNotifications = [
-    {
-      id: "1",
-      type: "overdue",
-      title: "3 invoices are overdue",
-      message: "Immediate action required for overdue invoices",
-      timestamp: new Date(),
-      priority: "high",
+  const { user } = useAuth();
+  const tenantId = user?.user_metadata?.tenant_id;
+
+  // Fetch real billing notifications from Supabase
+  const { data: billingNotifications = [], isLoading, error } = useQuery({
+    queryKey: ["billing-notifications", tenantId],
+    queryFn: async () => {
+      const notifications: BillingNotificationData[] = [];
+
+      // Get overdue invoices count
+      const { count: overdueCount } = await supabase
+        .from("invoices")
+        .select("id", { count: "exact", head: true })
+        .eq("status", "overdue");
+
+      if (overdueCount && overdueCount > 0) {
+        notifications.push({
+          id: "overdue",
+          type: "overdue",
+          title: `${overdueCount} invoice${overdueCount > 1 ? "s" : ""} overdue`,
+          message: "Immediate action required for overdue invoices",
+          timestamp: new Date(),
+          priority: "high",
+        });
+      }
+
+      // Get pending invoices
+      const { count: pendingCount } = await supabase
+        .from("invoices")
+        .select("id", { count: "exact", head: true })
+        .eq("status", "pending");
+
+      if (pendingCount && pendingCount > 0) {
+        notifications.push({
+          id: "pending",
+          type: "upcoming",
+          title: `${pendingCount} pending invoice${pendingCount > 1 ? "s" : ""}`,
+          message: "Invoices awaiting payment",
+          timestamp: new Date(),
+          priority: "medium",
+        });
+      }
+
+      // Get recent payments
+      const { data: recentPayments } = await supabase
+        .from("payments")
+        .select("amount, payment_date")
+        .eq("status", "completed")
+        .order("payment_date", { ascending: false })
+        .limit(1);
+
+      if (recentPayments && recentPayments.length > 0) {
+        const payment = recentPayments[0];
+        notifications.push({
+          id: "payment",
+          type: "payment",
+          title: "Payment received",
+          message: `KES ${Number(payment.amount).toLocaleString()} received`,
+          timestamp: payment.payment_date ? new Date(payment.payment_date) : new Date(),
+          priority: "low",
+        });
+      }
+
+      return notifications;
     },
-    {
-      id: "2",
-      type: "upcoming",
-      title: "Upcoming invoice generation",
-      message: "5 invoices will be generated tomorrow",
-      timestamp: new Date(),
-      priority: "medium",
-    },
-    {
-      id: "3",
-      type: "payment",
-      title: "Payment received",
-      message: "KES 15,000 received from Tenant A",
-      timestamp: new Date(),
-      priority: "low",
-    },
-  ];
+    enabled: true,
+  });
 
   const getIcon = (type: string) => {
     switch (type) {
@@ -63,6 +116,27 @@ export function BillingNotifications({ notifications: _notifications = [] }: Bil
     }
   };
 
+  if (isLoading) {
+    return (
+      <Card>
+        <CardContent className="py-8 flex justify-center">
+          <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+        </CardContent>
+      </Card>
+    );
+  }
+
+  if (error) {
+    return (
+      <Card>
+        <CardContent className="py-8 text-center text-muted-foreground">
+          <AlertTriangle className="mx-auto h-6 w-6 mb-2" />
+          <p>Unable to load notifications</p>
+        </CardContent>
+      </Card>
+    );
+  }
+
   return (
     <Card>
       <CardHeader>
@@ -80,32 +154,39 @@ export function BillingNotifications({ notifications: _notifications = [] }: Bil
         </div>
       </CardHeader>
       <CardContent>
-        <div className="space-y-4">
-          {mockNotifications.map((notification) => (
-            <div
-              key={notification.id}
-              className="flex gap-3 p-4 border rounded-lg hover:bg-muted/50 transition-colors"
-            >
-              <div className="mt-1">{getIcon(notification.type)}</div>
-              <div className="flex-1 space-y-2">
-                <div className="flex items-center justify-between">
-                  <h4 className="font-medium">{notification.title}</h4>
-                  {getPriorityBadge(notification.priority)}
+        {billingNotifications.length === 0 ? (
+          <div className="text-center py-8 text-muted-foreground">
+            No billing notifications
+          </div>
+        ) : (
+          <div className="space-y-4">
+            {billingNotifications.map((notification) => (
+              <div
+                key={notification.id}
+                className="flex gap-3 p-4 border rounded-lg hover:bg-muted/50 transition-colors"
+              >
+                <div className="mt-1">{getIcon(notification.type)}</div>
+                <div className="flex-1 space-y-2">
+                  <div className="flex items-center justify-between">
+                    <h4 className="font-medium">{notification.title}</h4>
+                    {getPriorityBadge(notification.priority)}
+                  </div>
+                  <p className="text-sm text-muted-foreground">
+                    {notification.message}
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    {format(notification.timestamp, "MMM d, h:mm a")}
+                  </p>
                 </div>
-                <p className="text-sm text-muted-foreground">
-                  {notification.message}
-                </p>
-                <p className="text-xs text-muted-foreground">
-                  {format(notification.timestamp, "MMM d, h:mm a")}
-                </p>
+                <Button variant="ghost" size="sm">
+                  View
+                </Button>
               </div>
-              <Button variant="ghost" size="sm">
-                View
-              </Button>
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
+        )}
       </CardContent>
     </Card>
   );
 }
+

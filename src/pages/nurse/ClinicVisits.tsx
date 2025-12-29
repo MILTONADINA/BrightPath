@@ -46,7 +46,7 @@ export default function ClinicVisits() {
         });
     };
 
-    const getStatusColor = (status: string) => {
+    const getStatusColor = (status: string): 'default' | 'secondary' | 'destructive' | 'outline' => {
         switch (status) {
             case "discharged": return "default"; // or success
             case "admitted": return "destructive";
@@ -124,7 +124,7 @@ export default function ClinicVisits() {
                                     <Label>Status</Label>
                                     <select
                                         className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
-                                        onChange={(e) => setNewVisit({ ...newVisit, status: e.target.value as any })}
+                                        onChange={(e) => setNewVisit({ ...newVisit, status: e.target.value as 'observation' | 'discharged' | 'admitted' | 'referred' })}
                                         defaultValue="observation"
                                     >
                                         <option value="observation">Under Observation</option>
@@ -185,7 +185,7 @@ export default function ClinicVisits() {
                                                 {visit.treatment || '-'}
                                             </TableCell>
                                             <TableCell>
-                                                <Badge variant={getStatusColor(visit.status) as any}>
+                                                <Badge variant={getStatusColor(visit.status)}>
                                                     {visit.status}
                                                 </Badge>
                                             </TableCell>

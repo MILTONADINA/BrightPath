@@ -216,8 +216,9 @@ export const useAsset = (id: string) => {
             try {
                 const response = await backendApi.get<Asset>(`/assets/${id}`);
                 return response.data;
-            } catch (error: any) {
-                if (error.response?.status === 404) {
+            } catch (error: unknown) {
+                const axiosError = error as { response?: { status?: number } };
+                if (axiosError.response?.status === 404) {
                     return null;
                 }
                 prodConsole.error('Failed to fetch asset:', error);

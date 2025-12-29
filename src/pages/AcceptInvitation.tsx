@@ -175,14 +175,14 @@ export default function AcceptInvitation() {
     } catch (err: unknown) {
       const { prodConsole } = await import("@/lib/production-logger");
       prodConsole.error("Unexpected error during invitation acceptance:", err);
-      setError((err as any).message || "Failed to accept invitation");
+      setError(err instanceof Error ? err.message : "Failed to accept invitation");
       setSubmitting(false);
     }
   };
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-primary/10 to-primary/5">
+      <div className="min-h-screen flex items-center justify-center bg-linear-to-br from-primary/10 to-primary/5">
         <Card className="w-full max-w-md">
           <CardContent className="flex items-center justify-center py-12">
             <Loader2 className="h-8 w-8 animate-spin text-primary" />
@@ -194,7 +194,7 @@ export default function AcceptInvitation() {
 
   if (error) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-primary/10 to-primary/5 p-4">
+      <div className="min-h-screen flex items-center justify-center bg-linear-to-br from-primary/10 to-primary/5 p-4">
         <Card className="w-full max-w-md">
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-destructive">
@@ -219,7 +219,7 @@ export default function AcceptInvitation() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-primary/10 to-primary/5 p-4">
+    <div className="min-h-screen flex items-center justify-center bg-linear-to-br from-primary/10 to-primary/5 p-4">
       <Card className="w-full max-w-md">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">

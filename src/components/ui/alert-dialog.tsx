@@ -46,8 +46,8 @@ export const AlertDialogTrigger = ({ children, ...props }: { children: React.Rea
 export { AlertDialogContent, AlertDialogHeader, AlertDialogFooter, AlertDialogBody, AlertDialogCloseButton as AlertDialogClose };
 export const AlertDialogTitle = AlertDialogHeader;
 export const AlertDialogDescription = ({ children }: { children: React.ReactNode }) => <div>{children}</div>;
-export const AlertDialogAction = ({ children, onClick }: { children: React.ReactNode; onClick?: () => void }) => (
-  <button onClick={onClick}>{children}</button>
+export const AlertDialogAction = ({ children, onClick, className }: { children: React.ReactNode; onClick?: () => void; className?: string }) => (
+  <button onClick={onClick} className={className}>{children}</button>
 );
 export const AlertDialogCancel = ({ children, onClick }: { children: React.ReactNode; onClick?: () => void }) => (
   <button onClick={onClick}>{children}</button>

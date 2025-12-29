@@ -51,42 +51,59 @@ export function ReAuthDialog({ open, onOpenChange, onSuccess, actionDescription 
 
     setIsVerifying(true);
     
-    // Simulate TOTP verification (replace with actual backend call)
-    await new Promise(resolve => setTimeout(resolve, 1000));
-    
-    // Demo: accept "123456" as valid code
-    if (totpCode === "123456") {
-      toast({
-        title: "Verification successful",
-        description: "Proceeding with action",
-      });
-      setFailedAttempts(0);
-      setTotpCode("");
-      onSuccess();
-      onOpenChange(false);
-    } else {
-      const newFailedAttempts = failedAttempts + 1;
-      setFailedAttempts(newFailedAttempts);
+    try {
+      // Call Supabase edge function for real TOTP verification
+      const { supabase } = await import("@/integrations/supabase/client");
       
-      if (newFailedAttempts >= 3) {
-        const cooldown = new Date(Date.now() + 300000); // 5 minutes
-        setCooldownUntil(cooldown);
-        toast({
-          title: "Too many failed attempts",
-          description: "Account locked for 5 minutes",
-          variant: "destructive",
-        });
-      } else {
-        toast({
-          title: "Invalid code",
-          description: `${3 - newFailedAttempts} attempts remaining`,
-          variant: "destructive",
-        });
+      const { data, error } = await supabase.functions.invoke("verify-totp", {
+        body: { code: totpCode },
+      });
+
+      if (error) {
+        throw new Error(error.message || "Verification failed");
       }
-      setTotpCode("");
+
+      if (data?.valid) {
+        toast({
+          title: "Verification successful",
+          description: "Proceeding with action",
+        });
+        setFailedAttempts(0);
+        setTotpCode("");
+        onSuccess();
+        onOpenChange(false);
+      } else {
+        // Invalid code
+        const newFailedAttempts = failedAttempts + 1;
+        setFailedAttempts(newFailedAttempts);
+        
+        if (newFailedAttempts >= 3) {
+          const cooldown = new Date(Date.now() + 300000); // 5 minutes
+          setCooldownUntil(cooldown);
+          toast({
+            title: "Too many failed attempts",
+            description: "Account locked for 5 minutes",
+            variant: "destructive",
+          });
+        } else {
+          toast({
+            title: "Invalid code",
+            description: data?.message || `${3 - newFailedAttempts} attempts remaining`,
+            variant: "destructive",
+          });
+        }
+        setTotpCode("");
+      }
+    } catch (error) {
+      console.error("TOTP verification error:", error);
+      toast({
+        title: "Verification failed",
+        description: error instanceof Error ? error.message : "Please try again",
+        variant: "destructive",
+      });
+    } finally {
+      setIsVerifying(false);
     }
-    
-    setIsVerifying(false);
   };
 
   const isCooldown = cooldownUntil && Date.now() < cooldownUntil.getTime();

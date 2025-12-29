@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
+import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { Analytics } from "@/lib/analytics";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -56,15 +57,23 @@ export function SMSIntegration({
 
     const startTime = Date.now();
     try {
-      await new Promise<void>((resolve) => setTimeout(resolve, 2000));
+      // Call real SMS test Edge Function
+      const { data: testResult, error } = await supabase.functions.invoke("test-sms-connection", {
+        body: {
+          api_key: data.apiKey,
+          sender_id: data.senderId,
+          test_phone: data.testPhone,
+          test_message: data.testMessage,
+        },
+      });
 
-      const success = Math.random() > 0.2;
       const durationMs = Date.now() - startTime;
+      const success = !error && testResult?.success === true;
       const result: TestResult = {
         success,
         message: success
-          ? `Test SMS sent successfully to ${data.testPhone}`
-          : "Failed to send SMS. Please check your API key and sender ID",
+          ? testResult?.message || `Test SMS sent successfully to ${data.testPhone}`
+          : error?.message || testResult?.message || "Failed to send SMS. Please check your credentials",
         timestamp: new Date().toISOString(),
       };
 
@@ -99,15 +108,26 @@ export function SMSIntegration({
     }
   };
 
-  const onSubmit = async (_data: SMSForm) => {
+  const onSubmit = async (data: SMSForm) => {
     setIsSaving(true);
     try {
-      // In production, save to a sms_settings table
-      await new Promise<void>((resolve) => setTimeout(resolve, 1000));
+      // Use Edge Function for secure credential storage
+      const { error } = await supabase.functions.invoke("store-integration-credentials", {
+        body: {
+          type: "sms",
+          credentials: {
+            provider: "africas_talking", // Default provider
+            apiKey: data.apiKey,
+            senderId: data.senderId,
+          },
+        },
+      });
+
+      if (error) throw error;
 
       toast({
         title: "Success",
-        description: "SMS settings saved successfully",
+        description: "SMS settings saved securely",
       });
 
       onComplete();

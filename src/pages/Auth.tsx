@@ -12,14 +12,24 @@ import {
 } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
 import { Loader2, GraduationCap } from "lucide-react";
+import { FcGoogle } from "react-icons/fc";
+import { FaMicrosoft, FaFacebook, FaXTwitter } from "react-icons/fa6";
 import { useNavigate, useLocation } from "react-router-dom";
 import { PasswordInput } from "@/components/auth/PasswordInput";
 import { supabase } from "@/integrations/supabase/client";
 import { CleanupTestUsers } from "@/components/admin/CleanupTestUsers";
 import { loginWithUsernameOrEmail } from "@/lib/auth/usernameAuth";
+import { prodConsole } from "@/lib/production-logger";
 
 function Auth() {
-  const { user, hasRole, isLoading } = useAuth();
+  prodConsole.error("!!! [Auth] COMPONENT RENDER !!!");
+  console.error("!!! [Auth] COMPONENT RENDER (console) !!!");
+  const { user, hasRole, isLoading, roles, profile } = useAuth();
+  prodConsole.error(`!!! [Auth] Hook State: User=${!!user}, Loading=${isLoading} !!!`);
+  console.error(`!!! [Auth] Hook State: User=${!!user}, Loading=${isLoading} !!!`);
+  
+  // Redirect if already logged in - simplified to avoid competing with OnboardingGuard
+
   const navigate = useNavigate();
   const location = useLocation();
   const { toast } = useToast();
@@ -31,53 +41,140 @@ function Auth() {
   const [showPasswordReset, setShowPasswordReset] = useState(false);
   const [resetEmail, setResetEmail] = useState("");
   const [isResettingPassword, setIsResettingPassword] = useState(false);
+  // MAJOR-001 FIX: Add loading state for social logins
+  const [socialLoginLoading, setSocialLoginLoading] = useState<string | null>(null);
+
+  // MAJOR-003 FIX: Add state for "already logged in" visual feedback
+  const [showRedirectMessage, setShowRedirectMessage] = useState(false);
 
   // Redirect if already logged in - simplified to avoid competing with OnboardingGuard
   useEffect(() => {
-    if (!user || isLoading) return;
+    // DEBUG: Log effect start with all relevant state
+    console.error(`[Auth useEffect] Triggered. isLoading=${isLoading}, user=${!!user}, roles=${JSON.stringify(roles)}`);
+    
+    if (isLoading || !user) {
+      if (isLoading) prodConsole.log('[Auth] Loading state...');
+      return;
+    }
+
+    // FIX: Wait for roles to load for users who have completed onboarding
+    // This prevents the race condition where we redirect to /setup-required
+    // before roles have been fetched from the database
+    const isOnboardingComplete = profile && (profile as any).onboarding_complete === true;
+    const hasNoRolesYet = !roles || roles.length === 0;
+    
+    if (isOnboardingComplete && hasNoRolesYet) {
+      prodConsole.log('[Auth] User has completed onboarding but roles not loaded yet. Waiting...');
+      // Don't redirect yet - roles are still loading
+      return;
+    }
 
     try {
-      // Owner role: redirect to owner console
-      if (hasRole("owner")) {
+      // NOTE: We no longer block on empty roles array for NEW onboarding users.
+      // Onboarding users legitimately have no roles assigned.
+      // The role-based navigation will fall through to the default case (setup-required).
+      // The previous logic that waited for roles caused infinite loops for test users.
+
+      // MAJOR-003 FIX: Show redirect message when user is already logged in
+      setShowRedirectMessage(true);
+
+      // DEBUG: Trace redirect decision safely
+      prodConsole.log('[Auth] Redirect logic running:', {
+        hasRoles: roles?.length > 0,
+        rolesCount: roles?.length,
+        isOnboardingComplete: profile && (profile as any).onboarding_complete,
+        profileTenantId: profile && (profile as any).tenant_id,
+      });
+
+      // MINOR-002 FIX: Extract state parsing to avoid duplication
+      const getRedirectPath = () => {
         const s: unknown = location.state || {};
-        const from = s?.from?.pathname || s?.from;
-        if (from && typeof from === "string" && from.startsWith("/owner")) {
-          navigate(from, { replace: true });
-        } else {
-          navigate("/owner/console", { replace: true });
-        }
+        return typeof s === "object" && s !== null && "from" in s
+          ? (s as { from: { pathname: string } }).from.pathname
+          : null;
+      };
+
+      // PLATFORM ADMIN
+      if (hasRole && hasRole("platform_admin")) {
+        navigate("/platform/dashboard", { replace: true });
         return;
       }
 
-      // Check if redirected from a protected route
-      const s: unknown = location.state || {};
-      const from = s?.from?.pathname || s?.from;
-      if (from && typeof from === "string") {
+      // 1. Check if user requires onboarding (Admin/School Owner/Standard Owner)
+      const requiresOnboarding =
+        (hasRole && (hasRole("school_admin") ||
+        hasRole("admin") ||
+        hasRole("school_owner") ||
+        hasRole("owner")));
+
+      // Safely check profile state
+      const isComplete = profile ? (profile as any).onboarding_complete === true : false;
+
+      if (requiresOnboarding && !isComplete) {
+        prodConsole.log('[Auth] Redirecting to setup-required');
+        navigate("/setup-required", { replace: true });
+        return;
+      }
+
+      // Check if user is an owner (needs slightly diverse logic)
+      if (hasRole && (hasRole("school_owner") || hasRole("owner"))) {
+        // Owners without schools go to setup
+        // But we rely on the above check mainly. 
+        // If they are complete, they go to /owner/dashboard
+        navigate("/owner/dashboard", { replace: true });
+        return;
+      }
+
+      // Handle "from" redirect but ensure we don't redirect back to login
+      const from = getRedirectPath();
+      if (from && !from.includes("/auth") && !from.includes("/login")) {
         navigate(from, { replace: true });
         return;
       }
 
-      // Default: redirect to dashboard (OnboardingGuard will handle onboarding redirects)
-      if (hasRole("platform_admin")) {
-        navigate("/platform", { replace: true });
-      } else if (hasRole("school_admin")) {
-        navigate("/school-admin/institutions", { replace: true });
-      } else if (hasRole("parent")) {
-        navigate("/parent-dashboard", { replace: true });
+      // 2. Role-based redirects
+      // DEBUG: Log actual roles and hasRole checks for debugging E2E failures
+      console.error('[Auth] DEBUG: roles=', JSON.stringify(roles));
+      console.error('[Auth] DEBUG: hasRole("admin")=', hasRole && hasRole('admin'));
+      console.error('[Auth] DEBUG: hasRole("school_admin")=', hasRole && hasRole('school_admin'));
+      
+      if (hasRole && hasRole("school_admin")) {
+        navigate("/school-admin/dashboard", { replace: true });
+      } else if (hasRole && hasRole("admin")) {
+        navigate("/admin/dashboard", { replace: true });
+      } else if (hasRole && hasRole("principal")) {
+        navigate("/principal/dashboard", { replace: true });
+      } else if (hasRole && (hasRole("finance_officer") || hasRole("finance"))) {
+        navigate("/finance/dashboard", { replace: true });
+      } else if (hasRole && hasRole("teacher")) {
+        navigate("/teacher/home", { replace: true });
+      } else if (hasRole && hasRole("exam_officer")) {
+        navigate("/teacher/home", { replace: true });  // Exam officers use teacher dashboard
+      } else if (hasRole && (hasRole("head_of_department") || hasRole("hod"))) {
+        navigate("/teacher/home", { replace: true });  // HODs use teacher dashboard
+      } else if (hasRole && hasRole("student")) {
+        navigate("/student/home", { replace: true });
+      } else if (hasRole && hasRole("parent")) {
+        navigate("/parent/home", { replace: true });
       } else {
-        navigate("/dashboard", { replace: true });
+        // No roles assigned - redirect to setup required page
+        prodConsole.log('[Auth] No roles matched, defaulting to setup-required');
+        navigate("/setup-required", { replace: true });
       }
     } catch (error) {
-      // Silently handle navigation errors to prevent console errors
-      import("@/lib/production-logger")
-        .then(({ prodConsole }) => {
-          prodConsole.error("[Auth] Navigation error:", error);
-        })
-        .catch(() =>
-          console.error("[Auth] Logger import failed, navigation error:", error)
-        );
+      // MAJOR-004 FIX: Show toast for navigation errors
+      prodConsole.error("[Auth] Navigation/Redirect error:", error);
+
+      // Show user-friendly error
+      setTimeout(() => {
+        toast({
+          title: "Navigation Error",
+          description: "Unable to navigate. Please refresh the page.",
+          variant: "destructive",
+        });
+      }, 0);
     }
-  }, [user, isLoading, hasRole, navigate, location.state]);
+  }, [user, isLoading, roles, hasRole, navigate, location.state, toast, profile]);
 
   // Handle login - supports both email and username
   const handleLogin = async (e: React.FormEvent) => {
@@ -125,14 +222,57 @@ function Auth() {
     }
   };
 
+  const handleSocialSignup = async (
+    provider: "google" | "azure" | "facebook" | "twitter"
+  ) => {
+    // MINOR-005 FIX: Check if user is already logged in before OAuth
+    if (user) {
+      toast({
+        title: "Already Logged In",
+        description: "You'll be signed out before continuing with OAuth login.",
+        variant: "default",
+      });
+      // Auto-logout to prevent session conflicts
+      await supabase.auth.signOut();
+      // Small delay to ensure logout completes
+      await new Promise((resolve) => setTimeout(resolve, 500));
+    }
+
+    // MAJOR-001 FIX: Set loading state for this provider
+    setSocialLoginLoading(provider);
+    try {
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider,
+        options: {
+          redirectTo: `${window.location.origin}/auth/callback`,
+        },
+      });
+
+      if (error) throw error;
+    } catch (error) {
+      // Clear loading state on error
+      setSocialLoginLoading(null);
+      toast({
+        title: "Error",
+        description:
+          error instanceof Error
+            ? error.message
+            : "Failed to initiate social login",
+        variant: "destructive",
+      });
+    }
+    // Note: On success, user is redirected by OAuth, so no need to clear loading
+  };
+
   // Password reset
   const handlePasswordReset = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsResettingPassword(true);
 
     try {
-      if (!resetEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(resetEmail)) {
-        // Defer toast to avoid render-phase update warning
+      // MAJOR-002 FIX: Improved email validation
+      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      if (!resetEmail || !emailRegex.test(resetEmail)) {
         setTimeout(() => {
           toast({
             title: "Invalid Email",
@@ -143,13 +283,19 @@ function Auth() {
         return;
       }
 
+      // MAJOR-002 FIX: Better error handling for Supabase response
       const { error } = await supabase.auth.resetPasswordForEmail(resetEmail, {
         redirectTo: `${window.location.origin}/reset-password`,
       });
 
-      if (error) throw error;
+      if (error) {
+        // Handle specific Supabase errors
+        if (error.message.includes("email") || error.message.includes("Email")) {
+          throw new Error("Please enter a valid email address");
+        }
+        throw error;
+      }
 
-      // Defer toast to avoid render-phase update warning
       setTimeout(() => {
         toast({
           title: "Reset Email Sent",
@@ -160,13 +306,15 @@ function Auth() {
       setShowPasswordReset(false);
       setResetEmail("");
     } catch (error: unknown) {
-      // Defer toast to avoid render-phase update warning
+      const errorMessage =
+        error instanceof Error
+          ? error.message
+          : "Failed to send reset email. Please try again.";
+
       setTimeout(() => {
         toast({
           title: "Error",
-          description:
-            (error instanceof Error ? error.message : String(error)) ||
-            "Failed to send reset email",
+          description: errorMessage,
           variant: "destructive",
         });
       }, 0);
@@ -178,7 +326,7 @@ function Auth() {
   // Show password reset form
   if (showPasswordReset) {
     return (
-      <div className="flex min-h-screen items-center justify-center p-6 sm:p-5 md:p-6 bg-gradient-to-br from-primary/5 via-background to-secondary/5">
+      <div className="flex min-h-screen items-center justify-center p-6 sm:p-5 md:p-6 bg-linear-to-br from-primary/5 via-background to-secondary/5">
         <Card className="w-full max-w-md shadow-lg">
           <CardHeader className="space-y-3 sm:space-y-2.5 md:space-y-3 text-center px-6 sm:px-5 md:px-6 pt-8 sm:pt-7 md:pt-8">
             <div className="flex justify-center mb-4 sm:mb-3">
@@ -240,11 +388,23 @@ function Auth() {
     );
   }
 
-  return (
-    <div className="flex min-h-screen items-center justify-center p-6 sm:p-5 md:p-6 bg-gradient-to-br from-primary/5 via-background to-secondary/5">
-      <div className="absolute top-4 right-4">
-        <CleanupTestUsers />
+  // MAJOR-003 FIX: Show loading message for already logged in users
+  if (showRedirectMessage) {
+    return (
+      <div className="flex min-h-screen items-center justify-center p-6 sm:p-5 md:p-6 bg-linear-to-br from-primary/5 via-background to-secondary/5">
+        <Card className="w-full max-w-md shadow-lg">
+          <CardContent className="p-8 text-center">
+            <Loader2 className="h-12 w-12 animate-spin text-primary mx-auto mb-4" />
+            <h2 className="text-xl font-semibold mb-2">Already Logged In</h2>
+            <p className="text-muted-foreground">Redirecting you to your dashboard...</p>
+          </CardContent>
+        </Card>
       </div>
+    );
+  }
+
+  return (
+    <div className="flex min-h-screen items-center justify-center p-6 sm:p-5 md:p-6 bg-linear-to-br from-primary/5 via-background to-secondary/5">
       <Card className="w-full max-w-md shadow-lg">
         <CardHeader className="space-y-3 sm:space-y-2.5 md:space-y-3 text-center px-6 sm:px-5 md:px-6 pt-8 sm:pt-7 md:pt-8">
           <div className="flex justify-center mb-4 sm:mb-3">
@@ -261,6 +421,85 @@ function Auth() {
           </CardDescription>
         </CardHeader>
         <CardContent className="px-6 sm:px-5 md:px-6 pb-8 sm:pb-7 md:pb-8">
+          <div className="space-y-3 sm:space-y-4 mb-4">
+            <div className="grid grid-cols-2 gap-2 sm:gap-3">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => handleSocialSignup("google")}
+                className="w-full h-11 sm:h-12 text-sm sm:text-base touch-manipulation"
+                disabled={socialLoginLoading !== null}
+                aria-label="Sign in with Google"
+              >
+                {socialLoginLoading === "google" ? (
+                  <Loader2 className="mr-1 sm:mr-2 h-4 w-4 sm:h-5 sm:w-5 animate-spin" />
+                ) : (
+                  <FcGoogle className="mr-1 sm:mr-2 h-4 w-4 sm:h-5 sm:w-5" />
+                )}
+                <span className="hidden sm:inline">Google</span>
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => handleSocialSignup("azure")}
+                className="w-full h-11 sm:h-12 text-sm sm:text-base touch-manipulation"
+                disabled={socialLoginLoading !== null}
+                aria-label="Sign in with Microsoft"
+              >
+                {socialLoginLoading === "azure" ? (
+                  <Loader2 className="mr-1 sm:mr-2 h-4 w-4 text-[#00A4EF] animate-spin" />
+                ) : (
+                  <FaMicrosoft className="mr-1 sm:mr-2 h-4 w-4 text-[#00A4EF]" />
+                )}
+                <span className="hidden sm:inline">Microsoft</span>
+              </Button>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2 sm:gap-3">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => handleSocialSignup("facebook")}
+                className="w-full h-11 sm:h-12 touch-manipulation"
+                aria-label="Sign in with Facebook"
+                disabled={socialLoginLoading !== null}
+              >
+                {socialLoginLoading === "facebook" ? (
+                  <Loader2 className="h-4 w-4 sm:h-5 sm:w-5 text-[#1877F2] animate-spin" aria-hidden="true" />
+                ) : (
+                  <FaFacebook className="h-4 w-4 sm:h-5 sm:w-5 text-[#1877F2]" aria-hidden="true" />
+                )}
+                <span className="sr-only">Facebook</span>
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => handleSocialSignup("twitter")}
+                aria-label="Sign in with Twitter"
+                className="w-full h-11 sm:h-12 touch-manipulation"
+                disabled={socialLoginLoading !== null}
+              >
+                {socialLoginLoading === "twitter" ? (
+                  <Loader2 className="h-4 w-4 sm:h-5 sm:w-5 animate-spin" aria-hidden="true" />
+                ) : (
+                  <FaXTwitter className="h-4 w-4 sm:h-5 sm:w-5" aria-hidden="true" />
+                )}
+                <span className="sr-only">Twitter</span>
+              </Button>
+            </div>
+
+            <div className="relative">
+              <div className="absolute inset-0 flex items-center">
+                <span className="w-full border-t" />
+              </div>
+              <div className="relative flex justify-center text-xs uppercase">
+                <span className="bg-background px-2 text-muted-foreground">
+                  Or continue with email
+                </span>
+              </div>
+            </div>
+          </div>
+
           <form onSubmit={handleLogin} className="space-y-5 sm:space-y-4">
             <div className="space-y-2.5 sm:space-y-2">
               <Label htmlFor="email-login" className="text-base sm:text-sm">
@@ -342,6 +581,14 @@ function Auth() {
                         error
                       )
                     );
+                  // MAJOR-004 FIX: Show toast for navigation errors
+                  setTimeout(() => {
+                    toast({
+                      title: "Navigation Error",
+                      description: "Unable to navigate. Please refresh the page.",
+                      variant: "destructive",
+                    });
+                  }, 0);
                 }
               }}
             >
@@ -367,6 +614,14 @@ function Auth() {
                         error
                       )
                     );
+                  // MAJOR-004 FIX: Show toast for navigation errors
+                  setTimeout(() => {
+                    toast({
+                      title: "Navigation Error",
+                      description: "Unable to navigate. Please refresh the page.",
+                      variant: "destructive",
+                    });
+                  }, 0);
                 }
               }}
             >

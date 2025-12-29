@@ -1,0 +1,12 @@
+Contact: mailto:security@brightpath.education
+Expires: 2026-12-31T23:59:59Z
+Preferred-Languages: en
+Canonical: https://brightpath.education/.well-known/security.txt
+Policy: https://brightpath.education/security-policy
+Acknowledgments: https://brightpath.education/security-hall-of-fame
+
+# Encryption
+Encryption: https://brightpath.education/pgp-key.txt
+
+# Hiring
+Hiring: https://brightpath.education/careers

@@ -108,9 +108,17 @@ export function CommunicationSettingsDialog({
 
   // Helper to find permission for a role (defaulting to email channel for now as primary switch)
   const getPermission = (role: string) => {
+    interface PermissionRecord {
+      role: string;
+      channel: string;
+      can_send?: boolean | null;
+      can_broadcast?: boolean | null;
+      requires_approval?: boolean | null;
+    }
+    
     return (
       permissions?.find(
-        (p: any) => p.role === role && p.channel === "email"
+        (p: PermissionRecord) => p.role === role && p.channel === "email"
       ) || {
         role,
         channel: "email",

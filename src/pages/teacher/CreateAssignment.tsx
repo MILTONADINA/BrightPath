@@ -77,7 +77,7 @@ const assignmentSchema = z.object({
     "other",
   ]),
   course_id: z.string().min(1, "Course is required"),
-  class_section_id: z.string().min(1, "Class is required"),
+  class_id: z.string().min(1, "Class is required"),
   term_id: z.string().min(1, "Term is required"),
   due_date: z.date({ required_error: "Due date is required" }),
   due_time: z.string().default("23:59"),
@@ -117,7 +117,7 @@ export default function CreateAssignment() {
       if (!profile?.tenant_id) return [];
       const { data, error } = await supabase
         .from("courses")
-        .select("id, name, code, class_sections(id, name)")
+        .select("id, name, code, classes(id, name)")
         .eq("tenant_id", profile.tenant_id)
         .order("name");
       if (error) throw error;
@@ -157,7 +157,8 @@ export default function CreateAssignment() {
       instructions: "",
       assignment_type: "homework",
       course_id: "",
-      class_section_id: "",
+      course_id: "",
+      class_id: "",
       term_id: "",
       due_time: "23:59",
       total_points: 100,
@@ -185,7 +186,7 @@ export default function CreateAssignment() {
         instructions: existingAssignment.instructions || "",
         assignment_type: existingAssignment.assignment_type,
         course_id: existingAssignment.course_id,
-        class_section_id: existingAssignment.class_section_id,
+        class_id: existingAssignment.class_id,
         term_id: existingAssignment.term_id,
         due_date: dueDate,
         due_time: format(dueDate, "HH:mm"),
@@ -261,7 +262,8 @@ export default function CreateAssignment() {
         instructions: data.instructions,
         assignment_type: data.assignment_type as AssignmentType,
         course_id: data.course_id,
-        class_section_id: data.class_section_id,
+        course_id: data.course_id,
+        class_id: data.class_id,
         term_id: data.term_id,
         due_date: dueDateWithTime.toISOString(),
         close_date: data.close_date?.toISOString(),
@@ -456,7 +458,7 @@ export default function CreateAssignment() {
 
                     <FormField
                       control={form.control}
-                      name="class_section_id"
+                      name="class_id"
                       render={({ field }) => (
                         <FormItem>
                           <FormLabel>Class *</FormLabel>
@@ -472,13 +474,13 @@ export default function CreateAssignment() {
                             </FormControl>
                             <SelectContent>
                               {(
-                                selectedCourse?.class_sections as {
+                                selectedCourse?.classes as {
                                   id: string;
                                   name: string;
                                 }[]
-                              )?.map((section) => (
-                                <SelectItem key={section.id} value={section.id}>
-                                  {section.name}
+                              )?.map((cls) => (
+                                <SelectItem key={cls.id} value={cls.id}>
+                                  {cls.name}
                                 </SelectItem>
                               ))}
                             </SelectContent>
@@ -896,8 +898,8 @@ export default function CreateAssignment() {
                   {createAssignment.isPending || updateAssignment.isPending
                     ? "Saving..."
                     : isEditMode
-                    ? "Update Assignment"
-                    : "Create Assignment"}
+                      ? "Update Assignment"
+                      : "Create Assignment"}
                 </Button>
                 <Button
                   type="button"

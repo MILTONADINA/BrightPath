@@ -103,7 +103,7 @@ export function ClassReportCard() {
 
       // Get students enrolled in this class
       const enrollResult = await query
-        .from("enrollments")
+        .from("student_enrollments")
         .select("student_id, students(id, profile_id)")
         .eq("class_section_id", selectedClass)
         .eq("academic_year_id", selectedTerm);

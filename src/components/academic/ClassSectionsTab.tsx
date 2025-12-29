@@ -27,52 +27,57 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  useClassSections,
-  useCreateClassSection,
-  useUpdateClassSection,
-  useDeleteClassSection,
-} from "@/hooks/useAcademicData";
-import { usePrograms, useAcademicYears } from "@/hooks/useAcademicData";
-import type { ClassSection, ClassSectionWithProgram } from "@/types/database";
+import { useClasses, CreateClassInput, Class as ClassType } from "@/hooks/use-classes";
+import { useAcademicYears } from "@/hooks/useAcademicData";
+import { useGradeLevels } from "@/hooks/use-grade-levels";
+import { useStaff } from "@/hooks/use-staff";
+import { toast } from "sonner";
+import type { Class } from "@/hooks/use-classes";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 
 export function ClassSectionsTab() {
-  const { data: classSections, isLoading } = useClassSections();
-  const { data: programs } = usePrograms();
+  // Use new hook
+  const { classes, isLoading, createClass, updateClass, deleteClass, isCreating, isUpdating } = useClasses();
+
+  // Auxiliary data
   const { data: academicYears } = useAcademicYears();
-  const createMutation = useCreateClassSection();
-  const updateMutation = useUpdateClassSection();
-  const deleteMutation = useDeleteClassSection();
+  const { gradeLevels } = useGradeLevels();
+  const { staff } = useStaff();
 
   const [isDialogOpen, setIsDialogOpen] = useState(false);
-  const [editingSection, setEditingSection] = useState<ClassSection | null>(null);
+  const [editingClass, setEditingClass] = useState<Class | null>(null);
   const [deleteConfirmation, setDeleteConfirmation] = useState<{ open: boolean; id: string | null }>({ open: false, id: null });
   const [formData, setFormData] = useState({
-    program_id: "",
     name: "",
     capacity: 40,
     academic_year_id: "",
+    grade_level_id: "", // Helper to select grade level
+    room_number: "",
+    class_teacher_id: "",
   });
 
   const handleCreate = () => {
-    setEditingSection(null);
+    setEditingClass(null);
     setFormData({
-      program_id: "",
       name: "",
       capacity: 40,
       academic_year_id: "",
+      grade_level_id: "",
+      room_number: "",
+      class_teacher_id: "",
     });
     setIsDialogOpen(true);
   };
 
-  const handleEdit = (section: ClassSectionWithProgram) => {
-    setEditingSection(section);
+  const handleEdit = (cls: Class) => {
+    setEditingClass(cls);
     setFormData({
-      program_id: section.program_id,
-      name: section.name,
-      capacity: section.capacity || 40,
-      academic_year_id: section.academic_year_id || "",
+      name: cls.name,
+      capacity: cls.capacity || 40,
+      academic_year_id: cls.academic_year_id || "",
+      grade_level_id: cls.grade_level_id || "",
+      room_number: cls.room_number || "",
+      class_teacher_id: cls.class_teacher_id || "",
     });
     setIsDialogOpen(true);
   };
@@ -81,20 +86,27 @@ export function ClassSectionsTab() {
     e.preventDefault();
 
     const submitData = {
-      ...formData,
-      academic_year_id: formData.academic_year_id || null,
+      name: formData.name,
+      capacity: formData.capacity,
+      academic_year_id: formData.academic_year_id || undefined,
+      grade_level_id: formData.grade_level_id || undefined,
+      room_number: formData.room_number || undefined,
+      class_teacher_id: formData.class_teacher_id || undefined,
     };
 
-    if (editingSection) {
-      await updateMutation.mutateAsync({
-        id: editingSection.id,
-        data: submitData,
-      });
-    } else {
-      await createMutation.mutateAsync(submitData);
+    try {
+      if (editingClass) {
+        await updateClass({
+          id: editingClass.id,
+          data: submitData,
+        });
+      } else {
+        await createClass(submitData);
+      }
+      setIsDialogOpen(false);
+    } catch (error) {
+      console.error("Failed to save class", error);
     }
-
-    setIsDialogOpen(false);
   };
 
   const handleDelete = async (id: string) => {
@@ -103,7 +115,7 @@ export function ClassSectionsTab() {
 
   const confirmDelete = async () => {
     if (deleteConfirmation.id) {
-      await deleteMutation.mutateAsync(deleteConfirmation.id);
+      await deleteClass(deleteConfirmation.id);
       setDeleteConfirmation({ open: false, id: null });
     }
   };
@@ -120,31 +132,23 @@ export function ClassSectionsTab() {
             <div>
               <CardTitle className="text-2xl sm:text-xl md:text-lg">Class Sections</CardTitle>
             </div>
-            <Button onClick={handleCreate} disabled={!programs || programs.length === 0} className="w-full sm:w-auto h-12 sm:h-10 md:h-9 touch-manipulation">
+            <Button onClick={handleCreate} className="w-full sm:w-auto h-12 sm:h-10 md:h-9 touch-manipulation">
               <Plus className="mr-2 h-5 w-5 sm:h-4 sm:w-4" />
-              Add Class Section
+              Add Class
             </Button>
           </div>
         </CardHeader>
         <CardContent>
-          {!programs || programs.length === 0 ? (
+          {!classes || classes.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-16 sm:py-12 text-center px-4">
               <Users className="h-16 w-16 sm:h-12 sm:w-12 text-muted-foreground mb-6 sm:mb-4" />
-              <h3 className="text-2xl sm:text-lg font-semibold mb-3 sm:mb-2">No Programs</h3>
+              <h3 className="text-2xl sm:text-lg font-semibold mb-3 sm:mb-2">No Classes</h3>
               <p className="text-base sm:text-sm text-muted-foreground mb-6 sm:mb-4">
-                Please create a program first before adding class sections
-              </p>
-            </div>
-          ) : !classSections || classSections.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-16 sm:py-12 text-center px-4">
-              <Users className="h-16 w-16 sm:h-12 sm:w-12 text-muted-foreground mb-6 sm:mb-4" />
-              <h3 className="text-2xl sm:text-lg font-semibold mb-3 sm:mb-2">No Class Sections</h3>
-              <p className="text-base sm:text-sm text-muted-foreground mb-6 sm:mb-4">
-                Create your first class section (e.g., Form 1 East, Grade 8A)
+                Create your first class (e.g., Form 1 East, Grade 8A)
               </p>
               <Button onClick={handleCreate} className="h-12 sm:h-10 md:h-9 touch-manipulation">
                 <Plus className="mr-2 h-5 w-5 sm:h-4 sm:w-4" />
-                Add Class Section
+                Add Class
               </Button>
             </div>
           ) : (
@@ -152,23 +156,25 @@ export function ClassSectionsTab() {
               <TableHeader>
                 <TableRow>
                   <TableHead>Name</TableHead>
-                  <TableHead>Program</TableHead>
+                  <TableHead>Grade Level</TableHead>
                   <TableHead>Capacity</TableHead>
+                  <TableHead>Students</TableHead>
                   <TableHead className="text-right">Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {classSections.map((section: ClassSectionWithProgram) => (
-                  <TableRow key={section.id}>
-                    <TableCell className="font-medium">{section.name}</TableCell>
-                    <TableCell>{section.programs?.name || "N/A"}</TableCell>
-                    <TableCell>{section.capacity || "N/A"}</TableCell>
+                {classes.map((cls: Class) => (
+                  <TableRow key={cls.id}>
+                    <TableCell className="font-medium">{cls.name}</TableCell>
+                    <TableCell>{cls.grade_levels?.name || "N/A"}</TableCell>
+                    <TableCell>{cls.capacity || "N/A"}</TableCell>
+                    <TableCell>{cls._count?.student_enrollments || 0}</TableCell>
                     <TableCell className="text-right">
                       <div className="flex justify-end gap-2 sm:gap-1">
                         <Button
                           variant="ghost"
                           size="icon"
-                          onClick={() => handleEdit(section)}
+                          onClick={() => handleEdit(cls)}
                           className="h-11 w-11 sm:h-10 sm:w-10 md:h-9 md:w-9 touch-manipulation"
                         >
                           <Pencil className="h-5 w-5 sm:h-4 sm:w-4" />
@@ -176,7 +182,7 @@ export function ClassSectionsTab() {
                         <Button
                           variant="ghost"
                           size="icon"
-                          onClick={() => handleDelete(section.id)}
+                          onClick={() => handleDelete(cls.id)}
                           className="h-11 w-11 sm:h-10 sm:w-10 md:h-9 md:w-9 touch-manipulation"
                         >
                           <Trash2 className="h-5 w-5 sm:h-4 sm:w-4" />
@@ -196,42 +202,21 @@ export function ClassSectionsTab() {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>
-              {editingSection ? "Edit Class Section" : "Add Class Section"}
+              {editingClass ? "Edit Class" : "Add Class"}
             </DialogTitle>
             <DialogDescription>
-              {editingSection
-                ? "Update the class section details"
-                : "Create a new class section for a program"}
+              {editingClass
+                ? "Update the class details"
+                : "Create a new class"}
             </DialogDescription>
           </DialogHeader>
           <form onSubmit={handleSubmit}>
             <div className="space-y-4 py-4">
               <div className="space-y-2">
-                <Label htmlFor="program_id">Program *</Label>
-                <Select
-                  value={formData.program_id}
-                  onValueChange={(value) =>
-                    setFormData({ ...formData, program_id: value })
-                  }
-                  required
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select program" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {programs?.map((program) => (
-                      <SelectItem key={program.id} value={program.id}>
-                        {program.name} ({program.level})
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="name">Section Name *</Label>
+                <Label htmlFor="name">Class Name *</Label>
                 <Input
                   id="name"
-                  placeholder="e.g., Form 1 East, Grade 8A, Section A"
+                  placeholder="e.g., Form 1 East"
                   value={formData.name}
                   onChange={(e) =>
                     setFormData({ ...formData, name: e.target.value })
@@ -239,6 +224,28 @@ export function ClassSectionsTab() {
                   required
                 />
               </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="grade_level_id">Grade Level</Label>
+                <Select
+                  value={formData.grade_level_id}
+                  onValueChange={(value) =>
+                    setFormData({ ...formData, grade_level_id: value })
+                  }
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select grade level" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {gradeLevels?.map((gl) => (
+                      <SelectItem key={gl.id} value={gl.id}>
+                        {gl.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
               <div className="space-y-2">
                 <Label htmlFor="capacity">Capacity</Label>
                 <Input
@@ -251,6 +258,28 @@ export function ClassSectionsTab() {
                     setFormData({ ...formData, capacity: parseInt(e.target.value) })
                   }
                 />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="class_teacher_id">Class Teacher</Label>
+                <Select
+                  value={formData.class_teacher_id}
+                  onValueChange={(value) =>
+                    setFormData({ ...formData, class_teacher_id: value })
+                  }
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select class teacher" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="none">None</SelectItem>
+                    {staff?.map((teacher) => (
+                      <SelectItem key={teacher.id} value={teacher.id}>
+                        {teacher.first_name} {teacher.last_name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
               <div className="space-y-2">
                 <Label htmlFor="academic_year_id">Academic Year (Optional)</Label>
@@ -278,8 +307,8 @@ export function ClassSectionsTab() {
               <Button type="button" variant="outline" onClick={() => setIsDialogOpen(false)}>
                 Cancel
               </Button>
-              <Button type="submit" disabled={createMutation.isPending || updateMutation.isPending}>
-                {editingSection ? "Update" : "Create"}
+              <Button type="submit" disabled={isCreating || isUpdating}>
+                {editingClass ? "Update" : "Create"}
               </Button>
             </DialogFooter>
           </form>
@@ -289,8 +318,8 @@ export function ClassSectionsTab() {
       <ConfirmationDialog
         open={deleteConfirmation.open}
         onOpenChange={(open) => setDeleteConfirmation({ open, id: deleteConfirmation.id })}
-        title="Delete Class Section"
-        description="Are you sure you want to delete this class section? This will affect student enrollments. This action cannot be undone."
+        title="Delete Class"
+        description="Are you sure you want to delete this class? This will affect student enrollments. This action cannot be undone."
         confirmText="Delete"
         cancelText="Cancel"
         variant="destructive"

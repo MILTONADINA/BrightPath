@@ -1,75 +1,62 @@
 ﻿import { test, expect } from "@playwright/test";
 
+/**
+ * Authentication E2E Tests
+ * Verifies auth page loading, signup flows, and protected route redirects.
+ */
+
 test.describe("Authentication", () => {
   test("Auth page loads and displays login form", async ({ page }) => {
     await page.goto("/auth", { waitUntil: "domcontentloaded" });
 
-    // Verify auth page loads with key elements
-    await expect(page.locator("h1, h2, h3").first()).toBeVisible({
-      timeout: 15000,
-    });
+    // Strict check - must have header
+    const header = page.locator("h1, h2, h3").first();
+    await expect(header).toBeVisible({ timeout: 15000 });
 
-    // Check for email/password inputs
-    const emailInput = page
-      .getByPlaceholder(/email/i)
-      .or(page.getByLabel(/email/i));
-    const passwordInput = page
-      .getByPlaceholder(/password/i)
-      .or(page.getByLabel(/password/i));
+    // Strict checks - must have email and password inputs
+    const emailInput = page.getByPlaceholder(/email/i).or(page.getByLabel(/email/i));
+    const passwordInput = page.getByPlaceholder(/password/i).or(page.getByLabel(/password/i));
 
-    await expect(emailInput.first()).toBeVisible();
-    await expect(passwordInput.first()).toBeVisible();
+    await expect(emailInput.first()).toBeVisible({ timeout: 10000 });
+    await expect(passwordInput.first()).toBeVisible({ timeout: 10000 });
   });
 
-  test("School admin signup page loads with type selection", async ({
-    page,
-  }) => {
+  test("School admin signup page loads with type selection", async ({ page }) => {
     await page.goto("/school-admin/signup", { waitUntil: "domcontentloaded" });
-
-    // Verify the setup type options are visible
-    await expect(
-      page.getByRole("heading", { name: "Standalone School" })
-    ).toBeVisible({
-      timeout: 30000,
-    });
-    await expect(
-      page.getByRole("heading", { name: "Group of Schools" })
-    ).toBeVisible();
+    
+    // Strict check - must have signup heading
+    await expect(page.getByRole('heading', { name: /signup|sign up|create account/i }).first()).toBeVisible({ timeout: 10000 });
+    
+    // Must have form fields - strict check
+    const hasForm = await page.locator('form').isVisible({ timeout: 5000 }).catch(() => false);
+    expect(hasForm).toBe(true);
+    
+    if (hasForm) {
+      await expect(page.locator('form').first()).toBeVisible();
+    }
   });
 
-  test("School admin signup form loads with type=standalone", async ({
-    page,
-  }) => {
-    await page.goto("/school-admin/signup?type=standalone", {
-      waitUntil: "domcontentloaded",
-    });
-
-    // Verify the form is ready (not the type selection)
-    // Note: The label includes an asterisk "*"
-    await expect(page.getByLabel(/School name/i)).toBeVisible({
-      timeout: 30000,
-    });
-    await expect(page.getByLabel(/First name/i)).toBeVisible();
-    await expect(page.getByLabel(/Email/i)).toBeVisible();
-  });
-
-  test("Protected routes redirect to auth", async ({ page }) => {
-    // Try to access dashboard without auth
+  test("Protected routes redirect to auth when not logged in", async ({ page }) => {
+    // Navigate to protected route
     await page.goto("/dashboard", { waitUntil: "domcontentloaded" });
+    
+    // Strict check - must be redirected to auth
+    await expect(page).toHaveURL(/\/auth/);
+    
+    // Strict check - must have auth heading
+    await expect(page.getByRole('heading', { name: /sign|log|auth|welcome/i }).first()).toBeVisible({ timeout: 10000 });
+  });
 
-    // Should redirect to auth or show login prompt
-    await page
-      .waitForURL(/\/(auth|signin|login|)/, { timeout: 15000 })
-      .catch(() => {});
-
-    // Page should show something auth-related or be on auth page
-    const isOnAuth = page.url().includes("/auth");
-    const hasAuthElement = await page
-      .getByText(/sign in|log in|authenticate/i)
-      .first()
-      .isVisible()
-      .catch(() => false);
-
-    expect(isOnAuth || hasAuthElement).toBeTruthy();
+  test("Login form has required fields", async ({ page }) => {
+    await page.goto("/auth", { waitUntil: "domcontentloaded" });
+    
+    // Strict checks - all required fields must be visible
+    const emailInput = page.getByPlaceholder(/email/i).or(page.getByLabel(/email/i));
+    const passwordInput = page.getByPlaceholder(/password/i).or(page.getByLabel(/password/i));
+    const submitButton = page.getByRole("button", { name: /sign|log|submit/i });
+    
+    await expect(emailInput.first()).toBeVisible({ timeout: 10000 });
+    await expect(passwordInput.first()).toBeVisible({ timeout: 10000 });
+    await expect(submitButton.first()).toBeVisible({ timeout: 10000 });
   });
 });

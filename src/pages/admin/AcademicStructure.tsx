@@ -1,80 +1,78 @@
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+/**
+ * Academic Structure Management Page
+ * Complete implementation using existing tab components
+ */
+
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Button } from "@/components/ui/button";
-import { Plus, Calendar, BookOpen, Users } from "lucide-react";
+import { PageHeader } from "@/components/shared/PageHeader";
+import { AcademicYearsTab } from "@/components/academic/AcademicYearsTab";
+import { TermsTab } from "@/components/academic/TermsTab";
+import { ProgramsTab } from "@/components/academic/ProgramsTab";
+import { ClassSectionsTab } from "@/components/academic/ClassSectionsTab";
+import { CoursesTab } from "@/components/academic/CoursesTab";
+import { SubjectsTab } from "@/components/academic/SubjectsTab";
+import { Calendar, BookOpen, Users, GraduationCap, Library } from "lucide-react";
 
 const AcademicStructure = () => {
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold">Academic Structure</h1>
-          <p className="text-muted-foreground">
-            Manage academic years, terms, programs, and class sections
-          </p>
-        </div>
-      </div>
+      <PageHeader
+        title="Academic Structure"
+        description="Manage academic years, terms, programs, classes, and courses"
+      />
 
       <Tabs defaultValue="years" className="space-y-6">
-        <TabsList>
-          <TabsTrigger value="years">Academic Years</TabsTrigger>
-          <TabsTrigger value="programs">Programs</TabsTrigger>
-          <TabsTrigger value="sections">Class Sections</TabsTrigger>
+        <TabsList className="grid w-full grid-cols-5 h-auto">
+          <TabsTrigger value="years" className="flex items-center gap-2">
+            <Calendar className="h-4 w-4 hidden sm:block" />
+            <span className="hidden md:inline">Academic Years</span>
+            <span className="md:hidden">Years</span>
+          </TabsTrigger>
+          <TabsTrigger value="terms" className="flex items-center gap-2">
+            <Calendar className="h-4 w-4 hidden sm:block" />
+            <span>Terms</span>
+          </TabsTrigger>
+          <TabsTrigger value="programs" className="flex items-center gap-2">
+            <GraduationCap className="h-4 w-4 hidden sm:block" />
+            <span className="hidden md:inline">Programs</span>
+            <span className="md:hidden">Prog</span>
+          </TabsTrigger>
+          <TabsTrigger value="classes" className="flex items-center gap-2">
+            <Users className="h-4 w-4 hidden sm:block" />
+            <span>Classes</span>
+          </TabsTrigger>
+          <TabsTrigger value="courses" className="flex items-center gap-2">
+            <Library className="h-4 w-4 hidden sm:block" />
+            <span>Courses</span>
+          </TabsTrigger>
+          <TabsTrigger value="subjects" className="flex items-center gap-2">
+            <BookOpen className="h-4 w-4 hidden sm:block" />
+            <span>Subjects</span>
+          </TabsTrigger>
         </TabsList>
 
         <TabsContent value="years" className="space-y-4">
-          <div className="flex justify-between items-center">
-            <h2 className="text-xl font-semibold">Academic Years & Terms</h2>
-            <Button>
-              <Calendar className="mr-2 h-4 w-4" />
-              Add Academic Year
-            </Button>
-          </div>
-          <Card>
-            <CardHeader>
-              <CardTitle>2024/2025</CardTitle>
-              <CardDescription>Current academic year</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <p className="text-sm text-muted-foreground">
-                Configure academic years and term dates here
-              </p>
-            </CardContent>
-          </Card>
+          <AcademicYearsTab />
+        </TabsContent>
+
+        <TabsContent value="terms" className="space-y-4">
+          <TermsTab />
         </TabsContent>
 
         <TabsContent value="programs" className="space-y-4">
-          <div className="flex justify-between items-center">
-            <h2 className="text-xl font-semibold">Programs</h2>
-            <Button>
-              <BookOpen className="mr-2 h-4 w-4" />
-              Add Program
-            </Button>
-          </div>
-          <Card>
-            <CardContent className="pt-6">
-              <p className="text-sm text-muted-foreground">
-                Manage programs (e.g., Primary, Secondary, A-Level)
-              </p>
-            </CardContent>
-          </Card>
+          <ProgramsTab />
         </TabsContent>
 
-        <TabsContent value="sections" className="space-y-4">
-          <div className="flex justify-between items-center">
-            <h2 className="text-xl font-semibold">Class Sections</h2>
-            <Button>
-              <Users className="mr-2 h-4 w-4" />
-              Add Section
-            </Button>
-          </div>
-          <Card>
-            <CardContent className="pt-6">
-              <p className="text-sm text-muted-foreground">
-                Manage class sections and capacity
-              </p>
-            </CardContent>
-          </Card>
+        <TabsContent value="classes" className="space-y-4">
+          <ClassSectionsTab />
+        </TabsContent>
+
+        <TabsContent value="courses" className="space-y-4">
+          <CoursesTab />
+        </TabsContent>
+
+        <TabsContent value="subjects" className="space-y-4">
+          <SubjectsTab />
         </TabsContent>
       </Tabs>
     </div>

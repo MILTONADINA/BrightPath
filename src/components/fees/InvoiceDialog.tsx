@@ -17,14 +17,20 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { useCreateInvoice } from "@/hooks/useInvoices";
+import { useInvoices, useFeeProfiles } from "@/hooks/use-finance";
 import { prodConsole } from "@/lib/production-logger";
 import { useStudents } from "@/hooks/useStudents";
 import { useTerms } from "@/hooks/useAcademicData";
-import { useFeeProfiles } from "@/hooks/useFees";
 import { supabase } from "@/integrations/supabase/client";
 import { Plus, Trash2 } from "lucide-react";
-import type { FeeProfile } from "@/types/database";
+import type { InvoiceItemInput } from "@/hooks/use-finance";
+// Define FeeProfile locally or import if exported, use-finance defines FeeStructure but we aliased useFeeProfiles
+// Let's rely on inferred types from useFeeProfiles hook
+interface FeeProfile {
+  id: string;
+  name: string;
+  amount: number;
+}
 
 interface CreateInvoiceDialogProps {
   open: boolean;
@@ -32,10 +38,10 @@ interface CreateInvoiceDialogProps {
 }
 
 export function CreateInvoiceDialog({ open, onOpenChange }: CreateInvoiceDialogProps) {
-  const createMutation = useCreateInvoice();
+  const { createInvoice, isCreating } = useInvoices();
   const { data: students } = useStudents();
   const { data: terms } = useTerms();
-  const { data: feeProfiles } = useFeeProfiles();
+  const { feeStructures: feeProfiles } = useFeeProfiles();
 
   const [formData, setFormData] = useState({
     student_id: "",
@@ -82,104 +88,48 @@ export function CreateInvoiceDialog({ open, onOpenChange }: CreateInvoiceDialogP
       return;
     }
 
-    const result = await createMutation.mutateAsync({
+    const formattedItems: InvoiceItemInput[] = items.map(item => ({
+      description: item.description,
+      amount: item.amount,
+      fee_profile_id: item.fee_profile_id,
+      quantity: 1,
+      unit_price: item.amount
+    }));
+
+    const totalAmount = items.reduce((sum, item) => sum + item.amount, 0);
+
+    createInvoice({
       student_id: formData.student_id,
       term_id: formData.term_id,
       due_date: formData.due_date,
-      notes: formData.notes,
-      items,
-    });
-
-    // Send notifications if requested
-    if (sendNotification && result?.invoice_number) {
-      try {
-        // Fetch invoice details to get student/parent info
-        const { data: invoiceData } = await supabase
-          .from("invoices")
-          .select(`
-            *,
-            students(
-              profiles(id, email, full_name),
-              guardian_email,
-              guardian_phone,
-              guardian_name
-            ),
-            terms(name)
-          `)
-          .eq("invoice_number", result.invoice_number)
-          .maybeSingle();
-
-        if (invoiceData) {
-          type StudentWithProfile = {
-            profiles?: { id: string; email?: string; full_name?: string } | null;
-            guardian_email?: string | null;
-            guardian_phone?: string | null;
-            guardian_name?: string | null;
-          };
-          type TermData = { name?: string } | null;
-
-          const student = invoiceData.students as StudentWithProfile | null;
-          const parentEmail = student?.guardian_email || student?.profiles?.email;
-          const parentPhone = student?.guardian_phone;
-          const parentProfileId = student?.profiles?.id;
-          const studentName = student?.profiles?.full_name || "Student";
-          const termName = (invoiceData.terms as TermData)?.name || "";
-
-          // Send email notification
-          if (sendEmail && parentEmail && parentProfileId) {
-            try {
-              await supabase.functions.invoke("send-email", {
-                body: {
-                  recipientId: parentProfileId,
-                  templateName: "invoice_created",
-                  variables: {
-                    student_name: studentName,
-                    invoice_number: result.invoice_number,
-                    total_amount: invoiceData.total_amount.toLocaleString(),
-                    due_date: invoiceData.due_date ? new Date(invoiceData.due_date).toLocaleDateString() : "N/A",
-                    term_name: termName,
-                    school_name: "School",
-                  },
-                },
-              });
-            } catch (emailError) {
-              prodConsole.error("Failed to send invoice email:", emailError);
-            }
-          }
-
-          // Send SMS notification
-          if (sendSMS && parentPhone) {
-            try {
-              await supabase.functions.invoke("send-sms", {
-                body: {
-                  to: parentPhone,
-                  message: `New invoice ${result.invoice_number} for ${studentName}. Amount: ${invoiceData.total_amount.toLocaleString()} KES. Due: ${invoiceData.due_date ? new Date(invoiceData.due_date).toLocaleDateString() : "N/A"}`,
-                },
-              });
-            } catch (smsError) {
-              prodConsole.error("Failed to send invoice SMS:", smsError);
-            }
-          }
+      description: formData.notes,
+      items: formattedItems,
+      invoice_number: `INV-${Date.now()}`, // Temporary, backend should probably generate this or we generate it
+      total_amount: totalAmount,
+    }, {
+      onSuccess: async (result) => {
+        // result is the created invoice object
+        // Send notifications if requested
+        if (sendNotification && result?.invoice_number) {
+          await handleNotifications(result);
         }
-      } catch (notificationError) {
-        prodConsole.error("Failed to send notifications:", notificationError);
-        // Don't fail invoice creation if notifications fail
-      }
-    }
 
-    // Reset form
-    setFormData({
-      student_id: "",
-      term_id: "",
-      due_date: "",
-      notes: "",
+        // Reset form
+        setFormData({
+          student_id: "",
+          term_id: "",
+          due_date: "",
+          notes: "",
+        });
+        setItems([{ description: "", amount: 0 }]);
+        setSendNotification(true);
+        setSendEmail(true);
+        setSendSMS(false);
+        onOpenChange(false);
+      }
     });
-    setItems([{ description: "", amount: 0 }]);
-    setSendNotification(true);
-    setSendEmail(true);
-    setSendSMS(false);
-    onOpenChange(false);
   };
+
 
   const currentTerm = terms?.find((t) => t.is_current);
 
@@ -208,11 +158,16 @@ export function CreateInvoiceDialog({ open, onOpenChange }: CreateInvoiceDialogP
                     <SelectValue placeholder="Select student" />
                   </SelectTrigger>
                   <SelectContent>
-                    {students?.map((student) => (
-                      <SelectItem key={student.id} value={student.id}>
-                        {student.profiles.full_name} ({student.admission_number})
-                      </SelectItem>
-                    ))}
+                    {students?.map((student) => {
+                      const studentName = student.profiles?.full_name || 
+                        `${student.first_name} ${student.last_name}`.trim() || 
+                        student.admission_number;
+                      return (
+                        <SelectItem key={student.id} value={student.id}>
+                          {studentName} ({student.admission_number})
+                        </SelectItem>
+                      );
+                    })}
                   </SelectContent>
                 </Select>
               </div>
@@ -392,8 +347,8 @@ export function CreateInvoiceDialog({ open, onOpenChange }: CreateInvoiceDialogP
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
               Cancel
             </Button>
-            <Button type="submit" disabled={createMutation.isPending}>
-              {createMutation.isPending ? "Creating..." : "Create Invoice"}
+            <Button type="submit" disabled={isCreating}>
+              {isCreating ? "Creating..." : "Create Invoice"}
             </Button>
           </DialogFooter>
         </form>

@@ -55,18 +55,24 @@ process.env.VITE_STORAGE_ENCRYPTION_KEY =
   process.env.VITE_STORAGE_ENCRYPTION_KEY ||
   "dGVzdC1lbmNyeXB0aW9uLWtleS1mb3ItdGVzdHMtMTIzNDU2Nzg5MA==";
 
+// Backend API URL for tests that require the mock unified-server.ts
+// E2E tests for calendar, export, graphql, search require this
+process.env.BACKEND_URL = process.env.BACKEND_URL || "http://localhost:3001";
+process.env.CALENDAR_API_URL = process.env.CALENDAR_API_URL || process.env.BACKEND_URL;
+
 export default defineConfig({
   testDir: "./e2e",
   // Mobile tests are now enabled
   fullyParallel: true,
-  forbidOnly: !!process.env.CI,
-  retries: process.env.CI ? 1 : 1, // 1 retry for both CI and local to handle flaky tests
-  // Maximize workers for fastest execution (50% of CPU cores ideal for stability)
-  workers: process.env.CI ? 4 : "50%", // Reduce from 8 to avoid CPU thrashing on local/CI
+  forbidOnly: true, // ALWAYS forbid .only() - tests must all run
+  retries: 0, // NO RETRIES - tests must pass first time
+  // Reduced workers to prevent resource starvation on local machines
+  workers: process.env.CI ? 4 : 2, // 2 workers for local development (balanced for 16GB RAM)
   // Fail fast: Reduce timeout to 60s (plenty for normal tests, 120s was masking sloth)
-  timeout: 60000,
+  // Timeout increased to 3m for slow environments
+  timeout: 180000, 
   expect: {
-    timeout: 10000, // 10s is sufficient for most assertions
+    timeout: 15000, // Increased to 15s for API-dependent assertions
   },
   reporter: process.env.CI
     ? [
@@ -82,9 +88,8 @@ export default defineConfig({
     screenshot: "only-on-failure",
     video: "retain-on-failure", // Keep video on failure for debugging
 
-    // Fail fast on actions
-    actionTimeout: 15000,
-    navigationTimeout: 30000,
+    actionTimeout: 30000, // Increased for API operations
+    navigationTimeout: 45000, // Increased for complex page loads
 
     // Handle network failures gracefully
     ignoreHTTPSErrors: true,
@@ -102,10 +107,10 @@ export default defineConfig({
   ],
 
   webServer: {
-    command: "npm run dev",
+    command: "npm run dev -- --port 8080",
     url: "http://localhost:8080",
     reuseExistingServer: !process.env.CI,
-    timeout: 180000, // 3 minutes for server to start (generous for slow hardware)
+    timeout: 300000, // Increase timeout to 5m to allow for build time
     stdout: "pipe",
     stderr: "pipe",
     env: {

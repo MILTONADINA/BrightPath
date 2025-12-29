@@ -1,9 +1,10 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Loader2 } from "lucide-react";
 import { useOnboardingState } from "@/hooks/useOnboardingState";
 import { OnboardingLayout } from "./OnboardingLayout";
+import { useTrackOnboardingEvent } from "@/hooks/useOnboardingAnalytics";
 import { Analytics } from "@/lib/analytics";
 import type {
   OnboardingPersona,
@@ -34,6 +35,10 @@ export function OnboardingFlow({
     totalSteps: steps.length,
   });
 
+  // Phase 6 Analytics
+  const trackEvent = useTrackOnboardingEvent();
+
+
   // Derived state must be unconditional
   const currentStepConfig =
     state && state.current_step < steps.length
@@ -42,25 +47,32 @@ export function OnboardingFlow({
 
   useEffect(() => {
     if (state && state.current_step < steps.length && currentStepConfig) {
-      Analytics.trackOnboardingStepViewed(
-        currentStepConfig.id,
-        state.current_step,
-        state.correlation_id
-      );
+      // Use new Phase 6 tracking
+      trackEvent('step_started', currentStepConfig.id, new Date(), undefined, {
+        step_index: state.current_step,
+        correlation_id: state.correlation_id
+      });
     }
-  }, [state, steps, currentStepConfig]);
+  }, [state, steps, currentStepConfig, trackEvent]);
 
   useEffect(() => {
     if (state && state.completed_at) {
+      trackEvent('onboarding_completed', 'success', undefined, new Date(state.completed_at), {
+        correlation_id: state.correlation_id
+      });
       navigate(completionRoute, { replace: true });
     }
-  }, [state, navigate, completionRoute]);
+  }, [state, navigate, completionRoute, trackEvent]);
 
   // Handle invalid step state by refreshing session and redirecting
+  // FIX: Use ref to prevent running multiple times (was causing infinite loop via session refresh)
+  const hasRedirectedForInvalidStep = useRef(false);
   useEffect(() => {
     // Only redirect if state exists (not loading initial) but no config found (out of bounds)
     // AND not completed (handled by other effect)
-    if (state && !currentStepConfig && !state.completed_at) {
+    // FIX: Only run once to prevent loop
+    if (state && !currentStepConfig && !state.completed_at && !hasRedirectedForInvalidStep.current) {
+      hasRedirectedForInvalidStep.current = true;
       // Force session refresh to ensure roles/profile are updated in AuthContext
       supabase.auth.refreshSession().finally(() => {
         navigate(completionRoute);
@@ -135,6 +147,9 @@ export function OnboardingFlow({
       // Save current progress
       await refresh();
       // State is already saved via updateState in the hook
+
+      // Navigate to dashboard (toast will be shown from OnboardingLayout)
+      navigate("/dashboard", { replace: true });
     }
   };
 

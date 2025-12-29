@@ -15,7 +15,7 @@ import { CalendarIcon, Download } from "lucide-react";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
 import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { backendApi } from "@/lib/backend-api";
 import { exportInvoices } from "@/lib/exportUtils";
 import { toast } from "sonner";
 import { z } from "zod";
@@ -57,12 +57,8 @@ export function InvoiceExportDialog({ open, onOpenChange }: InvoiceExportDialogP
   const { data: classes } = useQuery({
     queryKey: ["classes-for-filter"],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("class_sections")
-        .select("id, name")
-        .order("name");
-      if (error) throw error;
-      return data;
+      const response = await backendApi.get('/class-sections');
+      return response.data || [];
     },
   });
 
@@ -70,12 +66,8 @@ export function InvoiceExportDialog({ open, onOpenChange }: InvoiceExportDialogP
   const { data: terms } = useQuery({
     queryKey: ["terms-for-filter"],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("terms")
-        .select("id, name")
-        .order("created_at", { ascending: false });
-      if (error) throw error;
-      return data;
+      const response = await backendApi.get('/terms');
+      return response.data || [];
     },
   });
 
@@ -93,41 +85,19 @@ export function InvoiceExportDialog({ open, onOpenChange }: InvoiceExportDialogP
         status: selectedStatus !== "all" ? selectedStatus : undefined,
       });
 
-      // Build query
-      let query = supabase.from("invoices").select(`
-        *,
-        students!inner(
-          id,
-          admission_number,
-          profiles!inner(full_name, email, phone, school_id),
-          guardian_name,
-          guardian_phone
-        ),
-        terms(name, is_current),
-        invoice_items(description, amount)
-      `);
-
-      // Apply filters
-      if (validated.startDate) {
-        query = query.gte("created_at", validated.startDate.toISOString());
-      }
+      // Fetch invoices via API
+      const params = new URLSearchParams();
+      if (validated.startDate) params.append('start_date', validated.startDate.toISOString());
       if (validated.endDate) {
         const endOfDay = new Date(validated.endDate);
         endOfDay.setHours(23, 59, 59, 999);
-        query = query.lte("created_at", endOfDay.toISOString());
+        params.append('end_date', endOfDay.toISOString());
       }
-      if (validated.status) {
-        query = query.eq("status", validated.status);
-      }
-      if (validated.termId) {
-        query = query.eq("term_id", validated.termId);
-      }
-
-      query = query.order("created_at", { ascending: false });
-
-      const { data: invoices, error } = await query;
-
-      if (error) throw error;
+      if (validated.status) params.append('status', validated.status);
+      if (validated.termId) params.append('term_id', validated.termId);
+      
+      const invoicesResponse = await backendApi.get(`/invoices?${params.toString()}`);
+      const invoices = invoicesResponse.data;
 
       if (!invoices || invoices.length === 0) {
         toast.error("No invoices found with the selected filters");
@@ -138,13 +108,13 @@ export function InvoiceExportDialog({ open, onOpenChange }: InvoiceExportDialogP
       // Filter by class if selected
       let filteredInvoices = invoices;
       if (validated.classId) {
-        const { data: enrollments } = await supabase
-          .from("enrollments")
-          .select("student_id")
-          .eq("class_section_id", validated.classId);
+        const enrollmentsResponse = await backendApi.get('/student-enrollments', {
+          params: { class_section_id: validated.classId }
+        });
+        const enrollments = enrollmentsResponse.data || [];
 
-        const studentIds = new Set((enrollments || []).map(e => e.student_id));
-        filteredInvoices = invoices.filter(inv => inv.student_id && studentIds.has(inv.student_id));
+        const studentIds = new Set((enrollments).map((e: { student_id: string }) => e.student_id));
+        filteredInvoices = invoices.filter((inv: { student_id?: string }) => inv.student_id && studentIds.has(inv.student_id));
       }
 
       if (filteredInvoices.length === 0) {

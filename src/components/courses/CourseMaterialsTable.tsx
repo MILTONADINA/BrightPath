@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/contexts/AuthContext";
+import { useCourseMaterials } from "@/hooks/useCourseMaterials";
 import {
   Table,
   TableBody,
@@ -20,35 +21,15 @@ interface CourseMaterialsTableProps {
 export function CourseMaterialsTable({
   searchQuery,
 }: CourseMaterialsTableProps) {
-  const { data: materials, isLoading } = useQuery({
-    queryKey: ["course-materials", searchQuery],
-    queryFn: async () => {
-      let query = supabase
-        .from("course_materials")
-        .select(
-          `
-          *,
-          course:courses(name, code),
-          class_section:class_sections(name),
-          uploader:profiles!created_by(full_name)
-        `
-        )
-        .order("created_at", { ascending: false });
-
-      if (searchQuery && searchQuery.trim()) {
-        // Sanitize search query to prevent SQL injection
-        const { sanitizeSearchQuery } = await import(
-          "@/lib/input-sanitization"
-        );
-        const sanitizedQuery = sanitizeSearchQuery(searchQuery.trim());
-        query = query.or(`title.ilike.%${sanitizedQuery}%`);
-      }
-
-      const { data, error } = await query;
-      if (error) throw error;
-      return data;
-    },
-  });
+  const { data: allMaterials, isLoading } = useCourseMaterials();
+  
+  // Filter materials by search query on the client side since useCourseMaterials already handles tenant_id
+  const materials = allMaterials?.filter((material) => {
+    if (!searchQuery || !searchQuery.trim()) return true;
+    const query = searchQuery.toLowerCase().trim();
+    return material.title?.toLowerCase().includes(query) ||
+           material.description?.toLowerCase().includes(query);
+  }) || [];
 
   const getFileIcon = (mimeType: string | null) => {
     if (mimeType?.includes("pdf") || mimeType?.includes("application/pdf"))
@@ -75,8 +56,9 @@ export function CourseMaterialsTable({
   }
 
   return (
-    <div className="rounded-md border">
-      <Table>
+    <div className="rounded-md border overflow-hidden">
+      <div className="overflow-x-auto">
+        <Table>
         <TableHeader>
           <TableRow>
             <TableHead>Title</TableHead>
@@ -95,20 +77,20 @@ export function CourseMaterialsTable({
               <TableCell className="font-medium">{material.title}</TableCell>
               <TableCell>
                 <div className="flex flex-col">
-                  <span className="text-sm">{material.course?.name}</span>
+                  <span className="text-sm">{(material.courses as { name: string } | null)?.name || '-'}</span>
                   <span className="text-xs text-muted-foreground">
-                    {material.course?.code}
+                    {(material.courses as { code: string } | null)?.code || ''}
                   </span>
                 </div>
               </TableCell>
               <TableCell>
-                <Badge variant="outline">{material.material_type}</Badge>
+                <Badge variant="outline">{material.category || 'other'}</Badge>
               </TableCell>
               <TableCell>
                 <div className="flex items-center gap-2">
-                  {getFileIcon(material.mime_type)}
+                  {getFileIcon(material.file_type)}
                   <span className="text-sm">
-                    {material.storage_path?.split("/").pop() || material.title}
+                    {material.file_name || material.title}
                   </span>
                 </div>
               </TableCell>
@@ -116,7 +98,7 @@ export function CourseMaterialsTable({
                 {formatFileSize(material.file_size)}
               </TableCell>
               <TableCell className="text-sm">
-                {material.uploader?.full_name}
+                {(material.profiles as { full_name: string } | null)?.full_name || '-'}
               </TableCell>
               <TableCell>
                 {material.is_published ? (
@@ -151,9 +133,10 @@ export function CourseMaterialsTable({
                 </div>
               </TableCell>
             </TableRow>
-          ))}
+          )          )}
         </TableBody>
       </Table>
+      </div>
     </div>
   );
 }

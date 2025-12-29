@@ -12,7 +12,7 @@ import { AttendanceStatus } from "@/lib/constants/attendance";
 export type AcademicYear =
   Database["public"]["Tables"]["academic_years"]["Row"];
 export type ClassSection =
-  Database["public"]["Tables"]["class_sections"]["Row"];
+  Database["public"]["Tables"]["classes"]["Row"];
 export type Course = Database["public"]["Tables"]["courses"]["Row"];
 export type Program = Database["public"]["Tables"]["programs"]["Row"];
 export type Term = Database["public"]["Tables"]["terms"]["Row"];
@@ -20,75 +20,95 @@ export type Student = Database["public"]["Tables"]["students"]["Row"];
 export type Profile = Database["public"]["Tables"]["profiles"]["Row"];
 export type Invoice = Database["public"]["Tables"]["invoices"]["Row"];
 export type Payment = Database["public"]["Tables"]["payments"]["Row"];
-export type FeeProfile = Database["public"]["Tables"]["fee_profiles"]["Row"];
+// Fee structure type (actual table is fee_structures, not fee_profiles)
+export type FeeStructure = Database["public"]["Tables"]["fee_structures"]["Row"];
+/** @deprecated Use FeeStructure instead */
+export type FeeProfile = FeeStructure;
 export type Assessment = Database["public"]["Tables"]["assessments"]["Row"];
 export type Grade = Database["public"]["Tables"]["grades"]["Row"];
 export type AttendanceSession =
-  Database["public"]["Tables"]["attendance_sessions"]["Row"];
-export type AttendanceRecord =
   Database["public"]["Tables"]["attendance_records"]["Row"];
-export type NotificationTemplate =
-  Database["public"]["Tables"]["notification_templates"]["Row"];
+export type AttendanceRecord =
+  Database["public"]["Tables"]["attendance_entries"]["Row"];
+// Notification templates - use communication_templates table
+export type NotificationTemplate = Database["public"]["Tables"]["communication_templates"]["Row"];
+// Library types - now properly mapped
 export type LibraryBook = Database["public"]["Tables"]["library_books"]["Row"];
-export type LibraryTransaction =
-  Database["public"]["Tables"]["library_transactions"]["Row"];
+export type LibraryBorrowing = Database["public"]["Tables"]["library_borrowings"]["Row"];
+/** @deprecated Use LibraryBorrowing instead */
+export type LibraryTransaction = LibraryBorrowing;
+export type LibraryFine = Database["public"]["Tables"]["library_fines"]["Row"];
+export type LibraryReservation = Database["public"]["Tables"]["library_reservations"]["Row"];
 export type Department = Database["public"]["Tables"]["departments"]["Row"];
 export type Staff = Database["public"]["Tables"]["staff"]["Row"];
 export type CourseMaterial =
   Database["public"]["Tables"]["course_materials"]["Row"];
-export type Receipt = Database["public"]["Tables"]["receipts"]["Row"];
+// Receipt is part of Payment (use payment.receipt_number field)
+/** @deprecated Use Payment type with receipt_number field instead */
+export type Receipt = Payment & { receipt_number: string };
 
 // ============================================
 // Assignment Types
 // ============================================
-export type Assignment = Database["public"]["Tables"]["assignments"]["Row"];
-export type AssignmentFile =
-  Database["public"]["Tables"]["assignment_files"]["Row"];
-export type AssignmentSubmission =
-  Database["public"]["Tables"]["assignment_submissions"]["Row"];
-export type SubmissionFile =
-  Database["public"]["Tables"]["submission_files"]["Row"];
+export type Assignment = Database["public"]["Tables"]["lms_assignments"]["Row"];
+export type AssignmentSubmission = Database["public"]["Tables"]["assignment_submissions"]["Row"];
+// Assignment/Submission files are embedded in the main tables as JSON/attachments
+export type AssignmentFile = { name: string; url: string; type: string; size: number };
+export type SubmissionFile = { name: string; url: string; type: string; size: number };
 
-export type AssignmentStatus = Database["public"]["Enums"]["assignment_status"];
-export type SubmissionStatus = Database["public"]["Enums"]["submission_status"];
-export type AssignmentType = Database["public"]["Enums"]["assignment_type"];
+// Assignment status types
+export type AssignmentStatus = "draft" | "published" | "closed" | "archived";
+export type SubmissionStatus = "pending" | "submitted" | "graded" | "returned";
+export type AssignmentType = "homework" | "quiz" | "project" | "exam" | "other";
 
 // ============================================
 // Communication Types
 // ============================================
 export type Message = Database["public"]["Tables"]["messages"]["Row"];
 export type Notification = Database["public"]["Tables"]["notifications"]["Row"];
-export type BroadcastLog =
-  Database["public"]["Tables"]["broadcast_logs"]["Row"];
-export type CommunicationPermission =
-  Database["public"]["Tables"]["communication_permissions"]["Row"];
+export type BroadcastLog = Database["public"]["Tables"]["broadcast_logs"]["Row"];
+export type CommunicationLog = Database["public"]["Tables"]["communication_logs"]["Row"];
+/** @deprecated Use CommunicationLog instead */
+export type CommunicationPermission = CommunicationLog;
 
 // ============================================
 // Platform/Organization Types
 // ============================================
 export type Organization = Database["public"]["Tables"]["organizations"]["Row"];
 export type Tenant = Database["public"]["Tables"]["tenants"]["Row"];
-export type School = Database["public"]["Tables"]["schools"]["Row"];
-export type TenantTier = Database["public"]["Enums"]["tenant_tier"];
-export type ActivityLog = Database["public"]["Tables"]["activities"]["Row"];
+/** @deprecated Use Organization instead - schools table doesn't exist */
+export type School = Organization;
+// Tenant tier is a string field, not an enum
+export type TenantTier = "free" | "starter" | "professional" | "enterprise";
+// Activity logs use audit_logs table
+export type ActivityLog = Database["public"]["Tables"]["audit_logs"]["Row"];
 export type AuditLog = Database["public"]["Tables"]["audit_logs"]["Row"];
 
 // ============================================
 // Subscription/Plan Types
 // ============================================
-export type PlanTemplate =
-  Database["public"]["Tables"]["plan_templates"]["Row"];
-export type TenantPlan = Database["public"]["Tables"]["tenant_plans"]["Row"];
-export type AddonCatalog = Database["public"]["Tables"]["addon_catalog"]["Row"];
-export type TenantAddon = Database["public"]["Tables"]["tenant_addons"]["Row"];
-export type UpgradeRequest =
-  Database["public"]["Tables"]["upgrade_requests"]["Row"];
+export type PlanDefinition = Database["public"]["Tables"]["plan_definitions"]["Row"];
+/** @deprecated Use PlanDefinition instead */
+export type PlanTemplate = PlanDefinition;
+export type TenantSubscription = Database["public"]["Tables"]["tenant_subscription"]["Row"];
+/** @deprecated Use TenantSubscription instead */
+export type TenantPlan = TenantSubscription;
+export type PlanCatalog = Database["public"]["Tables"]["plan_catalog"]["Row"];
+/** @deprecated Use PlanCatalog instead */
+export type AddonCatalog = PlanCatalog;
+export type PlanEntitlement = Database["public"]["Tables"]["plan_entitlements"]["Row"];
+/** @deprecated Plan entitlements now come from plan_entitlements table */
+export type TenantAddon = PlanEntitlement;
+// Upgrade requests would go through support - no dedicated table
+export type UpgradeRequest = { tenant_id: string; requested_plan: string; status: string };
 
 // ============================================
 // HOD/Delegation Types
 // ============================================
-export type DepartmentDelegation =
-  Database["public"]["Tables"]["department_delegations"]["Row"];
+// Department delegations use staff_departments table
+export type StaffDepartment = Database["public"]["Tables"]["staff_departments"]["Row"];
+/** @deprecated Use StaffDepartment instead */
+export type DepartmentDelegation = StaffDepartment;
 
 // Extended types with relations
 export type ClassSectionWithProgram = ClassSection & {
@@ -132,7 +152,7 @@ export type GradeWithDetails = Grade & {
 };
 
 export type AssessmentWithRelations = Assessment & {
-  class_sections?: ClassSection;
+  classes?: ClassSection;
   courses?: Course;
   terms?: Term;
 };
@@ -181,7 +201,7 @@ export type DepartmentWithHOD = Department & {
 
 export type CourseMaterialWithDetails = CourseMaterial & {
   uploaded_by?: string;
-  class_section_id?: string;
+  class_id?: string;
   course_id?: string;
 };
 
@@ -222,8 +242,8 @@ export interface StudentWithFullProfile
   };
   enrollments?: Array<{
     id: string;
-    class_section_id: string;
-    class_sections?: {
+    class_id: string;
+    classes?: {
       id: string;
       name: string;
       program_id?: string;
@@ -292,7 +312,7 @@ export interface AttendanceRecordWithRelations {
     } | null;
   } | null;
   attendance_sessions: {
-    class_section_id: string;
+    class_id: string;
     date: string;
   } | null;
 }
@@ -506,7 +526,7 @@ export type ProgramFormData = {
 export type TermFormData = {
   academic_year_id: string;
   name: string;
-  term_number: number;
+  number: number;
   start_date: string;
   end_date: string;
   is_current?: boolean;
@@ -525,11 +545,11 @@ export type FeeProfileFormData = {
   amount: number;
   is_mandatory: boolean;
   term_id?: string;
-  class_section_id?: string;
+  class_id?: string;
 };
 
 export type AssessmentFormData = {
-  class_section_id: string;
+  class_id: string;
   course_id?: string;
   term_id: string;
   name: string;

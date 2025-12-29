@@ -1,0 +1,57 @@
+import { Injectable } from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service';
+import { Prisma } from '@prisma/client';
+
+@Injectable()
+export class AnnouncementsService {
+  constructor(private prisma: PrismaService) {}
+
+  async create(data: Prisma.announcementsUncheckedCreateInput, userId: string) {
+    const user = await this.prisma.public_users.findUnique({
+      where: { id: userId },
+    });
+    if (!user?.tenant_id)
+      throw new Error('User not found or no tenant assigned');
+
+    return this.prisma.announcements.create({
+      data: {
+        ...data,
+        tenant_id: user.tenant_id,
+        author_id: userId,
+      },
+    });
+  }
+
+  async findAll(userId: string, targetAudience?: string) {
+    const user = await this.prisma.public_users.findUnique({
+      where: { id: userId },
+    });
+    if (!user?.tenant_id)
+      throw new Error('User not found or no tenant assigned');
+
+    const where: Prisma.announcementsWhereInput = {
+      tenant_id: user.tenant_id,
+      ...(targetAudience ? { target_audience: targetAudience } : {}),
+    };
+
+    return this.prisma.announcements.findMany({
+      where,
+      orderBy: { created_at: 'desc' },
+      include: {
+        users: { select: { first_name: true, last_name: true } },
+      },
+    });
+  }
+
+  findOne(id: string) {
+    return this.prisma.announcements.findUnique({ where: { id } });
+  }
+
+  update(id: string, data: Prisma.announcementsUpdateInput) {
+    return this.prisma.announcements.update({ where: { id }, data });
+  }
+
+  remove(id: string) {
+    return this.prisma.announcements.delete({ where: { id } });
+  }
+}

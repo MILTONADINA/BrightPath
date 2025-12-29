@@ -1,6 +1,5 @@
 import { useState } from "react";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { useQueryClient } from "@tanstack/react-query";
 import {
   Table,
   TableBody,
@@ -12,7 +11,6 @@ import {
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Eye, Edit, Trash2 } from "lucide-react";
-import { useToast } from "@/hooks/use-toast";
 import { useNavigate } from "react-router-dom";
 import { useIsMobile } from "@/hooks/useMediaQuery";
 import { StudentCard } from "./StudentCard";
@@ -26,6 +24,7 @@ import {
 } from "@/components/ui/tooltip";
 import { VirtualizedList } from "@/components/shared/VirtualizedList";
 import { useAuth } from "@/contexts/AuthContext";
+import { useStudents } from "@/hooks/use-students";
 
 interface StudentsTableProps {
   searchQuery: string;
@@ -38,97 +37,25 @@ export function StudentsTable({
   selectedStudents = [],
   onSelectionChange,
 }: StudentsTableProps) {
-  const { toast } = useToast();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const isMobile = useIsMobile();
   const { profile } = useAuth();
-  const [localSelected, setLocalSelected] =
-    useState<string[]>(selectedStudents);
+  const [localSelected, setLocalSelected] = useState<string[]>(selectedStudents);
 
-  const {
-    data: students,
-    isLoading,
-    error,
-  } = useQuery({
-    queryKey: ["students", profile?.school_id, searchQuery],
-    queryFn: async () => {
-      if (!profile?.school_id) return [];
+  const { students, isLoading, error, deleteStudent, isDeleting } = useStudents();
 
-      let query = supabase
-        .from("students")
-        .select(
-          `
-          *,
-          profile:profiles!inner(
-            id,
-            full_name,
-            email,
-            phone,
-            date_of_birth,
-            gender,
-            school_id
-          ),
-          enrollments(
-            id,
-            class_section:class_sections(
-              id,
-              name,
-              program:programs(
-                name
-              )
-            )
-          )
-        `
-        )
-        .eq("profile.school_id", profile.school_id)
-        .order("created_at", { ascending: false });
-
-      if (searchQuery && searchQuery.trim()) {
-        // Sanitize search query to prevent SQL injection
-        const { sanitizeSearchQuery } = await import(
-          "@/lib/input-sanitization"
-        );
-        const sanitizedQuery = sanitizeSearchQuery(searchQuery.trim());
-        query = query.or(
-          `admission_number.ilike.%${sanitizedQuery}%,profile.full_name.ilike.%${sanitizedQuery}%`
-        );
-      }
-
-      const { data, error } = await query;
-
-      if (error) throw error;
-      return data || [];
-    },
-    enabled: !!profile?.school_id,
-    staleTime: 2 * 60 * 1000, // Cache for 2 minutes
-    refetchOnWindowFocus: false,
-    retry: 1,
-  });
-
-  const deleteMutation = useMutation({
-    mutationFn: async (studentId: string) => {
-      const { error } = await supabase
-        .from("students")
-        .delete()
-        .eq("id", studentId);
-
-      if (error) throw error;
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["students"] });
-      toast({
-        title: "Success",
-        description: "Student deleted successfully",
-      });
-    },
-    onError: (error) => {
-      toast({
-        title: "Error",
-        description: `Failed to delete student: ${error.message}`,
-        variant: "destructive",
-      });
-    },
+  // Filter locally for now as useStudents fetches all. 
+  // Ideally backend should support filtering/search params as done in useAnnouncements/useMessages.
+  // For now implementing simple client-side search/filter to match previous behavior
+  const filteredStudents = students.filter(student => {
+    if (!searchQuery) return true;
+    const query = searchQuery.toLowerCase();
+    const fullName = `${student.first_name} ${student.last_name}`.toLowerCase();
+    return (
+      fullName.includes(query) ||
+      student.admission_number.toLowerCase().includes(query)
+    );
   });
 
   const getStatusBadge = (status: string) => {
@@ -156,7 +83,7 @@ export function StudentsTable({
   };
 
   const handleSelectAll = (checked: boolean) => {
-    const newSelected = checked ? students?.map((s) => s.id) || [] : [];
+    const newSelected = checked ? filteredStudents.map((s) => s.id) || [] : [];
     setLocalSelected(newSelected);
     onSelectionChange?.(newSelected);
   };
@@ -165,7 +92,7 @@ export function StudentsTable({
     return (
       <div className="p-4 text-center">
         <p className="text-destructive">
-          Failed to load students: {error.message}
+          Failed to load students: {(error as Error).message}
         </p>
         <Button
           variant="outline"
@@ -184,7 +111,7 @@ export function StudentsTable({
     return <StudentsTableSkeleton isMobile={isMobile} />;
   }
 
-  const studentsList = students || [];
+  const studentsList = filteredStudents || [];
   const shouldVirtualize = studentsList.length > 100;
 
   // Mobile card view
@@ -201,7 +128,7 @@ export function StudentsTable({
                 student={student}
                 isSelected={localSelected.includes(student.id)}
                 onSelect={handleSelect}
-                onDelete={(id) => deleteMutation.mutate(id)}
+                onDelete={(id) => deleteStudent(id)}
               />
             </div>
           )}
@@ -217,7 +144,7 @@ export function StudentsTable({
             student={student}
             isSelected={localSelected.includes(student.id)}
             onSelect={handleSelect}
-            onDelete={(id) => deleteMutation.mutate(id)}
+            onDelete={(id) => deleteStudent(id)}
           />
         ))}
       </div>
@@ -305,7 +232,7 @@ export function StudentsTable({
                       onCheckedChange={(checked) =>
                         handleSelect(student.id, checked as boolean)
                       }
-                      aria-label={`Select ${student.profile?.full_name}`}
+                      aria-label={`Select ${student.first_name} ${student.last_name}`}
                       className="h-6 w-6 sm:h-5 sm:w-5"
                     />
                   </TableCell>
@@ -314,18 +241,18 @@ export function StudentsTable({
                   {student.admission_number}
                 </TableCell>
                 <TableCell className="text-lg sm:text-base md:text-sm">
-                  {student.profile?.full_name}
+                  {student.first_name} {student.last_name}
                 </TableCell>
                 <TableCell className="max-w-[200px] truncate text-lg sm:text-base md:text-sm">
-                  {student.profile?.email}
+                  {student.email || '-'}
                 </TableCell>
                 <TableCell className="hidden lg:table-cell text-lg sm:text-base md:text-sm">
-                  {student.profile?.phone}
+                  {student.phone || '-'}
                 </TableCell>
                 <TableCell className="text-lg sm:text-base md:text-sm">
-                  {student.enrollments?.[0]?.class_section?.name || "N/A"}
+                  {student.student_enrollments?.[0]?.classes?.name || "N/A"}
                 </TableCell>
-                <TableCell>{getStatusBadge(student.status)}</TableCell>
+                <TableCell>{getStatusBadge(student.status || 'active')}</TableCell>
                 <TableCell className="text-right">
                   <TooltipProvider>
                     <div className="flex justify-end gap-2 sm:gap-1.5 md:gap-1">
@@ -339,25 +266,10 @@ export function StudentsTable({
                               try {
                                 navigate(`/students/${student.id}`);
                               } catch (error) {
-                                import("@/lib/production-logger")
-                                  .then(({ prodConsole }) => {
-                                    prodConsole.error(
-                                      "[StudentsTable] Navigation error:",
-                                      error
-                                    );
-                                  })
-                                  .catch(() =>
-                                    console.error(
-                                      "[StudentsTable] Logger import failed, error:",
-                                      error
-                                    )
-                                  );
+                                console.error("Navigation error", error);
                               }
                             }}
-                            aria-label={`View details for ${
-                              student.profile?.full_name ||
-                              student.admission_number
-                            }`}
+                            aria-label={`View details`}
                           >
                             <Eye
                               className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4"
@@ -382,25 +294,10 @@ export function StudentsTable({
                               try {
                                 navigate(`/students/${student.id}/edit`);
                               } catch (error) {
-                                import("@/lib/production-logger")
-                                  .then(({ prodConsole }) => {
-                                    prodConsole.error(
-                                      "[StudentsTable] Navigation error:",
-                                      error
-                                    );
-                                  })
-                                  .catch(() =>
-                                    console.error(
-                                      "[StudentsTable] Logger import failed, error:",
-                                      error
-                                    )
-                                  );
+                                console.error("Navigation error", error);
                               }
                             }}
-                            aria-label={`Edit ${
-                              student.profile?.full_name ||
-                              student.admission_number
-                            }`}
+                            aria-label={`Edit`}
                           >
                             <Edit
                               className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4"
@@ -421,12 +318,9 @@ export function StudentsTable({
                             variant="ghost"
                             size="icon"
                             className="h-12 w-12 sm:h-10 sm:w-10 md:h-9 md:w-9 lg:h-8 lg:w-8 hover-scale-sm touch-manipulation"
-                            onClick={() => deleteMutation.mutate(student.id)}
-                            disabled={deleteMutation.isPending}
-                            aria-label={`Delete ${
-                              student.profile?.full_name ||
-                              student.admission_number
-                            }`}
+                            onClick={() => deleteStudent(student.id)}
+                            disabled={isDeleting}
+                            aria-label={`Delete`}
                           >
                             <Trash2
                               className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4"

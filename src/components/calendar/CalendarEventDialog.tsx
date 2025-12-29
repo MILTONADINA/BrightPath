@@ -158,7 +158,7 @@ export function CalendarEventDialog({
       start_date: format(formData.start_date, "yyyy-MM-dd"),
       end_date: format(formData.end_date, "yyyy-MM-dd"),
       color: formData.color,
-      class_section_id: formData.class_section_id || null,
+      class_id: formData.class_id || null,
       is_recurring: false,
       recurrence_rule: null,
       is_public_holiday: false,
@@ -194,9 +194,9 @@ export function CalendarEventDialog({
         attendee.department_id = attendeeSettings.department_id;
       } else if (
         attendeeSettings.attendee_type === "class" &&
-        attendeeSettings.class_section_id
+        attendeeSettings.class_id
       ) {
-        attendee.class_section_id = attendeeSettings.class_section_id;
+        attendee.class_id = attendeeSettings.class_id;
       } else if (
         attendeeSettings.attendee_type === "role" &&
         attendeeSettings.role
@@ -518,11 +518,11 @@ export function CalendarEventDialog({
                 <div className="space-y-2">
                   <Label>Class</Label>
                   <Select
-                    value={attendeeSettings.class_section_id}
+                    value={attendeeSettings.class_id}
                     onValueChange={(value) =>
                       setAttendeeSettings({
                         ...attendeeSettings,
-                        class_section_id: value,
+                        class_id: value,
                       })
                     }
                   >
@@ -566,13 +566,13 @@ export function CalendarEventDialog({
             </div>
           )}
 
-          {formData.class_section_id && (
+          {formData.class_id && (
             <div className="space-y-2">
               <Label htmlFor="class">Associated Class (Optional)</Label>
               <Select
-                value={formData.class_section_id}
+                value={formData.class_id}
                 onValueChange={(value) =>
-                  setFormData({ ...formData, class_section_id: value })
+                  setFormData({ ...formData, class_id: value })
                 }
               >
                 <SelectTrigger>

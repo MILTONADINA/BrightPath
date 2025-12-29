@@ -421,7 +421,16 @@ export function CourseUnitsImport({
               order_number: unit.order_number || 1,
             });
 
-          if (insertError) throw insertError;
+          if (insertError) {
+            console.error('[IMPORT DEBUG] Course unit insert error:', {
+              message: insertError.message,
+              details: insertError.details,
+              hint: insertError.hint,
+              code: insertError.code,
+              unitData: unit
+            });
+            throw insertError;
+          }
 
           result.successful++;
         } catch (error: unknown) {

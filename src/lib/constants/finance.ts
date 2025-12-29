@@ -78,18 +78,35 @@ export const PAYMENT_STATUSES = [
   },
 ] as const;
 
-export const FEE_TYPES = [
+// FEE_TYPES - maps to fee_structures.category CHECK constraint
+export const FEE_CATEGORIES = [
   { value: "tuition", label: "Tuition" },
-  { value: "admission", label: "Admission" },
-  { value: "transport", label: "Transport" },
   { value: "boarding", label: "Boarding" },
-  { value: "lunch", label: "Lunch" },
-  { value: "exam", label: "Exam" },
+  { value: "transport", label: "Transport" },
   { value: "activity", label: "Activity" },
-  { value: "other", label: "Other" },
+  { value: "exam", label: "Exam" },
+  { value: "uniform", label: "Uniform" },
+  { value: "books", label: "Books" },
+  { value: "lunch", label: "Lunch" },
+  { value: "miscellaneous", label: "Miscellaneous" },
 ] as const;
 
-export type FeeType = (typeof FEE_TYPES)[number]["value"];
+// Alias for backward compatibility
+export const FEE_TYPES = FEE_CATEGORIES;
+
+export type FeeCategory = (typeof FEE_CATEGORIES)[number]["value"];
+export type FeeType = FeeCategory;
+
+// BILLING_FREQUENCY - maps to fee_structures.billing_frequency CHECK constraint
+export const BILLING_FREQUENCIES = [
+  { value: "one_time", label: "One-time" },
+  { value: "per_term", label: "Per Term" },
+  { value: "per_semester", label: "Per Semester" },
+  { value: "annual", label: "Annual" },
+  { value: "monthly", label: "Monthly" },
+] as const;
+
+export type BillingFrequency = (typeof BILLING_FREQUENCIES)[number]["value"];
 
 export const CURRENCIES = [
   { code: "KES", symbol: "KSh", name: "Kenyan Shilling" },

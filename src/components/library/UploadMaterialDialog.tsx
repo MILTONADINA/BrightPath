@@ -27,7 +27,7 @@ export function UploadMaterialDialog({ open, onOpenChange }: UploadMaterialDialo
     description: "",
     category: "notes" as "notes" | "assignment" | "past_paper" | "reference" | "other",
     course_id: "",
-    class_section_id: "",
+    class_id: "",
     term_id: "",
     is_published: false,
   });
@@ -57,7 +57,7 @@ export function UploadMaterialDialog({ open, onOpenChange }: UploadMaterialDialo
       return;
     }
 
-    if (!formData.class_section_id) {
+    if (!formData.class_id) {
       toast.error("Please select a class");
       return;
     }
@@ -69,7 +69,7 @@ export function UploadMaterialDialog({ open, onOpenChange }: UploadMaterialDialo
         description: formData.description || null,
         category: formData.category,
         course_id: formData.course_id || null,
-        class_section_id: formData.class_section_id,
+        class_id: formData.class_id,
         term_id: formData.term_id || null,
         is_published: formData.is_published,
         published_at: formData.is_published ? new Date().toISOString() : null,
@@ -83,7 +83,7 @@ export function UploadMaterialDialog({ open, onOpenChange }: UploadMaterialDialo
       description: "",
       category: "notes",
       course_id: "",
-      class_section_id: "",
+      class_id: "",
       term_id: "",
       is_published: false,
     });
@@ -193,14 +193,14 @@ export function UploadMaterialDialog({ open, onOpenChange }: UploadMaterialDialo
             <div className="space-y-2">
               <Label>Class *</Label>
               <Select
-                value={formData.class_section_id}
-                onValueChange={(value) => setFormData(prev => ({ ...prev, class_section_id: value }))}
+                value={formData.class_id}
+                onValueChange={(value) => setFormData(prev => ({ ...prev, class_id: value }))}
               >
                 <SelectTrigger>
                   <SelectValue placeholder="Select class" />
                 </SelectTrigger>
                 <SelectContent>
-                  {classes?.map((cls) => (
+                  {Array.isArray(classes) && classes.map((cls) => (
                     <SelectItem key={cls.id} value={cls.id}>
                       {cls.name}
                     </SelectItem>
@@ -223,7 +223,7 @@ export function UploadMaterialDialog({ open, onOpenChange }: UploadMaterialDialo
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="">None</SelectItem>
-                  {courses?.map((course) => (
+                  {Array.isArray(courses) && courses.map((course) => (
                     <SelectItem key={course.id} value={course.id}>
                       {course.name}
                     </SelectItem>
@@ -244,7 +244,7 @@ export function UploadMaterialDialog({ open, onOpenChange }: UploadMaterialDialo
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="">None</SelectItem>
-                  {terms?.map((term) => (
+                  {Array.isArray(terms) && terms.map((term) => (
                     <SelectItem key={term.id} value={term.id}>
                       {term.name}
                     </SelectItem>

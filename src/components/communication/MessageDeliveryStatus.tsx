@@ -33,10 +33,11 @@ import {
 } from "lucide-react";
 import { format } from "date-fns";
 import { useToast } from "@/hooks/use-toast";
+import { useMessage } from "@/hooks/use-messages";
 
 interface MessageDeliveryStatusProps {
   messageId: string;
-  channel: "sms" | "whatsapp" | "email";
+  channel: "sms" | "whatsapp" | "email" | "internal";
 }
 
 interface RecipientStatus {
@@ -59,8 +60,13 @@ export function MessageDeliveryStatus({
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  // Fetch all notifications for this message (one per recipient)
-  const { data: recipients, isLoading } = useQuery({
+  // Internal messages logic
+  const { data: internalMessage, isLoading: isInternalLoading } = useMessage(
+    channel === "internal" ? messageId : undefined
+  );
+
+  // Fetch all notifications for this message (one per recipient) - for SMS/WhatsApp/Email(Legacy)
+  const { data: legacyRecipients, isLoading: isLegacyLoading } = useQuery({
     queryKey: ["message-delivery", messageId],
     queryFn: async () => {
       // Get the original message/broadcast
@@ -119,9 +125,28 @@ export function MessageDeliveryStatus({
 
       return recipientStatuses;
     },
-    enabled: !!messageId,
-    refetchInterval: 10000, // Refetch every 10 seconds for real-time updates
+    enabled: !!messageId && channel !== "internal", // Disable for internal
+    refetchInterval: 10000,
   });
+
+  // Combine or select data
+  const recipients = channel === "internal"
+    ? (internalMessage?.message_recipients || []).map(r => ({
+      id: r.users?.email || r.status, // Fallback ID
+      recipient_id: "unknown", // Not critical for display
+      recipient_name: r.users ? `${r.users.first_name || ''} ${r.users.last_name || ''}`.trim() : "Unknown",
+      recipient_phone: r.users?.phone || undefined,
+      status: (r.status as RecipientStatus['status']) || 'sent',
+      sent_at: r.sent_at || null,
+      delivered_at: null,
+      read_at: r.read_at || null,
+      error_message: null,
+      metadata: {}
+    }))
+    : legacyRecipients;
+
+  const isLoading = channel === "internal" ? isInternalLoading : isLegacyLoading;
+
 
   const retryFailed = useMutation({
     mutationFn: async (notificationId: string) => {
@@ -330,8 +355,8 @@ export function MessageDeliveryStatus({
                   {recipient.delivered_at
                     ? format(new Date(recipient.delivered_at), "MMM d, HH:mm")
                     : recipient.read_at
-                    ? format(new Date(recipient.read_at), "MMM d, HH:mm")
-                    : "—"}
+                      ? format(new Date(recipient.read_at), "MMM d, HH:mm")
+                      : "—"}
                 </TableCell>
                 <TableCell className="text-right">
                   {recipient.status === "failed" && (

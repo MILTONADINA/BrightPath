@@ -8,7 +8,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Plus, MapPin, Building2, Trash2, AlertCircle } from "lucide-react";
-import { useOrganizationInstitutions, useAssignInstitutionToOrg, useRemoveInstitutionFromOrg, useUpdateInstitutionStatus, useAvailableTenants } from "@/hooks/useSubscriptionManagement";
+import { useOrganizationInstitutions, useAssignInstitutionToOrg, useRemoveInstitutionFromOrg, useUpdateInstitutionStatus, useAvailableTenants, useUserOrganization } from "@/hooks/useSubscriptionManagement";
 import { useAuth } from "@/contexts/AuthContext";
 import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -23,8 +23,8 @@ const InstitutionManagement = () => {
   const [notes, setNotes] = useState("");
 
   // Get organization from profile
-  // @ts-expect-error - organization_id will be added to profile type
-  const organizationId = (profile as { organization_id?: string | null })?.organization_id;
+  // Get organization from hook
+  const { data: organizationId } = useUserOrganization();
 
   const { data: institutions, isLoading } = useOrganizationInstitutions(organizationId);
   const { data: availableTenants } = useAvailableTenants(organizationId);

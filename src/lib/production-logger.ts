@@ -49,6 +49,8 @@ function redactSensitive(obj: unknown): unknown {
   return redacted;
 }
 
+import { Analytics } from "./analytics";
+
 export const prodConsole = {
   /**
    * Development-only logging
@@ -75,6 +77,11 @@ export const prodConsole = {
    */
   warn: (...args: unknown[]) => {
     console.warn(...(isProduction ? args.map(redactSensitive) : args));
+    if (isProduction) {
+      // Track warning as non-fatal error
+      const message = args.map(a => typeof a === 'string' ? a : JSON.stringify(a)).join(' ');
+      Analytics.trackError(message, { severity: 'warning' }, 'warning');
+    }
   },
 
   /**
@@ -82,6 +89,15 @@ export const prodConsole = {
    */
   error: (...args: unknown[]) => {
     console.error(...(isProduction ? args.map(redactSensitive) : args));
+    
+    // Always track errors in analytics, even in dev (for testing)
+    const errorObj = args.find(a => a instanceof Error) || args[0];
+    const message = args.map(a => a instanceof Error ? a.message : (typeof a === 'string' ? a : JSON.stringify(a))).join(' ');
+    
+    Analytics.trackError(errorObj as Error | string, { 
+      severity: 'error',
+      full_log: message
+    }, 'error');
   },
 
   /**

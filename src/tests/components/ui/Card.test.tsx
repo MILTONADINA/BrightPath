@@ -1,10 +1,18 @@
 import { describe, it, expect } from 'vitest';
 import { render } from '@testing-library/react';
+import { ChakraProvider } from '@chakra-ui/react';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '@/components/ui/card';
+
+// Wrapper for ChakraProvider (Chakra v2 compatible)
+const renderWithChakra = (component: React.ReactElement) => {
+  return render(
+    <ChakraProvider>{component}</ChakraProvider>
+  );
+};
 
 describe('Card Component', () => {
   it('should render card with content', () => {
-    const { container } = render(
+    const { container } = renderWithChakra(
       <Card>
         <CardContent>Test content</CardContent>
       </Card>
@@ -13,7 +21,7 @@ describe('Card Component', () => {
   });
 
   it('should render card with header', () => {
-    const { container } = render(
+    const { container } = renderWithChakra(
       <Card>
         <CardHeader>
           <CardTitle>Test Title</CardTitle>
@@ -26,7 +34,7 @@ describe('Card Component', () => {
   });
 
   it('should render card with footer', () => {
-    const { container } = render(
+    const { container } = renderWithChakra(
       <Card>
         <CardContent>Content</CardContent>
         <CardFooter>Footer content</CardFooter>
@@ -36,7 +44,7 @@ describe('Card Component', () => {
   });
 
   it('should render complete card', () => {
-    const { container } = render(
+    const { container } = renderWithChakra(
       <Card>
         <CardHeader>
           <CardTitle>Title</CardTitle>

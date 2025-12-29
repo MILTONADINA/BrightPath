@@ -4,13 +4,17 @@ import { useCountries } from "@/hooks/use-countries";
 import { supabase } from "@/integrations/supabase/client";
 import { ALL_AFRICAN_COUNTRIES } from "@/lib/constants/countries";
 
-// Mock Supabase client
+// Mock Supabase client with complete chain
 vi.mock("@/integrations/supabase/client", () => ({
   supabase: {
     from: vi.fn(() => ({
       select: vi.fn(() => ({
-        order: vi.fn(),
+        order: vi.fn().mockResolvedValue({ data: [], error: null }),
+        eq: vi.fn(() => ({ order: vi.fn().mockResolvedValue({ data: [], error: null }) })),
       })),
+      insert: vi.fn(() => ({ select: vi.fn() })),
+      update: vi.fn(() => ({ eq: vi.fn() })),
+      delete: vi.fn(() => ({ eq: vi.fn() })),
     })),
   },
 }));
@@ -29,28 +33,26 @@ describe("useCountries", () => {
   });
 
   it("should fetch and set countries from supabase", async () => {
+    // Mock data matching actual table structure (id, name, currency, phone_prefix)
     const mockData = [
       {
-        country_code: "KE",
+        id: "KE",
         name: "Kenya",
         currency: "KES",
         phone_prefix: "+254",
       },
       {
-        country_code: "NG",
+        id: "NG",
         name: "Nigeria",
         currency: "NGN",
         phone_prefix: "+234",
       },
     ];
 
-    const selectMock = vi.fn().mockReturnValue({
-      order: vi.fn().mockResolvedValue({ data: mockData, error: null }),
-    });
-
-    vi.mocked(supabase.from).mockReturnValue({
-      select: selectMock,
-    });
+    // Create a properly typed mock
+    const orderMock = vi.fn().mockResolvedValue({ data: mockData, error: null });
+    const selectMock = vi.fn().mockReturnValue({ order: orderMock });
+    (supabase.from as ReturnType<typeof vi.fn>).mockReturnValue({ select: selectMock });
 
     const { result } = renderHook(() => useCountries());
 
@@ -68,15 +70,9 @@ describe("useCountries", () => {
   });
 
   it("should handle fetch errors gracefully and keep default data", async () => {
-    const selectMock = vi.fn().mockReturnValue({
-      order: vi
-        .fn()
-        .mockResolvedValue({ data: null, error: new Error("Network error") }),
-    });
-
-    vi.mocked(supabase.from).mockReturnValue({
-      select: selectMock,
-    });
+    const orderMock = vi.fn().mockResolvedValue({ data: null, error: new Error("Network error") });
+    const selectMock = vi.fn().mockReturnValue({ order: orderMock });
+    (supabase.from as ReturnType<typeof vi.fn>).mockReturnValue({ select: selectMock });
 
     const { result } = renderHook(() => useCountries());
 

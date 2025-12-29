@@ -14,7 +14,7 @@ import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { UserCog, AlertCircle } from "lucide-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { backendApi } from "@/lib/backend-api";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -97,59 +97,18 @@ export function EditUserRoleDialog({
         throw new Error("Required information missing");
       }
 
-      // Update profile information
-      const { error: profileError } = await supabase
-        .from("profiles")
-        .update({
-          full_name: profileData.full_name,
-          email: profileData.email || undefined,
-          phone: profileData.phone || undefined,
-        })
-        .eq("id", user.id)
-        .eq("tenant_id", profile.tenant_id);
+      // Update profile information via API
+      await backendApi.put(`/profiles/${user.id}`, {
+        full_name: profileData.full_name,
+        email: profileData.email || undefined,
+        phone: profileData.phone || undefined,
+        tenant_id: profile.tenant_id,
+      });
 
-      if (profileError) {
-        throw new Error(`Failed to update profile: ${profileError.message}`);
-      }
-
-      // Delete existing roles
-      const { error: deleteError } = await supabase
-        .from("user_roles")
-        .delete()
-        .eq("user_id", user.id)
-        .eq("tenant_id", profile.tenant_id);
-
-      if (deleteError) {
-        throw new Error(`Failed to update roles: ${deleteError.message}`);
-      }
-
-      // Insert new roles
-      if (roles.length > 0) {
-        const { error: insertError } = await supabase.from("user_roles").insert(
-          roles.map((role) => ({
-            user_id: user.id,
-            tenant_id: profile.tenant_id,
-            school_id: profile.school_id,
-            role: role as
-              | "admin"
-              | "exam_officer"
-              | "finance"
-              | "hod"
-              | "owner"
-              | "parent"
-              | "platform_admin"
-              | "principal"
-              | "school_admin"
-              | "student"
-              | "teacher"
-              | "vendor",
-          }))
-        );
-
-        if (insertError) {
-          throw new Error(`Failed to assign roles: ${insertError.message}`);
-        }
-      }
+      // Update user roles via API
+      await backendApi.put(`/user-roles/${user.id}`, {
+        roles
+      });
     },
     onSuccess: () => {
       toast.success("User updated successfully");

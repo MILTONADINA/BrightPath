@@ -3,9 +3,11 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import type { Database } from "@/integrations/supabase/types";
 
-type SubscriptionPlan = Database['public']['Tables']['subscription_plans']['Row'];
+
 type SubscriptionPlanInsert = Database['public']['Tables']['subscription_plans']['Insert'];
 type SubscriptionPlanUpdate = Database['public']['Tables']['subscription_plans']['Update'];
+
+import { useAuth } from "@/contexts/AuthContext";
 
 // Subscription Plans
 export function useSubscriptionPlans() {
@@ -175,31 +177,32 @@ export function useRemoveInstitutionFromOrg() {
   });
 }
 
-export function useUpdateInstitutionStatus() {
-  const queryClient = useQueryClient();
+// export function useUpdateInstitutionStatus() {
+//   const queryClient = useQueryClient();
 
-  return useMutation({
-    mutationFn: async ({ assignmentId, status }: { assignmentId: string; status: string }) => {
-      const { data, error } = await supabase
-        .from("organization_institutions")
-        .update({ status })
-        .eq("id", assignmentId)
-        .select()
-        .single();
+//   return useMutation({
+//     mutationFn: async ({ assignmentId, status }: { assignmentId: string; status: string }) => {
+//       const { data, error } = await supabase
+//         .from("organization_institutions")
+//         // @ts-expect-error - status column does not exist in schema
+//         .update({ status } as any)
+//         .eq("id", assignmentId)
+//         .select()
+//         .single();
 
-      if (error) throw error;
-      return data;
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["organization-institutions"] });
-      toast.success("Institution status updated");
-    },
-    onError: (error: unknown) => {
-      const message = error instanceof Error ? error.message : 'Failed to update status';
-      toast.error(`Failed to update status: ${message}`);
-    },
-  });
-}
+//       if (error) throw error;
+//       return data;
+//     },
+//     onSuccess: () => {
+//       queryClient.invalidateQueries({ queryKey: ["organization-institutions"] });
+//       toast.success("Institution status updated");
+//     },
+//     onError: (error: unknown) => {
+//       const message = error instanceof Error ? error.message : 'Failed to update status';
+//       toast.error(`Failed to update status: ${message}`);
+//     },
+//   });
+// }
 
 // Subscription Add-ons
 export function useSubscriptionAddons() {
@@ -221,7 +224,7 @@ export function useCreateAddon() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async (addon: Record<string, unknown>) => {
+    mutationFn: async (addon: Database["public"]["Tables"]["subscription_addons"]["Insert"]) => {
       const { data, error } = await supabase
         .from("subscription_addons")
         .insert(addon)
@@ -265,5 +268,27 @@ export function useAvailableTenants(organizationId?: string) {
       );
     },
     enabled: !!organizationId,
+  });
+}
+// Get current user's organization
+export function useUserOrganization() {
+  const { user } = useAuth();
+  
+  return useQuery({
+    queryKey: ["user-organization", user?.id],
+    queryFn: async () => {
+      if (!user?.id) return null;
+      
+      const { data, error } = await supabase
+        .from("org_users")
+        .select("organization_id")
+        .eq("user_id", user.id)
+        .eq("is_active", true)
+        .maybeSingle();
+
+      if (error) throw error;
+      return data?.organization_id || null;
+    },
+    enabled: !!user?.id,
   });
 }

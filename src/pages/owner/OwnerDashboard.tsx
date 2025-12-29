@@ -69,10 +69,10 @@ export default function OwnerDashboard() {
       if (!user?.id) return null;
 
       const { data: orgUser } = await supabase
-        .from("org_users")
-        .select("organization_id, organizations(name)")
+        .from("user_roles")
+        .select("school_id, organizations(name)")
         .eq("user_id", user.id)
-        .eq("role", "owner")
+        .in("role", ["owner", "school_owner"]) // Handle both role names
         .maybeSingle();
 
       return orgUser;
@@ -80,7 +80,7 @@ export default function OwnerDashboard() {
     enabled: !!user?.id,
   });
 
-  const organizationId = organizationData?.organization_id;
+  const organizationId = organizationData?.school_id;
 
   // Get organization overview stats
   const { data: networkStats, isLoading: statsLoading } = useQuery({
@@ -88,11 +88,13 @@ export default function OwnerDashboard() {
     queryFn: async () => {
       if (!organizationId) return null;
 
-      // Get schools in this organization
+      // Get schools (organizations) in this network (tenant) -> simplified to Just this school for now,
+      // as we derived organizationId from school_id.
+      // Ideally we'd use tenant_id to find siblings.
       const { data: schools } = await supabase
-        .from("schools")
+        .from("organizations")
         .select("id")
-        .eq("organization_id", organizationId);
+        .eq("id", organizationId);
 
       if (!schools) return { totalSchools: 0, totalStudents: 0, totalStaff: 0 };
 
@@ -102,15 +104,15 @@ export default function OwnerDashboard() {
       const { count: totalStudents } = await supabase
         .from("students")
         .select("*", { count: "exact", head: true })
-        .in("school_id", schoolIds)
-        .eq("status", "active");
+        .in("organization_id", schoolIds)
+        .eq("current_status", "active");
 
       // Get total staff across all schools
       const { count: totalStaff } = await supabase
         .from("staff")
         .select("*", { count: "exact", head: true })
-        .in("school_id", schoolIds)
-        .eq("status", "active");
+        .in("organization_id", schoolIds)
+        .eq("employment_status", "permanent");
 
       return {
         totalSchools: schools.length,
@@ -127,23 +129,30 @@ export default function OwnerDashboard() {
     queryFn: async () => {
       if (!organizationId) return null;
 
-      // Get tenant for this organization
-      const { data: tenant } = await supabase
-        .from("tenants")
-        .select(
-          `
-          id,
-          tenant_subscription(
-            status,
-            current_period_end,
-            plan_catalog(display_name)
-          )
-        `
-        )
-        .eq("organization_id", organizationId)
+      // 1. Get tenant_id from organization
+      const { data: org } = await supabase
+        .from("organizations")
+        .select("tenant_id")
+        .eq("id", organizationId)
+        .single();
+
+      if (!org?.tenant_id) return null;
+
+      // 2. Fetch subscription for this tenant
+      const { data: sub, error } = await supabase
+        .from("tenant_subscription")
+        .select(`
+            *,
+            plan_catalog (
+                name,
+                display_name
+            )
+        `)
+        .eq("tenant_id", org.tenant_id)
         .maybeSingle();
 
-      return tenant;
+      if (error) throw error;
+      return sub;
     },
     enabled: !!organizationId,
   });
@@ -154,70 +163,25 @@ export default function OwnerDashboard() {
     queryFn: async (): Promise<SchoolWithStats[]> => {
       if (!organizationId) return [];
 
-      let query = supabase
-        .from("schools")
-        .select(
-          `
-          id,
-          name,
-          location,
-          school_type,
-          status,
-          created_at
-        `
-        )
-        .eq("organization_id", organizationId);
+      // Use RPC to get efficient network overview
+      const { data, error } = await supabase
+        .rpc('get_network_overview', { network_org_id: organizationId });
+
+      if (error) throw error;
+
+      // The RPC returns { schools: [...] }. 
+      // We need to filter by search query here since RPC doesn't support search param yet
+      // In a larger app, we'd pass search to RPC or separate search endpoint.
+      const result = data as unknown as { schools: SchoolWithStats[] };
+      let schools = result.schools || [];
 
       if (searchQuery) {
-        query = query.ilike("name", `%${searchQuery}%`);
+        schools = schools.filter(s =>
+          s.name.toLowerCase().includes(searchQuery.toLowerCase())
+        );
       }
 
-      const { data: schools } = await query.order("created_at", {
-        ascending: false,
-      });
-
-      if (!schools) return [];
-
-      // Get stats for each school
-      const schoolsWithStats = await Promise.all(
-        schools.map(async (school) => {
-          // Get student count
-          const { count: studentCount } = await supabase
-            .from("students")
-            .select("*", { count: "exact", head: true })
-            .eq("school_id", school.id)
-            .eq("status", "active");
-
-          // Get staff count
-          const { count: staffCount } = await supabase
-            .from("staff")
-            .select("*", { count: "exact", head: true })
-            .eq("school_id", school.id)
-            .eq("status", "active");
-
-          // Get principal
-          const { data: principal } = await supabase
-            .from("user_roles")
-            .select("user_id, profiles!inner(full_name)")
-            .eq("role", "principal")
-            .eq("school_id", school.id)
-            .maybeSingle();
-
-          return {
-            id: school.id,
-            name: school.name,
-            location: school.location,
-            school_type: school.school_type,
-            principal_name: principal?.profiles?.full_name || null,
-            student_count: studentCount || 0,
-            staff_count: staffCount || 0,
-            status: school.status || "active",
-            created_at: school.created_at,
-          };
-        })
-      );
-
-      return schoolsWithStats;
+      return schools;
     },
     enabled: !!organizationId,
   });
@@ -367,8 +331,8 @@ export default function OwnerDashboard() {
               status === "active"
                 ? "default"
                 : status === "suspended"
-                ? "destructive"
-                : "secondary"
+                  ? "destructive"
+                  : "secondary"
             }
           >
             {status === "active" ? (
@@ -454,9 +418,8 @@ export default function OwnerDashboard() {
     <div className="space-y-6">
       <PageHeader
         title="Network Dashboard"
-        description={`Managing ${
-          networkStats?.totalSchools || 0
-        } schools across your network`}
+        description={`Managing ${networkStats?.totalSchools || 0
+          } schools across your network`}
       />
 
       {/* Organization Overview Card */}
@@ -490,14 +453,14 @@ export default function OwnerDashboard() {
             <div>
               <p className="text-sm text-muted-foreground">Subscription</p>
               <Badge variant="outline" className="mt-1">
-                {subscription?.tenant_subscription?.plan_catalog
-                  ?.display_name || "Not configured"}
+                {subscription?.plan_catalog
+                  ?.display_name || "Free Tier"}
               </Badge>
-              {subscription?.tenant_subscription?.current_period_end && (
+              {subscription?.current_period_end && (
                 <p className="text-xs text-muted-foreground mt-1">
                   Renews:{" "}
                   {new Date(
-                    subscription.tenant_subscription.current_period_end
+                    subscription.current_period_end
                   ).toLocaleDateString()}
                 </p>
               )}

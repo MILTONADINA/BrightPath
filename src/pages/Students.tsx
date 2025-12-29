@@ -16,6 +16,7 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuLabel,
   DropdownMenuTrigger,
   DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
@@ -25,8 +26,10 @@ import { EnrollStudentDialog } from "@/components/students/EnrollStudentDialog";
 import { useExport } from "@/hooks/useExport";
 import { FeatureGate } from "@/components/ui/FeatureGate";
 import { StudentsTableSkeleton } from "@/components/students/StudentsTableSkeleton";
+import { useNavigate } from "react-router-dom";
 
 const Students = () => {
+  const navigate = useNavigate();
   const [searchQuery, setSearchQuery] = useState("");
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [enrollDialogState, setEnrollDialogState] = useState<{
@@ -39,7 +42,7 @@ const Students = () => {
   const { data: students, isLoading, error } = useStudents(searchQuery);
   const { data: stats } = useStudentStats();
   const updateStatusMutation = useUpdateStudentStatus();
-  const { exportToCSV } = useExport();
+  const { exportStudents, exportToCSV } = useExport();
 
   const handleStatusChange = async (studentId: string, newStatus: "active" | "suspended" | "graduated" | "withdrawn") => {
     await updateStatusMutation.mutateAsync({ studentId, status: newStatus });
@@ -67,26 +70,32 @@ const Students = () => {
               <Button
                 variant="outline"
                 size="default"
-                onClick={() => {
-                  const exportData = (students || []).map(s => ({
-                    id: s.id,
-                    admission_number: s.admission_number,
-                    admission_date: s.admission_date,
-                    status: s.status,
-                    full_name: s.profiles?.full_name || '',
-                    email: s.profiles?.email || '',
-                    phone: s.profiles?.phone || '',
-                    date_of_birth: s.profiles?.date_of_birth || '',
-                    gender: s.profiles?.gender || '',
-                    guardian_name: s.guardian_name || '',
-                    guardian_phone: s.guardian_phone || '',
-                    guardian_email: s.guardian_email || '',
-                    guardian_relationship: s.guardian_relationship || '',
-                    medical_info: s.medical_info || '',
-                    created_at: s.created_at,
-                    updated_at: s.updated_at,
-                  }));
-                  exportToCSV(exportData, "students");
+                onClick={async () => {
+                  try {
+                    // Use backend API for production-ready export
+                    await exportStudents('csv');
+                  } catch (error) {
+                    // Fallback to client-side export if backend fails
+                    const exportData = (students || []).map(s => ({
+                      id: s.id,
+                      admission_number: s.admission_number,
+                      admission_date: s.admission_date,
+                      status: s.status,
+                      full_name: s.profiles?.full_name || '',
+                      email: s.profiles?.email || '',
+                      phone: s.profiles?.phone || '',
+                      date_of_birth: s.profiles?.date_of_birth || '',
+                      gender: s.profiles?.gender || '',
+                      guardian_name: s.guardian_name || '',
+                      guardian_phone: s.guardian_phone || '',
+                      guardian_email: s.guardian_email || '',
+                      guardian_relationship: s.guardian_relationship || '',
+                      medical_info: s.medical_info || '',
+                      created_at: s.created_at,
+                      updated_at: s.updated_at,
+                    }));
+                    exportToCSV(exportData, "students");
+                  }
                 }}
                 disabled={!students?.length}
                 className="min-h-[56px] sm:min-h-[44px]"
@@ -206,8 +215,10 @@ const Students = () => {
                             </Button>
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end">
-                            <DropdownMenuItem>View Details</DropdownMenuItem>
-                            <DropdownMenuItem>Edit Info</DropdownMenuItem>
+                            <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuItem onClick={() => navigate(`/students/${student.id}/details`)}>View Details</DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => navigate(`/students/${student.id}/edit`)}>Edit Info</DropdownMenuItem>
                             <DropdownMenuItem
                               onClick={() =>
                                 setEnrollDialogState({
@@ -219,8 +230,8 @@ const Students = () => {
                             >
                               Enroll in Class
                             </DropdownMenuItem>
-                            <DropdownMenuItem>View Grades</DropdownMenuItem>
-                            <DropdownMenuItem>Fee History</DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => navigate(`/students/${student.id}/grades`)}>View Grades</DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => navigate(`/students/${student.id}/fees`)}>Fee History</DropdownMenuItem>
                             <DropdownMenuSeparator />
                             {student.status === "active" ? (
                               <DropdownMenuItem

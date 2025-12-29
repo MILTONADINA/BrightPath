@@ -22,7 +22,7 @@ export function TeacherTimetableTab() {
   const [teachers, setTeachers] = useState<Array<{ id: string; name: string }>>([]);
 
   const { data: timetable, isLoading } = useTeacherTimetable(selectedTeacher);
-  
+
   const isAdmin = hasRole('admin') || hasRole('principal');
 
   // Fetch all teachers for admin view
@@ -34,21 +34,21 @@ export function TeacherTimetableTab() {
           .from('user_roles')
           .select('user_id')
           .eq('role', 'teacher');
-        
+
         if (teacherRoles && teacherRoles.length > 0) {
           const teacherIds = teacherRoles.map(r => r.user_id);
-          
+
           // Then fetch their profiles
           const { data: profileData } = await supabase
             .from('profiles')
             .select('id, full_name')
             .in('id', teacherIds)
             .order('full_name');
-          
+
           if (profileData) {
-            setTeachers(profileData.map(t => ({ 
-              id: t.id, 
-              name: t.full_name || 'Unnamed' 
+            setTeachers(profileData.map(t => ({
+              id: t.id,
+              name: t.full_name || 'Unnamed'
             })));
           }
         }
@@ -183,10 +183,10 @@ export function TeacherTimetableTab() {
                               {slot ? (
                                 <div className="space-y-1">
                                   <div className="font-medium text-sm">
-                                    {slot.courses?.name || "N/A"}
+                                    {slot.subjects?.name || "N/A"}
                                   </div>
                                   <div className="text-xs text-muted-foreground">
-                                    {slot.class_sections?.name}
+                                    {slot.classes?.name}
                                   </div>
                                   {slot.room && (
                                     <div className="text-xs text-muted-foreground">
@@ -227,13 +227,13 @@ export function TeacherTimetableTab() {
               <div>
                 <p className="text-sm text-muted-foreground">Classes</p>
                 <p className="text-2xl font-bold">
-                  {new Set(timetable.map((s) => s.class_section_id)).size}
+                  {new Set(timetable.map((s) => s.class_id)).size}
                 </p>
               </div>
               <div>
                 <p className="text-sm text-muted-foreground">Subjects</p>
                 <p className="text-2xl font-bold">
-                  {new Set(timetable.map((s) => s.course_id)).size}
+                  {new Set(timetable.map((s) => s.subject_id)).size}
                 </p>
               </div>
             </div>

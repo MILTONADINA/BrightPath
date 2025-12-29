@@ -105,7 +105,7 @@ export const ASSESSMENT_COLUMNS = `
   id,
   name,
   course_id,
-  class_section_id,
+  class_id,
   term_id,
   assessment_type,
   date,
@@ -148,7 +148,7 @@ export const FEE_PROFILE_COLUMNS = `
   amount,
   is_mandatory,
   term_id,
-  class_section_id,
+  class_id,
   created_at
 ` as const;
 

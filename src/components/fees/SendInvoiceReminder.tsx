@@ -17,7 +17,9 @@ import {
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { useToast } from "@/hooks/use-toast";
+import { backendApi } from "@/lib/backend-api";
 import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/contexts/AuthContext";
 import { useQueryClient } from "@tanstack/react-query";
 import { Mail, Loader2 } from "lucide-react";
 
@@ -38,26 +40,14 @@ export function SendInvoiceReminder({
   const [channel, setChannel] = useState<"sms" | "whatsapp" | "email">("sms");
   const [isSending, setIsSending] = useState(false);
   const { toast } = useToast();
+  const { profile: userProfile } = useAuth();
   const queryClient = useQueryClient();
 
   const handleSend = async () => {
     setIsSending(true);
     try {
-      // Get student and parent info
-      const { data: student } = await supabase
-        .from("students")
-        .select(`
-          profile_id,
-          profiles!students_profile_id_fkey (
-            id,
-            full_name,
-            phone,
-            email
-          )
-        `)
-        .eq("id", studentId)
-        .single();
-
+      // Get student and parent info via API
+      const { data: student } = await backendApi.get(`/students/${studentId}`);
       if (!student) throw new Error("Student not found");
 
       const profile = student.profiles as {
@@ -65,27 +55,21 @@ export function SendInvoiceReminder({
         full_name: string;
         phone?: string;
         email?: string;
+        tenant_id?: string;
       };
 
-      // Get parent contacts
-      const { data: guardians } = await supabase
-        .from("guardians")
-        .select(`
-          profile_id,
-          profiles!guardians_profile_id_fkey (
-            phone,
-            email
-          )
-        `)
-        .eq("student_id", studentId);
+      // Get parent contacts via API
+      const { data: guardians } = await backendApi.get('/guardians', {
+        params: { student_id: studentId }
+      });
 
       const message = `Reminder: Invoice ${invoiceNumber} for ${profile.full_name} has a balance of ${balance.toLocaleString()} KES. Please make payment to avoid penalties.`;
 
       if (channel === "sms") {
         const phoneNumbers: string[] = [];
         if (profile.phone) phoneNumbers.push(profile.phone);
-        guardians?.forEach((g) => {
-          const guardianProfile = g.profiles as { phone?: string } | null;
+        guardians?.forEach((g: { profiles: { phone?: string } | null }) => {
+          const guardianProfile = g.profiles;
           if (guardianProfile?.phone) phoneNumbers.push(guardianProfile.phone);
         });
 
@@ -95,9 +79,7 @@ export function SendInvoiceReminder({
 
         const { error } = await supabase.functions.invoke("send-sms", {
           body: {
-            tenant_id: (await supabase.auth.getUser()).data.user?.id
-              ? (await supabase.from("profiles").select("tenant_id").eq("id", profile.id).single()).data?.tenant_id
-              : null,
+            tenant_id: profile.tenant_id || userProfile?.tenant_id,
             to: phoneNumbers,
             message,
           },
@@ -107,8 +89,8 @@ export function SendInvoiceReminder({
       } else if (channel === "whatsapp") {
         const phoneNumbers: string[] = [];
         if (profile.phone) phoneNumbers.push(profile.phone);
-        guardians?.forEach((g) => {
-          const guardianProfile = g.profiles as { phone?: string } | null;
+        guardians?.forEach((g: { profiles: { phone?: string } | null }) => {
+          const guardianProfile = g.profiles;
           if (guardianProfile?.phone) phoneNumbers.push(guardianProfile.phone);
         });
 
@@ -118,9 +100,7 @@ export function SendInvoiceReminder({
 
         const { error } = await supabase.functions.invoke("send-whatsapp", {
           body: {
-            tenant_id: (await supabase.auth.getUser()).data.user?.id
-              ? (await supabase.from("profiles").select("tenant_id").eq("id", profile.id).single()).data?.tenant_id
-              : null,
+            tenant_id: profile.tenant_id || userProfile?.tenant_id,
             to: phoneNumbers,
             message,
           },
@@ -128,11 +108,11 @@ export function SendInvoiceReminder({
 
         if (error) throw error;
       } else {
-        // Email
+        // Email - collect all emails and send via API
         const emails: string[] = [];
         if (profile.email) emails.push(profile.email);
-        guardians?.forEach((g) => {
-          const guardianProfile = g.profiles as { email?: string } | null;
+        guardians?.forEach((g: { profiles: { email?: string } | null }) => {
+          const guardianProfile = g.profiles;
           if (guardianProfile?.email) emails.push(guardianProfile.email);
         });
 
@@ -140,48 +120,24 @@ export function SendInvoiceReminder({
           throw new Error("No email addresses found");
         }
 
-        // Send email via notification system
-        for (const email of emails) {
-          const { data: recipientProfile } = await supabase
-            .from("profiles")
-            .select("id, tenant_id")
-            .eq("email", email)
-            .single();
-
-          if (recipientProfile) {
-            await supabase.from("notifications").insert({
-              tenant_id: recipientProfile.tenant_id,
-              recipient_id: recipientProfile.id,
-              channel: "email",
-              subject: `Reminder: Invoice ${invoiceNumber}`,
-              body: message,
-              status: "pending",
-            });
-          }
-        }
+        // Send reminder via API (handles notifications creation and invoice update)
+        await backendApi.post(`/invoices/${invoiceId}/send-reminder`, {
+          channel: 'email',
+          message,
+          emails,
+          subject: `Reminder: Invoice ${invoiceNumber}`,
+          tenantId: profile.tenant_id || userProfile?.tenant_id,
+        });
       }
 
-      // Update invoice metadata with reminder sent
-      const { data: invoice } = await supabase
-        .from("invoices")
-        .select("metadata")
-        .eq("id", invoiceId)
-        .single();
-
-      const metadata = (invoice?.metadata as Record<string, unknown>) || {};
-      const reminders = (metadata.reminders_sent as number) || 0;
-
-      await supabase
-        .from("invoices")
-        .update({
-          metadata: {
-            ...metadata,
-            reminders_sent: reminders + 1,
-            last_reminder_sent_at: new Date().toISOString(),
-            last_reminder_channel: channel,
-          },
-        })
-        .eq("id", invoiceId);
+      // For SMS/WhatsApp, update invoice metadata via API
+      if (channel !== 'email') {
+        await backendApi.post(`/invoices/${invoiceId}/send-reminder`, {
+          channel,
+          message,
+          tenantId: profile.tenant_id || userProfile?.tenant_id,
+        });
+      }
 
       queryClient.invalidateQueries({ queryKey: ["invoice", invoiceId] });
 
@@ -220,48 +176,35 @@ export function SendInvoiceReminder({
             </DialogDescription>
           </DialogHeader>
 
-          <div className="space-y-4 py-4">
-            <div className="space-y-2">
-              <Label>Notification Channel</Label>
-              <RadioGroup value={channel} onValueChange={(v) => setChannel(v as typeof channel)}>
-                <div className="flex items-center space-x-2">
-                  <RadioGroupItem value="sms" id="sms" />
-                  <Label htmlFor="sms" className="cursor-pointer">
-                    SMS
-                  </Label>
-                </div>
-                <div className="flex items-center space-x-2">
-                  <RadioGroupItem value="whatsapp" id="whatsapp" />
-                  <Label htmlFor="whatsapp" className="cursor-pointer">
-                    WhatsApp
-                  </Label>
-                </div>
-                <div className="flex items-center space-x-2">
-                  <RadioGroupItem value="email" id="email" />
-                  <Label htmlFor="email" className="cursor-pointer">
-                    Email
-                  </Label>
-                </div>
-              </RadioGroup>
-            </div>
+          <div className="py-4">
+            <Label>Send reminder via:</Label>
+            <RadioGroup
+              value={channel}
+              onValueChange={(v) => setChannel(v as "sms" | "whatsapp" | "email")}
+              className="mt-2 space-y-2"
+            >
+              <div className="flex items-center space-x-2">
+                <RadioGroupItem value="sms" id="sms" />
+                <Label htmlFor="sms">SMS</Label>
+              </div>
+              <div className="flex items-center space-x-2">
+                <RadioGroupItem value="whatsapp" id="whatsapp" />
+                <Label htmlFor="whatsapp">WhatsApp</Label>
+              </div>
+              <div className="flex items-center space-x-2">
+                <RadioGroupItem value="email" id="email" />
+                <Label htmlFor="email">Email</Label>
+              </div>
+            </RadioGroup>
           </div>
 
           <DialogFooter>
-            <Button variant="outline" onClick={() => setOpen(false)} disabled={isSending}>
+            <Button variant="outline" onClick={() => setOpen(false)}>
               Cancel
             </Button>
             <Button onClick={handleSend} disabled={isSending}>
-              {isSending ? (
-                <>
-                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                  Sending...
-                </>
-              ) : (
-                <>
-                  <Mail className="h-4 w-4 mr-2" />
-                  Send Reminder
-                </>
-              )}
+              {isSending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              Send Reminder
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -269,4 +212,3 @@ export function SendInvoiceReminder({
     </>
   );
 }
-

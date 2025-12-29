@@ -29,6 +29,13 @@ import {
   ClipboardCheck,
   FolderKanban,
   Database,
+  Bus,
+  AlertTriangle,
+  Trophy,
+  Home,
+  Microscope,
+  Box,
+  Heart,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
@@ -64,6 +71,8 @@ export function useRoleNavigation() {
       principal: 70,
       exam_officer: 60,
       hod: 60,
+      nurse: 50,
+      counselor: 50,
       finance: 50,
       teacher: 40,
       parent: 20,
@@ -147,6 +156,11 @@ export function useRoleNavigation() {
         href: "/platform-admin/audit-logs",
         icon: FileText,
       });
+      addItem({
+        label: "Payment Settings",
+        href: "/platform-admin/payment-settings",
+        icon: DollarSign,
+      });
     }
 
     // Owner
@@ -194,9 +208,49 @@ export function useRoleNavigation() {
         icon: BookOpen,
       });
       addItem({
+        label: "Subjects",
+        href: "/admin/subjects",
+        icon: BookOpen,
+      });
+      addItem({
+        label: "Students",
+        href: "/students",
+        icon: Users,
+      });
+      addItem({
         label: "Enrollment",
         href: "/admin/enrollment",
         icon: GraduationCap,
+      });
+      addItem({
+        label: "Transport",
+        href: "/admin/transport",
+        icon: Bus,
+      });
+      addItem({
+        label: "Disciplinary",
+        href: "/admin/disciplinary",
+        icon: AlertTriangle,
+      });
+      addItem({
+        label: "Activities",
+        href: "/admin/activities",
+        icon: Trophy,
+      });
+      addItem({
+        label: "Boarding",
+        href: "/admin/boarding",
+        icon: Home,
+      });
+      addItem({
+        label: "Exams",
+        href: "/admin/exams",
+        icon: Microscope,
+      });
+      addItem({
+        label: "Assets",
+        href: "/admin/assets",
+        icon: Box,
       });
       addItem({
         label: "Integrations",
@@ -212,6 +266,11 @@ export function useRoleNavigation() {
         label: "Data Tools",
         href: "/admin/data-tools",
         icon: Database,
+      });
+      addItem({
+        label: "Library",
+        href: "/library",
+        icon: BookOpen,
       });
     }
 
@@ -410,6 +469,44 @@ export function useRoleNavigation() {
         label: "Announcements",
         href: "/student/announcements",
         icon: MessageSquare,
+      });
+    }
+
+    // Nurse
+    if (canAccessRoute("/nurse/dashboard")) {
+      addItem({
+        label: "Nurse Station",
+        href: "/nurse/dashboard",
+        icon: LayoutDashboard,
+      });
+      addItem({
+        label: "Medical Records",
+        href: "/nurse/records",
+        icon: FileText,
+      });
+      addItem({
+        label: "Clinic Visits",
+        href: "/nurse/visits",
+        icon: Activity,
+      });
+    }
+
+    // Counselor
+    if (canAccessRoute("/counselor/dashboard")) {
+      addItem({
+        label: "Counseling",
+        href: "/counselor/dashboard",
+        icon: Heart,
+      });
+      addItem({
+        label: "Sessions",
+        href: "/counselor/sessions",
+        icon: Calendar,
+      });
+      addItem({
+        label: "Student Welfare",
+        href: "/counselor/welfare",
+        icon: Shield,
       });
     }
 

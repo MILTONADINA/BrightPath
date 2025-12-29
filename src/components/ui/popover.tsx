@@ -1,37 +1,33 @@
+/**
+ * Popover Component
+ * Migrated to Chakra UI v2
+ * Blueprint Compliance: Chakra UI (Line 47)
+ */
+
+import {
+  Popover as ChakraPopover,
+  PopoverTrigger,
+  PopoverContent,
+  PopoverBody,
+  PopoverHeader,
+  PopoverFooter,
+  PopoverArrow,
+  PopoverCloseButton,
+} from "@chakra-ui/react";
 import * as React from "react";
-import * as PopoverPrimitive from "@radix-ui/react-popover";
 
-import { cn } from "@/lib/utils";
+export interface PopoverProps {
+  isOpen?: boolean;
+  onClose?: () => void;
+  children: React.ReactNode;
+}
 
-const Popover = PopoverPrimitive.Root;
+export const Popover: React.FC<PopoverProps> = ({ children, isOpen, onClose, ...props }) => {
+  return <ChakraPopover isOpen={isOpen} onClose={onClose} {...props}>{children}</ChakraPopover>;
+};
 
-const PopoverTrigger = PopoverPrimitive.Trigger;
+export { PopoverTrigger, PopoverContent, PopoverBody, PopoverHeader, PopoverFooter, PopoverArrow, PopoverCloseButton };
 
-const PopoverContent = React.forwardRef<
-  React.ElementRef<typeof PopoverPrimitive.Content>,
-  React.ComponentPropsWithoutRef<typeof PopoverPrimitive.Content>
->(({ className, align = "center", sideOffset = 4, ...props }, ref) => (
-  <PopoverPrimitive.Portal>
-    <PopoverPrimitive.Content
-      ref={ref}
-      align={align}
-      sideOffset={sideOffset}
-      className={cn(
-        "z-[100] max-h-[min(var(--radix-popover-content-available-height,600px),600px)]",
-        "w-[calc(100vw-2rem)] sm:w-80 md:w-96",
-        "max-w-[calc(100vw-2rem)] sm:max-w-80 md:max-w-96",
-        "overflow-y-auto rounded-md border bg-popover p-5 sm:p-4 text-popover-foreground shadow-lg outline-none",
-        "data-[state=open]:animate-in data-[state=closed]:animate-out",
-        "data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0",
-        "data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95",
-        "data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2",
-        "data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2",
-        className,
-      )}
-      {...props}
-    />
-  </PopoverPrimitive.Portal>
-));
-PopoverContent.displayName = PopoverPrimitive.Content.displayName;
-
-export { Popover, PopoverTrigger, PopoverContent };
+// Aliases
+export const PopoverClose = PopoverCloseButton;
+export const PopoverCloseTrigger = PopoverCloseButton;

@@ -5,52 +5,95 @@ import {
   CardTitle,
   CardDescription,
 } from "@/components/ui/card";
-import { Calendar } from "lucide-react";
+import { Calendar, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
   ATTENDANCE_STATUS_VALUES,
   AttendanceStatus,
 } from "@/lib/constants/attendance";
+import { useAttendance, type AttendanceRecord } from "@/hooks/use-attendance";
+import { useMemo } from "react";
 
 interface AttendanceHeatmapProps {
   studentId?: string;
   classId?: string;
 }
 
-export function AttendanceHeatmap(_props: AttendanceHeatmapProps) {
-  // Mock data - in real app, fetch attendance records
-  // Generate last 12 weeks of data
+export function AttendanceHeatmap({ studentId, classId }: AttendanceHeatmapProps) {
+  // Fetch real attendance data
+  const { data: attendanceRecords, isLoading } = useAttendance({
+    classId,
+  });
+
+  // Generate last 12 weeks of data from real attendance records
   const weeks = 12;
   const daysPerWeek = 5;
 
-  const generateMockData = () => {
-    const data = [];
+  const attendanceData = useMemo(() => {
+    if (!attendanceRecords || attendanceRecords.length === 0) {
+      // Return empty data if no records
+      return [];
+    }
+
+    const data: Array<{
+      week: number;
+      day: number;
+      status: AttendanceStatus | "none";
+      date: Date;
+    }> = [];
+
+    // Create a map of dates to attendance status
+    const attendanceMap = new Map<string, AttendanceStatus>();
+    
+    attendanceRecords.forEach((record: AttendanceRecord) => {
+      const recordDate = new Date(record.date);
+      const dateKey = recordDate.toISOString().split('T')[0];
+      
+      // Find entry for the student if studentId is provided
+      if (studentId && record.attendance_entries) {
+        const entry = record.attendance_entries.find(
+          (e) => e.student_id === studentId
+        );
+        if (entry) {
+          attendanceMap.set(dateKey, entry.status as AttendanceStatus);
+        }
+      } else if (!studentId) {
+        // If no studentId, use overall class attendance (count present vs absent)
+        // For simplicity, mark as present if any student was present
+        const hasPresent = record.attendance_entries?.some(
+          (e) => e.status === 'present'
+        );
+        attendanceMap.set(dateKey, hasPresent ? 'present' : 'absent');
+      }
+    });
+
+    // Generate grid data for last 12 weeks
+    const today = new Date();
+    const startDate = new Date(today);
+    startDate.setDate(today.getDate() - (weeks * 7));
+
     for (let week = 0; week < weeks; week++) {
       for (let day = 0; day < daysPerWeek; day++) {
-        const random = Math.random();
-        let status: AttendanceStatus | "none" =
-          ATTENDANCE_STATUS_VALUES.PRESENT;
-
-        if (random > 0.95) status = ATTENDANCE_STATUS_VALUES.ABSENT;
-        else if (random > 0.9) status = ATTENDANCE_STATUS_VALUES.LATE;
-        else if (random > 0.85) status = "none";
+        const date = new Date(startDate);
+        date.setDate(startDate.getDate() + (week * 7) + day);
+        
+        // Skip weekends (Saturday = 6, Sunday = 0)
+        if (date.getDay() === 0 || date.getDay() === 6) continue;
+        
+        const dateKey = date.toISOString().split('T')[0];
+        const status = attendanceMap.get(dateKey) || "none";
 
         data.push({
           week,
           day,
-          status,
-          date: new Date(
-            Date.now() -
-              (weeks - week) * 7 * 24 * 60 * 60 * 1000 +
-              day * 24 * 60 * 60 * 1000
-          ),
+          status: status as AttendanceStatus | "none",
+          date,
         });
       }
     }
-    return data;
-  };
 
-  const attendanceData = generateMockData();
+    return data;
+  }, [attendanceRecords, studentId]);
 
   const getColorClass = (status: string) => {
     switch (status) {
@@ -81,29 +124,34 @@ export function AttendanceHeatmap(_props: AttendanceHeatmapProps) {
         </CardDescription>
       </CardHeader>
       <CardContent>
-        <div className="space-y-4">
-          {/* Legend */}
-          <div className="flex items-center gap-4 text-xs">
-            <div className="flex items-center gap-2">
-              <div className="h-3 w-3 bg-green-500 rounded" />
-              <span>Present</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <div className="h-3 w-3 bg-yellow-500 rounded" />
-              <span>Late</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <div className="h-3 w-3 bg-red-500 rounded" />
-              <span>Absent</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <div className="h-3 w-3 bg-gray-200 dark:bg-gray-700 rounded" />
-              <span>No Data</span>
-            </div>
+        {isLoading ? (
+          <div className="flex items-center justify-center py-8">
+            <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
           </div>
+        ) : (
+          <div className="space-y-4">
+            {/* Legend */}
+            <div className="flex items-center gap-4 text-xs">
+              <div className="flex items-center gap-2">
+                <div className="h-3 w-3 bg-green-500 rounded" />
+                <span>Present</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <div className="h-3 w-3 bg-yellow-500 rounded" />
+                <span>Late</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <div className="h-3 w-3 bg-red-500 rounded" />
+                <span>Absent</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <div className="h-3 w-3 bg-gray-200 dark:bg-gray-700 rounded" />
+                <span>No Data</span>
+              </div>
+            </div>
 
-          {/* Heatmap Grid */}
-          <div className="overflow-x-auto">
+            {/* Heatmap Grid */}
+            <div className="overflow-x-auto">
             <div className="inline-block min-w-full">
               <div className="flex gap-1">
                 {/* Day labels */}
@@ -153,7 +201,13 @@ export function AttendanceHeatmap(_props: AttendanceHeatmapProps) {
               </div>
             </div>
           </div>
+          {attendanceData.length === 0 && !isLoading && (
+            <p className="text-sm text-muted-foreground text-center py-4">
+              No attendance data available for the selected period.
+            </p>
+          )}
         </div>
+        )}
       </CardContent>
     </Card>
   );

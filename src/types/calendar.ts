@@ -15,7 +15,7 @@ export interface CalendarEvent {
   color?: string | null;
   is_public_holiday: boolean;
   country_code?: string | null;
-  class_section_id?: string | null;
+  class_id?: string | null;
   created_by: string;
   created_at: string;
   updated_at: string;
@@ -33,7 +33,7 @@ export interface EventAttendee {
   status: "accepted" | "declined" | "tentative" | "pending";
   attendee_type?: "all_staff" | "department" | "role" | "class";
   department_id?: string;
-  class_section_id?: string;
+  class_id?: string;
   role?: string;
   created_at: string;
   updated_at: string;

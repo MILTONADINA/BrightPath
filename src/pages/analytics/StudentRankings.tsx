@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { backendApi } from "@/lib/backend-api";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
@@ -35,10 +35,10 @@ export default function StudentRankings() {
 
       // Build query for student rankings
       let enrollmentsQuery = supabase
-        .from("enrollments")
+        .from("student_enrollments")
         .select(`
           student_id,
-          class_section_id,
+          class_id,
           students!inner(
             id,
             admission_number,
@@ -47,7 +47,7 @@ export default function StudentRankings() {
               full_name
             )
           ),
-          class_sections!inner(
+          classes!inner(
             id,
             name
           )
@@ -137,7 +137,7 @@ export default function StudentRankings() {
             admissionNumber: enrollment.students?.admission_number || "N/A",
             meanScore: meanScoreRounded,
             grade,
-            classSection: enrollment.class_sections?.name || "Unknown",
+            classSection: enrollment.classes?.name || "Unknown",
           };
         })
         .filter(Boolean) as Array<{
@@ -162,7 +162,9 @@ export default function StudentRankings() {
   const { data: classes } = useQuery({
     queryKey: ["class-sections"],
     queryFn: async () => {
-      const { data } = await supabase.from("class_sections").select("id, name");
+      // Use backend API for classes
+      const response = await backendApi.get("/classes");
+      const data = response.data;
       return data || [];
     },
   });

@@ -31,6 +31,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import ExcelJS from "exceljs";
 import { exportAOAToExcel, readExcelFile } from "@/lib/excel-utils";
 import { downloadBlob } from "@/lib/utils/download";
 
@@ -52,6 +53,7 @@ interface ParsedClass {
   program: string;
   capacity?: number;
   academic_year?: string;
+  class_teacher_email?: string; // NEW: Assign class teacher via email
 }
 
 interface ImportResult {
@@ -78,13 +80,56 @@ export function ClassesImport({
 
   const downloadTemplate = async (format: "csv" | "xlsx" = "csv") => {
     const data = [
-      ["name", "program", "capacity", "academic_year"],
-      ["Form 1A", "Form 1", 40, "2024"],
-      ["Form 2B", "Form 2", 38, "2024"],
-      ["Form 3C", "Form 3", 35, "2024"],
+      ["name", "program", "capacity", "academic_year", "class_teacher_email"],
+      ["Form 1A", "Form 1", 40, "2024", "alice.j@example.com"],
+      ["Form 2B", "Form 2", 38, "2024", "bob.w@example.com"],
+      ["Form 3C", "Form 3", 35, "2024", ""],
     ];
 
     if (format === "xlsx") {
+      const workbook = new ExcelJS.Workbook();
+      const ws = workbook.addWorksheet("Classes");
+      
+      ws.addRow(data[0]);
+      data.slice(1).forEach(row => ws.addRow(row));
+      
+      // Add dropdown for program (column B, index 2) from database
+      try {
+        const { data: { user } } = await supabase.auth.getUser();
+        if (user) {
+          const { data: profile } = await supabase
+            .from("profiles")
+            .select("tenant_id")
+            .eq("id", user.id)
+            .single();
+          
+          if (profile?.tenant_id) {
+            const { data: programs } = await supabase
+              .from("programs")
+              .select("name")
+              .eq("tenant_id", profile.tenant_id);
+            
+            if (programs && programs.length > 0) {
+              const programNames = programs.map(p => p.name).join(",");
+              if (programNames.length < 250) {
+                for (let i = 2; i <= 100; i++) {
+                  ws.getCell(`B${i}`).dataValidation = {
+                    type: "list",
+                    allowBlank: false,
+                    formulae: [`"${programNames}"`],
+                    showErrorMessage: true,
+                    errorTitle: "Invalid Program",
+                    error: "Select from available programs"
+                  };
+                }
+              }
+            }
+          }
+        }
+      } catch (error) {
+        console.warn("Could not add program dropdown:", error);
+      }
+      
       await exportAOAToExcel(data, "classes_template", "Classes");
     } else {
       const csv = data.map((row) => row.join(",")).join("\n");
@@ -172,6 +217,7 @@ export function ClassesImport({
         program: "",
         capacity: undefined,
         academic_year: undefined,
+        class_teacher_email: "",
       };
 
       // Map the Excel row data to our ParsedClass structure
@@ -184,6 +230,8 @@ export function ClassesImport({
       }
       if (rowData.academic_year !== undefined)
         row.academic_year = String(rowData.academic_year).trim();
+      if (rowData.class_teacher_email !== undefined)
+        row.class_teacher_email = String(rowData.class_teacher_email).trim();
 
       return row;
     });
@@ -306,14 +354,21 @@ export function ClassesImport({
 
         try {
           // Get program ID
-          const programQuery = await supabase
+          let programQuery = supabase
             .from("programs")
             .select("id")
-            .eq("name", classData.program)
-            .eq("school_id", profile.school_id as string)
-            .maybeSingle();
+            .eq("name", classData.program);
+          
+          // Handle null vs non-null school_id
+          if (profile.school_id) {
+            programQuery = programQuery.eq("school_id", profile.school_id);
+          } else {
+            programQuery = programQuery.is("school_id", null);
+          }
+          
+          const programResult = await programQuery.maybeSingle();
 
-          if (!programQuery.data) {
+          if (!programResult.data) {
             result.errors.push({
               row: classData.row,
               field: "program",
@@ -324,7 +379,7 @@ export function ClassesImport({
             continue;
           }
 
-          const programId = programQuery.data.id;
+          const programId = programResult.data.id;
 
           // Check for duplicate class name
           const existingQuery = await supabase
@@ -358,6 +413,19 @@ export function ClassesImport({
             academicYearId = yearQuery.data?.id || null;
           }
 
+          // Get class teacher ID if provided
+          let classTeacherId: string | null = null;
+          if (classData.class_teacher_email && classData.class_teacher_email.trim()) {
+            const teacherQuery = await supabase
+              .from("profiles")
+              .select("id")
+              .eq("email", classData.class_teacher_email.trim())
+              .eq("tenant_id", profile.tenant_id)
+              .maybeSingle();
+
+            classTeacherId = teacherQuery.data?.id || null;
+          }
+
           // Insert class
           const { error: insertError } = await supabase
             .from("class_sections")
@@ -366,11 +434,29 @@ export function ClassesImport({
               program_id: programId,
               capacity: classData.capacity ? Number(classData.capacity) : null,
               academic_year_id: academicYearId,
+              class_teacher_id: classTeacherId,
               tenant_id: profile.tenant_id,
               school_id: profile.school_id,
             });
 
-          if (insertError) throw insertError;
+          if (insertError) {
+            console.error('[IMPORT DEBUG] Class insert error:', {
+              message: insertError.message,
+              details: insertError.details,
+              hint: insertError.hint,
+              code: insertError.code,
+              classData: {
+                name: classData.name,
+                program_id: programId,
+                capacity: classData.capacity,
+                academic_year_id: academicYearId,
+                class_teacher_id: classTeacherId,
+                tenant_id: profile.tenant_id,
+                school_id: profile.school_id,
+              }
+            });
+            throw insertError;
+          }
 
           result.successful++;
         } catch (error: unknown) {

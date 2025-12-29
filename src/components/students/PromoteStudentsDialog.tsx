@@ -107,10 +107,10 @@ export function PromoteStudentsDialog({
           </div>
 
           <div className="space-y-2">
-            <Label>New Class Section *</Label>
+            <Label>New Class</Label>
             <Select value={newClassSectionId} onValueChange={setNewClassSectionId}>
               <SelectTrigger>
-                <SelectValue placeholder="Select class section" />
+                <SelectValue placeholder="Select class" />
               </SelectTrigger>
               <SelectContent>
                 {classSections

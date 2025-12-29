@@ -102,7 +102,7 @@ export default function GradePublishing() {
       // Show verified assessments that haven't been released
       if (a.status !== "verified") return false;
       if (termFilter !== "all" && a.term_id !== termFilter) return false;
-      if (classFilter !== "all" && a.class_section_id !== classFilter)
+      if (classFilter !== "all" && a.class_id !== classFilter)
         return false;
       return true;
     });
@@ -165,7 +165,7 @@ export default function GradePublishing() {
               assessmentId: id,
               assessmentName: assessment.name,
               courseName: assessment.courses?.name || "Unknown Course",
-              className: assessment.class_sections?.name || "Unknown Class",
+              className: assessment.classes?.name || "Unknown Class",
             });
           } catch (notifError) {
             console.error("Notification error:", notifError);
@@ -366,7 +366,7 @@ export default function GradePublishing() {
                     </TableCell>
                     <TableCell>{assessment.courses?.name || "N/A"}</TableCell>
                     <TableCell>
-                      {assessment.class_sections?.name || "N/A"}
+                      {assessment.classes?.name || "N/A"}
                     </TableCell>
                     <TableCell>
                       {assessment.date
@@ -414,7 +414,7 @@ export default function GradePublishing() {
                     <p className="font-medium">{assessment.name}</p>
                     <p className="text-sm text-muted-foreground">
                       {assessment.courses?.name} •{" "}
-                      {assessment.class_sections?.name}
+                      {assessment.classes?.name}
                     </p>
                   </div>
                   <div className="text-right text-sm text-muted-foreground">

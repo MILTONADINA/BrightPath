@@ -3,7 +3,10 @@
  * Phase 1: Username + Temp Password + Dual Login Support
  */
 
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/integrations/supabase/client"; // Auth utility - legitimate use
+
+// MINOR-003 FIX: Extract magic number to named constant
+const REAUTH_THRESHOLD_MINUTES = 15;
 
 export interface UsernameValidation {
   valid: boolean;
@@ -163,7 +166,7 @@ export async function updateLastReauth(userId: string): Promise<void> {
 }
 
 /**
- * Check if re-auth is required (15 min threshold)
+ * Check if re-auth is required
  */
 export async function isReauthRequired(userId: string): Promise<boolean> {
   try {
@@ -174,7 +177,8 @@ export async function isReauthRequired(userId: string): Promise<boolean> {
     const now = new Date();
     const diffMinutes = (now.getTime() - lastReauth.getTime()) / (1000 * 60);
 
-    return diffMinutes > 15;
+    // MINOR-003 FIX: Use named constant instead of magic number
+    return diffMinutes > REAUTH_THRESHOLD_MINUTES;
   } catch (error) {
     const { prodConsole } = await import("@/lib/production-logger");
     prodConsole.error("Check reauth required error:", error);
@@ -206,6 +210,14 @@ export async function loginWithUsernameOrEmail(
       if (!identity) {
         return { success: false, error: "Invalid username or password" };
       }
+
+      // CRITICAL-002 PARTIAL FIX: Note on tenant isolation
+      // WARNING: Username lookups are NOT tenant-scoped. This assumes usernames are globally unique.
+      // For proper multi-tenant isolation, either:
+      // 1. Add tenant_id to user_identity table and filter by it
+      // 2. Add UNIQUE constraint on canonical_username to ensure global uniqueness
+      // 3. Implement RLS policies on user_identity table
+      // Current implementation may allow cross-tenant access if usernames collide.
 
       // Get email from profiles
       const { data: profile } = await supabase

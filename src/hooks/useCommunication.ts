@@ -1,6 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/contexts/AuthContext";
-import { supabase } from "@/integrations/supabase/client";
+import { backendApi } from "@/lib/backend-api";
 import { toast } from "@/hooks/use-toast";
 import type {
   CommunicationWithDetails,
@@ -44,17 +44,27 @@ export function useCommunications(limit: number = 20) {
 
       if (error) throw error;
 
-      return (data || []).map((comm: any) => ({
+      // Interface for recipient objects
+      interface CommunicationRecipient {
+        status: string;
+      }
+
+      interface CommunicationDataItem {
+        communication_recipients?: CommunicationRecipient[];
+        [key: string]: unknown;
+      }
+
+      return (data || []).map((comm: CommunicationDataItem) => ({
         ...comm,
         _count: {
           recipients: comm.communication_recipients?.length || 0,
           sent:
             comm.communication_recipients?.filter(
-              (r: any) => r.status === "sent"
+              (r: CommunicationRecipient) => r.status === "sent"
             ).length || 0,
           failed:
             comm.communication_recipients?.filter(
-              (r: any) => r.status === "failed"
+              (r: CommunicationRecipient) => r.status === "failed"
             ).length || 0,
         },
       })) as CommunicationWithDetails[];
@@ -189,16 +199,16 @@ export function useAddCommunicationRecipients() {
       if (!communication)
         throw new Error("Communication not found or access denied");
 
-      const { error } = await supabase.from("communication_recipients").insert(
-        data.recipients.map((r) => ({
-          communication_id: data.communicationId,
-          recipient_id: r.recipient_id,
-          recipient_type: r.recipient_type,
-          status: "pending",
-        }))
-      );
-
-      if (error) throw error;
+      // Use backend API for communication recipients
+      try {
+        await backendApi.post('/communication/recipients', {
+          communicationId: data.communicationId,
+          recipients: data.recipients,
+        });
+      } catch (error) {
+        console.error('Failed to add communication recipients:', error);
+        throw error;
+      }
       return data;
     },
     onSuccess: () => {
@@ -414,8 +424,8 @@ export function useStudentAnnouncements(studentId: string) {
 
       // Get student's class
       const { data: enrollment } = await supabase
-        .from("enrollments")
-        .select("class_section_id")
+        .from("student_enrollments")
+        .select("class_id")
         .eq("student_id", studentId)
         .eq("status", "active")
         .maybeSingle();

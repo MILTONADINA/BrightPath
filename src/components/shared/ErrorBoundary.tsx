@@ -35,6 +35,11 @@ class ErrorBoundaryComponent extends Component<Props, State> {
   }
 
   componentDidCatch(error: Error, errorInfo: ErrorInfo) {
+    prodConsole.error("!!! [ErrorBoundary] CRITICAL ERROR CAUGHT !!!", error.message);
+    prodConsole.error("!!! [ErrorBoundary] STACK:", error.stack);
+    console.error("!!! [ErrorBoundary] CRITICAL ERROR CAUGHT !!!", error.message);
+    console.error("!!! [ErrorBoundary] STACK:", error.stack);
+    console.error("[ErrorBoundary] CAUGHT ERROR:", error);
     prodConsole.error('ErrorBoundary caught an error:', error);
 
     this.setState({

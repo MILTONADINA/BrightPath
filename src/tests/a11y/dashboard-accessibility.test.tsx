@@ -1,48 +1,33 @@
 /**
  * Dashboard Routes Accessibility Tests
  * Tests critical dashboard routes for WCAG 2.2 AA compliance
+ * 
+ * NOTE: Uses real implementations (no mocks) for production readiness
  */
 
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import { render } from '@testing-library/react';
 import { toHaveNoViolations } from 'jest-axe';
 import { axe } from './axe-helper';
 import { BrowserRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { ChakraProvider } from '@chakra-ui/react';
+import { Provider as ReduxProvider } from 'react-redux';
+import { store } from '@/store';
+import theme from '@/theme/chakra-theme';
+import { AuthProvider } from '@/contexts/AuthContext';
+import { ThemeProvider } from '@/components/theme-provider';
 import React from 'react';
 
 expect.extend(toHaveNoViolations);
 
-// Mock Supabase client
-vi.mock('@/integrations/supabase/client', () => ({
-  supabase: {
-    auth: {
-      getUser: vi.fn().mockResolvedValue({ data: { user: null }, error: null }),
-    },
-    from: vi.fn(() => ({
-      select: vi.fn().mockReturnThis(),
-      eq: vi.fn().mockReturnThis(),
-      single: vi.fn().mockResolvedValue({ data: null, error: null }),
-    })),
-  },
-}));
+// Type for axe-core violation results
+interface AxeViolation {
+  id: string;
+  impact?: 'minor' | 'moderate' | 'serious' | 'critical';
+}
 
-// Mock AuthContext
-vi.mock('@/contexts/AuthContext', () => ({
-  useAuth: () => ({
-    user: { id: 'test-user' },
-    profile: { id: 'test-profile', school_id: 'test-school' },
-    roles: ['admin'],
-    isLoading: false,
-  }),
-  AuthProvider: ({ children }: { children: React.ReactNode }) => <>{children}</>,
-}));
-
-// Mock ThemeProvider
-vi.mock('@/components/ui/theme-provider', () => ({
-  ThemeProvider: ({ children }: { children: React.ReactNode }) => <>{children}</>,
-}));
-
+// Render with full app providers (no mocks) for production-ready testing
 const renderWithProviders = (component: React.ReactElement) => {
   const queryClient = new QueryClient({
     defaultOptions: {
@@ -51,16 +36,32 @@ const renderWithProviders = (component: React.ReactElement) => {
   });
 
   return render(
-    <QueryClientProvider client={queryClient}>
-      <BrowserRouter>
-        {component}
-      </BrowserRouter>
-    </QueryClientProvider>
+    <ChakraProvider theme={theme}>
+      <ReduxProvider store={store}>
+        <QueryClientProvider client={queryClient}>
+          <ThemeProvider defaultTheme="system" storageKey="test-theme">
+            <BrowserRouter>
+              <AuthProvider>
+                {component}
+              </AuthProvider>
+            </BrowserRouter>
+          </ThemeProvider>
+        </QueryClientProvider>
+      </ReduxProvider>
+    </ChakraProvider>
+  );
+};
+
+// Wrapper for simple renders without routers (Chakra v2 with theme)
+const renderWithChakra = (component: React.ReactElement) => {
+  return render(
+    <ChakraProvider theme={theme}>{component}</ChakraProvider>
   );
 };
 
 // Run sequentially to avoid axe concurrency issues
 describe('Dashboard Routes Accessibility Tests', () => {
+  // Students page tests with mocked Chakra UI
   describe('Students page', () => {
     it('should have no accessibility violations', async () => {
       const StudentsModule = await import('@/pages/Students');
@@ -76,7 +77,7 @@ describe('Dashboard Routes Accessibility Tests', () => {
       });
 
       const criticalViolations = results.violations.filter(
-        (v) => v.impact === 'critical' || v.impact === 'serious'
+        (v: AxeViolation) => v.impact === 'critical' || v.impact === 'serious'
       );
       expect(criticalViolations.length).toBe(0);
     }, 60000); // Increased timeout for axe-core analysis
@@ -94,7 +95,7 @@ describe('Dashboard Routes Accessibility Tests', () => {
       });
 
       const formViolations = results.violations.filter(
-        (v) => v.id === 'label' || v.id === 'select-name'
+        (v: AxeViolation) => v.id === 'label' || v.id === 'select-name'
       );
       expect(formViolations.length).toBe(0);
     }, 30000); // Increased timeout for axe-core analysis
@@ -112,12 +113,13 @@ describe('Dashboard Routes Accessibility Tests', () => {
       });
 
       const buttonViolations = results.violations.filter(
-        (v) => v.id === 'button-name'
+        (v: AxeViolation) => v.id === 'button-name'
       );
       expect(buttonViolations.length).toBe(0);
     }, 30000); // Increased timeout for axe-core analysis
   });
 
+  // Staff page tests with mocked Chakra UI
   describe('Staff page', () => {
     it('should have no accessibility violations', async () => {
       const StaffModule = await import('@/pages/Staff');
@@ -130,16 +132,16 @@ describe('Dashboard Routes Accessibility Tests', () => {
       });
 
       const criticalViolations = results.violations.filter(
-        (v) => v.impact === 'critical' || v.impact === 'serious'
+        (v: AxeViolation) => v.impact === 'critical' || v.impact === 'serious'
       );
 
       // Log violations for debugging
       if (criticalViolations.length > 0) {
-        console.log('Staff page critical violations:', JSON.stringify(criticalViolations.map(v => ({
+        console.log('Staff page critical violations:', JSON.stringify(criticalViolations.map((v: { id: string; impact: string; description: string; nodes: { target: string; html?: string; failureSummary: string }[] }) => ({
           id: v.id,
           impact: v.impact,
           description: v.description,
-          nodes: v.nodes.map(n => ({
+          nodes: v.nodes.map((n: { target: string; html?: string; failureSummary: string }) => ({
             target: n.target,
             html: n.html?.substring(0, 200),
             failureSummary: n.failureSummary
@@ -154,7 +156,7 @@ describe('Dashboard Routes Accessibility Tests', () => {
   describe('Forms accessibility', () => {
     it('should have accessible form inputs', async () => {
       const { TextField } = await import('@/components/forms/TextField');
-      const { container } = render(
+      const { container } = renderWithChakra(
         <TextField
           id="test-input"
           label="Test Input"
@@ -174,7 +176,7 @@ describe('Dashboard Routes Accessibility Tests', () => {
 
     it('should announce form errors to screen readers', async () => {
       const { TextField } = await import('@/components/forms/TextField');
-      const { container } = render(
+      const { container } = renderWithChakra(
         <TextField
           id="test-input-error"
           label="Test Input"
@@ -197,7 +199,7 @@ describe('Dashboard Routes Accessibility Tests', () => {
     it('should have accessible table structure', async () => {
       const { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } = await import('@/components/ui/table');
 
-      const { container } = render(
+      const { container } = renderWithChakra(
         <Table role="table" aria-label="Test table">
           <TableHeader>
             <TableRow>

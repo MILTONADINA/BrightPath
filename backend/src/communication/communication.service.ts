@@ -1,0 +1,158 @@
+import { Injectable } from '@nestjs/common';
+import { MessagesService } from './messages.service';
+import { AnnouncementsService } from './announcements.service';
+import { NotificationService } from '../notifications/notification.service';
+import { PrismaService } from '../prisma/prisma.service';
+import { Prisma } from '@prisma/client';
+
+@Injectable()
+export class CommunicationService {
+  constructor(
+    private readonly messagesService: MessagesService,
+    private readonly announcementsService: AnnouncementsService,
+    private readonly notificationService: NotificationService,
+    private readonly prisma: PrismaService,
+  ) {}
+
+  // Messages
+  async getMessages(tenantId: string, userId: string, query?: any) {
+    return this.messagesService.findAll(userId);
+  }
+
+  async sendMessage(data: {
+    tenant_id: string;
+    sender_id: string;
+    subject: string;
+    body: string;
+    recipients?: string[];
+    recipient_type?: string;
+    priority?: string;
+  }) {
+    const { sender_id, subject, body, recipients = [], recipient_type = 'individual', priority } = data;
+    return this.messagesService.create(
+      { 
+        subject, 
+        body, 
+        recipients, 
+        recipient_type: recipient_type as 'individual' | 'role' | 'class' | 'all',
+        priority: priority as 'low' | 'normal' | 'high' | 'urgent' | undefined,
+      },
+      sender_id,
+    );
+  }
+
+  async getMessage(id: string, tenantId: string, userId: string) {
+    return this.messagesService.findOne(id);
+  }
+
+  async updateMessage(
+    id: string,
+    data: Partial<{ subject: string; body: string }>,
+    tenantId: string,
+    userId: string,
+  ) {
+    // MessagesService doesn't have update, so we'll use Prisma directly
+    return this.prisma.messages.update({
+      where: { id },
+      data: {
+        ...(data.subject && { subject: data.subject }),
+        ...(data.body && { body: data.body }),
+      },
+    });
+  }
+
+  async deleteMessage(id: string, tenantId: string, userId: string) {
+    // MessagesService doesn't have delete, so we'll use Prisma directly
+    return this.prisma.messages.delete({
+      where: { id },
+    });
+  }
+
+  // Announcements
+  async getAnnouncements(tenantId: string, query?: any) {
+    // Get user from tenantId - this is a simplified approach
+    // In production, you'd get userId from the request
+    const user = await this.prisma.public_users.findFirst({
+      where: { tenant_id: tenantId },
+    });
+    if (!user) return [];
+    
+    return this.announcementsService.findAll(user.id, query?.targetAudience);
+  }
+
+  async createAnnouncement(data: {
+    tenant_id: string;
+    created_by: string;
+    title: string;
+    content: string;
+    target_audience?: string;
+    priority?: string;
+  }) {
+    const { created_by, title, content, target_audience, priority } = data;
+    return this.announcementsService.create(
+      {
+        title,
+        content,
+        target_audience: target_audience || 'all',
+        priority: (priority || 'normal') as string,
+        publish_at: new Date(), // Required by Prisma schema
+      } as Prisma.announcementsUncheckedCreateInput,
+      created_by,
+    );
+  }
+
+  async getAnnouncement(id: string, tenantId: string) {
+    return this.announcementsService.findOne(id);
+  }
+
+  async updateAnnouncement(
+    id: string,
+    data: Partial<{ title: string; content: string; target_audience: string }>,
+    tenantId: string,
+  ) {
+    return this.announcementsService.update(id, data);
+  }
+
+  async deleteAnnouncement(id: string, tenantId: string) {
+    return this.announcementsService.remove(id);
+  }
+
+  // Notifications
+  async getNotifications(userId: string) {
+    return this.notificationService.getUserNotifications(userId);
+  }
+
+  async markNotificationsRead(ids: string[], userId: string) {
+    // Mark each notification as read
+    await Promise.all(
+      ids.map((id) => this.notificationService.markAsRead(id, userId)),
+    );
+    return { success: true, count: ids.length };
+  }
+
+  // Broadcasts
+  async sendBroadcast(data: {
+    tenant_id: string;
+    sender_id: string;
+    message: string;
+    recipient_type: string;
+    filter_ids?: string[];
+  }) {
+    // Broadcast functionality would integrate with SMS/Email services
+    // For now, return a placeholder
+    return {
+      id: 'broadcast-' + Date.now(),
+      status: 'queued',
+      message: 'Broadcast queued for processing',
+    };
+  }
+
+  async getBroadcasts(tenantId: string) {
+    // Query broadcast_logs table
+    return this.prisma.broadcast_logs.findMany({
+      where: { tenant_id: tenantId },
+      orderBy: { created_at: 'desc' },
+      take: 50,
+    });
+  }
+}

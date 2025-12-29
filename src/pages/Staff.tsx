@@ -5,13 +5,13 @@ import { useStaffStats } from "@/hooks/useStaff";
 import { StaffDirectoryTab } from "@/components/staff/StaffDirectoryTab";
 import { DepartmentsTab } from "@/components/staff/DepartmentsTab";
 import { TeacherAssignmentsTab } from "@/components/staff/TeacherAssignmentsTab";
-import { UserInvitationForm } from "@/components/admin/UserInvitationForm";
-import { Users, UserCheck, Building2, BookOpen } from "lucide-react";
-import { FeatureGate } from "@/components/ui/FeatureGate";
+import { InviteUserDialog } from "@/components/admin/InviteUserDialog";
+import { Users, UserCheck, Building2, BookOpen, UserPlus } from "lucide-react";
 import { useCapabilities } from "@/hooks/useCapabilities";
 
 const Staff = () => {
   const [selectedFilter, setSelectedFilter] = useState<string>("all");
+  const [inviteDialogOpen, setInviteDialogOpen] = useState(false);
   const { data: stats } = useStaffStats();
   const { canPerformAction } = useCapabilities();
   const canManageStaff = canPerformAction("manage_staff");
@@ -130,8 +130,24 @@ const Staff = () => {
           </TabsContent>
 
           {canManageStaff && (
-            <TabsContent value="invitations">
-              <UserInvitationForm />
+            <TabsContent value="invitations" className="space-y-4">
+              <div className="flex justify-between items-center">
+                <div>
+                  <h2 className="text-2xl font-bold">Invite Users</h2>
+                  <p className="text-muted-foreground">
+                    Add staff, students, or parents to your school
+                  </p>
+                </div>
+                <Button onClick={() => setInviteDialogOpen(true)}>
+                  <UserPlus className="h-4 w-4 mr-2" />
+                  Invite User
+                </Button>
+              </div>
+              <InviteUserDialog
+                open={inviteDialogOpen}
+                onOpenChange={setInviteDialogOpen}
+                onSuccess={() => setInviteDialogOpen(false)}
+              />
             </TabsContent>
           )}
         </Tabs>

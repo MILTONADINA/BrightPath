@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { backendApi } from "@/lib/backend-api";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
@@ -33,81 +33,35 @@ export function CustomPlanBuilder() {
     numSchools: 1,
   });
 
-  // Fetch catalogs
   const { data: features } = useQuery({
     queryKey: ["feature-catalog"],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("feature_catalog")
-        .select(`
-          id,
-          key,
-          name,
-          description,
-          feature_type,
-          base_price,
-          dependencies,
-          created_at
-        `)
-        .order("name")
-        .limit(200);
-      if (error) throw error;
-      return data;
+      const response = await backendApi.get('/feature-catalog');
+      return response.data;
     },
   });
 
   const { data: parameters } = useQuery({
     queryKey: ["parameter-catalog"],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("parameter_catalog")
-        .select(`
-          id,
-          key,
-          name,
-          description,
-          unit,
-          pricing_tiers,
-          created_at
-        `)
-        .order("name")
-        .limit(100);
-      if (error) throw error;
-      return data;
+      const response = await backendApi.get('/parameter-catalog');
+      return response.data;
     },
   });
 
   const { data: addons } = useQuery({
     queryKey: ["addon-catalog"],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("addon_catalog")
-        .select(`
-          id,
-          key,
-          name,
-          description,
-          price,
-          unit,
-          created_at
-        `)
-        .order("name")
-        .limit(100);
-      if (error) throw error;
-      return data;
+      const response = await backendApi.get('/addon-catalog');
+      return response.data;
     },
   });
 
   const { data: pricingRules } = useQuery({
     queryKey: ["pricing-rules"],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("pricing_rules")
-        .select("id, rule_type, config, effective_date, end_date")
-        .lte("effective_date", new Date().toISOString())
-        .or("end_date.is.null,end_date.gte." + new Date().toISOString());
-      if (error) throw error;
-      return data;
+      const response = await backendApi.get('/pricing-rules');
+      return response.data;
     },
   });
 
@@ -220,7 +174,7 @@ export function CustomPlanBuilder() {
 
   const handleSaveTemplate = async () => {
     try {
-      const { error } = await supabase.from("plan_templates").insert({
+      await backendApi.post('/plan-templates', {
         name: planName,
         version: 1,
         status: "draft",
@@ -231,8 +185,6 @@ export function CustomPlanBuilder() {
           base_annual: pricing.annual,
         },
       });
-
-      if (error) throw error;
 
       toast({
         title: "Plan template saved",

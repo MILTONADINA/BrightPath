@@ -1,46 +1,89 @@
+import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { OnboardingFlow } from "@/components/onboarding/OnboardingFlow";
 import { END_USER_ONBOARDING_STEPS } from "@/types/onboarding";
 import { ActivationStep } from "@/components/onboarding/steps/user/ActivationStep";
 import { IdentityStep } from "@/components/onboarding/steps/user/IdentityStep";
 import { ProfileStep } from "@/components/onboarding/steps/user/ProfileStep";
+import { ConsentStep } from "@/components/onboarding/steps/user/ConsentStep";
 import { PreferencesStep } from "@/components/onboarding/steps/user/PreferencesStep";
 import { TourStep } from "@/components/onboarding/steps/user/TourStep";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import type { OnboardingStepProps } from "@/types/onboarding";
+import { supabase } from "@/integrations/supabase/client";
+import { Loader2 } from "lucide-react";
 
-function ConsentStep({ onNext }: OnboardingStepProps) {
-  return (
-    <Card className="max-w-md mx-auto">
-      <CardHeader>
-        <CardTitle>Accept Policies</CardTitle>
-        <CardDescription>Review and accept terms to continue</CardDescription>
-      </CardHeader>
-      <CardContent>
-        <Button onClick={onNext} className="w-full">Accept & Continue</Button>
-      </CardContent>
-    </Card>
-  );
-}
-
+// Configure steps with actual components
 const configuredSteps = END_USER_ONBOARDING_STEPS.map((step) => {
-  switch (step.id) {
-    case "activation": return { ...step, component: ActivationStep };
-    case "identity": return { ...step, component: IdentityStep };
-    case "profile": return { ...step, component: ProfileStep };
-    case "consent": return { ...step, component: ConsentStep };
-    case "preferences": return { ...step, component: PreferencesStep };
-    case "tour": return { ...step, component: TourStep };
-    default: return { ...step, component: ConsentStep };
-  }
+    switch (step.id) {
+        case "activation":
+            return { ...step, component: ActivationStep };
+        case "identity":
+            return { ...step, component: IdentityStep };
+        case "profile":
+            return { ...step, component: ProfileStep };
+        case "consent":
+            return { ...step, component: ConsentStep };
+        case "preferences":
+            return { ...step, component: PreferencesStep };
+        case "tour":
+            return { ...step, component: TourStep };
+        default:
+            return step;
+    }
 });
 
 export default function EndUserOnboarding() {
-  return (
-    <OnboardingFlow
-      persona="end_user"
-      steps={configuredSteps}
-      completionRoute="/dashboard"
-    />
-  );
+    const navigate = useNavigate();
+    const [isChecking, setIsChecking] = useState(true);
+
+    useEffect(() => {
+        const checkOnboardingCompletion = async () => {
+            try {
+                const {
+                    data: { user },
+                } = await supabase.auth.getUser();
+                if (!user) {
+                    navigate("/auth");
+                    return;
+                }
+
+                // Check if user has already completed end user onboarding
+                const { data: existingState } = await supabase
+                    .from("onboarding_state")
+                    .select("completed_at")
+                    .eq("user_id", user.id)
+                    .eq("persona", "end_user")
+                    .maybeSingle();
+
+                if (existingState?.completed_at) {
+                    //Already completed, redirect to dashboard
+                    navigate("/dashboard", { replace: true });
+                    return;
+                }
+
+                setIsChecking(false);
+            } catch (error) {
+                const { prodConsole } = await import("@/lib/production-logger");
+                prodConsole.error("Error checking onboarding status:", error);
+                setIsChecking(false);
+            }
+        };
+
+        checkOnboardingCompletion();
+    }, [navigate]);
+
+    if (isChecking) {
+        return (
+            <div className="flex items-center justify-center min-h-screen">
+                <Loader2 className="h-8 w-8 animate-spin text-primary" />
+            </div>
+        );
+    }
+
+    return (
+        <OnboardingFlow
+            persona="end_user"
+            steps={configuredSteps}
+            completionRoute="/dashboard"
+        />
+    );
 }

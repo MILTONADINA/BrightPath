@@ -14,7 +14,7 @@ describe("Installation Tests", () => {
 
       const envContent = readFileSync(envExamplePath, "utf8");
       expect(envContent).toContain("VITE_SUPABASE_URL");
-      expect(envContent).toContain("VITE_SUPABASE_PUBLISHABLE_KEY");
+      expect(envContent).toContain("VITE_SUPABASE_ANON_KEY");
     });
 
     it("should have package.json with required scripts", () => {

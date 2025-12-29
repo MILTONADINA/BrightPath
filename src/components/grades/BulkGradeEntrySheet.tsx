@@ -37,7 +37,7 @@ export function BulkGradeEntrySheet({ assessment }: BulkGradeEntrySheetProps) {
   const [gradeEntries, setGradeEntries] = useState<GradeEntry[]>([]);
   const [saveStatus, setSaveStatus] = useState<"idle" | "saving" | "saved" | "error">("idle");
 
-  const { data: enrollments } = useClassEnrollments(assessment.class_section_id);
+  const { data: enrollments } = useClassEnrollments(assessment.class_id);
   const { data: existingGrades } = useAssessmentGrades(assessment.id);
   const bulkUpdateMutation = useBulkUpdateGrades();
 
@@ -66,11 +66,11 @@ export function BulkGradeEntrySheet({ assessment }: BulkGradeEntrySheetProps) {
       prev.map((entry) =>
         entry.student_id === studentId
           ? {
-              ...entry,
-              score: numValue,
-              grade: numValue !== null && assessment.total_marks ? calculateGrade(numValue, assessment.total_marks) : undefined,
-              changed: true,
-            }
+            ...entry,
+            score: numValue,
+            grade: numValue !== null && assessment.total_marks ? calculateGrade(numValue, assessment.total_marks) : undefined,
+            changed: true,
+          }
           : entry
       )
     );

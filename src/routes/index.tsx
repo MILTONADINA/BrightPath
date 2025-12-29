@@ -20,17 +20,22 @@ import Forbidden from "@/pages/Forbidden";
 // import { publicRoutes } from "./public.routes"; // Not needed with useRoutes
 
 // Lazy-loaded public pages
-const About = lazy(() => import("@/pages/About"));
+// About.tsx deleted - orphaned file
 const Privacy = lazy(() => import("@/pages/Privacy"));
 const Terms = lazy(() => import("@/pages/Terms"));
 const SecurityPage = lazy(() => import("@/pages/Security"));
 const Contact = lazy(() => import("@/pages/Contact"));
 const AcceptInvitation = lazy(() => import("@/pages/AcceptInvitation"));
 const SchoolAdminSignup = lazy(() => import("@/pages/SchoolAdminSignup"));
+const NewSignupFlow = lazy(() => import("@/pages/NewSignupFlow"));
 const ResumeSignup = lazy(() => import("@/pages/ResumeSignup"));
 const ResetPassword = lazy(() => import("@/pages/ResetPassword"));
+const AuthCallback = lazy(() => import("@/pages/AuthCallback"));
+const SetupRequired = lazy(() => import("@/pages/SetupRequired"));
+const Setup = lazy(() => import("@/pages/Setup"));
 const DashboardPage = lazy(() => import("@/pages/Dashboard"));
 const OwnerOnboarding = lazy(() => import("@/pages/OwnerOnboarding"));
+const EndUserOnboarding = lazy(() => import("@/pages/EndUserOnboarding"));
 const OnboardingWelcome = lazy(() => import("@/pages/onboarding/Welcome"));
 const StandaloneSchool = lazy(
   () => import("@/pages/onboarding/StandaloneSchool")
@@ -40,9 +45,7 @@ const GroupOrganization = lazy(
 );
 const GroupSchools = lazy(() => import("@/pages/onboarding/GroupSchools"));
 const HelpPage = lazy(() => import("@/pages/Help"));
-const MessageDetailPage = lazy(
-  () => import("@/components/communication/MessageDetailPage")
-);
+const MessageDetailPage = lazy(() => import("@/components/communication/MessageDetailPage").then(module => ({ default: module.MessageDetailPage })));
 
 // Role-specific lazy-loaded pages
 // Teacher
@@ -55,10 +58,12 @@ const TeacherAssessments = lazy(
   () => import("@/pages/teacher/TeacherAssessments")
 );
 const GradeEntry = lazy(() => import("@/pages/teacher/GradeEntry"));
+const GradeEntryDetail = lazy(() => import("@/pages/teacher/GradeEntryDetail")); // Newly Added
 const Materials = lazy(() => import("@/pages/teacher/Materials"));
 const TeacherTimetable = lazy(() => import("@/pages/teacher/TeacherTimetable"));
 const TeacherMessages = lazy(() => import("@/pages/teacher/TeacherMessages"));
 const TeacherAnalytics = lazy(() => import("@/pages/teacher/TeacherAnalytics"));
+const CoursesManagement = lazy(() => import("@/pages/courses/CoursesManagement"));
 
 // Principal
 const PrincipalDashboard = lazy(
@@ -121,6 +126,14 @@ const DepartmentCommunications = lazy(
   () => import("@/pages/hod/DepartmentCommunications")
 );
 
+// Nurse
+const NurseDashboard = lazy(() => import("@/pages/nurse/NurseDashboard"));
+const MedicalRecords = lazy(() => import("@/pages/nurse/MedicalRecords"));
+const ClinicVisits = lazy(() => import("@/pages/nurse/ClinicVisits"));
+
+// Counselor  
+const CounselorDashboard = lazy(() => import("@/pages/counselor/CounselorDashboard"));
+
 // Owner
 const OwnerConsole = lazy(() => import("@/pages/owner/NetworkDashboard"));
 const OwnerDashboard = lazy(() => import("@/pages/owner/OwnerDashboard"));
@@ -151,6 +164,10 @@ const AdminDashboard = lazyWithRetry(
   () => import("@/pages/admin/AdminDashboard"),
   "AdminDashboard"
 );
+const AdvancedAnalytics = lazyWithRetry(
+  () => import("@/pages/AdvancedAnalytics"),
+  "AdvancedAnalytics"
+);
 const UsersRoles = lazyWithRetry(
   () => import("@/pages/admin/UsersRoles"),
   "UsersRoles"
@@ -179,11 +196,38 @@ const DataTools = lazyWithRetry(
   () => import("@/pages/admin/DataTools"),
   "DataTools"
 );
+const SecurityDashboard = lazy(() => import("@/pages/SecurityDashboard"));
 const ImpersonationAudit = lazy(
   () => import("@/pages/admin/ImpersonationAudit")
 );
 const SessionManagement = lazy(
   () => import("@/pages/settings/SessionManagement")
+);
+
+// Additional Admin Pages
+const TransportManagement = lazy(
+  () => import("@/pages/admin/TransportManagement")
+);
+const DisciplinaryManagement = lazy(
+  () => import("@/pages/admin/DisciplinaryManagement")
+);
+const ActivitiesManagement = lazy(
+  () => import("@/pages/admin/ActivitiesManagement")
+);
+const BoardingManagement = lazy(
+  () => import("@/pages/admin/BoardingManagement")
+);
+const ExamManagement = lazy(
+  () => import("@/pages/admin/ExamManagement")
+);
+const AssetManagement = lazy(
+  () => import("@/pages/admin/AssetManagement")
+);
+const InventoryManagement = lazy(
+  () => import("@/pages/inventory/InventoryManagement")
+);
+const SubjectCatalog = lazy(
+  () => import("@/pages/admin/SubjectCatalog")
 );
 const FeeReminders = lazy(() => import("@/pages/finance/FeeRemindersPage"));
 const ConversationsPage = lazy(
@@ -197,11 +241,46 @@ const Departments = lazy(() => import("@/pages/Departments"));
 const Settings = lazy(() => import("@/pages/Settings"));
 const Reports = lazy(() => import("@/pages/Reports"));
 const Analytics = lazy(() => import("@/pages/Analytics"));
+const LibraryPage = lazy(() => import("@/pages/Library"));
 const Communication = lazy(() => import("@/pages/Communication"));
+const HouseholdsPage = lazy(() => import("@/pages/HouseholdsPage"));
+const CommunicationHub = lazy(() => import("@/pages/CommunicationHub"));
+const StudentDetails = lazy(() => import("@/pages/StudentDetails"));
 const Calendar = lazy(() => import("@/pages/Calendar"));
 const SubscriptionPlans = lazy(
   () => import("@/pages/platform/SubscriptionPlans")
 );
+
+// Detail pages (previously missing from active router)
+const InvoiceDetail = lazy(() => import("@/pages/InvoiceDetail"));
+const AssessmentDetail = lazy(() => import("@/pages/grades/AssessmentDetail"));
+
+// Vendor
+const VendorDashboard = lazy(
+  () => import("@/pages/vendor/VendorDashboard")
+);
+
+// Org Admin
+const OrgAdminDashboard = lazy(
+  () => import("@/pages/org/OrgAdminDashboard")
+);
+
+// Advanced Features (New)
+const HouseManagement = lazy(() => import("@/components/house/HouseManagement").then(module => ({ default: module.HouseManagementPage })));
+const ClinicManagement = lazy(() => import("@/components/health/ClinicManagement").then(module => ({ default: module.ClinicManagementPage })));
+const StaffLeaveManagement = lazy(() => import("@/pages/staff/LeaveManagement").then(module => ({ default: module.StaffLeaveManagementPage })));
+const ExamSeatingGenerator = lazy(() => import("@/components/exams/ExamSeatingGenerator").then(module => ({ default: module.ExamSeatingGenerator })));
+const InvigilatorSchedule = lazy(() => import("@/pages/exam/InvigilatorSchedule").then(module => ({ default: module.InvigilatorSchedulePage })));
+const AlumniDashboard = lazy(() => import("@/pages/alumni/AlumniDashboard").then(module => ({ default: module.AlumniDashboardPage })));
+
+// Scheduling
+const ScheduleCreator = lazy(() => import("@/pages/scheduling/ScheduleCreator"));
+const AdvancedScheduling = lazy(() => import("@/pages/scheduling/AdvancedScheduling"));
+
+// Nurse Routes
+import { nurseRoutes } from "./nurse.routes";
+// Counselor Routes
+import { counselorRoutes } from "./counselor.routes";
 
 // Import CommandMenu at route level to avoid Dialog Portal errors
 import { CommandMenu } from "@/components/navigation/CommandMenu";
@@ -221,10 +300,13 @@ function PublicPageLayout({ children }: { children: React.ReactNode }) {
 
 // Layout wrapper that includes main, OnboardingGuard, and CommandMenu
 function ProtectedPageLayout({ children }: { children: React.ReactNode }) {
+  // FIX: Force re-mount of OnboardingGuard when user changes to ensure fresh state
+  const { user } = useAuth();
+  
   return (
     <>
       <CommandMenu />
-      <OnboardingGuard>
+      <OnboardingGuard key={user?.id}>
         <main id="main-content" tabIndex={-1}>
           <ErrorBoundary>{children}</ErrorBoundary>
         </main>
@@ -233,16 +315,21 @@ function ProtectedPageLayout({ children }: { children: React.ReactNode }) {
   );
 }
 
+import MonitoringDashboardDirect from "@/pages/MonitoringDashboard";
+import { useAuth } from "@/contexts/AuthContext";
+
 // Helper function to create RBAC-protected route elements
 function createRBACRoute(
   path: string,
-  Component: React.LazyExoticComponent<() => JSX.Element>
+  Component: React.LazyExoticComponent<() => JSX.Element> | React.ComponentType
 ) {
   return (
     <RBACRoute path={path}>
-      <Suspense fallback={<LoadingSpinner />}>
-        <Component />
-      </Suspense>
+      <ErrorBoundary>
+        <Suspense fallback={<LoadingSpinner />}>
+          <Component />
+        </Suspense>
+      </ErrorBoundary>
     </RBACRoute>
   );
 }
@@ -266,19 +353,31 @@ export function AppRoutes() {
         </PublicPageLayout>
       ),
     },
-    // Route aliases for signup/signin (redirect to /auth for backwards compatibility)
-    { path: "/signup", element: <Navigate to="/auth" replace /> },
-    { path: "/signin", element: <Navigate to="/auth" replace /> },
+    // New signup flow with email verification
     {
-      path: "/about",
+      path: "/signup",
       element: (
         <PublicPageLayout>
           <Suspense fallback={<LoadingSpinner />}>
-            <About />
+            <NewSignupFlow />
           </Suspense>
         </PublicPageLayout>
       ),
     },
+    // Email verification route (for email link redirects)
+    {
+      path: "/verify-email",
+      element: (
+        <PublicPageLayout>
+          <Suspense fallback={<LoadingSpinner />}>
+            <NewSignupFlow />
+          </Suspense>
+        </PublicPageLayout>
+      ),
+    },
+    // Signin alias (redirect to /auth for backwards compatibility)
+    { path: "/signin", element: <Navigate to="/auth" replace /> },
+    // /about route removed - About.tsx deleted as orphaned file
     {
       path: "/contact",
       element: (
@@ -359,6 +458,39 @@ export function AppRoutes() {
         </PublicPageLayout>
       ),
     },
+    // OAuth Callback Route (BLOCKER-002 FIX)
+    {
+      path: "/auth/callback",
+      element: (
+        <PublicPageLayout>
+          <Suspense fallback={<LoadingSpinner />}>
+            <AuthCallback />
+          </Suspense>
+        </PublicPageLayout>
+      ),
+    },
+    // Setup Required Page (CRITICAL-003 FIX)
+    {
+      path: "/setup-required",
+      element: (
+        <PublicPageLayout>
+          <Suspense fallback={<LoadingSpinner />}>
+            <SetupRequired />
+          </Suspense>
+        </PublicPageLayout>
+      ),
+    },
+    // Setup Page for OAuth users without profiles (BLOCKER-006 FIX)
+    {
+      path: "/setup",
+      element: (
+        <ProtectedPageLayout>
+          <Suspense fallback={<LoadingSpinner />}>
+            <Setup />
+          </Suspense>
+        </ProtectedPageLayout>
+      ),
+    },
 
     // Onboarding routes (protected but accessible during onboarding)
     {
@@ -367,6 +499,16 @@ export function AppRoutes() {
         <ProtectedPageLayout>
           <Suspense fallback={<LoadingSpinner />}>
             <OwnerOnboarding />
+          </Suspense>
+        </ProtectedPageLayout>
+      ),
+    },
+    {
+      path: "/onboarding/end-user",
+      element: (
+        <ProtectedPageLayout>
+          <Suspense fallback={<LoadingSpinner />}>
+            <EndUserOnboarding />
           </Suspense>
         </ProtectedPageLayout>
       ),
@@ -417,6 +559,16 @@ export function AppRoutes() {
       path: "/",
       element: <ProtectedRoute />,
       children: [
+        {
+          path: "/monitoring",
+          element: <RoleBasedLayout />,
+          children: [
+            {
+              index: true,
+              element: createRBACRoute("/monitoring", MonitoringDashboardDirect),
+            },
+          ],
+        },
         {
           path: "/dashboard",
           element: <RoleBasedLayout />,
@@ -515,6 +667,10 @@ export function AppRoutes() {
               index: true,
               element: createRBACRoute("/teacher/grade-entry", GradeEntry),
             },
+            {
+              path: ":assessmentId",
+              element: createRBACRoute("/teacher/grade-entry/:assessmentId", GradeEntryDetail),
+            },
           ],
         },
         {
@@ -524,6 +680,16 @@ export function AppRoutes() {
             {
               index: true,
               element: createRBACRoute("/teacher/materials", Materials),
+            },
+          ],
+        },
+        {
+          path: "/teacher/courses",
+          element: <RoleBasedLayout />,
+          children: [
+            {
+              index: true,
+              element: createRBACRoute("/teacher/courses", CoursesManagement),
             },
           ],
         },
@@ -625,6 +791,16 @@ export function AppRoutes() {
             },
           ],
         },
+        {
+          path: "/principal/courses",
+          element: <RoleBasedLayout />,
+          children: [
+            {
+              index: true,
+              element: createRBACRoute("/principal/courses", CoursesManagement),
+            },
+          ],
+        },
 
         // Finance Routes
         {
@@ -693,6 +869,11 @@ export function AppRoutes() {
             },
           ],
         },
+
+        // Nurse Routes
+        ...nurseRoutes,
+        // Counselor Routes
+        ...counselorRoutes,
         {
           path: "/finance/reports",
           element: <RoleBasedLayout />,
@@ -973,6 +1154,90 @@ export function AppRoutes() {
           ],
         },
 
+        // Nurse Routes
+        {
+          path: "/nurse/dashboard",
+          element: <RoleBasedLayout />,
+          children: [
+            {
+              index: true,
+              element: createRBACRoute("/nurse/dashboard", NurseDashboard),
+            },
+          ],
+        },
+        {
+          path: "/nurse/records",
+          element: <RoleBasedLayout />,
+          children: [
+            {
+              index: true,
+              element: createRBACRoute("/nurse/records", NurseDashboard),
+            },
+          ],
+        },
+        {
+          path: "/nurse/visits",
+          element: <RoleBasedLayout />,
+          children: [
+            {
+              index: true,
+              element: createRBACRoute("/nurse/visits", NurseDashboard),
+            },
+          ],
+        },
+        {
+          path: "/nurse/medical-records",
+          element: <RoleBasedLayout />,
+          children: [
+            {
+              index: true,
+              element: createRBACRoute("/nurse/medical-records", MedicalRecords),
+            },
+          ],
+        },
+        {
+          path: "/nurse/clinic-visits",
+          element: <RoleBasedLayout />,
+          children: [
+            {
+              index: true,
+              element: createRBACRoute("/nurse/clinic-visits", ClinicVisits),
+            },
+          ],
+        },
+
+        // Counselor Routes
+        {
+          path: "/counselor/dashboard",
+          element: <RoleBasedLayout />,
+          children: [
+            {
+              index: true,
+              element: createRBACRoute("/counselor/dashboard", CounselorDashboard),
+            },
+          ],
+        },
+        {
+          path: "/counselor/sessions",
+          element: <RoleBasedLayout />,
+          children: [
+            {
+              index: true,
+              element: createRBACRoute("/counselor/sessions", CounselorDashboard),
+            },
+          ],
+        },
+        {
+          path: "/counselor/welfare",
+          element: <RoleBasedLayout />,
+          children: [
+            {
+              index: true,
+              element: createRBACRoute("/counselor/welfare", CounselorDashboard),
+            },
+          ],
+        },
+
         // Owner Routes
         {
           path: "/owner/console",
@@ -1047,6 +1312,50 @@ export function AppRoutes() {
             {
               index: true,
               element: createRBACRoute("/owner/settings", OwnerSettings),
+            },
+          ],
+        },
+
+        // Vendor Routes
+        {
+          path: "/vendor",
+          element: <RoleBasedLayout />,
+          children: [
+            {
+              index: true,
+              element: createRBACRoute("/vendor", VendorDashboard),
+            },
+          ],
+        },
+        {
+          path: "/vendor/dashboard",
+          element: <RoleBasedLayout />,
+          children: [
+            {
+              index: true,
+              element: createRBACRoute("/vendor/dashboard", VendorDashboard),
+            },
+          ],
+        },
+
+        // Org Admin Routes
+        {
+          path: "/org",
+          element: <RoleBasedLayout />,
+          children: [
+            {
+              index: true,
+              element: createRBACRoute("/org", OrgAdminDashboard),
+            },
+          ],
+        },
+        {
+          path: "/org/dashboard",
+          element: <RoleBasedLayout />,
+          children: [
+            {
+              index: true,
+              element: createRBACRoute("/org/dashboard", OrgAdminDashboard),
             },
           ],
         },
@@ -1192,6 +1501,20 @@ export function AppRoutes() {
             },
           ],
         },
+
+        {
+          path: "/analytics/advanced",
+          element: <RoleBasedLayout />,
+          children: [
+            {
+              index: true,
+              element: createRBACRoute(
+                "/analytics/advanced",
+                AdvancedAnalytics
+              ),
+            },
+          ],
+        },
         {
           path: "/admin/users-roles",
           element: <RoleBasedLayout />,
@@ -1272,6 +1595,16 @@ export function AppRoutes() {
           ],
         },
         {
+          path: "/admin/security",
+          element: <RoleBasedLayout />,
+          children: [
+            {
+              index: true,
+              element: createRBACRoute("/admin/security", SecurityDashboard),
+            },
+          ],
+        },
+        {
           path: "/admin/impersonation-audit",
           element: <RoleBasedLayout />,
           children: [
@@ -1281,6 +1614,106 @@ export function AppRoutes() {
                 "/admin/impersonation-audit",
                 ImpersonationAudit
               ),
+            },
+          ],
+        },
+        {
+          path: "/admin/transport",
+          element: <RoleBasedLayout />,
+          children: [
+            {
+              index: true,
+              element: createRBACRoute("/admin/transport", TransportManagement),
+            },
+          ],
+        },
+        {
+          path: "/admin/disciplinary",
+          element: <RoleBasedLayout />,
+          children: [
+            {
+              index: true,
+              element: createRBACRoute("/admin/disciplinary", DisciplinaryManagement),
+            },
+          ],
+        },
+        {
+          path: "/admin/activities",
+          element: <RoleBasedLayout />,
+          children: [
+            {
+              index: true,
+              element: createRBACRoute("/admin/activities", ActivitiesManagement),
+            },
+          ],
+        },
+        {
+          path: "/admin/boarding",
+          element: <RoleBasedLayout />,
+          children: [
+            {
+              index: true,
+              element: createRBACRoute("/admin/boarding", BoardingManagement),
+            },
+          ],
+        },
+        {
+          path: "/admin/exams",
+          element: <RoleBasedLayout />,
+          children: [
+            {
+              index: true,
+              element: createRBACRoute("/admin/exams", ExamManagement),
+            },
+          ],
+        },
+        {
+          path: "/admin/assets",
+          element: <RoleBasedLayout />,
+          children: [
+            {
+              index: true,
+              element: createRBACRoute("/admin/assets", AssetManagement),
+            },
+          ],
+        },
+        {
+          path: "/admin/inventory",
+          element: <RoleBasedLayout />,
+          children: [
+            {
+              index: true,
+              element: createRBACRoute("/admin/inventory", InventoryManagement),
+            },
+          ],
+        },
+        {
+          path: "/admin/courses",
+          element: <RoleBasedLayout />,
+          children: [
+            {
+              index: true,
+              element: createRBACRoute("/admin/courses", CoursesManagement),
+            },
+          ],
+        },
+        {
+          path: "/admin/subjects",
+          element: <RoleBasedLayout />,
+          children: [
+            {
+              index: true,
+              element: createRBACRoute("/admin/subjects", SubjectCatalog),
+            },
+          ],
+        },
+        {
+          path: "/library",
+          element: <RoleBasedLayout />,
+          children: [
+            {
+              index: true,
+              element: createRBACRoute("/library", LibraryPage),
             },
           ],
         },
@@ -1318,12 +1751,96 @@ export function AppRoutes() {
           ],
         },
 
+        // Advanced Features Routes (New)
+        {
+          path: "/houses",
+          element: <RoleBasedLayout />,
+          children: [
+            {
+              index: true,
+              element: createRBACRoute("/houses", HouseManagement),
+            },
+          ],
+        },
+        {
+          path: "/clinic",
+          element: <RoleBasedLayout />,
+          children: [
+            {
+              index: true,
+              element: createRBACRoute("/clinic", ClinicManagement),
+            },
+          ],
+        },
+        {
+          path: "/staff/leave",
+          element: <RoleBasedLayout />,
+          children: [
+            {
+              index: true,
+              element: createRBACRoute("/staff/leave", StaffLeaveManagement),
+            },
+          ],
+        },
+        {
+          path: "/exams/:id/seating",
+          element: <RoleBasedLayout />,
+          children: [
+            {
+              index: true,
+              element: createRBACRoute("/exams/:id/seating", ExamSeatingGenerator),
+            },
+          ],
+        },
+        {
+          path: "/exams/invigilation",
+          element: <RoleBasedLayout />,
+          children: [
+            {
+              index: true,
+              element: createRBACRoute("/exams/invigilation", InvigilatorSchedule),
+            },
+          ],
+        },
+        {
+          path: "/alumni",
+          element: <RoleBasedLayout />,
+          children: [
+            {
+              index: true,
+              element: createRBACRoute("/alumni", AlumniDashboard),
+            },
+          ],
+        },
+        {
+          path: "/scheduling",
+          element: <RoleBasedLayout />,
+          children: [
+            {
+              index: true,
+              element: createRBACRoute("/scheduling", ScheduleCreator),
+            },
+            {
+              path: "create",
+              element: createRBACRoute("/scheduling/create", ScheduleCreator),
+            },
+            {
+              path: "advanced",
+              element: createRBACRoute("/scheduling/advanced", AdvancedScheduling),
+            },
+          ],
+        },
+
         // Shared Routes (accessible to multiple roles)
         {
           path: "/students",
           element: <RoleBasedLayout />,
           children: [
             { index: true, element: createRBACRoute("/students", Students) },
+            {
+              path: ":id/details",
+              element: createRBACRoute("/students/:id/details", StudentDetails),
+            },
           ],
         },
         {
@@ -1350,6 +1867,34 @@ export function AppRoutes() {
             { index: true, element: createRBACRoute("/settings", Settings) },
           ],
         },
+        // E2E Test Compatibility: Settings route aliases
+        {
+          path: "/admin/settings",
+          element: <Navigate to="/settings" replace />,
+        },
+        {
+          path: "/admin/settings/ai",
+          element: <Navigate to="/settings" replace />,
+        },
+        {
+          path: "/admin/settings/admission-numbers",
+          element: <Navigate to="/settings" replace />,
+        },
+        {
+          path: "/admin/settings/contracts",
+          element: <Navigate to="/settings" replace />,
+        },
+        {
+          path: "/owner/settings/subscription",
+          element: <Navigate to="/owner/billing" replace />,
+        },
+        {
+          path: "/platform-admin/settings",
+          element: <RoleBasedLayout />,
+          children: [
+            { index: true, element: createRBACRoute("/platform-admin/settings", Settings) },
+          ],
+        },
         {
           path: "/reports",
           element: <RoleBasedLayout />,
@@ -1372,6 +1917,20 @@ export function AppRoutes() {
               index: true,
               element: createRBACRoute("/communication", Communication),
             },
+            {
+              path: "hub",
+              element: createRBACRoute("/communication/hub", CommunicationHub),
+            },
+          ],
+        },
+        {
+          path: "/households",
+          element: <RoleBasedLayout />,
+          children: [
+            {
+              index: true,
+              element: createRBACRoute("/households", HouseholdsPage),
+            },
           ],
         },
         {
@@ -1379,6 +1938,31 @@ export function AppRoutes() {
           element: <RoleBasedLayout />,
           children: [
             { index: true, element: createRBACRoute("/calendar", Calendar) },
+          ],
+        },
+
+        // Detail Routes (previously missing - migrated from dashboard.routes.tsx)
+        {
+          path: "/invoice/:id",
+          element: <RoleBasedLayout />,
+          children: [
+            {
+              index: true,
+              element: createRBACRoute("/invoice/:id", InvoiceDetail),
+            },
+          ],
+        },
+        {
+          path: "/grades/assessment/:id",
+          element: <RoleBasedLayout />,
+          children: [
+            {
+              index: true,
+              element: createRBACRoute(
+                "/grades/assessment/:id",
+                AssessmentDetail
+              ),
+            },
           ],
         },
       ],

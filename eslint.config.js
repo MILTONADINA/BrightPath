@@ -9,12 +9,18 @@ export default tseslint.config(
   {
     ignores: [
       "dist",
+      "dev-dist",
+      ".next/**", // Auto-generated Next.js files
+      "backend/dist/**",
+      "backend/generated/**",
       "e2e/**",
       "scripts/**/*.mjs", // ES module scripts - utility files
+      "*.ts", // Root-level utility scripts like verify-data.ts
       // Parser has issues with these test files (false positives)
       "src/tests/hooks/useEntitlements.test.ts",
       "src/tests/hooks/useFees.test.ts",
       "src/tests/hooks/useStudents.test.ts",
+      "supabase/**",
     ]
   },
   {
@@ -33,7 +39,9 @@ export default tseslint.config(
       ...reactHooks.configs.recommended.rules,
       "react-refresh/only-export-components": ["warn", { allowConstantExport: true }],
       "@typescript-eslint/no-unused-vars": "off",
-      "@typescript-eslint/no-explicit-any": "warn", // Downgraded to warning - address incrementally
+      // NOTE: any types disabled for now - can be incrementally addressed
+      // Many legacy patterns and third-party integrations require any types
+      "@typescript-eslint/no-explicit-any": "off",
       "no-console": ["error", { allow: ["warn", "error"] }],
       "jsx-a11y/control-has-associated-label": "error",
     },
@@ -45,7 +53,6 @@ export default tseslint.config(
       "@typescript-eslint": tseslint.plugin,
     },
     rules: {
-      "@typescript-eslint/no-explicit-any": "warn", // Downgrade to warning in tests
       "no-console": "off", // Allow console in tests for debugging
       "@typescript-eslint/ban-ts-comment": "warn", // Downgrade to warning
       "jsx-a11y/control-has-associated-label": "off", // Tests may intentionally create violations
@@ -61,7 +68,6 @@ export default tseslint.config(
     },
     rules: {
       "@typescript-eslint/no-require-imports": "off", // Config files often use require
-      "@typescript-eslint/no-explicit-any": "warn",
       "no-console": "off", // Allow console in config files
     },
   },
@@ -77,7 +83,6 @@ export default tseslint.config(
     },
     rules: {
       "no-console": "off", // Scripts need console output
-      "@typescript-eslint/no-explicit-any": "warn",
     },
   },
   // Override for main entry point - allow console for initialization

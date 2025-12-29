@@ -7,7 +7,7 @@ export interface CourseMaterial {
   id: string;
   tenant_id: string;
   course_id: string | null;
-  class_section_id: string | null;
+  class_id: string | null;
   uploaded_by: string | null;
   title: string;
   description: string | null;
@@ -37,7 +37,7 @@ export function useCourseMaterials() {
         .select(`
           *,
           courses(name, code),
-          class_sections(name),
+          classes(name),
           profiles!course_materials_uploaded_by_fkey(full_name)
         `)
         .eq("tenant_id", profile.tenant_id)
@@ -137,7 +137,7 @@ export function useUploadCourseMaterial() {
 
         if (insertError) {
           // Clean up uploaded file if metadata insert fails
-          await supabase.storage.from("course-materials").remove([filePath]).catch(() => {
+          await supabase.storage.from("course_materials").remove([filePath]).catch(() => {
             // Ignore cleanup errors
           });
           throw insertError;
@@ -204,7 +204,7 @@ export function useDeleteCourseMaterial() {
     mutationFn: async ({ id, filePath }: { id: string; filePath: string }) => {
       // Delete from storage
       const { error: storageError } = await supabase.storage
-        .from("course-materials")
+        .from("course_materials")
         .remove([filePath]);
 
       if (storageError) throw storageError;
@@ -234,7 +234,7 @@ export function useDownloadCourseMaterial() {
     mutationFn: async ({ id, filePath, fileName }: { id: string; filePath: string; fileName: string }) => {
       // Get signed URL for download
       const { data, error } = await supabase.storage
-        .from("course-materials")
+        .from("course_materials")
         .createSignedUrl(filePath, 60); // 60 seconds expiry
 
       if (error) throw error;

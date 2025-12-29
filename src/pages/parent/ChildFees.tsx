@@ -1,10 +1,181 @@
-import { useNavigate } from "react-router-dom";
+import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Badge } from "@/components/ui/badge";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
-import { CreditCard, FileText, Receipt } from "lucide-react";
+import { useAuth } from "@/contexts/AuthContext";
+import { useChildrenForParent } from "@/hooks/useStudents";
+import { CreditCard, FileText, Receipt, AlertCircle, Download, CheckCircle, Clock, XCircle } from "lucide-react";
+import { format } from "date-fns";
+import { formatCurrency } from "@/lib/utils";
 
 const ChildFees = () => {
-  const navigate = useNavigate();
+  const { profile } = useAuth();
+  const [selectedChildId, setSelectedChildId] = useState<string>("");
+
+  // Get parent's children
+  const { data: childrenData, isLoading: childrenLoading } = useChildrenForParent(profile?.id || "");
+
+  // Transform children data
+  type StudentWithProfile = {
+    id: string;
+    admission_number?: string | null;
+    profiles?: {
+      id?: string;
+      full_name?: string | null;
+    } | null;
+    enrollments?: Array<{
+      id?: string;
+      class_id?: string | null;
+      classes?: {
+        name?: string | null;
+      } | null;
+    }> | null;
+  };
+
+  const children = childrenData?.map((s: StudentWithProfile) => ({
+    id: s.id,
+    name: s.profiles?.full_name || "Unknown",
+    admissionNumber: s.admission_number || "",
+    class: s.enrollments?.[0]?.classes?.name || "Not assigned",
+    profileId: s.profiles?.id || "",
+  })) || [];
+
+  // Auto-select first child if only one
+  if (children.length === 1 && !selectedChildId) {
+    setSelectedChildId(children[0].id);
+  }
+
+  // Get selected child's invoices
+  const { data: invoices, isLoading: invoicesLoading } = useQuery({
+    queryKey: ["child-invoices", selectedChildId, profile?.tenant_id],
+    queryFn: async () => {
+      if (!selectedChildId || !profile?.tenant_id) return [];
+
+      const { data, error } = await supabase
+        .from("invoices")
+        .select(`
+          id,
+          invoice_number,
+          total_amount,
+          paid_amount,
+          status,
+          due_date,
+          created_at,
+          description,
+          academic_years(name),
+          terms(name)
+        `)
+        .eq("student_id", selectedChildId)
+        .eq("tenant_id", profile.tenant_id)
+        .order("created_at", { ascending: false });
+
+      if (error) throw error;
+      return data || [];
+    },
+    enabled: !!selectedChildId && !!profile?.tenant_id,
+  });
+
+  // Get selected child's payments
+  const { data: payments, isLoading: paymentsLoading } = useQuery({
+    queryKey: ["child-payments", selectedChildId, profile?.tenant_id],
+    queryFn: async () => {
+      if (!selectedChildId || !profile?.tenant_id) return [];
+
+      const { data, error } = await supabase
+        .from("payments")
+        .select(`
+          id,
+          amount,
+          payment_method,
+          payment_reference,
+          status,
+          paid_at,
+          created_at,
+          invoices(invoice_number, description)
+        `)
+        .eq("tenant_id", profile.tenant_id)
+        .in("invoice_id", invoices?.map(inv => inv.id) || [])
+        .order("paid_at", { ascending: false });
+
+      if (error) throw error;
+      return data || [];
+    },
+    enabled: !!selectedChildId && !!profile?.tenant_id && !!invoices,
+  });
+
+  const selectedChild = children.find(c => c.id === selectedChildId);
+
+  // Calculate financial summary
+  const totalOwed = invoices?.reduce((sum, inv) => {
+    const total = Number(inv.total_amount || 0);
+    const paid = Number(inv.paid_amount || 0);
+    return sum + (total - paid);
+  }, 0) || 0;
+
+  const totalPaid = invoices?.reduce((sum, inv) => sum + Number(inv.paid_amount || 0), 0) || 0;
+  const totalInvoiced = invoices?.reduce((sum, inv) => sum + Number(inv.total_amount || 0), 0) || 0;
+
+  const getStatusIcon = (status: string) => {
+    switch (status) {
+      case "paid":
+        return <CheckCircle className="h-4 w-4 text-green-600" />;
+      case "partial":
+        return <Clock className="h-4 w-4 text-yellow-600" />;
+      case "pending":
+        return <Clock className="h-4 w-4 text-orange-600" />;
+      case "overdue":
+        return <XCircle className="h-4 w-4 text-red-600" />;
+      default:
+        return <FileText className="h-4 w-4" />;
+    }
+  };
+
+  const getStatusBadgeVariant = (status: string): "default" | "secondary" | "destructive" | "outline" => {
+    switch (status) {
+      case "paid":
+        return "default";
+      case "partial":
+        return "secondary";
+      case "overdue":
+        return "destructive";
+      default:
+        return "outline";
+    }
+  };
+
+  if (childrenLoading) {
+    return (
+      <div className="space-y-6">
+        <Skeleton className="h-8 w-64" />
+        <Skeleton className="h-32 w-full" />
+      </div>
+    );
+  }
+
+  if (children.length === 0) {
+    return (
+      <div className="space-y-6">
+        <div>
+          <h1 className="text-3xl font-bold">Fees & Payments</h1>
+          <p className="text-muted-foreground">
+            View statements, pay fees, and access receipts
+          </p>
+        </div>
+        <Alert>
+          <AlertCircle className="h-4 w-4" />
+          <AlertDescription>
+            No children found. Please contact the school administrator to link your child's account.
+          </AlertDescription>
+        </Alert>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
@@ -15,46 +186,237 @@ const ChildFees = () => {
             View statements, pay fees, and access receipts
           </p>
         </div>
-        <Button onClick={() => navigate("/parent/child-fees")}>
-          <CreditCard className="mr-2 h-4 w-4" />
-          Pay Now
-        </Button>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2">
+      {/* Child Selector (if multiple children) */}
+      {children.length > 1 && (
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <FileText className="h-5 w-5" />
-              Statements
-            </CardTitle>
-            <CardDescription>Outstanding balance and history</CardDescription>
+            <CardTitle>Select Child</CardTitle>
           </CardHeader>
           <CardContent>
-            <p className="text-2xl font-bold">KES 25,000</p>
-            <p className="text-sm text-muted-foreground">Outstanding balance</p>
+            <Select value={selectedChildId} onValueChange={setSelectedChildId}>
+              <SelectTrigger>
+                <SelectValue placeholder="Choose a child" />
+              </SelectTrigger>
+              <SelectContent>
+                {children.map((child) => (
+                  <SelectItem key={child.id} value={child.id}>
+                    {child.name} ({child.class})
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </CardContent>
         </Card>
+      )}
 
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Receipt className="h-5 w-5" />
-              Payment History
-            </CardTitle>
-            <CardDescription>Previous payments and receipts</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Button
-              variant="outline"
-              className="w-full"
-              onClick={() => navigate("/parent/child-fees")}
-            >
-              View Receipts
-            </Button>
-          </CardContent>
-        </Card>
-      </div>
+      {!selectedChildId ? (
+        <Alert>
+          <AlertCircle className="h-4 w-4" />
+          <AlertDescription>
+            Please select a child to view their fees.
+          </AlertDescription>
+        </Alert>
+      ) : (
+        <>
+          {/* Financial Summary Cards */}
+          <div className="grid gap-4 md:grid-cols-3">
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">Outstanding Balance</CardTitle>
+                <FileText className="h-4 w-4 text-muted-foreground" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold">{formatCurrency(totalOwed)}</div>
+                <p className="text-xs text-muted-foreground">
+                  Amount due
+                </p>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">Total Paid</CardTitle>
+                <CheckCircle className="h-4 w-4 text-muted-foreground" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold">{formatCurrency(totalPaid)}</div>
+                <p className="text-xs text-muted-foreground">
+                  Payments received
+                </p>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium">Total Invoiced</CardTitle>
+                <Receipt className="h-4 w-4 text-muted-foreground" />
+              </CardHeader>
+              <CardContent>
+                <div className="text-2xl font-bold">{formatCurrency(totalInvoiced)}</div>
+                <p className="text-xs text-muted-foreground">
+                  {selectedChild?.name}
+                </p>
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Invoices Table */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <FileText className="h-5 w-5" />
+                Fee Statements
+              </CardTitle>
+              <CardDescription>All invoices for {selectedChild?.name}</CardDescription>
+            </CardHeader>
+            <CardContent>
+              {invoicesLoading ? (
+                <div className="space-y-2">
+                  <Skeleton className="h-12 w-full" />
+                  <Skeleton className="h-12 w-full" />
+                  <Skeleton className="h-12 w-full" />
+                </div>
+              ) : !invoices || invoices.length === 0 ? (
+                <Alert>
+                  <AlertCircle className="h-4 w-4" />
+                  <AlertDescription>
+                    No invoices found for this student.
+                  </AlertDescription>
+                </Alert>
+              ) : (
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Invoice #</TableHead>
+                      <TableHead>Description</TableHead>
+                      <TableHead>Due Date</TableHead>
+                      <TableHead className="text-right">Amount</TableHead>
+                      <TableHead className="text-right">Paid</TableHead>
+                      <TableHead className="text-right">Balance</TableHead>
+                      <TableHead>Status</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {invoices.map((invoice) => {
+                      const total = Number(invoice.total_amount || 0);
+                      const paid = Number(invoice.paid_amount || 0);
+                      const balance = total - paid;
+
+                      return (
+                        <TableRow key={invoice.id}>
+                          <TableCell className="font-medium">{invoice.invoice_number}</TableCell>
+                          <TableCell>
+                            <div className="space-y-1">
+                              <div>{invoice.description || "School Fees"}</div>
+                              {invoice.terms?.name && (
+                                <div className="text-xs text-muted-foreground">
+                                  {invoice.terms.name}
+                                  {invoice.academic_years?.name && ` - ${invoice.academic_years.name}`}
+                                </div>
+                              )}
+                            </div>
+                          </TableCell>
+                          <TableCell>
+                            {invoice.due_date ? format(new Date(invoice.due_date), "MMM d, yyyy") : "—"}
+                          </TableCell>
+                          <TableCell className="text-right">{formatCurrency(total)}</TableCell>
+                          <TableCell className="text-right">{formatCurrency(paid)}</TableCell>
+                          <TableCell className="text-right font-medium">{formatCurrency(balance)}</TableCell>
+                          <TableCell>
+                            <Badge variant={getStatusBadgeVariant(invoice.status)} className="flex items-center gap-1 w-fit">
+                              {getStatusIcon(invoice.status)}
+                              {invoice.status}
+                            </Badge>
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })}
+                  </TableBody>
+                </Table>
+              )}
+            </CardContent>
+          </Card>
+
+          {/* Payment History */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Receipt className="h-5 w-5" />
+                Payment History
+              </CardTitle>
+              <CardDescription>Recent payments and receipts</CardDescription>
+            </CardHeader>
+            <CardContent>
+              {paymentsLoading ? (
+                <div className="space-y-2">
+                  <Skeleton className="h-12 w-full" />
+                  <Skeleton className="h-12 w-full" />
+                </div>
+              ) : !payments || payments.length === 0 ? (
+                <Alert>
+                  <AlertCircle className="h-4 w-4" />
+                  <AlertDescription>
+                    No payment history found.
+                  </AlertDescription>
+                </Alert>
+              ) : (
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Date</TableHead>
+                      <TableHead>Invoice</TableHead>
+                      <TableHead>Method</TableHead>
+                      <TableHead>Reference</TableHead>
+                      <TableHead className="text-right">Amount</TableHead>
+                      <TableHead>Status</TableHead>
+                      <TableHead></TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {payments.map((payment) => (
+                      <TableRow key={payment.id}>
+                        <TableCell>
+                          {payment.paid_at
+                            ? format(new Date(payment.paid_at), "MMM d, yyyy")
+                            : format(new Date(payment.created_at), "MMM d, yyyy")}
+                        </TableCell>
+                        <TableCell>
+                          <div className="space-y-1">
+                            <div className="font-medium">{payment.invoices?.invoice_number || "—"}</div>
+                            {payment.invoices?.description && (
+                              <div className="text-xs text-muted-foreground">
+                                {payment.invoices.description}
+                              </div>
+                            )}
+                          </div>
+                        </TableCell>
+                        <TableCell className="capitalize">{payment.payment_method || "—"}</TableCell>
+                        <TableCell className="font-mono text-xs">{payment.payment_reference || "—"}</TableCell>
+                        <TableCell className="text-right font-medium">
+                          {formatCurrency(Number(payment.amount || 0))}
+                        </TableCell>
+                        <TableCell>
+                          <Badge variant={payment.status === "completed" ? "default" : "secondary"}>
+                            {payment.status}
+                          </Badge>
+                        </TableCell>
+                        <TableCell>
+                          <Button variant="ghost" size="sm">
+                            <Download className="h-4 w-4 mr-1" />
+                            Receipt
+                          </Button>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              )}
+            </CardContent>
+          </Card>
+        </>
+      )}
     </div>
   );
 };

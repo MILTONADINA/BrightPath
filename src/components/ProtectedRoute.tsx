@@ -48,13 +48,13 @@ export function ProtectedRoute({ requiredRole }: ProtectedRouteProps) {
           .maybeSingle();
 
         if (error) {
-          // Silently handle errors to prevent console errors
+          // Log error for debugging
           prodConsole.error("Error fetching password status:", error);
         } else if (data) {
           setMustChangePassword(data.must_change_password || false);
         }
       } catch (error) {
-        // Silently handle errors to prevent console errors
+        // Log error for debugging
         prodConsole.error("Error checking password status:", error);
       } finally {
         setCheckingPassword(false);
@@ -114,6 +114,20 @@ export function ProtectedRoute({ requiredRole }: ProtectedRouteProps) {
   // Check if password change is required
   if (mustChangePassword) {
     return <ChangePasswordPrompt />;
+  }
+
+  // CRITICAL FIX: Check for incomplete onboarding FIRST
+  // User may have tenant_id from completing step 0 (org basics)
+  // but still need to complete remaining onboarding steps
+  if (shouldRedirectOnboarding && onboardingRedirectPath) {
+    // Don't redirect if already on the onboarding path
+    if (!location.pathname.startsWith(onboardingRedirectPath)) {
+      prodConsole.info("[ProtectedRoute] Redirecting to incomplete onboarding:", {
+        redirectPath: onboardingRedirectPath,
+        currentPath: location.pathname
+      });
+      return <Navigate to={onboardingRedirectPath} replace />;
+    }
   }
 
   // Check if profile setup is complete
@@ -275,51 +289,54 @@ export function ProtectedRoute({ requiredRole }: ProtectedRouteProps) {
     currentPath.startsWith(path)
   );
 
-  if (!shouldSkipCheck && !canAccessRoute(currentPath)) {
-    const homeRoute = getHomeRoute();
+  if (!shouldSkipCheck) {
+    const hasAccess = canAccessRoute(currentPath);
+    if (!hasAccess) {
+      const homeRoute = getHomeRoute();
 
-    // Log unauthorized access attempt for security audit
-    if (user?.id) {
-      try {
-        logUnauthorizedAccess(user.id, currentPath, "route_access");
-      } catch (error) {
-        // Silently handle logging errors
-        prodConsole.error(
-          "[ProtectedRoute] Failed to log unauthorized access:",
-          error
-        );
+      // Log unauthorized access attempt for security audit
+      if (user?.id) {
+        try {
+          logUnauthorizedAccess(user.id, currentPath, "route_access");
+        } catch (error) {
+          // Silently handle logging errors
+          prodConsole.error(
+            "[ProtectedRoute] Failed to log unauthorized access:",
+            error
+          );
+        }
       }
-    }
 
-    // Prevent self-redirect loop
-    if (currentPath === homeRoute) {
-      prodConsole.warn(
-        "[ProtectedRoute] Prevented self-redirect to:",
-        homeRoute
-      );
-      return <Outlet />;
-    }
+      // Prevent self-redirect loop
+      if (currentPath === homeRoute) {
+        prodConsole.warn(
+          "[ProtectedRoute] Prevented self-redirect to:",
+          homeRoute
+        );
+        return <Outlet />;
+      }
 
-    // Verify homeRoute is accessible
-    if (homeRoute && !canAccessRoute(homeRoute)) {
-      prodConsole.warn(
-        "[ProtectedRoute] Home route not accessible, fallback to /"
-      );
+      // Verify homeRoute is accessible
+      if (homeRoute && !canAccessRoute(homeRoute)) {
+        prodConsole.warn(
+          "[ProtectedRoute] Home route not accessible, fallback to /"
+        );
+        try {
+          return <Navigate to="/" replace />;
+        } catch (error) {
+          // Fallback if Navigate fails
+          prodConsole.error("[ProtectedRoute] Navigation error:", error);
+          return <Outlet />;
+        }
+      }
+
       try {
-        return <Navigate to="/" replace />;
+        return <Navigate to={homeRoute || "/"} replace />;
       } catch (error) {
         // Fallback if Navigate fails
         prodConsole.error("[ProtectedRoute] Navigation error:", error);
         return <Outlet />;
       }
-    }
-
-    try {
-      return <Navigate to={homeRoute || "/"} replace />;
-    } catch (error) {
-      // Fallback if Navigate fails
-      prodConsole.error("[ProtectedRoute] Navigation error:", error);
-      return <Outlet />;
     }
   }
 

@@ -9,6 +9,11 @@ import { MPesaIntegration } from "./integrations/MPesaIntegration";
 import { SMSIntegration } from "./integrations/SMSIntegration";
 import { WhatsAppIntegration } from "./integrations/WhatsAppIntegration";
 import { EmailIntegration } from "./integrations/EmailIntegration";
+import { StripeIntegration } from "./integrations/StripeIntegration";
+import { BankAccountIntegration } from "./integrations/BankAccountIntegration";
+import { AirtelMoneyIntegration } from "./integrations/AirtelMoneyIntegration";
+import { MTNMoMoIntegration } from "./integrations/MTNMoMoIntegration";
+import { AfricanPaymentGatewayIntegration } from "./integrations/AfricanPaymentGatewayIntegration";
 
 export function IntegrationsStep({ onNext, onSkip, correlationId }: OnboardingStepProps) {
   const [completedIntegrations, setCompletedIntegrations] = useState<Set<string>>(new Set());
@@ -17,7 +22,17 @@ export function IntegrationsStep({ onNext, onSkip, correlationId }: OnboardingSt
     setCompletedIntegrations((prev) => new Set(prev).add(integration));
   };
 
-  const allIntegrations = ["mpesa", "sms", "whatsapp", "email"];
+  const allIntegrations = [
+    "mpesa",
+    "airtel_money",
+    "mtn_momo",
+    "flutterwave_paystack",
+    "sms",
+    "whatsapp",
+    "email",
+    "stripe",
+    "bank_account",
+  ];
   const hasAnyComplete = completedIntegrations.size > 0;
 
   return (
@@ -26,9 +41,9 @@ export function IntegrationsStep({ onNext, onSkip, correlationId }: OnboardingSt
         <CardHeader>
           <CardTitle>Connect Integrations</CardTitle>
           <CardDescription>
-            Connect payment and communication channels. You can set up as many or as few as needed.
+            Connect African payment and communication channels. You can set up as many or as few as needed.
           </CardDescription>
-          <div className="flex gap-2 pt-2">
+          <div className="flex flex-wrap gap-2 pt-2">
             {allIntegrations.map((integration) => (
               <Badge
                 key={integration}
@@ -37,7 +52,7 @@ export function IntegrationsStep({ onNext, onSkip, correlationId }: OnboardingSt
                 {completedIntegrations.has(integration) && (
                   <CheckCircle2 className="h-3 w-3 mr-1" />
                 )}
-                {integration.toUpperCase()}
+                {integration.replace("_", " ").toUpperCase()}
               </Badge>
             ))}
           </div>
@@ -45,28 +60,60 @@ export function IntegrationsStep({ onNext, onSkip, correlationId }: OnboardingSt
       </Card>
 
       <Tabs defaultValue="mpesa" className="w-full">
-        <TabsList className="grid w-full grid-cols-4">
-          <TabsTrigger value="mpesa" className="relative">
+        <TabsList className="grid w-full grid-cols-3 lg:grid-cols-5 gap-1">
+          <TabsTrigger value="mpesa" className="relative text-xs">
             M-Pesa
             {completedIntegrations.has("mpesa") && (
               <CheckCircle2 className="h-3 w-3 absolute top-1 right-1 text-primary" />
             )}
           </TabsTrigger>
-          <TabsTrigger value="sms" className="relative">
+          <TabsTrigger value="airtel_money" className="relative text-xs">
+            Airtel
+            {completedIntegrations.has("airtel_money") && (
+              <CheckCircle2 className="h-3 w-3 absolute top-1 right-1 text-primary" />
+            )}
+          </TabsTrigger>
+          <TabsTrigger value="mtn_momo" className="relative text-xs">
+            MTN
+            {completedIntegrations.has("mtn_momo") && (
+              <CheckCircle2 className="h-3 w-3 absolute top-1 right-1 text-primary" />
+            )}
+          </TabsTrigger>
+          <TabsTrigger value="flutterwave_paystack" className="relative text-xs">
+            Flutterwave/P
+            {completedIntegrations.has("flutterwave_paystack") && (
+              <CheckCircle2 className="h-3 w-3 absolute top-1 right-1 text-primary" />
+            )}
+          </TabsTrigger>
+          <TabsTrigger value="stripe" className="relative text-xs">
+            Card (Stripe)
+            {completedIntegrations.has("stripe") && (
+              <CheckCircle2 className="h-3 w-3 absolute top-1 right-1 text-primary" />
+            )}
+          </TabsTrigger>
+        </TabsList>
+        <TabsList className="grid w-full grid-cols-4 gap-1 mt-2">
+          <TabsTrigger value="sms" className="relative text-xs">
             SMS
             {completedIntegrations.has("sms") && (
               <CheckCircle2 className="h-3 w-3 absolute top-1 right-1 text-primary" />
             )}
           </TabsTrigger>
-          <TabsTrigger value="whatsapp" className="relative">
+          <TabsTrigger value="whatsapp" className="relative text-xs">
             WhatsApp
             {completedIntegrations.has("whatsapp") && (
               <CheckCircle2 className="h-3 w-3 absolute top-1 right-1 text-primary" />
             )}
           </TabsTrigger>
-          <TabsTrigger value="email" className="relative">
+          <TabsTrigger value="email" className="relative text-xs">
             Email
             {completedIntegrations.has("email") && (
+              <CheckCircle2 className="h-3 w-3 absolute top-1 right-1 text-primary" />
+            )}
+          </TabsTrigger>
+          <TabsTrigger value="bank_account" className="relative text-xs">
+            Bank
+            {completedIntegrations.has("bank_account") && (
               <CheckCircle2 className="h-3 w-3 absolute top-1 right-1 text-primary" />
             )}
           </TabsTrigger>
@@ -75,6 +122,27 @@ export function IntegrationsStep({ onNext, onSkip, correlationId }: OnboardingSt
         <TabsContent value="mpesa">
           <MPesaIntegration
             onComplete={() => handleIntegrationComplete("mpesa")}
+            correlationId={correlationId}
+          />
+        </TabsContent>
+
+        <TabsContent value="airtel_money">
+          <AirtelMoneyIntegration
+            onComplete={() => handleIntegrationComplete("airtel_money")}
+            correlationId={correlationId}
+          />
+        </TabsContent>
+
+        <TabsContent value="mtn_momo">
+          <MTNMoMoIntegration
+            onComplete={() => handleIntegrationComplete("mtn_momo")}
+            correlationId={correlationId}
+          />
+        </TabsContent>
+
+        <TabsContent value="flutterwave_paystack">
+          <AfricanPaymentGatewayIntegration
+            onComplete={() => handleIntegrationComplete("flutterwave_paystack")}
             correlationId={correlationId}
           />
         </TabsContent>
@@ -96,6 +164,20 @@ export function IntegrationsStep({ onNext, onSkip, correlationId }: OnboardingSt
         <TabsContent value="email">
           <EmailIntegration
             onComplete={() => handleIntegrationComplete("email")}
+            correlationId={correlationId}
+          />
+        </TabsContent>
+
+        <TabsContent value="stripe">
+          <StripeIntegration
+            onComplete={() => handleIntegrationComplete("stripe")}
+            correlationId={correlationId}
+          />
+        </TabsContent>
+
+        <TabsContent value="bank_account">
+          <BankAccountIntegration
+            onComplete={() => handleIntegrationComplete("bank_account")}
             correlationId={correlationId}
           />
         </TabsContent>

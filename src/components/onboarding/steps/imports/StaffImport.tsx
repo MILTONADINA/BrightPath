@@ -1,5 +1,6 @@
 import { useState, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { backendApi } from "@/lib/backend-api";
 import { useToast } from "@/hooks/use-toast";
 import { Analytics } from "@/lib/analytics";
 import {
@@ -31,6 +32,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import ExcelJS from "exceljs";
 import { exportAOAToExcel, readExcelFile } from "@/lib/excel-utils";
 import { downloadBlob } from "@/lib/utils/download";
 
@@ -53,6 +55,11 @@ interface ParsedStaff {
   specialization?: string;
   qualification?: string;
   hire_date: string;
+  // NEW: Role assignment fields
+  roles?: string; // Comma-separated: "teacher,class_teacher,hod"
+  class_teacher_for?: string; // Class name if they're a class teacher
+  hod_for?: string; // Department name if they're HOD
+  subjects_taught?: string; // Comma-separated subject codes
 }
 
 interface ImportResult {
@@ -93,6 +100,10 @@ export function StaffImport({
         "specialization",
         "qualification",
         "hire_date",
+        "roles",
+        "class_teacher_for",
+        "hod_for",
+        "subjects_taught",
       ],
       [
         "Alice Johnson",
@@ -105,6 +116,10 @@ export function StaffImport({
         "Mathematics Education",
         "Bachelor of Education",
         "2020-08-01",
+        "teacher,class_teacher",
+        "Form 1A",
+        "",
+        "MATH101,MATH102",
       ],
       [
         "Bob Wilson",
@@ -117,16 +132,228 @@ export function StaffImport({
         "Physics",
         "Master of Science",
         "2018-01-15",
+        "teacher,hod",
+        "",
+        "Science",
+        "PHYS101,PHYS102,CHEM101",
       ],
     ];
 
     if (format === "xlsx") {
+      const workbook = new ExcelJS.Workbook();
+      const ws = workbook.addWorksheet("Staff");
+      
+      // Add headers
+      ws.addRow(data[0]);
+      
+      // Add sample data
+      data.slice(1).forEach(row => ws.addRow(row));
+      
+      // Add dropdown for gender (column E, index 5)
+      for (let i = 2; i <= 100; i++) {
+        ws.getCell(`E${i}`).dataValidation = {
+          type: "list",
+          allowBlank: false,
+          formulae: ['"male,female,other"'],
+          showErrorMessage: true,
+          errorTitle: "Invalid Gender",
+          error: "Please select: male, female, or other"
+        };
+      }
+      
+      // Add dropdown for roles (column K, index 11)
+      for (let i = 2; i <= 100; i++) {
+        ws.getCell(`K${i}`).dataValidation = {
+          type: "list",
+          allowBlank: true,
+          formulae: ['"teacher,class_teacher,hod,dos,admin,principal"'],
+          showErrorMessage: true,
+          errorTitle: "Invalid Roles",
+          error: "Enter comma-separated roles: teacher,class_teacher,hod,dos,admin,principal"
+        };
+      }
+      
+      // Try to add dropdown for department (column G, index 7) from database
+      try {
+        const { data: { user } } = await supabase.auth.getUser();
+        if (user) {
+          const { data: profile } = await supabase
+            .from("profiles")
+            .select("tenant_id")
+            .eq("id", user.id)
+            .single();
+          
+          if (profile?.tenant_id) {
+            const { data: departments } = await supabase
+              .from("departments")
+              .select("name")
+              .eq("tenant_id", profile.tenant_id);
+            
+            if (departments && departments.length > 0) {
+              const deptNames = departments.map(d => d.name).join(",");
+              if (deptNames.length < 250) {
+                for (let i = 2; i <= 100; i++) {
+                  ws.getCell(`G${i}`).dataValidation = {
+                    type: "list",
+                    allowBlank: true,
+                    formulae: [`"${deptNames}"`],
+                    showErrorMessage: true,
+                    errorTitle: "Invalid Department",
+                    error: "Select from available departments or download reference list"
+                  };
+                }
+              }
+            }
+          }
+        }
+      } catch (error) {
+        console.warn("Could not add department dropdown:", error);
+      }
+      
       await exportAOAToExcel(data, "staff_template", "Staff");
     } else {
       const csv = data.map((row) => row.join(",")).join("\n");
       const blob = new Blob([csv], { type: "text/csv" });
       downloadBlob(blob, "staff_template.csv");
     }
+  };
+
+
+  const downloadDepartments = async () => {
+    try {
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+      if (!user) throw new Error("Not authenticated");
+
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("tenant_id")
+        .eq("id", user.id)
+        .single();
+
+      if (!profile?.tenant_id) throw new Error("No tenant found");
+
+      const { data: departments } = await supabase
+        .from("departments")
+        .select("name")
+        .eq("tenant_id", profile.tenant_id);
+
+      if (!departments || departments.length === 0) {
+        toast({
+          title: "No departments found",
+          description: "Please create departments first",
+          variant: "destructive",
+        });
+        return;
+      }
+
+      const csv = [
+        ["department_name"],
+        ...departments.map((d) => [d.name]),
+      ]
+        .map((row) => row.join(","))
+        .join("\n");
+
+      const blob = new Blob([csv], { type: "text/csv" });
+      downloadBlob(blob, "available_departments.csv");
+
+      toast({
+        title: "Reference Data Downloaded",
+        description: `Downloaded ${departments.length} departments`,
+      });
+    } catch (error: unknown) {
+      toast({
+        title: "Error",
+        description:
+          error instanceof Error ? error.message : "Failed to download reference data",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const downloadRolesList = async () => {
+    const roles = [
+      ["role_code", "role_description", "notes"],
+      ["teacher", "Teacher", "Can teach classes and subjects"],
+      ["class_teacher", "Class Teacher", "Responsible for a specific class"],
+      ["hod", "Head of Department", "Manages a department"],
+      ["dos", "Director of Studies", "Oversees academic programs"],
+      ["admin", "School Administrator", "Administrative staff"],
+      ["principal", "Principal", "School principal"],
+    ];
+
+    const csv = roles.map((row) => row.join(",")).join("\n");
+    const blob = new Blob([csv], { type: "text/csv" });
+    downloadBlob(blob, "available_roles.csv");
+
+    toast({
+      title: "Reference Data Downloaded",
+      description: "Downloaded available staff roles",
+    });
+  };
+
+  const downloadAvailableClasses = async () => {
+    try {
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+      if (!user) throw new Error("Not authenticated");
+
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("tenant_id")
+        .eq("id", user.id)
+        .single();
+
+      if (!profile?.tenant_id) throw new Error("No tenant found");
+
+      const { data: classes } = await supabase
+        .from("class_sections")
+        .select("name, program:programs(name)")
+        .eq("tenant_id", profile.tenant_id);
+
+      if (!classes || classes.length === 0) {
+        toast({
+          title: "No classes found",
+          description: "Please create classes first",
+          variant: "destructive",
+        });
+        return;
+      }
+
+      const csv = [
+        ["class_name", "program"],
+        ...classes.map((c) => [c.name, c.program?.name || "N/A"]),
+      ]
+        .map((row) => row.join(","))
+        .join("\n");
+
+      const blob = new Blob([csv], { type: "text/csv" });
+      downloadBlob(blob, "available_classes.csv");
+
+      toast({
+        title: "Reference Data Downloaded",
+        description: `Downloaded ${classes.length} classes`,
+      });
+    } catch (error: unknown) {
+      toast({
+        title: "Error",
+        description:
+          error instanceof Error ? error.message : "Failed to download reference data",
+        variant: "destructive",
+      });
+    }
+  };
+
+  // Phase 3: Input Normalization Helper
+  const normalizeGender = (input: string): string => {
+    const normalized = input.toLowerCase().trim();
+    if (["m", "male", "boy", "man"].includes(normalized)) return "male";
+    if (["f", "female", "girl", "woman"].includes(normalized)) return "female";
+    if (["o", "other", "non-binary", "nb", "prefer not to say"].includes(normalized)) 
+      return "other";
+    return normalized;
   };
 
   const validateRow = (row: ParsedStaff): ValidationError[] => {
@@ -223,14 +450,23 @@ export function StaffImport({
         specialization: "",
         qualification: "",
         hire_date: "",
+        roles: "",
+        class_teacher_for: "",
+        hod_for: "",
+        subjects_taught: "",
       };
 
       headers.forEach((header, i) => {
         const value = values[i]?.trim() || "";
-        if (header in row && header !== "row") {
-          (row as Record<string, string | number>)[header] = value;
+        if (header in row) {
+          (row as Record<string, string | number | undefined>)[header] = value;
         }
       });
+
+      // Apply normalization
+      if (row.gender) {
+        row.gender = normalizeGender(row.gender);
+      }
 
       return row;
     });
@@ -260,6 +496,10 @@ export function StaffImport({
           specialization: "",
           qualification: "",
           hire_date: "",
+          roles: "",
+          class_teacher_for: "",
+          hod_for: "",
+          subjects_taught: "",
         };
 
         // Map the Excel row data to our ParsedStaff structure
@@ -283,6 +523,19 @@ export function StaffImport({
           row.qualification = String(rowData.qualification).trim();
         if (rowData.hire_date !== undefined)
           row.hire_date = String(rowData.hire_date).trim();
+        if (rowData.roles !== undefined)
+          row.roles = String(rowData.roles).trim();
+        if (rowData.class_teacher_for !== undefined)
+          row.class_teacher_for = String(rowData.class_teacher_for).trim();
+        if (rowData.hod_for !== undefined)
+          row.hod_for = String(rowData.hod_for).trim();
+        if (rowData.subjects_taught !== undefined)
+          row.subjects_taught = String(rowData.subjects_taught).trim();
+
+        // Apply normalization
+        if (row.gender) {
+          row.gender = normalizeGender(row.gender);
+        }
 
         return row;
       }
@@ -428,7 +681,7 @@ export function StaffImport({
           const { data: existingEmpNo } = await supabase
             .from("staff")
             .select("id")
-            .eq("employee_id", staff.employee_number)
+            .eq("employee_number", staff.employee_number)
             .maybeSingle();
 
           if (existingEmpNo) {
@@ -444,6 +697,7 @@ export function StaffImport({
 
           // Create profile
           const profileInsert: Record<string, unknown> = {
+            id: crypto.randomUUID(), // Explicit UUID as fallback until DB default is applied
             full_name: staff.full_name,
             tenant_id: profile.tenant_id,
             school_id: profile.school_id,
@@ -460,13 +714,22 @@ export function StaffImport({
             .select()
             .single();
 
-          if (profileError) throw profileError;
+          if (profileError) {
+            console.error('[IMPORT DEBUG] Profile insert error:', {
+              message: profileError.message,
+              details: profileError.details,
+              hint: profileError.hint,
+              code: profileError.code,
+              profileData: profileInsert
+            });
+            throw profileError;
+          }
           if (!profileData) throw new Error("Failed to create profile");
 
-          // Create staff record
-          const { error: staffError } = await supabase.from("staff").insert({
+          // Create staff record via API
+          const { data: staffData } = await backendApi.post('/staff', {
             profile_id: profileData.id,
-            employee_id: staff.employee_number,
+            employee_number: staff.employee_number,
             department: staff.department || null,
             specialization: staff.specialization || null,
             qualification: staff.qualification || null,
@@ -475,7 +738,66 @@ export function StaffImport({
             school_id: profile.school_id,
           });
 
-          if (staffError) throw staffError;
+          if (!staffData) throw new Error("Failed to create staff record");
+
+          // Assign roles if provided via API
+          if (staff.roles && staff.roles.trim()) {
+            const roleList = staff.roles
+              .split(",")
+              .map((r) => r.trim().toLowerCase())
+              .filter((r) => r.length > 0);
+
+            for (const role of roleList) {
+              try {
+                await backendApi.post('/user-roles', {
+                  user_id: profileData.id,
+                  role: role,
+                  tenant_id: profile.tenant_id,
+                  school_id: profile.school_id,
+                });
+              } catch (roleError) {
+                // Log but don't fail the entire import
+                console.warn(`Failed to assign role "${role}" to ${staff.full_name}:`, roleError);
+              }
+            }
+          }
+
+          // Assign as class teacher if provided
+          if (staff.class_teacher_for && staff.class_teacher_for.trim()) {
+            const { data: classSection } = await supabase
+              .from("class_sections")
+              .select("id")
+              .eq("name", staff.class_teacher_for.trim())
+              .eq("tenant_id", profile.tenant_id)
+              .maybeSingle();
+
+            if (classSection) {
+              await supabase
+                .from("class_sections")
+                .update({ class_teacher_id: profileData.id })
+                .eq("id", classSection.id);
+            }
+          }
+
+          // Assign as HOD if provided
+          if (staff.hod_for && staff.hod_for.trim()) {
+            const { data: department } = await supabase
+              .from("departments")
+              .select("id")
+              .eq("name", staff.hod_for.trim())
+              .eq("tenant_id", profile.tenant_id)
+              .maybeSingle();
+
+            if (department) {
+              await supabase
+                .from("departments")
+                .update({ hod_id: profileData.id })
+                .eq("id", department.id);
+            }
+          }
+
+          // Note: subjects_taught would require a teacher_subjects junction table
+          // which may not exist yet. Skip for now or implement if table exists.
 
           result.successful++;
         } catch (error: unknown) {
@@ -533,6 +855,18 @@ export function StaffImport({
           <Button variant="outline" onClick={() => downloadTemplate("xlsx")}>
             <FileSpreadsheet className="h-4 w-4 mr-2" />
             Download Excel Template
+          </Button>
+          <Button variant="outline" onClick={downloadDepartments}>
+            <Download className="h-4 w-4 mr-2" />
+            Download Departments
+          </Button>
+          <Button variant="outline" onClick={downloadRolesList}>
+            <Download className="h-4 w-4 mr-2" />
+            Download Roles List
+          </Button>
+          <Button variant="outline" onClick={downloadAvailableClasses}>
+            <Download className="h-4 w-4 mr-2" />
+            Download Available Classes
           </Button>
           <Button
             variant="outline"

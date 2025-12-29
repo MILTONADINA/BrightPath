@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { backendApi } from "@/lib/backend-api";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Users, GraduationCap, DollarSign, TrendingUp } from "lucide-react";
 
@@ -7,23 +7,13 @@ export default function AnalyticsStats() {
   const { data: stats } = useQuery({
     queryKey: ["analytics-stats"],
     queryFn: async () => {
-      const [students, grades, invoices, attendance] = await Promise.all([
-        supabase.from("students").select("id", { count: "exact", head: true }),
-        supabase.from("grades").select("score").gte("score", 50),
-        supabase.from("invoices").select("total_amount, paid_amount"),
-        supabase.from("attendance_records").select("status", { count: "exact", head: true }),
-      ]);
-
-      const totalStudents = students.count || 0;
-      const passRate = grades.data ? (grades.data.length / totalStudents) * 100 : 0;
-      const revenue = invoices.data?.reduce((sum, inv) => sum + (inv.paid_amount || 0), 0) || 0;
-      const attendanceRate = attendance.count ? 85 : 0; // Simplified
-
-      return {
-        totalStudents,
-        passRate: passRate.toFixed(1),
-        revenue,
-        attendanceRate: attendanceRate.toFixed(1),
+      // Use backend API for analytics stats
+      const response = await backendApi.get("/analytics/dashboard-stats");
+      return response.data || {
+        totalStudents: 0,
+        passRate: "0.0",
+        revenue: 0,
+        attendanceRate: "85.0",
       };
     },
   });

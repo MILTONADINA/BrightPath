@@ -31,15 +31,15 @@ export default function HODAuditTool() {
 
   // Find HODs without department assignments
   const { data: orphanedHODs, isLoading } = useQuery({
-    queryKey: ["orphaned-hods", profile?.school_id],
+    queryKey: ["orphaned-hods", profile?.tenant_id],
     queryFn: async () => {
-      if (!profile?.school_id) return [];
+      if (!profile?.tenant_id) return [];
 
       // Get all HOD roles
       const { data: hodRoles, error: rolesError } = await supabase
         .from("user_roles")
         .select("user_id")
-        .eq("school_id", profile.school_id)
+        .eq("tenant_id", profile.tenant_id)
         .eq("role", "hod")
         .is("department_id", null);
 
@@ -58,12 +58,12 @@ export default function HODAuditTool() {
       // Get staff records
       const { data: staff, error: staffError } = await supabase
         .from("staff")
-        .select("profile_id, employee_number")
-        .in("profile_id", hodRoles.map(r => r.user_id));
+        .select("user_id, employee_number")
+        .in("user_id", hodRoles.map(r => r.user_id));
 
       if (staffError) throw staffError;
 
-      const staffMap = new Map(staff?.map(s => [s.profile_id, s.employee_number]));
+      const staffMap = new Map(staff?.map(s => [s.user_id, s.employee_number]));
 
       return profiles?.map(p => ({
         user_id: p.id,
@@ -72,19 +72,19 @@ export default function HODAuditTool() {
         employee_number: staffMap.get(p.id),
       })) || [];
     },
-    enabled: !!profile?.school_id,
+    enabled: !!profile?.tenant_id,
   });
 
   // Get available departments
   const { data: departments } = useQuery({
-    queryKey: ["departments", profile?.school_id],
+    queryKey: ["departments", profile?.tenant_id],
     queryFn: async () => {
-      if (!profile?.school_id) return [];
+      if (!profile?.tenant_id) return [];
 
       const { data, error } = await supabase
         .from("departments")
         .select("id, name, code")
-        .eq("school_id", profile.school_id)
+        .eq("tenant_id", profile.tenant_id)
         .order("name");
 
       if (error) throw error;
@@ -95,7 +95,7 @@ export default function HODAuditTool() {
         code: string | null;
       }>;
     },
-    enabled: !!profile?.school_id,
+    enabled: !!profile?.tenant_id,
   });
 
   // Bulk assign mutation

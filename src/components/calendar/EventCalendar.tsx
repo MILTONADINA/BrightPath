@@ -1,5 +1,5 @@
-import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/contexts/AuthContext";
+import { useCalendarEvents } from "@/hooks/useCalendarEvents";
 import { Calendar } from "@/components/ui/calendar";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
@@ -11,36 +11,15 @@ interface EventCalendarProps {
 }
 
 export default function EventCalendar({ selectedDate, onSelectDate }: EventCalendarProps) {
-  const { data: events } = useQuery({
-    queryKey: ["calendar-events"],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("calendar_events")
-        .select("id, tenant_id, title, description, event_type, start_date, end_date, is_recurring, recurrence_rule, color, is_public_holiday, country_code, class_section_id, created_by, created_at, updated_at, meeting_url, meeting_platform, sync_to_calendar, reminder_enabled, reminder_hours_before")
-        .order("start_date");
-      if (error) throw error;
-      return data;
-    },
-  });
+  const { profile } = useAuth();
+  
+  const { data: events } = useCalendarEvents();
 
-  const { data: dayEvents } = useQuery({
-    queryKey: ["day-events", selectedDate],
-    queryFn: async () => {
-      if (!selectedDate) return [];
-
-      const dateStr = format(selectedDate, "yyyy-MM-dd");
-      const { data, error } = await supabase
-        .from("calendar_events")
-        .select("id, tenant_id, title, description, event_type, start_date, end_date, is_recurring, recurrence_rule, color, is_public_holiday, country_code, class_section_id, created_by, created_at, updated_at, meeting_url, meeting_platform, sync_to_calendar, reminder_enabled, reminder_hours_before")
-        .lte("start_date", dateStr)
-        .gte("end_date", dateStr)
-        .order("start_date");
-
-      if (error) throw error;
-      return data;
-    },
-    enabled: !!selectedDate,
-  });
+  const dateStr = selectedDate ? format(selectedDate, "yyyy-MM-dd") : undefined;
+  const { data: dayEvents } = useCalendarEvents(
+    dateStr,
+    dateStr
+  );
 
   const eventDates = events?.map(e => new Date(e.start_date)) || [];
 

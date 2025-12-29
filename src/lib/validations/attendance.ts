@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 export const attendanceSessionSchema = z.object({
-  class_section_id: z
+  class_id: z
     .string()
     .uuid("Invalid class section selection"),
   

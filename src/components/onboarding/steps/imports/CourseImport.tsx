@@ -1,5 +1,6 @@
 import { useState, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { backendApi } from "@/lib/backend-api";
 import { useToast } from "@/hooks/use-toast";
 import { Analytics } from "@/lib/analytics";
 import {
@@ -32,6 +33,7 @@ import {
 } from "@/components/ui/table";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import ExcelJS from "exceljs";
+import { exportAOAToExcel, readExcelFile } from "@/lib/excel-utils";
 import { downloadBlob } from "@/lib/utils/download";
 
 interface ValidationError {
@@ -108,18 +110,185 @@ export function CourseImport({
     if (format === "xlsx") {
       const workbook = new ExcelJS.Workbook();
       const ws = workbook.addWorksheet("Courses");
-      data.forEach((row) => ws.addRow(row));
-      const buffer = await workbook.xlsx.writeBuffer();
-      const blob = new Blob([buffer], {
-        type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-      });
-      downloadBlob(blob, "courses_template.xlsx");
+      
+      ws.addRow(data[0]);
+      data.slice(1).forEach(row => ws.addRow(row));
+      
+      // Add dropdowns for program and department from database
+      try {
+        const { data: { user } } = await supabase.auth.getUser();
+        if (user) {
+          const { data: profile } = await supabase
+            .from("profiles")
+            .select("tenant_id")
+            .eq("id", user.id)
+            .single();
+          
+          if (profile?.tenant_id) {
+            // Program dropdown (column C, index 3)
+            const { data: programs } = await supabase
+              .from("programs")
+              .select("name")
+              .eq("tenant_id", profile.tenant_id);
+            
+            if (programs && programs.length > 0) {
+              const programNames = programs.map(p => p.name).join(",");
+              if (programNames.length < 250) {
+                for (let i = 2; i <= 100; i++) {
+                  ws.getCell(`C${i}`).dataValidation = {
+                    type: "list",
+                    allowBlank: true,
+                    formulae: [`"${programNames}"`],
+                    showErrorMessage: true,
+                    errorTitle: "Invalid Program",
+                    error: "Select from available programs"
+                  };
+                }
+              }
+            }
+            
+            // Department dropdown (column D, index 4)
+            const { data: departments } = await supabase
+              .from("departments")
+              .select("name")
+              .eq("tenant_id", profile.tenant_id);
+            
+            if (departments && departments.length > 0) {
+              const deptNames = departments.map(d => d.name).join(",");
+              if (deptNames.length < 250) {
+                for (let i = 2; i <= 100; i++) {
+                  ws.getCell(`D${i}`).dataValidation = {
+                    type: "list",
+                    allowBlank: true,
+                    formulae: [`"${deptNames}"`],
+                    showErrorMessage: true,
+                    errorTitle: "Invalid Department",
+                    error: "Select from available departments"
+                  };
+                }
+              }
+            }
+          }
+        }
+      } catch (error) {
+        console.warn("Could not add dropdown:", error);
+      }
+      
+      await exportAOAToExcel(data, "courses_template", "Courses");
     } else {
       const csv = data.map((row) => row.join(",")).join("\n");
       const blob = new Blob([csv], { type: "text/csv" });
       downloadBlob(blob, "courses_template.csv");
     }
   };
+
+
+  const downloadPrograms = async () => {
+    try {
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+      if (!user) throw new Error("Not authenticated");
+
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("tenant_id")
+        .eq("id", user.id)
+        .single();
+
+      if (!profile?.tenant_id) throw new Error("No tenant found");
+
+      const { data: programs } = await supabase
+        .from("programs")
+        .select("name")
+        .eq("tenant_id", profile.tenant_id);
+
+      if (!programs || programs.length === 0) {
+        toast({
+          title: "No programs found",
+          description: "Please create programs first",
+          variant: "destructive",
+        });
+        return;
+      }
+
+      const csv = [
+        ["program_name"],
+        ...programs.map((p) => [p.name]),
+      ]
+        .map((row) => row.join(","))
+        .join("\n");
+
+      const blob = new Blob([csv], { type: "text/csv" });
+      downloadBlob(blob, "available_programs.csv");
+
+      toast({
+        title: "Reference Data Downloaded",
+        description: `Downloaded ${programs.length} programs`,
+      });
+    } catch (error: unknown) {
+      toast({
+        title: "Error",
+        description:
+          error instanceof Error ? error.message : "Failed to download reference data",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const downloadDepartments = async () => {
+    try {
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+      if (!user) throw new Error("Not authenticated");
+
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("tenant_id")
+        .eq("id", user.id)
+        .single();
+
+      if (!profile?.tenant_id) throw new Error("No tenant found");
+
+      const { data: departments } = await supabase
+        .from("departments")
+        .select("name")
+        .eq("tenant_id", profile.tenant_id);
+
+      if (!departments || departments.length === 0) {
+        toast({
+          title: "No departments found",
+          description: "Please create departments first",
+          variant: "destructive",
+        });
+        return;
+      }
+
+      const csv = [
+        ["department_name"],
+        ...departments.map((d) => [d.name]),
+      ]
+        .map((row) => row.join(","))
+        .join("\n");
+
+      const blob = new Blob([csv], { type: "text/csv" });
+      downloadBlob(blob, "available_departments.csv");
+
+      toast({
+        title: "Reference Data Downloaded",
+        description: `Downloaded ${departments.length} departments`,
+      });
+    } catch (error: unknown) {
+      toast({
+        title: "Error",
+        description:
+          error instanceof Error ? error.message : "Failed to download reference data",
+        variant: "destructive",
+      });
+    }
+  };
+
 
   const validateRow = (row: ParsedCourse): ValidationError[] => {
     const errors: ValidationError[] = [];
@@ -190,53 +359,46 @@ export function CourseImport({
   };
 
   const parseExcel = async (file: File): Promise<ParsedCourse[]> => {
-    const arrayBuffer = await file.arrayBuffer();
-    const workbook = new ExcelJS.Workbook();
-    await workbook.xlsx.load(arrayBuffer);
+    const result = await readExcelFile(file);
+    const jsonData = result.data;
 
-    const firstSheet = workbook.worksheets[0];
-    if (!firstSheet) {
-      throw new Error("Excel file has no worksheets");
-    }
-
-    const jsonData: unknown[][] = [];
-    firstSheet.eachRow((row) => {
-      const rowValues = row.values as unknown[];
-      // Skip first element (ExcelJS uses 1-indexed arrays)
-      jsonData.push(rowValues.slice(1));
-    });
-
-    if (jsonData.length < 2) {
+    if (jsonData.length === 0) {
       throw new Error(
         "Excel file must contain headers and at least one data row"
       );
     }
 
-    const headers = jsonData[0].map((h: unknown) =>
-      String(h || "")
-        .trim()
-        .toLowerCase()
-    );
-    const parsed = jsonData.slice(1).map((values: unknown[], index: number) => {
-      const row: ParsedCourse = {
-        row: index + 2,
-        code: "",
-        name: "",
-        program: "",
-        department: undefined,
-        credits: undefined,
-        description: undefined,
-      };
-      headers.forEach((header: string, i: number) => {
-        const value = values[i] ? String(values[i]).trim() : "";
-        if (header === "credits" && value) {
-          row.credits = parseFloat(value);
-        } else if (header in row) {
-          (row as Record<string, string | number | undefined>)[header] = value;
+    const parsed = jsonData.map(
+      (rowData: Record<string, unknown>, index: number) => {
+        const row: ParsedCourse = {
+          row: index + 2,
+          code: "",
+          name: "",
+          program: "",
+          department: undefined,
+          credits: undefined,
+          description: undefined,
+        };
+
+        // Map the Excel row data to our ParsedCourse structure
+        if (rowData.code !== undefined) 
+          row.code = String(rowData.code).trim();
+        if (rowData.name !== undefined) 
+          row.name = String(rowData.name).trim();
+        if (rowData.program !== undefined) 
+          row.program = String(rowData.program).trim();
+        if (rowData.department !== undefined) 
+          row.department = String(rowData.department).trim();
+        if (rowData.credits !== undefined) {
+          const credits = parseFloat(String(rowData.credits));
+          row.credits = isNaN(credits) ? undefined : credits;
         }
-      });
-      return row;
-    });
+        if (rowData.description !== undefined) 
+          row.description = String(rowData.description).trim();
+
+        return row;
+      }
+    );
 
     return parsed;
   };
@@ -404,8 +566,8 @@ export function CourseImport({
             departmentId = deptQuery.data?.id || null;
           }
 
-          // Create course
-          const { error: courseError } = await supabase.from("courses").insert({
+          // Create course via API
+          const { data: courseData } = await backendApi.post('/courses', {
             code: course.code,
             name: course.name,
             program_id: programQuery.data.id,
@@ -415,7 +577,20 @@ export function CourseImport({
             school_id: profile.school_id,
           });
 
-          if (courseError) throw courseError;
+          if (!courseData) {
+            console.error('[IMPORT DEBUG] Course insert failed:', {
+              courseData: {
+                code: course.code,
+                name: course.name,
+                program_id: programQuery.data.id,
+                department_id: departmentId,
+                credits: course.credits,
+                tenant_id: profile.tenant_id,
+                school_id: profile.school_id
+              }
+            });
+            throw new Error('Failed to create course');
+          }
 
           result.successful++;
         } catch (error: unknown) {
@@ -474,6 +649,14 @@ export function CourseImport({
           <Button variant="outline" onClick={() => downloadTemplate("xlsx")}>
             <FileSpreadsheet className="h-4 w-4 mr-2" />
             Download Excel Template
+          </Button>
+          <Button variant="outline" onClick={downloadPrograms}>
+            <Download className="h-4 w-4 mr-2" />
+            Download Programs
+          </Button>
+          <Button variant="outline" onClick={downloadDepartments}>
+            <Download className="h-4 w-4 mr-2" />
+            Download Departments
           </Button>
           <Button
             variant="outline"

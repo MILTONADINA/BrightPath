@@ -56,7 +56,7 @@ export function useStudentStats(studentId: string, classId?: string, termId?: st
             passing_marks,
             date,
             assessment_type,
-            class_section_id,
+            class_id,
             term_id,
             courses(name, code)
           )
@@ -65,7 +65,7 @@ export function useStudentStats(studentId: string, classId?: string, termId?: st
         .order("submitted_at", { ascending: false });
 
       if (classId) {
-        gradesQuery = gradesQuery.eq("assessments.class_section_id", classId);
+        gradesQuery = gradesQuery.eq("assessments.class_id", classId);
       }
 
       if (termId) {
@@ -182,11 +182,11 @@ export function useStudentStats(studentId: string, classId?: string, termId?: st
             student_id,
             assessments!inner(
               total_marks,
-              class_section_id,
+              class_id,
               term_id
             )
           `)
-          .eq("assessments.class_section_id", classId)
+          .eq("assessments.class_id", classId)
           .eq("assessments.term_id", termId);
 
         if (classGrades && classGrades.length > 0) {

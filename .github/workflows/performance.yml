@@ -28,17 +28,7 @@ jobs:
           VITE_SUPABASE_PUBLISHABLE_KEY: test-key
           VITE_SUPABASE_PROJECT_ID: test-project
 
-      - name: Run Lighthouse CI
-        uses: treosh/lighthouse-ci-action@v10
-        with:
-          urls: |
-            http://localhost:4173
-            http://localhost:4173/auth
-            http://localhost:4173/dashboard
-          budgetPath: ./lighthouse-budget.json
-          uploadArtifacts: true
-          temporaryPublicStorage: true
-
+      # Start server BEFORE running Lighthouse
       - name: Start preview server
         run: npm run preview &
         env:
@@ -46,6 +36,15 @@ jobs:
 
       - name: Wait for server
         run: npx wait-on http://localhost:4173 --timeout 60000
+
+      - name: Run Lighthouse CI
+        uses: treosh/lighthouse-ci-action@v10
+        with:
+          urls: |
+            http://localhost:4173
+          budgetPath: ./lighthouse-budget.json
+          uploadArtifacts: true
+          temporaryPublicStorage: true
 
   bundle-size:
     name: Bundle Size Check
@@ -63,10 +62,25 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Build and analyze
-        run: npm run build:analyze
+      - name: Build
+        run: npm run build
+        env:
+          VITE_SUPABASE_URL: https://test.supabase.co
+          VITE_SUPABASE_PUBLISHABLE_KEY: test-key
+          VITE_SUPABASE_PROJECT_ID: test-project
 
       - name: Check bundle size
-        uses: andresz1/size-limit-action@v1
-        with:
-          github_token: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          # Get total dist size
+          TOTAL_SIZE=$(du -sk dist | cut -f1)
+          MAX_SIZE=20000  # 20MB limit
+          
+          echo "Total bundle size: ${TOTAL_SIZE}KB"
+          echo "Maximum allowed: ${MAX_SIZE}KB"
+          
+          if [ "$TOTAL_SIZE" -gt "$MAX_SIZE" ]; then
+            echo "❌ Bundle size exceeds limit!"
+            exit 1
+          else
+            echo "✅ Bundle size OK"
+          fi

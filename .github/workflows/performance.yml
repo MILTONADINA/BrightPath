@@ -44,6 +44,7 @@ jobs:
             http://localhost:4173
           budgetPath: ./lighthouse-budget.json
           uploadArtifacts: true
+          artifactName: lighthouse-results-${{ github.run_id }}
           temporaryPublicStorage: true
 
   bundle-size:

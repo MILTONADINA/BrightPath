@@ -1,8 +1,3 @@
-/**
- * Message Composer with Consent Checks
- * Enforces channel consent before sending
- */
-
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -16,6 +11,7 @@ import { consentService, MessageChannel } from "@/lib/consents/consentService";
 import { useAuth } from "@/contexts/AuthContext";
 import { Loader2, AlertCircle, CheckCircle2 } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { backendApi } from "@/lib/backend-api";
 import { supabase } from "@/integrations/supabase/client";
 import { useSMS } from "@/hooks/useSMS";
 import { useWhatsApp } from "@/hooks/useWhatsApp";
@@ -102,8 +98,8 @@ export function MessageComposer({
       const messageText = data.message;
 
       if (channel === "in_app") {
-        // Store in-app message in messages table
-        const { error } = await supabase.from("messages").insert({
+        // Store in-app message via API
+        await backendApi.post('/messages', {
           tenant_id: profile.tenant_id,
           sender_id: profile.id,
           recipient_ids: [recipientId],
@@ -113,21 +109,16 @@ export function MessageComposer({
           read: false,
         });
 
-        if (error) throw error;
-
         toast({
           title: "Message sent",
           description: `In-app message sent to ${recipientName}`,
         });
       } else if (channel === "sms") {
-        // Get recipient phone number
-        const { data: recipientProfile, error: profileError } = await supabase
-          .from("profiles")
-          .select("phone")
-          .eq("id", recipientId)
-          .single();
+        // Get recipient phone number via API
+        const recipientResponse = await backendApi.get(`/profiles/${recipientId}`);
+        const recipientProfile = recipientResponse.data;
 
-        if (profileError || !recipientProfile?.phone) {
+        if (!recipientProfile?.phone) {
           throw new Error("Recipient phone number not found");
         }
 
@@ -143,14 +134,11 @@ export function MessageComposer({
           description: `SMS sent to ${recipientName}`,
         });
       } else if (channel === "whatsapp") {
-        // Get recipient phone number
-        const { data: recipientProfile, error: profileError } = await supabase
-          .from("profiles")
-          .select("phone")
-          .eq("id", recipientId)
-          .single();
+        // Get recipient phone number via API
+        const recipientResponse = await backendApi.get(`/profiles/${recipientId}`);
+        const recipientProfile = recipientResponse.data;
 
-        if (profileError || !recipientProfile?.phone) {
+        if (!recipientProfile?.phone) {
           throw new Error("Recipient phone number not found");
         }
 
@@ -166,14 +154,11 @@ export function MessageComposer({
           description: `WhatsApp message sent to ${recipientName}`,
         });
       } else if (channel === "email") {
-        // Get recipient email
-        const { data: recipientProfile, error: profileError } = await supabase
-          .from("profiles")
-          .select("email")
-          .eq("id", recipientId)
-          .single();
+        // Get recipient email via API
+        const recipientResponse = await backendApi.get(`/profiles/${recipientId}`);
+        const recipientProfile = recipientResponse.data;
 
-        if (profileError || !recipientProfile?.email) {
+        if (!recipientProfile?.email) {
           throw new Error("Recipient email not found");
         }
 

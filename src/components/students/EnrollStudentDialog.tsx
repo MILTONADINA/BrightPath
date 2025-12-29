@@ -129,7 +129,7 @@ export function EnrollStudentDialog({
                       <SelectValue placeholder={currentYear?.name || "Select academic year"} />
                     </SelectTrigger>
                     <SelectContent>
-                      {academicYears.map((year) => (
+                      {Array.isArray(academicYears) && academicYears.map((year) => (
                         <SelectItem key={year.id} value={year.id}>
                           {year.name} {year.is_current ? "(Current)" : ""}
                         </SelectItem>

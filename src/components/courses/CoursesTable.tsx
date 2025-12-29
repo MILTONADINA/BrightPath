@@ -1,5 +1,8 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { useNavigate } from "react-router-dom";
+import { toast } from "sonner";
+import { useAuth } from "@/contexts/AuthContext";
 import {
   Table,
   TableBody,
@@ -18,9 +21,17 @@ interface CoursesTableProps {
 }
 
 export function CoursesTable({ searchQuery }: CoursesTableProps) {
-  const { data: courses, isLoading } = useQuery({
-    queryKey: ["courses", searchQuery],
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const { profile } = useAuth();
+  
+  const { data: courses, isLoading, error } = useQuery({
+    queryKey: ["courses", searchQuery, profile?.tenant_id],
     queryFn: async () => {
+      if (!profile?.tenant_id) {
+        return [];
+      }
+      
       let query = supabase
         .from("courses")
         .select(`
@@ -28,6 +39,7 @@ export function CoursesTable({ searchQuery }: CoursesTableProps) {
           program:programs(name),
           department:departments(name)
         `)
+        .eq("tenant_id", profile.tenant_id)
         .order("name");
 
       if (searchQuery && searchQuery.trim()) {
@@ -39,7 +51,30 @@ export function CoursesTable({ searchQuery }: CoursesTableProps) {
 
       const { data, error } = await query;
       if (error) throw error;
-      return data;
+      return data || [];
+    },
+    enabled: !!profile?.tenant_id,
+    retry: 1,
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: async (id: string) => {
+      if (!profile?.tenant_id) {
+        throw new Error("No tenant context available");
+      }
+      const { error } = await supabase
+        .from("courses")
+        .delete()
+        .eq("id", id)
+        .eq("tenant_id", profile.tenant_id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["courses"] });
+      toast.success("Course deleted successfully");
+    },
+    onError: () => {
+      toast.error("Failed to delete course");
     },
   });
 
@@ -47,10 +82,27 @@ export function CoursesTable({ searchQuery }: CoursesTableProps) {
     return <LoadingSpinner />;
   }
 
+  if (error) {
+    return (
+      <div className="text-center py-12">
+        <p className="text-muted-foreground">Error loading courses: {error instanceof Error ? error.message : 'Unknown error'}</p>
+      </div>
+    );
+  }
+
   if (!courses || courses.length === 0) {
     return (
       <div className="text-center py-12">
         <p className="text-muted-foreground">No courses found</p>
+      </div>
+    );
+  }
+
+  // Type guard for course data
+  if (!Array.isArray(courses)) {
+    return (
+      <div className="text-center py-12">
+        <p className="text-muted-foreground">Error loading courses</p>
       </div>
     );
   }
@@ -83,13 +135,13 @@ export function CoursesTable({ searchQuery }: CoursesTableProps) {
               <TableCell>{course.credits || "-"}</TableCell>
               <TableCell className="text-right">
                 <div className="flex justify-end gap-2">
-                  <Button variant="ghost" size="sm" aria-label={`View ${course.name}`}>
+                  <Button variant="ghost" size="sm" aria-label={`View ${course.name}`} onClick={() => navigate(`/courses/${course.id}`)}>
                     <Eye className="h-4 w-4" aria-hidden="true" />
                   </Button>
-                  <Button variant="ghost" size="sm" aria-label={`Edit ${course.name}`}>
+                  <Button variant="ghost" size="sm" aria-label={`Edit ${course.name}`} onClick={() => navigate(`/courses/${course.id}/edit`)}>
                     <Edit className="h-4 w-4" aria-hidden="true" />
                   </Button>
-                  <Button variant="ghost" size="sm" aria-label={`Delete ${course.name}`}>
+                  <Button variant="ghost" size="sm" aria-label={`Delete ${course.name}`} onClick={() => deleteMutation.mutate(course.id)}>
                     <Trash2 className="h-4 w-4" aria-hidden="true" />
                   </Button>
                 </div>

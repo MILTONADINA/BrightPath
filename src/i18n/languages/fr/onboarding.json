@@ -1,0 +1,53 @@
+{
+  "title": "Bienvenue dans votre parcours de gestion scolaire",
+  "subtitle": "Configurons votre école en quelques minutes",
+  "steps": {
+    "org_basics": "Détails de l'organisation",
+    "branding": "Image de marque",
+    "group_configuration": "Configuration du groupe",
+    "plan_selection": "Choisissez votre plan",
+    "integrations": "Intégrations de paiement",
+    "data_import": "Importer des données",
+    "roles_invites": "Configuration de l'équipe",
+    "policies_defaults": "Politiques et paramètres par défaut",
+    "templates": "Modèles de communication",
+    "academic_structure": "Structure académique",
+    "success": "Tout est prêt!"
+  },
+  "org_basics": {
+    "title": "Parlez-nous de votre école",
+    "school_name": "Nom de l'école",
+    "email": "E-mail de l'école",
+    "phone": "Numéro de téléphone",
+    "address": "Adresse",
+    "city": "Ville",
+    "postal_code": "Code postal",
+    "website": "Site web",
+    "curriculum": "Programme scolaire",
+    "boarding_type": "Type d'internat",
+    "gender": "Genre",
+    "capacity": "Capacité d'élèves",
+    "principal_name": "Nom du directeur",
+    "established_year": "Année de création"
+  },
+  "plan_selection": {
+    "title": "Choisissez le bon plan pour votre école",
+    "free_plan": "Plan gratuit",
+    "basic_plan": "Plan de base",
+    "professional_plan": "Plan professionnel",
+    "enterprise_plan": "Plan entreprise",
+    "monthly": "Mensuel",
+    "annual": "Annuel",
+    "save_20": "Économisez 20%",
+    "start_trial": "Commencer l'essai de 30 jours",
+    "select_plan": "Sélectionner le plan"
+  },
+  "completion": {
+    "congratulations": "Félicitations!",
+    "setup_complete": "Votre école est maintenant configurée et prête à être utilisée",
+    "next_steps": "Étapes suivantes",
+    "go_to_dashboard": "Aller au tableau de bord",
+    "invite_team": "Inviter votre équipe",
+    "add_students": "Ajouter des élèves"
+  }
+}

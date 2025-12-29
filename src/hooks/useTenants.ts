@@ -1,5 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { backendApi } from "@/lib/backend-api";
 import { useToast } from "@/hooks/use-toast";
 import { getErrorMessage } from "@/lib/error-utils";
 
@@ -26,28 +26,14 @@ export function useTenants() {
   const { data: tenants, isLoading } = useQuery({
     queryKey: ["tenants"],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("tenants")
-        .select(`
-          id,
-          name,
-          organization_id,
-          country_code,
-          currency,
-          tier,
-          active,
-          subdomain,
-          institution_level,
-          region,
-          custom_domain,
-          created_at,
-          updated_at
-        `)
-        .order("created_at", { ascending: false })
-        .limit(100);
-
-      if (error) throw error;
-      return data as Tenant[];
+      // Use backend API for tenant management (platform admin only)
+      try {
+        const response = await backendApi.get('/tenants');
+        return response.data as Tenant[];
+      } catch (error) {
+        console.error('Failed to fetch tenants:', error);
+        throw error;
+      }
     },
   });
 
@@ -110,9 +96,13 @@ export function useTenants() {
 
   const deleteTenant = useMutation({
     mutationFn: async (id: string) => {
-      const { error } = await supabase.from("tenants").delete().eq("id", id);
-
-      if (error) throw error;
+      // Use backend API for tenant deletion (platform admin only)
+      try {
+        await backendApi.delete(`/tenants/${id}`);
+      } catch (error) {
+        console.error('Failed to delete tenant:', error);
+        throw error;
+      }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["tenants"] });

@@ -48,7 +48,7 @@ export function CreateAssessmentDialog({
   const { data: courses } = useCourses();
 
   const [formData, setFormData] = useState({
-    class_section_id: "",
+    class_id: "",
     course_id: "",
     term_id: "",
     name: "",
@@ -61,7 +61,7 @@ export function CreateAssessmentDialog({
   useEffect(() => {
     if (assessment) {
       setFormData({
-        class_section_id: assessment.class_section_id,
+        class_id: assessment.class_id,
         course_id: assessment.course_id || "",
         term_id: assessment.term_id,
         name: assessment.name,
@@ -73,7 +73,7 @@ export function CreateAssessmentDialog({
     } else {
       // Reset form when opening for new assessment
       setFormData({
-        class_section_id: "",
+        class_id: "",
         course_id: "",
         term_id: "",
         name: "",
@@ -128,11 +128,11 @@ export function CreateAssessmentDialog({
           <div className="space-y-4 py-4">
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label htmlFor="class_section_id">Class Section *</Label>
+                <Label htmlFor="class_id">Class Section *</Label>
                 <Select
-                  value={formData.class_section_id}
+                  value={formData.class_id}
                   onValueChange={(value) =>
-                    setFormData({ ...formData, class_section_id: value })
+                    setFormData({ ...formData, class_id: value })
                   }
                   required
                 >

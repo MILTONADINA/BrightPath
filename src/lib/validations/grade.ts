@@ -34,7 +34,7 @@ export const assessmentSchema = z.object({
     .string()
     .uuid("Invalid course selection"),
   
-  class_section_id: z
+  class_id: z
     .string()
     .uuid("Invalid class section selection"),
   

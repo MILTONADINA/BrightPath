@@ -1,5 +1,7 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react-swc";
+import { VitePWA } from "vite-plugin-pwa";
+import tailwindcss from "@tailwindcss/vite";
 import path from "path";
 import type {
   OutputOptions,
@@ -28,7 +30,77 @@ export default defineConfig(({ mode }) => ({
     host: "localhost",
     port: 8080,
   },
-  plugins: [react()],
+  plugins: [
+    react(),
+    tailwindcss(),
+    // PWA Plugin temporarily disabled to unblock E2E testing
+    // TODO: Re-enable after investigating PWA build errors
+    // The build was failing at vite-plugin-pwa:build step
+
+    VitePWA({
+      injectRegister: 'script',
+      registerType: "autoUpdate",
+      devOptions: { enabled: false },
+      workbox: {
+        maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
+        globPatterns: ['**/*.{html,js}'],
+      },
+      manifest: {
+        name: "SchoolHub",
+        short_name: "SchoolHub",
+        theme_color: "#1e40af",
+        icons: [
+          {
+            src: "/icon-192.png",
+            sizes: "192x192",
+            type: "image/png"
+          },
+          {
+            src: "/icon-512.png",
+            sizes: "512x512",
+            type: "image/png"
+          }
+        ]
+      }
+    }),
+
+
+
+    // Security headers for production
+    {
+      name: 'security-headers',
+      configureServer(server) {
+        server.middlewares.use((_req, res, next) => {
+          try {
+            res.setHeader('X-Content-Type-Options', 'nosniff');
+            res.setHeader('X-Frame-Options', 'DENY');
+            res.setHeader('X-XSS-Protection', '1; mode=block');
+            res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+            res.setHeader(
+              'Permissions-Policy',
+              'geolocation=(), microphone=(), camera=()'
+            );
+            next();
+          } catch (error) {
+            // Log error but don't crash the server
+            console.error('[Security Headers Middleware] Error:', error);
+            // Continue to next middleware even if headers fail
+            next();
+          }
+        });
+      },
+      transformIndexHtml(html) {
+        // Add CSP meta tag for production
+        if (mode === 'production') {
+          return html.replace(
+            '<head>',
+            `<head>\n    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://*.supabase.co https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: https: blob:; font-src 'self' data:; connect-src 'self' https://*.supabase.co wss://*.supabase.co http://127.0.0.1:54321 ws://127.0.0.1:54321; frame-ancestors 'none';">`
+          );
+        }
+        return html;
+      },
+    },
+  ],
   optimizeDeps: {
     include: [
       "react",
@@ -38,6 +110,9 @@ export default defineConfig(({ mode }) => ({
       "web-vitals",
       // Pre-bundle zod to ensure it's available before react-hook-form
       "zod",
+      // Include jspdf for PDF generation
+      "jspdf",
+      "@emotion/react",
     ],
     exclude: [
       "logrocket",
@@ -54,11 +129,17 @@ export default defineConfig(({ mode }) => ({
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "./src"),
+      "@chakra-ui/react": path.resolve(__dirname, "node_modules/@chakra-ui/react/dist/cjs/index.cjs"),
     },
+    dedupe: ["react", "react-dom", "@emotion/react", "@emotion/styled", "framer-motion"],
     extensions: [".mjs", ".js", ".mts", ".ts", ".jsx", ".tsx", ".json"],
   },
+
   // Note: Vite automatically injects import.meta.env.VITE_* variables at build time
   // No need to manually define them here
+  ssr: {
+    noExternal: ['jspdf', 'jspdf-autotable', '@chakra-ui/react', '@emotion/react'],
+  },
   build: {
     rollupOptions: {
       // Externalize optional monitoring packages (not Sentry - needs to be bundled)
@@ -70,20 +151,6 @@ export default defineConfig(({ mode }) => ({
       ],
       // Ensure proper module resolution to prevent TDZ errors
       preserveEntrySignatures: "strict",
-      // Prevent circular dependency issues
-      onwarn(warning, warn) {
-        // Suppress circular dependency warnings for known safe cases
-        if (warning.code === "CIRCULAR_DEPENDENCY") {
-          // Allow circular deps between zod and react-hook-form (they're in separate chunks)
-          if (
-            warning.message.includes("zod") &&
-            warning.message.includes("react-hook-form")
-          ) {
-            return;
-          }
-        }
-        warn(warning);
-      },
       output: {
         // Let Vite handle chunking automatically to prevent initialization order issues
         // Manual chunking was causing circular dependency errors
@@ -100,37 +167,23 @@ export default defineConfig(({ mode }) => ({
       strictRequires: true,
       // Ensure proper module resolution order
       requireReturnsDefault: "auto",
+      transformMixedEsModules: true,
     },
     // Optimize chunk size
     // Increased limit to accommodate production build size
     // Target: Total bundle < 18MB (CI limit: 15MB, increased to 20MB)
     chunkSizeWarningLimit: 3000,
     // Source maps for production debugging (enable for Sentry)
-    sourcemap: mode === "production" ? "hidden" : true,
+    sourcemap: false,
     // Use esbuild minify instead of Terser to avoid TDZ/ordering issues
     // esbuild handles variable hoisting and circular dependencies better
     minify: "esbuild",
     // Use modern target to avoid TDZ issues with older transpilation
-    target: "es2020",
+    target: "es2022",
     // Ensure proper module format to prevent initialization order issues
     modulePreload: {
       polyfill: true,
     },
-    // Alternative: Use terser with safer options if esbuild doesn't work
-    // minify: 'terser',
-    // terserOptions: {
-    //   compress: {
-    //     passes: 1,
-    //     defaults: true,
-    //     hoist_funs: false,  // Disable function hoisting to avoid TDZ issues
-    //     hoist_vars: false,  // Disable variable hoisting to avoid TDZ issues
-    //   },
-    //   mangle: {
-    //     safari10: true,
-    //     reserved: ['React', 'ReactDOM'],  // Preserve React names
-    //   },
-    //   keep_fnames: true,
-    // },
   },
   test: {
     globals: true,

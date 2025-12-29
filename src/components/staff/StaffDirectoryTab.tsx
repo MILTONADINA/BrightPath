@@ -238,12 +238,12 @@ export function StaffDirectoryTab({ initialRoleFilter = "all" }: StaffDirectoryT
                     </TableCell>
                     <TableCell>
                       <Badge variant="outline">
-                        {member._count?.timetable_slots || 0} classes
+                        {member._count?.timetable_entries || 0} classes
                       </Badge>
                     </TableCell>
                     <TableCell>
                       <Badge variant="outline">
-                        {member._count?.timetable_slots || 0} periods
+                        {member._count?.timetable_entries || 0} periods
                       </Badge>
                     </TableCell>
                     <TableCell className="text-right">

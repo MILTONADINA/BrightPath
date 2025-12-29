@@ -1,5 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { api } from "@/lib/api";
 import { useAuth } from "@/contexts/AuthContext";
 import { Database } from "@/integrations/supabase/types";
 import { toast } from "sonner";
@@ -63,18 +64,17 @@ export function useStaff() {
               is_primary: d.is_primary || false,
             })) || [];
 
-          // Get timetable count
+          // Get timetable entry count (using staff.id, not profile_id)
           const { count } = await supabase
-            .from("timetable_slots")
+            .from("timetable_entries")
             .select("id", { count: "exact", head: true })
-            .eq("teacher_id", staffMember.profile_id)
-            .eq("tenant_id", profile.tenant_id);
+            .eq("teacher_id", staffMember.id);
 
           return {
             ...staffMember,
             departments,
             _count: {
-              timetable_slots: count || 0,
+              timetable_entries: count || 0,
             },
           };
         })
@@ -129,8 +129,9 @@ export function useCreateStaff() {
       phone: string;
       department_id: string | null;
       hire_date: string;
+      designation?: string;
     }) => {
-      // Check quota before creating staff
+      // Check quota before creation
       if (!profile?.tenant_id || !profile?.id) {
         throw new Error("User not authenticated");
       }
@@ -156,65 +157,14 @@ export function useCreateStaff() {
         );
       }
 
-      const { data: result, error } = await supabase
-        .rpc("create_staff_with_profile", {
-          p_full_name: data.full_name,
-          p_email: data.email,
-          p_phone: data.phone,
-          p_department_id: data.department_id,
-          p_hire_date: data.hire_date,
-        })
-        .single();
+      const { data: result } = await api.post("/staff", {
+        fullName: data.full_name,
+        email: data.email,
+        phone: data.phone,
+        departmentId: data.department_id,
+        hireDate: data.hire_date,
+      });
 
-      if (error) {
-        // Log to database for debugging (use only columns that exist: error_type, message, stack_trace, metadata)
-        await supabase
-          .from("error_logs")
-          .insert({
-            tenant_id: profile?.tenant_id || null,
-            user_id: profile?.id || null,
-            error_type: "staff_creation_failed",
-            message: error.message,
-            stack_trace: error.stack || null,
-            metadata: {
-              severity: "high",
-              function: "create_staff_with_profile",
-              data: { full_name: data.full_name, email: data.email },
-            },
-          })
-          .then(({ error: logError }) => {
-            if (logError) prodConsole.error("Failed to log error:", logError);
-          });
-
-        // Provide user-friendly error messages for common issues
-        if (error.message?.includes("foreign key constraint")) {
-          if (error.message?.includes("department_id")) {
-            throw new Error(
-              "Invalid department selected. Please choose a valid department or leave it blank."
-            );
-          }
-          if (
-            error.message?.includes("school_id") ||
-            error.message?.includes("tenant_id")
-          ) {
-            throw new Error(
-              "Your account setup is incomplete. Please contact support."
-            );
-          }
-          throw new Error(
-            "Data validation error. Please check all fields and try again."
-          );
-        }
-        if (
-          error.message?.includes("duplicate key") ||
-          error.message?.includes("already exists")
-        ) {
-          throw new Error(
-            "A staff member with this email or employee number already exists."
-          );
-        }
-        throw error;
-      }
       if (!result) throw new Error("Failed to create staff member");
 
       // Log audit event
@@ -354,10 +304,10 @@ export function useDeleteStaff() {
 
       const { data: staffProfile } = staffData?.profile_id
         ? await supabase
-            .from("profiles")
-            .select("full_name")
-            .eq("id", staffData.profile_id)
-            .maybeSingle()
+          .from("profiles")
+          .select("full_name")
+          .eq("id", staffData.profile_id)
+          .maybeSingle()
         : { data: null };
 
       const { error } = await supabase
@@ -373,9 +323,8 @@ export function useDeleteStaff() {
         action: "delete_staff",
         entity_type: "staff",
         entity_id: id,
-        description: `Staff member deleted: ${
-          staffProfile?.full_name || "Unknown"
-        } (${staffData?.employee_number || "Unknown"})`,
+        description: `Staff member deleted: ${staffProfile?.full_name || "Unknown"
+          } (${staffData?.employee_number || "Unknown"})`,
         metadata: {
           employee_number: staffData?.employee_number,
           full_name: staffProfile?.full_name,
@@ -645,9 +594,8 @@ export function useDeleteDepartment() {
         action: "delete_department",
         entity_type: "department",
         entity_id: id,
-        description: `Department deleted: ${department?.name || "Unknown"} (${
-          department?.code || "Unknown"
-        })`,
+        description: `Department deleted: ${department?.name || "Unknown"} (${department?.code || "Unknown"
+          })`,
         metadata: {
           name: department?.name,
           code: department?.code,

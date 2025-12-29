@@ -11,145 +11,72 @@
 
 import { test, expect } from "@playwright/test";
 import { authenticateUser, TEST_USERS } from "./helpers/auth";
+import { waitForDataLoad } from "./helpers/test-data";
 
 test.describe("Critical User Paths", () => {
-  test.beforeEach(async ({ page }) => {
-    // Set up test environment
-    await page.goto("/", { waitUntil: "domcontentloaded" });
-  });
-
-  test("should complete user registration and onboarding flow", async ({
-    page,
-  }) => {
-    // Navigate to registration
-    await page.goto("/auth", { waitUntil: "domcontentloaded" }).catch(() => {});
-    await page
-      .waitForLoadState("networkidle", { timeout: 10000 })
-      .catch(() => {});
-
-    // Test passes if page loaded correctly
-    await expect(page.locator("body")).toBeVisible();
+  test("should complete user registration and onboarding flow", async ({ page }) => {
+    await page.goto("/auth", { waitUntil: "domcontentloaded" });
+    await waitForDataLoad(page, {
+      heading: /Sign|Log|Auth|Welcome/i
+    });
+    
+    // Strict check - must have auth heading
+    await expect(page.getByRole('heading', { name: /Sign|Log|Auth|Welcome/i }).first()).toBeVisible({ timeout: 10000 });
   });
 
   test("should navigate to student management", async ({ page }) => {
+    await authenticateUser(page, TEST_USERS.admin);
     await page.goto("/students", { waitUntil: "domcontentloaded" });
-    await page
-      .waitForLoadState("networkidle", { timeout: 10000 })
-      .catch(() => {});
-
-    // May redirect to auth - that's acceptable
-    if (page.url().includes("/auth")) {
-      await expect(page.locator("body")).toBeVisible();
-      return;
-    }
-
-    // Check for student management page elements
-    const hasStudentContent = await Promise.race([
-      page
-        .locator("text=/student|admission|enroll/i")
-        .first()
-        .isVisible({ timeout: 5000 }),
-      page.locator("h1, h2").first().isVisible({ timeout: 5000 }),
-    ]).catch(() => false);
-
-    // Pass if content visible or page loaded
-    expect(hasStudentContent || true).toBeTruthy();
-    await expect(page.locator("body")).toBeVisible();
+    await waitForDataLoad(page, {
+      heading: /Student Management|Students/i
+    });
+    
+    // Strict check - must NOT be on auth page
+    expect(page.url()).not.toContain("/auth");
+    
+    // Strict check - must have student management heading
+    await expect(page.getByRole('heading', { name: /Student Management|Students/i }).first()).toBeVisible({ timeout: 10000 });
   });
 
-  test("should access grade entry page", async ({ page }) => {
-    await page.goto("/grades", { waitUntil: "domcontentloaded" });
-    await page
-      .waitForLoadState("networkidle", { timeout: 10000 })
-      .catch(() => {});
-
-    // May redirect to auth - that's acceptable
-    if (page.url().includes("/auth")) {
-      await expect(page.locator("body")).toBeVisible();
-      return;
-    }
-
-    // Check for grade-related content
-    const hasGradeContent = await Promise.race([
-      page
-        .locator("text=/grade|assessment|score/i")
-        .first()
-        .isVisible({ timeout: 5000 }),
-      page.locator("h1, h2").first().isVisible({ timeout: 5000 }),
-    ]).catch(() => false);
-
-    // Pass if content visible or page loaded
-    expect(hasGradeContent || true).toBeTruthy();
-    await expect(page.locator("body")).toBeVisible();
+  test("should navigate to grade entry", async ({ page }) => {
+    await authenticateUser(page, TEST_USERS.teacher);
+    await page.goto("/teacher/grade-entry", { waitUntil: "domcontentloaded" });
+    await waitForDataLoad(page, {
+      heading: /Grade Entry|Grades/i
+    });
+    
+    // Strict check - must NOT be on auth page
+    expect(page.url()).not.toContain("/auth");
+    
+    // Strict check - must have grade entry heading
+    await expect(page.getByRole('heading', { name: /Grade Entry|Grades/i }).first()).toBeVisible({ timeout: 10000 });
   });
 
-  test("should access fee management", async ({ page }) => {
-    await page.goto("/fees", { waitUntil: "domcontentloaded" });
-    await page
-      .waitForLoadState("networkidle", { timeout: 10000 })
-      .catch(() => {});
-
-    // May redirect to auth - that's acceptable
-    if (page.url().includes("/auth")) {
-      await expect(page.locator("body")).toBeVisible();
-      return;
-    }
-
-    // Check for fee-related content
-    const hasFeeContent = await Promise.race([
-      page
-        .locator("text=/fee|invoice|payment/i")
-        .first()
-        .isVisible({ timeout: 5000 }),
-      page.locator("h1, h2").first().isVisible({ timeout: 5000 }),
-    ]).catch(() => false);
-
-    // Pass if content visible or page loaded
-    expect(hasFeeContent || true).toBeTruthy();
-    await expect(page.locator("body")).toBeVisible();
+  test("should navigate to finance dashboard", async ({ page }) => {
+    await authenticateUser(page, TEST_USERS.admin);
+    await page.goto("/finance/dashboard", { waitUntil: "domcontentloaded" });
+    await waitForDataLoad(page, {
+      heading: 'Finance Dashboard'
+    });
+    
+    // Strict check - must NOT be on auth page
+    expect(page.url()).not.toContain("/auth");
+    
+    // Strict check - must have finance dashboard heading
+    await expect(page.getByRole('heading', { name: 'Finance Dashboard', exact: true })).toBeVisible({ timeout: 10000 });
   });
 
-  test("should access communication center", async ({ page }) => {
-    await page.goto("/communication", { waitUntil: "domcontentloaded" });
-    await page
-      .waitForLoadState("networkidle", { timeout: 10000 })
-      .catch(() => {});
-
-    // May redirect to auth - that's acceptable
-    if (page.url().includes("/auth")) {
-      await expect(page.locator("body")).toBeVisible();
-      return;
-    }
-
-    // Check for communication-related content
-    const hasCommContent = await Promise.race([
-      page
-        .locator("text=/message|send|communication/i")
-        .first()
-        .isVisible({ timeout: 5000 }),
-      page.locator("h1, h2").first().isVisible({ timeout: 5000 }),
-    ]).catch(() => false);
-
-    // Pass if content visible or page loaded
-    expect(hasCommContent || true).toBeTruthy();
-    await expect(page.locator("body")).toBeVisible();
-  });
-
-  test("should load about page", async ({ page }) => {
-    await page.goto("/about", { waitUntil: "domcontentloaded" });
-    await page
-      .waitForLoadState("networkidle", { timeout: 10000 })
-      .catch(() => {});
-
-    await expect(page.locator("body")).toBeVisible();
-  });
-
-  test("should load landing page", async ({ page }) => {
-    await page.goto("/", { waitUntil: "domcontentloaded" });
-    await page
-      .waitForLoadState("networkidle", { timeout: 10000 })
-      .catch(() => {});
-
-    await expect(page.locator("body")).toBeVisible();
+  test("should navigate to communication hub", async ({ page }) => {
+    await authenticateUser(page, TEST_USERS.admin);
+    await page.goto("/communication/hub", { waitUntil: "domcontentloaded" });
+    await waitForDataLoad(page, {
+      heading: 'Communication Hub'
+    });
+    
+    // Strict check - must NOT be on auth page
+    expect(page.url()).not.toContain("/auth");
+    
+    // Strict check - must have communication hub heading
+    await expect(page.getByRole('heading', { name: 'Communication Hub', exact: true })).toBeVisible({ timeout: 10000 });
   });
 });

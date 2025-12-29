@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
+import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { Analytics } from "@/lib/analytics";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -65,21 +66,32 @@ export function EmailIntegration({
 
     const startTime = Date.now();
     try {
-      await new Promise<void>((resolve) => setTimeout(resolve, 2500));
+      // Call real Email test Edge Function
+      const { data: testResult, error } = await supabase.functions.invoke("test-email-connection", {
+        body: {
+          smtp_host: data.smtpHost,
+          smtp_port: parseInt(data.smtpPort),
+          smtp_username: data.smtpUsername,
+          smtp_password: data.smtpPassword,
+          from_email: data.fromEmail,
+          from_name: data.fromName,
+          test_email: data.testEmail,
+          test_subject: data.testSubject,
+          test_message: data.testMessage,
+        },
+      });
 
-      const success = Math.random() > 0.2;
-      const dkimValid = Math.random() > 0.3;
-      const spfValid = Math.random() > 0.3;
       const durationMs = Date.now() - startTime;
+      const success = !error && testResult?.success === true;
 
       const result: TestResult = {
         success,
         message: success
-          ? `Test email sent successfully to ${data.testEmail}`
-          : "Failed to send email. Please check your SMTP credentials",
+          ? testResult?.message || `Test email sent successfully to ${data.testEmail}`
+          : error?.message || testResult?.message || "Failed to send email. Please check your SMTP credentials",
         timestamp: new Date().toISOString(),
-        dkimValid,
-        spfValid,
+        dkimValid: testResult?.dkim_valid,
+        spfValid: testResult?.spf_valid,
       };
 
       setTestResult(result);
@@ -113,14 +125,30 @@ export function EmailIntegration({
     }
   };
 
-  const onSubmit = async (_data: EmailForm) => {
+  const onSubmit = async (data: EmailForm) => {
     setIsSaving(true);
     try {
-      await new Promise<void>((resolve) => setTimeout(resolve, 1000));
+      // Use Edge Function for secure credential storage
+      const { error } = await supabase.functions.invoke("store-integration-credentials", {
+        body: {
+          type: "email",
+          credentials: {
+            smtpHost: data.smtpHost,
+            smtpPort: parseInt(data.smtpPort),
+            smtpUsername: data.smtpUsername,
+            smtpPassword: data.smtpPassword,
+            fromEmail: data.fromEmail,
+            fromName: data.fromName,
+            useTls: true,
+          },
+        },
+      });
+
+      if (error) throw error;
 
       toast({
         title: "Success",
-        description: "Email settings saved successfully",
+        description: "Email settings saved securely",
       });
 
       onComplete();

@@ -517,9 +517,11 @@ export class CardProvider implements PaymentProvider {
 export class BankProvider implements PaymentProvider {
   name = "bank";
 
+  // Bank transfers support all African currencies
+  // The currency is validated against the tenant's configured currency
   async initiate(params: {
     amount: number;
-    currency: string;
+    currency: string; // Supports all 54 African country currencies (KES, NGN, ZAR, etc.)
     reference: string;
     description: string;
     metadata?: Record<string, unknown>;
@@ -527,6 +529,8 @@ export class BankProvider implements PaymentProvider {
     if (!params.metadata?.tenant_id) {
        return handlePaymentError(new InitiationError("Tenant ID is required for bank transfers."), this.name, params.reference);
     }
+    // Bank transfers work with any currency - no provider-specific restrictions
+    // The actual bank account details would be configured per tenant
     return { success: true, transactionId: `bank-${params.reference}`, provider: this.name };
   }
 
@@ -543,7 +547,7 @@ export class BankProvider implements PaymentProvider {
         reference?: string;
         status?: string;
         amount?: number;
-        currency?: string;
+        currency?: string; // Accepts any currency code
         timestamp?: string;
       };
 

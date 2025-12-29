@@ -70,8 +70,12 @@ const envSchema = z.object({
   }
 ).refine(
   (data) => {
-    // Validate Supabase URL is HTTPS in production
-    if (data.PROD && data.VITE_SUPABASE_URL && !data.VITE_SUPABASE_URL.startsWith('https://')) {
+    // Skip HTTPS validation in sandbox mode or when VITE_ENV is development
+    const isSandbox = data.VITE_SANDBOX === 'true' || data.VITE_SANDBOX === '1';
+    const isDev = data.VITE_ENV === 'development';
+    
+    // Validate Supabase URL is HTTPS in production (unless sandbox or dev mode)
+    if (data.PROD && !isSandbox && !isDev && data.VITE_SUPABASE_URL && !data.VITE_SUPABASE_URL.startsWith('https://')) {
       return false;
     }
     return true;

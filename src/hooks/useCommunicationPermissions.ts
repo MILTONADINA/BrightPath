@@ -6,6 +6,7 @@ import type {
   CommunicationSettings,
   MessageApprovalWithDetails,
 } from "@/types/communication";
+import type { Database } from "@/integrations/supabase/types";
 
 export function useCommunicationSettings() {
   const { profile } = useAuth();
@@ -105,7 +106,7 @@ export function useUpdateCommunicationPermission() {
         .from("communication_permissions")
         .upsert({
           tenant_id: profile.tenant_id,
-          role: role as any, // Cast to any to avoid complex enum typing issues for now, or use specific enum if possible
+          role: role as Database['public']['Enums']['user_role'],
           channel,
           ...permissions,
         })
@@ -189,9 +190,17 @@ export function useMessageApprovals() {
 
       if (error) throw error;
 
+      interface ApprovalItem {
+        communication?: {
+          body?: string | null;
+          recipients?: Array<{ count: number }>;
+        };
+        [key: string]: unknown;
+      }
+
       return (data || []).map(
-        (item: any): MessageApprovalWithDetails => ({
-          ...item,
+        (item: ApprovalItem): MessageApprovalWithDetails => ({
+          ...(item as unknown as Omit<MessageApprovalWithDetails, 'message_preview' | 'recipient_count'>),
           message_preview: item.communication?.body || "",
           recipient_count: item.communication?.recipients?.[0]?.count || 0,
         })

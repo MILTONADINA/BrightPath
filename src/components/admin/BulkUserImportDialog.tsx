@@ -18,6 +18,7 @@ import {
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { backendApi } from "@/lib/backend-api";
 import { readExcelFile, exportToExcel } from "@/lib/excel-utils";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Progress } from "@/components/ui/progress";
@@ -159,7 +160,7 @@ export function BulkUserImportDialog({
     const [
       { data: existingPrincipals },
       { data: pendingPrincipals },
-      { data: existingProfiles },
+      existingProfilesResponse,
       { data: existingUsernames },
       { data: existingInvitations },
     ] = await Promise.all([
@@ -176,7 +177,7 @@ export function BulkUserImportDialog({
         .eq("role", "principal")
         .eq("status", "pending")
         .limit(1),
-      supabase.from("profiles").select("id, email").in("email", emails),
+      backendApi.post('/profiles/batch', { emails }),
       supabase
         .from("user_identity")
         .select("canonical_username")
@@ -187,6 +188,8 @@ export function BulkUserImportDialog({
         .in("email", emails)
         .eq("status", "pending"),
     ]);
+    
+    const existingProfiles = existingProfilesResponse.data || [];
 
     const principalExists =
       (existingPrincipals?.length || 0) > 0 ||

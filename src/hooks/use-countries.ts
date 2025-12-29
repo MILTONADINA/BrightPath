@@ -22,14 +22,14 @@ export function useCountries() {
       try {
         const { data, error } = await supabase
           .from("country_presets")
-          .select("*")
+          .select("id, name, currency, phone_prefix")
           .order("name");
 
         if (error) throw error;
 
         if (data && data.length > 0) {
           const normalizedCountries: CanonicalCountry[] = data.map((c) => ({
-            code: c.country_code,
+            code: c.id,
             name: c.name || c.country_name,
             // Handle currency if matches expected format, otherwise fallback
             currency: typeof c.currency === "string" ? c.currency : "KES",

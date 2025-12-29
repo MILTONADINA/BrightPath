@@ -3,7 +3,7 @@
  * Monitors and reports performance metrics to analytics
  */
 
-import { onCLS, onFCP, onFID, onINP, onLCP, onTTFB, type Metric } from 'web-vitals';
+import { onCLS, onFCP, onINP, onLCP, onTTFB, type Metric } from 'web-vitals';
 
 interface WebVitalsReport {
   name: string;
@@ -64,7 +64,7 @@ export function initWebVitals() {
   try {
     // Core Web Vitals
     onCLS(sendToAnalytics);  // Cumulative Layout Shift
-    onFID(sendToAnalytics);  // First Input Delay (deprecated but still useful)
+    // onFID(sendToAnalytics);  // First Input Delay (deprecated but still useful)
     onLCP(sendToAnalytics);  // Largest Contentful Paint
 
     // Additional metrics

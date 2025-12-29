@@ -1,14 +1,18 @@
 import { useState } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Plus, FileText, Upload } from "lucide-react";
+import { Plus, FileText, Upload, Search } from "lucide-react";
 import { CreateInvoiceDialog } from "@/components/fees/InvoiceDialog";
 import { BulkInvoiceDialog } from "@/components/fees/BulkInvoiceDialog";
 import { useStudents } from "@/hooks/useStudents";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import InvoicesTable from "@/components/finance/InvoicesTable";
+import { Input } from "@/components/ui/input";
 
 const FinanceInvoices = () => {
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
   const [bulkDialogOpen, setBulkDialogOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
   const { data: students } = useStudents();
 
   return (
@@ -26,45 +30,81 @@ const FinanceInvoices = () => {
         </Button>
       </div>
 
-      <section aria-labelledby="invoice-options-heading">
-        <h2 id="invoice-options-heading" className="sr-only">Invoice Creation Options</h2>
-        <div className="grid gap-4 md:grid-cols-2">
+      <Tabs defaultValue="list" className="space-y-4">
+        <TabsList>
+          <TabsTrigger value="list">All Invoices</TabsTrigger>
+          <TabsTrigger value="actions">Creation Tools</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="list" className="space-y-4">
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <FileText className="h-5 w-5" />
-                Single Invoice
-              </CardTitle>
-            <CardDescription>Create invoice for one student</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Button variant="outline" className="w-full" onClick={() => setCreateDialogOpen(true)}>
-              Create Invoice
-            </Button>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Upload className="h-5 w-5" />
-              Bulk Billing
-            </CardTitle>
-            <CardDescription>Bill by class, program, or term</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Button
-              variant="outline"
-              className="w-full"
-              onClick={() => setBulkDialogOpen(true)}
-              disabled={!students || students.length === 0}
-            >
-              Bulk Billing
-            </Button>
-          </CardContent>
+              <div className="flex justify-between items-center">
+                <div>
+                  <CardTitle>Invoice List</CardTitle>
+                  <CardDescription>
+                    View and manage all student invoices
+                  </CardDescription>
+                </div>
+                <div className="relative w-64">
+                  <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
+                  <Input
+                    placeholder="Search invoices..."
+                    className="pl-8"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                  />
+                </div>
+              </div>
+            </CardHeader>
+            <CardContent>
+              <InvoicesTable searchQuery={searchQuery} />
+            </CardContent>
           </Card>
-        </div>
-      </section>
+        </TabsContent>
+
+        <TabsContent value="actions" className="space-y-4">
+          <section aria-labelledby="invoice-options-heading">
+            <h2 id="invoice-options-heading" className="sr-only">Invoice Creation Options</h2>
+            <div className="grid gap-4 md:grid-cols-2">
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <FileText className="h-5 w-5" />
+                    Single Invoice
+                  </CardTitle>
+                  <CardDescription>Create invoice for one student</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <Button variant="outline" className="w-full" onClick={() => setCreateDialogOpen(true)}>
+                    Create Invoice
+                  </Button>
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <Upload className="h-5 w-5" />
+                    Bulk Billing
+                  </CardTitle>
+                  <CardDescription>Bill by class, program, or term</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <Button
+                    variant="outline"
+                    className="w-full"
+                    onClick={() => setBulkDialogOpen(true)}
+                    disabled={!students || students.length === 0}
+                  >
+                    Bulk Billing
+                  </Button>
+                </CardContent>
+              </Card>
+            </div>
+          </section>
+        </TabsContent>
+      </Tabs>
 
       {/* Create Invoice Dialog */}
       <CreateInvoiceDialog

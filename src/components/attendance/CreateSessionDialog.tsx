@@ -135,7 +135,7 @@ export function CreateSessionDialog({
     onError: (error: unknown) => {
       toast.error(
         (error instanceof Error ? error.message : String(error)) ||
-          "Failed to create session"
+        "Failed to create session"
       );
     },
   });

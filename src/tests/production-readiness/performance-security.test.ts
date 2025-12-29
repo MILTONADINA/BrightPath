@@ -54,7 +54,7 @@ describe('Production Readiness: Performance & Security', () => {
   describe('Data Integrity', () => {
     it('should maintain referential integrity for enrollments', async () => {
       const { data: enrollments } = await supabase
-        .from('enrollments')
+        .from('student_enrollments')
         .select(`
           student_id,
           students!inner(id),

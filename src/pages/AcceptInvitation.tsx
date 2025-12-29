@@ -112,14 +112,14 @@ export default function AcceptInvitation() {
     setSubmitting(true);
 
     try {
-      // Sign up the user
+      // Step 1: Sign up the user
       const { data: authData, error: signUpError } = await supabase.auth.signUp({
-        email: invitation.email,
+        email: invitation!.email!,
         password: password,
         options: {
           data: {
-            full_name: invitation.display_name,
-            username: invitation.username,
+            full_name: invitation!.display_name,
+            username: invitation!.username,
           },
           emailRedirectTo: `${window.location.origin}/`,
         },
@@ -141,52 +141,30 @@ export default function AcceptInvitation() {
         return;
       }
 
-      // Create profile
-      const { error: profileError } = await supabase
-        .from("profiles")
-        .insert({
-          id: authData.user.id,
-          tenant_id: invitation.tenant_id,
-          school_id: invitation.school_id,
-          full_name: invitation.display_name,
-          email: invitation.email,
-          phone: invitation.phone,
-        });
+      // Step 2: Use RPC function to securely accept invitation
+      // This handles profile creation, role assignment, and invitation status update
+      // all in a single atomic transaction
+      const { data: acceptResult, error: acceptError } = await supabase.rpc(
+        'accept_user_invitation',
+        {
+          p_invitation_token: invitation!.invitation_token,
+          p_user_id: authData.user.id,
+        }
+      );
 
-      if (profileError) {
+      if (acceptError) {
         const { prodConsole } = await import("@/lib/production-logger");
-        prodConsole.error("Profile creation error:", profileError);
+        prodConsole.error("Invitation acceptance error:", acceptError);
+        setError(`Failed to accept invitation: ${acceptError.message}`);
+        setSubmitting(false);
+        return;
       }
-
-      // Assign role
-      const { error: roleError } = await supabase
-        .from("user_roles")
-        .insert({
-          user_id: authData.user.id,
-          tenant_id: invitation.tenant_id,
-          school_id: invitation.school_id,
-          role: invitation.role,
-        });
-
-      if (roleError) {
-        const { prodConsole } = await import("@/lib/production-logger");
-        prodConsole.error("Role assignment error:", roleError);
-      }
-
-      // Mark invitation as accepted
-      await supabase
-        .from("user_invitations_v2")
-        .update({
-          status: "accepted",
-          accepted_at: new Date().toISOString(),
-        })
-        .eq("id", invitation.id);
 
       toast.success("Account created successfully!");
 
-      // Sign in the user
+      // Step 3: Sign in the user
       await supabase.auth.signInWithPassword({
-        email: invitation.email,
+        email: invitation!.email!,
         password: password,
       });
 
@@ -195,7 +173,9 @@ export default function AcceptInvitation() {
         navigate("/");
       }, 1000);
     } catch (err: unknown) {
-      setError(err.message || "Failed to accept invitation");
+      const { prodConsole } = await import("@/lib/production-logger");
+      prodConsole.error("Unexpected error during invitation acceptance:", err);
+      setError((err as any).message || "Failed to accept invitation");
       setSubmitting(false);
     }
   };

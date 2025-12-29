@@ -271,7 +271,7 @@ export function GroupConfigurationStep({
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="currency">Payment currency *</Label>
+              <Label>Payment currency *</Label>
               <Select
                 value={currency}
                 onValueChange={(value) => setValue("currency", value)}
@@ -383,7 +383,7 @@ export function GroupConfigurationStep({
                     </div>
 
                     <div className="space-y-2">
-                      <Label htmlFor={`schools.${index}.level`}>
+                      <Label>
                         Institution level *
                       </Label>
                       <Select
@@ -411,7 +411,7 @@ export function GroupConfigurationStep({
                     </div>
 
                     <div className="space-y-2">
-                      <Label htmlFor={`schools.${index}.country`}>
+                      <Label>
                         Country *
                       </Label>
                       <Select

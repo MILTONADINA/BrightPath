@@ -1,5 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { backendApi } from "@/lib/backend-api";
 import {
   Dialog,
   DialogContent,
@@ -12,7 +12,6 @@ import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Label } from "@/components/ui/label";
-import type { AppRole } from "@/types/supabase-helpers";
 import { USER_ROLES } from "@/lib/constants/roles";
 
 interface ManageRolesDialogProps {
@@ -33,42 +32,16 @@ export function ManageRolesDialog({
   const { data: currentRoles, isLoading } = useQuery({
     queryKey: ["staff-roles", staffId],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("user_roles")
-        .select("role")
-        .eq("user_id", staffId);
-
-      if (error) throw error;
-      return (data || []).map((r) => r.role as string);
+      const response = await backendApi.get(`/user-roles/${staffId}`);
+      return (response.data || []).map((r: { role: string }) => r.role);
     },
     enabled: open && !!staffId,
   });
 
   const updateRolesMutation = useMutation({
     mutationFn: async (roles: string[]) => {
-      // Get current user's tenant and school
-      const { data: profile } = await supabase
-        .from("profiles")
-        .select("tenant_id, school_id")
-        .eq("id", staffId)
-        .single();
-
-      if (!profile) throw new Error("Profile not found");
-
-      // Delete existing roles
-      await supabase.from("user_roles").delete().eq("user_id", staffId);
-
-      // Insert new roles
-      const { error } = await supabase.from("user_roles").insert(
-        roles.map((role) => ({
-          user_id: staffId,
-          tenant_id: profile.tenant_id,
-          school_id: profile.school_id,
-          role: role as AppRole,
-        }))
-      );
-
-      if (error) throw error;
+      // Use backend API to update roles (handles delete + insert atomically)
+      await backendApi.put(`/user-roles/${staffId}`, { roles });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["staff"] });
@@ -118,7 +91,7 @@ export function ManageRolesDialog({
                   onCheckedChange={(checked) =>
                     handleToggleRole(role.value, checked as boolean)
                   }
-                  disabled={updateRolesMutation.isPending}
+                  _disabled={updateRolesMutation.isPending}
                 />
                 <Label
                   htmlFor={role.value}

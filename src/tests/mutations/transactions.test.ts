@@ -489,7 +489,7 @@ describe('Database Transaction Tests', () => {
               data: {
                 id: 'invoice-1',
                 total_amount: 1000,
-                paid_amount: 600, // Already 600 paid
+                amount_paid: 600, // Already 600 paid, remaining balance is 400
                 tenant_id: 'tenant-1'
               },
               error: null,
@@ -507,9 +507,9 @@ describe('Database Transaction Tests', () => {
           invoice_id: 'invoice-1',
           amount: 500, // Would exceed remaining balance (1000 - 600 = 400)
           method: 'mpesa',
-          reference: 'MPE123456',
+          payment_reference: 'MPE123456',
         })
-      ).rejects.toThrow('Payment amount (500) would exceed remaining balance (400)');
+      ).rejects.toThrow(/Payment amount \(500\) would exceed remaining balance \(400\)/);
 
       // Verify invoice was checked for remaining balance
       expect(supabase.from).toHaveBeenCalledWith('invoices');

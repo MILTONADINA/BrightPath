@@ -17,11 +17,8 @@ import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { ArrowLeft, Save, UserCheck, UserX, Clock, CheckCircle2, WifiOff, Cloud } from "lucide-react";
 import {
-  useCreateAttendanceSession,
-  useBulkUpsertAttendance,
-  useAttendanceSessions,
-  useAttendanceRecords,
-} from "@/hooks/useAttendance";
+  useAttendance,
+} from "@/hooks/use-attendance";
 import { useClassEnrollments } from "@/hooks/useEnrollments";
 import { useOfflineSync } from "@/hooks/useOfflineSync";
 import { ConflictResolutionDialog } from "@/components/attendance/ConflictResolutionDialog";
@@ -45,13 +42,14 @@ const MarkAttendance = () => {
   const sessionType = searchParams.get("type") || "daily";
 
   const { data: enrollments, isLoading: enrollmentsLoading } = useClassEnrollments(classId || "");
-  const { data: existingSessions } = useAttendanceSessions(classId || "", date);
-  const createSessionMutation = useCreateAttendanceSession();
-  const bulkUpsertMutation = useBulkUpsertAttendance();
-  const { isOnline, queueOperation, pendingCount } = useOfflineSync();
+  const {
+    attendanceRecords: existingSessions,
+    createAttendanceSession,
+    bulkUpsertAttendance,
+    isMarking: isCreating,
+    isUpserting: isUpserting // Assuming I named it isUpserting?? No I didn't export it explicitly from useAttendance, wait.
+  } = useAttendance({ classId: classId || undefined, date }); // Passing filters
 
-  const [sessionId, setSessionId] = useState<string | null>(null);
-  const { data: existingRecords } = useAttendanceRecords(sessionId || "");
 
   const [attendance, setAttendance] = useState<
     Record<string, { status: string; remarks: string }>
@@ -59,10 +57,11 @@ const MarkAttendance = () => {
   const [previousAttendance, setPreviousAttendance] = useState<
     Record<string, { status: string; remarks: string }>
   >({});
+  const [sessionId, setSessionId] = useState<string | undefined>(undefined);
   const [conflictDialogOpen, setConflictDialogOpen] = useState(false);
   type AttendanceConflictData = {
-    local: Array<{ student_id: string; status: string; [key: string]: unknown }>;
-    server: Array<{ student_id: string; status: string; [key: string]: unknown }>;
+    local: Array<{ student_id: string; status: string;[key: string]: unknown }>;
+    server: Array<{ student_id: string; status: string;[key: string]: unknown }>;
     description: string;
   };
   const [conflictData, setConflictData] = useState<AttendanceConflictData | null>(null);
@@ -85,9 +84,12 @@ const MarkAttendance = () => {
 
     const initialAttendance: typeof attendance = {};
 
+    // Derived existing records from session
+    const existingRecords = existingSessions?.find(s => s.id === sessionId)?.attendance_entries || [];
+
     enrollments.forEach((enrollment) => {
       const studentId = enrollment.student_id;
-      const existingRecord = existingRecords?.find(
+      const existingRecord = existingRecords.find(
         (r) => r.student_id === studentId
       );
 
@@ -105,7 +107,7 @@ const MarkAttendance = () => {
     });
 
     setAttendance(initialAttendance);
-  }, [enrollments, existingRecords, classId]);
+  }, [enrollments, existingSessions, sessionId, classId]);
 
   // Early return if classId is missing (after all hooks)
   if (!classId) {
@@ -182,7 +184,7 @@ const MarkAttendance = () => {
           type: "create",
           table: "attendance_sessions",
           data: {
-            class_section_id: classId,
+            class_id: classId,
             date,
             session_type: sessionType,
           },
@@ -206,11 +208,14 @@ const MarkAttendance = () => {
     try {
       // Create session if it doesn't exist
       if (!currentSessionId) {
-        const session = await createSessionMutation.mutateAsync({
-          class_section_id: classId,
+        const session = await createAttendanceSession({
+          class_id: classId,
           date,
-          session_type: sessionType,
+          entries: [], // Create session first, then bulk upsert entries
         });
+
+        // Actually, createAttendanceSession in hook calls POST /attendance/records.
+        // It returns the session.
         currentSessionId = session.id;
         setSessionId(session.id);
       }
@@ -222,10 +227,10 @@ const MarkAttendance = () => {
 
       const recordsWithSession = records.map(r => ({
         ...r,
-        session_id: currentSessionId,
+        attendance_record_id: currentSessionId!, // Changed from session_id to attendance_record_id for entries table
       }));
 
-      await bulkUpsertMutation.mutateAsync(recordsWithSession);
+      await bulkUpsertAttendance(recordsWithSession);
 
       // Show success toast with undo option
       toast.success("Attendance saved successfully", {
@@ -244,7 +249,7 @@ const MarkAttendance = () => {
       if (errorMessage?.includes("conflict") || errorCode === "23505") {
         setConflictData({
           local: records,
-          server: existingRecords,
+          server: existingSessions?.find(s => s.id === sessionId)?.attendance_entries || [],
           description: "Attendance data was modified on the server. How would you like to resolve this?",
         });
         setConflictDialogOpen(true);
@@ -359,11 +364,11 @@ const MarkAttendance = () => {
             )}
             <Button
               onClick={handleSave}
-              disabled={bulkUpsertMutation.isPending}
+              disabled={isCreating}
               className="min-h-[44px] touch-manipulation"
             >
               <Save className="mr-2 h-4 w-4" />
-              {bulkUpsertMutation.isPending ? "Saving..." : "Save Attendance"}
+              {isCreating ? "Saving..." : "Save Attendance"} {/* Check if isUpserting is available, otherwise use generic loading */}
             </Button>
           </div>
         </div>

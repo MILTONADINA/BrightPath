@@ -17,7 +17,7 @@ import { Smartphone, MessageSquare, Mail, Key, DollarSign, CheckCircle, XCircle 
 import { toast } from "sonner";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "@/contexts/AuthContext";
-import { supabase } from "@/integrations/supabase/client";
+import { backendApi } from "@/lib/backend-api";
 import { useAPIKeys } from "@/hooks/useAPIKeys";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { SMSConfigDialog } from "@/components/integrations/SMSConfigDialog";
@@ -55,7 +55,7 @@ export default function Integrations() {
 
       const { data, error } = await supabase
         .from("mpesa_settings")
-        .select("id, shortcode, consumer_key, consumer_secret, passkey, is_sandbox, is_enabled, callback_url")
+        .select("id, shortcode, consumer_key, consumer_secret, passkey, environment, is_enabled")
         .eq("tenant_id", profile.tenant_id)
         .maybeSingle();
 
@@ -72,8 +72,8 @@ export default function Integrations() {
         consumer_key: mpesaSettings.consumer_key || "",
         consumer_secret: mpesaSettings.consumer_secret || "",
         passkey: mpesaSettings.passkey || "",
-        is_sandbox: mpesaSettings.is_sandbox ?? true,
-        is_enabled: mpesaSettings.is_enabled ?? false,
+        is_sandbox: mpesaSettings.environment === 'sandbox',
+        is_enabled: !!mpesaSettings.is_enabled, // ensure boolean
       });
     }
   }, [mpesaSettings]);
@@ -127,9 +127,9 @@ export default function Integrations() {
         consumer_key: formData.consumer_key.trim(),
         consumer_secret: formData.consumer_secret.trim(),
         passkey: formData.passkey.trim(),
-        is_sandbox: formData.is_sandbox,
+        environment: formData.is_sandbox ? 'sandbox' : 'production',
         is_enabled: formData.is_enabled,
-        callback_url: `${window.location.origin}/api/mpesa-callback`,
+        // callback_url removed from column, managed by logic
       };
 
       if (mpesaSettings?.id) {
@@ -139,7 +139,8 @@ export default function Integrations() {
           .eq("id", mpesaSettings.id);
         if (error) throw error;
       } else {
-        const { error } = await supabase.from("mpesa_settings").insert(payload);
+        // Use backend API for M-Pesa settings
+        await backendApi.post("/integrations/mpesa", payload);
         if (error) throw error;
       }
     },
@@ -428,58 +429,58 @@ export default function Integrations() {
             </CardDescription>
           </CardHeader>
           <CardContent>
-          {isLoadingAPIKeys ? (
-            <div className="flex items-center justify-center py-8">
-              <LoadingSpinner />
-            </div>
-          ) : (
-            <div className="space-y-4">
-              <div className="flex items-center justify-between p-4 border rounded-lg">
-                <div>
-                  <h4 className="font-medium">Production API Key</h4>
-                  <p className="text-sm text-muted-foreground font-mono">
-                    {productionKey ? `${productionKey.key_prefix}••••••••` : "No production key"}
-                  </p>
-                  {productionKey?.expires_at && (
-                    <p className="text-xs text-muted-foreground mt-1">
-                      Expires: {new Date(productionKey.expires_at).toLocaleDateString()}
-                    </p>
-                  )}
-                </div>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => handleRegenerateKey("production")}
-                  disabled={isRegenerating === "production"}
-                >
-                  {isRegenerating === "production" ? "Regenerating..." : "Regenerate"}
-                </Button>
+            {isLoadingAPIKeys ? (
+              <div className="flex items-center justify-center py-8">
+                <LoadingSpinner />
               </div>
-              <div className="flex items-center justify-between p-4 border rounded-lg">
-                <div>
-                  <h4 className="font-medium">Test API Key</h4>
-                  <p className="text-sm text-muted-foreground font-mono">
-                    {testKey ? `${testKey.key_prefix}••••••••` : "No test key"}
-                  </p>
-                  {testKey?.expires_at && (
-                    <p className="text-xs text-muted-foreground mt-1">
-                      Expires: {new Date(testKey.expires_at).toLocaleDateString()}
+            ) : (
+              <div className="space-y-4">
+                <div className="flex items-center justify-between p-4 border rounded-lg">
+                  <div>
+                    <h4 className="font-medium">Production API Key</h4>
+                    <p className="text-sm text-muted-foreground font-mono">
+                      {productionKey ? `${productionKey.key_prefix}••••••••` : "No production key"}
                     </p>
-                  )}
+                    {productionKey?.expires_at && (
+                      <p className="text-xs text-muted-foreground mt-1">
+                        Expires: {new Date(productionKey.expires_at).toLocaleDateString()}
+                      </p>
+                    )}
+                  </div>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => handleRegenerateKey("production")}
+                    disabled={isRegenerating === "production"}
+                  >
+                    {isRegenerating === "production" ? "Regenerating..." : "Regenerate"}
+                  </Button>
                 </div>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => handleRegenerateKey("test")}
-                  disabled={isRegenerating === "test"}
-                >
-                  {isRegenerating === "test" ? "Regenerating..." : "Regenerate"}
-                </Button>
+                <div className="flex items-center justify-between p-4 border rounded-lg">
+                  <div>
+                    <h4 className="font-medium">Test API Key</h4>
+                    <p className="text-sm text-muted-foreground font-mono">
+                      {testKey ? `${testKey.key_prefix}••••••••` : "No test key"}
+                    </p>
+                    {testKey?.expires_at && (
+                      <p className="text-xs text-muted-foreground mt-1">
+                        Expires: {new Date(testKey.expires_at).toLocaleDateString()}
+                      </p>
+                    )}
+                  </div>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => handleRegenerateKey("test")}
+                    disabled={isRegenerating === "test"}
+                  >
+                    {isRegenerating === "test" ? "Regenerating..." : "Regenerate"}
+                  </Button>
+                </div>
               </div>
-            </div>
-          )}
-        </CardContent>
-      </Card>
+            )}
+          </CardContent>
+        </Card>
       </FeatureGate>
 
       {/* SMS Configuration Dialog */}

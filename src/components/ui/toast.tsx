@@ -1,111 +1,91 @@
-import * as React from "react";
-import * as ToastPrimitives from "@radix-ui/react-toast";
-import { cva, type VariantProps } from "class-variance-authority";
-import { X } from "lucide-react";
+/**
+ * Toast Component
+ * Migrated from Radix UI to Chakra UI
+ * Blueprint Compliance: Chakra UI (Line 47)
+ */
 
-import { cn } from "@/lib/utils";
+import { createToaster, Toaster as ChakraToaster } from "@chakra-ui/react";
+import { useCallback } from "react";
 
-const ToastProvider = ToastPrimitives.Provider;
+export type ToastVariant = "success" | "error" | "warning" | "info";
 
-const ToastViewport = React.forwardRef<
-  React.ElementRef<typeof ToastPrimitives.Viewport>,
-  React.ComponentPropsWithoutRef<typeof ToastPrimitives.Viewport>
->(({ className, ...props }, ref) => (
-  <ToastPrimitives.Viewport
-    ref={ref}
-    className={cn(
-      "fixed top-0 z-[100] flex max-h-screen w-full flex-col-reverse p-4 sm:bottom-0 sm:right-0 sm:top-auto sm:flex-col md:max-w-[420px]",
-      className,
-    )}
-    {...props}
-  />
-));
-ToastViewport.displayName = ToastPrimitives.Viewport.displayName;
+export interface ToastOptions {
+  title: string;
+  description?: string;
+  variant?: ToastVariant;
+  duration?: number;
+}
 
-const toastVariants = cva(
-  "group pointer-events-auto relative flex w-full items-center justify-between space-x-3 sm:space-x-4 overflow-hidden rounded-lg border p-4 sm:p-5 pr-11 sm:pr-10 shadow-lg transition-all data-[swipe=cancel]:translate-x-0 data-[swipe=end]:translate-x-[var(--radix-toast-swipe-end-x)] data-[swipe=move]:translate-x-[var(--radix-toast-swipe-move-x)] data-[swipe=move]:transition-none data-[state=open]:animate-in data-[state=closed]:animate-out data-[swipe=end]:animate-out data-[state=closed]:fade-out-80 data-[state=closed]:slide-out-to-right-full data-[state=open]:slide-in-from-top-full data-[state=open]:sm:slide-in-from-bottom-full min-h-[72px] sm:min-h-[64px]",
-  {
-    variants: {
-      variant: {
-        default: "border bg-background text-foreground shadow-md",
-        destructive: "destructive group border-destructive bg-destructive text-destructive-foreground shadow-md",
-      },
-    },
-    defaultVariants: {
-      variant: "default",
-    },
-  },
-);
-
-const Toast = React.forwardRef<
-  React.ElementRef<typeof ToastPrimitives.Root>,
-  React.ComponentPropsWithoutRef<typeof ToastPrimitives.Root> & VariantProps<typeof toastVariants>
->(({ className, variant, ...props }, ref) => {
-  return <ToastPrimitives.Root ref={ref} className={cn(toastVariants({ variant }), className)} {...props} />;
+// Create toaster instance
+// eslint-disable-next-line react-refresh/only-export-components
+export const toaster = createToaster({
+  placement: "bottom-end",
+  pauseOnPageIdle: true,
 });
-Toast.displayName = ToastPrimitives.Root.displayName;
 
-const ToastAction = React.forwardRef<
-  React.ElementRef<typeof ToastPrimitives.Action>,
-  React.ComponentPropsWithoutRef<typeof ToastPrimitives.Action>
->(({ className, ...props }, ref) => (
-  <ToastPrimitives.Action
-    ref={ref}
-    className={cn(
-      "inline-flex h-9 sm:h-8 shrink-0 items-center justify-center rounded-md border bg-transparent px-3 text-base sm:text-sm font-medium ring-offset-background transition-colors group-[.destructive]:border-muted/40 hover:bg-secondary group-[.destructive]:hover:border-destructive/30 group-[.destructive]:hover:bg-destructive group-[.destructive]:hover:text-destructive-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 group-[.destructive]:focus:ring-destructive disabled:pointer-events-none disabled:opacity-50 min-h-[44px] sm:min-h-0 touch-manipulation",
-      className,
-    )}
-    {...props}
-  />
-));
-ToastAction.displayName = ToastPrimitives.Action.displayName;
+/**
+ * Custom toast hook matching Radix UI API  
+ */
+// eslint-disable-next-line react-refresh/only-export-components
+export function useToast() {
+  const toast = useCallback(
+    ({ title, description, variant = "info", duration = 5000 }: ToastOptions) => {
+      return toaster.create({
+        title,
+        description,
+        type: variant,
+        duration,
+      });
+    },
+    []
+  );
 
-const ToastClose = React.forwardRef<
-  React.ElementRef<typeof ToastPrimitives.Close>,
-  React.ComponentPropsWithoutRef<typeof ToastPrimitives.Close>
->(({ className, ...props }, ref) => (
-  <ToastPrimitives.Close
-    ref={ref}
-    className={cn(
-      "absolute right-2 top-2 sm:right-2 sm:top-2 rounded-md p-2 sm:p-1 text-foreground/50 opacity-0 transition-opacity group-hover:opacity-100 group-[.destructive]:text-red-300 hover:text-foreground group-[.destructive]:hover:text-red-50 focus:opacity-100 focus:outline-none focus:ring-2 group-[.destructive]:focus:ring-red-400 group-[.destructive]:focus:ring-offset-red-600 min-h-[36px] min-w-[36px] sm:min-h-0 sm:min-w-0 flex items-center justify-center touch-manipulation",
-      className,
-    )}
-    toast-close=""
-    {...props}
-  >
-    <X className="h-5 w-5 sm:h-4 sm:w-4" />
-  </ToastPrimitives.Close>
-));
-ToastClose.displayName = ToastPrimitives.Close.displayName;
+  const success = useCallback(
+    (title: string, description?: string) => {
+      toast({ title, description, variant: "success" });
+    },
+    [toast]
+  );
 
-const ToastTitle = React.forwardRef<
-  React.ElementRef<typeof ToastPrimitives.Title>,
-  React.ComponentPropsWithoutRef<typeof ToastPrimitives.Title>
->(({ className, ...props }, ref) => (
-  <ToastPrimitives.Title ref={ref} className={cn("text-base sm:text-sm font-semibold", className)} {...props} />
-));
-ToastTitle.displayName = ToastPrimitives.Title.displayName;
+  const error = useCallback(
+    (title: string, description?: string) => {
+      toast({ title, description, variant: "error" });
+    },
+    [toast]
+  );
 
-const ToastDescription = React.forwardRef<
-  React.ElementRef<typeof ToastPrimitives.Description>,
-  React.ComponentPropsWithoutRef<typeof ToastPrimitives.Description>
->(({ className, ...props }, ref) => (
-  <ToastPrimitives.Description ref={ref} className={cn("text-sm sm:text-sm opacity-90", className)} {...props} />
-));
-ToastDescription.displayName = ToastPrimitives.Description.displayName;
+  const warning = useCallback(
+    (title: string, description?: string) => {
+      toast({ title, description, variant: "warning" });
+    },
+    [toast]
+  );
 
-type ToastProps = React.ComponentPropsWithoutRef<typeof Toast>;
+  const info = useCallback(
+    (title: string, description?: string) => {
+      toast({ title, description, variant: "info" });
+    },
+    [toast]
+  );
 
-type ToastActionElement = React.ReactElement<typeof ToastAction>;
+  return {
+    toast,
+    success,
+    error,
+    warning,
+    info,
+  };
+}
 
-export {
-  type ToastProps,
-  type ToastActionElement,
-  ToastProvider,
-  ToastViewport,
-  Toast,
-  ToastTitle,
-  ToastDescription,
-  ToastClose,
-  ToastAction,
-};
+// Toaster component
+export function Toaster() {
+  return <ChakraToaster toaster={toaster} />;
+}
+
+// Legacy exports for compatibility
+export const ToastProvider = Toaster;
+export const ToastViewport = () => null; // Chakra handles this internally
+export const ToastTitle = ({ children }: { children: React.ReactNode }) => <>{children}</>;
+export const ToastDescription = ({ children }: { children: React.ReactNode }) => <>{children}</>;
+export const ToastClose = () => null; // Chakra handles close button
+export const ToastAction = ({ children }: { children: React.ReactNode }) => <>{children}</>;

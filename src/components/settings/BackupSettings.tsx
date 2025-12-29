@@ -21,7 +21,7 @@ export function BackupSettings() {
   const handleExportData = async () => {
     setIsExporting(true);
     try {
-      type TableName = 'students' | 'staff' | 'enrollments' | 'grades' | 'invoices' | 'payments' | 'attendance_records' | 'timetable_slots';
+      type TableName = 'students' | 'staff' | 'enrollments' | 'grades' | 'invoices' | 'payments' | 'attendance_records' | 'timetable_entries';
       const tables: TableName[] = [
         "students",
         "staff",
@@ -30,7 +30,7 @@ export function BackupSettings() {
         "invoices",
         "payments",
         "attendance_records",
-        "timetable_slots",
+        "timetable_entries",
       ];
 
       const exportData: Record<string, Record<string, unknown>[]> = {};

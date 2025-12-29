@@ -1,7 +1,12 @@
-import { describe, it, expect } from 'vitest';
-import { getConfig } from '@/lib/config';
+import { describe, it, expect, beforeAll } from 'vitest';
+import { getConfig, initializeConfig } from '@/lib/config';
 
 describe('M-Pesa Configuration', () => {
+  // Initialize config before running tests
+  beforeAll(() => {
+    initializeConfig();
+  });
+
   it('should have correct polling interval from config', () => {
     const config = getConfig();
     

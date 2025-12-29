@@ -9,8 +9,8 @@ export interface StaffAssignment {
   id: string;
   user_id: string;
   tenant_id: string;
-  class_section_id?: string;
-  is_homeroom_teacher: boolean;
+  class_id: string;
+  is_class_teacher: boolean;
   subject_code?: string;
   effective_from: string;
   effective_to?: string;
@@ -20,8 +20,8 @@ export interface StaffAssignment {
 
 export interface CreateStaffAssignmentData {
   user_id: string;
-  class_section_id?: string;
-  is_homeroom_teacher?: boolean;
+  class_id?: string;
+  is_class_teacher?: boolean;
   subject_code?: string;
   effective_from?: string;
   effective_to?: string;
@@ -35,7 +35,7 @@ export async function getUserStaffAssignments(
 ): Promise<StaffAssignment[]> {
   const { data, error } = await (supabase as Record<string, unknown>)
     .from('staff_assignments')
-    .select('id, user_id, tenant_id, class_section_id, is_homeroom_teacher, subject_code, effective_from, effective_to, created_at, updated_at')
+    .select('id, user_id, tenant_id, class_id, is_class_teacher, subject_code, effective_from, effective_to, created_at, updated_at')
     .eq('user_id', userId)
     .order('effective_from', { ascending: false });
 
@@ -53,7 +53,7 @@ export async function getCurrentStaffAssignments(
 
   const { data, error } = await (supabase as Record<string, unknown>)
     .from('staff_assignments')
-    .select('id, user_id, tenant_id, class_section_id, is_homeroom_teacher, subject_code, effective_from, effective_to, created_at, updated_at')
+    .select('id, user_id, tenant_id, class_id, is_class_teacher, subject_code, effective_from, effective_to, created_at, updated_at')
     .eq('user_id', userId)
     .lte('effective_from', now)
     .or(`effective_to.is.null,effective_to.gt.${now}`)
@@ -71,8 +71,8 @@ export async function getClassStaffAssignments(
 ): Promise<StaffAssignment[]> {
   const { data, error } = await (supabase as Record<string, unknown>)
     .from('staff_assignments')
-    .select('id, user_id, tenant_id, class_section_id, is_homeroom_teacher, subject_code, effective_from, effective_to, created_at, updated_at')
-    .eq('class_section_id', classId)
+    .select('id, user_id, tenant_id, class_id, is_class_teacher, subject_code, effective_from, effective_to, created_at, updated_at')
+    .eq('class_id', classId)
     .order('created_at', { ascending: false });
 
   if (error) throw error;
@@ -204,7 +204,7 @@ export async function deleteStaffAssignment(
 export async function listTenantStaffAssignments(): Promise<StaffAssignment[]> {
   const { data, error } = await (supabase as Record<string, unknown>)
     .from('staff_assignments')
-    .select('id, user_id, tenant_id, class_section_id, is_homeroom_teacher, subject_code, effective_from, effective_to, created_at, updated_at')
+    .select('id, user_id, tenant_id, class_id, is_class_teacher, subject_code, effective_from, effective_to, created_at, updated_at')
     .order('created_at', { ascending: false });
 
   if (error) throw error;

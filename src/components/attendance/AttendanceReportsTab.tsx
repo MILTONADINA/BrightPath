@@ -18,9 +18,8 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { useClassSections } from "@/hooks/useAcademicData";
-import { useClassAttendanceStats } from "@/hooks/useAttendance";
+import { useClassAttendanceStats, useStudentAttendanceStats } from "@/hooks/use-attendance-stats";
 import { useClassEnrollments } from "@/hooks/useEnrollments";
-import { useStudentAttendanceStats } from "@/hooks/useAttendance";
 import { Progress } from "@/components/ui/progress";
 import { FileText, Download } from "lucide-react";
 import type { ClassSectionWithProgram } from "@/types/database";

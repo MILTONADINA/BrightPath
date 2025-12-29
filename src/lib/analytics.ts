@@ -48,15 +48,31 @@ class AnalyticsService {
         .eq("id", user?.id || "")
         .maybeSingle();
 
-      // Silently try to insert analytics event - don't fail if table doesn't exist
-      const { error } = await supabase.from("analytics_events").insert({
-        event_name: eventName,
-        event_properties: properties,
-        correlation_id: options.correlationId || null,
-        session_id: options.sessionId || this.sessionId,
-        user_id: options.userId || user?.id || null,
-        tenant_id: options.tenantId || profile?.tenant_id || null,
-      });
+      // Use RPC for onboarding events to ensure SECURITY DEFINER bypasses RLS
+      if (eventName.startsWith("onboarding")) {
+        const { error: rpcError } = await supabase.rpc('track_onboarding_event', {
+          p_event_type: eventName.includes("completed") ? "step_completed" : 
+                        eventName.includes("started") ? "step_started" : 
+                        eventName.includes("skipped") ? "step_abandoned" : "step_started",
+          p_step_name: (properties.step as string) || eventName,
+          p_metadata: properties,
+        });
+        if (!rpcError) return;
+      }
+
+      // Use Edge Function for analytics event tracking
+      try {
+        await supabase.functions.invoke('track-analytics-event', {
+          body: {
+            eventName,
+            properties: options,
+            sessionId: options.sessionId || this.sessionId,
+          }
+        });
+      } catch (error) {
+        console.error('Analytics tracking failed:', error);
+        // Don't throw - analytics failures shouldn't break user experience
+      }
 
       // Only log in development, and ignore 500 errors (table may not exist in remote DB)
       if (import.meta.env.DEV) {
@@ -68,6 +84,22 @@ class AnalyticsService {
     } catch {
       // Silently fail - analytics should never break the app
     }
+  }
+
+  async trackError(
+    error: Error | string,
+    context: Record<string, unknown> = {},
+    severity: 'error' | 'warning' | 'info' = 'error'
+  ) {
+    const errorMessage = error instanceof Error ? error.message : String(error);
+    const errorStack = error instanceof Error ? error.stack : undefined;
+
+    await this.trackEvent('system.error', {
+      message: errorMessage,
+      stack: errorStack,
+      severity,
+      ...context
+    });
   }
 
   // Onboarding specific events
@@ -281,6 +313,13 @@ class AnalyticsService {
       { duration_ms: durationMs, microtask_completed: microtaskCompleted },
       { correlationId }
     );
+  }
+
+  async trackPerformance(metricName: string, durationMs: number) {
+    await this.trackEvent('performance.metric', {
+      metric_name: metricName,
+      duration_ms: durationMs,
+    });
   }
 }
 

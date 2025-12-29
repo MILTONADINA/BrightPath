@@ -11,18 +11,19 @@ import {
 } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Eye, Trash2, Edit } from "lucide-react";
-import { useToast } from "@/hooks/use-toast";
+import { Eye, Edit, Trash2 } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import { toast } from "sonner";
 import { format } from "date-fns";
 
 interface AssessmentsTableProps {
   searchQuery: string;
 }
 
-export default function AssessmentsTable({
+export function AssessmentsTable({
   searchQuery,
 }: AssessmentsTableProps) {
-  const { toast } = useToast();
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
 
   const { data: assessments, isLoading } = useQuery({
@@ -139,15 +140,17 @@ export default function AssessmentsTable({
               <div className="flex justify-end gap-2">
                 <Button
                   variant="ghost"
-                  size="icon"
-                  aria-label="View assessment"
+                  size="sm"
+                  aria-label={`View ${assessment.name}`}
+                  onClick={() => navigate(`/grades/assessment/${assessment.id}`)}
                 >
                   <Eye className="h-4 w-4" aria-hidden="true" />
                 </Button>
                 <Button
                   variant="ghost"
-                  size="icon"
-                  aria-label="Edit assessment"
+                  size="sm"
+                  aria-label={`Edit ${assessment.name}`}
+                  onClick={() => navigate(`/assessments/${assessment.id}/edit`)}
                 >
                   <Edit className="h-4 w-4" aria-hidden="true" />
                 </Button>

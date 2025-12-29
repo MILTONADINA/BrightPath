@@ -3,7 +3,7 @@
  * Branded error page for routes that don't exist
  */
 
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useLocation } from "react-router-dom";
 import { Home, ArrowLeft, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -11,6 +11,7 @@ import { useAuth } from "@/contexts/AuthContext";
 
 export default function NotFound() {
   const navigate = useNavigate();
+  const location = useLocation();
   const { profile, hasRole } = useAuth();
 
   const getHomeRoute = () => {

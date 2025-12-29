@@ -1,189 +1,172 @@
-// Edge Function: School Group Onboarding
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { serve } from "https://deno.land/std@0.168.0/http/server.ts"
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 
 const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers":
-    "authorization, x-client-info, apikey, content-type",
-};
-
-interface SchoolInfo {
-  name: string;
-  type: "primary" | "secondary" | "mixed" | "nursery";
-  country: string;
-  address?: string;
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 }
 
-interface GroupOnboardingRequest {
-  organization_name: string;
-  owner_email: string;
-  owner_name: string;
-  schools: SchoolInfo[];
-  plan_id?: string;
+interface GroupOrgRequest {
+  action: 'create-org' | 'add-schools'
+  name?: string
+  billing_email?: string
+  billing_phone?: string
+  currency?: string
+  region?: string
+  organization_id?: string
+  schools?: Array<{
+    name: string
+    country_code: string
+    region: string
+    institution_level: string
+    principal_email: string
+  }>
 }
 
-serve(async (req: Request) => {
-  if (req.method === "OPTIONS") {
-    return new Response("ok", { headers: corsHeaders });
+serve(async (req) => {
+  if (req.method === 'OPTIONS') {
+    return new Response('ok', { headers: corsHeaders })
   }
 
   try {
-    const authHeader = req.headers.get("Authorization");
-    if (!authHeader) {
-      return new Response(
-        JSON.stringify({ error: "Missing authorization header" }),
-        {
-          status: 401,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        }
-      );
-    }
-
-    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
-    const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-    const supabase = createClient(supabaseUrl, supabaseServiceKey, {
-      global: { headers: { Authorization: authHeader } },
-    });
+    const supabaseClient = createClient(
+      Deno.env.get('SUPABASE_URL') ?? '',
+      Deno.env.get('SUPABASE_ANON_KEY') ?? '',
+      {
+        global: {
+          headers: { Authorization: req.headers.get('Authorization')! },
+        },
+      }
+    )
 
     const {
       data: { user },
-      error: authError,
-    } = await supabase.auth.getUser();
-    if (authError || !user) {
-      return new Response(JSON.stringify({ error: "Unauthorized" }), {
-        status: 401,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+    } = await supabaseClient.auth.getUser()
+
+    if (!user) {
+      throw new Error('Not authenticated')
     }
 
-    const body: GroupOnboardingRequest = await req.json();
-    const { organization_name, owner_email, owner_name, schools, plan_id } =
-      body;
+    const body: GroupOrgRequest = await req.json()
 
-    if (!organization_name || !owner_email || !schools?.length) {
-      return new Response(
-        JSON.stringify({ error: "Missing required fields" }),
-        {
-          status: 400,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        }
-      );
-    }
+    if (body.action === 'create-org') {
+      // Get user's tenant (created during signup)
+      const { data: profile } = await supabaseClient
+        .from('profiles')
+        .select('tenant_id')
+        .eq('id', user.id)
+        .single()
 
-    // Create organization (parent tenant)
-    const { data: organization, error: orgError } = await supabase
-      .from("tenants")
-      .insert({
-        name: organization_name,
-        type: "organization",
-        settings: { is_group: true },
-        is_active: true,
-      })
-      .select()
-      .single();
+      if (!profile?.tenant_id) {
+        throw new Error('Profile not found')
+      }
 
-    if (orgError) {
-      throw new Error(`Failed to create organization: ${orgError.message}`);
-    }
-
-    // Create schools as child tenants
-    const createdSchools = [];
-    for (const school of schools) {
-      const { data: schoolTenant, error: schoolError } = await supabase
-        .from("tenants")
+      // Create organization
+      const { data: org, error: orgError } = await supabaseClient
+        .from('organizations')
         .insert({
-          name: school.name,
-          type: "school",
-          parent_organization_id: organization.id,
-          settings: {
-            school_type: school.type,
-            country: school.country,
-            address: school.address,
-          },
-          is_active: true,
+          tenant_id: profile.tenant_id,
+          name: body.name || 'My Organization',
+          type: 'group',
+          country_code: 'KE',
+          currency: body.currency || 'KES',
+          region: body.region,
+          billing_email: body.billing_email,
+          billing_phone: body.billing_phone,
         })
         .select()
-        .single();
+        .single()
 
-      if (schoolError) {
-        console.error(`Failed to create school ${school.name}:`, schoolError);
-        continue;
+      if (orgError) {
+        throw new Error(`Failed to create organization: ${orgError.message}`)
       }
 
-      // Initialize school settings
-      await supabase.from("tenant_settings").insert({
-        tenant_id: schoolTenant.id,
-        session_settings: { timeout_minutes: 60 },
-      });
-
-      createdSchools.push(schoolTenant);
-    }
-
-    // Update owner profile
-    await supabase
-      .from("profiles")
-      .update({
-        tenant_id: organization.id,
-        role: "owner",
-        first_name: owner_name.split(" ")[0],
-        last_name: owner_name.split(" ").slice(1).join(" ") || "",
-        email: owner_email,
-        is_active: true,
-      })
-      .eq("id", user.id);
-
-    // Create owner role for organization
-    await supabase.from("user_roles").insert({
-      user_id: user.id,
-      tenant_id: organization.id,
-      role: "owner",
-    });
-
-    // Grant owner access to all schools
-    for (const school of createdSchools) {
-      await supabase.from("user_roles").insert({
-        user_id: user.id,
-        tenant_id: school.id,
-        role: "owner",
-      });
-    }
-
-    // Create subscription if plan specified
-    if (plan_id) {
-      await supabase.from("tenant_plans").insert({
-        tenant_id: organization.id,
-        plan_id,
-        status: "trial",
-        trial_ends_at: new Date(
-          Date.now() + 14 * 24 * 60 * 60 * 1000
-        ).toISOString(),
-      });
-    }
-
-    return new Response(
-      JSON.stringify({
-        success: true,
-        organization_id: organization.id,
-        schools_created: createdSchools.map((s) => ({
-          id: s.id,
-          name: s.name,
-        })),
-        message: `Organization with ${createdSchools.length} schools created`,
-      }),
-      {
-        status: 200,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      return new Response(
+        JSON.stringify({
+          success: true,
+          organization_id: org.id,
+        }),
+        { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      )
+    } else if (body.action === 'add-schools') {
+      if (!body.organization_id || !body.schools) {
+        throw new Error('Missing organization_id or schools')
       }
-    );
+
+      // Get user's tenant
+      const { data: profile } = await supabaseClient
+        .from('profiles')
+        .select('tenant_id')
+        .eq('id', user.id)
+        .single()
+
+      if (!profile?.tenant_id) {
+        throw new Error('Profile not found')
+      }
+
+      // Create schools and invitations
+      const results = []
+      for (const school of body.schools) {
+        // Create school (organization record with type='school')
+        const { data: newSchool, error: schoolError } = await supabaseClient
+          .from('organizations')
+          .insert({
+            tenant_id: profile.tenant_id,
+            parent_organization_id: body.organization_id,
+            name: school.name,
+            type: 'school',
+            country_code: school.country_code,
+            region: school.region,
+            institution_level: school.institution_level,
+          })
+          .select()
+          .single()
+
+        if (schoolError) {
+          console.error(`Failed to create school ${school.name}:`, schoolError)
+          continue
+        }
+
+        // Create invitation for principal
+        const { error: inviteError } = await supabaseClient.rpc('create_user_invitation', {
+          p_tenant_id: profile.tenant_id,
+          p_school_id: newSchool.id,
+          p_username: school.principal_email.split('@')[0],
+          p_display_name: 'Principal',
+          p_email: school.principal_email,
+          p_role: 'principal',
+          p_expires_in_days: 14,
+          p_note: `Invited as Principal for ${school.name}`,
+        })
+
+        if (inviteError) {
+          console.error(`Failed to create invitation for ${school.principal_email}:`, inviteError)
+        }
+
+        results.push({ school_id: newSchool.id, principal_invited: !inviteError })
+      }
+
+      // Mark onboarding complete
+      await supabaseClient
+        .from('profiles')
+        .update({ onboarding_complete: true })
+        .eq('id', user.id)
+
+      return new Response(
+        JSON.stringify({
+          success: true,
+          schools_created: results,
+        }),
+        { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      )
+    } else {
+      throw new Error('Invalid action')
+    }
   } catch (error) {
-    console.error("Group onboarding error:", error);
+    console.error('Error in onboarding-group:', error)
     return new Response(
-      JSON.stringify({ error: "Onboarding failed", details: error.message }),
-      {
-        status: 500,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      }
-    );
+      JSON.stringify({ error: error.message || 'Internal server error' }),
+      { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 400 }
+    )
   }
-});
+})

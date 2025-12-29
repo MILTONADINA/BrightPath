@@ -36,9 +36,9 @@ export type ClassSection = Database["public"]["Tables"]["class_sections"]["Row"]
 export type ClassSectionInsert = Database["public"]["Tables"]["class_sections"]["Insert"];
 export type ClassSectionUpdate = Database["public"]["Tables"]["class_sections"]["Update"];
 
-export type Enrollment = Database["public"]["Tables"]["enrollments"]["Row"];
-export type EnrollmentInsert = Database["public"]["Tables"]["enrollments"]["Insert"];
-export type EnrollmentUpdate = Database["public"]["Tables"]["enrollments"]["Update"];
+export type Enrollment = Database["public"]["Tables"]["student_enrollments"]["Row"];
+export type EnrollmentInsert = Database["public"]["Tables"]["student_enrollments"]["Insert"];
+export type EnrollmentUpdate = Database["public"]["Tables"]["student_enrollments"]["Update"];
 
 export type Grade = Database["public"]["Tables"]["grades"]["Row"];
 export type GradeInsert = Database["public"]["Tables"]["grades"]["Insert"];

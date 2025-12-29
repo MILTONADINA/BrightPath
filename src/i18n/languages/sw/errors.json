@@ -1,0 +1,16 @@
+{
+  "generic": "Kosa limetokea. Tafadhali jaribu tena.",
+  "network": "Kosa la mtandao. Tafadhali angalia muunganisho wako.",
+  "timeout": "Ombi limechelewa. Tafadhali jaribu tena.",
+  "unauthorized": "Huna ruhusa ya kufanya kitendo hiki.",
+  "not_found": "Rasilimali iliyoombwa haikupatikana.",
+  "validation": "Tafadhali angalia maingizo yako na ujaribu tena.",
+  "server_error": "Kosa la seva. Tafadhali jaribu tena baadaye.",
+  "offline": "Hivi sasa uko nje ya mtandao. Mabadiliko yatasawazishwa unapounganisha tena.",
+  "required_field": "Uwanja huu unahitajika",
+  "invalid_email": "Tafadhali weka anwani sahihi ya barua pepe",
+  "invalid_phone": "Tafadhali weka nambari sahihi ya simu",
+  "password_too_short": "Nenosiri lazima liwe na angalau herufi 8",
+  "passwords_dont_match": "Manenosiri hayalingani",
+  "session_expired": "Kipindi chako kimeisha. Tafadhali ingia tena."
+}

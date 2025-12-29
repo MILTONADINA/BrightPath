@@ -1,40 +1,33 @@
 /**
  * Table Components Accessibility Tests
  * Tests table components for WCAG 2.2 AA compliance
+ * 
+ * NOTE: Uses real implementations (no mocks) for production readiness
  */
 
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import { render } from '@testing-library/react';
 import { toHaveNoViolations } from 'jest-axe';
 import { axe } from './axe-helper';
 import { BrowserRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { ChakraProvider } from '@chakra-ui/react';
+import { Provider as ReduxProvider } from 'react-redux';
+import { store } from '@/store';
+import theme from '@/theme/chakra-theme';
+import { AuthProvider } from '@/contexts/AuthContext';
+import { ThemeProvider } from '@/components/theme-provider';
 import React from 'react';
 
 expect.extend(toHaveNoViolations);
 
-// Mock Supabase client
-vi.mock('@/integrations/supabase/client', () => ({
-  supabase: {
-    from: vi.fn(() => ({
-      select: vi.fn().mockReturnThis(),
-      eq: vi.fn().mockReturnThis(),
-      order: vi.fn().mockReturnThis(),
-      limit: vi.fn().mockResolvedValue({ data: [], error: null }),
-    })),
-  },
-}));
+// Type for axe-core violation results
+interface AxeViolation {
+  id: string;
+  impact?: 'minor' | 'moderate' | 'serious' | 'critical';
+}
 
-// Mock AuthContext
-vi.mock('@/contexts/AuthContext', () => ({
-  useAuth: () => ({
-    user: { id: 'test-user' },
-    profile: { id: 'test-profile', school_id: 'test-school' },
-    roles: ['admin'],
-    isLoading: false,
-  }),
-}));
-
+// Render with full app providers (no mocks) for production-ready testing
 const renderWithProviders = (component: React.ReactElement) => {
   const queryClient = new QueryClient({
     defaultOptions: {
@@ -43,11 +36,19 @@ const renderWithProviders = (component: React.ReactElement) => {
   });
 
   return render(
-    <QueryClientProvider client={queryClient}>
-      <BrowserRouter>
-        {component}
-      </BrowserRouter>
-    </QueryClientProvider>
+    <ChakraProvider theme={theme}>
+      <ReduxProvider store={store}>
+        <QueryClientProvider client={queryClient}>
+          <ThemeProvider defaultTheme="system" storageKey="test-theme">
+            <BrowserRouter>
+              <AuthProvider>
+                {component}
+              </AuthProvider>
+            </BrowserRouter>
+          </ThemeProvider>
+        </QueryClientProvider>
+      </ReduxProvider>
+    </ChakraProvider>
   );
 };
 
@@ -93,12 +94,13 @@ describe('Table Components Accessibility Tests', () => {
       });
 
       const buttonViolations = results.violations.filter(
-        (v) => v.id === 'button-name'
+        (v: AxeViolation) => v.id === 'button-name'
       );
       expect(buttonViolations.length).toBe(0);
     }, 60000); // Increased timeout for axe-core analysis
   });
 
+  // PaymentsTable with mocked Chakra UI
   describe('PaymentsTable component', () => {
     it('should have accessible table structure', async () => {
       const PaymentsTable = (await import('@/components/finance/PaymentsTable')).default;

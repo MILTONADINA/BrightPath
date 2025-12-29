@@ -8,7 +8,7 @@ import { CostMonitoringDashboard } from "@/components/admin/CostMonitoringDashbo
 
 export default function MonitoringDashboard() {
   return (
-    <div className="container mx-auto px-6 sm:px-4 py-10 sm:py-8 max-w-7xl">
+    <div data-testid="monitoring-dashboard-root" className="container mx-auto px-6 sm:px-4 py-10 sm:py-8 max-w-7xl">
       <div className="mb-8 sm:mb-6">
         <h1 className="text-5xl sm:text-3xl font-bold flex items-center gap-4 sm:gap-2">
           <Activity className="h-12 w-12 sm:h-8 sm:w-8" />

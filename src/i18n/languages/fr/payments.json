@@ -1,0 +1,31 @@
+{
+  "title": "Gestion des paiements",
+  "methods": {
+    "mpesa": "M-Pesa",
+    "airtel_money": "Airtel Money",
+    "mtn_momo": "MTN Mobile Money",
+    "flutterwave": "Flutterwave",
+    "paystack": "Paystack",
+    "stripe": "Carte de crédit/débit",
+    "bank_transfer": "Virement bancaire",
+    "cash": "Espèces"
+  },
+  "status": {
+    "pending": "En attente",
+    "completed": "Terminé",
+    "failed": "Échoué",
+    "refunded": "Remboursé"
+  },
+  "total_revenue": "Revenu total",
+  "transactions": "Transactions",
+  "success_rate": "Taux de réussite",
+  "payment_details": "Détails du paiement",
+  "amount": "Montant",
+  "date": "Date",
+  "reference": "Référence",
+  "gateway": "Passerelle de paiement",
+  "process_payment": "Traiter le paiement",
+  "refund": "Rembourser",
+  "receipt": "Reçu",
+  "invoice": "Facture"
+}

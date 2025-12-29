@@ -58,7 +58,7 @@ export function TenantSubscriptionManager({ tenantId }: TenantSubscriptionManage
     queryFn: async () => {
       const result = await query
         .from("subscription_plans")
-        .select("*")
+        .select("id, name, tier, monthly_price, annual_price, max_schools, max_students, features")
         .order("monthly_price", { ascending: true });
 
       if (result.error) throw result.error;
@@ -71,7 +71,7 @@ export function TenantSubscriptionManager({ tenantId }: TenantSubscriptionManage
     queryFn: async () => {
       const result = await query
         .from("tenant_addons")
-        .select("*")
+        .select("id, tenant_id, addon_key, limit_value, is_active")
         .eq("tenant_id", tenantId)
         .eq("is_active", true);
 

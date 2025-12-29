@@ -16,7 +16,7 @@ export default function EnrollmentChart() {
     queryKey: ["enrollment-chart"],
     queryFn: async () => {
       const { data: enrollments } = await supabase
-        .from("enrollments")
+        .from("student_enrollments")
         .select("created_at")
         .order("created_at")
         .limit(100);

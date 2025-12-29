@@ -1,10 +1,9 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import {
   Dialog,
   DialogContent,
@@ -22,152 +21,33 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { Plus, Receipt, Smartphone, CheckCircle, XCircle, RefreshCw } from "lucide-react";
+import { Plus, Receipt, Smartphone, CheckCircle, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
-import { useAuth } from "@/contexts/AuthContext";
-import { supabase } from "@/integrations/supabase/client";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
-import type { PaymentWithInvoiceAndStudent, PaymentWithInvoiceRelations } from "@/types/database";
+import { usePayments, useReconcilePayment } from "@/hooks/use-finance";
 
 const PaymentsReceipts = () => {
   const navigate = useNavigate();
-  const { profile } = useAuth();
   const queryClient = useQueryClient();
   const [showReconcileDialog, setShowReconcileDialog] = useState(false);
   const [receiptNumbers, setReceiptNumbers] = useState<Record<string, string>>({});
   const [isReconciling, setIsReconciling] = useState(false);
 
-  // Fetch unmatched M-Pesa payments (pending payments with M-Pesa method)
-  const { data: unmatchedPayments, isLoading: isLoadingUnmatched } = useQuery({
-    queryKey: ["unmatched-mpesa-payments", profile?.school_id],
-    queryFn: async () => {
-      if (!profile?.school_id) return [];
-
-      const { data, error } = await supabase
-        .from("payments")
-        .select(`
-          id,
-          amount,
-          method,
-          status,
-          payment_reference,
-          transaction_ref,
-          created_at,
-          invoice_id,
-          invoices!inner(
-            invoice_number,
-            total_amount,
-            paid_amount,
-            students!inner(
-              admission_number,
-              profiles!inner(full_name, school_id)
-            )
-          )
-        `)
-        .eq("invoices.students.profiles.school_id", profile.school_id)
-        .eq("method", "mpesa")
-        .in("status", ["pending", "processing"])
-        .order("created_at", { ascending: false })
-        .limit(50);
-
-      if (error) throw error;
-      return data || [];
-    },
-    enabled: !!profile?.school_id,
+  // Fetch unmatched M-Pesa payments (pending or processing)
+  const { data: unmatchedPayments, isLoading: isLoadingUnmatched } = usePayments({
+    status: 'pending,processing',
+    method: 'mpesa'
   });
 
   // Fetch recent completed M-Pesa payments for verification
-  const { data: recentPayments } = useQuery({
-    queryKey: ["recent-mpesa-payments", profile?.school_id],
-    queryFn: async () => {
-      if (!profile?.school_id) return [];
-
-      const { data, error } = await supabase
-        .from("payments")
-        .select(`
-          id,
-          amount,
-          method,
-          status,
-          payment_reference,
-          transaction_ref,
-          paid_at,
-          invoice_id,
-          invoices!inner(
-            invoice_number,
-            students!inner(
-              admission_number,
-              profiles!inner(full_name, school_id)
-            )
-          )
-        `)
-        .eq("invoices.students.profiles.school_id", profile.school_id)
-        .eq("method", "mpesa")
-        .eq("status", "completed")
-        .order("paid_at", { ascending: false })
-        .limit(20);
-
-      if (error) throw error;
-      return data || [];
-    },
-    enabled: !!profile?.school_id,
+  // Since we don't have limit in backend yet, we slice here.
+  const { data: recentPaymentsData } = usePayments({
+    status: 'completed',
+    method: 'mpesa'
   });
+  const recentPayments = recentPaymentsData?.slice(0, 10) || [];
 
-  const reconcileMutation = useMutation({
-    mutationFn: async ({ receiptNumber, paymentId }: { receiptNumber: string; paymentId: string }) => {
-      // Update payment with M-Pesa receipt number and mark as completed
-      const { data: payment, error: fetchError } = await supabase
-        .from("payments")
-        .select("*, invoices(*)")
-        .eq("id", paymentId)
-        .single();
-
-      if (fetchError || !payment) throw new Error("Payment not found");
-
-      const { error: updateError } = await supabase
-        .from("payments")
-        .update({
-          transaction_ref: receiptNumber,
-          status: "completed",
-          paid_at: new Date().toISOString(),
-        })
-        .eq("id", paymentId);
-
-      if (updateError) throw updateError;
-
-      // Update invoice
-      const invoice = payment.invoices as { id: string; total_amount: number; paid_amount: number };
-      const newPaidAmount = (invoice.paid_amount || 0) + (payment.amount || 0);
-      const newStatus = newPaidAmount >= invoice.total_amount ? "paid" : "partial";
-
-      const { error: invoiceError } = await supabase
-        .from("invoices")
-        .update({
-          paid_amount: newPaidAmount,
-          status: newStatus,
-        })
-        .eq("id", invoice.id);
-
-      if (invoiceError) throw invoiceError;
-
-      return { success: true };
-    },
-    onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({ queryKey: ["unmatched-mpesa-payments"] });
-      queryClient.invalidateQueries({ queryKey: ["recent-mpesa-payments"] });
-      toast.success("Payment reconciled successfully");
-      setReceiptNumbers((prev) => {
-        const updated = { ...prev };
-        delete updated[variables.paymentId];
-        return updated;
-      });
-    },
-    onError: async (error: Error) => {
-      const { prodConsole } = await import("@/lib/production-logger");
-      prodConsole.error("Failed to reconcile payment:", error);
-      toast.error(`Failed to reconcile: ${error.message}`);
-    },
-  });
+  const reconcileMutation = useReconcilePayment();
 
   const handleRecordPayment = () => {
     navigate("/finance/invoices");
@@ -188,14 +68,25 @@ const PaymentsReceipts = () => {
     setIsReconciling(true);
     try {
       await reconcileMutation.mutateAsync({
-        receiptNumber,
         paymentId,
+        receiptNumber,
+      });
+      // Clear input after success
+      setReceiptNumbers((prev) => {
+        const updated = { ...prev };
+        delete updated[paymentId];
+        return updated;
       });
     } catch (error) {
       // Error handled in mutation
     } finally {
       setIsReconciling(false);
     }
+  };
+
+  const handleRefresh = () => {
+    queryClient.invalidateQueries({ queryKey: ["payments"] });
+    toast.success("Refreshed payment data");
   };
 
   return (
@@ -222,28 +113,28 @@ const PaymentsReceipts = () => {
                 <Receipt className="h-5 w-5" />
                 Manual Payment
               </CardTitle>
-            <CardDescription>Record cash or bank payment</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Button variant="outline" className="w-full" onClick={handleRecordPayment}>
-              Record Payment
-            </Button>
-          </CardContent>
-        </Card>
+              <CardDescription>Record cash or bank payment</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <Button variant="outline" className="w-full" onClick={handleRecordPayment}>
+                Record Payment
+              </Button>
+            </CardContent>
+          </Card>
 
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Smartphone className="h-5 w-5" />
-              M-Pesa Reconciliation
-            </CardTitle>
-            <CardDescription>Match mobile money transactions</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Button variant="outline" className="w-full" onClick={handleReconcileMpesa}>
-              Reconcile M-Pesa
-            </Button>
-          </CardContent>
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Smartphone className="h-5 w-5" />
+                M-Pesa Reconciliation
+              </CardTitle>
+              <CardDescription>Match mobile money transactions</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <Button variant="outline" className="w-full" onClick={handleReconcileMpesa}>
+                Reconcile M-Pesa
+              </Button>
+            </CardContent>
           </Card>
         </div>
       </section>
@@ -280,18 +171,26 @@ const PaymentsReceipts = () => {
                       </TableRow>
                     </TableHeader>
                     <TableBody>
-                      {unmatchedPayments.map((payment: PaymentWithInvoiceAndStudent) => {
+                      {unmatchedPayments.map((payment) => {
+                        // Safely access nested properties
+                        const studentName = payment.students?.profiles?.full_name || "N/A";
+                        const admissionNumber = payment.students?.admission_number || "";
+                        const invoiceNumber = payment.invoices?.invoice_number || "N/A";
+                        // Use receipt_number from backend as main reference
+                        const displayRef = payment.receipt_number || payment.id.substring(0, 8).toUpperCase();
+                        const transactionRef = payment.payment_reference;
+
                         return (
                           <TableRow key={payment.id}>
-                            <TableCell className="font-mono text-sm">{payment.payment_reference || "N/A"}</TableCell>
+                            <TableCell className="font-mono text-sm">{displayRef}</TableCell>
                             <TableCell>
-                              {payment.invoices?.students?.profiles?.full_name || "N/A"}
+                              {studentName}
                               <br />
                               <span className="text-xs text-muted-foreground">
-                                {payment.invoices?.students?.admission_number || ""}
+                                {admissionNumber}
                               </span>
                             </TableCell>
-                            <TableCell className="font-mono text-sm">{payment.invoices?.invoice_number || "N/A"}</TableCell>
+                            <TableCell className="font-mono text-sm">{invoiceNumber}</TableCell>
                             <TableCell>KES {(payment.amount || 0).toLocaleString()}</TableCell>
                             <TableCell>
                               <Badge variant={payment.status === "pending" ? "secondary" : "default"}>
@@ -299,8 +198,8 @@ const PaymentsReceipts = () => {
                               </Badge>
                             </TableCell>
                             <TableCell>
-                              {payment.transaction_ref ? (
-                                <span className="font-mono text-sm text-success">{payment.transaction_ref}</span>
+                              {transactionRef ? (
+                                <span className="font-mono text-sm text-success">{transactionRef}</span>
                               ) : (
                                 <Input
                                   placeholder="Enter receipt #"
@@ -318,7 +217,7 @@ const PaymentsReceipts = () => {
                               )}
                             </TableCell>
                             <TableCell>
-                              {payment.transaction_ref ? (
+                              {transactionRef ? (
                                 <Badge variant="outline" className="text-success">
                                   <CheckCircle className="h-3 w-3 mr-1" />
                                   Reconciled
@@ -375,23 +274,25 @@ const PaymentsReceipts = () => {
                       </TableRow>
                     </TableHeader>
                     <TableBody>
-                      {recentPayments.slice(0, 10).map((payment) => {
-                        const pay = payment as PaymentWithInvoiceRelations;
+                      {recentPayments.map((payment) => {
+                        const displayRef = payment.receipt_number || "N/A";
+                        const mpesaRef = payment.payment_reference || "N/A";
+
                         return (
-                          <TableRow key={pay.payment_reference}>
-                            <TableCell className="font-mono text-sm">{pay.payment_reference || "N/A"}</TableCell>
+                          <TableRow key={displayRef}>
+                            <TableCell className="font-mono text-sm">{displayRef}</TableCell>
                             <TableCell>
-                              {pay.invoices?.students?.profiles?.full_name || "N/A"}
+                              {payment.students?.profiles?.full_name || "N/A"}
                               <br />
                               <span className="text-xs text-muted-foreground">
-                                {pay.invoices?.students?.admission_number || ""}
+                                {payment.students?.admission_number || ""}
                               </span>
                             </TableCell>
-                            <TableCell className="font-mono text-sm">{pay.invoices?.invoice_number || "N/A"}</TableCell>
-                            <TableCell>KES {(pay.amount || 0).toLocaleString()}</TableCell>
-                            <TableCell className="font-mono text-sm text-success">{pay.transaction_ref || "N/A"}</TableCell>
+                            <TableCell className="font-mono text-sm">{payment.invoices?.invoice_number || "N/A"}</TableCell>
+                            <TableCell>KES {(payment.amount || 0).toLocaleString()}</TableCell>
+                            <TableCell className="font-mono text-sm text-success">{mpesaRef}</TableCell>
                             <TableCell className="text-sm">
-                              {pay.paid_at ? new Date(pay.paid_at).toLocaleDateString() : "N/A"}
+                              {payment.payment_date ? new Date(payment.payment_date).toLocaleDateString() : "N/A"}
                             </TableCell>
                           </TableRow>
                         );
@@ -407,11 +308,7 @@ const PaymentsReceipts = () => {
               Close
             </Button>
             <Button
-              onClick={() => {
-                queryClient.invalidateQueries({ queryKey: ["unmatched-mpesa-payments"] });
-                queryClient.invalidateQueries({ queryKey: ["recent-mpesa-payments"] });
-                toast.success("Refreshed payment data");
-              }}
+              onClick={handleRefresh}
             >
               <RefreshCw className="mr-2 h-4 w-4" />
               Refresh

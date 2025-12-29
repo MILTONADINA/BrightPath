@@ -8,7 +8,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { backendApi } from "@/lib/backend-api";
 import { useAuth } from "@/contexts/AuthContext";
 import { AlertCircle, Copy, CheckCircle, Building2 } from "lucide-react";
 import { formatCurrency } from "@/lib/utils";
@@ -39,16 +39,10 @@ export function BankTransferDialog({
     queryKey: ["bank-accounts", profile?.tenant_id],
     queryFn: async () => {
       if (!profile?.tenant_id) return [];
-      const { data, error } = await supabase
-        .from("bank_accounts")
-        .select("id, name, bank_name, account_name, account_number, currency, is_active")
-        .eq("tenant_id", profile.tenant_id)
-        .eq("is_active", true)
-        .order("created_at", { ascending: false })
-        .limit(1);
-
-      if (error) throw error;
-      return data || [];
+      const response = await backendApi.get('/bank-accounts', {
+        params: { tenantId: profile.tenant_id, is_active: 'true' }
+      });
+      return response.data?.slice(0, 1) || [];
     },
     enabled: open && !!profile?.tenant_id,
   });
@@ -62,40 +56,31 @@ export function BankTransferDialog({
         throw new Error("Transaction reference is required");
       }
 
-      // Create pending payment record
-      const { data: payment, error: paymentError } = await supabase
-        .from("payments")
-        .insert({
-          invoice_id: invoiceId,
-          amount: amount,
-          method: "bank_transfer",
-          provider: primaryAccount?.bank_name || "bank",
-          status: "pending",
-          payment_reference: transactionReference.trim(),
-          metadata: {
-            notes: notes.trim() || null,
-            bank_account_id: primaryAccount?.id || null,
-            bank_name: primaryAccount?.bank_name || null,
-            account_number: primaryAccount?.account_number || null,
-          },
-        })
-        .select()
-        .single();
+      // Create pending payment record via API
+      const paymentResponse = await backendApi.post('/payments', {
+        invoice_id: invoiceId,
+        amount: amount,
+        method: "bank_transfer",
+        provider: primaryAccount?.bank_name || "bank",
+        status: "pending",
+        payment_reference: transactionReference.trim(),
+        metadata: {
+          notes: notes.trim() || null,
+          bank_account_id: primaryAccount?.id || null,
+          bank_name: primaryAccount?.bank_name || null,
+          account_number: primaryAccount?.account_number || null,
+        },
+      });
 
-      if (paymentError) throw paymentError;
+      const payment = paymentResponse.data;
 
       // Create notification for finance team
       if (profile?.tenant_id) {
-        await supabase.from("notifications").insert({
-          tenant_id: profile.tenant_id,
-          type: "payment_pending",
+        await backendApi.post('/system-notifications', {
+          user_id: profile.id,
           title: "Bank Transfer Payment Pending",
           message: `Invoice ${invoiceNumber}: Bank transfer payment of ${formatCurrency(amount)} pending verification. Reference: ${transactionReference}`,
-          metadata: {
-            invoice_id: invoiceId,
-            payment_id: payment.id,
-            invoice_number: invoiceNumber,
-          },
+          notification_type: "payment_pending",
         });
       }
 

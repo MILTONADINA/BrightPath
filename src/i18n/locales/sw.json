@@ -1,0 +1,147 @@
+{
+  "common": {
+    "welcome": "Karibu BrightPath",
+    "loading": "Inapakia...",
+    "save": "Hifadhi",
+    "cancel": "Ghairi",
+    "delete": "Futa",
+    "edit": "Hariri",
+    "search": "Tafuta",
+    "filter": "Chuja",
+    "export": "Hamisha",
+    "import": "Leta",
+    "next": "Ifuatayo",
+    "previous": "Iliyotangulia",
+    "submit": "Wasilisha",
+    "close": "Funga",
+    "confirm": "Thibitisha",
+    "success": "Mafanikio",
+    "error": "Hitilafu",
+    "warning": "Onyo"
+  },
+
+  "auth": {
+    "login": "Ingia",
+    "logout": "Toka",
+    "register": "Jisajili",
+    "email": "Barua pepe",
+    "password": "Nywila",
+    "forgotPassword": "Umesahau nywila?",
+    "resetPassword": "Weka upya nywila",
+    "verifyEmail": "Thibitisha barua pepe",
+    "welcomeBack": "Karibu tena!",
+    "createAccount": "Fungua akaunti"
+  },
+
+  "dashboard": {
+    "title": "Dashibodi",
+    "overview": "Muhtasari",
+    "students": "Wanafunzi",
+    "teachers": "Walimu",
+    "classes": "Madarasa",
+    "attendance": "Mahudhurio",
+    "grades": "Alama",
+    "payments": "Malipo",
+    "reports": "Ripoti"
+  },
+
+  "student": {
+    "students": "Wanafunzi",
+    "addStudent": "Ongeza mwanafunzi",
+    "editStudent": "Hariri mwanafunzi",
+    "studentDetails": "Maelezo ya mwanafunzi",
+    "admissionNumber": "Nambari ya kujiunga",
+    "fullName": "Jina kamili",
+    "dateOfBirth": "Tarehe ya kuzaliwa",
+    "gender": "Jinsia",
+    "enrollmentDate": "Tarehe ya kujiunga",
+    "currentClass": "Darasa la sasa",
+    "guardians": "Walezi/Wazazi",
+    "medicalInfo": "Taarifa za kimatibabu"
+  },
+
+  "attendance": {
+    "markAttendance": "Weka mahudhurio",
+    "present": "Yupo",
+    "absent": "Hayupo",
+    "late": "Amechelewa",
+    "excused": "Amesamehewa",
+    "attendanceRate": "Kiwango cha mahudhurio",
+    "attendanceReport": "Ripoti ya mahudhurio",
+    "dateRange": "Kipindi cha tarehe"
+  },
+
+  "payments": {
+    "fees": "Ada za shule",
+    "invoices": "Ankara",
+    "makePayment": "Fanya malipo",
+    "paymentHistory": "Historia ya malipo",
+    "paymentMethod": "Njia ya malipo",
+    "amount": "Kiasi",
+    "dueDate": "Tarehe ya kulipa",
+    "paid": "Imelipwa",
+    "pending": "Inasubiri",
+    "overdue": "Imechelewa",
+    "mpesa": "M-Pesa",
+    "airtelMoney": "Airtel Money",
+    "mtnMomo": "MTN Mobile Money",
+    "bankTransfer": "Uhamisho wa benki",
+    "cash": "Pesa taslimu"
+  },
+
+  "reports": {
+    "reportCard": "Kadi ya ripoti",
+    "transcript": "Nakala",
+    "downloadPDF": "Pakua PDF",
+    "academicYear": "Mwaka wa masomo",
+    "term": "Muhula",
+    "overallPerformance": "Utendaji wa jumla",
+    "teacherComments": "Maoni ya mwalimu",
+    "principalComments": "Maoni ya mkuu wa shule"
+  },
+
+  "messages": {
+    "messages": "Ujumbe",
+    "newMessage": "Ujumbe mpya",
+    "inbox": "Sanduku la barua",
+    "sent": "Zilizotumwa",
+    "compose": "Tunga",
+    "recipient": "Mpokeaji",
+    "subject": "Mada",
+    "message": "Ujumbe",
+    "send": "Tuma",
+    "attachments": "Viambatanisho"
+  },
+
+  "settings": {
+    "settings": "Mipangilio",
+    "profile": "Wasifu",
+    "notifications": "Arifa",
+    "privacy": "Faragha",
+    "language": "Lugha",
+    "theme": "Mandhari",
+    "preferences": "Mapendeleo",
+    "changePassword": "Badilisha nywila",
+    "dataPrivacy": "Faragha ya data",
+    "consentManagement": "Usimamizi wa idhini"
+  },
+
+  "errors": {
+    "somethingWentWrong": "Kuna kitu kimekosea",
+    "pageNotFound": "Ukurasa haujapatikana",
+    "accessDenied": "Ufikiaji umekataliwa",
+    "invalidCredentials": "Barua pepe au nywila si sahihi",
+    "networkError": "Hitilafu ya mtandao. Angalia muunganisho wako.",
+    "sessionExpired": "Kipindi chako kimeisha. Tafadhali ingia tena.",
+    "validationError": "Tafadhali angalia fomu kwa makosa"
+  },
+
+  "offline": {
+    "offline": "Uko nje ya mtandao",
+    "offlineMode": "Hali ya nje ya mtandao",
+    "workingOffline": "Unafanya kazi nje ya mtandao. Mabadiliko yatalandanishwa ukirudi mtandaoni.",
+    "syncPending": "{{count}} vitu vinasubiri kulandanishwa",
+    "syncComplete": "Mabadiliko yote yamelan danishwa",
+    "failedToSync": "Baadhi ya vitu havikuweza kulandanishwa"
+  }
+}

@@ -91,23 +91,16 @@ serve(async (req: Request) => {
       );
     }
 
-    // Fetch student data
+    // Fetch student data - FIXED: use correct table names
     const { data: student, error: studentError } = await supabase
       .from("students")
       .select(
         `
         id,
+        first_name,
+        last_name,
         admission_number,
-        profile:profiles(full_name),
-        school:schools(
-          id,
-          name,
-          logo_url,
-          address,
-          phone,
-          email,
-          motto
-        )
+        tenant_id
       `
       )
       .eq("id", studentId)
@@ -120,10 +113,17 @@ serve(async (req: Request) => {
       });
     }
 
+    // Fetch organization (school) data - FIXED: use 'organizations' not 'schools'
+    const { data: organization } = await supabase
+      .from("organizations")
+      .select("id, name")
+      .eq("tenant_id", student.tenant_id)
+      .single();
+
     // Fetch term data
     const { data: term, error: termError } = await supabase
       .from("terms")
-      .select("*")
+      .select("*, academic_years(name)")
       .eq("id", termId)
       .single();
 
@@ -134,33 +134,33 @@ serve(async (req: Request) => {
       });
     }
 
-    // Fetch student's enrollment and class
+    // Fetch student's enrollment and class - FIXED: use 'student_enrollments' not 'enrollments'
     const { data: enrollment } = await supabase
-      .from("enrollments")
+      .from("student_enrollments")
       .select(
         `
-        class_section:class_sections(name)
+        class_sections(name)
       `
       )
       .eq("student_id", studentId)
-      .eq("status", "active")
+      .eq("status", "enrolled")
       .single();
 
-    // Fetch grades for this term
+    // Fetch grades for this term - FIXED: use 'subjects' not 'courses', use assessment.term_id
     const { data: grades, error: gradesError } = await supabase
       .from("grades")
       .select(
         `
-        score,
+        marks_obtained,
+        percentage,
         letter_grade,
         remarks,
-        course:courses(name),
-        graded_by_profile:profiles(full_name)
+        subjects(name),
+        assessments!inner(term_id)
       `
       )
       .eq("student_id", studentId)
-      .eq("term_id", termId)
-      .order("course(name)");
+      .eq("assessments.term_id", termId);
 
     if (gradesError) {
       console.error("Grades error:", gradesError);
@@ -168,55 +168,37 @@ serve(async (req: Request) => {
 
     // Calculate summary
     const gradesList = grades || [];
-    const totalScore = gradesList.reduce((sum, g) => sum + (g.score || 0), 0);
+    const totalScore = gradesList.reduce((sum, g) => sum + (Number(g.marks_obtained) || 0), 0);
     const average = gradesList.length > 0 ? totalScore / gradesList.length : 0;
 
     // Type definitions for query results
-    interface ProfileData {
-      full_name?: string;
-    }
-    interface SchoolData {
-      name?: string;
-      logo_url?: string;
-      address?: string;
-      phone?: string;
-      email?: string;
-      motto?: string;
-    }
     interface ClassSectionData {
       name?: string;
     }
-    interface CourseData {
+    interface SubjectData {
       name?: string;
     }
-    interface GradedByData {
-      full_name?: string;
+    interface AcademicYearData {
+      name?: string;
     }
 
     // Prepare report card data
     const reportData: ReportCardData = {
       student: {
-        name:
-          (student.profile as ProfileData | null)?.full_name ||
-          "Unknown Student",
+        name: `${student.first_name} ${student.last_name}`,
         admission_number: student.admission_number || "N/A",
         class_name:
-          (enrollment?.class_section as ClassSectionData | null)?.name || "N/A",
+          (enrollment?.class_sections as ClassSectionData | null)?.name || "N/A",
         term: term.name,
       },
       school: {
-        name: (student.school as SchoolData | null)?.name || "School",
-        logo_url: (student.school as SchoolData | null)?.logo_url,
-        address: (student.school as SchoolData | null)?.address,
-        phone: (student.school as SchoolData | null)?.phone,
-        email: (student.school as SchoolData | null)?.email,
-        motto: (student.school as SchoolData | null)?.motto,
+        name: organization?.name || "School",
       },
       grades: gradesList.map((g) => ({
-        subject: (g.course as CourseData | null)?.name || "Unknown",
-        score: g.score || 0,
+        subject: (g.subjects as SubjectData | null)?.name || "Unknown",
+        score: Number(g.marks_obtained) || 0,
         grade: g.letter_grade || "N/A",
-        teacher: (g.graded_by_profile as GradedByData | null)?.full_name || "",
+        teacher: "",
         remarks: g.remarks || "",
       })),
       summary: {
@@ -226,7 +208,7 @@ serve(async (req: Request) => {
       comments: {},
       term_info: {
         name: term.name,
-        year: term.academic_year || new Date().getFullYear().toString(),
+        year: (term.academic_years as AcademicYearData)?.name || new Date().getFullYear().toString(),
         start_date: term.start_date,
         end_date: term.end_date,
       },
@@ -325,24 +307,9 @@ function generateReportCardHTML(data: ReportCardData): string {
   <div style="border: 2px solid #1e40af; padding: 30px; border-radius: 8px;">
     <!-- Header -->
     <div style="text-align: center; margin-bottom: 30px; border-bottom: 2px solid #1e40af; padding-bottom: 20px">
-      ${
-        data.school.logo_url
-          ? `<img src="${data.school.logo_url}" alt="School Logo" style="height: 80px; margin-bottom: 10px">`
-          : ""
-      }
       <h1 style="margin: 0; color: #1e40af; font-size: 24px">${
         data.school.name
       }</h1>
-      ${
-        data.school.motto
-          ? `<p style="margin: 5px 0; font-style: italic; color: #6b7280">${data.school.motto}</p>`
-          : ""
-      }
-      ${
-        data.school.address
-          ? `<p style="margin: 5px 0; font-size: 14px; color: #6b7280">${data.school.address}</p>`
-          : ""
-      }
       <h2 style="margin: 15px 0 0; color: #374151; font-size: 18px">STUDENT REPORT CARD</h2>
       <p style="margin: 5px 0; color: #6b7280">${data.term_info.name} - ${
     data.term_info.year
@@ -399,22 +366,6 @@ function generateReportCardHTML(data: ReportCardData): string {
           data.summary.average
         }%</p>
       </div>
-      ${
-        data.summary.position
-          ? `
-        <div style="flex: 1; background: linear-gradient(135deg, #f59e0b, #d97706); color: white; padding: 20px; border-radius: 8px; text-align: center">
-          <p style="margin: 0; font-size: 14px; opacity: 0.9">Position</p>
-          <p style="margin: 5px 0; font-size: 28px; font-weight: 700">${
-            data.summary.position
-          }${
-              data.summary.total_students
-                ? ` / ${data.summary.total_students}`
-                : ""
-            }</p>
-        </div>
-      `
-          : ""
-      }
     </div>
     
     <!-- Comments Section -->

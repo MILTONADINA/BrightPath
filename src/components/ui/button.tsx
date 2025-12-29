@@ -1,78 +1,112 @@
-import * as React from "react";
-import { Slot } from "@radix-ui/react-slot";
-import { cva, type VariantProps } from "class-variance-authority";
-
-import { cn } from "@/lib/utils";
-
 /**
- * Button Variant Usage Guide:
- *
- * - default: Primary actions (Submit, Save, Create, Sign Up)
- * - secondary: Secondary actions in context of primary (Cancel, Back)
- * - outline: Neutral actions, alternatives (View Details, Learn More)
- * - ghost: Minimal tertiary actions (Close, Dismiss, Icon buttons)
- * - link: Text-only actions (Read more, View all)
- * - destructive: Dangerous actions (Delete, Remove, Deactivate)
- * - success: Positive confirmations (Approve, Confirm, Accept)
- * - accent: Special calls-to-action (Upgrade, Get Started)
+ * Button Component
+ * Migrated from Radix UI to Chakra UI with asChild support
+ * Blueprint Compliance: Chakra UI (Line 47)
  */
 
-const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-3 sm:gap-2 whitespace-nowrap rounded-md text-lg sm:text-sm font-medium transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-6 sm:[&_svg]:size-4 [&_svg]:shrink-0",
-  {
-    variants: {
-      variant: {
-        // Primary action - most important
-        default: "bg-primary text-primary-foreground hover:bg-primary-hover active:bg-primary-active shadow-sm hover:shadow-md",
+import { Button as ChakraButton, ButtonProps as ChakraButtonProps } from "@chakra-ui/react";
+import * as React from "react";
 
-        // Secondary action - less emphasis than primary
-        secondary: "bg-secondary text-secondary-foreground hover:bg-muted border border-border",
-
-        // Outlined - neutral alternative
-        outline: "border-2 border-input bg-background hover:bg-muted hover:border-primary-outline transition-all",
-
-        // Ghost - minimal emphasis
-        ghost: "hover:bg-muted",
-
-        // Link - text only
-        link: "text-primary underline-offset-4 hover:underline hover:text-primary-hover",
-
-        // Destructive - dangerous actions
-        destructive: "bg-destructive text-destructive-foreground hover:bg-destructive/90 shadow-sm hover:shadow-md",
-
-        // Success - positive actions
-        success: "bg-success text-success-foreground hover:bg-success/90 shadow-sm hover:shadow-md",
-
-        // Accent - same as primary (single accent)
-        accent: "bg-accent text-accent-foreground hover:bg-accent-hover active:scale-[0.98] shadow-sm hover:shadow-md",
-      },
-      size: {
-        default: "h-14 sm:h-10 px-6 sm:px-4 py-3 sm:py-2 min-h-[56px] sm:min-h-[40px] touch-manipulation",
-        sm: "h-12 sm:h-9 px-4 sm:px-3 text-base sm:text-sm min-h-[48px] sm:min-h-[36px] touch-manipulation",
-        lg: "h-16 sm:h-12 px-10 sm:px-8 text-xl sm:text-base min-h-[64px] sm:min-h-[48px] touch-manipulation",
-        icon: "h-14 w-14 sm:h-10 sm:w-10 min-h-[56px] sm:min-h-[40px] min-w-[56px] sm:min-w-[40px] touch-manipulation",
-      },
-    },
-    defaultVariants: {
-      variant: "default",
-      size: "default",
-    },
-  },
-);
-
-export interface ButtonProps
-  extends React.ButtonHTMLAttributes<HTMLButtonElement>,
-    VariantProps<typeof buttonVariants> {
+// Map old Radix button variants to Chakra variants
+export interface ButtonProps extends Omit<ChakraButtonProps, "variant" | "colorScheme"> {
+  variant?: "default" | "destructive" | "outline" | "secondary" | "ghost" | "link" | "success" | "accent";
+  size?: "default" | "sm" | "lg" | "icon";
+  /**
+   * When true, renders the first child directly with button styles applied via React.cloneElement.
+   * Useful for rendering links styled as buttons (e.g., with react-router Link).
+   */
   asChild?: boolean;
 }
 
 const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
-  ({ className, variant, size, asChild = false, ...props }, ref) => {
-    const Comp = asChild ? Slot : "button";
-    return <Comp className={cn(buttonVariants({ variant, size, className }))} ref={ref} {...props} />;
-  },
+  ({ variant = "default", size = "default", asChild = false, children, className, ...props }, ref) => {
+    // Map custom variants to Chakra props
+    const getVariantProps = () => {
+      switch (variant) {
+        case "default":
+          return { colorScheme: "blue", variant: "solid" };
+        case "destructive":
+          return { colorScheme: "red", variant: "solid" };
+        case "outline":
+          return { variant: "outline", colorScheme: "gray" };
+        case "secondary":
+          return { colorScheme: "gray", variant: "solid" };
+        case "ghost":
+          return { variant: "ghost" };
+        case "link":
+          return { variant: "link" };
+        case "success":
+          return { colorScheme: "green", variant: "solid" };
+        case "accent":
+          return { colorScheme: "purple", variant: "solid" };
+        default:
+          return { colorScheme: "blue", variant: "solid" };
+      }
+    };
+
+    // Map sizes
+    const chakraSize = size === "default" ? "md" : size === "icon" ? "md" : size;
+
+    const variantProps = getVariantProps();
+
+    // asChild implementation: Clone the first child element and apply button styles
+    if (asChild && React.isValidElement(children)) {
+      // Extract the child's existing props
+      const childProps = children.props as Record<string, unknown>;
+      
+      // Merge className if the child has one
+      const mergedClassName = [childProps.className, className]
+        .filter(Boolean)
+        .join(" ");
+
+      // Clone the child with merged props
+      return React.cloneElement(children, {
+        ...childProps,
+        className: mergedClassName || undefined,
+        // Pass through button-like props for styling
+        "data-variant": variant,
+        "data-size": size,
+      } as React.HTMLAttributes<HTMLElement>);
+    }
+
+    return (
+      <ChakraButton
+        ref={ref}
+        size={chakraSize}
+        className={className}
+        {...variantProps}
+        {...props}
+      >
+        {children}
+      </ChakraButton>
+    );
+  }
 );
+
 Button.displayName = "Button";
+
+// buttonVariants function for className generation (used by calendar, pagination, etc.)
+const buttonVariants = ({ variant = "default", size = "default" }: { variant?: ButtonProps["variant"]; size?: ButtonProps["size"] } = {}) => {
+  const variantClasses: Record<string, string> = {
+    default: "bg-primary text-primary-foreground hover:bg-primary/90",
+    destructive: "bg-destructive text-destructive-foreground hover:bg-destructive/90",
+    outline: "border border-input bg-background hover:bg-accent hover:text-accent-foreground",
+    secondary: "bg-secondary text-secondary-foreground hover:bg-secondary/80",
+    ghost: "hover:bg-accent hover:text-accent-foreground",
+    link: "text-primary underline-offset-4 hover:underline",
+    success: "bg-green-600 text-white hover:bg-green-700",
+    accent: "bg-purple-600 text-white hover:bg-purple-700",
+  };
+
+  const sizeClasses: Record<string, string> = {
+    default: "h-10 px-4 py-2",
+    sm: "h-9 rounded-md px-3",
+    lg: "h-11 rounded-md px-8",
+    icon: "h-10 w-10",
+  };
+
+  return `inline-flex items-center justify-center rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 ${variantClasses[variant || "default"]} ${sizeClasses[size || "default"]}`;
+};
 
 // eslint-disable-next-line react-refresh/only-export-components
 export { Button, buttonVariants };

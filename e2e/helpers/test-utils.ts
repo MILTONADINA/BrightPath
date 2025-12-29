@@ -141,11 +141,32 @@ export async function clickButton(
       await button.waitFor({ state: 'visible', timeout });
       await button.waitFor({ state: 'attached', timeout });
 
-      // Scroll into view if needed
-      await button.scrollIntoViewIfNeeded();
+      // Check if element is still attached before scrolling
+      const isAttached = await button.evaluate((el) => el.isConnected).catch(() => false);
+      if (!isAttached) {
+        // Element was detached, wait a bit and re-check
+        await page.waitForTimeout(500);
+        await button.waitFor({ state: 'visible', timeout });
+        await button.waitFor({ state: 'attached', timeout });
+      }
+
+      // Scroll into view if needed - catch detachment errors
+      try {
+        await button.scrollIntoViewIfNeeded();
+      } catch (scrollError: any) {
+        // If element is detached during scroll, wait and retry
+        if (scrollError.message?.includes('not attached') || scrollError.message?.includes('detached')) {
+          await page.waitForTimeout(500);
+          await button.waitFor({ state: 'visible', timeout });
+          await button.waitFor({ state: 'attached', timeout });
+          await button.scrollIntoViewIfNeeded();
+        } else {
+          throw scrollError;
+        }
+      }
 
       // Wait for button to be enabled
-      await button.waitFor({ state: 'visible', timeout: 10000 }); // 2 minutes
+      await button.waitFor({ state: 'visible', timeout: 10000 });
 
       await button.click({ timeout });
       return;
@@ -333,5 +354,50 @@ export async function stabilizePageForScreenshot(page: Page): Promise<void> {
     // Page is still scrolling, wait more
     await page.waitForTimeout(1000);
   }
+}
+
+/**
+ * Check if user has completed onboarding and handle accordingly
+ * Returns true if onboarding is accessible, false if already completed
+ */
+export async function checkOnboardingAccess(page: Page): Promise<boolean> {
+  const currentUrl = page.url();
+  
+  // If already on onboarding page, it's accessible
+  if (currentUrl.includes('/onboarding')) {
+    return true;
+  }
+  
+  // Try to navigate to onboarding
+  await page.goto('/onboarding/school-admin', { waitUntil: 'domcontentloaded' });
+  await page.waitForLoadState('domcontentloaded');
+  
+  // Check if we're still on onboarding or redirected
+  const newUrl = page.url();
+  if (newUrl.includes('/onboarding')) {
+    return true;
+  }
+  
+  // If redirected away, onboarding is likely complete
+  return false;
+}
+
+/**
+ * Navigate to onboarding step, handling completed onboarding gracefully
+ */
+export async function navigateToOnboardingStep(
+  page: Page,
+  stepName?: string
+): Promise<boolean> {
+  const onboardingUrl = stepName 
+    ? `/onboarding/school-admin?step=${stepName}`
+    : '/onboarding/school-admin';
+  
+  await page.goto(onboardingUrl, { waitUntil: 'domcontentloaded' });
+  await page.waitForLoadState('domcontentloaded');
+  
+  // Check if we're on onboarding page
+  const currentUrl = page.url();
+  return currentUrl.includes('/onboarding');
 }
 

@@ -8,6 +8,7 @@ import { render, screen } from '@testing-library/react';
 import React from 'react';
 import { BrowserRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { ChakraProvider } from '@chakra-ui/react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 
@@ -23,11 +24,16 @@ describe('Compatibility Tests - Cross-Browser and Device', () => {
     });
   });
 
+  // Chakra v2 compatible wrapper
   const TestWrapper = ({ children }: { children: React.ReactNode }) => {
     return React.createElement(
-      QueryClientProvider,
-      { client: queryClient },
-      React.createElement(BrowserRouter, null, children)
+      ChakraProvider,
+      {},
+      React.createElement(
+        QueryClientProvider,
+        { client: queryClient },
+        React.createElement(BrowserRouter, null, children)
+      )
     );
   };
 

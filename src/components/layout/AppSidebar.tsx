@@ -9,12 +9,8 @@ import { cn } from "@/lib/utils";
 import { useRoleNavigation } from "@/hooks/useRoleNavigation";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
+// Tooltips temporarily disabled - Chakra v2 compatibility issue
+// Will use title attribute for accessibility
 import { School, Menu, X, Shield } from "lucide-react";
 import { useState } from "react";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
@@ -101,67 +97,59 @@ export function AppSidebar() {
       </ScrollArea>
     </div>
   );
-
-  // Desktop: Icon-only sidebar with tooltips
+  // Desktop: Icon-only sidebar with title attributes for accessibility
   const DesktopNavContent = () => (
-    <TooltipProvider delayDuration={0}>
-      <div className="flex flex-col h-full">
-        {/* Logo */}
-        <div className="flex items-center justify-center py-4 border-b">
-          <School className="h-6 w-6 text-primary" />
-        </div>
-
-        {/* Navigation Items */}
-        <ScrollArea className="flex-1 py-4">
-          <nav className="flex flex-col items-center space-y-2 px-2">
-            {navigationItems.length === 0 ? (
-              <div className="px-2 py-4 text-center">
-                <Shield className="h-8 w-8 mx-auto mb-2 text-muted-foreground" />
-                <p className="text-xs text-muted-foreground">
-                  Contact your administrator
-                </p>
-              </div>
-            ) : (
-              navigationItems.map((item) => {
-                const isActive =
-                  location.pathname === item.href ||
-                  location.pathname.startsWith(item.href + "/");
-
-                return (
-                  <Tooltip key={item.href}>
-                    <TooltipTrigger asChild>
-                      <Link
-                        to={item.href}
-                        aria-label={item.label}
-                        className={cn(
-                          "relative flex items-center justify-center w-12 h-12 rounded-lg transition-all duration-200",
-                          isActive
-                            ? "bg-primary text-primary-foreground shadow-md"
-                            : "text-muted-foreground hover:bg-accent hover:text-accent-foreground"
-                        )}
-                      >
-                        <item.icon className="h-5 w-5" aria-hidden="true" />
-                        {item.badge && (
-                          <span
-                            className="absolute -top-1 -right-1 flex items-center justify-center h-5 w-5 text-[10px] font-bold bg-destructive text-destructive-foreground rounded-full"
-                            aria-label={`${item.badge} notifications`}
-                          >
-                            {item.badge}
-                          </span>
-                        )}
-                      </Link>
-                    </TooltipTrigger>
-                    <TooltipContent side="right" className="font-medium">
-                      {item.label}
-                    </TooltipContent>
-                  </Tooltip>
-                );
-              })
-            )}
-          </nav>
-        </ScrollArea>
+    <div className="flex flex-col h-full">
+      {/* Logo */}
+      <div className="flex items-center justify-center py-4 border-b">
+        <School className="h-6 w-6 text-primary" />
       </div>
-    </TooltipProvider>
+
+      {/* Navigation Items */}
+      <ScrollArea className="flex-1 py-4">
+        <nav className="flex flex-col items-center space-y-2 px-2">
+          {navigationItems.length === 0 ? (
+            <div className="px-2 py-4 text-center">
+              <Shield className="h-8 w-8 mx-auto mb-2 text-muted-foreground" />
+              <p className="text-xs text-muted-foreground">
+                Contact your administrator
+              </p>
+            </div>
+          ) : (
+            navigationItems.map((item) => {
+              const isActive =
+                location.pathname === item.href ||
+                location.pathname.startsWith(item.href + "/");
+
+              return (
+                <Link
+                  key={item.href}
+                  to={item.href}
+                  aria-label={item.label}
+                  title={item.label}
+                  className={cn(
+                    "relative flex items-center justify-center w-12 h-12 rounded-lg transition-all duration-200",
+                    isActive
+                      ? "bg-primary text-primary-foreground shadow-md"
+                      : "text-muted-foreground hover:bg-accent hover:text-accent-foreground"
+                  )}
+                >
+                  <item.icon className="h-5 w-5" aria-hidden="true" />
+                  {item.badge && (
+                    <span
+                      className="absolute -top-1 -right-1 flex items-center justify-center h-5 w-5 text-[10px] font-bold bg-destructive text-destructive-foreground rounded-full"
+                      aria-label={`${item.badge} notifications`}
+                    >
+                      {item.badge}
+                    </span>
+                  )}
+                </Link>
+              );
+            })
+          )}
+        </nav>
+      </ScrollArea>
+    </div>
   );
 
   return (

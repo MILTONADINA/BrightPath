@@ -17,9 +17,9 @@ declare global {
   }
 
   // Allow unknown for record types in legacy analytics/reports
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+   
   type LegacyChartData = Record<string, any>;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+   
   type LegacyAnalyticsData = Record<string, any>;
 }
 

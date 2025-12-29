@@ -194,13 +194,13 @@ function AwardPointsDialog({
 }: {
     open: boolean;
     onOpenChange: (open: boolean) => void;
-    houses: any[];
+    houses: Record<string, unknown>[];
 }) {
     const [formData, setFormData] = useState({
         house_id: '',
         points: 10,
         reason: '',
-        category: 'academic' as any,
+        category: 'academic' as const,
     });
 
     const awardMutation = useAwardHousePoints();
@@ -246,7 +246,7 @@ function AwardPointsDialog({
                     </div>
                     <div className="space-y-2">
                         <Label>Category</Label>
-                        <Select value={formData.category} onValueChange={(v) => setFormData({ ...formData, category: v as any })}>
+                        <Select value={formData.category} onValueChange={(v) => setFormData({ ...formData, category: v as 'academic' | 'sports' | 'conduct' | 'service' | 'arts' | 'other' })}>
                             <SelectTrigger>
                                 <SelectValue />
                             </SelectTrigger>

@@ -31,7 +31,7 @@ export function PendingInvitationsTab() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("user_invitations_v2")
-        .select("id, tenant_id, invited_by, username, display_name, email, phone, role, department_id, class_id, status, created_at, expires_at, accepted_at, tenant_note, temp_password")
+        .select("id, tenant_id, invited_by, username, display_name, email, phone, role, department_id, class_id, status, created_at, expires_at, accepted_at, tenant_note")
         .eq("status", "pending")
         .order("created_at", { ascending: false });
 
@@ -153,31 +153,9 @@ export function PendingInvitationsTab() {
                     <TableRow key={invite.id}>
                       <TableCell className="font-medium">{invite.display_name}</TableCell>
                       <TableCell className="font-mono text-sm">{invite.username}</TableCell>
+                      {/* Temp Password column removed - passwords sent via email/SMS for security */}
                       <TableCell>
-                        {user?.id === invite.invited_by ? (
-                          <div className="flex items-center gap-2">
-                            <code className="text-xs bg-muted px-2 py-1 rounded font-mono">
-                              {invite.temp_password || 'N/A'}
-                            </code>
-                            {invite.temp_password && (
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                className="h-6 w-6 p-0"
-                                onClick={() => copyToClipboard(invite.temp_password!, invite.id)}
-                                aria-label="Copy temporary password"
-                              >
-                                {copiedId === invite.id ? (
-                                  <Check className="h-3 w-3 text-green-600" />
-                                ) : (
-                                  <Copy className="h-3 w-3" />
-                                )}
-                              </Button>
-                            )}
-                          </div>
-                        ) : (
-                          <span className="text-muted-foreground text-sm">Hidden</span>
-                        )}
+                        <span className="text-muted-foreground text-xs">Sent via SMS/Email</span>
                       </TableCell>
                       <TableCell>
                         <Badge variant={getRoleBadgeColor(invite.role)}>

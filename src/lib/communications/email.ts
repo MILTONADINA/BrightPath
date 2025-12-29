@@ -72,9 +72,10 @@ async function sendViaSendGrid(request: SendEmailRequest): Promise<void> {
 
         // Log email
         await logEmailCommunication(recipients, request.subject, request.htmlContent, 'sent');
-    } catch (error: any) {
-        console.error('[Email] SendGrid error:', error.response?.data || error);
-        await logEmailCommunication(recipients, request.subject, request.htmlContent, 'failed', error.message);
+    } catch (error: unknown) {
+        const axiosError = error as { response?: { data?: unknown }; message?: string };
+        console.error('[Email] SendGrid error:', axiosError.response?.data || error);
+        await logEmailCommunication(recipients, request.subject, request.htmlContent, 'failed', axiosError.message || 'Unknown error');
         throw error;
     }
 }

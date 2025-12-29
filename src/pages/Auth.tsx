@@ -60,7 +60,7 @@ function Auth() {
     // FIX: Wait for roles to load for users who have completed onboarding
     // This prevents the race condition where we redirect to /setup-required
     // before roles have been fetched from the database
-    const isOnboardingComplete = profile && (profile as any).onboarding_complete === true;
+    const isOnboardingComplete = profile && (profile as { onboarding_complete?: boolean }).onboarding_complete === true;
     const hasNoRolesYet = !roles || roles.length === 0;
     
     if (isOnboardingComplete && hasNoRolesYet) {
@@ -82,8 +82,8 @@ function Auth() {
       prodConsole.log('[Auth] Redirect logic running:', {
         hasRoles: roles?.length > 0,
         rolesCount: roles?.length,
-        isOnboardingComplete: profile && (profile as any).onboarding_complete,
-        profileTenantId: profile && (profile as any).tenant_id,
+        isOnboardingComplete: profile && (profile as { onboarding_complete?: boolean }).onboarding_complete,
+        profileTenantId: profile && (profile as { tenant_id?: string }).tenant_id,
       });
 
       // MINOR-002 FIX: Extract state parsing to avoid duplication
@@ -108,7 +108,7 @@ function Auth() {
         hasRole("owner")));
 
       // Safely check profile state
-      const isComplete = profile ? (profile as any).onboarding_complete === true : false;
+      const isComplete = profile ? (profile as { onboarding_complete?: boolean }).onboarding_complete === true : false;
 
       if (requiresOnboarding && !isComplete) {
         prodConsole.log('[Auth] Redirecting to setup-required');

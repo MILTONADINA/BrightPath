@@ -152,9 +152,9 @@ function LeaveRequestsList({
     showActions,
     onSelect
 }: {
-    requests: any[];
+    requests: Record<string, unknown>[];
     showActions: boolean;
-    onSelect?: (request: any) => void;
+    onSelect?: (request: Record<string, unknown>) => void;
 }) {
     const approveMutation = useApproveLeaveRequest();
     const rejectMutation = useRejectLeaveRequest();
@@ -290,7 +290,7 @@ function LeaveRequestsList({
 function CreateLeaveRequestDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
     const { user } = useAuth();
     const [formData, setFormData] = useState({
-        leave_type: 'annual' as any,
+        leave_type: 'annual' as 'annual' | 'sick' | 'maternity' | 'paternity' | 'unpaid',
         start_date: '',
         end_date: '',
         reason: '',
@@ -318,7 +318,7 @@ function CreateLeaveRequestDialog({ open, onOpenChange }: { open: boolean; onOpe
                 <div className="space-y-4">
                     <div className="space-y-2">
                         <Label>Leave Type *</Label>
-                        <Select value={formData.leave_type} onValueChange={(v) => setFormData({ ...formData, leave_type: v as any })}>
+                        <Select value={formData.leave_type} onValueChange={(v) => setFormData({ ...formData, leave_type: v as 'annual' | 'sick' | 'maternity' | 'paternity' | 'unpaid' })}>
                             <SelectTrigger>
                                 <SelectValue />
                             </SelectTrigger>

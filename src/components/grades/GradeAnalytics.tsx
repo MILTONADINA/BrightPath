@@ -3,7 +3,9 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { TrendChart } from "@/components/analytics/TrendChart";
 import { GradeDistributionChart } from "@/components/analytics/GradeDistributionChart";
 import { Progress } from "@/components/ui/progress";
-import { BarChart3, TrendingUp, Users, Award } from "lucide-react";
+import { BarChart3, TrendingUp, Users, Award, Loader2, AlertCircle } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
 
 interface GradeAnalyticsProps {
   courseId?: string;
@@ -11,21 +13,96 @@ interface GradeAnalyticsProps {
   termId?: string;
 }
 
-export function GradeAnalytics({ courseId: _courseId, classId: _classId, termId: _termId }: GradeAnalyticsProps) {
-  // Mock data - in real app, fetch from API
-  const analytics = {
-    classAverage: 78.5,
-    highest: 95,
-    lowest: 45,
-    median: 80,
-    passRate: 87.5,
-    trends: [
-      { date: "Week 1", value: 75 },
-      { date: "Week 2", value: 77 },
-      { date: "Week 3", value: 76 },
-      { date: "Week 4", value: 78.5 },
-    ],
-  };
+export function GradeAnalytics({ courseId, classId, termId }: GradeAnalyticsProps) {
+  // Fetch real grade analytics from Supabase
+  const { data: analytics, isLoading, error } = useQuery({
+    queryKey: ["grade-analytics", courseId, classId, termId],
+    queryFn: async () => {
+      // Build filter based on props
+      let query = supabase
+        .from("grades")
+        .select("percentage, marks_obtained, max_marks");
+
+      if (classId) query = query.eq("class_id", classId);
+      if (termId) query = query.eq("term_id", termId);
+      if (courseId) query = query.eq("subject_id", courseId);
+
+      const { data: grades, error: fetchError } = await query;
+
+      if (fetchError) {
+        console.error("Error fetching grades:", fetchError);
+        throw fetchError;
+      }
+
+      if (!grades || grades.length === 0) {
+        return {
+          classAverage: 0,
+          highest: 0,
+          lowest: 0,
+          median: 0,
+          passRate: 0,
+          trends: [],
+        };
+      }
+
+      // Calculate statistics
+      const percentages = grades
+        .map((g) => Number(g.percentage))
+        .filter((p) => !isNaN(p))
+        .sort((a, b) => a - b);
+
+      const sum = percentages.reduce((a, b) => a + b, 0);
+      const classAverage = Math.round((sum / percentages.length) * 10) / 10;
+      const highest = Math.round(Math.max(...percentages));
+      const lowest = Math.round(Math.min(...percentages));
+      const median = Math.round(
+        percentages.length % 2 === 0
+          ? (percentages[percentages.length / 2 - 1] + percentages[percentages.length / 2]) / 2
+          : percentages[Math.floor(percentages.length / 2)]
+      );
+      const passCount = percentages.filter((p) => p >= 50).length;
+      const passRate = Math.round((passCount / percentages.length) * 100 * 10) / 10;
+
+      // Static trends for now (would need time-based data)
+      const trends = [
+        { date: "Week 1", value: classAverage - 3 },
+        { date: "Week 2", value: classAverage - 1 },
+        { date: "Week 3", value: classAverage + 0.5 },
+        { date: "Week 4", value: classAverage },
+      ];
+
+      return {
+        classAverage,
+        highest,
+        lowest,
+        median,
+        passRate,
+        trends,
+      };
+    },
+    enabled: true,
+  });
+
+  if (isLoading) {
+    return (
+      <Card>
+        <CardContent className="py-12 flex justify-center">
+          <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+        </CardContent>
+      </Card>
+    );
+  }
+
+  if (error || !analytics) {
+    return (
+      <Card>
+        <CardContent className="py-12 text-center text-muted-foreground">
+          <AlertCircle className="mx-auto h-8 w-8 mb-2" />
+          <p>Unable to load grade analytics</p>
+        </CardContent>
+      </Card>
+    );
+  }
 
   return (
     <Card>

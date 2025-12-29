@@ -35,7 +35,7 @@ api.interceptors.request.use(
         // If offline and it's a mutation, queue it
         if (!navigator.onLine && ['post', 'put', 'patch', 'delete'].includes(config.method || '')) {
             await offlineStorage.queueOperation({
-                type: (config.method?.toUpperCase() as any) || 'POST',
+                type: (config.method?.toUpperCase() as 'POST' | 'PUT' | 'PATCH' | 'DELETE') || 'POST',
                 url: config.url || '',
                 data: config.data,
             });

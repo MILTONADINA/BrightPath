@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
 import { backendApi } from "@/lib/backend-api";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -38,7 +39,6 @@ const assessmentSchema = z.object({
   class_section_id: z.string().min(1, "Class is required"),
   course_id: z.string().min(1, "Course is required"),
   term_id: z.string().min(1, "Term is required"),
-  term_id: z.string().min(1, "Term is required"),
   date: z.string().min(1, "Date is required"),
   max_marks: z.string().min(1, "Total marks is required"),
   passing_marks: z.string().min(1, "Passing marks is required"),
@@ -58,8 +58,6 @@ export default function CreateAssessmentDialog() {
       assessment_type: "",
       class_section_id: "",
       course_id: "",
-      term_id: "",
-      date: "",
       term_id: "",
       date: "",
       max_marks: "",
@@ -112,20 +110,6 @@ export default function CreateAssessmentDialog() {
         console.error('Failed to create assessment:', error);
         throw error;
       }
-        name: values.name,
-        assessment_type: values.assessment_type,
-        class_section_id: values.class_section_id,
-        course_id: values.course_id,
-        term_id: values.term_id,
-        date: values.date,
-        term_id: values.term_id,
-        date: values.date,
-        max_marks: parseFloat(values.max_marks),
-        passing_marks: parseFloat(values.passing_marks),
-        status: ASSESSMENT_STATUS.DRAFT,
-        workflow_status: ASSESSMENT_STATUS.DRAFT,
-      });
-      if (error) throw error;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["assessments"] });

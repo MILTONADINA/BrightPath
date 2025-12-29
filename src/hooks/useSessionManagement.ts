@@ -6,6 +6,7 @@
  */
 
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
 import { backendApi } from "@/lib/backend-api";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
@@ -222,8 +223,6 @@ export function useRevokeSession() {
       if (error && error.code === "42P01") {
         // Table doesn't exist, just show success (session will timeout naturally)
         return;
-      }
-
       }
     },
     onSuccess: () => {

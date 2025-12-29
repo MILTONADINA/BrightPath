@@ -19,7 +19,7 @@ export default function MedicalRecords() {
     const [searchTerm, setSearchTerm] = useState("");
     const [isDialogOpen, setIsDialogOpen] = useState(false);
     const [selectedStudentId, setSelectedStudentId] = useState<string>("");
-    const [editingRecord, setEditingRecord] = useState<any>(null);
+    const [editingRecord, setEditingRecord] = useState<{ id: string; student_id: string; blood_group?: string; genotype?: string; known_allergies?: string; current_medications?: string; medical_conditions?: string; emergency_medical_contact?: string } | null>(null);
 
     // Form State
     const [formData, setFormData] = useState({
@@ -58,7 +58,7 @@ export default function MedicalRecords() {
             createMutation.mutate({
                 student_id: selectedStudentId,
                 ...formData
-            } as any, {
+            } as Parameters<typeof createMutation.mutate>[0], {
                 onSuccess: () => {
                     setIsDialogOpen(false);
                     resetForm();

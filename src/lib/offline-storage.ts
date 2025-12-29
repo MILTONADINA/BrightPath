@@ -4,9 +4,19 @@ const DB_VERSION = 1;
 
 interface CachedData {
     key: string;
-    data: any;
+    data: unknown;
     timestamp: number;
     expiresAt?: number;
+    [key: string]: unknown;  // Index signature for Record compatibility
+}
+
+interface PendingOperation {
+    id?: number;
+    type: 'POST' | 'PUT' | 'DELETE' | 'PATCH';
+    url: string;
+    data?: Record<string, unknown>;
+    timestamp: number;
+    [key: string]: unknown;  // Index signature for Record compatibility
 }
 
 class OfflineStorage {
@@ -63,7 +73,7 @@ class OfflineStorage {
         });
     }
 
-    async set(storeName: string, data: any): Promise<void> {
+    async set(storeName: string, data: Record<string, unknown>): Promise<void> {
         if (!this.db) await this.init();
 
         return new Promise((resolve, reject) => {
@@ -76,7 +86,7 @@ class OfflineStorage {
         });
     }
 
-    async get(storeName: string, key: string): Promise<any> {
+    async get(storeName: string, key: string): Promise<unknown> {
         if (!this.db) await this.init();
 
         return new Promise((resolve, reject) => {
@@ -89,7 +99,7 @@ class OfflineStorage {
         });
     }
 
-    async getAll(storeName: string): Promise<any[]> {
+    async getAll(storeName: string): Promise<unknown[]> {
         if (!this.db) await this.init();
 
         return new Promise((resolve, reject) => {
@@ -116,7 +126,7 @@ class OfflineStorage {
     }
 
     // Cache API responses with TTL
-    async cacheApiResponse(url: string, data: any, ttlMinutes: number = 60): Promise<void> {
+    async cacheApiResponse(url: string, data: unknown, ttlMinutes: number = 60): Promise<void> {
         const cacheData: CachedData = {
             key: url,
             data,
@@ -126,8 +136,8 @@ class OfflineStorage {
         return this.set('apiCache', cacheData);
     }
 
-    async getCachedApiResponse(url: string): Promise<any | null> {
-        const cached = await this.get('apiCache', url);
+    async getCachedApiResponse(url: string): Promise<unknown | null> {
+        const cached = await this.get('apiCache', url) as CachedData | undefined;
         if (!cached) return null;
 
         // Check if expired
@@ -140,11 +150,7 @@ class OfflineStorage {
     }
 
     // Queue operations for background sync
-    async queueOperation(operation: {
-        type: 'POST' | 'PUT' | 'DELETE' | 'PATCH';
-        url: string;
-        data?: any;
-    }): Promise<void> {
+    async queueOperation(operation: Omit<PendingOperation, 'timestamp'>): Promise<void> {
         const op = {
             ...operation,
             timestamp: Date.now(),
@@ -152,8 +158,8 @@ class OfflineStorage {
         return this.set('pendingOps', op);
     }
 
-    async getPendingOperations(): Promise<any[]> {
-        return this.getAll('pendingOps');
+    async getPendingOperations(): Promise<PendingOperation[]> {
+        return this.getAll('pendingOps') as Promise<PendingOperation[]>;
     }
 
     async clearPendingOperation(id: number): Promise<void> {

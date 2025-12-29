@@ -9,56 +9,126 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Download, Award, TrendingUp } from "lucide-react";
+import { Download, Award, TrendingUp, Loader2, AlertCircle } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
 
 interface StudentTranscriptProps {
   _studentId: string;
 }
 
-export function StudentTranscript({ _studentId }: StudentTranscriptProps) {
-  void _studentId;
-  // Mock data
-  const studentInfo = {
-    name: "John Kamau",
-    admissionNumber: "2024/001",
-    class: "Form 4 East",
-    stream: "Sciences",
-  };
+interface SubjectGrade {
+  name: string;
+  score: number;
+  grade: string;
+  points: number;
+  position: number;
+}
 
-  const academicHistory = [
-    {
-      year: "2024",
-      term: "Term 1",
-      subjects: [
-        { name: "Mathematics", score: 85, grade: "A", points: 12, position: 3 },
-        { name: "English", score: 78, grade: "B+", points: 10, position: 5 },
-        { name: "Kiswahili", score: 72, grade: "B", points: 9, position: 8 },
-        { name: "Chemistry", score: 88, grade: "A", points: 12, position: 2 },
-        { name: "Physics", score: 82, grade: "A-", points: 11, position: 4 },
-        { name: "Biology", score: 80, grade: "A-", points: 11, position: 3 },
-      ],
-      meanGrade: "A-",
-      meanPoints: 10.8,
-      position: 4,
-      outOf: 120,
+interface AcademicRecord {
+  year: string;
+  term: string;
+  subjects: SubjectGrade[];
+  meanGrade: string;
+  meanPoints: number;
+  position: number;
+  outOf: number;
+}
+
+export function StudentTranscript({ _studentId: studentId }: StudentTranscriptProps) {
+  // Fetch real student data from Supabase
+  const { data, isLoading, error } = useQuery({
+    queryKey: ["student-transcript", studentId],
+    queryFn: async () => {
+      if (!studentId) return null;
+
+      // Fetch student info
+      const { data: student, error: studentError } = await supabase
+        .from("students")
+        .select(`
+          first_name,
+          last_name,
+          admission_number,
+          classes (
+            name
+          )
+        `)
+        .eq("id", studentId)
+        .single();
+
+      if (studentError) throw studentError;
+
+      // Fetch grades with terms
+      const { data: grades, error: gradesError } = await supabase
+        .from("grades")
+        .select(`
+          percentage,
+          letter_grade,
+          marks_obtained,
+          max_marks,
+          subjects (
+            name
+          ),
+          terms (
+            name
+          )
+        `)
+        .eq("student_id", studentId)
+        .order("created_at", { ascending: false })
+        .limit(50);
+
+      if (gradesError) throw gradesError;
+
+      // Build student info
+      const studentInfo = {
+        name: student ? `${student.first_name} ${student.last_name}` : "Student",
+        admissionNumber: student?.admission_number || "N/A",
+        class: (student?.classes as { name: string } | null)?.name || "N/A",
+        stream: "General",
+      };
+
+      // Group grades by term
+      const termMap = new Map<string, SubjectGrade[]>();
+      for (const grade of grades || []) {
+        const termName = (grade.terms as { name: string } | null)?.name || "Current Term";
+        const subjectName = (grade.subjects as { name: string } | null)?.name || "Subject";
+        
+        if (!termMap.has(termName)) {
+          termMap.set(termName, []);
+        }
+        
+        termMap.get(termName)!.push({
+          name: subjectName,
+          score: Math.round(Number(grade.percentage) || 0),
+          grade: grade.letter_grade || "N/A",
+          points: Math.round((Number(grade.percentage) || 0) / 8.33),
+          position: 1, // Would need ranking query
+        });
+      }
+
+      // Build academic history
+      const academicHistory: AcademicRecord[] = [];
+      for (const [term, subjects] of termMap) {
+        const avgScore = subjects.reduce((s, g) => s + g.score, 0) / subjects.length;
+        const meanPoints = Math.round(avgScore / 8.33 * 10) / 10;
+        academicHistory.push({
+          year: new Date().getFullYear().toString(),
+          term,
+          subjects,
+          meanGrade: avgScore >= 80 ? "A" : avgScore >= 70 ? "B+" : avgScore >= 60 ? "B" : "C+",
+          meanPoints,
+          position: 1, // Would need ranking
+          outOf: 120,
+        });
+      }
+
+      return { studentInfo, academicHistory };
     },
-    {
-      year: "2023",
-      term: "Term 3",
-      subjects: [
-        { name: "Mathematics", score: 82, grade: "A-", points: 11, position: 4 },
-        { name: "English", score: 75, grade: "B+", points: 10, position: 6 },
-        { name: "Kiswahili", score: 70, grade: "B", points: 9, position: 10 },
-        { name: "Chemistry", score: 85, grade: "A", points: 12, position: 3 },
-        { name: "Physics", score: 80, grade: "A-", points: 11, position: 5 },
-        { name: "Biology", score: 78, grade: "B+", points: 10, position: 4 },
-      ],
-      meanGrade: "B+",
-      meanPoints: 10.5,
-      position: 5,
-      outOf: 120,
-    },
-  ];
+    enabled: !!studentId,
+  });
+
+  const studentInfo = data?.studentInfo || { name: "Loading...", admissionNumber: "", class: "", stream: "" };
+  const academicHistory = data?.academicHistory || [];
 
   return (
     <div className="space-y-6">

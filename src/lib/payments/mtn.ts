@@ -92,16 +92,30 @@ export async function requestMTNPayment(request: MTNPaymentRequest): Promise<str
         );
 
         return referenceId;
-    } catch (error: any) {
-        console.error('[MTN] Payment request failed:', error.response?.data || error);
+    } catch (error: unknown) {
+        const axiosError = error as { response?: { data?: unknown } };
+        console.error('[MTN] Payment request failed:', axiosError.response?.data || error);
         throw error;
     }
+}
+
+export interface MTNPaymentStatus {
+    financialTransactionId?: string;
+    externalId: string;
+    amount: string;
+    currency: string;
+    status: 'PENDING' | 'SUCCESSFUL' | 'FAILED';
+    reason?: string;
+    payer?: {
+        partyIdType: string;
+        partyId: string;
+    };
 }
 
 /**
  * Check payment status
  */
-export async function checkMTNPaymentStatus(referenceId: string): Promise<any> {
+export async function checkMTNPaymentStatus(referenceId: string): Promise<MTNPaymentStatus> {
     try {
         const accessToken = await getMTNAccessToken();
 
@@ -123,10 +137,15 @@ export async function checkMTNPaymentStatus(referenceId: string): Promise<any> {
     }
 }
 
+export interface MTNAccountBalance {
+    availableBalance: string;
+    currency: string;
+}
+
 /**
  * Get account balance
  */
-export async function getMTNAccountBalance(): Promise<any> {
+export async function getMTNAccountBalance(): Promise<MTNAccountBalance> {
     try {
         const accessToken = await getMTNAccessToken();
 
@@ -223,8 +242,9 @@ export async function inititateMTNDisbursement(request: {
         );
 
         return referenceId;
-    } catch (error: any) {
-        console.error('[MTN] Disbursement failed:', error.response?.data || error);
+    } catch (error: unknown) {
+        const axiosError = error as { response?: { data?: unknown } };
+        console.error('[MTN] Disbursement failed:', axiosError.response?.data || error);
         throw error;
     }
 }

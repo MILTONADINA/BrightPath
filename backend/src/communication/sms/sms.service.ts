@@ -28,7 +28,7 @@ export class SmsService {
       process.env.AFRICASTALKING_API_KEY &&
       process.env.AFRICASTALKING_USERNAME
     ) {
-      // eslint-disable-next-line @typescript-eslint/no-var-requires
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
       const AfricasTalking = require('africastalking');
       this.africastalking = AfricasTalking({
         apiKey: process.env.AFRICASTALKING_API_KEY,

@@ -26,7 +26,7 @@ interface PollingResult<T> {
 }
 
 export function usePolling<T>(
-    queryFn: () => Promise<{ data: T | null; error: any }>,
+    queryFn: () => Promise<{ data: T | null; error: Error | null }>,
     successCondition: (data: T | null) => boolean,
     options: PollingOptions = {}
 ): PollingResult<T> {
@@ -96,7 +96,7 @@ export function usePolling<T>(
  * instead of auto-polling on mount
  */
 export function useManualPolling<T>(
-    queryFn: () => Promise<{ data: T | null; error: any }>,
+    queryFn: () => Promise<{ data: T | null; error: Error | null }>,
     successCondition: (data: T | null) => boolean,
     options: Omit<PollingOptions, 'enabled'> = {}
 ) {

@@ -130,9 +130,9 @@ export function ExamSeatingGenerator({ examTimetableEntryId, studentIds }: { exa
     );
 }
 
-function SeatingGrid({ seating }: { seating: any[] }) {
-    const maxRow = Math.max(...seating.map(s => s.row_number || 0));
-    const maxCol = Math.max(...seating.map(s => s.column_number || 0));
+function SeatingGrid({ seating }: { seating: Record<string, unknown>[] }) {
+    const maxRow = Math.max(...seating.map(s => (s.row_number as number) || 0));
+    const maxCol = Math.max(...seating.map(s => (s.column_number as number) || 0));
 
     return (
         <div className="space-y-4">

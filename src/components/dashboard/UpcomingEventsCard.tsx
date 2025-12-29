@@ -1,10 +1,13 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Calendar, Clock, MapPin, ArrowRight } from "lucide-react";
+import { Calendar, Clock, MapPin, ArrowRight, Loader2, AlertCircle } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { format, isFuture, isToday, differenceInDays } from "date-fns";
+import { format, isFuture, isToday, differenceInDays, parseISO } from "date-fns";
 import { useNavigate } from "react-router-dom";
 import { cn } from "@/lib/utils";
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/contexts/AuthContext";
 
 interface Event {
   id: string;
@@ -17,39 +20,58 @@ interface Event {
 
 export function UpcomingEventsCard() {
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const tenantId = user?.user_metadata?.tenant_id;
   
-  // Mock data - replace with actual query
-  const allEvents: Event[] = [
-    {
-      id: "1",
-      title: "Parent-Teacher Meeting",
-      date: new Date(2025, 9, 10),
-      time: "14:00",
-      type: "meeting",
-      location: "Main Hall",
-    },
-    {
-      id: "2",
-      title: "Mid-Term Exams Begin",
-      date: new Date(2025, 9, 15),
-      time: "08:00",
-      type: "exam",
-    },
-    {
-      id: "3",
-      title: "Sports Day",
-      date: new Date(2025, 9, 20),
-      time: "09:00",
-      type: "event",
-      location: "Sports Field",
-    },
-  ];
+  // Fetch real calendar events from Supabase
+  const { data: events = [], isLoading, error } = useQuery({
+    queryKey: ["upcoming-events", tenantId],
+    queryFn: async () => {
+      const today = new Date();
+      const todayStr = format(today, "yyyy-MM-dd");
+      
+      const { data, error: fetchError } = await supabase
+        .from("calendar_events")
+        .select(`
+          id,
+          title,
+          start_date,
+          start_time,
+          event_type,
+          location
+        `)
+        .gte("start_date", todayStr)
+        .order("start_date", { ascending: true })
+        .limit(5);
 
-  // Sort events by date and filter to show only upcoming events
-  const events = allEvents
-    .filter(event => isFuture(event.date) || isToday(event.date))
-    .sort((a, b) => a.date.getTime() - b.date.getTime())
-    .slice(0, 3); // Show only 3 upcoming events
+      if (fetchError) {
+        console.error("Error fetching events:", fetchError);
+        throw fetchError;
+      }
+
+      // Map to Event interface
+      const typeMapping: Record<string, Event["type"]> = {
+        exam: "exam",
+        meeting: "meeting",
+        holiday: "holiday",
+        sports: "event",
+        academic: "event",
+        trip: "event",
+        ceremony: "event",
+        other: "event",
+      };
+
+      return (data || []).map((event): Event => ({
+        id: event.id,
+        title: event.title,
+        date: parseISO(event.start_date),
+        time: event.start_time ? format(parseISO(`2000-01-01T${event.start_time}`), "HH:mm") : "All day",
+        type: typeMapping[event.event_type] || "event",
+        location: event.location || undefined,
+      })).filter(event => isFuture(event.date) || isToday(event.date)).slice(0, 3);
+    },
+    enabled: true,
+  });
 
   const getEventBadge = (type: Event["type"]) => {
     const variants: Record<Event["type"], { variant: "default" | "secondary" | "destructive" | "outline"; label: string }> = {
@@ -74,6 +96,27 @@ export function UpcomingEventsCard() {
     // Navigate to calendar with event highlighted
     navigate(`/calendar?event=${eventId}`);
   };
+
+  if (isLoading) {
+    return (
+      <Card>
+        <CardContent className="py-12 flex justify-center">
+          <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+        </CardContent>
+      </Card>
+    );
+  }
+
+  if (error) {
+    return (
+      <Card>
+        <CardContent className="py-12 text-center text-muted-foreground">
+          <AlertCircle className="mx-auto h-8 w-8 mb-2" />
+          <p>Unable to load events</p>
+        </CardContent>
+      </Card>
+    );
+  }
 
   return (
     <Card>
@@ -104,7 +147,7 @@ export function UpcomingEventsCard() {
               <div
                 key={event.id}
                 onClick={() => handleEventClick(event.id)}
-                className="group flex items-start gap-6 sm:gap-5 md:gap-4 p-6 sm:p-5 md:p-4 border rounded-lg hover:bg-muted/50 hover:border-primary/30 hover:shadow-sm transition-all duration-200 cursor-pointer touch-manipulation min-h-[112px] sm:min-h-[104px] md:min-h-[96px] lg:min-h-[auto]"
+                className="group flex items-start gap-6 sm:gap-5 md:gap-4 p-6 sm:p-5 md:p-4 border rounded-lg hover:bg-muted/50 hover:border-primary/30 hover:shadow-sm transition-all duration-200 cursor-pointer touch-manipulation min-h-[112px] sm:min-h-[104px] md:min-h-[96px] lg:min-h-auto"
               >
                   <div className="flex h-20 w-20 sm:h-16 sm:w-16 md:h-14 md:w-14 shrink-0 items-center justify-center rounded-lg bg-primary/10 group-hover:bg-primary/20 transition-all duration-200">
                     <Calendar className="h-10 w-10 sm:h-8 sm:w-8 md:h-7 md:w-7 text-primary" />

@@ -98,7 +98,7 @@ export function PlanSelectionStep({ onNext, onBack }: PlanSelectionStepProps) {
         .eq("persona", "school_admin")
         .maybeSingle();
 
-      const metadata = (state?.metadata as any) || {};
+      const metadata = (state?.metadata as Record<string, unknown>) || {};
       const config = metadata.group_configuration;
       setGroupConfig(config);
       setIsGroup(!!config);
@@ -226,7 +226,7 @@ export function PlanSelectionStep({ onNext, onBack }: PlanSelectionStepProps) {
     return plan.pricing.monthly || 0;
   };
 
-  const getFeatureDisplay = (key: string, value: any) => {
+  const getFeatureDisplay = (key: string, value: unknown) => {
     return {
       name: key.replace(/_/g, " "),
       value: String(value)
@@ -273,7 +273,7 @@ export function PlanSelectionStep({ onNext, onBack }: PlanSelectionStepProps) {
             }`}
           onClick={handleSelectCustom}
         >
-          <CardHeader className="pb-3 sm:pb-2.5 md:pb-2 flex-shrink-0">
+          <CardHeader className="pb-3 sm:pb-2.5 md:pb-2 shrink-0">
             <div className="flex items-center justify-between gap-2">
               <CardTitle className="text-primary text-lg sm:text-base md:text-sm">
                 {t('plans_custom_title', "Build Custom Plan")}
@@ -291,20 +291,20 @@ export function PlanSelectionStep({ onNext, onBack }: PlanSelectionStepProps) {
           <CardContent className="flex-1 flex flex-col justify-between pt-0 overflow-y-auto custom-scrollbar">
             <div className="space-y-2">
               <div className="flex items-start gap-2">
-                <Check className="h-4 w-4 text-primary mt-0.5 flex-shrink-0" />
+                <Check className="h-4 w-4 text-primary mt-0.5 shrink-0" />
                 <span className="text-sm">{t('plans_feature_specific', "Choose specific features")}</span>
               </div>
               <div className="flex items-start gap-2">
-                <Check className="h-4 w-4 text-primary mt-0.5 flex-shrink-0" />
+                <Check className="h-4 w-4 text-primary mt-0.5 shrink-0" />
                 <span className="text-sm">{t('plans_feature_capacity', "Set capacity limits")}</span>
               </div>
               <div className="flex items-start gap-2">
-                <Check className="h-4 w-4 text-primary mt-0.5 flex-shrink-0" />
+                <Check className="h-4 w-4 text-primary mt-0.5 shrink-0" />
                 <span className="text-sm">{t('plans_feature_scale', "Scale as you grow")}</span>
               </div>
             </div>
 
-            <div className="mt-3 pt-3 border-t flex-shrink-0">
+            <div className="mt-3 pt-3 border-t shrink-0">
               <Badge
                 variant="secondary"
                 className="w-full justify-center text-xs"
@@ -325,7 +325,7 @@ export function PlanSelectionStep({ onNext, onBack }: PlanSelectionStepProps) {
               }`}
             onClick={() => handleSelectPlan(plan.id)}
           >
-            <CardHeader className="pb-3 flex-shrink-0">
+            <CardHeader className="pb-3 shrink-0">
               <div className="flex items-center justify-between">
                 <CardTitle className="text-lg">{plan.name}</CardTitle>
                 {selectedPlan === plan.id && (
@@ -356,7 +356,7 @@ export function PlanSelectionStep({ onNext, onBack }: PlanSelectionStepProps) {
                     const display = getFeatureDisplay(key, typedValue);
                     return (
                       <div key={key} className="flex items-start gap-2">
-                        <Check className="h-4 w-4 text-primary mt-0.5 flex-shrink-0" />
+                        <Check className="h-4 w-4 text-primary mt-0.5 shrink-0" />
                         <span className="text-sm">{display.name}</span>
                       </div>
                     );
@@ -376,7 +376,7 @@ export function PlanSelectionStep({ onNext, onBack }: PlanSelectionStepProps) {
                           const display = getFeatureDisplay(key, typedValue);
                           return (
                             <div key={key} className="flex items-start gap-2">
-                              <Check className="h-4 w-4 text-primary mt-0.5 flex-shrink-0" />
+                              <Check className="h-4 w-4 text-primary mt-0.5 shrink-0" />
                               <span className="text-sm">{display.name}</span>
                             </div>
                           );
@@ -401,7 +401,7 @@ export function PlanSelectionStep({ onNext, onBack }: PlanSelectionStepProps) {
 
               {/* Parameters display code remains same but wrapping logic simplified/implied */}
               {Object.keys(plan.parameters).length > 0 && (
-                <div className="mt-auto pt-3 border-t flex-shrink-0">
+                <div className="mt-auto pt-3 border-t shrink-0">
                   <div className="text-xs text-muted-foreground space-y-0.5">
                     {Object.entries(plan.parameters).map(([key, value]) => (
                       <div key={key} className="flex justify-between">

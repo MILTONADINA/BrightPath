@@ -26,7 +26,7 @@ import {
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Badge } from '@/components/ui/badge';
-import { useEnrollInActivity, useActivityParticipation } from '@/hooks/useActivities';
+import { useEnrollInActivity, useActivityParticipation } from '@/hooks/use-extra-curricular';
 import { useStudents } from '@/hooks/useStudents';
 import { Loader2, Search, Users } from 'lucide-react';
 import { toast } from 'sonner';
@@ -51,7 +51,7 @@ export function EnrollStudentDialog({
 
     const enrollMutation = useEnrollInActivity();
     const { data: students, isLoading: studentsLoading } = useStudents();
-    const { data: existingParticipation } = useActivityParticipation(activityId);
+    const { data: existingParticipation } = useActivityParticipation({ activityId });
 
     // Get IDs of students already enrolled
     const enrolledStudentIds = useMemo(() => {
@@ -105,10 +105,9 @@ export function EnrollStudentDialog({
             await Promise.all(
                 selectedStudents.map((studentId) =>
                     enrollMutation.mutateAsync({
-                        activity_id: activityId,
-                        student_id: studentId,
+                        activityId: activityId,
+                        studentId: studentId,
                         role: role || undefined,
-                        notes: notes || undefined,
                     })
                 )
             );

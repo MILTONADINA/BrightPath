@@ -125,8 +125,6 @@ jobs:
         uses: trufflesecurity/trufflehog@main
         with:
           path: ./
-          base: ''  # Scan entire repo, not just diff
-          head: HEAD
           extra_args: --only-verified
         continue-on-error: true  # Don't fail on false positives or config issues
 

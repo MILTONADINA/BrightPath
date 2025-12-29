@@ -35,6 +35,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useQuotaCheck, QUOTA_KEYS } from "@/hooks/useQuotaCheck";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { AlertTriangle } from "lucide-react";
+import { useCreateStudent } from "@/hooks/useStudents";
 
 const formSchema = z.object({
   full_name: z.string().min(2, "Name must be at least 2 characters"),
@@ -124,89 +125,19 @@ export function AddStudentDialog({
     },
   });
 
-  const createMutation = useMutation({
-    mutationFn: async (values: FormValues) => {
-      // Preflight: ensure school context exists
-      if (!profile?.school_id) {
-        throw new Error(
-          "You must have a school assigned to add students. Contact your administrator."
-        );
-      }
-
-      const placeholderEmail =
-        (values.email && values.email.trim()) ||
-        `${values.admission_number}@students.local`;
-
-      const { data, error } = await supabase.rpc(
-        "create_student_with_profile",
-        {
-          p_full_name: values.full_name,
-          p_email: placeholderEmail,
-          p_phone: values.phone || "",
-          p_date_of_birth: values.date_of_birth,
-          p_gender: values.gender,
-          p_admission_number: values.admission_number,
-          p_admission_date: values.admission_date,
-          p_guardian_name:
-            (values.guardian_name && values.guardian_name.trim()) || "",
-          p_guardian_phone:
-            (values.guardian_phone && values.guardian_phone.trim()) || "",
-          p_guardian_email:
-            (values.guardian_email && values.guardian_email.trim()) || "",
-          p_guardian_relationship: values.guardian_relationship || "",
-          p_medical_info: values.medical_info || "",
-        }
-      );
-
-      if (error) throw error;
-
-      // If class enrollment is requested, create enrollment
-      if (values.class_section_id && values.academic_year_id) {
-        const studentId =
-          Array.isArray(data) && data.length > 0
-            ? (data[0] as { student_id?: string })?.student_id
-            : undefined;
-        if (studentId && profile?.tenant_id) {
-          const { error: enrollError } = await supabase
-            .from("enrollments")
-            .insert({
-              student_id: studentId,
-              class_section_id: values.class_section_id,
-              academic_year_id: values.academic_year_id,
-              status: "active",
-              tenant_id: profile.tenant_id,
-            });
-
-          if (enrollError) {
-            const { prodConsole } = await import("@/lib/production-logger");
-            prodConsole.error("Enrollment error:", enrollError);
-            // Don't fail the whole operation if enrollment fails
-          }
-        }
-      }
-
-      return data;
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["students"] });
-      queryClient.invalidateQueries({ queryKey: ["enrollments"] });
-      toast({
-        title: "Success",
-        description: "Student added successfully",
-      });
-      form.reset();
-      onOpenChange(false);
-    },
-    onError: (error) => {
-      toast({
-        title: "Error",
-        description: `Failed to add student: ${error.message}`,
-        variant: "destructive",
-      });
-    },
-  });
+  const { mutate: createStudent, isPending: isCreating } = useCreateStudent();
 
   const onSubmit = async (values: FormValues) => {
+    // Preflight: ensure school context exists
+    if (!profile?.school_id) {
+      toast({
+        title: "Error",
+        description: "You must have a school assigned to add students. Contact your administrator.",
+        variant: "destructive",
+      });
+      return;
+    }
+
     // Check quota before allowing student creation
     const quotaStatus = await checkQuota(QUOTA_KEYS.MAX_STUDENTS, 1, {
       showToast: true,
@@ -218,7 +149,42 @@ export function AddStudentDialog({
       return; // Quota exceeded, don't proceed
     }
 
-    createMutation.mutate(values);
+    // Split name
+    const nameParts = values.full_name.trim().split(' ');
+    const firstName = nameParts[0];
+    const lastName = nameParts.length > 1 ? nameParts.slice(1).join(' ') : '';
+
+    createStudent({
+      first_name: firstName,
+      last_name: lastName,
+      admission_number: values.admission_number,
+      email: values.email,
+      phone: values.phone,
+      date_of_birth: values.date_of_birth,
+      gender: values.gender,
+      enrollment_date: values.admission_date,
+      guardian_name: values.guardian_name,
+      guardian_phone: values.guardian_phone,
+      guardian_email: values.guardian_email,
+      guardian_relationship: values.guardian_relationship,
+      medical_info: values.medical_info,
+      class_section_id: values.class_section_id,
+      academic_year_id: values.academic_year_id,
+      organization_id: profile.school_id,
+    }, {
+      onSuccess: () => {
+        toast({
+          title: "Success",
+          description: "Student added successfully",
+        });
+        form.reset();
+        onOpenChange(false);
+      },
+      onError: (error) => {
+        // toast handling is already in the hook but we can override or add extra
+        // The hook shows error toast. 
+      }
+    });
   };
 
   return (
@@ -563,13 +529,13 @@ export function AddStudentDialog({
               </Button>
               <Button
                 type="submit"
-                disabled={createMutation.isPending || isChecking}
+                disabled={isCreating || isChecking}
               >
                 {isChecking
                   ? "Checking quota..."
-                  : createMutation.isPending
-                  ? "Adding..."
-                  : "Add Student"}
+                  : isCreating
+                    ? "Adding..."
+                    : "Add Student"}
               </Button>
             </div>
           </form>

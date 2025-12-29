@@ -2,6 +2,8 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
+import { backendApi } from "@/lib/backend-api";
+import { prodConsole } from "@/lib/logger";
 import type { CalendarEvent, EventAttendee } from "@/types/calendar";
 
 // Re-export for backwards compatibility
@@ -15,24 +17,50 @@ export function useCalendarEvents(startDate?: string, endDate?: string) {
     queryFn: async () => {
       if (!profile?.tenant_id) return [];
 
-      let query = supabase
-        .from("calendar_events")
-        .select(
-          "id, tenant_id, title, description, event_type, start_date, end_date, is_recurring, recurrence_rule, color, is_public_holiday, country_code, class_section_id, created_by, created_at, updated_at, meeting_url, meeting_platform, sync_to_calendar, reminder_enabled, reminder_hours_before"
-        )
-        .eq("tenant_id", profile.tenant_id);
+      const params = new URLSearchParams({
+        tenantId: profile.tenant_id,
+      });
+      if (startDate) params.append("startDate", startDate);
+      if (endDate) params.append("endDate", endDate);
 
-      if (startDate) {
-        query = query.gte("start_date", startDate);
-      }
-      if (endDate) {
-        query = query.lte("end_date", endDate);
-      }
+      const response = await backendApi.get<Array<{
+        id: string;
+        tenantId: string;
+        title: string;
+        description?: string;
+        startDate: Date;
+        endDate: Date;
+        type: string;
+      }>>(`/calendar/events?${params.toString()}`);
 
-      const { data, error } = await query.order("start_date");
-
-      if (error) throw error;
-      return (data || []) as CalendarEvent[];
+      // Backend returns CalendarEvent[] with Date objects, map to frontend format
+      return response.data.map((e) => {
+        const startDate = e.startDate instanceof Date ? e.startDate : new Date(e.startDate);
+        const endDate = e.endDate instanceof Date ? e.endDate : new Date(e.endDate);
+        return {
+          id: e.id,
+          tenant_id: e.tenantId,
+          title: e.title,
+          description: e.description || null,
+          event_type: e.type,
+          start_date: startDate.toISOString(),
+          end_date: endDate.toISOString(),
+          is_recurring: false,
+          recurrence_rule: null,
+          color: null,
+          is_public_holiday: false,
+          country_code: null,
+          class_id: null,
+          created_by: "",
+          created_at: new Date().toISOString(),
+          updated_at: new Date().toISOString(),
+          meeting_url: null,
+          meeting_platform: null,
+          sync_to_calendar: false,
+          reminder_enabled: false,
+          reminder_hours_before: null,
+        };
+      }) as CalendarEvent[];
     },
     enabled: !!profile?.tenant_id,
   });
@@ -76,43 +104,62 @@ export function useCreateCalendarEvent() {
         throw new Error("No tenant ID");
       }
 
-      // Check authorization
-      const { requirePermission } = await import(
-        "@/lib/authorization/checkPermissions"
-      );
-      await requirePermission(profile.id, "create", "calendar_events");
-
-      const { data, error } = await supabase
-        .from("calendar_events")
-        .insert({
-          ...event,
-          tenant_id: profile.tenant_id,
-          created_by: profile.id,
-        })
-        .select()
-        .single();
-
-      if (error) throw error;
-
-      // Log audit event
-      const { logAuditEvent } = await import("@/lib/audit/auditLogger");
-      await logAuditEvent({
-        action: "create_calendar_event",
-        entity_type: "calendar_event",
-        entity_id: data.id,
-        description: `Calendar event created: ${event.title || "Untitled"}`,
+      // Map frontend event format to backend format
+      const backendEvent = {
+        tenantId: profile.tenant_id,
+        title: event.title,
+        description: event.description || undefined,
+        startDate: new Date(event.start_date),
+        endDate: new Date(event.end_date),
+        type: event.event_type as 'academic' | 'holiday' | 'exam' | 'event' | 'meeting',
+        location: undefined, // Add if needed
         metadata: {
-          title: event.title,
-          event_type: event.event_type,
-          start_date: event.start_date,
+          created_by: profile.id,
+          meeting_url: event.meeting_url || undefined,
         },
-        user_id: profile.id,
-        tenant_id: profile.tenant_id,
-      }).catch((err) => {
-        prodConsole.error("Failed to log audit event:", err);
-      });
+        recurrence: event.recurrence_rule
+          ? JSON.parse(event.recurrence_rule)
+          : undefined,
+      };
 
-      return data;
+      const response = await backendApi.post<{
+        id: string;
+        tenantId: string;
+        title: string;
+        description?: string;
+        startDate: Date;
+        endDate: Date;
+        type: string;
+      }>("/calendar/events", backendEvent);
+
+      // Map backend response to frontend format
+      const createdEvent: CalendarEvent = {
+        id: response.data.id,
+        tenant_id: response.data.tenantId,
+        title: response.data.title,
+        description: response.data.description || null,
+        event_type: response.data.type,
+        start_date: new Date(response.data.startDate).toISOString(),
+        end_date: new Date(response.data.endDate).toISOString(),
+        is_recurring: !!backendEvent.recurrence,
+        recurrence_rule: backendEvent.recurrence
+          ? JSON.stringify(backendEvent.recurrence)
+          : null,
+        color: null,
+        is_public_holiday: false,
+        country_code: null,
+        class_id: null,
+        created_by: profile.id,
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+        meeting_url: event.meeting_url || null,
+        meeting_platform: event.meeting_platform || null,
+        sync_to_calendar: event.sync_to_calendar || false,
+        reminder_enabled: event.reminder_enabled || false,
+        reminder_hours_before: event.reminder_hours_before || null,
+      };
+
+      return createdEvent;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["calendar_events"] });
@@ -137,47 +184,21 @@ export function useUpdateCalendarEvent() {
         throw new Error("No tenant ID");
       }
 
-      // Check authorization
-      const { requirePermission } = await import(
-        "@/lib/authorization/checkPermissions"
-      );
-      await requirePermission(profile.id, "update", "calendar_events", id);
+      // Map frontend updates to backend format
+      const backendUpdates: any = {};
+      if (updates.title) backendUpdates.title = updates.title;
+      if (updates.description !== undefined)
+        backendUpdates.description = updates.description;
+      if (updates.event_type)
+        backendUpdates.type = updates.event_type as any;
+      if (updates.start_date)
+        backendUpdates.startDate = new Date(updates.start_date);
+      if (updates.end_date)
+        backendUpdates.endDate = new Date(updates.end_date);
+      if (updates.recurrence_rule)
+        backendUpdates.recurrence = JSON.parse(updates.recurrence_rule);
 
-      // Get old values for audit log
-      const { data: oldEvent } = await supabase
-        .from("calendar_events")
-        .select("title, event_type")
-        .eq("id", id)
-        .eq("tenant_id", profile.tenant_id)
-        .maybeSingle();
-
-      const { data: result, error } = await supabase
-        .from("calendar_events")
-        .update(updates)
-        .eq("id", id)
-        .eq("tenant_id", profile.tenant_id)
-        .select()
-        .maybeSingle();
-
-      if (error) throw error;
-      if (!result) throw new Error("Calendar event not found");
-
-      // Log audit event
-      const { logAuditEvent } = await import("@/lib/audit/auditLogger");
-      await logAuditEvent({
-        action: "update_calendar_event",
-        entity_type: "calendar_event",
-        entity_id: id,
-        description: `Calendar event updated: ${oldEvent?.title || "Unknown"}`,
-        old_values: oldEvent
-          ? { title: oldEvent.title, event_type: oldEvent.event_type }
-          : undefined,
-        new_values: { title: result.title, event_type: result.event_type },
-        user_id: profile.id,
-        tenant_id: profile.tenant_id,
-      }).catch((err) => {
-        prodConsole.error("Failed to log audit event:", err);
-      });
+      await backendApi.put(`/calendar/events/${id}`, backendUpdates);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["calendar_events"] });
@@ -199,44 +220,7 @@ export function useDeleteCalendarEvent() {
         throw new Error("No tenant ID");
       }
 
-      // Check authorization
-      const { requirePermission } = await import(
-        "@/lib/authorization/checkPermissions"
-      );
-      await requirePermission(profile.id, "delete", "calendar_events", id);
-
-      // Get event data before deletion for audit
-      const { data: event } = await supabase
-        .from("calendar_events")
-        .select("title, event_type")
-        .eq("id", id)
-        .eq("tenant_id", profile.tenant_id)
-        .maybeSingle();
-
-      const { error } = await supabase
-        .from("calendar_events")
-        .delete()
-        .eq("id", id)
-        .eq("tenant_id", profile.tenant_id);
-
-      if (error) throw error;
-
-      // Log audit event
-      const { logAuditEvent } = await import("@/lib/audit/auditLogger");
-      await logAuditEvent({
-        action: "delete_calendar_event",
-        entity_type: "calendar_event",
-        entity_id: id,
-        description: `Calendar event deleted: ${event?.title || "Unknown"}`,
-        metadata: {
-          title: event?.title,
-          event_type: event?.event_type,
-        },
-        user_id: profile.id,
-        tenant_id: profile.tenant_id,
-      }).catch((err) => {
-        prodConsole.error("Failed to log audit event:", err);
-      });
+      await backendApi.delete(`/calendar/events/${id}`);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["calendar_events"] });
@@ -264,8 +248,8 @@ export function useStudentUpcomingEvents(
 
       // Get student's class
       const { data: enrollment } = await supabase
-        .from("enrollments")
-        .select("class_section_id")
+        .from("student_enrollments")
+        .select("class_id")
         .eq("student_id", studentId)
         .eq("status", "active")
         .maybeSingle();
@@ -292,7 +276,7 @@ export function useStudentUpcomingEvents(
         .eq("tenant_id", profile.tenant_id)
         .gte("start_date", today)
         .or(
-          `class_section_id.eq.${enrollment.class_section_id},class_section_id.is.null`
+          `class_id.eq.${enrollment.class_id},class_id.is.null`
         )
         .order("start_date", { ascending: true })
         .limit(limit);
@@ -374,13 +358,13 @@ export function useAddEventAttendees() {
     }) => {
       if (!profile?.tenant_id) throw new Error("No tenant ID");
 
-      const { error } = await supabase.from("calendar_event_attendees").insert(
-        attendees.map((a) => ({
-          ...a,
-          event_id: eventId,
-          tenant_id: profile.tenant_id,
-        }))
-      );
+      // Use backend API for attendee management
+      try {
+        await backendApi.post(`/calendar/events/${eventId}/attendees`, { attendees });
+      } catch (error) {
+        prodConsole.error("Failed to add attendees:", error);
+        throw error;
+      }
 
       if (error) throw error;
     },

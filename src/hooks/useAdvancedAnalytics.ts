@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { backendApi } from "@/lib/backend-api";
 import { useAuth } from "@/contexts/AuthContext";
 import type {
   AdvancedAnalyticsData,
@@ -29,32 +29,29 @@ export function useAttendancePatterns(
     queryFn: async () => {
       if (!profile?.tenant_id) return null;
 
-      let query = supabase.from("attendance_records").select(`
-          *,
-          attendance_sessions!inner(
-            date,
-            class_section_id,
-            session_type
-          ),
-          students!inner(
-            admission_number,
-            profiles!inner(full_name)
-          )
-        `);
+      // Use backend API for attendance analytics
+      try {
+        const params = new URLSearchParams();
+        if (classSectionId) params.append('class_id', classSectionId);
+        if (startDate) params.append('start_date', startDate);
+        if (endDate) params.append('end_date', endDate);
+        
+        const response = await backendApi.get(`/analytics/attendance?${params.toString()}`);
+        return response.data;
 
       if (classSectionId) {
         query = query.eq(
-          "attendance_sessions.class_section_id",
+          "attendance_records.class_id",
           classSectionId
         );
       }
 
       if (startDate) {
-        query = query.gte("attendance_sessions.date", startDate);
+        query = query.gte("attendance_records.date", startDate);
       }
 
       if (endDate) {
-        query = query.lte("attendance_sessions.date", endDate);
+        query = query.lte("attendance_records.date", endDate);
       }
 
       const { data, error } = await query;
@@ -249,10 +246,14 @@ export function useFeeCollectionAnalytics(academicYearId?: string) {
     queryFn: async () => {
       if (!profile?.tenant_id) return null;
 
-      let query = supabase.from("invoices").select(`
-          *,
-          payments(amount, status, paid_at)
-        `);
+      // Use backend API for fee collection analytics
+      try {
+        const params = new URLSearchParams();
+        if (classSectionId) params.append('class_id', classSectionId);
+        if (termId) params.append('term_id', termId);
+        
+        const response = await backendApi.get(`/analytics/fees?${params.toString()}`);
+        return response.data;
 
       if (academicYearId) {
         query = query.eq("academic_year_id", academicYearId);
@@ -301,17 +302,14 @@ export function useClassComparison() {
     queryKey: ["class_comparison", profile?.tenant_id],
     queryFn: async () => {
       // Get all classes with their students and grades
-      const { data: classes } = await supabase.from("class_sections").select(`
-          id,
-          name,
-          enrollments(
-            student_id,
-            students(
-              id,
-              profile:profiles(id)
-            )
-          )
-        `);
+      // Use backend API for class comparisons
+      try {
+        const response = await backendApi.get('/analytics/class-comparisons');
+        return response.data;
+      } catch (error) {
+        console.error('Failed to fetch class comparisons:', error);
+        throw error;
+      }
 
       if (!classes || classes.length === 0) return [];
 
@@ -320,7 +318,7 @@ export function useClassComparison() {
       interface ClassEnrollment {
         id: string;
         name: string;
-        enrollments?: Array<{
+        student_enrollments?: Array<{
           student_id: string;
           students?: {
             id: string;
@@ -330,7 +328,7 @@ export function useClassComparison() {
       }
 
       classes.forEach((c: ClassEnrollment) => {
-        c.enrollments?.forEach((e) => {
+        c.student_enrollments?.forEach((e) => {
           if (e.student_id) allStudentIds.push(e.student_id);
         });
       });
@@ -343,14 +341,14 @@ export function useClassComparison() {
 
       // Batch fetch attendance
       const { data: allAttendance } = await supabase
-        .from("attendance_records")
+        .from("attendance_entries")
         .select("status, student_id")
         .in("student_id", allStudentIds);
 
       interface ClassSection {
         id: string;
         name: string;
-        enrollments?: Array<{
+        student_enrollments?: Array<{
           student_id: string;
         }> | null;
       }
@@ -358,7 +356,7 @@ export function useClassComparison() {
       // Process in memory
       const classStats = classes.map((cls: ClassSection) => {
         const classStudentIds = new Set(
-          cls.enrollments?.map((e) => e.student_id) || []
+          cls.student_enrollments?.map((e) => e.student_id) || []
         );
 
         if (classStudentIds.size === 0) {
@@ -469,8 +467,8 @@ export function useStudentsAtRisk() {
             full_name,
             tenant_id
           ),
-          enrollments!inner(
-            class_sections(name)
+          enrollments:student_enrollments!inner(
+            classes(name)
           )
         `
         )
@@ -487,7 +485,7 @@ export function useStudentsAtRisk() {
           tenant_id: string;
         };
         enrollments: Array<{
-          class_sections: {
+          classes: {
             name: string;
           } | null;
         }>;
@@ -514,10 +512,10 @@ export function useStudentsAtRisk() {
 
           // Get attendance
           const { data: attendance } = await supabase
-            .from("attendance_records")
+            .from("attendance_entries")
             .select("status, created_at")
             .eq("student_id", student.id)
-            .order("date", { ascending: false })
+            .order("created_at", { ascending: false })
             .limit(30);
 
           const attendanceArray = attendance || [];
@@ -573,7 +571,7 @@ export function useStudentsAtRisk() {
             id: student.id,
             name: student.profile?.full_name || "Unknown",
             admissionNumber: student.admission_number || "N/A",
-            class: student.enrollments?.[0]?.class_sections?.name || "Unknown",
+            class: student.enrollments?.[0]?.classes?.name || "Unknown",
             riskScore: Math.min(100, riskScore),
             riskLevel:
               riskScore >= 70 ? "high" : riskScore >= 50 ? "medium" : "low",
@@ -641,7 +639,7 @@ export function useStudentEngagement() {
 
       // Attendance
       const { data: attendance } = await supabase
-        .from("attendance_records")
+        .from("attendance_entries")
         .select("status, created_at")
         .eq("tenant_id", profile.tenant_id)
         .in("student_id", studentIds);
@@ -709,19 +707,19 @@ export function useAdvancedAnalytics() {
 
           // Attendance rate
           supabase
-            .from("attendance_records")
+            .from("attendance_entries")
             .select(
               `
             status,
             student_id,
-            attendance_sessions!inner(
+            attendance_records!inner(
               date
             )
           `
             )
             .eq("tenant_id", profile.tenant_id)
             .gte(
-              "attendance_sessions.date",
+              "attendance_records.date",
               new Date(new Date().getFullYear(), 0, 1)
                 .toISOString()
                 .split("T")[0]

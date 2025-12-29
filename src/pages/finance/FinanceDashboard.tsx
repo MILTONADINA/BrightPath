@@ -14,7 +14,7 @@ import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { ErrorState } from "@/components/shared/ErrorState";
 import { DataTable } from "@/components/table/DataTable";
 import { useAuth } from "@/contexts/AuthContext";
-import { useFeeStats, useRecentInvoices, useRecentPayments } from "@/hooks/useFees";
+import { useRecentInvoices, useRecentPayments, useFinanceStats } from "@/hooks/use-finance";
 import { supabase } from "@/integrations/supabase/client";
 import { formatCurrency } from "@/lib/utils";
 import { format } from "date-fns";
@@ -58,127 +58,20 @@ interface PaymentWithDetails {
 
 export default function FinanceDashboard() {
   const navigate = useNavigate();
-  const { profile } = useAuth();
+  const { profile } = useAuth(); // kept for context if needed, though stats are now user-agnostic on frontend (backend handles scope)
 
-  // Fetch fee statistics
-  const { data: feeStats, isLoading: statsLoading, error: statsError } = useFeeStats();
-
-  // Get current term to filter by "this term"
-  const { data: currentTerm, error: termError } = useQuery({
-    queryKey: ["current-term", profile?.school_id],
-    queryFn: async () => {
-      if (!profile?.school_id) return null;
-
-      const { data } = await supabase
-        .from("terms")
-        .select("id, name, start_date, end_date")
-        .eq("school_id", profile.school_id)
-        .eq("is_current", true)
-        .maybeSingle();
-
-      return data;
-    },
-    enabled: !!profile?.school_id,
-  });
-
-  // Get total revenue for this term
-  const { data: termRevenue } = useQuery({
-    queryKey: ["term-revenue", currentTerm?.id, profile?.tenant_id],
-    queryFn: async () => {
-      if (!currentTerm?.id || !profile?.tenant_id) return 0;
-
-      const { data: invoices } = await supabase
-        .from("invoices")
-        .select("paid_amount")
-        .eq("tenant_id", profile.tenant_id)
-        .eq("term_id", currentTerm.id)
-        .eq("status", "paid");
-
-      return invoices?.reduce((sum, inv) => sum + (Number(inv.paid_amount) || 0), 0) || 0;
-    },
-    enabled: !!currentTerm?.id && !!profile?.tenant_id,
-  });
-
-  // Get overdue invoices
-  const { data: overdueData } = useQuery({
-    queryKey: ["overdue-invoices", profile?.tenant_id],
-    queryFn: async () => {
-      if (!profile?.tenant_id) return { count: 0, total: 0 };
-
-      try {
-        const today = new Date().toISOString().split("T")[0];
-        // Query invoices that are overdue (due_date < today and not fully paid)
-        const { data: invoices, error } = await supabase
-          .from("invoices")
-          .select("id, total_amount, paid_amount, due_date")
-          .eq("tenant_id", profile.tenant_id)
-          .lt("due_date", today)
-          .neq("status", "paid");
-
-        if (error) {
-          // If query fails, return empty result
-          if (error.code === "PGRST116" || error.code === "42P01" || error.code === "P0001") {
-            return { count: 0, total: 0 };
-          }
-          throw error;
-        }
-
-        // Calculate balance and filter for invoices with balance > 0 (overdue)
-        const overdueInvoices = invoices?.filter(inv => {
-          const balance = (Number(inv.total_amount) || 0) - (Number(inv.paid_amount) || 0);
-          return balance > 0;
-        }) || [];
-
-        const total = overdueInvoices.reduce((sum, inv) => {
-          const balance = (Number(inv.total_amount) || 0) - (Number(inv.paid_amount) || 0);
-          return sum + balance;
-        }, 0);
-
-        return {
-          count: overdueInvoices.length,
-          total,
-        };
-      } catch (error) {
-        // Return empty result on any error
-        return { count: 0, total: 0 };
-      }
-    },
-    enabled: !!profile?.tenant_id,
-  });
-
-  // Get payments this week
-  const { data: weeklyPayments } = useQuery({
-    queryKey: ["weekly-payments", profile?.tenant_id],
-    queryFn: async () => {
-      if (!profile?.tenant_id) return { count: 0, amount: 0 };
-
-      const oneWeekAgo = new Date();
-      oneWeekAgo.setDate(oneWeekAgo.getDate() - 7);
-
-      const { data: payments } = await supabase
-        .from("payments")
-        .select("id, amount")
-        .eq("tenant_id", profile.tenant_id)
-        .eq("status", "completed")
-        .gte("created_at", oneWeekAgo.toISOString());
-
-      const amount = payments?.reduce((sum, p) => sum + (Number(p.amount) || 0), 0) || 0;
-      return {
-        count: payments?.length || 0,
-        amount,
-      };
-    },
-    enabled: !!profile?.tenant_id,
-  });
+  // Fetch fee statistics from backend
+  const { data: feeStats, isLoading: statsLoading, error: statsError } = useFinanceStats();
 
   // Get recent invoices and payments
   const { data: recentInvoicesData, isLoading: invoicesLoading, error: invoicesError } = useRecentInvoices(10);
   const { data: recentPaymentsData, isLoading: paymentsLoading, error: paymentsError } = useRecentPayments(10);
 
   // Transform recent invoices to match InvoiceRow format
-  const recentInvoices: InvoiceRow[] = recentInvoicesData?.map((inv) => {
-    const totalAmount = Number(inv.total_amount) || 0;
-    const paidAmount = Number(inv.paid_amount) || 0;
+  const safeInvoicesData = Array.isArray(recentInvoicesData) ? recentInvoicesData : [];
+  const recentInvoices: InvoiceRow[] = safeInvoicesData.map((inv) => {
+    const totalAmount = inv.total_amount || 0;
+    const paidAmount = inv.paid_amount || 0;
     const balance = totalAmount - paidAmount;
 
     return {
@@ -195,9 +88,6 @@ export default function FinanceDashboard() {
 
   const isLoading = statsLoading || invoicesLoading || paymentsLoading;
 
-  // Check for critical errors
-  const criticalError = statsError || termError;
-
   if (isLoading) {
     return (
       <div className="flex items-center justify-center min-h-screen">
@@ -206,10 +96,10 @@ export default function FinanceDashboard() {
     );
   }
 
-  if (criticalError) {
+  if (statsError) {
     return (
       <ErrorState
-        error={criticalError}
+        error={statsError as Error}
         title="Failed to load dashboard"
         message="We couldn't load the finance dashboard data. Please try again."
         retry={() => window.location.reload()}
@@ -231,7 +121,7 @@ export default function FinanceDashboard() {
         <Button
           variant="link"
           className="h-auto p-0 font-mono text-sm"
-          onClick={() => navigate(`/invoice/${row.original.id}`)}
+          onClick={() => navigate(`/finance/invoices`)} // Navigate to list for now, or detail if implemented
         >
           {row.original.invoice_number}
         </Button>
@@ -303,13 +193,13 @@ export default function FinanceDashboard() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground">
-              Total Revenue {currentTerm ? `(${currentTerm.name})` : "(This Term)"}
+              Total Revenue
             </CardTitle>
             <DollarSign className="h-5 w-5 text-success" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">
-              {formatCurrency(termRevenue || feeStats?.totalCollected || 0)}
+              {formatCurrency(feeStats?.totalCollected || 0)}
             </div>
             <p className="text-xs text-muted-foreground mt-1">
               Sum of all paid invoices
@@ -329,7 +219,7 @@ export default function FinanceDashboard() {
               {formatCurrency(feeStats?.totalPending || 0)}
             </div>
             <p className="text-xs text-muted-foreground mt-1">
-              Total unpaid across all invoices
+              Total unpaid amount
             </p>
           </CardContent>
         </Card>
@@ -337,14 +227,14 @@ export default function FinanceDashboard() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground">
-              Overdue Invoices
+              Pending Invoices
             </CardTitle>
-            <AlertCircle className="h-5 w-5 text-destructive" />
+            <FileText className="h-5 w-5 text-warning" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{overdueData?.count || 0}</div>
+            <div className="text-2xl font-bold">{feeStats?.pendingCount || 0}</div>
             <p className="text-xs text-muted-foreground mt-1">
-              {formatCurrency(overdueData?.total || 0)} past due date
+              Invoices awaiting payment
             </p>
           </CardContent>
         </Card>
@@ -352,48 +242,16 @@ export default function FinanceDashboard() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground">
-              Payments This Week
+              Collection Rate
             </CardTitle>
             <CheckCircle className="h-5 w-5 text-primary" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">
-              {formatCurrency(weeklyPayments?.amount || 0)}
+              {collectionRate.toFixed(1)}%
             </div>
             <p className="text-xs text-muted-foreground mt-1">
-              {weeklyPayments?.count || 0} payment{weeklyPayments?.count !== 1 ? "s" : ""}
-            </p>
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Additional Stats Row */}
-      <div className="grid gap-4 md:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-sm font-medium">Invoices Sent</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{feeStats?.totalInvoices || 0}</div>
-            <div className="flex items-center gap-4 mt-2 text-sm">
-              <span className="text-muted-foreground">
-                Paid: <span className="font-medium text-success">{feeStats?.paidCount || 0}</span>
-              </span>
-              <span className="text-muted-foreground">
-                Pending: <span className="font-medium text-warning">{feeStats?.pendingCount || 0}</span>
-              </span>
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-sm font-medium">Collection Rate</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{collectionRate.toFixed(1)}%</div>
-            <p className="text-xs text-muted-foreground mt-1">
-              {formatCurrency(feeStats?.totalCollected || 0)} of {formatCurrency(feeStats?.totalInvoiced || 0)}
+              Of {formatCurrency(feeStats?.totalInvoiced || 0)} invoiced
             </p>
           </CardContent>
         </Card>
@@ -424,8 +282,7 @@ export default function FinanceDashboard() {
             <DataTable
               columns={invoiceColumns}
               data={recentInvoices}
-              searchable={true}
-              searchPlaceholder="Search by student name..."
+              searchable={false}
             />
           ) : (
             <div className="text-center py-8 text-muted-foreground">
@@ -466,12 +323,13 @@ export default function FinanceDashboard() {
             />
           ) : recentPaymentsData && recentPaymentsData.length > 0 ? (
             <div className="space-y-3">
-              {recentPaymentsData.slice(0, 5).map((payment: PaymentWithDetails) => {
+              {recentPaymentsData.slice(0, 5).map((payment: any) => {
                 const paymentAmount = Number(payment.amount) || 0;
-                const studentName = payment.invoices?.students?.profiles?.full_name || "Unknown Student";
+                // Use students relation if available, or fall back
+                const studentName = payment.students?.profiles?.full_name || "Unknown Student";
                 const invoiceNumber = payment.invoices?.invoice_number || "N/A";
                 const paymentMethod = payment.method || "unknown";
-                const createdAt = payment.created_at || new Date().toISOString();
+                const createdAt = payment.payment_date || payment.created_at || new Date().toISOString();
 
                 return (
                   <div
@@ -534,7 +392,7 @@ export default function FinanceDashboard() {
             <Button
               variant="outline"
               className="h-20 flex flex-col gap-2"
-              onClick={() => navigate("/finance/fee-structures")}
+              onClick={() => navigate("/finance/fee-profiles")}
             >
               <Settings className="h-5 w-5" />
               <span>Fee Structure Setup</span>

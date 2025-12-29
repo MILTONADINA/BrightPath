@@ -246,9 +246,9 @@ export class ContrastValidator {
 
       let message: string;
       if (passes) {
-        message = `Contrast ratio ${ratio.toFixed(2)}:1 meets WCAG 2.1 AA standards (required: ${required}:1)`;
+        message = `Great! Contrast ratio ${ratio.toFixed(2)}:1 meets accessibility standards (${required}:1 needed)`;
       } else {
-        message = `Contrast ratio ${ratio.toFixed(2)}:1 does not meet WCAG 2.1 AA standards (required: ${required}:1)`;
+        message = `Contrast ratio ${ratio.toFixed(2)}:1 could be improved for better accessibility (${required}:1 recommended)`;
       }
 
       const suggestion = passes

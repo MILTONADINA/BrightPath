@@ -62,7 +62,7 @@ const GradeEntry = () => {
   const { data: existingGrades, isLoading: gradesLoading } =
     useAssessmentGrades(assessmentId || "");
   const { data: enrollments, isLoading: enrollmentsLoading } =
-    useClassEnrollments(assessment?.class_section_id || "");
+    useClassEnrollments(assessment?.class_id || "");
   const { data: stats } = useAssessmentStats(assessmentId || "");
   const bulkUpsertMutation = useBulkUpsertGrades();
   const updateStatusMutation = useUpdateAssessmentStatus();

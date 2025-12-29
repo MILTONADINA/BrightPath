@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -31,6 +31,8 @@ import {
 import { useToast } from "@/hooks/use-toast";
 import { Plus } from "lucide-react";
 import { Textarea } from "@/components/ui/textarea";
+import { useInvoices } from "@/hooks/use-finance";
+import { useAuth } from "@/contexts/AuthContext";
 
 const invoiceSchema = z.object({
   student_id: z.string().min(1, "Student is required"),
@@ -45,7 +47,8 @@ type InvoiceFormData = z.infer<typeof invoiceSchema>;
 export default function CreateInvoiceDialog() {
   const [open, setOpen] = useState(false);
   const { toast } = useToast();
-  const queryClient = useQueryClient();
+  const { createInvoice, isCreating } = useInvoices();
+  const { profile } = useAuth();
 
   const form = useForm<InvoiceFormData>({
     resolver: zodResolver(invoiceSchema),
@@ -82,50 +85,34 @@ export default function CreateInvoiceDialog() {
     },
   });
 
-  const createMutation = useMutation({
-    mutationFn: async (values: InvoiceFormData) => {
-      // Get authenticated user's tenant and school
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) throw new Error("Not authenticated");
-
-      const { data: profile } = await supabase
-        .from("profiles")
-        .select("tenant_id, school_id")
-        .eq("id", user.id)
-        .single();
-
-      if (!profile?.tenant_id || !profile?.school_id) {
-        throw new Error("Profile not found or incomplete");
-      }
-
-      const invoiceNumber = `INV-${Date.now()}`;
-      const { error } = await supabase.from("invoices").insert({
-        invoice_number: invoiceNumber,
-        student_id: values.student_id,
-        term_id: values.academic_year_id,
-        total_amount: parseFloat(values.total_amount),
-        paid_amount: 0,
-        due_date: values.due_date,
-        notes: values.description,
-        status: "pending",
-        tenant_id: profile.tenant_id,
-        school_id: profile.school_id,
-      });
-      if (error) throw error;
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["invoices"] });
-      toast({ title: "Invoice created successfully" });
-      setOpen(false);
-      form.reset();
-    },
-    onError: () => {
+  const onSubmit = (values: InvoiceFormData) => {
+    if (!profile?.school_id) {
       toast({
-        title: "Error creating invoice",
+        title: "Error",
+        description: "School information missing",
         variant: "destructive",
       });
-    },
-  });
+      return;
+    }
+
+    const invoiceNumber = `INV-${Date.now()}`;
+    createInvoice({
+      student_id: values.student_id,
+      invoice_number: invoiceNumber,
+      total_amount: parseFloat(values.total_amount),
+      due_date: values.due_date,
+      description: values.description,
+      status: "pending",
+      school_id: profile.school_id,
+      term_id: values.academic_year_id // Mapping academic_year_id to term_id as per schema if appropriate, or check if term_id is required. 
+      // NOTE: The previous code mapped academic_year_id to term_id.
+    }, {
+      onSuccess: () => {
+        setOpen(false);
+        form.reset();
+      }
+    });
+  };
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -141,7 +128,7 @@ export default function CreateInvoiceDialog() {
         </DialogHeader>
         <Form {...form}>
           <form
-            onSubmit={form.handleSubmit((data) => createMutation.mutate(data))}
+            onSubmit={form.handleSubmit(onSubmit)}
             className="space-y-4"
           >
             <FormField
@@ -245,8 +232,8 @@ export default function CreateInvoiceDialog() {
               <Button type="button" variant="outline" onClick={() => setOpen(false)}>
                 Cancel
               </Button>
-              <Button type="submit" disabled={createMutation.isPending}>
-                {createMutation.isPending ? "Creating..." : "Create Invoice"}
+              <Button type="submit" disabled={isCreating}>
+                {isCreating ? "Creating..." : "Create Invoice"}
               </Button>
             </div>
           </form>

@@ -104,7 +104,14 @@ export function RBACRoute({ children, path }: RBACRouteProps) {
 
   // Block render if no access (prevent network calls)
   if (!canAccessRoute(path)) {
-    return null;
+    // Return loading state instead of null to help with debugging
+    return (
+      <LoadingSpinner
+        size="lg"
+        text="Checking access..."
+        className="min-h-screen"
+      />
+    );
   }
 
   return <>{children}</>;

@@ -5,7 +5,7 @@ import { Label } from "@/components/ui/label";
 import { getConfig } from "@/lib/config";
 import { useTranslation } from "react-i18next";
 
-export type PaymentMethod = "mpesa" | "stripe" | "card" | "airtel_money" | "bank_transfer" | "cash" | "mtn_momo";
+export type PaymentMethod = "mpesa" | "stripe" | "card" | "airtel_money" | "bank_transfer" | "cash" | "mtn_momo" | "tigopesa" | "orange_money";
 
 interface PaymentMethodOption {
   value: PaymentMethod;
@@ -105,6 +105,28 @@ export function PaymentMethodSelector({
         label: "MTN Mobile Money",
         enabled: true,
         description: "Pay via MTN Mobile Money",
+      });
+    }
+
+    // Tigo Pesa
+    const tigoEnabled = config.payment.tigoPesa?.enabled !== false || tenantSettings?.tigoEnabled !== false;
+    if (tigoEnabled) {
+      methods.push({
+        value: "tigopesa",
+        label: "Tigo Pesa",
+        enabled: true,
+        description: "Pay via Tigo Pesa",
+      });
+    }
+
+    // Orange Money
+    const orangeEnabled = config.payment.orangeMoney?.enabled !== false || tenantSettings?.orangeEnabled !== false;
+    if (orangeEnabled) {
+      methods.push({
+        value: "orange_money",
+        label: "Orange Money",
+        enabled: true,
+        description: "Pay via Orange Money",
       });
     }
 

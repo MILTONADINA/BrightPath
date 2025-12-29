@@ -1,0 +1,31 @@
+{
+  "title": "إدارة المدفوعات",
+  "methods": {
+    "mpesa": "M-Pesa",
+    "airtel_money": "Airtel Money",
+    "mtn_momo": "MTN Mobile Money",
+    "flutterwave": "Flutterwave",
+    "paystack": "Paystack",
+    "stripe": "بطاقة ائتمان/خصم",
+    "bank_transfer": "تحويل بنكي",
+    "cash": "نقداً"
+  },
+  "status": {
+    "pending": "قيد الانتظار",
+    "completed": "مكتمل",
+    "failed": "فشل",
+    "refunded": "مُسترد"
+  },
+  "total_revenue": "إجمالي الإيرادات",
+  "transactions": "المعاملات",
+  "success_rate": "معدل النجاح",
+  "payment_details": "تفاصيل الدفع",
+  "amount": "المبلغ",
+  "date": "التاريخ",
+  "reference": "المرجع",
+  "gateway": "بوابة الدفع",
+  "process_payment": "معالجة الدفع",
+  "refund": "استرداد",
+  "receipt": "إيصال",
+  "invoice": "فاتورة"
+}

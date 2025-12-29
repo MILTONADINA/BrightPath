@@ -118,7 +118,7 @@ export function useReleaseGrades() {
       await logGradeRelease(
         assessmentId,
         data.name || "Assessment",
-        data.class_section_id
+        data.class_id
       );
 
       return data;

@@ -19,10 +19,10 @@ export function SplashScreen() {
     queryFn: async () => {
       if (!profile?.school_id) return null;
       const { data } = await supabase
-        .from("schools")
-        .select("name, logo_url")
+        .from("organizations")
+        .select("name")
         .eq("id", profile.school_id)
-        .single();
+        .maybeSingle();
       return data;
     },
     enabled: !!profile?.school_id,

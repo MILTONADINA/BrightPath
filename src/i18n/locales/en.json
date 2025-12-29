@@ -1,0 +1,147 @@
+{
+  "common": {
+    "welcome": "Welcome to BrightPath",
+    "loading": "Loading...",
+    "save": "Save",
+    "cancel": "Cancel",
+    "delete": "Delete",
+    "edit": "Edit",
+    "search": "Search",
+    "filter": "Filter",
+    "export": "Export",
+    "import": "Import",
+    "next": "Next",
+    "previous": "Previous",
+    "submit": "Submit",
+    "close": "Close",
+    "confirm": "Confirm",
+    "success": "Success",
+    "error": "Error",
+    "warning": "Warning"
+  },
+
+  "auth": {
+    "login": "Login",
+    "logout": "Logout",
+    "register": "Register",
+    "email": "Email Address",
+    "password": "Password",
+    "forgotPassword": "Forgot Password?",
+    "resetPassword": "Reset Password",
+    "verifyEmail": "Verify Email",
+    "welcomeBack": "Welcome back!",
+    "createAccount": "Create an account"
+  },
+
+  "dashboard": {
+    "title": "Dashboard",
+    "overview": "Overview",
+    "students": "Students",
+    "teachers": "Teachers",
+    "classes": "Classes",
+    "attendance": "Attendance",
+    "grades": "Grades",
+    "payments": "Payments",
+    "reports": "Reports"
+  },
+
+  "student": {
+    "students": "Students",
+    "addStudent": "Add Student",
+    "editStudent": "Edit Student",
+    "studentDetails": "Student Details",
+    "admissionNumber": "Admission Number",
+    "fullName": "Full Name",
+    "dateOfBirth": "Date of Birth",
+    "gender": "Gender",
+    "enrollmentDate": "Enrollment Date",
+    "currentClass": "Current Class",
+    "guardians": "Guardians/Parents",
+    "medicalInfo": "Medical Information"
+  },
+
+  "attendance": {
+    "markAttendance": "Mark Attendance",
+    "present": "Present",
+    "absent": "Absent",
+    "late": "Late",
+    "excused": "Excused",
+    "attendanceRate": "Attendance Rate",
+    "attendanceReport": "Attendance Report",
+    "dateRange": "Date Range"
+  },
+
+  "payments": {
+    "fees": "School Fees",
+    "invoices": "Invoices",
+    "makePayment": "Make Payment",
+    "paymentHistory": "Payment History",
+    "paymentMethod": "Payment Method",
+    "amount": "Amount",
+    "dueDate": "Due Date",
+    "paid": "Paid",
+    "pending": "Pending",
+    "overdue": "Overdue",
+    "mpesa": "M-Pesa",
+    "airtelMoney": "Airtel Money",
+    "mtnMomo": "MTN Mobile Money",
+    "bankTransfer": "Bank Transfer",
+    "cash": "Cash"
+  },
+
+  "reports": {
+    "reportCard": "Report Card",
+    "transcript": "Transcript",
+    "downloadPDF": "Download PDF",
+    "academicYear": "Academic Year",
+    "term": "Term",
+    "overallPerformance": "Overall Performance",
+    "teacherComments": "Teacher's Comments",
+    "principalComments": "Principal's Comments"
+  },
+
+  "messages": {
+    "messages": "Messages",
+    "newMessage": "New Message",
+    "inbox": "Inbox",
+    "sent": "Sent",
+    "compose": "Compose",
+    "recipient": "Recipient",
+    "subject": "Subject",
+    "message": "Message",
+    "send": "Send",
+    "attachments": "Attachments"
+  },
+
+  "settings": {
+    "settings": "Settings",
+    "profile": "Profile",
+    "notifications": "Notifications",
+    "privacy": "Privacy",
+    "language": "Language",
+    "theme": "Theme",
+    "preferences": "Preferences",
+    "changePassword": "Change Password",
+    "dataPrivacy": "Data Privacy",
+    "consentManagement": "Consent Management"
+  },
+
+  "errors": {
+    "somethingWentWrong": "Something went wrong",
+    "pageNotFound": "Page not found",
+    "accessDenied": "Access denied",
+    "invalidCredentials": "Invalid email or password",
+    "networkError": "Network error. Please check your connection.",
+    "sessionExpired": "Your session has expired. Please login again.",
+    "validationError": "Please check the form for errors"
+  },
+
+  "offline": {
+    "offline": "You are offline",
+    "offlineMode": "Offline Mode",
+    "workingOffline": "Working offline. Changes will sync when you're back online.",
+    "syncPending": "{{count}} items waiting to sync",
+    "syncComplete": "All changes synced",
+    "failedToSync": "Some items failed to sync"
+  }
+}

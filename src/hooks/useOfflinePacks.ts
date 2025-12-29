@@ -16,7 +16,7 @@ export interface OfflinePack {
   description: string | null;
   course_id: string | null;
   department_id: string | null;
-  class_section_id: string | null;
+  class_id: string | null;
   term_id: string | null;
   manifest: Record<string, unknown>;
   size_bytes: number | null;
@@ -28,23 +28,23 @@ export interface OfflinePack {
   created_at: string;
 }
 
-export function useOfflinePacks(classSectionId?: string) {
+export function useOfflinePacks(classId?: string) {
   const { profile } = useAuth();
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
   const { data: packs, isLoading } = useQuery({
-    queryKey: ["offline-packs", classSectionId, profile?.tenant_id],
+    queryKey: ["offline-packs", classId, profile?.tenant_id],
     queryFn: async () => {
       let query = supabase
         .from("offline_packs")
-        .select("id, tenant_id, school_id, name, description, course_id, department_id, class_section_id, term_id, manifest, size_bytes, file_count, version, is_published, published_at, download_count, created_at")
+        .select("id, tenant_id, school_id, name, description, course_id, department_id, class_id, term_id, manifest, size_bytes, file_count, version, is_published, published_at, download_count, created_at")
         .eq("tenant_id", profile?.tenant_id ?? "")
         .eq("is_published", true)
         .order("created_at", { ascending: false });
 
-      if (classSectionId) {
-        query = query.eq("class_section_id", classSectionId);
+      if (classId) {
+        query = query.eq("class_section_id", classId);
       }
 
       const { data, error } = await query;

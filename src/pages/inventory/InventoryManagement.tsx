@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -10,9 +11,12 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Label } from "@/components/ui/label";
 import { Package, Plus, AlertCircle } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
+import { PageHeader } from "@/components/shared/PageHeader";
 
 export default function InventoryManagement() {
   const { toast } = useToast();
+  const { profile } = useAuth();
   const queryClient = useQueryClient();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [newItem, setNewItem] = useState({
@@ -25,15 +29,19 @@ export default function InventoryManagement() {
   });
 
   const { data: items, isLoading } = useQuery({
-    queryKey: ["inventory-items"],
+    queryKey: ["inventory-items", profile?.tenant_id],
     queryFn: async () => {
+      if (!profile?.tenant_id) throw new Error("No tenant context");
+      
       const { data, error } = await supabase
         .from("inventory_items")
-        .select("id, tenant_id, item_name, item_code, category, quantity, unit_price, location, supplier, created_at, updated_at")
+        .select("id, tenant_id, item_name, item_code, category, quantity, unit, unit_price, reorder_level, location, supplier, created_at, updated_at")
+        .eq("tenant_id", profile.tenant_id)
         .order("item_name");
       if (error) throw error;
       return data;
     },
+    enabled: !!profile?.tenant_id,
   });
 
   const addItemMutation = useMutation({
@@ -81,16 +89,16 @@ export default function InventoryManagement() {
     },
   });
 
+  if (isLoading) return <LoadingSpinner />;
+
   return (
-    <div className="container mx-auto p-6 space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold flex items-center gap-2">
-            <Package className="h-8 w-8" />
-            Inventory Management
-          </h1>
-          <p className="text-muted-foreground">Track and manage school inventory items</p>
-        </div>
+    <div className="space-y-6">
+      <PageHeader
+        title="Inventory Management"
+        description="Track and manage school inventory items"
+      />
+      
+      <div className="flex items-center justify-end">
         <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
           <DialogTrigger asChild>
             <Button>
@@ -184,16 +192,16 @@ export default function InventoryManagement() {
                   <TableCell colSpan={5} className="text-center">No items found</TableCell>
                 </TableRow>
               ) : (
-                items?.map((item: unknown) => (
+                items?.map((item: any) => (
                   <TableRow key={item.id}>
                     <TableCell className="font-medium">{item.item_name}</TableCell>
-                    <TableCell>{item.category}</TableCell>
+                    <TableCell>{item.category || '-'}</TableCell>
                     <TableCell>
-                      {item.quantity} {item.unit}
+                      {item.quantity} {item.unit || ''}
                     </TableCell>
-                    <TableCell>{item.unit_price}</TableCell>
+                    <TableCell>{item.unit_price || 0}</TableCell>
                     <TableCell>
-                      {item.quantity <= item.reorder_level ? (
+                      {item.quantity <= (item.reorder_level || 0) ? (
                         <Badge variant="destructive" className="flex items-center gap-1 w-fit">
                           <AlertCircle className="h-3 w-3" />
                           Low Stock

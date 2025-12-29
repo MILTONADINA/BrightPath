@@ -47,7 +47,7 @@ export function CreateAssignmentDialog({
   const [formData, setFormData] = useState({
     staff_id: "",
     course_id: "",
-    class_section_id: "",
+    class_id: "",
     is_primary: false,
   });
 
@@ -71,7 +71,7 @@ export function CreateAssignmentDialog({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    
+
     try {
       await createMutation.mutateAsync(formData);
       onOpenChange(false);
@@ -104,11 +104,11 @@ export function CreateAssignmentDialog({
                   <SelectValue placeholder="Select teacher" />
                 </SelectTrigger>
                 <SelectContent>
-                      {staff?.map((s: unknown) => (
-                        <SelectItem key={s.id} value={s.id}>
-                          {s.profiles?.full_name || "N/A"}
-                        </SelectItem>
-                      ))}
+                  {staff?.map((s: unknown) => (
+                    <SelectItem key={s.id} value={s.id}>
+                      {s.profiles?.full_name || "N/A"}
+                    </SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
             </div>
@@ -124,11 +124,11 @@ export function CreateAssignmentDialog({
                   <SelectValue placeholder="Select course" />
                 </SelectTrigger>
                 <SelectContent>
-                      {courses?.map((course: unknown) => (
-                        <SelectItem key={course.id} value={course.id}>
-                          {course.code} - {course.name}
-                        </SelectItem>
-                      ))}
+                  {courses?.map((course: unknown) => (
+                    <SelectItem key={course.id} value={course.id}>
+                      {course.code} - {course.name}
+                    </SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
             </div>
@@ -144,11 +144,11 @@ export function CreateAssignmentDialog({
                   <SelectValue placeholder="Select class section" />
                 </SelectTrigger>
                 <SelectContent>
-                      {classSections?.map((section: unknown) => (
-                        <SelectItem key={section.id} value={section.id}>
-                          {section.name}
-                        </SelectItem>
-                      ))}
+                  {classSections?.map((section: unknown) => (
+                    <SelectItem key={section.id} value={section.id}>
+                      {section.name}
+                    </SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
             </div>

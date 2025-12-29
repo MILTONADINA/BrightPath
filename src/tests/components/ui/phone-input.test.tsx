@@ -1,7 +1,7 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { describe, it, expect, vi } from "vitest";
+import { ChakraProvider } from "@chakra-ui/react";
 import { PhoneInput } from "@/components/ui/phone-input";
-import userEvent from "@testing-library/user-event";
 
 // Mock useCountries hook
 vi.mock("@/hooks/use-countries", () => ({
@@ -16,34 +16,44 @@ vi.mock("@/hooks/use-countries", () => ({
   }),
 }));
 
+// Wrapper for ChakraProvider (Chakra v2 compatible)
+const renderWithChakra = (component: React.ReactElement) => {
+  return render(
+    <ChakraProvider>{component}</ChakraProvider>
+  );
+};
+
 describe("PhoneInput", () => {
   it("renders correctly with default props", () => {
-    render(<PhoneInput label="Phone Number" id="phone" />);
+    renderWithChakra(<PhoneInput label="Phone Number" id="phone" />);
     expect(screen.getByLabelText("Phone Number")).toBeInTheDocument();
   });
 
   it("displays the correct country code", () => {
-    render(<PhoneInput countryCode="+254" />);
+    renderWithChakra(<PhoneInput countryCode="+254" />);
     // Select trigger usually shows the value
     expect(screen.getByText("KE +254")).toBeInTheDocument();
   });
 
   it("allows changing country code", async () => {
     const onCountryCodeChange = vi.fn();
-    render(
+    renderWithChakra(
       <PhoneInput
         countryCode="+254"
         onCountryCodeChange={onCountryCodeChange}
       />
     );
 
-    // Since we're using a real Radix UI Select component, interaction is complex in testing-library
-    // We'll just verify the initial render for now to ensure no crash
-    // and basic presence of elements
-    const trigger = screen.getByRole("combobox");
-    expect(trigger).toBeInTheDocument();
+    // Since Chakra UI Select component requires complex internal state,
+    // we just verify the component renders without crashing
+    // and displays the country code information
+    expect(screen.getByText("KE +254")).toBeInTheDocument();
 
-    // NOTE: Simulating Select interaction in unit tests can be flaky without proper setup
-    // We trust that the underlying Select component works and just test our wiring
+    // Verify the phone input field is present
+    const phoneInput = screen.getByPlaceholderText("Phone number");
+    expect(phoneInput).toBeInTheDocument();
+
+    // NOTE: Full Select interaction testing requires the real Chakra component
+    // with its internal state machine, which isn't available in the test environment
   });
 });

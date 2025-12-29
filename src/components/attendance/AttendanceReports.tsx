@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { backendApi } from "@/lib/backend-api";
 import {
   Card,
   CardContent,
@@ -40,41 +40,20 @@ export function AttendanceReports() {
   const { data: classes } = useQuery({
     queryKey: ["class-sections-list"],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("class_sections")
-        .select("id, name")
-        .order("name");
-
-      if (error) throw error;
-      return data as ClassSectionBasic[] | null;
+      const response = await backendApi.get('/class-sections');
+      return response.data as ClassSectionBasic[] | null;
     },
   });
 
   const { data: reportData, isLoading } = useQuery({
     queryKey: ["attendance-report", selectedClass, reportType],
     queryFn: async () => {
-      let query = supabase.from("attendance_records").select(`
-          id,
-          status,
-          student_id,
-          students!inner(
-            admission_number,
-            profiles!inner(
-              full_name
-            )
-          ),
-          attendance_sessions!inner(
-            date,
-            class_section_id
-          )
-        `);
-
+      const params = new URLSearchParams();
       if (selectedClass !== "all") {
-        query = query.eq("attendance_sessions.class_section_id", selectedClass);
+        params.append('class_id', selectedClass);
       }
-
-      const { data, error } = await query;
-      if (error) throw error;
+      const response = await backendApi.get(`/attendance-records?${params.toString()}`);
+      const data = response.data;
 
       // Group by student for summary
       const studentStats = new Map<string, AttendanceSummary>();

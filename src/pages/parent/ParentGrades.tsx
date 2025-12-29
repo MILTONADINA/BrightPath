@@ -58,21 +58,20 @@ import { Label } from "@/components/ui/label";
 
 interface GradeWithDetails {
   id: string;
-  score: number;
+  marks_obtained: number;
   grade: string;
   remarks: string | null;
   assessments: {
     id: string;
     name: string;
-    assessment_type: string;
-    total_marks: number;
-    date: string;
-    workflow_status: string;
-    status: string;
-    courses: {
-      name: string;
-      code: string;
-    } | null;
+    type: string;
+    max_marks: number;
+    due_date: string | null;
+    is_published: boolean;
+  } | null;
+  subjects: {
+    name: string;
+    code: string;
   } | null;
 }
 
@@ -114,14 +113,14 @@ export default function ParentGrades() {
 
       const { data, error } = await supabase
         .from("terms")
-        .select("id, name, term_number, start_date, end_date, is_current")
-        .eq("school_id", profile.school_id)
-        .order("term_number", { ascending: true });
+        .select("id, name, number, start_date, end_date, is_current")
+        .eq("tenant_id", profile.tenant_id)
+        .order("number", { ascending: true });
 
       if (error) throw error;
       return data || [];
     },
-    enabled: !!profile?.school_id,
+    enabled: !!profile?.tenant_id,
   });
 
   // Auto-select current term
@@ -150,29 +149,28 @@ export default function ParentGrades() {
         .select(
           `
           id,
-          score,
+          marks_obtained,
           grade,
           remarks,
+          subjects(
+            name,
+            code
+          ),
           assessments!inner(
             id,
             name,
-            assessment_type,
-            total_marks,
-            date,
-            workflow_status,
-            status,
-            term_id,
-            courses(
-              name,
-              code
-            )
+            type,
+            max_marks,
+            due_date,
+            is_published,
+            term_id
           )
         `
         )
         .eq("student_id", selectedChildId)
         .eq("assessments.term_id", selectedTermId)
-        .eq("assessments.status", "released") // Only released grades
-        .order("assessments.date", { ascending: false });
+        .eq("assessments.is_published", true) // Only published grades
+        .order("created_at", { ascending: false });
 
       if (error) throw error;
       return (data || []) as GradeWithDetails[];
@@ -183,8 +181,8 @@ export default function ParentGrades() {
   // Group grades by subject
   const subjectPerformance: SubjectPerformance[] =
     grades?.reduce((acc, grade) => {
-      const subjectName = grade.assessments?.courses?.name || "Unknown Subject";
-      const subjectCode = grade.assessments?.courses?.code || "UNK";
+      const subjectName = grade.subjects?.name || "Unknown Subject";
+      const subjectCode = grade.subjects?.code || "UNK";
 
       let subject = acc.find((s) => s.subjectName === subjectName);
       if (!subject) {
@@ -206,11 +204,11 @@ export default function ParentGrades() {
   subjectPerformance.forEach((subject) => {
     if (subject.assessments.length > 0) {
       const totalScore = subject.assessments.reduce(
-        (sum, g) => sum + Number(g.score || 0),
+        (sum, g) => sum + Number(g.marks_obtained || 0),
         0
       );
       const totalPossible = subject.assessments.reduce(
-        (sum, g) => sum + Number(g.assessments?.total_marks || 100),
+        (sum, g) => sum + Number(g.assessments?.max_marks || 100),
         0
       );
       const percentage =
@@ -237,33 +235,33 @@ export default function ParentGrades() {
   const overallAverage =
     subjectPerformance.length > 0
       ? subjectPerformance.reduce((sum, s) => sum + s.average, 0) /
-        subjectPerformance.length
+      subjectPerformance.length
       : 0;
 
   const overallGrade =
     overallAverage >= 90
       ? "A"
       : overallAverage >= 80
-      ? "A-"
-      : overallAverage >= 75
-      ? "B+"
-      : overallAverage >= 70
-      ? "B"
-      : overallAverage >= 65
-      ? "B-"
-      : overallAverage >= 60
-      ? "C+"
-      : overallAverage >= 55
-      ? "C"
-      : overallAverage >= 50
-      ? "C-"
-      : overallAverage >= 45
-      ? "D+"
-      : overallAverage >= 40
-      ? "D"
-      : overallAverage >= 35
-      ? "D-"
-      : "E";
+        ? "A-"
+        : overallAverage >= 75
+          ? "B+"
+          : overallAverage >= 70
+            ? "B"
+            : overallAverage >= 65
+              ? "B-"
+              : overallAverage >= 60
+                ? "C+"
+                : overallAverage >= 55
+                  ? "C"
+                  : overallAverage >= 50
+                    ? "C-"
+                    : overallAverage >= 45
+                      ? "D+"
+                      : overallAverage >= 40
+                        ? "D"
+                        : overallAverage >= 35
+                          ? "D-"
+                          : "E";
 
   const handleGenerateReportCard = async () => {
     if (!selectedChildId || !selectedTermId) {
@@ -486,10 +484,10 @@ export default function ParentGrades() {
                   <CardContent>
                     <div className="space-y-3">
                       {subject.assessments.map((grade) => {
-                        const percentage = grade.assessments?.total_marks
-                          ? (Number(grade.score) /
-                              Number(grade.assessments.total_marks)) *
-                            100
+                        const percentage = grade.assessments?.max_marks
+                          ? (Number(grade.marks_obtained) /
+                            Number(grade.assessments.max_marks)) *
+                          100
                           : 0;
                         const isPass = percentage >= 50;
 
@@ -504,19 +502,19 @@ export default function ParentGrades() {
                                   {grade.assessments?.name}
                                 </p>
                                 <Badge variant="outline" className="text-xs">
-                                  {grade.assessments?.assessment_type}
+                                  {grade.assessments?.type}
                                 </Badge>
-                                {grade.assessments?.released_at && (
+                                {grade.assessments?.is_published && (
                                   <Badge variant="default" className="text-xs">
                                     <CheckCircle className="h-3 w-3 mr-1" />
-                                    Released
+                                    Published
                                   </Badge>
                                 )}
                               </div>
                               <p className="text-sm text-muted-foreground">
-                                {grade.assessments?.date &&
+                                {grade.assessments?.due_date &&
                                   format(
-                                    new Date(grade.assessments.date),
+                                    new Date(grade.assessments.due_date),
                                     "MMM d, yyyy"
                                   )}
                               </p>
@@ -528,8 +526,8 @@ export default function ParentGrades() {
                             </div>
                             <div className="text-right">
                               <p className="text-lg font-bold">
-                                {grade.score} /{" "}
-                                {grade.assessments?.total_marks || 100}
+                                {grade.marks_obtained} /{" "}
+                                {grade.assessments?.max_marks || 100}
                               </p>
                               <p className="text-sm text-muted-foreground">
                                 {percentage.toFixed(1)}% • {grade.grade}
@@ -615,7 +613,7 @@ export default function ParentGrades() {
                     <Badge variant="default">
                       {
                         grades.filter(
-                          (g) => g.assessments?.status === "released"
+                          (g) => g.assessments?.is_published === true
                         ).length
                       }{" "}
                       / {grades.length}

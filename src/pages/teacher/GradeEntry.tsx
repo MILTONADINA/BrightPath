@@ -2,9 +2,14 @@
  * Teacher Grade Entry Page
  * Assessment selector and grade entry interface
  * Matches specification: Assessment selector, student list with score input, auto-grade calculation
+ * 
+ * Data Model:
+ * - assessments: Simple assessment definitions (name, type, max_marks, term)
+ * - grades: Student scores linked to class_id, subject_id, assessment_id
+ * - Teacher's classes/subjects come from timetable_entries
  */
 
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -12,12 +17,12 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useAuth } from "@/contexts/AuthContext";
-import { useAssessments } from "@/hooks/useGrades";
+import { useTeacherTimetable } from "@/hooks/useTimetable";
 import { supabase } from "@/integrations/supabase/client";
 import { format } from "date-fns";
 import {
-  Save,
   Edit,
   FileText,
   Calendar,
@@ -25,6 +30,9 @@ import {
   ArrowRight,
   CheckCircle,
   Clock,
+  AlertCircle,
+  BookOpen,
+  Users,
 } from "lucide-react";
 import {
   Select,
@@ -34,47 +42,149 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
+interface TeacherClass {
+  class_id: string;
+  class_name: string;
+  subject_id: string;
+  subject_name: string;
+  subject_code: string;
+}
+
 const GradeEntry = () => {
   const navigate = useNavigate();
   const { profile, user } = useAuth();
+  const [selectedClassSubject, setSelectedClassSubject] = useState<string>("");
   const [selectedAssessmentId, setSelectedAssessmentId] = useState<string | null>(null);
 
-  // Get teacher's assessments
-  const { data: assessments, isLoading: assessmentsLoading } = useQuery({
-    queryKey: ["teacher-assessments", user?.id],
-    queryFn: async () => {
-      if (!user?.id || !profile?.school_id) return [];
+  // Get teacher's classes and subjects from timetable
+  const { data: timetableData, isLoading: timetableLoading } = useTeacherTimetable(user?.id || "");
 
-      const { data } = await supabase
+  // Derive unique class-subject combinations from timetable
+  const teacherClasses = useMemo(() => {
+    if (!timetableData) return [];
+
+    const uniqueClasses = new Map<string, TeacherClass>();
+
+    timetableData.forEach((entry: {
+      class_id?: string;
+      classes?: { id: string; name: string } | null;
+      subject_id?: string;
+      subjects?: { id: string; name: string; code: string } | null;
+    }) => {
+      const classId = entry.class_id || entry.classes?.id;
+      const subjectId = entry.subject_id || entry.subjects?.id;
+
+      if (classId && subjectId) {
+        const key = `${classId}-${subjectId}`;
+        if (!uniqueClasses.has(key)) {
+          uniqueClasses.set(key, {
+            class_id: classId,
+            class_name: entry.classes?.name || "Unknown Class",
+            subject_id: subjectId,
+            subject_name: entry.subjects?.name || "Unknown Subject",
+            subject_code: entry.subjects?.code || "",
+          });
+        }
+      }
+    });
+
+    return Array.from(uniqueClasses.values());
+  }, [timetableData]);
+
+  // Parse selected class-subject
+  const selectedClass = useMemo(() => {
+    if (!selectedClassSubject) return null;
+    const [classId, subjectId] = selectedClassSubject.split("-");
+    return teacherClasses.find(c => c.class_id === classId && c.subject_id === subjectId) || null;
+  }, [selectedClassSubject, teacherClasses]);
+
+  // Get assessments for the current term
+  const { data: assessments, isLoading: assessmentsLoading } = useQuery({
+    queryKey: ["term-assessments", profile?.tenant_id],
+    queryFn: async () => {
+      if (!profile?.tenant_id) return [];
+
+      // Get current term
+      const { data: currentTerm } = await supabase
+        .from("terms")
+        .select("id, name")
+        .eq("tenant_id", profile.tenant_id)
+        .eq("is_current", true)
+        .maybeSingle();
+
+      if (!currentTerm) return [];
+
+      // Get assessments for this term
+      const { data, error } = await supabase
         .from("assessments")
         .select(`
           id,
           name,
-          assessment_type,
-          date,
-          total_marks,
-          workflow_status,
-          class_sections(name),
-          courses(name, code),
-          terms(name, is_current)
+          type,
+          max_marks,
+          due_date,
+          is_published,
+          terms(id, name)
         `)
-        .eq("teacher_id", user.id)
-        .eq("school_id", profile.school_id)
-        .order("date", { ascending: false });
+        .eq("tenant_id", profile.tenant_id)
+        .eq("term_id", currentTerm.id)
+        .order("due_date", { ascending: false, nullsFirst: false })
+        .order("name");
 
+      if (error) throw error;
       return data || [];
     },
-    enabled: !!user?.id && !!profile?.school_id,
+    enabled: !!profile?.tenant_id,
   });
 
-  // Filter assessments by workflow status
-  const draftAssessments = assessments?.filter(a => a.workflow_status === "draft") || [];
-  const submittedAssessments = assessments?.filter(a => a.workflow_status === "submitted") || [];
-  const verifiedAssessments = assessments?.filter(a =>
-    a.workflow_status === "hod_verified" || a.workflow_status === "exam_verified"
-  ) || [];
+  // Get grade entry status for selected class-subject
+  const { data: gradeStatus } = useQuery({
+    queryKey: ["grade-status", selectedClass?.class_id, selectedClass?.subject_id, profile?.tenant_id],
+    queryFn: async () => {
+      if (!selectedClass || !profile?.tenant_id) return null;
 
-  const isLoading = assessmentsLoading;
+      // Count grades already entered for each assessment
+      const { data: grades, error } = await supabase
+        .from("grades")
+        .select("assessment_id, id")
+        .eq("tenant_id", profile.tenant_id)
+        .eq("class_section_id", selectedClass.class_id)
+        .eq("subject_id", selectedClass.subject_id);
+
+      if (error) throw error;
+
+      // Group by assessment
+      const countByAssessment = new Map<string, number>();
+      (grades || []).forEach((grade: { assessment_id: string }) => {
+        const count = countByAssessment.get(grade.assessment_id) || 0;
+        countByAssessment.set(grade.assessment_id, count + 1);
+      });
+
+      return countByAssessment;
+    },
+    enabled: !!selectedClass && !!profile?.tenant_id,
+  });
+
+  // Get student count for selected class
+  const { data: studentCount } = useQuery({
+    queryKey: ["class-student-count", selectedClass?.class_id, profile?.tenant_id],
+    queryFn: async () => {
+      if (!selectedClass || !profile?.tenant_id) return 0;
+
+      const { count, error } = await supabase
+        .from("student_enrollments")
+        .select("id", { count: "exact", head: true })
+        .eq("tenant_id", profile.tenant_id)
+        .eq("class_section_id", selectedClass.class_id)
+        .eq("status", "active");
+
+      if (error) throw error;
+      return count || 0;
+    },
+    enabled: !!selectedClass && !!profile?.tenant_id,
+  });
+
+  const isLoading = timetableLoading || assessmentsLoading;
 
   if (isLoading) {
     return (
@@ -84,20 +194,33 @@ const GradeEntry = () => {
     );
   }
 
-  const getStatusBadge = (status: string) => {
-    switch (status) {
-      case "draft":
-        return <Badge variant="secondary"><Clock className="h-3 w-3 mr-1" />Draft</Badge>;
-      case "submitted":
-        return <Badge variant="default"><CheckCircle className="h-3 w-3 mr-1" />Submitted</Badge>;
-      case "hod_verified":
-        return <Badge variant="default" className="bg-purple-500">HOD Verified</Badge>;
-      case "exam_verified":
-        return <Badge variant="default" className="bg-orange-500">Exam Verified</Badge>;
-      case "released":
-        return <Badge variant="default" className="bg-green-500">Released</Badge>;
-      default:
-        return <Badge variant="outline">{status}</Badge>;
+  if (teacherClasses.length === 0) {
+    return (
+      <div className="space-y-6">
+        <PageHeader
+          title="Grade Entry"
+          description="Enter and edit marks for your classes"
+        />
+        <Alert>
+          <AlertCircle className="h-4 w-4" />
+          <AlertDescription>
+            No classes assigned. Your schedule will appear here once it's configured by the administrator.
+          </AlertDescription>
+        </Alert>
+      </div>
+    );
+  }
+
+  const getStatusBadge = (assessmentId: string) => {
+    const gradeCount = gradeStatus?.get(assessmentId) || 0;
+    const total = studentCount || 0;
+
+    if (gradeCount === 0) {
+      return <Badge variant="secondary"><Clock className="h-3 w-3 mr-1" />Not Started</Badge>;
+    } else if (gradeCount >= total && total > 0) {
+      return <Badge variant="default" className="bg-green-500"><CheckCircle className="h-3 w-3 mr-1" />Complete</Badge>;
+    } else {
+      return <Badge variant="default"><Edit className="h-3 w-3 mr-1" />{gradeCount}/{total} Entered</Badge>;
     }
   };
 
@@ -105,190 +228,159 @@ const GradeEntry = () => {
     <div className="space-y-6">
       <PageHeader
         title="Grade Entry"
-        description="Enter and edit marks for your courses"
+        description="Enter and edit marks for your classes"
       />
 
-      {/* Assessment Selector */}
+      {/* Class/Subject Selector */}
       <Card>
         <CardHeader>
-          <CardTitle>Select Assessment</CardTitle>
-          <CardDescription>Choose an assessment to enter grades</CardDescription>
+          <CardTitle className="flex items-center gap-2">
+            <BookOpen className="h-5 w-5" />
+            Select Class &amp; Subject
+          </CardTitle>
+          <CardDescription>Choose the class and subject to enter grades</CardDescription>
         </CardHeader>
         <CardContent>
           <div className="space-y-4">
             <div className="space-y-2">
-              <label className="text-sm font-medium">Assessment</label>
-              <Select value={selectedAssessmentId || ""} onValueChange={setSelectedAssessmentId}>
+              <label className="text-sm font-medium">Class - Subject</label>
+              <Select
+                value={selectedClassSubject}
+                onValueChange={(value) => {
+                  setSelectedClassSubject(value);
+                  setSelectedAssessmentId(null);
+                }}
+              >
                 <SelectTrigger className="min-h-[44px]">
-                  <SelectValue placeholder="Select an assessment to enter grades" />
+                  <SelectValue placeholder="Select a class and subject" />
                 </SelectTrigger>
                 <SelectContent>
-                  {assessments && assessments.length > 0 ? (
-                    assessments.map((assessment: { id: string; title?: string; [key: string]: unknown }) => (
-                      <SelectItem key={assessment.id} value={assessment.id}>
-                        <div className="flex items-center justify-between w-full">
-                          <span>{assessment.name}</span>
-                          {getStatusBadge(assessment.workflow_status)}
-                        </div>
-                      </SelectItem>
-                    ))
-                  ) : (
-                    <SelectItem value="none" disabled>No assessments available</SelectItem>
-                  )}
+                  {teacherClasses.map((classItem) => (
+                    <SelectItem
+                      key={`${classItem.class_id}-${classItem.subject_id}`}
+                      value={`${classItem.class_id}-${classItem.subject_id}`}
+                    >
+                      <div className="flex items-center gap-2">
+                        <Users className="h-4 w-4" />
+                        {classItem.class_name} - {classItem.subject_code} {classItem.subject_name}
+                      </div>
+                    </SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
             </div>
-            {selectedAssessmentId && (
-              <Button
-                className="w-full"
-                onClick={() => navigate(`/grades/entry/${selectedAssessmentId}`)}
-              >
-                Enter Grades <ArrowRight className="ml-2 h-4 w-4" />
-              </Button>
+
+            {selectedClass && (
+              <div className="flex items-center gap-4 p-3 bg-muted rounded-lg">
+                <div className="flex-1">
+                  <p className="font-medium">{selectedClass.class_name}</p>
+                  <p className="text-sm text-muted-foreground">{selectedClass.subject_name}</p>
+                </div>
+                <Badge variant="outline">
+                  <Users className="h-3 w-3 mr-1" />
+                  {studentCount || 0} students
+                </Badge>
+              </div>
             )}
           </div>
         </CardContent>
       </Card>
 
-      {/* Draft Assessments */}
-      {draftAssessments.length > 0 && (
+      {/* Assessment Selection */}
+      {selectedClass && (
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <Edit className="h-5 w-5" />
-              Draft Assessments
+              <FileText className="h-5 w-5" />
+              Select Assessment
             </CardTitle>
-            <CardDescription>Assessments with grades in progress</CardDescription>
+            <CardDescription>Choose an assessment to enter grades for {selectedClass.class_name}</CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="space-y-3">
-              {draftAssessments.map((assessment: { id: string; title?: string; [key: string]: unknown }) => (
-                <Card
-                  key={assessment.id}
-                  className="cursor-pointer hover:bg-accent/50 transition-colors"
-                  onClick={() => navigate(`/grades/entry/${assessment.id}`)}
-                >
-                  <CardContent className="p-4">
-                    <div className="flex items-center justify-between">
-                      <div className="flex-1">
-                        <div className="flex items-center gap-2 mb-1">
-                          <h3 className="font-semibold">{assessment.name}</h3>
-                          {getStatusBadge(assessment.workflow_status)}
-                        </div>
-                        <p className="text-sm text-muted-foreground">
-                          {assessment.class_sections?.name} • {assessment.courses?.name}
-                        </p>
-                        <p className="text-xs text-muted-foreground mt-1">
-                          <Calendar className="h-3 w-3 inline mr-1" />
-                          {format(new Date(assessment.date), "MMM d, yyyy")} •
-                          Total Marks: {assessment.total_marks}
-                        </p>
-                      </div>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          navigate(`/grades/entry/${assessment.id}`);
-                        }}
-                      >
-                        Continue Entry
-                        <ArrowRight className="ml-2 h-4 w-4" />
-                      </Button>
-                    </div>
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
+            {!assessments || assessments.length === 0 ? (
+              <Alert>
+                <AlertCircle className="h-4 w-4" />
+                <AlertDescription>
+                  No assessments found for the current term. Contact your administrator to create assessments.
+                </AlertDescription>
+              </Alert>
+            ) : (
+              <div className="space-y-4">
+                <div className="space-y-2">
+                  <label className="text-sm font-medium">Assessment</label>
+                  <Select value={selectedAssessmentId || ""} onValueChange={setSelectedAssessmentId}>
+                    <SelectTrigger className="min-h-[44px]">
+                      <SelectValue placeholder="Select an assessment" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {assessments.map((assessment) => (
+                        <SelectItem key={assessment.id} value={assessment.id}>
+                          <div className="flex items-center justify-between w-full gap-4">
+                            <span>{assessment.name}</span>
+                            <span className="text-muted-foreground text-sm">({assessment.type})</span>
+                          </div>
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                {selectedAssessmentId && (
+                  <Button
+                    className="w-full"
+                    onClick={() => navigate(
+                      `/teacher/grade-entry/${selectedAssessmentId}?class=${selectedClass.class_id}&subject=${selectedClass.subject_id}`
+                    )}
+                  >
+                    Enter Grades <ArrowRight className="ml-2 h-4 w-4" />
+                  </Button>
+                )}
+              </div>
+            )}
           </CardContent>
         </Card>
       )}
 
-      {/* Submitted Assessments */}
-      {submittedAssessments.length > 0 && (
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <CheckCircle className="h-5 w-5" />
-              Submitted for Verification
-            </CardTitle>
-            <CardDescription>Awaiting HOD verification</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-3">
-              {submittedAssessments.map((assessment: { id: string; title?: string; [key: string]: unknown }) => (
-                <Card key={assessment.id} className="opacity-75">
-                  <CardContent className="p-4">
-                    <div className="flex items-center justify-between">
-                      <div className="flex-1">
-                        <div className="flex items-center gap-2 mb-1">
-                          <h3 className="font-semibold">{assessment.name}</h3>
-                          {getStatusBadge(assessment.workflow_status)}
-                        </div>
-                        <p className="text-sm text-muted-foreground">
-                          {assessment.class_sections?.name} • {assessment.courses?.name}
-                        </p>
-                      </div>
-                      <Badge variant="outline">Awaiting Verification</Badge>
-                    </div>
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
-          </CardContent>
-        </Card>
-      )}
-
-      {/* Verified Assessments */}
-      {verifiedAssessments.length > 0 && (
+      {/* Quick Status Overview */}
+      {selectedClass && assessments && assessments.length > 0 && (
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <GraduationCap className="h-5 w-5" />
-              Verified Assessments
+              Grade Entry Status
             </CardTitle>
-            <CardDescription>Verified and awaiting release</CardDescription>
+            <CardDescription>Overview of grade entry progress for {selectedClass.class_name}</CardDescription>
           </CardHeader>
           <CardContent>
             <div className="space-y-3">
-              {verifiedAssessments.map((assessment: { id: string; title?: string; [key: string]: unknown }) => (
-                <Card key={assessment.id} className="opacity-75">
-                  <CardContent className="p-4">
-                    <div className="flex items-center justify-between">
-                      <div className="flex-1">
-                        <div className="flex items-center gap-2 mb-1">
-                          <h3 className="font-semibold">{assessment.name}</h3>
-                          {getStatusBadge(assessment.workflow_status)}
-                        </div>
-                        <p className="text-sm text-muted-foreground">
-                          {assessment.class_sections?.name} • {assessment.courses?.name}
-                        </p>
-                      </div>
-                      <Badge variant="outline">Verified</Badge>
+              {assessments.map((assessment) => (
+                <div
+                  key={assessment.id}
+                  className="flex items-center justify-between p-3 border rounded-lg hover:bg-accent/50 cursor-pointer transition-colors"
+                  onClick={() => navigate(
+                    `/teacher/grade-entry/${assessment.id}?class=${selectedClass.class_id}&subject=${selectedClass.subject_id}`
+                  )}
+                >
+                  <div>
+                    <p className="font-medium">{assessment.name}</p>
+                    <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                      <Badge variant="outline" className="text-xs">{assessment.type}</Badge>
+                      <span>Max: {assessment.max_marks}</span>
+                      {assessment.due_date && (
+                        <span className="flex items-center gap-1">
+                          <Calendar className="h-3 w-3" />
+                          {format(new Date(assessment.due_date), "MMM d, yyyy")}
+                        </span>
+                      )}
                     </div>
-                  </CardContent>
-                </Card>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    {getStatusBadge(assessment.id)}
+                    <ArrowRight className="h-4 w-4 text-muted-foreground" />
+                  </div>
+                </div>
               ))}
             </div>
-          </CardContent>
-        </Card>
-      )}
-
-      {(!assessments || assessments.length === 0) && (
-        <Card>
-          <CardContent className="py-12 text-center">
-            <FileText className="h-12 w-12 mx-auto mb-4 opacity-50" />
-            <p className="text-muted-foreground mb-4">No assessments available</p>
-            <p className="text-sm text-muted-foreground">
-              Create an assessment first to begin entering grades
-            </p>
-            <Button
-              variant="outline"
-              className="mt-4"
-              onClick={() => navigate("/assessments?action=create")}
-            >
-              Create Assessment
-            </Button>
           </CardContent>
         </Card>
       )}

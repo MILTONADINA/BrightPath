@@ -9,6 +9,7 @@ import { CourseMaterialsTable } from "@/components/courses/CourseMaterialsTable"
 import { CreateCourseDialog } from "@/components/courses/CreateCourseDialog";
 import { UploadMaterialDialog } from "@/components/courses/UploadMaterialDialog";
 import { useAuth } from "@/contexts/AuthContext";
+import { ErrorBoundary } from "@/components/shared/ErrorBoundary";
 
 const CoursesManagement = () => {
   const { hasRole } = useAuth();
@@ -20,16 +21,17 @@ const CoursesManagement = () => {
   const canUploadMaterials = hasRole("teacher") || hasRole("admin") || hasRole("principal") || hasRole("hod");
 
   return (
-    <DashboardLayout>
-      <div className="space-y-6">
-        <div className="flex items-center justify-between">
-          <div>
-            <h1 className="text-3xl font-bold">Courses Management</h1>
-            <p className="text-muted-foreground">
-              Manage courses, materials, and curriculum
-            </p>
+    <ErrorBoundary>
+      <DashboardLayout>
+        <div className="space-y-6">
+          <div className="flex items-center justify-between">
+            <div>
+              <h1 className="text-3xl font-bold">Courses Management</h1>
+              <p className="text-muted-foreground">
+                Manage courses, materials, and curriculum
+              </p>
+            </div>
           </div>
-        </div>
 
         <Tabs defaultValue="courses" className="space-y-4">
           <TabsList>
@@ -91,8 +93,9 @@ const CoursesManagement = () => {
           open={isUploadDialogOpen}
           onOpenChange={setIsUploadDialogOpen}
         />
-      </div>
-    </DashboardLayout>
+        </div>
+      </DashboardLayout>
+    </ErrorBoundary>
   );
 };
 

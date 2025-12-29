@@ -5,7 +5,7 @@
  */
 
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/integrations/supabase/client"; // Using Edge Functions
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import { getErrorMessage } from "@/lib/error-utils";
@@ -25,7 +25,7 @@ import type {
 
 export interface AssignmentWithDetails extends Assignment {
   course?: { id: string; name: string; code: string } | null;
-  class_section?: { id: string; name: string } | null;
+  class?: { id: string; name: string } | null;
   term?: { id: string; name: string } | null;
   created_by_profile?: { id: string; full_name: string } | null;
   files?: AssignmentFile[];
@@ -92,7 +92,7 @@ export interface GradeSubmissionData {
  */
 export function useTeacherAssignments(options?: {
   courseId?: string;
-  classSectionId?: string;
+  classId?: string;
   termId?: string;
   status?: AssignmentStatus;
 }) {
@@ -109,7 +109,7 @@ export function useTeacherAssignments(options?: {
           `
           *,
           course:courses(id, name, code),
-          class_section:class_sections(id, name),
+          class:classes(id, name),
           term:terms(id, name),
           created_by_profile:profiles!fk_assignments_created_by(id, full_name)
         `
@@ -120,8 +120,8 @@ export function useTeacherAssignments(options?: {
       if (options?.courseId) {
         query = query.eq("course_id", options.courseId);
       }
-      if (options?.classSectionId) {
-        query = query.eq("class_section_id", options.classSectionId);
+      if (options?.classId) {
+        query = query.eq("class_section_id", options.classId);
       }
       if (options?.termId) {
         query = query.eq("term_id", options.termId);
@@ -156,7 +156,7 @@ export function useAssignment(assignmentId: string) {
           `
           *,
           course:courses(id, name, code),
-          class_section:class_sections(id, name),
+          class:classes(id, name),
           term:terms(id, name),
           created_by_profile:profiles!fk_assignments_created_by(id, full_name),
           files:assignment_files(*)
@@ -512,15 +512,15 @@ export function useStudentAssignmentsHook(studentId: string) {
 
       // Get student's class section(s)
       const { data: enrollments, error: enrollError } = await supabase
-        .from("enrollments")
-        .select("class_section_id")
+        .from("student_enrollments")
+        .select("class_id")
         .eq("student_id", studentId)
         .eq("status", "active");
 
       if (enrollError) throw enrollError;
       if (!enrollments || enrollments.length === 0) return [];
 
-      const classSectionIds = enrollments.map((e) => e.class_section_id);
+      const classIds = enrollments.map((e) => e.class_id);
 
       // Get published assignments for those classes
       const { data, error } = await supabase
@@ -529,14 +529,14 @@ export function useStudentAssignmentsHook(studentId: string) {
           `
           *,
           course:courses(id, name, code),
-          class_section:class_sections(id, name),
+          class:classes(id, name),
           term:terms(id, name),
           created_by_profile:profiles!fk_assignments_created_by(id, full_name)
         `
         )
         .eq("tenant_id", profile.tenant_id)
         .eq("status", "published")
-        .in("class_section_id", classSectionIds)
+        .in("class_id", classIds)
         .order("due_date", { ascending: true });
 
       if (error) throw error;
@@ -884,11 +884,15 @@ export function useDeleteFile() {
       await supabase.storage.from(bucket).remove([storagePath]);
 
       // Delete from database
-      const table =
-        fileType === "assignment" ? "assignment_files" : "submission_files";
-      const { error } = await supabase.from(table).delete().eq("id", fileId);
-
-      if (error) throw error;
+      // Use Edge Function for file deletion
+      try {
+        await supabase.functions.invoke('delete-assignment-file', {
+          body: { fileId, fileType }
+        });
+      } catch (error) {
+        console.error('Failed to delete file:', error);
+        throw error;
+      }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["assignment"] });
@@ -919,7 +923,7 @@ export function useParentChildAssignments(childStudentId: string) {
 
       // Get child's class section(s)
       const { data: enrollments, error: enrollError } = await supabase
-        .from("enrollments")
+        .from("student_enrollments")
         .select("class_section_id")
         .eq("student_id", childStudentId)
         .eq("status", "active");

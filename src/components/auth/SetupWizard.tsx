@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
+import { backendApi } from "@/lib/backend-api";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -181,7 +182,7 @@ export function SetupWizard() {
         if (gradeScales.length > 0) {
           await Promise.all(
             gradeScales.map((scale) =>
-              supabase.from("grade_scale_settings").insert({
+              backendApi.post('/grade-scale-settings', {
                 tenant_id: result.tenant_id,
                 school_id: result.school_id,
                 grade: scale.grade,
@@ -203,7 +204,7 @@ export function SetupWizard() {
 
         if (calendar) {
           const currentYear = new Date().getFullYear();
-          await supabase.from("academic_years").insert({
+          await backendApi.post('/academic-years', {
             tenant_id: result.tenant_id,
             school_id: result.school_id,
             name: `${currentYear}/${currentYear + 1}`,

@@ -1,9 +1,3 @@
-/**
- * Void Invoice Dialog
- * Allows voiding invoices with reason requirement
- * Matches specification: "Void Invoice" button with reason requirement
- */
-
 import { useState } from "react";
 import {
   Dialog,
@@ -19,8 +13,9 @@ import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { AlertTriangle } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import { supabase } from "@/integrations/supabase/client";
+import { backendApi } from "@/lib/backend-api";
 import { useQueryClient } from "@tanstack/react-query";
+import { useAuth } from "@/contexts/AuthContext";
 
 interface VoidInvoiceDialogProps {
   open: boolean;
@@ -39,6 +34,7 @@ export function VoidInvoiceDialog({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const { profile } = useAuth();
 
   const handleVoid = async () => {
     if (!reason.trim()) {
@@ -52,42 +48,28 @@ export function VoidInvoiceDialog({
 
     setIsSubmitting(true);
     try {
-      // Update invoice status to cancelled
-      const { error: updateError } = await supabase
-        .from("invoices")
-        .update({
-          status: "cancelled",
+      // Update invoice status via API
+      await backendApi.put(`/invoices/${invoiceId}`, {
+        status: "cancelled",
+        metadata: {
+          voided_reason: reason,
+          voided_at: new Date().toISOString(),
+        },
+      });
+
+      // Log audit event via API
+      if (profile?.tenant_id) {
+        await backendApi.post('/audit-logs', {
+          tenant_id: profile.tenant_id,
+          user_id: profile.id,
+          action: "void_invoice",
+          entity_type: "invoice",
+          entity_id: invoiceId,
           metadata: {
-            voided_reason: reason,
-            voided_at: new Date().toISOString(),
+            invoice_number: invoiceNumber,
+            reason,
           },
-        })
-        .eq("id", invoiceId);
-
-      if (updateError) throw updateError;
-
-      // Log audit event
-      const { data: { user } } = await supabase.auth.getUser();
-      if (user) {
-        const { data: profile } = await supabase
-          .from("profiles")
-          .select("tenant_id")
-          .eq("id", user.id)
-          .single();
-
-        if (profile) {
-          await supabase.from("audit_logs").insert({
-            tenant_id: profile.tenant_id,
-            user_id: user.id,
-            action: "void_invoice",
-            entity_type: "invoice",
-            entity_id: invoiceId,
-            metadata: {
-              invoice_number: invoiceNumber,
-              reason,
-            },
-          });
-        }
+        });
       }
 
       queryClient.invalidateQueries({ queryKey: ["invoices"] });

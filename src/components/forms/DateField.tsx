@@ -2,7 +2,6 @@ import { forwardRef } from "react";
 import { format } from "date-fns";
 import { CalendarIcon } from "lucide-react";
 import { Label } from "@/components/ui/label";
-import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
@@ -54,25 +53,34 @@ export const DateField = forwardRef<HTMLButtonElement, DateFieldProps>(
           {required && <span className="text-destructive ml-1">*</span>}
         </Label>
         <Popover>
-          <PopoverTrigger asChild>
-            <Button
+          <PopoverTrigger>
+            <button
               ref={ref}
               id={id}
-              variant="outline"
+              type="button"
               disabled={disabled}
               className={cn(
-                "w-full justify-start text-left font-normal h-12 sm:h-10 text-base sm:text-sm touch-manipulation",
+                "w-full inline-flex items-center justify-start text-left font-normal h-12 sm:h-10 text-base sm:text-sm",
+                "border border-input bg-background rounded-md px-3 py-2",
+                "hover:bg-accent hover:text-accent-foreground",
+                "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+                "disabled:cursor-not-allowed disabled:opacity-50",
+                "touch-manipulation",
                 !value && "text-muted-foreground",
                 error && "border-destructive focus-visible:ring-destructive"
               )}
               aria-invalid={!!error}
               aria-describedby={error ? `${id}-error` : hint ? `${id}-hint` : undefined}
+              aria-haspopup="dialog"
             >
-              <CalendarIcon className="mr-2 h-5 w-5 sm:h-4 sm:w-4" />
+              <CalendarIcon className="mr-2 h-5 w-5 sm:h-4 sm:w-4" aria-hidden="true" />
               {value ? format(value, "PPP") : <span className="text-base sm:text-sm">{placeholder}</span>}
-            </Button>
+            </button>
           </PopoverTrigger>
-          <PopoverContent className="w-auto p-0" align="start">
+          <PopoverContent
+            className="w-auto p-0"
+            aria-label={`${label} calendar`}
+          >
             <Calendar
               mode="single"
               selected={value}

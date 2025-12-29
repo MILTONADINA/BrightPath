@@ -1,0 +1,31 @@
+{
+  "title": "Payment Management",
+  "methods": {
+    "mpesa": "M-Pesa",
+    "airtel_money": "Airtel Money",
+    "mtn_momo": "MTN Mobile Money",
+    "flutterwave": "Flutterwave",
+    "paystack": "Paystack",
+    "stripe": "Credit/Debit Card",
+    "bank_transfer": "Bank Transfer",
+    "cash": "Cash"
+  },
+  "status": {
+    "pending": "Pending",
+    "completed": "Completed",
+    "failed": "Failed",
+    "refunded": "Refunded"
+  },
+  "total_revenue": "Total Revenue",
+  "transactions": "Transactions",
+  "success_rate": "Success Rate",
+  "payment_details": "Payment Details",
+  "amount": "Amount",
+  "date": "Date",
+  "reference": "Reference",
+  "gateway": "Payment Gateway",
+  "process_payment": "Process Payment",
+  "refund": "Refund",
+  "receipt": "Receipt",
+  "invoice": "Invoice"
+}

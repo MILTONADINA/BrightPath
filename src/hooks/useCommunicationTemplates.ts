@@ -4,7 +4,7 @@
  */
 
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { backendApi } from "@/lib/backend-api";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
 import type {
@@ -23,12 +23,16 @@ export function useCommunicationTemplates() {
   const { data: templates, isLoading } = useQuery({
     queryKey: ["communication-templates", profile?.tenant_id],
     queryFn: async () => {
+      if (!profile?.tenant_id) {
+        return [] as CommunicationTemplate[];
+      }
+      
       const { data, error } = await supabase
         .from("communication_templates")
         .select(
           "id, organization_id, tenant_id, template_name, template_type, subject_template, body_template, variables, default_channels, requires_approval, is_active, created_by, created_at, updated_at"
         )
-        .eq("tenant_id", profile?.tenant_id || "")
+        .eq("tenant_id", profile.tenant_id)
         .eq("is_active", true)
         .order("created_at", { ascending: false });
 
@@ -41,12 +45,16 @@ export function useCommunicationTemplates() {
   const { data: pendingApprovals } = useQuery({
     queryKey: ["pending-approvals", profile?.tenant_id],
     queryFn: async () => {
+      if (!profile?.tenant_id) {
+        return [] as MessageApproval[];
+      }
+      
       const { data, error } = await supabase
         .from("message_approvals")
         .select(
           "id, tenant_id, message_id, reviewer_role, reviewer_id, status, rejection_reason, created_at, updated_at"
         )
-        .eq("tenant_id", profile?.tenant_id || "")
+        .eq("tenant_id", profile.tenant_id)
         .eq("status", "pending")
         .order("created_at", { ascending: false });
 
@@ -63,12 +71,16 @@ export function useCommunicationTemplates() {
         "id" | "created_at" | "updated_at" | "created_by" | "tenant_id"
       >
     ) => {
+      if (!profile?.tenant_id || !profile?.id) {
+        throw new Error("No tenant context available");
+      }
+      
       const { data, error } = await supabase
         .from("communication_templates")
         .insert({
           ...templateData,
-          tenant_id: profile?.tenant_id || "",
-          created_by: profile?.id || "",
+          tenant_id: profile.tenant_id,
+          created_by: profile.id,
         })
         .select()
         .single();
@@ -98,17 +110,23 @@ export function useCommunicationTemplates() {
       reviewerRole: string;
       expiresAt?: string;
     }) => {
-      const { error } = await supabase.from("message_approvals").insert({
-        tenant_id: profile?.tenant_id || "",
-        message_id: approvalData.messageId,
-        requested_by: profile?.id || "",
-        reviewer_role: approvalData.reviewerRole,
-        expires_at:
-          approvalData.expiresAt ||
-          new Date(Date.now() + 48 * 60 * 60 * 1000).toISOString(),
-      });
-
-      if (error) throw error;
+      if (!profile?.tenant_id || !profile?.id) {
+        throw new Error("No tenant context available");
+      }
+      
+      // Use backend API for message approvals  
+      try {
+        await backendApi.post('/communication/approvals', {
+          messageId: approvalData.messageId,
+          reviewerRole: approvalData.reviewerRole,
+          expiresAt: approvalData.expiresAt || new Date(Date.now() + 48 * 60 * 60 * 1000).toISOString(),
+          priority: approvalData.priority || "normal",
+          reason: approvalData.reason,
+        });
+      } catch (error) {
+        console.error('Failed to create approval request:', error);
+        throw error;
+      }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["pending-approvals"] });
@@ -136,15 +154,20 @@ export function useCommunicationTemplates() {
       status: "approved" | "rejected";
       rejectionReason?: string;
     }) => {
+      if (!profile?.id) {
+        throw new Error("No user context available");
+      }
+      
       const { error } = await supabase
         .from("message_approvals")
         .update({
           status,
-          reviewed_by: profile?.id || "",
+          reviewed_by: profile.id,
           reviewed_at: new Date().toISOString(),
           rejection_reason: rejectionReason,
         })
-        .eq("id", id);
+        .eq("id", id)
+        .eq("tenant_id", profile.tenant_id || ""); // Add tenant_id filter for security
 
       if (error) throw error;
     },

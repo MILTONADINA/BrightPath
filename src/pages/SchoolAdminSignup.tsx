@@ -11,6 +11,13 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { Loader2, GraduationCap, Building2, Building } from "lucide-react";
 import { PasswordInput } from "@/components/auth/PasswordInput";
@@ -21,6 +28,7 @@ import { FcGoogle } from "react-icons/fc";
 import { FaMicrosoft, FaFacebook, FaXTwitter } from "react-icons/fa6";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/contexts/AuthContext";
+import { getCurrencyForCountry, getCountryPreset, getTimezoneForCountry } from "@/lib/constants/countryMappings";
 
 const createSignupSchema = (setupType: "standalone" | "group" | null) => {
   const baseSchema = z
@@ -39,9 +47,17 @@ const createSignupSchema = (setupType: "standalone" | "group" | null) => {
       schoolName:
         setupType === "standalone"
           ? z
-              .string()
-              .trim()
-              .min(2, "School name must be at least 2 characters")
+            .string()
+            .trim()
+            .min(2, "School name must be at least 2 characters")
+          : z.string().optional(),
+      schoolType:
+        setupType === "standalone"
+          ? z.string().min(1, "Please select a school type")
+          : z.string().optional(),
+      country:
+        setupType === "standalone"
+          ? z.string().min(1, "Please select a country")
           : z.string().optional(),
     })
     .refine((data) => data.password === data.confirmPassword, {
@@ -69,6 +85,9 @@ function SchoolAdminSignup() {
       setSetupType(typeParam);
     }
   }, [searchParams]);
+
+  // MAJOR-004 FIX: Removed dead currency auto-fill code
+  // Currency is auto-populated in RPC call using getCurrencyForCountry()
   const [formData, setFormData] = useState({
     firstName: "",
     lastName: "",
@@ -76,6 +95,8 @@ function SchoolAdminSignup() {
     password: "",
     confirmPassword: "",
     schoolName: "",
+    schoolType: "",
+    country: "",
   });
   const [isLoading, setIsLoading] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -89,11 +110,14 @@ function SchoolAdminSignup() {
     } catch (error) {
       if (error instanceof z.ZodError) {
         const fieldErrors: Record<string, string> = {};
-        error.errors.forEach((err) => {
-          if (err.path[0]) {
-            fieldErrors[err.path[0] as string] = err.message;
-          }
-        });
+        // Robust check: ensure errors array exists before iterating
+        if (Array.isArray(error.errors)) {
+          error.errors.forEach((err) => {
+            if (err.path[0]) {
+              fieldErrors[err.path[0] as string] = err.message;
+            }
+          });
+        }
         setErrors(fieldErrors);
       }
       return false;
@@ -104,10 +128,11 @@ function SchoolAdminSignup() {
     provider: "google" | "azure" | "facebook" | "twitter"
   ) => {
     try {
+      // CRITICAL-004 FIX: Standardize OAuth redirectTo to /auth/callback
       const { error } = await supabase.auth.signInWithOAuth({
         provider: provider,
         options: {
-          redirectTo: `${window.location.origin}/onboarding/school-admin`,
+          redirectTo: `${window.location.origin}/auth/callback`,
         },
       });
 
@@ -125,19 +150,20 @@ function SchoolAdminSignup() {
 
   const handleSignup = async (e: React.FormEvent) => {
     e.preventDefault();
-
-    if (!validateForm()) {
-      toast({
-        title: "Validation Error",
-        description: "Please check the form for errors",
-        variant: "destructive",
-      });
-      return;
-    }
-
     setIsLoading(true);
+    setErrors({}); // Clear previous errors
 
     try {
+      if (!validateForm()) {
+        setIsLoading(false);
+        toast({
+          title: "Validation Error",
+          description: "Please check the form for errors",
+          variant: "destructive",
+        });
+        return;
+      }
+
       // Combine first and last name
       const fullName = `${formData.firstName} ${formData.lastName}`.trim();
 
@@ -153,15 +179,34 @@ function SchoolAdminSignup() {
             emailRedirectTo: `${window.location.origin}/onboarding/school-admin`,
             data: {
               full_name: fullName,
+              first_name: formData.firstName, // Added for direct access
+              last_name: formData.lastName,   // Added for direct access
               school_name:
                 setupType === "standalone" ? formData.schoolName : undefined,
               setup_type: setupType,
+              school_type: formData.schoolType, // Added for direct access
+              country: formData.country,        // Added for direct access
+              role: "owner", // Critical for RLS
             },
           },
         }
       );
 
-      if (signUpError) throw signUpError;
+      if (signUpError) {
+        console.error("DEBUG: Signup error object:", JSON.stringify(signUpError));
+        // Check for common error codes
+        let errorMessage = signUpError.message;
+        const errorStatus = (signUpError as any).status;
+
+        if (errorStatus === 429) {
+          errorMessage = "Too many sign-up attempts. Please try again later.";
+        } else if (errorMessage.includes("already registered") || errorMessage.includes("user already registered")) {
+          errorMessage = "This email is already registered. Please try logging in.";
+        } else if (errorMessage.includes("Password should be at least 8 characters")) {
+          errorMessage = "Password must be at least 8 characters.";
+        }
+        throw new Error(errorMessage);
+      }
       if (!authData.user) throw new Error("Failed to create account");
 
       // Ensure we have a session before calling RPC (RPC requires authentication)
@@ -185,8 +230,10 @@ function SchoolAdminSignup() {
         return { session: data.session, needsEmailConfirmation: false };
       };
 
-      const { session: activeSession, needsEmailConfirmation } =
+      const { session: activeSession, needsEmailConfirmation: _needsEmailConfirmation } =
         await getOrCreateSession();
+      // Note: _needsEmailConfirmation is prefixed with _ to suppress unused variable warning.
+      // It will be used in production when email confirmation is enabled (see commented code below).
 
       // Email confirmation check
       // NOTE: Email confirmation is disabled for local development/testing.
@@ -216,6 +263,7 @@ function SchoolAdminSignup() {
         );
         if (finalLoginErr) {
           // If still fails, proceed anyway for testing - user will be created but may need manual confirmation
+          const { prodConsole } = await import("@/lib/production-logger");
           prodConsole.warn(
             "Could not establish session after signup, but proceeding for testing:",
             finalLoginErr
@@ -226,13 +274,14 @@ function SchoolAdminSignup() {
       // Only initialize tenant for standalone schools
       // Group schools will go through organization setup flow
       if (setupType === "standalone") {
-        const { data: setupData, error: setupError } = await supabase.rpc(
+        // Note: RPC result data is not used directly - we verify setup via profile polling below
+        const { error: setupError } = await supabase.rpc(
           "initialize_tenant_for_signup",
           {
             p_school_name: formData.schoolName,
-            p_country_code: "KE", // Default to Kenya, can be changed in onboarding
-            p_currency: "KES", // Kenya Shilling, can be changed in onboarding
-            p_school_type: "secondary", // Default, can be changed in onboarding
+            p_country_code: formData.country || "KE",
+            p_currency: getCurrencyForCountry(formData.country || "KE"), // Auto-populated: supports all 54 African currencies
+            p_school_type: formData.schoolType || "secondary",
             p_full_name: fullName,
             p_email: normalizedEmail,
           }
@@ -242,8 +291,9 @@ function SchoolAdminSignup() {
 
         // Verify profile is set up before redirecting
         // Wait for profile to be available with retry logic
+        // MAJOR-003 FIX: Increased timeout from 2s to 5s (25 retries * 200ms)
         let retries = 0;
-        const maxRetries = 10;
+        const maxRetries = 25;
         while (retries < maxRetries) {
           const { data: profileCheck } = await supabase
             .from("profiles")
@@ -268,7 +318,56 @@ function SchoolAdminSignup() {
           });
         }, 0);
       } else {
-        // For group setup, show different message
+        // BLOCKER-003 FIX: Initialize tenant for group signup
+        // MAJOR-005 FIX: schoolName is empty for group flow, use proper fallback
+        const orgName = formData.schoolName || `${formData.firstName} ${formData.lastName}'s Organization`;
+        // Note: RPC result data is not used directly - we verify setup via profile polling below
+        const { error: groupSetupError } =
+          await supabase.rpc("initialize_tenant_for_group_signup", {
+            p_organization_name: orgName,
+            p_country_code: formData.country || "KE",
+            p_currency: getCurrencyForCountry(formData.country || "KE"),
+            p_full_name: fullName,
+            p_email: normalizedEmail,
+          });
+
+        if (groupSetupError) {
+          throw groupSetupError;
+        }
+
+        // Verify profile is set up
+        // MAJOR-003 FIX: Increased timeout from 2s to 5s
+        let retries = 0;
+        const maxRetries = 25;
+        while (retries < maxRetries) {
+          const { data: profileCheck } = await supabase
+            .from("profiles")
+            .select("tenant_id")
+            .eq("id", authData.user.id)
+            .maybeSingle();
+
+          if (profileCheck?.tenant_id) {
+            break;
+          }
+
+          await new Promise((resolve) => setTimeout(resolve, 200));
+          retries++;
+        }
+
+        // MAJOR-009 FIX: Check if profile setup succeeded
+        const { data: finalProfileCheck } = await supabase
+          .from("profiles")
+          .select("tenant_id")
+          .eq("id", authData.user.id)
+          .maybeSingle();
+
+        if (!finalProfileCheck?.tenant_id) {
+          throw new Error(
+            "Failed to set up your profile. Please try again or contact support."
+          );
+        }
+
+        // For group setup, show success message
         setTimeout(() => {
           toast({
             title: "Account Created!",
@@ -338,7 +437,8 @@ function SchoolAdminSignup() {
             return;
           }
         } catch (loginErr) {
-          prodConsole.error("Auto-login error:", loginErr);
+          const { prodConsole: logConsole } = await import("@/lib/production-logger");
+          logConsole.error("Auto-login error:", loginErr);
         }
       }
 
@@ -550,7 +650,7 @@ function SchoolAdminSignup() {
                 </div>
               </div>
 
-              <form onSubmit={handleSignup} className="space-y-4 mt-4">
+              <form onSubmit={handleSignup} className="space-y-4 mt-4" noValidate>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
                   <div className="space-y-2">
                     <Label htmlFor="firstName" className="text-sm sm:text-base">
@@ -646,30 +746,163 @@ function SchoolAdminSignup() {
                 />
 
                 {setupType === "standalone" && (
-                  <div className="space-y-2">
-                    <Label
-                      htmlFor="schoolName"
-                      className="text-sm sm:text-base"
-                    >
-                      School name *
-                    </Label>
-                    <Input
-                      id="schoolName"
-                      type="text"
-                      placeholder="Green Valley High School"
-                      value={formData.schoolName}
-                      onChange={(e) =>
-                        setFormData({ ...formData, schoolName: e.target.value })
-                      }
-                      className="h-11 sm:h-12 text-base touch-manipulation"
-                      required
-                    />
-                    {errors.schoolName && (
-                      <p className="text-xs sm:text-sm text-destructive">
-                        {errors.schoolName}
-                      </p>
-                    )}
-                  </div>
+                  <>
+                    <div className="space-y-2">
+                      <Label
+                        htmlFor="schoolName"
+                        className="text-sm sm:text-base"
+                      >
+                        School name *
+                      </Label>
+                      <Input
+                        id="schoolName"
+                        type="text"
+                        placeholder="Green Valley High School"
+                        value={formData.schoolName}
+                        onChange={(e) =>
+                          setFormData({ ...formData, schoolName: e.target.value })
+                        }
+                        className="h-11 sm:h-12 text-base touch-manipulation"
+                        required
+                      />
+                      {errors.schoolName && (
+                        <p className="text-xs sm:text-sm text-destructive">
+                          {errors.schoolName}
+                        </p>
+                      )}
+                    </div>
+
+
+                    <div className="grid grid-cols-2 gap-4">
+                      <div className="space-y-2">
+                        <Label htmlFor="schoolType">School Type *</Label>
+                        <Select
+                          value={formData.schoolType}
+                          onValueChange={(value) =>
+                            setFormData({ ...formData, schoolType: value })
+                          }
+                        >
+                          <SelectTrigger id="schoolType" className="h-11 sm:h-12">
+                            <SelectValue placeholder="Select type" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="primary">Primary</SelectItem>
+                            <SelectItem value="secondary">Secondary</SelectItem>
+                            <SelectItem value="tertiary">Tertiary/College</SelectItem>
+                            <SelectItem value="vocational">Vocational</SelectItem>
+                            <SelectItem value="other">Other</SelectItem>
+                          </SelectContent>
+                        </Select>
+                        {errors.schoolType && (
+                          <p className="text-xs sm:text-sm text-destructive">
+                            {errors.schoolType}
+                          </p>
+                        )}
+                      </div>
+
+                      <div className="space-y-2">
+                        <Label htmlFor="country">Country *</Label>
+                        <Select
+                          value={formData.country}
+                          onValueChange={(value) =>
+                            setFormData({ ...formData, country: value })
+                          }
+                        >
+                          <SelectTrigger id="country" className="h-11 sm:h-12">
+                            <SelectValue placeholder="Select country" />
+                          </SelectTrigger>
+                          <SelectContent className="max-h-[300px]">
+                            {/* All 54 African Countries */}
+                            <SelectItem value="DZ">Algeria</SelectItem>
+                            <SelectItem value="AO">Angola</SelectItem>
+                            <SelectItem value="BJ">Benin</SelectItem>
+                            <SelectItem value="BW">Botswana</SelectItem>
+                            <SelectItem value="BF">Burkina Faso</SelectItem>
+                            <SelectItem value="BI">Burundi</SelectItem>
+                            <SelectItem value="CV">Cabo Verde</SelectItem>
+                            <SelectItem value="CM">Cameroon</SelectItem>
+                            <SelectItem value="CF">Central African Republic</SelectItem>
+                            <SelectItem value="TD">Chad</SelectItem>
+                            <SelectItem value="KM">Comoros</SelectItem>
+                            <SelectItem value="CG">Congo</SelectItem>
+                            <SelectItem value="CD">Congo (DRC)</SelectItem>
+                            <SelectItem value="CI">Côte d'Ivoire</SelectItem>
+                            <SelectItem value="DJ">Djibouti</SelectItem>
+                            <SelectItem value="EG">Egypt</SelectItem>
+                            <SelectItem value="GQ">Equatorial Guinea</SelectItem>
+                            <SelectItem value="ER">Eritrea</SelectItem>
+                            <SelectItem value="SZ">Eswatini</SelectItem>
+                            <SelectItem value="ET">Ethiopia</SelectItem>
+                            <SelectItem value="GA">Gabon</SelectItem>
+                            <SelectItem value="GM">Gambia</SelectItem>
+                            <SelectItem value="GH">Ghana</SelectItem>
+                            <SelectItem value="GN">Guinea</SelectItem>
+                            <SelectItem value="GW">Guinea-Bissau</SelectItem>
+                            <SelectItem value="KE">Kenya</SelectItem>
+                            <SelectItem value="LS">Lesotho</SelectItem>
+                            <SelectItem value="LR">Liberia</SelectItem>
+                            <SelectItem value="LY">Libya</SelectItem>
+                            <SelectItem value="MG">Madagascar</SelectItem>
+                            <SelectItem value="MW">Malawi</SelectItem>
+                            <SelectItem value="ML">Mali</SelectItem>
+                            <SelectItem value="MR">Mauritania</SelectItem>
+                            <SelectItem value="MU">Mauritius</SelectItem>
+                            <SelectItem value="MA">Morocco</SelectItem>
+                            <SelectItem value="MZ">Mozambique</SelectItem>
+                            <SelectItem value="NA">Namibia</SelectItem>
+                            <SelectItem value="NE">Niger</SelectItem>
+                            <SelectItem value="NG">Nigeria</SelectItem>
+                            <SelectItem value="RW">Rwanda</SelectItem>
+                            <SelectItem value="ST">São Tomé and Príncipe</SelectItem>
+                            <SelectItem value="SN">Senegal</SelectItem>
+                            <SelectItem value="SC">Seychelles</SelectItem>
+                            <SelectItem value="SL">Sierra Leone</SelectItem>
+                            <SelectItem value="SO">Somalia</SelectItem>
+                            <SelectItem value="ZA">South Africa</SelectItem>
+                            <SelectItem value="SS">South Sudan</SelectItem>
+                            <SelectItem value="SD">Sudan</SelectItem>
+                            <SelectItem value="TZ">Tanzania</SelectItem>
+                            <SelectItem value="TG">Togo</SelectItem>
+                            <SelectItem value="TN">Tunisia</SelectItem>
+                            <SelectItem value="UG">Uganda</SelectItem>
+                            <SelectItem value="ZM">Zambia</SelectItem>
+                            <SelectItem value="ZW">Zimbabwe</SelectItem>
+                            {/* Non-African countries */}
+                            <SelectItem value="US">United States</SelectItem>
+                            <SelectItem value="GB">United Kingdom</SelectItem>
+                            <SelectItem value="OTHER">Other</SelectItem>
+                          </SelectContent>
+                        </Select>
+                        {errors.country && (
+                          <p className="text-xs sm:text-sm text-destructive">
+                            {errors.country}
+                          </p>
+                        )}
+                        {/* Currency & Timezone auto-populated from selected country */}
+                        {formData.country && (
+                          <div className="mt-2 sm:mt-3 p-2 sm:p-3 bg-primary/5 rounded-md border border-primary/20">
+                            <div className="grid grid-cols-2 gap-2 sm:gap-3">
+                              <div>
+                                <p className="text-xs text-muted-foreground">Currency</p>
+                                <p className="text-sm sm:text-base font-semibold text-primary">
+                                  {getCurrencyForCountry(formData.country)}
+                                </p>
+                              </div>
+                              <div>
+                                <p className="text-xs text-muted-foreground">Timezone</p>
+                                <p className="text-xs sm:text-sm font-medium text-foreground">
+                                  {getTimezoneForCountry(formData.country)}
+                                </p>
+                              </div>
+                            </div>
+                            <p className="text-xs text-muted-foreground mt-2 pt-2 border-t border-border/50">
+                              Auto-detected: {getCountryPreset(formData.country)?.name}
+                            </p>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </>
                 )}
 
                 <Button

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import {
   useTransportRoutes,
   useTransportRoute,
@@ -8,7 +8,24 @@ import {
   useCreateRouteStop,
   useDeleteRouteStop,
   useTransportStats,
+  useAssignStudentToRoute,
+  useRemoveStudentFromRoute,
+  useRouteAssignments,
 } from "@/hooks/useTransport";
+import { useStudents } from "@/hooks/useStudents";
+import { Loader2, Search, UserPlus, X } from "lucide-react";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Checkbox } from "@/components/ui/checkbox";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import {
   Card,
   CardContent,
@@ -51,6 +68,26 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
+interface RouteFormData {
+  name: string;
+  description: string;
+  vehicle_number: string;
+  driver_name: string;
+  driver_phone: string;
+  capacity: number;
+  monthly_fee: number;
+}
+
+const defaultRouteForm: RouteFormData = {
+  name: "",
+  description: "",
+  vehicle_number: "",
+  driver_name: "",
+  driver_phone: "",
+  capacity: 40,
+  monthly_fee: 3000,
+};
+
 export default function TransportManagement() {
   const { data: routes, isLoading } = useTransportRoutes();
   const { data: stats } = useTransportStats();
@@ -60,37 +97,63 @@ export default function TransportManagement() {
 
   const [selectedRoute, setSelectedRoute] = useState<string | null>(null);
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
-  const [newRoute, setNewRoute] = useState({
-    name: "",
-    description: "",
-    vehicle_number: "",
-    driver_name: "",
-    driver_phone: "",
-    capacity: 40,
-    monthly_fee: 3000,
-  });
+  const [editingRouteId, setEditingRouteId] = useState<string | null>(null);
+  const [assignStudentsRouteId, setAssignStudentsRouteId] = useState<string | null>(null);
+  const [deleteConfirmRouteId, setDeleteConfirmRouteId] = useState<string | null>(null);
+  const [routeForm, setRouteForm] = useState<RouteFormData>(defaultRouteForm);
 
-  const handleCreateRoute = () => {
-    createRoute.mutate(newRoute, {
-      onSuccess: () => {
-        setIsAddDialogOpen(false);
-        setNewRoute({
-          name: "",
-          description: "",
-          vehicle_number: "",
-          driver_name: "",
-          driver_phone: "",
-          capacity: 40,
-          monthly_fee: 3000,
-        });
-        toast.success("Route created successfully");
-      },
-    });
+  const handleOpenAddDialog = () => {
+    setEditingRouteId(null);
+    setRouteForm(defaultRouteForm);
+    setIsAddDialogOpen(true);
   };
 
-  const handleDeleteRoute = (routeId: string) => {
-    if (confirm("Are you sure you want to delete this route?")) {
-      deleteRoute.mutate(routeId);
+  const handleOpenEditDialog = (route: any) => {
+    setEditingRouteId(route.id);
+    setRouteForm({
+      name: route.name || "",
+      description: route.description || "",
+      vehicle_number: route.vehicle_number || "",
+      driver_name: route.driver_name || "",
+      driver_phone: route.driver_phone || "",
+      capacity: route.capacity || 40,
+      monthly_fee: route.monthly_fee || 3000,
+    });
+    setIsAddDialogOpen(true);
+  };
+
+  const handleSubmitRoute = () => {
+    if (editingRouteId) {
+      updateRoute.mutate(
+        { id: editingRouteId, ...routeForm },
+        {
+          onSuccess: () => {
+            setIsAddDialogOpen(false);
+            setEditingRouteId(null);
+            setRouteForm(defaultRouteForm);
+            toast.success("Route updated successfully");
+          },
+        }
+      );
+    } else {
+      createRoute.mutate(routeForm, {
+        onSuccess: () => {
+          setIsAddDialogOpen(false);
+          setRouteForm(defaultRouteForm);
+          toast.success("Route created successfully");
+        },
+      });
+    }
+  };
+
+  const handleDeleteRoute = () => {
+    if (deleteConfirmRouteId) {
+      deleteRoute.mutate(deleteConfirmRouteId, {
+        onSuccess: () => {
+          setDeleteConfirmRouteId(null);
+          toast.success("Route deleted successfully");
+        },
+      });
     }
   };
 
@@ -107,128 +170,10 @@ export default function TransportManagement() {
             Manage school bus routes, stops, and student assignments
           </p>
         </div>
-        <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
-          <DialogTrigger asChild>
-            <Button>
-              <Plus className="h-4 w-4 mr-2" />
-              Add Route
-            </Button>
-          </DialogTrigger>
-          <DialogContent className="sm:max-w-md">
-            <DialogHeader>
-              <DialogTitle>Create New Route</DialogTitle>
-              <DialogDescription>
-                Add a new transport route for students
-              </DialogDescription>
-            </DialogHeader>
-            <div className="grid gap-4 py-4">
-              <div className="grid gap-2">
-                <Label htmlFor="name">Route Name</Label>
-                <Input
-                  id="name"
-                  placeholder="e.g., Route A - North"
-                  value={newRoute.name}
-                  onChange={(e) =>
-                    setNewRoute({ ...newRoute, name: e.target.value })
-                  }
-                />
-              </div>
-              <div className="grid gap-2">
-                <Label htmlFor="description">Description</Label>
-                <Input
-                  id="description"
-                  placeholder="Brief description of the route"
-                  value={newRoute.description}
-                  onChange={(e) =>
-                    setNewRoute({ ...newRoute, description: e.target.value })
-                  }
-                />
-              </div>
-              <div className="grid grid-cols-2 gap-4">
-                <div className="grid gap-2">
-                  <Label htmlFor="vehicle">Vehicle Number</Label>
-                  <Input
-                    id="vehicle"
-                    placeholder="KAA 123B"
-                    value={newRoute.vehicle_number}
-                    onChange={(e) =>
-                      setNewRoute({
-                        ...newRoute,
-                        vehicle_number: e.target.value,
-                      })
-                    }
-                  />
-                </div>
-                <div className="grid gap-2">
-                  <Label htmlFor="capacity">Capacity</Label>
-                  <Input
-                    id="capacity"
-                    type="number"
-                    value={newRoute.capacity}
-                    onChange={(e) =>
-                      setNewRoute({
-                        ...newRoute,
-                        capacity: parseInt(e.target.value),
-                      })
-                    }
-                  />
-                </div>
-              </div>
-              <div className="grid grid-cols-2 gap-4">
-                <div className="grid gap-2">
-                  <Label htmlFor="driver">Driver Name</Label>
-                  <Input
-                    id="driver"
-                    placeholder="John Doe"
-                    value={newRoute.driver_name}
-                    onChange={(e) =>
-                      setNewRoute({ ...newRoute, driver_name: e.target.value })
-                    }
-                  />
-                </div>
-                <div className="grid gap-2">
-                  <Label htmlFor="phone">Driver Phone</Label>
-                  <Input
-                    id="phone"
-                    placeholder="+254..."
-                    value={newRoute.driver_phone}
-                    onChange={(e) =>
-                      setNewRoute({ ...newRoute, driver_phone: e.target.value })
-                    }
-                  />
-                </div>
-              </div>
-              <div className="grid gap-2">
-                <Label htmlFor="fee">Monthly Fee (KES)</Label>
-                <Input
-                  id="fee"
-                  type="number"
-                  value={newRoute.monthly_fee}
-                  onChange={(e) =>
-                    setNewRoute({
-                      ...newRoute,
-                      monthly_fee: parseInt(e.target.value),
-                    })
-                  }
-                />
-              </div>
-            </div>
-            <DialogFooter>
-              <Button
-                variant="outline"
-                onClick={() => setIsAddDialogOpen(false)}
-              >
-                Cancel
-              </Button>
-              <Button
-                onClick={handleCreateRoute}
-                disabled={createRoute.isPending || !newRoute.name}
-              >
-                Create Route
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
+        <Button onClick={handleOpenAddDialog}>
+          <Plus className="h-4 w-4 mr-2" />
+          Add Route
+        </Button>
       </div>
 
       {/* Stats Cards */}
@@ -351,16 +296,33 @@ export default function TransportManagement() {
                           variant="ghost"
                           size="icon"
                           onClick={() => setSelectedRoute(route.id)}
+                          title="View stops"
                         >
                           <Eye className="h-4 w-4" />
                         </Button>
                         <Button
                           variant="ghost"
                           size="icon"
-                          onClick={() => handleDeleteRoute(route.id)}
-                          disabled={deleteRoute.isPending}
+                          onClick={() => setAssignStudentsRouteId(route.id)}
+                          title="Assign students"
                         >
-                          <Trash2 className="h-4 w-4" />
+                          <UserPlus className="h-4 w-4" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => handleOpenEditDialog(route)}
+                          title="Edit route"
+                        >
+                          <Pencil className="h-4 w-4" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => setDeleteConfirmRouteId(route.id)}
+                          title="Delete route"
+                        >
+                          <Trash2 className="h-4 w-4 text-destructive" />
                         </Button>
                       </div>
                     </TableCell>
@@ -389,7 +351,359 @@ export default function TransportManagement() {
           onClose={() => setSelectedRoute(null)}
         />
       )}
+
+      {/* Add/Edit Route Dialog */}
+      <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>
+              {editingRouteId ? "Edit Route" : "Create New Route"}
+            </DialogTitle>
+            <DialogDescription>
+              {editingRouteId
+                ? "Update route details"
+                : "Add a new transport route for students"}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="grid gap-4 py-4">
+            <div className="grid gap-2">
+              <Label htmlFor="name">Route Name *</Label>
+              <Input
+                id="name"
+                placeholder="e.g., Route A - North"
+                value={routeForm.name}
+                onChange={(e) =>
+                  setRouteForm({ ...routeForm, name: e.target.value })
+                }
+              />
+            </div>
+            <div className="grid gap-2">
+              <Label htmlFor="description">Description</Label>
+              <Input
+                id="description"
+                placeholder="Brief description of the route"
+                value={routeForm.description}
+                onChange={(e) =>
+                  setRouteForm({ ...routeForm, description: e.target.value })
+                }
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div className="grid gap-2">
+                <Label htmlFor="vehicle">Vehicle Number</Label>
+                <Input
+                  id="vehicle"
+                  placeholder="KAA 123B"
+                  value={routeForm.vehicle_number}
+                  onChange={(e) =>
+                    setRouteForm({
+                      ...routeForm,
+                      vehicle_number: e.target.value,
+                    })
+                  }
+                />
+              </div>
+              <div className="grid gap-2">
+                <Label htmlFor="capacity">Capacity</Label>
+                <Input
+                  id="capacity"
+                  type="number"
+                  value={routeForm.capacity}
+                  onChange={(e) =>
+                    setRouteForm({
+                      ...routeForm,
+                      capacity: parseInt(e.target.value) || 40,
+                    })
+                  }
+                />
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div className="grid gap-2">
+                <Label htmlFor="driver">Driver Name</Label>
+                <Input
+                  id="driver"
+                  placeholder="John Doe"
+                  value={routeForm.driver_name}
+                  onChange={(e) =>
+                    setRouteForm({ ...routeForm, driver_name: e.target.value })
+                  }
+                />
+              </div>
+              <div className="grid gap-2">
+                <Label htmlFor="phone">Driver Phone</Label>
+                <Input
+                  id="phone"
+                  placeholder="+254..."
+                  value={routeForm.driver_phone}
+                  onChange={(e) =>
+                    setRouteForm({ ...routeForm, driver_phone: e.target.value })
+                  }
+                />
+              </div>
+            </div>
+            <div className="grid gap-2">
+              <Label htmlFor="fee">Monthly Fee (KES)</Label>
+              <Input
+                id="fee"
+                type="number"
+                value={routeForm.monthly_fee}
+                onChange={(e) =>
+                  setRouteForm({
+                    ...routeForm,
+                    monthly_fee: parseInt(e.target.value) || 0,
+                  })
+                }
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => {
+                setIsAddDialogOpen(false);
+                setEditingRouteId(null);
+              }}
+            >
+              Cancel
+            </Button>
+            <Button
+              onClick={handleSubmitRoute}
+              disabled={createRoute.isPending || updateRoute.isPending || !routeForm.name}
+            >
+              {(createRoute.isPending || updateRoute.isPending) && (
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              )}
+              {editingRouteId ? "Update Route" : "Create Route"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Assign Students Dialog */}
+      {assignStudentsRouteId && (
+        <AssignStudentsDialog
+          routeId={assignStudentsRouteId}
+          routeName={routes?.find((r) => r.id === assignStudentsRouteId)?.name || ""}
+          onClose={() => setAssignStudentsRouteId(null)}
+        />
+      )}
+
+      {/* Delete Confirmation Dialog */}
+      <AlertDialog
+        open={!!deleteConfirmRouteId}
+        onOpenChange={() => setDeleteConfirmRouteId(null)}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete Route</AlertDialogTitle>
+            <AlertDialogDescription>
+              Are you sure you want to delete this route? All assigned students
+              will be unassigned. This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleDeleteRoute}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              {deleteRoute.isPending ? "Deleting..." : "Delete"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
+  );
+}
+
+// Assign Students Dialog Component
+function AssignStudentsDialog({
+  routeId,
+  routeName,
+  onClose,
+}: {
+  routeId: string;
+  routeName: string;
+  onClose: () => void;
+}) {
+  const [searchQuery, setSearchQuery] = useState("");
+  const [selectedStudents, setSelectedStudents] = useState<string[]>([]);
+
+  const { data: students, isLoading: studentsLoading } = useStudents();
+  const { data: assignments } = useRouteAssignments(routeId);
+  const assignMutation = useAssignStudentToRoute();
+  const removeMutation = useRemoveStudentFromRoute();
+
+  // Get IDs of students already assigned
+  const assignedStudentIds = useMemo(() => {
+    return new Set(assignments?.map((a) => a.student_id) || []);
+  }, [assignments]);
+
+  // Filter students based on search
+  const filteredStudents = useMemo(() => {
+    if (!students) return [];
+    return students.filter((student) => {
+      if (assignedStudentIds.has(student.id)) return false;
+      if (searchQuery) {
+        const search = searchQuery.toLowerCase();
+        const fullName = `${student.first_name || ""} ${student.last_name || ""}`.toLowerCase();
+        const admNo = (student.admission_number || "").toLowerCase();
+        return fullName.includes(search) || admNo.includes(search);
+      }
+      return true;
+    });
+  }, [students, searchQuery, assignedStudentIds]);
+
+  const handleToggleStudent = (studentId: string) => {
+    setSelectedStudents((prev) =>
+      prev.includes(studentId)
+        ? prev.filter((id) => id !== studentId)
+        : [...prev, studentId]
+    );
+  };
+
+  const handleAssignStudents = async () => {
+    for (const studentId of selectedStudents) {
+      await assignMutation.mutateAsync({ route_id: routeId, student_id: studentId });
+    }
+    setSelectedStudents([]);
+    toast.success(`Assigned ${selectedStudents.length} student(s) to route`);
+  };
+
+  const handleRemoveStudent = async (assignmentId: string) => {
+    await removeMutation.mutateAsync(assignmentId);
+    toast.success("Student removed from route");
+  };
+
+  return (
+    <Dialog open={true} onOpenChange={() => onClose()}>
+      <DialogContent className="sm:max-w-lg max-h-[90vh]">
+        <DialogHeader>
+          <DialogTitle>Assign Students to Route</DialogTitle>
+          <DialogDescription>
+            Manage student assignments for <strong>{routeName}</strong>
+          </DialogDescription>
+        </DialogHeader>
+
+        <Tabs defaultValue="assign" className="w-full">
+          <TabsList className="grid w-full grid-cols-2">
+            <TabsTrigger value="assign">Assign New</TabsTrigger>
+            <TabsTrigger value="current">
+              Current ({assignments?.length || 0})
+            </TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="assign" className="space-y-4">
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                placeholder="Search students..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="pl-9"
+              />
+            </div>
+
+            <ScrollArea className="h-[250px] border rounded-md p-2">
+              {studentsLoading ? (
+                <div className="flex items-center justify-center h-full">
+                  <Loader2 className="h-6 w-6 animate-spin" />
+                </div>
+              ) : filteredStudents.length === 0 ? (
+                <div className="text-center py-8 text-muted-foreground">
+                  <Users className="h-8 w-8 mx-auto mb-2 opacity-50" />
+                  <p className="text-sm">
+                    {searchQuery
+                      ? "No students found"
+                      : "All students are already assigned"}
+                  </p>
+                </div>
+              ) : (
+                <div className="space-y-1">
+                  {filteredStudents.map((student) => (
+                    <div
+                      key={student.id}
+                      className="flex items-center gap-3 p-2 hover:bg-muted rounded-md cursor-pointer"
+                      onClick={() => handleToggleStudent(student.id)}
+                    >
+                      <Checkbox
+                        checked={selectedStudents.includes(student.id)}
+                        onCheckedChange={() => handleToggleStudent(student.id)}
+                      />
+                      <div className="flex-1 min-w-0">
+                        <p className="font-medium truncate">
+                          {student.first_name} {student.last_name}
+                        </p>
+                        <p className="text-sm text-muted-foreground">
+                          {student.admission_number}
+                        </p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </ScrollArea>
+
+            {selectedStudents.length > 0 && (
+              <Button
+                onClick={handleAssignStudents}
+                disabled={assignMutation.isPending}
+                className="w-full"
+              >
+                {assignMutation.isPending && (
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                )}
+                Assign {selectedStudents.length} Student(s)
+              </Button>
+            )}
+          </TabsContent>
+
+          <TabsContent value="current" className="space-y-4">
+            <ScrollArea className="h-[300px]">
+              {assignments?.length === 0 ? (
+                <div className="text-center py-8 text-muted-foreground">
+                  <Users className="h-8 w-8 mx-auto mb-2 opacity-50" />
+                  <p>No students assigned to this route</p>
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  {assignments?.map((assignment) => (
+                    <div
+                      key={assignment.id}
+                      className="flex items-center justify-between p-3 border rounded-lg"
+                    >
+                      <div>
+                        <p className="font-medium">
+                          {assignment.student?.first_name} {assignment.student?.last_name}
+                        </p>
+                        <p className="text-sm text-muted-foreground">
+                          {assignment.student?.admission_number}
+                        </p>
+                      </div>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => handleRemoveStudent(assignment.id)}
+                        disabled={removeMutation.isPending}
+                      >
+                        <X className="h-4 w-4 text-destructive" />
+                      </Button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </ScrollArea>
+          </TabsContent>
+        </Tabs>
+
+        <DialogFooter>
+          <Button variant="outline" onClick={onClose}>
+            Close
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }
 

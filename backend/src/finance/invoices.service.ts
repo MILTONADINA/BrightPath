@@ -1,0 +1,196 @@
+import { Injectable } from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service';
+import { Prisma } from '@prisma/client';
+
+export interface InvoiceItemDto {
+  description: string;
+  amount: number;
+  fee_profile_id?: string;
+  quantity?: number;
+  unit_price?: number;
+}
+
+export interface CreateInvoiceWithItemsDto
+  extends Prisma.invoicesUncheckedCreateInput {
+  items?: InvoiceItemDto[];
+}
+
+@Injectable()
+export class InvoicesService {
+  constructor(private prisma: PrismaService) {}
+
+  async create(userId: string, data: CreateInvoiceWithItemsDto) {
+    const user = await this.prisma.public_users.findUnique({
+      where: { id: userId },
+      select: { tenant_id: true },
+    });
+
+    if (!user?.tenant_id) {
+      throw new Error('User does not have a tenant assigned');
+    }
+
+    const { items, ...invoiceData } = data;
+
+    return this.prisma.invoices.create({
+      data: {
+        ...invoiceData,
+        tenant_id: user.tenant_id,
+        invoice_items:
+          items && Array.isArray(items)
+            ? {
+                create: items.map((item) => ({
+                  tenant_id: user.tenant_id!,
+                  description: item.description,
+                  amount: item.amount,
+                  fee_structure_id: item.fee_profile_id,
+                  quantity: item.quantity || 1,
+                  unit_price: item.unit_price || item.amount,
+                })),
+              }
+            : undefined,
+      },
+      include: {
+        invoice_items: true,
+      },
+    });
+  }
+
+  async findAll(userId: string, studentId?: string, status?: string) {
+    const user = await this.prisma.public_users.findUnique({
+      where: { id: userId },
+      select: { tenant_id: true },
+    });
+
+    if (!user?.tenant_id) {
+      return [];
+    }
+
+    const where: Prisma.invoicesWhereInput = {
+      tenant_id: user.tenant_id,
+    };
+    if (studentId) where.student_id = studentId;
+    if (status) where.status = status;
+
+    return this.prisma.invoices.findMany({
+      where,
+      include: {
+        students: {
+          select: {
+            id: true,
+            first_name: true,
+            last_name: true,
+            admission_number: true,
+          },
+        },
+        invoice_items: true,
+      },
+      orderBy: { issue_date: 'desc' },
+    });
+  }
+
+  async findOne(userId: string, id: string) {
+    const user = await this.prisma.public_users.findUnique({
+      where: { id: userId },
+      select: { tenant_id: true },
+    });
+
+    if (!user?.tenant_id) {
+      return null;
+    }
+
+    return this.prisma.invoices.findUnique({
+      where: { id, tenant_id: user.tenant_id },
+      include: {
+        students: {
+          select: {
+            id: true,
+            first_name: true,
+            last_name: true,
+            admission_number: true,
+          },
+        },
+        invoice_items: true,
+        payments: true,
+      },
+    });
+  }
+
+  async update(
+    userId: string,
+    id: string,
+    data: Prisma.invoicesUncheckedUpdateInput,
+  ) {
+    const user = await this.prisma.public_users.findUnique({
+      where: { id: userId },
+      select: { tenant_id: true },
+    });
+
+    if (!user?.tenant_id) {
+      throw new Error('User does not have a tenant assigned');
+    }
+
+    return this.prisma.invoices.update({
+      where: { id, tenant_id: user.tenant_id },
+      data,
+      include: { invoice_items: true },
+    });
+  }
+
+  async getStats(userId: string) {
+    const user = await this.prisma.public_users.findUnique({
+      where: { id: userId },
+      select: { tenant_id: true },
+    });
+
+    if (!user?.tenant_id) {
+      return {
+        totalInvoiced: 0,
+        totalCollected: 0,
+        totalPending: 0,
+        totalInvoices: 0,
+        paidCount: 0,
+        pendingCount: 0,
+        overdueCount: 0,
+      };
+    }
+
+    const aggregations = await this.prisma.invoices.aggregate({
+      where: { tenant_id: user.tenant_id },
+      _sum: {
+        total_amount: true,
+        amount_paid: true,
+      },
+      _count: {
+        id: true,
+      },
+    });
+
+    const paidCount = await this.prisma.invoices.count({
+      where: { tenant_id: user.tenant_id, status: 'paid' },
+    });
+
+    const pendingCount = await this.prisma.invoices.count({
+      where: {
+        tenant_id: user.tenant_id,
+        status: { in: ['pending', 'draft'] },
+      },
+    });
+
+    const overdueCount = await this.prisma.invoices.count({
+      where: { tenant_id: user.tenant_id, status: 'overdue' },
+    });
+
+    const totalInvoiced = Number(aggregations._sum.total_amount) || 0;
+    const totalCollected = Number(aggregations._sum.amount_paid) || 0;
+
+    return {
+      totalInvoiced,
+      totalCollected,
+      totalPending: totalInvoiced - totalCollected,
+      totalInvoices: aggregations._count.id || 0,
+      paidCount,
+      pendingCount,
+      overdueCount,
+    };
+  }
+}

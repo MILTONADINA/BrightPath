@@ -16,6 +16,7 @@ import {
   UserCheck,
   MessageSquare,
   Library,
+  Upload,
 } from "lucide-react";
 import {
   Sidebar,
@@ -57,6 +58,7 @@ const getMenuItems = (): Array<{
     { title: "Integrations", url: "/integrations", icon: BookOpen },
     { title: "Comms Settings", url: "/communication/settings", icon: MessageSquare },
     { title: "Data Tools", url: "/data-tools", icon: BookOpen },
+    { title: "Data Import", url: "/admin/data-import", icon: Upload },
 
     // Principal
     { title: "Analytics", url: "/analytics", icon: BarChart3 },

@@ -1,0 +1,280 @@
+import {
+  Injectable,
+  OnModuleInit,
+  OnModuleDestroy,
+  Logger,
+} from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import Redis from 'ioredis';
+
+/**
+ * Redis Service - Handles Redis connection and operations
+ * Provides caching, session storage, and pub/sub functionality
+ */
+@Injectable()
+export class RedisService implements OnModuleInit, OnModuleDestroy {
+  private readonly logger = new Logger(RedisService.name);
+  private client: Redis;
+  private subscriber: Redis;
+  private publisher: Redis;
+
+  constructor(private configService: ConfigService) {}
+
+  async onModuleInit() {
+    const redisConfig = {
+      host: this.configService.get<string>('REDIS_HOST', 'localhost'),
+      port: this.configService.get<number>('REDIS_PORT', 6379),
+      password: this.configService.get<string>('REDIS_PASSWORD'),
+      db: this.configService.get<number>('REDIS_DB', 0),
+      retryStrategy: (times: number) => {
+        const delay = Math.min(times * 50, 2000);
+        return delay;
+      },
+      maxRetriesPerRequest: 3,
+    };
+
+    // Main client for general operations
+    this.client = new Redis(redisConfig);
+
+    // Dedicated clients for pub/sub
+    this.subscriber = new Redis(redisConfig);
+    this.publisher = new Redis(redisConfig);
+
+    this.client.on('connect', () => {
+      this.logger.log('Redis client connected');
+    });
+
+    this.client.on('error', (error) => {
+      this.logger.error('Redis client error:', error);
+    });
+
+    this.client.on('ready', () => {
+      this.logger.log('Redis client ready');
+    });
+  }
+
+  async onModuleDestroy() {
+    await this.client.quit();
+    await this.subscriber.quit();
+    await this.publisher.quit();
+    this.logger.log('Redis connections closed');
+  }
+
+  /**
+   * Get the main Redis client
+   */
+  getClient(): Redis {
+    return this.client;
+  }
+
+  /**
+   * Get the subscriber client for pub/sub
+   */
+  getSubscriber(): Redis {
+    return this.subscriber;
+  }
+
+  /**
+   * Get the publisher client for pub/sub
+   */
+  getPublisher(): Redis {
+    return this.publisher;
+  }
+
+  // ==================== Caching Methods ====================
+
+  /**
+   * Set a cache value with optional TTL
+   */
+  async set(key: string, value: any, ttlSeconds?: number): Promise<void> {
+    const serialized = JSON.stringify(value);
+    if (ttlSeconds) {
+      await this.client.setex(key, ttlSeconds, serialized);
+    } else {
+      await this.client.set(key, serialized);
+    }
+  }
+
+  /**
+   * Get a cached value
+   */
+  async get<T>(key: string): Promise<T | null> {
+    const value = await this.client.get(key);
+    if (!value) return null;
+    try {
+      return JSON.parse(value) as T;
+    } catch {
+      return value as any;
+    }
+  }
+
+  /**
+   * Delete a cache key
+   */
+  async del(key: string): Promise<void> {
+    await this.client.del(key);
+  }
+
+  /**
+   * Delete multiple keys matching a pattern
+   */
+  async delPattern(pattern: string): Promise<void> {
+    const keys = await this.client.keys(pattern);
+    if (keys.length > 0) {
+      await this.client.del(...keys);
+    }
+  }
+
+  /**
+   * Check if key exists
+   */
+  async exists(key: string): Promise<boolean> {
+    const result = await this.client.exists(key);
+    return result === 1;
+  }
+
+  /**
+   * Set expiration on a key
+   */
+  async expire(key: string, seconds: number): Promise<void> {
+    await this.client.expire(key, seconds);
+  }
+
+  /**
+   * Get TTL of a key
+   */
+  async ttl(key: string): Promise<number> {
+    return await this.client.ttl(key);
+  }
+
+  // ==================== Rate Limiting ====================
+
+  /**
+   * Increment a counter for rate limiting
+   * Returns the current count
+   */
+  async incrementRateLimit(
+    key: string,
+    windowSeconds: number,
+  ): Promise<number> {
+    const current = await this.client.incr(key);
+    if (current === 1) {
+      await this.client.expire(key, windowSeconds);
+    }
+    return current;
+  }
+
+  /**
+   * Check if rate limit is exceeded
+   */
+  async checkRateLimit(
+    identifier: string,
+    maxRequests: number,
+    windowSeconds: number,
+  ): Promise<{ allowed: boolean; current: number; remaining: number }> {
+    const key = `ratelimit:${identifier}`;
+    const current = await this.incrementRateLimit(key, windowSeconds);
+
+    return {
+      allowed: current <= maxRequests,
+      current,
+      remaining: Math.max(0, maxRequests - current),
+    };
+  }
+
+  // ==================== Session Management ====================
+
+  /**
+   * Store session data
+   */
+  async setSession(
+    sessionId: string,
+    data: any,
+    ttlSeconds = 86400,
+  ): Promise<void> {
+    const key = `session:${sessionId}`;
+    await this.set(key, data, ttlSeconds);
+  }
+
+  /**
+   * Get session data
+   */
+  async getSession<T>(sessionId: string): Promise<T | null> {
+    const key = `session:${sessionId}`;
+    return await this.get<T>(key);
+  }
+
+  /**
+   * Delete session
+   */
+  async deleteSession(sessionId: string): Promise<void> {
+    const key = `session:${sessionId}`;
+    await this.del(key);
+  }
+
+  /**
+   * Extend session TTL
+   */
+  async touchSession(sessionId: string, ttlSeconds = 86400): Promise<void> {
+    const key = `session:${sessionId}`;
+    await this.expire(key, ttlSeconds);
+  }
+
+  // ==================== Pub/Sub ====================
+
+  /**
+   * Publish a message to a channel
+   */
+  async publish(channel: string, message: any): Promise<void> {
+    const serialized = JSON.stringify(message);
+    await this.publisher.publish(channel, serialized);
+  }
+
+  /**
+   * Subscribe to a channel
+   */
+  async subscribe(
+    channel: string,
+    callback: (message: any) => void,
+  ): Promise<void> {
+    await this.subscriber.subscribe(channel);
+    this.subscriber.on('message', (ch, msg) => {
+      if (ch === channel) {
+        try {
+          const parsed = JSON.parse(msg);
+          callback(parsed);
+        } catch {
+          callback(msg);
+        }
+      }
+    });
+  }
+
+  /**
+   * Unsubscribe from a channel
+   */
+  async unsubscribe(channel: string): Promise<void> {
+    await this.subscriber.unsubscribe(channel);
+  }
+
+  // ==================== Health Check ====================
+
+  /**
+   * Check Redis connection health
+   */
+  async healthCheck(): Promise<boolean> {
+    try {
+      const result = await this.client.ping();
+      return result === 'PONG';
+    } catch {
+      return false;
+    }
+  }
+
+  /**
+   * Get Redis info
+   */
+  async getInfo(): Promise<string> {
+    return await this.client.info();
+  }
+}

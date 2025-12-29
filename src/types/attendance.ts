@@ -14,7 +14,7 @@ export interface AttendanceRecord {
   } | null;
   attendance_sessions?: {
     date?: string;
-    class_section_id?: string;
+    class_id?: string;
     session_type?: string;
   } | null;
 }
@@ -32,7 +32,7 @@ export interface AttendanceSummary {
 export interface AttendanceSession {
   id: string;
   date: string;
-  class_section_id: string;
+  class_id: string;
   session_type: string;
   created_at: string;
   updated_at: string;

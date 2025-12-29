@@ -1,0 +1,53 @@
+{
+  "title": "Karibu kwenye Safari ya Usimamizi wa Shule Yako",
+  "subtitle": "Hebu tuanzishe shule yako kwa dakika chache",
+  "steps": {
+    "org_basics": "Maelezo ya Shirika",
+    "branding": "Chapa",
+    "group_configuration": "Usanidi wa Kikundi",
+    "plan_selection": "Chagua Mpango Wako",
+    "integrations": "Uunganisho wa Malipo",
+    "data_import": "Ingiza Data",
+    "roles_invites": "Usanidi wa Timu",
+    "policies_defaults": "Sera na Chaguo-msingi",
+    "templates": "Violezo vya Mawasiliano",
+    "academic_structure": "Muundo wa Kitaaluma",
+    "success": "Umekamilika!"
+  },
+  "org_basics": {
+    "title": "Tuambie kuhusu shule yako",
+    "school_name": "Jina la Shule",
+    "email": "Barua pepe ya Shule",
+    "phone": "Nambari ya Simu",
+    "address": "Anwani",
+    "city": "Mji",
+    "postal_code": "Nambari ya Posta",
+    "website": "Tovuti",
+    "curriculum": "Mtaala",
+    "boarding_type": "Aina ya Malazi",
+    "gender": "Jinsia",
+    "capacity": "Uwezo wa Wanafunzi",
+    "principal_name": "Jina la Mkuu wa Shule",
+    "established_year": "Mwaka wa Kuanzishwa"
+  },
+  "plan_selection": {
+    "title": "Chagua mpango unaofaa kwa shule yako",
+    "free_plan": "Mpango wa Bure",
+    "basic_plan": "Mpango wa Msingi",
+    "professional_plan": "Mpango wa Kitaalam",
+    "enterprise_plan": "Mpango wa Biashara",
+    "monthly": "Kila mwezi",
+    "annual": "Kila mwaka",
+    "save_20": "Okoa 20%",
+    "start_trial": "Anza Majaribio ya Siku 30",
+    "select_plan": "Chagua Mpango"
+  },
+  "completion": {
+    "congratulations": "Hongera!",
+    "setup_complete": "Shule yako sasa imeandaliwa na iko tayari kutumika",
+    "next_steps": "Hatua Zinazofuata",
+    "go_to_dashboard": "Nenda kwa Dashibodi",
+    "invite_team": "Alika Timu Yako",
+    "add_students": "Ongeza Wanafunzi"
+  }
+}

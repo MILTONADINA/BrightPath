@@ -22,7 +22,7 @@ export interface Invoice {
 
 export interface Assessment {
   id: string;
-  class_section_id: string;
+  class_id: string;
   course_id: string | null;
   term_id: string;
   name: string;
@@ -56,7 +56,7 @@ export interface Assessment {
   _count?: {
     grades?: number;
   };
-  class_sections?: {
+  classes?: {
     name: string;
   };
   courses?: {
@@ -112,7 +112,7 @@ export interface FeeProfile {
   description: string | null;
   amount: number;
   term_id: string | null;
-  class_section_id: string | null;
+  class_id: string | null;
   is_mandatory: boolean;
   currency: string;
   created_at: string;
@@ -497,7 +497,7 @@ export interface StaffMember {
   } | null;
   departments?: StaffDepartment[];
   _count?: {
-    timetable_slots: number;
+    timetable_entries: number;
   };
 }
 
@@ -516,7 +516,7 @@ export interface TeacherAssignment {
   id: string;
   teacher_id: string;
   course_id: string;
-  class_section_id: string;
+  class_id: string;
   academic_year_id: string;
   created_at: string;
 }

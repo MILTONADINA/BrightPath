@@ -1,27 +1,26 @@
 import { useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import Papa from "papaparse";
 
 export function useImport() {
   const [isImporting, setIsImporting] = useState(false);
 
   const parseCSV = (text: string): unknown[] => {
-    const lines = text.split("\n").filter(line => line.trim());
-    if (lines.length < 2) return [];
+    // Use papaparse for proper CSV parsing (handles quoted fields, escapes, etc.)
+    const parsed = Papa.parse(text, {
+      header: true,
+      skipEmptyLines: true,
+      transformHeader: (header: string) => header.trim(),
+      transform: (value: string) => value.trim(),
+    });
 
-    const headers = lines[0].split(",").map(h => h.trim());
-    const data = [];
-
-    for (let i = 1; i < lines.length; i++) {
-      const values = lines[i].split(",").map(v => v.trim());
-      const row: unknown = {};
-      headers.forEach((header, index) => {
-        row[header] = values[index];
-      });
-      data.push(row);
+    if (parsed.errors.length > 0) {
+      console.error("CSV parsing errors:", parsed.errors);
+      toast.error(`CSV parsing errors: ${parsed.errors.map(e => e.message).join(", ")}`);
     }
 
-    return data;
+    return parsed.data as unknown[];
   };
 
   const importStudents = async (file: File) => {
@@ -44,9 +43,20 @@ export function useImport() {
         throw new Error(`Missing required fields: ${missingFields.join(", ")}`);
       }
 
-      // Import students
+      // Type-safe student interface
+      interface StudentRecord {
+        email?: string;
+        admission_number: string;
+        full_name: string;
+        phone?: string;
+        date_of_birth?: string;
+        gender?: string;
+      }
+
+      // Import students via Edge Function for secure user creation
+      const typedStudents = students as StudentRecord[];
       const results = await Promise.allSettled(
-        students.map(async (student) => {
+        typedStudents.map(async (student) => {
           // Get current user's tenant and school
           const { data: userData } = await supabase.auth.getUser();
           if (!userData.user) throw new Error("Not authenticated");
@@ -59,47 +69,29 @@ export function useImport() {
 
           if (!profile) throw new Error("Profile not found");
 
-          // Create profile first using RPC or service role
-          // For now, we'll use the auth to create a user first
-          const tempEmail = student.email || `${student.admission_number}@temp.edu`;
-
-          const { data: authData, error: authError } = await supabase.auth.admin.createUser({
-            email: tempEmail,
-            password: Math.random().toString(36),
-            email_confirm: true,
+          // Call Edge Function to create user securely  
+          const { data, error } = await supabase.functions.invoke("bulk-create-users", {
+            body: {
+              users: [{
+                email: student.email || `${student.admission_number}@temp.edu`,
+                username: student.admission_number,
+                full_name: student.full_name,
+                role: "student",
+                phone: student.phone,
+                admission_number: student.admission_number,
+                date_of_birth: student.date_of_birth,
+                gender: student.gender,
+              }],
+              send_invitation_email: true,
+            },
           });
 
-          if (authError) throw authError;
+          if (error) throw error;
+          if (data?.results?.errors?.length > 0) {
+            throw new Error(data.results.errors[0].error);
+          }
 
-          // Update the profile
-          const { error: updateError } = await supabase
-            .from("profiles")
-            .update({
-              full_name: student.full_name,
-              phone: student.phone,
-              date_of_birth: student.date_of_birth,
-              gender: student.gender,
-              address: student.address,
-            })
-            .eq("id", authData.user.id);
-
-          if (updateError) throw updateError;
-
-          // Create student record
-          const { error: studentError } = await supabase
-            .from("students")
-            .insert({
-              profile_id: authData.user.id,
-              admission_number: student.admission_number,
-              guardian_name: student.guardian_name,
-              guardian_phone: student.guardian_phone,
-              guardian_email: student.guardian_email,
-              guardian_relationship: student.guardian_relationship,
-              tenant_id: profile.tenant_id,
-              school_id: profile.school_id,
-            });
-
-          if (studentError) throw studentError;
+          return data;
         })
       );
 
@@ -135,16 +127,26 @@ export function useImport() {
 
       if (!profile) throw new Error("Profile not found");
 
+      // Type-safe grade interface
+      interface GradeRecord {
+        assessment_id: string;
+        student_id: string;
+        score: string | number;
+        grade: string;
+        remarks?: string;
+      }
+
+      const typedGrades = grades as GradeRecord[];
       const results = await Promise.allSettled(
-        grades.map(async (grade) => {
+        typedGrades.map(async (grade) => {
           const { error } = await supabase
             .from("grades")
             .insert({
               assessment_id: grade.assessment_id,
               student_id: grade.student_id,
-              score: parseFloat(grade.score),
+              score: parseFloat(grade.score.toString()),
               grade: grade.grade,
-              remarks: grade.remarks,
+              remarks: grade.remarks || null,
               tenant_id: profile.tenant_id,
             });
 

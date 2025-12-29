@@ -1,10 +1,6 @@
-/**
- * Principal Transfer Requests Management
- * For platform admins to approve/reject transfer requests
- */
-
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { backendApi } from "@/lib/backend-api";
 import { supabase } from "@/integrations/supabase/client";
 import {
   Card,
@@ -128,13 +124,11 @@ export function PrincipalTransferRequests() {
             .eq("role", "principal");
         }
 
-        // Assign principal role to new principal
-        await supabase.from("user_roles").insert({
-          user_id: request.requested_principal_id,
+        // Assign principal role to new principal via API
+        await backendApi.put(`/user-roles/${request.requested_principal_id}`, {
+          roles: ["principal"],
           tenant_id: request.tenant_id,
           school_id: request.school_id,
-          role: "principal",
-          granted_by: user.id,
         });
 
         // Record in audit

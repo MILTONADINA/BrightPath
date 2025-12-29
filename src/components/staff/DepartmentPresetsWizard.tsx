@@ -12,7 +12,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { useDepartmentPresets } from "@/hooks/useDepartmentPresets";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { backendApi } from "@/lib/backend-api";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -50,17 +50,15 @@ export function DepartmentPresetsWizard({
 
       const selectedPresets = presets.filter((p) => selectedIds.includes(p.id));
 
-      const { error } = await supabase.from("departments").insert(
-        selectedPresets.map((preset) => ({
-          school_id: profile.school_id!,
-          tenant_id: profile.tenant_id!,
-          name: preset.name,
-          code: preset.code,
-          description: preset.description,
-        }))
-      );
+      const departments = selectedPresets.map((preset) => ({
+        school_id: profile.school_id!,
+        tenant_id: profile.tenant_id!,
+        name: preset.name,
+        code: preset.code,
+        description: preset.description,
+      }));
 
-      if (error) throw error;
+      await backendApi.post("/departments/bulk", { departments });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["departments"] });

@@ -96,7 +96,7 @@ export async function runHealthChecks(tenantId: string): Promise<HealthCheck[]> 
         let count = 0;
         for (const student of students || []) {
           const { count: enrollCount, error } = await supabase
-            .from("enrollments")
+            .from("student_enrollments")
             .select("id", { count: "exact", head: true })
             .eq("student_id", student.id);
 

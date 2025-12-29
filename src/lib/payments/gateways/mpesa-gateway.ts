@@ -1,0 +1,120 @@
+import {
+    PaymentGateway,
+    PaymentRequest,
+    PaymentResponse,
+    PaymentStatusResponse,
+} from '../payment-gateway';
+import { mpesaClient } from '../processors/mpesa';
+import { supabase } from '@/integrations/supabase/client';
+
+/**
+ * M-Pesa Gateway Implementation
+ */
+export class MpesaGateway implements PaymentGateway {
+    async initiatePayment(request: PaymentRequest): Promise<PaymentResponse> {
+        if (!request.phoneNumber) {
+            throw new Error('Phone number is required for M-Pesa payments');
+        }
+
+        try {
+            // Initiate STK Push
+            const response = await mpesaClient.initiateSTKPush({
+                phoneNumber: request.phoneNumber,
+                amount: request.amount,
+                accountReference: request.reference,
+                transactionDesc: request.description,
+            });
+
+            // Create pending payment record in database
+            const { data: payment, error } = await supabase
+                .from('payments')
+                .insert({
+                    student_id: request.metadata?.studentId,
+                    invoice_id: request.metadata?.invoiceId,
+                    amount: request.amount,
+                    payment_method: 'mpesa',
+                    payment_reference: response.CheckoutRequestID,
+                    phone_number: request.phoneNumber,
+                    payment_date: new Date().toISOString(),
+                    status: 'pending',
+                })
+                .select()
+                .single();
+
+            if (error) {
+                throw error;
+            }
+
+            return {
+                success: true,
+                transactionId: payment.id,
+                status: 'pending',
+                providerReference: response.CheckoutRequestID,
+                requiresAction: true, // User needs to enter PIN
+                message: response.CustomerMessage,
+            };
+        } catch (error) {
+            return {
+                success: false,
+                transactionId: '',
+                status: 'failed',
+                message: error instanceof Error ? error.message : 'Payment initiation failed',
+            };
+        }
+    }
+
+    async checkStatus(transactionId: string): Promise<PaymentStatusResponse> {
+        // Query database for payment
+        const { data: payment, error } = await supabase
+            .from('payments')
+            .select('*')
+            .eq('id', transactionId)
+            .single();
+
+        if (error || !payment) {
+            throw new Error('Payment not found');
+        }
+
+        // If still pending, query M-Pesa API
+        if (payment.status === 'pending' && payment.payment_reference) {
+            try {
+                const mpesaStatus = await mpesaClient.querySTKPush(payment.payment_reference);
+                const status = mpesaClient.parsePaymentStatus(mpesaStatus.ResultCode);
+
+                // Update database if status changed
+                if (status !== 'pending') {
+                    await supabase
+                        .from('payments')
+                        .update({ status })
+                        .eq('id', transactionId);
+                }
+
+                return {
+                    transactionId,
+                    status,
+                    amount: payment.amount,
+                    currency: 'KES',
+                    providerReference: payment.payment_reference,
+                };
+            } catch {
+                // If M-Pesa API query fails, return current database status
+                return {
+                    transactionId,
+                    status: payment.status as PaymentStatusResponse['status'],
+                    amount: payment.amount,
+                    currency: 'KES',
+                    providerReference: payment.payment_reference,
+                };
+            }
+        }
+
+        return {
+            transactionId,
+            status: payment.status as PaymentStatusResponse['status'],
+            amount: payment.amount,
+            currency: 'KES',
+            providerReference: payment.payment_reference,
+            paidAt: payment.status === 'completed' ? new Date(payment.updated_at) : undefined,
+        };
+    }
+}

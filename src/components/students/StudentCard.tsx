@@ -4,10 +4,10 @@ import { Badge } from "@/components/ui/badge";
 import { Eye, Edit, Trash2, Phone, Mail, GraduationCap } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { Checkbox } from "@/components/ui/checkbox";
-import { StudentWithFullProfile } from "@/types/database";
+import { Student } from "@/hooks/use-students";
 
 interface StudentCardProps {
-  student: StudentWithFullProfile;
+  student: Student;
   isSelected?: boolean;
   onSelect?: (id: string, selected: boolean) => void;
   onDelete?: (id: string) => void;
@@ -16,7 +16,7 @@ interface StudentCardProps {
 export function StudentCard({ student, isSelected, onSelect, onDelete }: StudentCardProps) {
   const navigate = useNavigate();
 
-  const getStatusBadge = (status: string) => {
+  const getStatusBadge = (status?: string) => {
     const variants: Record<string, "default" | "secondary" | "destructive"> = {
       active: "default",
       inactive: "secondary",
@@ -25,8 +25,8 @@ export function StudentCard({ student, isSelected, onSelect, onDelete }: Student
     };
 
     return (
-      <Badge variant={variants[status] || "default"} className="text-xs">
-        {status.charAt(0).toUpperCase() + status.slice(1)}
+      <Badge variant={variants[status || 'active'] || "default"} className="text-xs">
+        {(status || 'active').charAt(0).toUpperCase() + (status || 'active').slice(1)}
       </Badge>
     );
   };
@@ -41,13 +41,13 @@ export function StudentCard({ student, isSelected, onSelect, onDelete }: Student
             className="mt-1.5 sm:mt-1 min-h-[36px] min-w-[36px] sm:min-h-[28px] sm:min-w-[28px] md:min-h-[24px] md:min-w-[24px]"
           />
         )}
-        
-          <div className="flex-1 min-w-0">
+
+        <div className="flex-1 min-w-0">
           {/* Header */}
           <div className="flex items-start justify-between gap-3 sm:gap-2 mb-4 sm:mb-3">
             <div className="flex-1 min-w-0">
               <h3 className="font-semibold text-2xl sm:text-xl md:text-lg lg:text-base truncate">
-                {student.profile?.full_name}
+                {student.first_name} {student.last_name}
               </h3>
               <p className="text-lg sm:text-base md:text-sm text-muted-foreground mt-1">
                 {student.admission_number}
@@ -62,32 +62,32 @@ export function StudentCard({ student, isSelected, onSelect, onDelete }: Student
               <GraduationCap className="h-7 w-7 sm:h-6 sm:w-6 md:h-5 md:w-5 lg:h-4 lg:w-4 text-muted-foreground shrink-0" />
               <span className="text-muted-foreground">Class:</span>
               <span className="font-medium truncate">
-                {student.enrollments?.[0]?.class_sections?.name || "Not assigned"}
+                {student.student_enrollments?.[0]?.classes?.name || "Not assigned"}
               </span>
             </div>
-            
-            {student.profile?.email && (
+
+            {student.email && (
               <div className="flex items-center gap-3 sm:gap-2 text-lg sm:text-base md:text-sm">
                 <Mail className="h-7 w-7 sm:h-6 sm:w-6 md:h-5 md:w-5 lg:h-4 lg:w-4 text-muted-foreground shrink-0" />
-                <a 
-                  href={`mailto:${student.profile.email}`}
+                <a
+                  href={`mailto:${student.email}`}
                   className="text-primary hover:underline truncate touch-manipulation min-h-[44px] sm:min-h-0 flex items-center"
                   onClick={(e) => e.stopPropagation()}
                 >
-                  {student.profile.email}
+                  {student.email}
                 </a>
               </div>
             )}
-            
-            {student.profile?.phone && (
+
+            {student.phone && (
               <div className="flex items-center gap-3 sm:gap-2 text-lg sm:text-base md:text-sm">
                 <Phone className="h-7 w-7 sm:h-6 sm:w-6 md:h-5 md:w-5 lg:h-4 lg:w-4 text-muted-foreground shrink-0" />
-                <a 
-                  href={`tel:${student.profile.phone}`}
+                <a
+                  href={`tel:${student.phone}`}
                   className="text-primary hover:underline touch-manipulation min-h-[44px] sm:min-h-0 flex items-center"
                   onClick={(e) => e.stopPropagation()}
                 >
-                  {student.profile.phone}
+                  {student.phone}
                 </a>
               </div>
             )}

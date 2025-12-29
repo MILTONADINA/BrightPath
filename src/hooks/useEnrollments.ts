@@ -4,8 +4,8 @@ import { useAuth } from "@/contexts/AuthContext";
 import { Database } from "@/integrations/supabase/types";
 import { toast } from "sonner";
 
-type Enrollment = Database["public"]["Tables"]["enrollments"]["Row"];
-type EnrollmentInsert = Database["public"]["Tables"]["enrollments"]["Insert"];
+type Enrollment = Database["public"]["Tables"]["student_enrollments"]["Row"];
+type EnrollmentInsert = Database["public"]["Tables"]["student_enrollments"]["Insert"];
 
 export interface EnrollmentWithDetails extends Enrollment {
   class_sections: {
@@ -44,7 +44,7 @@ export function useStudentEnrollments(studentId: string) {
       if (!profile?.tenant_id) return [];
 
       const { data, error } = await supabase
-        .from("enrollments")
+        .from("student_enrollments")
         .select(`
           *,
           class_sections(
@@ -68,16 +68,16 @@ export function useStudentEnrollments(studentId: string) {
 /**
  * Get all enrollments for a class section
  */
-export function useClassEnrollments(classSectionId: string) {
+export function useClassEnrollments(classId: string) {
   const { profile } = useAuth();
 
   return useQuery({
-    queryKey: ["enrollments", "class", classSectionId, profile?.tenant_id],
+    queryKey: ["enrollments", "class", classId, profile?.tenant_id],
     queryFn: async () => {
       if (!profile?.tenant_id) return [];
 
       const { data, error } = await supabase
-        .from("enrollments")
+        .from("student_enrollments")
         .select(`
           *,
           students(
@@ -86,7 +86,7 @@ export function useClassEnrollments(classSectionId: string) {
           ),
           academic_years(name, is_current)
         `)
-        .eq("class_section_id", classSectionId)
+        .eq("class_section_id", classId)
         .eq("tenant_id", profile.tenant_id)
         .eq("status", "active")
         .order("enrollment_date", { ascending: true });
@@ -94,26 +94,26 @@ export function useClassEnrollments(classSectionId: string) {
       if (error) throw error;
       return data as EnrollmentWithDetails[];
     },
-    enabled: !!classSectionId && !!profile?.tenant_id,
+    enabled: !!classId && !!profile?.tenant_id,
   });
 }
 
 /**
  * Get enrollment statistics for a class section
  */
-export function useClassEnrollmentStats(classSectionId: string) {
+export function useClassEnrollmentStats(classId: string) {
   const { profile } = useAuth();
 
   return useQuery({
-    queryKey: ["enrollment_stats", classSectionId, profile?.tenant_id],
+    queryKey: ["enrollment_stats", classId, profile?.tenant_id],
     queryFn: async () => {
       if (!profile?.tenant_id) return { enrolled: 0, capacity: 0, available: 0, percentFull: 0 };
 
       // Get class capacity
       const { data: classData, error: classError } = await supabase
-        .from("class_sections")
+        .from("classes")
         .select("capacity")
-        .eq("id", classSectionId)
+        .eq("id", classId)
         .eq("tenant_id", profile.tenant_id)
         .maybeSingle();
 
@@ -121,9 +121,9 @@ export function useClassEnrollmentStats(classSectionId: string) {
 
       // Count active enrollments
       const { count, error: countError } = await supabase
-        .from("enrollments")
+        .from("student_enrollments")
         .select("id", { count: "exact", head: true })
-        .eq("class_section_id", classSectionId)
+        .eq("class_section_id", classId)
         .eq("tenant_id", profile.tenant_id)
         .eq("status", "active");
 
@@ -169,7 +169,7 @@ export function useCreateEnrollment() {
 
       // Check if student is already enrolled in this class for this academic year
       const { data: existing, error: checkError } = await supabase
-        .from("enrollments")
+        .from("student_enrollments")
         .select("id")
         .eq("student_id", data.student_id)
         .eq("class_section_id", data.class_section_id)
@@ -185,7 +185,7 @@ export function useCreateEnrollment() {
 
       // Check class capacity
       const { data: stats } = await supabase
-        .from("class_sections")
+        .from("classes")
         .select("capacity")
         .eq("id", data.class_section_id)
         .eq("tenant_id", profile.tenant_id)
@@ -193,7 +193,7 @@ export function useCreateEnrollment() {
 
       if (stats?.capacity) {
         const { count } = await supabase
-          .from("enrollments")
+          .from("student_enrollments")
           .select("id", { count: "exact", head: true })
           .eq("class_section_id", data.class_section_id)
           .eq("tenant_id", profile.tenant_id)
@@ -206,7 +206,7 @@ export function useCreateEnrollment() {
 
       // Create enrollment - ensure tenant_id is included
       const { data: result, error } = await supabase
-        .from("enrollments")
+        .from("student_enrollments")
         .insert({
           ...data,
           tenant_id: profile.tenant_id,
@@ -278,14 +278,14 @@ export function useUpdateEnrollment() {
 
       // Get old values for audit log
       const { data: oldEnrollment } = await supabase
-        .from("enrollments")
-        .select("status, student_id, class_section_id")
+        .from("student_enrollments")
+        .select("status, student_id, class_id")
         .eq("id", id)
         .eq("tenant_id", profile.tenant_id)
         .maybeSingle();
 
       const { data: result, error } = await supabase
-        .from("enrollments")
+        .from("student_enrollments")
         .update(data)
         .eq("id", id)
         .eq("tenant_id", profile.tenant_id)
@@ -306,7 +306,7 @@ export function useUpdateEnrollment() {
         new_values: { status: result.status },
         metadata: {
           student_id: oldEnrollment?.student_id,
-          class_section_id: oldEnrollment?.class_section_id,
+          class_id: oldEnrollment?.class_id,
         },
         user_id: profile.id,
         tenant_id: profile.tenant_id,
@@ -340,10 +340,10 @@ export function useTransferStudent() {
   return useMutation({
     mutationFn: async ({
       enrollmentId,
-      newClassSectionId,
+      newClassId,
     }: {
       enrollmentId: string;
-      newClassSectionId: string;
+      newClassId: string;
     }) => {
       if (!profile?.tenant_id || !profile?.id) {
         throw new Error("User profile is not fully loaded");
@@ -355,8 +355,8 @@ export function useTransferStudent() {
 
       // Get old enrollment for audit
       const { data: oldEnrollment, error: fetchError } = await supabase
-        .from("enrollments")
-        .select("student_id, class_section_id, academic_year_id")
+        .from("student_enrollments")
+        .select("student_id, class_id, academic_year_id")
         .eq("id", enrollmentId)
         .eq("tenant_id", profile.tenant_id)
         .maybeSingle();
@@ -366,7 +366,7 @@ export function useTransferStudent() {
 
       // Complete old enrollment
       const { error: completeError } = await supabase
-        .from("enrollments")
+        .from("student_enrollments")
         .update({ status: "completed" })
         .eq("id", enrollmentId)
         .eq("tenant_id", profile.tenant_id);
@@ -375,10 +375,10 @@ export function useTransferStudent() {
 
       // Create new enrollment
       const { data: newEnrollment, error: createError } = await supabase
-        .from("enrollments")
+        .from("student_enrollments")
         .insert({
           student_id: oldEnrollment.student_id,
-          class_section_id: newClassSectionId,
+          class_id: newClassId,
           academic_year_id: oldEnrollment.academic_year_id,
           enrollment_date: new Date().toISOString().split("T")[0],
           status: "active",
@@ -430,14 +430,14 @@ export function useWithdrawEnrollment() {
 
       // Get enrollment data for audit
       const { data: enrollment } = await supabase
-        .from("enrollments")
-        .select("student_id, class_section_id, status")
+        .from("student_enrollments")
+        .select("student_id, class_id, status")
         .eq("id", enrollmentId)
         .eq("tenant_id", profile.tenant_id)
         .maybeSingle();
 
       const { error } = await supabase
-        .from("enrollments")
+        .from("student_enrollments")
         .update({ status: "withdrawn" })
         .eq("id", enrollmentId)
         .eq("tenant_id", profile.tenant_id);
@@ -450,12 +450,12 @@ export function useWithdrawEnrollment() {
         action: "withdraw_enrollment",
         entity_type: "enrollment",
         entity_id: enrollmentId,
-        description: `Student withdrawn from class ${enrollment?.class_section_id}`,
+        description: `Student withdrawn from class ${enrollment?.class_id}`,
         old_values: enrollment ? { status: enrollment.status } : undefined,
         new_values: { status: "withdrawn" },
         metadata: {
           student_id: enrollment?.student_id,
-          class_section_id: enrollment?.class_section_id,
+          class_id: enrollment?.class_id,
         },
         user_id: user.id,
         tenant_id: profile.tenant_id,
@@ -496,14 +496,14 @@ export function useDeleteEnrollment() {
 
       // Get enrollment data before deletion for audit
       const { data: enrollment } = await supabase
-        .from("enrollments")
-        .select("student_id, class_section_id")
+        .from("student_enrollments")
+        .select("student_id, class_id")
         .eq("id", id)
         .eq("tenant_id", profile.tenant_id)
         .maybeSingle();
 
       const { error } = await supabase
-        .from("enrollments")
+        .from("student_enrollments")
         .delete()
         .eq("id", id)
         .eq("tenant_id", profile.tenant_id);
@@ -516,10 +516,10 @@ export function useDeleteEnrollment() {
         action: "delete_enrollment",
         entity_type: "enrollment",
         entity_id: id,
-        description: `Enrollment deleted for student ${enrollment?.student_id} from class ${enrollment?.class_section_id}`,
+        description: `Enrollment deleted for student ${enrollment?.student_id} from class ${enrollment?.class_id}`,
         metadata: {
           student_id: enrollment?.student_id,
-          class_section_id: enrollment?.class_section_id,
+          class_id: enrollment?.class_id,
         },
         user_id: profile.id,
         tenant_id: profile.tenant_id,
@@ -550,11 +550,11 @@ export function useBulkEnroll() {
   return useMutation({
     mutationFn: async ({
       studentIds,
-      classSectionId,
+      classId,
       academicYearId,
     }: {
       studentIds: string[];
-      classSectionId: string;
+      classId: string;
       academicYearId: string;
     }) => {
       const { data: { user } } = await supabase.auth.getUser();
@@ -574,7 +574,7 @@ export function useBulkEnroll() {
 
       const enrollments = studentIds.map((studentId) => ({
         student_id: studentId,
-        class_section_id: classSectionId,
+        class_id: classId,
         academic_year_id: academicYearId,
         enrollment_date: new Date().toISOString().split("T")[0],
         status: "active" as const,
@@ -582,7 +582,7 @@ export function useBulkEnroll() {
       }));
 
       const { data, error } = await supabase
-        .from("enrollments")
+        .from("student_enrollments")
         .insert(enrollments)
         .select();
 
@@ -594,10 +594,10 @@ export function useBulkEnroll() {
         await logAuditEvent({
           action: "bulk_enroll_students",
           entity_type: "enrollment",
-          description: `Bulk enrolled ${data.length} student(s) in class ${classSectionId}`,
+          description: `Bulk enrolled ${data.length} student(s) in class ${classId}`,
           metadata: {
             enrollment_count: data.length,
-            class_section_id: classSectionId,
+            class_id: classId,
             academic_year_id: academicYearId,
             student_ids: studentIds,
           },

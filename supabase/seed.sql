@@ -1,55 +1,27 @@
--- Minimal Seed Data for Local Development
--- This seed file creates essential test data that matches the migration schema
+-- Minimal Seed Data for E2E Tests
 
--- Insert Organization
-INSERT INTO organizations (id, name, country_code, currency) VALUES
-  ('00000000-0000-0000-0000-000000000010', 'Test Organization', 'KE', 'KES');
+-- 1. Create Tenant and Organization
+-- tenants has: id, name, type, slug, status, currency, country_code
+INSERT INTO public.tenants (id, slug, name, type, status, subscription_status, country_code)
+VALUES 
+    ('11111111-1111-1111-1111-111111111111', 'demo', 'Demo School', 'standalone', 'active', 'active', 'KE')
+ON CONFLICT (id) DO NOTHING;
 
--- Insert Tenants
-INSERT INTO tenants (id, organization_id, name, country_code, currency, tier) VALUES
-  ('00000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000010', 'Test School District', 'KE', 'KES', 'gold'),
-  ('00000000-0000-0000-0000-000000000002', '00000000-0000-0000-0000-000000000010', 'Demo Academy', 'KE', 'KES', 'silver');
+-- organizations has: id, tenant_id, name, type
+-- type allowed: primary, secondary, ... (replacing 'school' with 'primary')
+INSERT INTO public.organizations (id, tenant_id, name, type)
+VALUES 
+    ('22222222-2222-2222-2222-222222222222', '11111111-1111-1111-1111-111111111111', 'Demo School Main', 'primary')
+ON CONFLICT (id) DO NOTHING;
 
--- Insert Schools
-INSERT INTO schools (id, tenant_id, name, type, address, phone, email) VALUES
-  ('00000000-0000-0000-0000-000000000100', '00000000-0000-0000-0000-000000000001', 'Primary School A', 'primary', '123 Main St', '+254712345678', 'primary@test.com'),
-  ('00000000-0000-0000-0000-000000000101', '00000000-0000-0000-0000-000000000001', 'Secondary School B', 'secondary', '456 Oak Ave', '+254712345679', 'secondary@test.com'),
-  ('00000000-0000-0000-0000-000000000102', '00000000-0000-0000-0000-000000000002', 'Demo Primary', 'primary', '789 Elm St', '+254712345680', 'demo@test.com');
-
--- Insert Academic Years
-INSERT INTO academic_years (id, tenant_id, school_id, name, start_date, end_date, is_current) VALUES
-  ('00000000-0000-0000-0000-000000000400', '00000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000100', '2024-2025', '2024-01-01', '2024-12-31', true),
-  ('00000000-0000-0000-0000-000000000401', '00000000-0000-0000-0000-000000000002', '00000000-0000-0000-0000-000000000102', '2024-2025', '2024-01-01', '2024-12-31', true);
-
--- Insert Terms
-INSERT INTO terms (id, academic_year_id, tenant_id, name, start_date, end_date, is_current, term_number) VALUES
-  ('00000000-0000-0000-0000-000000000500', '00000000-0000-0000-0000-000000000400', '00000000-0000-0000-0000-000000000001', 'Term 1', '2024-01-01', '2024-04-30', true, 1),
-  ('00000000-0000-0000-0000-000000000501', '00000000-0000-0000-0000-000000000400', '00000000-0000-0000-0000-000000000001', 'Term 2', '2024-05-01', '2024-08-31', false, 2),
-  ('00000000-0000-0000-0000-000000000502', '00000000-0000-0000-0000-000000000400', '00000000-0000-0000-0000-000000000001', 'Term 3', '2024-09-01', '2024-12-31', false, 3);
-
--- Insert Departments
-INSERT INTO departments (id, tenant_id, school_id, name, code) VALUES
-  ('00000000-0000-0000-0000-000000000900', '00000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000101', 'Mathematics', 'MATH'),
-  ('00000000-0000-0000-0000-000000000901', '00000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000101', 'Science', 'SCI'),
-  ('00000000-0000-0000-0000-000000000902', '00000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000101', 'Languages', 'LANG');
-
--- Insert Courses
-INSERT INTO courses (id, tenant_id, school_id, department_id, name, code, description) VALUES
-  ('00000000-0000-0000-0000-000000001000', '00000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000101', '00000000-0000-0000-0000-000000000900', 'Mathematics', 'MATH101', 'Basic Mathematics'),
-  ('00000000-0000-0000-0000-000000001001', '00000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000101', '00000000-0000-0000-0000-000000000901', 'Physics', 'PHY101', 'Basic Physics'),
-  ('00000000-0000-0000-0000-000000001002', '00000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000101', '00000000-0000-0000-0000-000000000902', 'English', 'ENG101', 'English Language');
-
--- Insert Class Sections
-INSERT INTO class_sections (id, tenant_id, school_id, academic_year_id, name, grade_level, capacity) VALUES
-  ('00000000-0000-0000-0000-000000000800', '00000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000100', '00000000-0000-0000-0000-000000000400', 'Grade 1 A', 'Grade 1', 30),
-  ('00000000-0000-0000-0000-000000000801', '00000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000100', '00000000-0000-0000-0000-000000000400', 'Grade 1 B', 'Grade 1', 30),
-  ('00000000-0000-0000-0000-000000000802', '00000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000100', '00000000-0000-0000-0000-000000000400', 'Grade 2 A', 'Grade 2', 30),
-  ('00000000-0000-0000-0000-000000000803', '00000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000101', '00000000-0000-0000-0000-000000000400', 'Form 1 A', 'Form 1', 40);
-
--- Insert Fee Structures  
-INSERT INTO fee_structures (id, tenant_id, school_id, name, amount, fee_type, is_recurring) VALUES
-  ('00000000-0000-0000-0000-000000001100', '00000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000100', 'Tuition Fee', 5000, 'tuition', true),
-  ('00000000-0000-0000-0000-000000001101', '00000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000100', 'Library Fee', 500, 'library', false),
-  ('00000000-0000-0000-0000-000000001102', '00000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000101', 'Tuition Fee', 8000, 'tuition', true);
-
--- Note: Profiles and user data depend on auth.users and will be created via the app or create-test-users script
+-- 2. Create Roles
+-- Using table schema: id, tenant_id, name, display_name, description, type, level
+INSERT INTO public.roles (id, tenant_id, name, display_name, description, type, level)
+VALUES
+    ('33333333-3333-3333-3333-333333333333', '11111111-1111-1111-1111-111111111111', 'super_admin', 'Super Admin', 'System Administrator', 'system', 0),
+    ('44444444-4444-4444-4444-444444444444', '11111111-1111-1111-1111-111111111111', 'school_owner', 'School Owner', 'Owner of the school', 'school', 10),
+    ('55555555-5555-5555-5555-555555555555', '11111111-1111-1111-1111-111111111111', 'admin', 'Administrator', 'School Administrator', 'school', 20),
+    ('66666666-6666-6666-6666-666666666666', '11111111-1111-1111-1111-111111111111', 'teacher', 'Teacher', 'Academic Staff', 'school', 40),
+    ('77777777-7777-7777-7777-777777777777', '11111111-1111-1111-1111-111111111111', 'parent', 'Parent', 'Parent or Guardian', 'guardian', 80),
+    ('88888888-8888-8888-8888-888888888888', '11111111-1111-1111-1111-111111111111', 'student', 'Student', 'Student', 'learner', 100)
+ON CONFLICT (tenant_id, name) DO UPDATE SET id=EXCLUDED.id; 

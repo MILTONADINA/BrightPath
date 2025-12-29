@@ -1,28 +1,32 @@
 /**
  * Comprehensive TypeScript interfaces for Timetable functionality
  * Properly typed to match Supabase query results
+ * Updated to match actual database schema: timetable_entries table
  */
 
 import { Database } from "@/integrations/supabase/types";
 
-// Base types from database
-export type TimetableSlotRow = Database["public"]["Tables"]["timetable_slots"]["Row"];
-export type TimetableSlotInsert = Database["public"]["Tables"]["timetable_slots"]["Insert"];
+// Base types from database - using actual timetable_entries table
+export type TimetableEntryRow = Database["public"]["Tables"]["timetable_entries"]["Row"];
+export type TimetableEntryInsert = Database["public"]["Tables"]["timetable_entries"]["Insert"];
+
+// Backward compatibility aliases
+export type TimetableSlotRow = TimetableEntryRow;
+export type TimetableSlotInsert = TimetableEntryInsert;
 
 // Extended types with relations for queries
-export interface ClassSectionBasic {
+export interface ClassBasic {
   id: string;
   name: string;
-  programs?: {
+  grade_levels?: {
     name: string;
   } | null;
 }
 
-export interface CourseBasic {
+export interface SubjectBasic {
   id: string;
   name: string;
   code: string;
-  credits?: number | null;
 }
 
 export interface ProfileBasic {
@@ -36,45 +40,62 @@ export interface TermBasic {
   name: string;
 }
 
-// Timetable slot with full details (for display)
-export interface TimetableSlotWithDetails {
+// Timetable entry with full details (for display)
+// Matches actual database schema: timetable_entries
+export interface TimetableEntryWithDetails {
   id: string;
-  class_section_id: string;
-  course_id: string;
+  timetable_id: string;
+  class_id: string;
+  subject_id: string;
   teacher_id: string | null;
   room: string | null;
-  day_of_week: number;
+  day_of_week: string; // 'monday', 'tuesday', etc. (VARCHAR, not integer)
+  period_number: number;
   start_time: string;
   end_time: string;
-  term_id: string;
+  notes: string | null;
+  tenant_id: string;
   created_at: string;
-  class_sections: ClassSectionBasic | null;
-  courses: CourseBasic | null;
-  profiles: ProfileBasic | null;
+  updated_at: string;
+  classes: ClassBasic | null;
+  subjects: SubjectBasic | null;
+  staff?: {
+    id: string;
+    profile_id: string | null;
+    profiles?: ProfileBasic | null;
+  } | null;
 }
 
-// Form data for creating/updating slots
-export interface TimetableSlotFormData {
-  class_section_id: string;
-  course_id: string | null;
+// Backward compatibility alias
+export type TimetableSlotWithDetails = TimetableEntryWithDetails;
+
+// Form data for creating/updating entries
+export interface TimetableEntryFormData {
+  timetable_id: string;
+  class_id: string;
+  subject_id: string; // NOT NULL in database
   teacher_id: string | null;
   room: string | null;
-  day_of_week: number;
+  day_of_week: string; // 'monday', 'tuesday', etc. (VARCHAR)
+  period_number: number;
   start_time: string;
   end_time: string;
-  term_id: string;
+  notes?: string | null;
 }
+
+// Backward compatibility alias
+export type TimetableSlotFormData = TimetableEntryFormData;
 
 // Timetable generation types
 export interface TimeSlot {
-  dayOfWeek: number;
+  dayOfWeek: number | string; // Can be number (1-7) or string ('monday', etc.)
   startTime: string;
   endTime: string;
 }
 
 export interface ClassAssignment {
   classId: string;
-  courseId: string;
+  subjectId: string; // Changed from courseId to subjectId
   teacherId: string;
   room?: string;
 }
@@ -92,7 +113,7 @@ export interface GenerationConfig {
   periodDuration: number;
   breakTime: Array<{ start: string; duration: number }>;
   lunchTime: { start: string; duration: number };
-  daysOfWeek: number[];
+  daysOfWeek: number[] | string[]; // Can be numbers or day names
   subjectHoursPerWeek: Record<string, number>;
   avoidEarlyMorning: string[];
   avoidLateAfternoon: string[];
@@ -144,13 +165,15 @@ export interface ClassNoBreakConflict {
 
 export type TimetableConflict = TeacherConflict | RoomConflict | ClassNoBreakConflict;
 
-// Day of week utilities
+// Day of week utilities - updated to use string values
 export const DAYS_OF_WEEK = [
-  { value: "1", label: "Monday" },
-  { value: "2", label: "Tuesday" },
-  { value: "3", label: "Wednesday" },
-  { value: "4", label: "Thursday" },
-  { value: "5", label: "Friday" },
+  { value: "monday", label: "Monday" },
+  { value: "tuesday", label: "Tuesday" },
+  { value: "wednesday", label: "Wednesday" },
+  { value: "thursday", label: "Thursday" },
+  { value: "friday", label: "Friday" },
+  { value: "saturday", label: "Saturday" },
+  { value: "sunday", label: "Sunday" },
 ] as const;
 
 export const STANDARD_PERIODS = [

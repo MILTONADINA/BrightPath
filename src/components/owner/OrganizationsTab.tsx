@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { backendApi } from "@/lib/backend-api";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -38,29 +38,19 @@ export function OrganizationsTab() {
   const { data: organizations, isLoading, refetch } = useQuery({
     queryKey: ["owner-organizations"],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("organizations")
-        .select(`
-          *,
-          tenants:tenants(count)
-        `)
-        .order("created_at", { ascending: false });
-
-      if (error) throw error;
-      return data;
+      const response = await backendApi.get("/organizations");
+      return response.data;
     },
   });
 
   const handleCreateOrg = async () => {
     try {
-      const { error } = await supabase.from("organizations").insert({
+      await backendApi.post("/organizations", {
         name: newOrgName,
         billing_contact_email: newOrgEmail,
         billing_contact_phone: newOrgPhone,
         currency: newOrgCurrency,
       });
-
-      if (error) throw error;
 
       toast({
         title: "Organization created",

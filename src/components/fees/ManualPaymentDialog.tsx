@@ -11,11 +11,12 @@ import { Textarea } from "@/components/ui/textarea";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { AlertCircle, Upload, CheckCircle, XCircle } from "lucide-react";
-import type { PaymentMethod, PaymentStatus, PaymentInsert, ReceiptInsert } from "@/types/supabase-helpers";
+import type { PaymentMethod } from "@/types/supabase-helpers";
+import { usePayments } from "@/hooks/use-finance";
 
 const manualPaymentSchema = z.object({
   receipt_number: z.string().min(3, "Receipt number must be at least 3 characters"),
@@ -80,90 +81,35 @@ export function ManualPaymentDialog({
     setVerificationStatus(data ? 'valid' : 'duplicate');
   };
 
-  const createPaymentMutation = useMutation({
-    mutationFn: async (data: ManualPaymentForm) => {
-      // Create payment record
-      const paymentPayload: PaymentInsert = {
-        invoice_id: invoiceId,
-        amount: data.amount,
-        method: data.receipt_type as PaymentMethod,
-        provider: data.bank_name || 'manual',
-        phone_number: data.payer_phone || null,
-        status: 'completed' as PaymentStatus,
-        payment_reference: `MANUAL-${data.receipt_number}`,
-        paid_at: data.transaction_date,
-      };
+  /* 
+   * Refactored to use Backend API via usePayments hook.
+   * This ensures atomicity and consistency handled by the server.
+   */
+  // const createPaymentMutation = useMutation({...}) // Removed local mutation
 
-      const { data: payment, error: paymentError } = await supabase
-        .from("payments")
-        .insert(paymentPayload)
-        .select()
-        .single();
-
-      if (paymentError) throw paymentError;
-
-      // Create receipt record
-      const receiptPayload: ReceiptInsert = {
-        receipt_number: data.receipt_number,
-        payment_id: payment.id,
-        issued_by: profile?.id || null,
-        issued_at: new Date().toISOString(),
-      };
-
-      const { error: receiptError } = await supabase
-        .from("receipts")
-        .insert(receiptPayload);
-
-      if (receiptError) throw receiptError;
-
-      // Update invoice
-      const { data: invoice } = await supabase
-        .from("invoices")
-        .select("total_amount, paid_amount")
-        .eq("id", invoiceId)
-        .single();
-
-      if (invoice) {
-        const newPaidAmount = (invoice.paid_amount || 0) + data.amount;
-        let newStatus: 'paid' | 'partial' | 'pending' = 'pending';
-
-        if (newPaidAmount >= invoice.total_amount) {
-          newStatus = 'paid';
-        } else if (newPaidAmount > 0) {
-          newStatus = 'partial';
-        }
-
-        await supabase
-          .from("invoices")
-          .update({
-            paid_amount: newPaidAmount,
-            status: newStatus,
-          })
-          .eq("id", invoiceId);
-      }
-
-      return payment;
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["invoices"] });
-      queryClient.invalidateQueries({ queryKey: ["payments"] });
-      toast.success("Payment recorded successfully. Pending verification.");
-      onOpenChange(false);
-      form.reset();
-      setReceiptImage(null);
-      setVerificationStatus(null);
-    },
-    onError: (error: Error) => {
-      toast.error(`Failed to record payment: ${error.message}`);
-    },
-  });
+  const { recordPayment, isRecording } = usePayments();
 
   const onSubmit = (data: ManualPaymentForm) => {
     if (verificationStatus === 'duplicate') {
       toast.error("This receipt number has already been used");
       return;
     }
-    createPaymentMutation.mutate(data);
+
+    recordPayment({
+      invoice_id: invoiceId,
+      amount: data.amount,
+      payment_date: data.transaction_date,
+      method: data.receipt_type,
+      reference_number: data.receipt_number,
+    }, {
+      onSuccess: () => {
+        // Invalidate queries handled by the hook, but we can do extra cleanup here
+        onOpenChange(false);
+        form.reset();
+        setReceiptImage(null);
+        setVerificationStatus(null);
+      }
+    });
   };
 
   return (
@@ -281,11 +227,11 @@ export function ManualPaymentDialog({
           {(form.watch("receipt_type") === "mpesa" ||
             form.watch("receipt_type") === "mtn_momo" ||
             form.watch("receipt_type") === "airtel_money") && (
-            <div className="space-y-2">
-              <Label htmlFor="payer_phone">Mobile Number</Label>
-              <Input id="payer_phone" {...form.register("payer_phone")} placeholder="+254..." />
-            </div>
-          )}
+              <div className="space-y-2">
+                <Label htmlFor="payer_phone">Mobile Number</Label>
+                <Input id="payer_phone" {...form.register("payer_phone")} placeholder="+254..." />
+              </div>
+            )}
 
           <div className="space-y-2">
             <Label htmlFor="verification_notes">Notes (Optional)</Label>
@@ -326,8 +272,8 @@ export function ManualPaymentDialog({
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
               Cancel
             </Button>
-            <Button type="submit" disabled={createPaymentMutation.isPending || verificationStatus === 'duplicate'}>
-              {createPaymentMutation.isPending ? "Recording..." : "Record Payment"}
+            <Button type="submit" disabled={isRecording || verificationStatus === 'duplicate'}>
+              {isRecording ? "Recording..." : "Record Payment"}
             </Button>
           </div>
         </form>

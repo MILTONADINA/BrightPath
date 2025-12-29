@@ -1,0 +1,53 @@
+{
+  "title": "مرحباً بك في رحلة إدارة مدرستك",
+  "subtitle": "لنقم بإعداد مدرستك في دقائق",
+  "steps": {
+    "org_basics": "تفاصيل المؤسسة",
+    "branding": "الهوية التجارية",
+    "group_configuration": "إعداد المجموعة",
+    "plan_selection": "اختر خطتك",
+    "integrations": "تكامل الدفع",
+    "data_import": "استيراد البيانات",
+    "roles_invites": "إعداد الفريق",
+    "policies_defaults": "السياسات والإعدادات الافتراضية",
+    "templates": "قوالب الاتصال",
+    "academic_structure": "الهيكل الأكاديمي",
+    "success": "كل شيء جاهز!"
+  },
+  "org_basics": {
+    "title": "أخبرنا عن مدرستك",
+    "school_name": "اسم المدرسة",
+    "email": "البريد الإلكتروني للمدرسة",
+    "phone": "رقم الهاتف",
+    "address": "العنوان",
+    "city": "المدينة",
+    "postal_code": "الرمز البريدي",
+    "website": "الموقع الإلكتروني",
+    "curriculum": "المنهج الدراسي",
+    "boarding_type": "نوع الإقامة",
+    "gender": "الجنس",
+    "capacity": "سعة الطلاب",
+    "principal_name": "اسم المدير",
+    "established_year": "سنة التأسيس"
+  },
+  "plan_selection": {
+    "title": "اختر الخطة المناسبة لمدرستك",
+    "free_plan": "الخطة المجانية",
+    "basic_plan": "الخطة الأساسية",
+    "professional_plan": "الخطة الاحترافية",
+    "enterprise_plan": "خطة المؤسسات",
+    "monthly": "شهري",
+    "annual": "سنوي",
+    "save_20": "وفر 20%",
+    "start_trial": "ابدأ التجربة لمدة 30 يوماً",
+    "select_plan": "اختر الخطة"
+  },
+  "completion": {
+    "congratulations": "تهانينا!",
+    "setup_complete": "مدرستك الآن جاهزة للاستخدام",
+    "next_steps": "الخطوات التالية",
+    "go_to_dashboard": "انتقل إلى لوحة التحكم",
+    "invite_team": "ادعُ فريقك",
+    "add_students": "أضف الطلاب"
+  }
+}

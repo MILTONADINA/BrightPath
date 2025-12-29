@@ -18,7 +18,7 @@ import { Label } from "@/components/ui/label";
 import { FileText, Loader2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { supabase } from "@/integrations/supabase/client";
+import { backendApi } from "@/lib/backend-api";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/contexts/AuthContext";
 import { downloadFile } from "@/lib/utils/download";
@@ -31,6 +31,16 @@ export default function ReportCardGenerator() {
 
   useAuth();
 
+  // Fetch classes
+  const { data: classes } = useQuery({
+    queryKey: ["classes"],
+    queryFn: async () => {
+      // Use backend API for classes
+      const response = await backendApi.get("/classes");
+      return response.data || [];
+    },
+  });
+
   // Fetch students in the selected class
   const { data: enrollments } = useQuery({
     queryKey: ["class-enrollments", selectedClass],
@@ -38,7 +48,7 @@ export default function ReportCardGenerator() {
       if (!selectedClass) return [];
 
       const { data, error } = await supabase
-        .from("enrollments")
+        .from("student_enrollments")
         .select(
           `
           student_id,
@@ -137,9 +147,8 @@ export default function ReportCardGenerator() {
 
       toast({
         title: "Report Cards Generated",
-        description: `${successCount} report cards generated successfully${
-          failCount > 0 ? `, ${failCount} failed` : ""
-        }`,
+        description: `${successCount} report cards generated successfully${failCount > 0 ? `, ${failCount} failed` : ""
+          }`,
       });
     } catch (error) {
       const { prodConsole } = await import("@/lib/production-logger");
@@ -189,10 +198,11 @@ export default function ReportCardGenerator() {
                 <SelectValue placeholder="Select class" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="form-4a">Form 4A</SelectItem>
-                <SelectItem value="form-4b">Form 4B</SelectItem>
-                <SelectItem value="form-3a">Form 3A</SelectItem>
-                <SelectItem value="form-3b">Form 3B</SelectItem>
+                {classes?.map((cls) => (
+                  <SelectItem key={cls.id} value={cls.id}>
+                    {cls.name}
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
           </div>

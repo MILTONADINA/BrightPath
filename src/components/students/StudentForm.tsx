@@ -1,0 +1,296 @@
+/**
+ * Student Form Component
+ * 
+ * Reusable form for creating/editing students
+ */
+
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import * as z from 'zod';
+import { Button } from '@/components/ui/button';
+import {
+    Form,
+    FormControl,
+    FormDescription,
+    FormField,
+    FormItem,
+    FormLabel,
+    FormMessage,
+} from '@/components/ui/form';
+import { Input } from '@/components/ui/input';
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select';
+import { Textarea } from '@/components/ui/textarea';
+import { type CreateStudentInput, type UpdateStudentInput } from '@/lib/api/students';
+
+// Form validation schema
+const studentFormSchema = z.object({
+    organization_id: z.string().uuid('Invalid organization'),
+    first_name: z.string().min(2, 'First name must be at least 2 characters'),
+    middle_name: z.string().optional(),
+    last_name: z.string().min(2, 'Last name must be at least 2 characters'),
+    preferred_name: z.string().optional(),
+    date_of_birth: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Invalid date format (YYYY-MM-DD)'),
+    gender: z.enum(['male', 'female', 'other']),
+    nationality: z.string().length(2, 'Must be 2-letter country code').optional().or(z.literal('')),
+    national_id: z.string().optional(),
+    enrollment_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Invalid date format (YYYY-MM-DD)'),
+    special_needs: z.string().optional(),
+    notes: z.string().optional(),
+});
+
+type StudentFormValues = z.infer<typeof studentFormSchema>;
+
+interface StudentFormProps {
+    organizationId: string;
+    defaultValues?: Partial<StudentFormValues>;
+    onSubmit: (data: CreateStudentInput | UpdateStudentInput) => void;
+    onCancel: () => void;
+    isLoading?: boolean;
+}
+
+export function StudentForm({
+    organizationId,
+    defaultValues,
+    onSubmit,
+    onCancel,
+    isLoading = false,
+}: StudentFormProps) {
+    const form = useForm<StudentFormValues>({
+        resolver: zodResolver(studentFormSchema),
+        defaultValues: {
+            organization_id: organizationId,
+            gender: 'male',
+            enrollment_date: new Date().toISOString().split('T')[0],
+            ...defaultValues,
+        },
+    });
+
+    return (
+        <Form {...form}>
+            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+                {/* Personal Information */}
+                <div className="space-y-4">
+                    <h3 className="text-lg font-semibold">Personal Information</h3>
+
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <FormField
+                            control={form.control}
+                            name="first_name"
+                            render={({ field }) => (
+                                <FormItem>
+                                    <FormLabel>First Name *</FormLabel>
+                                    <FormControl>
+                                        <Input placeholder="John" {...field} />
+                                    </FormControl>
+                                    <FormMessage />
+                                </FormItem>
+                            )}
+                        />
+
+                        <FormField
+                            control={form.control}
+                            name="middle_name"
+                            render={({ field }) => (
+                                <FormItem>
+                                    <FormLabel>Middle Name</FormLabel>
+                                    <FormControl>
+                                        <Input placeholder="Michael" {...field} />
+                                    </FormControl>
+                                    <FormMessage />
+                                </FormItem>
+                            )}
+                        />
+
+                        <FormField
+                            control={form.control}
+                            name="last_name"
+                            render={({ field }) => (
+                                <FormItem>
+                                    <FormLabel>Last Name *</FormLabel>
+                                    <FormControl>
+                                        <Input placeholder="Doe" {...field} />
+                                    </FormControl>
+                                    <FormMessage />
+                                </FormItem>
+                            )}
+                        />
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <FormField
+                            control={form.control}
+                            name="preferred_name"
+                            render={({ field }) => (
+                                <FormItem>
+                                    <FormLabel>Preferred Name</FormLabel>
+                                    <FormControl>
+                                        <Input placeholder="Johnny" {...field} />
+                                    </FormControl>
+                                    <FormDescription>
+                                        How the student prefers to be called
+                                    </FormDescription>
+                                    <FormMessage />
+                                </FormItem>
+                            )}
+                        />
+
+                        <FormField
+                            control={form.control}
+                            name="gender"
+                            render={({ field }) => (
+                                <FormItem>
+                                    <FormLabel>Gender *</FormLabel>
+                                    <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                        <FormControl>
+                                            <SelectTrigger>
+                                                <SelectValue placeholder="Select gender" />
+                                            </SelectTrigger>
+                                        </FormControl>
+                                        <SelectContent>
+                                            <SelectItem value="male">Male</SelectItem>
+                                            <SelectItem value="female">Female</SelectItem>
+                                            <SelectItem value="other">Other</SelectItem>
+                                        </SelectContent>
+                                    </Select>
+                                    <FormMessage />
+                                </FormItem>
+                            )}
+                        />
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <FormField
+                            control={form.control}
+                            name="date_of_birth"
+                            render={({ field }) => (
+                                <FormItem>
+                                    <FormLabel>Date of Birth *</FormLabel>
+                                    <FormControl>
+                                        <Input type="date" {...field} />
+                                    </FormControl>
+                                    <FormMessage />
+                                </FormItem>
+                            )}
+                        />
+
+                        <FormField
+                            control={form.control}
+                            name="enrollment_date"
+                            render={({ field }) => (
+                                <FormItem>
+                                    <FormLabel>Enrollment Date *</FormLabel>
+                                    <FormControl>
+                                        <Input type="date" {...field} />
+                                    </FormControl>
+                                    <FormMessage />
+                                </FormItem>
+                            )}
+                        />
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <FormField
+                            control={form.control}
+                            name="nationality"
+                            render={({ field }) => (
+                                <FormItem>
+                                    <FormLabel>Nationality</FormLabel>
+                                    <FormControl>
+                                        <Input
+                                            placeholder="KE"
+                                            maxLength={2}
+                                            {...field}
+                                            onChange={(e) => field.onChange(e.target.value.toUpperCase())}
+                                        />
+                                    </FormControl>
+                                    <FormDescription>
+                                        2-letter country code (e.g., KE, UG, TZ)
+                                    </FormDescription>
+                                    <FormMessage />
+                                </FormItem>
+                            )}
+                        />
+
+                        <FormField
+                            control={form.control}
+                            name="national_id"
+                            render={({ field }) => (
+                                <FormItem>
+                                    <FormLabel>National ID / Birth Certificate</FormLabel>
+                                    <FormControl>
+                                        <Input placeholder="12345678" {...field} />
+                                    </FormControl>
+                                    <FormMessage />
+                                </FormItem>
+                            )}
+                        />
+                    </div>
+                </div>
+
+                {/* Additional Information */}
+                <div className="space-y-4">
+                    <h3 className="text-lg font-semibold">Additional Information</h3>
+
+                    <FormField
+                        control={form.control}
+                        name="special_needs"
+                        render={({ field }) => (
+                            <FormItem>
+                                <FormLabel>Special Needs / Accommodations</FormLabel>
+                                <FormControl>
+                                    <Textarea
+                                        placeholder="Any special needs, allergies, or accommodations required..."
+                                        className="resize-none"
+                                        rows={3}
+                                        {...field}
+                                    />
+                                </FormControl>
+                                <FormMessage />
+                            </FormItem>
+                        )}
+                    />
+
+                    <FormField
+                        control={form.control}
+                        name="notes"
+                        render={({ field }) => (
+                            <FormItem>
+                                <FormLabel>Notes</FormLabel>
+                                <FormControl>
+                                    <Textarea
+                                        placeholder="Additional notes about the student..."
+                                        className="resize-none"
+                                        rows={3}
+                                        {...field}
+                                    />
+                                </FormControl>
+                                <FormMessage />
+                            </FormItem>
+                        )}
+                    />
+                </div>
+
+                {/* Actions */}
+                <div className="flex justify-end space-x-4">
+                    <Button
+                        type="button"
+                        variant="outline"
+                        onClick={onCancel}
+                        disabled={isLoading}
+                    >
+                        Cancel
+                    </Button>
+                    <Button type="submit" disabled={isLoading}>
+                        {isLoading ? 'Saving...' : 'Save Student'}
+                    </Button>
+                </div>
+            </form>
+        </Form>
+    );
+}

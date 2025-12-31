@@ -1,14 +1,11 @@
-/**
- * Usability Tests - User Experience
- * Tests for user experience, navigation, and interface usability
- */
-
 import { describe, it, expect, beforeEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import React from 'react';
 import { BrowserRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { ChakraProvider } from '@chakra-ui/react';
+import { ThemeProvider as MuiThemeProvider } from '@mui/material/styles';
+import CssBaseline from '@mui/material/CssBaseline';
+import { lightTheme } from '@/theme/muiTheme';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card } from '@/components/ui/card';
@@ -25,11 +22,12 @@ describe('Usability Tests - User Experience', () => {
     });
   });
 
-  // Chakra v2 compatible wrapper
+  // MUI v6 compatible wrapper
   const TestWrapper = ({ children }: { children: React.ReactNode }) => {
     return React.createElement(
-      ChakraProvider,
-      {},
+      MuiThemeProvider,
+      { theme: lightTheme },
+      React.createElement(CssBaseline, null),
       React.createElement(
         QueryClientProvider,
         { client: queryClient },
@@ -162,7 +160,7 @@ describe('Usability Tests - User Experience', () => {
 
       const deleteButton = screen.getByTestId('delete-btn');
       expect(deleteButton).toBeInTheDocument();
-      // The button should exist and be properly rendered (styling is applied via Chakra/Tailwind)
+      // The button should exist and be properly rendered (styling is applied via MUI/Tailwind)
       expect(deleteButton.textContent).toBe('Delete Account');
     });
 

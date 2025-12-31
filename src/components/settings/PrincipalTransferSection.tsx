@@ -1,10 +1,14 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import AccessTimeIcon from "@mui/icons-material/AccessTime";
+import CancelIcon from "@mui/icons-material/Cancel";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import CircularProgress from "@mui/material/CircularProgress";
+import ManageAccountsIcon from "@mui/icons-material/ManageAccounts";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
-import { UserCog, Clock, CheckCircle2, XCircle, Loader2 } from "lucide-react";
 import { useState } from "react";
 import {
   useCurrentTransferRequest,
@@ -52,13 +56,13 @@ export function PrincipalTransferSection() {
   const getStatusBadge = (status: string) => {
     switch (status) {
       case "PENDING":
-        return <Badge variant="secondary"><Clock className="h-3 w-3 mr-1" />Pending Approval</Badge>;
+        return <Badge variant="secondary"><AccessTimeIcon className="h-3 w-3 mr-1" />Pending Approval</Badge>;
       case "APPROVED":
-        return <Badge variant="default" className="bg-success"><CheckCircle2 className="h-3 w-3 mr-1" />Approved</Badge>;
+        return <Badge variant="default" className="bg-success"><CheckCircleIcon className="h-3 w-3 mr-1" />Approved</Badge>;
       case "REJECTED":
-        return <Badge variant="destructive"><XCircle className="h-3 w-3 mr-1" />Rejected</Badge>;
+        return <Badge variant="destructive"><CancelIcon className="h-3 w-3 mr-1" />Rejected</Badge>;
       case "CANCELLED":
-        return <Badge variant="outline"><XCircle className="h-3 w-3 mr-1" />Cancelled</Badge>;
+        return <Badge variant="outline"><CancelIcon className="h-3 w-3 mr-1" />Cancelled</Badge>;
       default:
         return <Badge variant="outline">{status}</Badge>;
     }
@@ -69,7 +73,7 @@ export function PrincipalTransferSection() {
       <Card>
         <CardContent className="pt-6">
           <div className="flex items-center justify-center py-8">
-            <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+            <CircularProgress className="h-8 w-8 animate-spin text-muted-foreground" />
           </div>
         </CardContent>
       </Card>
@@ -83,7 +87,7 @@ export function PrincipalTransferSection() {
       <Card>
         <CardHeader>
           <div className="flex items-center gap-2">
-            <UserCog className="h-5 w-5" />
+            <ManageAccountsIcon className="h-5 w-5" />
             <CardTitle>Principal Transfer</CardTitle>
           </div>
           <CardDescription>
@@ -136,7 +140,7 @@ export function PrincipalTransferSection() {
                 >
                   {cancelMutation.isPending ? (
                     <>
-                      <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                      <CircularProgress className="h-4 w-4 mr-2 animate-spin" />
                       Cancelling...
                     </>
                   ) : (
@@ -185,7 +189,7 @@ export function PrincipalTransferSection() {
                 >
                   {createMutation.isPending ? (
                     <>
-                      <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                      <CircularProgress className="h-4 w-4 mr-2 animate-spin" />
                       Submitting...
                     </>
                   ) : (

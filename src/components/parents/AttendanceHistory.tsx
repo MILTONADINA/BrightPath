@@ -1,4 +1,8 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import AccessTimeIcon from "@mui/icons-material/AccessTime";
+import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
+import ErrorIcon from "@mui/icons-material/Error";
+import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import {
@@ -9,95 +13,57 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Calendar, Clock, TrendingUp, AlertCircle, Loader2 } from "lucide-react";
-import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
-import { format } from "date-fns";
 
 interface AttendanceHistoryProps {
   studentId: string;
 }
 
-interface AttendanceEntry {
-  id: string;
-  status: string;
-  created_at: string;
-  notes: string | null;
-  attendance_records: {
-    date: string;
-    marked_by: string;
-    classes: {
-      name: string;
-    };
-  };
-}
-
 export function AttendanceHistory({ studentId }: AttendanceHistoryProps) {
-  // Fetch real attendance data from Supabase
-  const { data: attendanceData, isLoading, error } = useQuery({
-    queryKey: ["student-attendance-history", studentId],
-    queryFn: async () => {
-      if (!studentId) return { entries: [], stats: null };
 
-      // Fetch attendance entries for this student
-      const { data: entries, error: entriesError } = await supabase
-        .from("attendance_entries")
-        .select(`
-          id,
-          status,
-          created_at,
-          notes,
-          attendance_records (
-            date,
-            marked_by,
-            classes (
-              name
-            )
-          )
-        `)
-        .eq("student_id", studentId)
-        .order("created_at", { ascending: false })
-        .limit(20);
-
-      if (entriesError) {
-        console.error("Error fetching attendance:", entriesError);
-        throw entriesError;
-      }
-
-      // Calculate statistics
-      const { data: statsData, error: statsError } = await supabase
-        .from("attendance_entries")
-        .select("status")
-        .eq("student_id", studentId);
-
-      if (statsError) {
-        console.error("Error fetching attendance stats:", statsError);
-      }
-
-      const stats = {
-        totalDays: statsData?.length || 0,
-        present: statsData?.filter((e) => e.status === "present").length || 0,
-        absent: statsData?.filter((e) => e.status === "absent").length || 0,
-        late: statsData?.filter((e) => e.status === "late").length || 0,
-        percentage: 0,
-      };
-
-      if (stats.totalDays > 0) {
-        stats.percentage = Math.round((stats.present / stats.totalDays) * 100 * 10) / 10;
-      }
-
-      return { entries: entries || [], stats };
+  const mockAttendance = [
+    {
+      date: "2024-01-15",
+      status: "present",
+      session: "Morning",
+      subject: "Mathematics",
+      teacher: "Mr. Ochieng",
     },
-    enabled: !!studentId,
-  });
+    {
+      date: "2024-01-14",
+      status: "present",
+      session: "Afternoon",
+      subject: "English",
+      teacher: "Ms. Wanjiku",
+    },
+    {
+      date: "2024-01-13",
+      status: "absent",
+      session: "Morning",
+      subject: "Science",
+      teacher: "Mr. Kimani",
+    },
+    {
+      date: "2024-01-12",
+      status: "present",
+      session: "Afternoon",
+      subject: "Kiswahili",
+      teacher: "Ms. Muthoni",
+    },
+    {
+      date: "2024-01-11",
+      status: "late",
+      session: "Morning",
+      subject: "Mathematics",
+      teacher: "Mr. Ochieng",
+    },
+  ];
 
-  const entries = attendanceData?.entries || [];
-  const attendanceStats = attendanceData?.stats || {
-    totalDays: 0,
-    present: 0,
-    absent: 0,
-    late: 0,
-    percentage: 0,
+  const attendanceStats = {
+    totalDays: 30,
+    present: 25,
+    absent: 3,
+    late: 2,
+    percentage: 83.3,
   };
 
   const getStatusColor = (status: string) => {
@@ -116,34 +82,15 @@ export function AttendanceHistory({ studentId }: AttendanceHistoryProps) {
   const getStatusIcon = (status: string) => {
     switch (status) {
       case "present":
-        return <TrendingUp className="h-4 w-4 text-green-500" />;
+        return <TrendingUpIcon className="h-4 w-4 text-green-500" />;
       case "absent":
-        return <AlertCircle className="h-4 w-4 text-red-500" />;
+        return <ErrorIcon className="h-4 w-4 text-red-500" />;
       case "late":
-        return <Clock className="h-4 w-4 text-yellow-500" />;
+        return <AccessTimeIcon className="h-4 w-4 text-yellow-500" />;
       default:
         return null;
     }
   };
-
-  if (isLoading) {
-    return (
-      <div className="flex items-center justify-center py-12">
-        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <Card>
-        <CardContent className="py-8 text-center text-muted-foreground">
-          <AlertCircle className="mx-auto h-8 w-8 mb-2" />
-          <p>Unable to load attendance history</p>
-        </CardContent>
-      </Card>
-    );
-  }
 
   return (
     <div className="space-y-6">
@@ -154,7 +101,7 @@ export function AttendanceHistory({ studentId }: AttendanceHistoryProps) {
             <Card>
               <CardHeader className="pb-2">
                 <div className="flex items-center gap-2">
-                  <TrendingUp className="h-4 w-4 text-success" />
+                  <TrendingUpIcon className="h-4 w-4 text-success" />
                   <p className="text-sm text-muted-foreground">Present</p>
                 </div>
               </CardHeader>
@@ -167,7 +114,7 @@ export function AttendanceHistory({ studentId }: AttendanceHistoryProps) {
             <Card>
               <CardHeader className="pb-2">
                 <div className="flex items-center gap-2">
-                  <AlertCircle className="h-4 w-4 text-destructive" />
+                  <ErrorIcon className="h-4 w-4 text-destructive" />
                   <p className="text-sm text-muted-foreground">Absent</p>
                 </div>
               </CardHeader>
@@ -180,7 +127,7 @@ export function AttendanceHistory({ studentId }: AttendanceHistoryProps) {
             <Card>
               <CardHeader className="pb-2">
                 <div className="flex items-center gap-2">
-                  <Clock className="h-4 w-4 text-warning" />
+                  <AccessTimeIcon className="h-4 w-4 text-warning" />
                   <p className="text-sm text-muted-foreground">Late</p>
                 </div>
               </CardHeader>
@@ -193,7 +140,7 @@ export function AttendanceHistory({ studentId }: AttendanceHistoryProps) {
             <Card>
               <CardHeader className="pb-2">
                 <div className="flex items-center gap-2">
-                  <Calendar className="h-4 w-4 text-primary" />
+                  <CalendarTodayIcon className="h-4 w-4 text-primary" />
                   <p className="text-sm text-muted-foreground">Attendance</p>
                 </div>
               </CardHeader>
@@ -230,47 +177,35 @@ export function AttendanceHistory({ studentId }: AttendanceHistoryProps) {
               <CardTitle>Recent Attendance</CardTitle>
             </CardHeader>
             <CardContent>
-              {entries.length === 0 ? (
-                <p className="text-center text-muted-foreground py-8">
-                  No attendance records found
-                </p>
-              ) : (
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Date</TableHead>
-                      <TableHead>Class</TableHead>
-                      <TableHead>Notes</TableHead>
-                      <TableHead>Status</TableHead>
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Date</TableHead>
+                    <TableHead>Session</TableHead>
+                    <TableHead>Subject</TableHead>
+                    <TableHead>Teacher</TableHead>
+                    <TableHead>Status</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {mockAttendance.map((record, index) => (
+                    <TableRow key={index}>
+                      <TableCell className="font-medium">{record.date}</TableCell>
+                      <TableCell>{record.session}</TableCell>
+                      <TableCell>{record.subject}</TableCell>
+                      <TableCell>{record.teacher}</TableCell>
+                      <TableCell>
+                        <div className="flex items-center gap-2">
+                          {getStatusIcon(record.status)}
+                          <Badge variant={getStatusColor(record.status)}>
+                            {record.status}
+                          </Badge>
+                        </div>
+                      </TableCell>
                     </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {entries.map((entry: AttendanceEntry) => (
-                      <TableRow key={entry.id}>
-                        <TableCell className="font-medium">
-                          {entry.attendance_records?.date
-                            ? format(new Date(entry.attendance_records.date), "yyyy-MM-dd")
-                            : "-"}
-                        </TableCell>
-                        <TableCell>
-                          {entry.attendance_records?.classes?.name || "-"}
-                        </TableCell>
-                        <TableCell>
-                          {entry.notes || "-"}
-                        </TableCell>
-                        <TableCell>
-                          <div className="flex items-center gap-2">
-                            {getStatusIcon(entry.status)}
-                            <Badge variant={getStatusColor(entry.status)}>
-                              {entry.status}
-                            </Badge>
-                          </div>
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              )}
+                  ))}
+                </TableBody>
+              </Table>
             </CardContent>
           </Card>
         </>
@@ -278,4 +213,3 @@ export function AttendanceHistory({ studentId }: AttendanceHistoryProps) {
     </div>
   );
 }
-

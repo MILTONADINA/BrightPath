@@ -1,7 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
+import AccessTimeIcon from "@mui/icons-material/AccessTime";
+import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Calendar, Clock } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { useAuth } from "@/contexts/AuthContext";
 
@@ -89,7 +90,7 @@ export default function AdvancedScheduling() {
     <div className="container mx-auto p-6 space-y-6">
       <div>
         <h1 className="text-3xl font-bold flex items-center gap-2">
-          <Calendar className="h-8 w-8" />
+          <CalendarTodayIcon className="h-8 w-8" />
           Advanced Scheduling
         </h1>
         <p className="text-muted-foreground">View and manage class schedules with conflict detection</p>
@@ -109,7 +110,7 @@ export default function AdvancedScheduling() {
                 <thead>
                   <tr>
                     <th className="border p-2 bg-muted">
-                      <Clock className="h-4 w-4 mx-auto" />
+                      <AccessTimeIcon className="h-4 w-4 mx-auto" />
                     </th>
                     {days.map((day) => (
                       <th key={day} className="border p-2 bg-muted font-medium">

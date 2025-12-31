@@ -118,7 +118,7 @@ export const useActivity = (id: string) => {
             try {
                 const response = await backendApi.get<Activity>(`/activities/${id}`);
                 return response.data;
-            } catch (error: unknown) {
+            } catch (error: any) {
                 if (error.response?.status === 404) {
                     return null;
                 }
@@ -310,7 +310,7 @@ export const useCreateSession = () => {
             sessionData 
         }: { 
             activityId: string; 
-            sessionData: Record<string, unknown>; 
+            sessionData: any; 
         }) => {
             try {
                 const response = await backendApi.post(`/activities/${activityId}/sessions`, sessionData);
@@ -435,10 +435,30 @@ export const useActivitiesStats = () => {
     });
 };
 
-// Re-export for backward compatibility
-export {
-    Activity,
-    CreateActivityInput,
-    UpdateActivityInput,
-    Participant,
+// Re-export types for backward compatibility
+export type { Activity, Participant };
+
+// Alias exports for backward compatibility
+export const useEnrollInActivity = useEnrollStudent;
+export const useUnenrollFromActivity = useUnenrollStudent;
+
+// Hook for activity participation
+export const useActivityParticipation = (activityId?: string) => {
+    const { profile } = useAuth();
+    
+    return useQuery<Participant[]>({
+        queryKey: ['activity-participation', activityId, profile?.tenant_id],
+        queryFn: async () => {
+            if (!profile?.tenant_id || !activityId) return [];
+            
+            try {
+                const response = await backendApi.get<Participant[]>(`/activities/${activityId}/participants`);
+                return response.data || [];
+            } catch (error) {
+                prodConsole.error('Failed to fetch activity participation:', error);
+                throw error;
+            }
+        },
+        enabled: !!activityId && !!profile?.tenant_id,
+    });
 };

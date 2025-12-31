@@ -4,6 +4,15 @@
  */
 
 import { useState, useMemo } from "react";
+import BarChartIcon from "@mui/icons-material/BarChart";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import DescriptionIcon from "@mui/icons-material/Description";
+import ErrorIcon from "@mui/icons-material/Error";
+import MenuBookIcon from "@mui/icons-material/MenuBook";
+import PeopleIcon from "@mui/icons-material/People";
+import SchoolIcon from "@mui/icons-material/School";
+import TrendingDownIcon from "@mui/icons-material/TrendingDown";
+import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -13,17 +22,6 @@ import { Progress } from "@/components/ui/progress";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
-import {
-  BarChart3,
-  TrendingUp,
-  TrendingDown,
-  Users,
-  BookOpen,
-  FileText,
-  CheckCircle,
-  AlertCircle,
-  GraduationCap,
-} from "lucide-react";
 import {
   Select,
   SelectContent,
@@ -280,7 +278,7 @@ const TeacherAnalytics = () => {
           description="Lightweight insights for your classes"
         />
         <Alert>
-          <AlertCircle className="h-4 w-4" />
+          <ErrorIcon className="h-4 w-4" />
           <AlertDescription>
             No classes assigned. Analytics will appear once you are assigned to teach classes.
           </AlertDescription>
@@ -301,7 +299,7 @@ const TeacherAnalytics = () => {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Total Students</CardTitle>
-            <Users className="h-4 w-4 text-muted-foreground" />
+            <PeopleIcon className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{overallStats.totalStudents}</div>
@@ -312,7 +310,7 @@ const TeacherAnalytics = () => {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Average Score</CardTitle>
-            <TrendingUp className="h-4 w-4 text-muted-foreground" />
+            <TrendingUpIcon className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{overallStats.avgScore}%</div>
@@ -323,7 +321,7 @@ const TeacherAnalytics = () => {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Pass Rate</CardTitle>
-            <GraduationCap className="h-4 w-4 text-muted-foreground" />
+            <SchoolIcon className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{overallStats.avgPassRate}%</div>
@@ -334,7 +332,7 @@ const TeacherAnalytics = () => {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Assessments</CardTitle>
-            <FileText className="h-4 w-4 text-muted-foreground" />
+            <DescriptionIcon className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{overallStats.totalAssessments}</div>
@@ -348,7 +346,7 @@ const TeacherAnalytics = () => {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <BarChart3 className="h-5 w-5" />
+              <BarChartIcon className="h-5 w-5" />
               Assignment Completion
             </CardTitle>
             <CardDescription>Track student progress on assignments</CardDescription>
@@ -402,7 +400,7 @@ const TeacherAnalytics = () => {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <TrendingUp className="h-5 w-5" />
+            <TrendingUpIcon className="h-5 w-5" />
             Class Performance
           </CardTitle>
           <CardDescription>Performance breakdown by class</CardDescription>
@@ -418,16 +416,16 @@ const TeacherAnalytics = () => {
                   <div className="flex items-center justify-between mb-4">
                     <div>
                       <h3 className="font-semibold flex items-center gap-2">
-                        <GraduationCap className="h-4 w-4" />
+                        <SchoolIcon className="h-4 w-4" />
                         {perf.className}
                       </h3>
                       <p className="text-sm text-muted-foreground flex items-center gap-2">
-                        <BookOpen className="h-3 w-3" />
+                        <MenuBookIcon className="h-3 w-3" />
                         {perf.courseName} ({perf.courseCode})
                       </p>
                     </div>
                     <Badge variant="outline">
-                      <Users className="h-3 w-3 mr-1" />
+                      <PeopleIcon className="h-3 w-3 mr-1" />
                       {perf.studentCount} students
                     </Badge>
                   </div>
@@ -438,11 +436,11 @@ const TeacherAnalytics = () => {
                       <div className="flex items-center gap-2">
                         <span className="text-lg font-bold">{perf.averageScore}%</span>
                         {perf.averageScore >= 70 ? (
-                          <TrendingUp className="h-4 w-4 text-green-600" />
+                          <TrendingUpIcon className="h-4 w-4 text-green-600" />
                         ) : perf.averageScore >= 50 ? (
-                          <TrendingUp className="h-4 w-4 text-yellow-600" />
+                          <TrendingUpIcon className="h-4 w-4 text-yellow-600" />
                         ) : (
-                          <TrendingDown className="h-4 w-4 text-red-600" />
+                          <TrendingDownIcon className="h-4 w-4 text-red-600" />
                         )}
                       </div>
                       <Progress value={perf.averageScore} className="h-1 mt-1" />
@@ -453,9 +451,9 @@ const TeacherAnalytics = () => {
                       <div className="flex items-center gap-2">
                         <span className="text-lg font-bold">{perf.passRate}%</span>
                         {perf.passRate >= 80 ? (
-                          <CheckCircle className="h-4 w-4 text-green-600" />
+                          <CheckCircleIcon className="h-4 w-4 text-green-600" />
                         ) : (
-                          <AlertCircle className="h-4 w-4 text-yellow-600" />
+                          <ErrorIcon className="h-4 w-4 text-yellow-600" />
                         )}
                       </div>
                       <Progress value={perf.passRate} className="h-1 mt-1" />
@@ -479,7 +477,7 @@ const TeacherAnalytics = () => {
             </div>
           ) : (
             <div className="text-center py-8 text-muted-foreground">
-              <BarChart3 className="h-12 w-12 mx-auto mb-4 opacity-50" />
+              <BarChartIcon className="h-12 w-12 mx-auto mb-4 opacity-50" />
               <p>No performance data available yet</p>
               <p className="text-sm mt-2">Create assessments and enter grades to see analytics</p>
             </div>

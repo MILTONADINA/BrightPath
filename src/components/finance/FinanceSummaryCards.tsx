@@ -1,7 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
+import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import ErrorIcon from "@mui/icons-material/Error";
+import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { DollarSign, TrendingUp, AlertCircle, CheckCircle } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 
 export function FinanceSummaryCards() {
@@ -50,25 +53,25 @@ export function FinanceSummaryCards() {
     {
       title: "Total Revenue",
       value: `$${(summary?.totalRevenue || 0).toLocaleString()}`,
-      icon: DollarSign,
+      icon: AttachMoneyIcon,
       description: "Collected this term",
     },
     {
       title: "Pending Amount",
       value: `$${(summary?.totalPending || 0).toLocaleString()}`,
-      icon: TrendingUp,
+      icon: TrendingUpIcon,
       description: "Outstanding fees",
     },
     {
       title: "Paid Invoices",
       value: summary?.paidCount || 0,
-      icon: CheckCircle,
+      icon: CheckCircleIcon,
       description: "Fully paid",
     },
     {
       title: "Pending Invoices",
       value: summary?.pendingCount || 0,
-      icon: AlertCircle,
+      icon: ErrorIcon,
       description: "Awaiting payment",
     },
   ];

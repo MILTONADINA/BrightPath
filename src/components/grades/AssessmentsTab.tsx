@@ -1,7 +1,13 @@
 import { useState } from "react";
+import AddIcon from "@mui/icons-material/Add";
+import CancelIcon from "@mui/icons-material/Cancel";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import DeleteIcon from "@mui/icons-material/Delete";
+import DescriptionIcon from "@mui/icons-material/Description";
+import EditIcon from "@mui/icons-material/Edit";
+import VisibilityIcon from "@mui/icons-material/Visibility";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Plus, Pencil, Trash2, FileText, CheckCircle2, Eye, XCircle } from "lucide-react";
 import { FeatureGate } from "@/components/ui/FeatureGate";
 import { useCapabilities } from "@/hooks/useCapabilities";
 import {
@@ -140,7 +146,7 @@ export function AssessmentsTab() {
                 }}
                 className="w-full sm:w-auto min-h-[56px] sm:min-h-[48px] md:min-h-[40px] text-lg sm:text-base md:text-sm touch-manipulation"
                 >
-                  <Plus className="mr-3 sm:mr-2 h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4" />
+                  <AddIcon className="mr-3 sm:mr-2 h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4" />
                   Create Assessment
                 </Button>
               </FeatureGate>
@@ -154,13 +160,13 @@ export function AssessmentsTab() {
             </div>
           ) : !assessments || assessments.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-16 sm:py-14 md:py-12 text-center">
-              <FileText className="h-20 w-20 sm:h-16 sm:w-16 md:h-12 md:w-12 text-muted-foreground mb-6 sm:mb-5 md:mb-4" />
+              <DescriptionIcon className="h-20 w-20 sm:h-16 sm:w-16 md:h-12 md:w-12 text-muted-foreground mb-6 sm:mb-5 md:mb-4" />
               <h3 className="text-2xl sm:text-xl md:text-lg font-semibold mb-3 sm:mb-2">No Assessments</h3>
               <p className="text-base sm:text-sm md:text-sm text-muted-foreground mb-6 sm:mb-5 md:mb-4 max-w-md">
                 Create your first assessment to start recording grades
               </p>
               <Button onClick={() => setIsCreateDialogOpen(true)} className="min-h-[56px] sm:min-h-[48px] md:min-h-[40px] text-lg sm:text-base md:text-sm touch-manipulation">
-                <Plus className="mr-3 sm:mr-2 h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4" />
+                <AddIcon className="mr-3 sm:mr-2 h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4" />
                 Create Assessment
               </Button>
             </div>
@@ -207,17 +213,17 @@ export function AssessmentsTab() {
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
                           <DropdownMenuItem onClick={() => navigate(`/grades/enter/${assessment.id}`)}>
-                            <Eye className="mr-2 h-4 w-4" />
+                            <VisibilityIcon className="mr-2 h-4 w-4" />
                             View Details
                           </DropdownMenuItem>
                           <DropdownMenuItem onClick={() => navigate(`/grades/assessment/${assessment.id}`)}>
-                            <FileText className="mr-2 h-4 w-4" />
+                            <DescriptionIcon className="mr-2 h-4 w-4" />
                             Manage Workflow
                           </DropdownMenuItem>
                           {canManageAssessments && (
                             <>
                               <DropdownMenuItem onClick={() => handleEdit(assessment)}>
-                                <Pencil className="mr-2 h-4 w-4" />
+                                <EditIcon className="mr-2 h-4 w-4" />
                                 Edit
                               </DropdownMenuItem>
                               <DropdownMenuSeparator />
@@ -229,11 +235,11 @@ export function AssessmentsTab() {
                           {canVerifyAsHOD && assessment.status === "submitted" && (
                             <>
                               <DropdownMenuItem onClick={() => verifyHODMutation.mutate(assessment.id)}>
-                                <CheckCircle2 className="mr-2 h-4 w-4" />
+                                <CheckCircleIcon className="mr-2 h-4 w-4" />
                                 Verify (HOD)
                               </DropdownMenuItem>
                               <DropdownMenuItem onClick={() => handleReject(assessment.id)}>
-                                <XCircle className="mr-2 h-4 w-4" />
+                                <CancelIcon className="mr-2 h-4 w-4" />
                                 Reject
                               </DropdownMenuItem>
                             </>
@@ -241,18 +247,18 @@ export function AssessmentsTab() {
                           {canVerifyAsExam && assessment.status === "verified" && (
                             <>
                               <DropdownMenuItem onClick={() => verifyExamMutation.mutate(assessment.id)}>
-                                <CheckCircle2 className="mr-2 h-4 w-4" />
+                                <CheckCircleIcon className="mr-2 h-4 w-4" />
                                 Verify (Exam)
                               </DropdownMenuItem>
                               <DropdownMenuItem onClick={() => handleReject(assessment.id)}>
-                                <XCircle className="mr-2 h-4 w-4" />
+                                <CancelIcon className="mr-2 h-4 w-4" />
                                 Reject
                               </DropdownMenuItem>
                             </>
                           )}
                           {canRelease && assessment.status === "verified" && (
                             <DropdownMenuItem onClick={() => releaseMutation.mutate(assessment.id)}>
-                              <CheckCircle2 className="mr-2 h-4 w-4" />
+                              <CheckCircleIcon className="mr-2 h-4 w-4" />
                               Release Grades
                             </DropdownMenuItem>
                           )}
@@ -263,7 +269,7 @@ export function AssessmentsTab() {
                                 className="text-destructive"
                                 onClick={() => handleDelete(assessment.id)}
                               >
-                                <Trash2 className="mr-2 h-4 w-4" />
+                                <DeleteIcon className="mr-2 h-4 w-4" />
                                 Delete
                               </DropdownMenuItem>
                             </>

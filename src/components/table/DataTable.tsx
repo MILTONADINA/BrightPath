@@ -1,4 +1,7 @@
 import { useState } from "react";
+import KeyboardArrowDownIcon from "@mui/icons-material/KeyboardArrowDown";
+import SearchIcon from "@mui/icons-material/Search";
+import TuneIcon from "@mui/icons-material/Tune";
 import {
   ColumnDef,
   flexRender,
@@ -23,7 +26,6 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Checkbox } from "@/components/ui/checkbox";
-import { ChevronDown, Search, SlidersHorizontal } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface DataTableProps<TData, TValue> {
@@ -115,7 +117,7 @@ export function DataTable<TData, TValue>({
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 flex-1 min-w-0">
           {searchable && (
             <div className="relative w-full sm:max-w-sm sm:flex-1">
-              <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" aria-hidden="true" />
+              <SearchIcon className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" aria-hidden="true" />
               <Input
                 placeholder={searchPlaceholder}
                 value={globalFilter}
@@ -141,7 +143,7 @@ export function DataTable<TData, TValue>({
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="outline" size="sm" className="flex-1 sm:flex-none" aria-label="Change table density">
-                <SlidersHorizontal className="h-4 w-4 sm:mr-2" aria-hidden="true" />
+                <TuneIcon className="h-4 w-4 sm:mr-2" aria-hidden="true" />
                 <span className="hidden sm:inline">Density</span>
               </Button>
             </DropdownMenuTrigger>
@@ -169,7 +171,7 @@ export function DataTable<TData, TValue>({
               <Button variant="outline" size="sm" className="flex-1 sm:flex-none">
                 <span className="hidden sm:inline">Columns</span>
                 <span className="sm:hidden">Cols</span>
-                <ChevronDown className="ml-2 h-4 w-4" />
+                <KeyboardArrowDownIcon className="ml-2 h-4 w-4" />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-[180px] bg-popover z-50">

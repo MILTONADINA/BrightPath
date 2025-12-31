@@ -1,10 +1,13 @@
 import { useAuth } from "@/contexts/AuthContext";
+import AccessTimeIcon from "@mui/icons-material/AccessTime";
+import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
+import CreditCardIcon from "@mui/icons-material/CreditCard";
+import ErrorIcon from "@mui/icons-material/Error";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { AlertCircle, CreditCard, DollarSign, Clock } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useState } from "react";
@@ -92,7 +95,7 @@ export function StudentFeesView() {
   if (!studentData) {
     return (
       <Alert variant="destructive">
-        <AlertCircle className="h-4 w-4" />
+        <ErrorIcon className="h-4 w-4" />
         <AlertDescription>Student profile not found</AlertDescription>
       </Alert>
     );
@@ -115,7 +118,7 @@ export function StudentFeesView() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4 sm:pb-3 md:pb-2 p-6 sm:p-5 md:p-6">
             <CardTitle className="text-base sm:text-sm md:text-sm font-medium">Total Due</CardTitle>
-            <DollarSign className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 text-destructive" />
+            <AttachMoneyIcon className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 text-destructive" />
           </CardHeader>
           <CardContent className="p-6 pt-0 sm:p-5 sm:pt-0 md:p-6 md:pt-0">
             <div className="text-3xl sm:text-2xl md:text-2xl font-bold text-destructive">
@@ -126,7 +129,7 @@ export function StudentFeesView() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4 sm:pb-3 md:pb-2 p-6 sm:p-5 md:p-6">
             <CardTitle className="text-base sm:text-sm md:text-sm font-medium">Total Paid</CardTitle>
-            <CreditCard className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 text-success" />
+            <CreditCardIcon className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 text-success" />
           </CardHeader>
           <CardContent className="p-6 pt-0 sm:p-5 sm:pt-0 md:p-6 md:pt-0">
             <div className="text-3xl sm:text-2xl md:text-2xl font-bold text-success">
@@ -137,7 +140,7 @@ export function StudentFeesView() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4 sm:pb-3 md:pb-2 p-6 sm:p-5 md:p-6">
             <CardTitle className="text-base sm:text-sm md:text-sm font-medium">Pending Invoices</CardTitle>
-            <Clock className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 text-warning" />
+            <AccessTimeIcon className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 text-warning" />
           </CardHeader>
           <CardContent className="p-6 pt-0 sm:p-5 sm:pt-0 md:p-6 md:pt-0">
             <div className="text-3xl sm:text-2xl md:text-2xl font-bold text-warning">

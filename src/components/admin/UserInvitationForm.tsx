@@ -1,4 +1,6 @@
 import { useState } from "react";
+import CircularProgress from "@mui/material/CircularProgress";
+import PersonAddIcon from "@mui/icons-material/PersonAdd";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -6,7 +8,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
 import { createInvitation } from "@/lib/auth/invitations";
-import { Loader2, UserPlus } from "lucide-react";
 
 /**
  * DEPRECATED: Use InviteUserDialog instead
@@ -68,7 +69,7 @@ export function UserInvitationForm() {
     <Card>
       <CardHeader>
         <div className="flex items-center gap-2">
-          <UserPlus className="h-5 w-5 text-primary" />
+          <PersonAddIcon className="h-5 w-5 text-primary" />
           <CardTitle>Invite New User</CardTitle>
         </div>
         <CardDescription>
@@ -128,7 +129,7 @@ export function UserInvitationForm() {
           </div>
 
           <Button type="submit" disabled={isCreating} className="w-full">
-            {isCreating && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+            {isCreating && <CircularProgress className="mr-2 h-4 w-4 animate-spin" />}
             Create Invitation
           </Button>
         </form>

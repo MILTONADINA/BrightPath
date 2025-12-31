@@ -1,7 +1,10 @@
 import { useState } from "react";
+import AddIcon from "@mui/icons-material/Add";
+import DeleteIcon from "@mui/icons-material/Delete";
+import EditIcon from "@mui/icons-material/Edit";
+import WarningIcon from "@mui/icons-material/Warning";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Plus, Trash2, Edit, AlertTriangle } from "lucide-react";
 import {
   Table,
   TableBody,
@@ -79,7 +82,7 @@ export function ManageSlotsTab() {
               setEditingSlot(null);
               setIsCreateDialogOpen(true);
             }}>
-              <Plus className="mr-2 h-4 w-4" />
+              <AddIcon className="mr-2 h-4 w-4" />
               Add Slot
             </Button>
           </div>
@@ -121,12 +124,12 @@ export function ManageSlotsTab() {
             <div>Loading slots...</div>
           ) : !slots || slots.length === 0 ? (
             <div className="text-center py-12 border-2 border-dashed rounded-lg">
-              <AlertTriangle className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+              <WarningIcon className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
               <p className="text-muted-foreground mb-4">
                 No timetable slots found. Start by creating your first slot.
               </p>
               <Button onClick={() => setIsCreateDialogOpen(true)}>
-                <Plus className="mr-2 h-4 w-4" />
+                <AddIcon className="mr-2 h-4 w-4" />
                 Create First Slot
               </Button>
             </div>
@@ -168,7 +171,7 @@ export function ManageSlotsTab() {
                           onClick={() => handleEdit(slot)}
                           aria-label="Edit slot"
                         >
-                          <Edit className="h-4 w-4" aria-hidden="true" />
+                          <EditIcon className="h-4 w-4" aria-hidden="true" />
                         </Button>
                         <Button
                           variant="ghost"
@@ -176,7 +179,7 @@ export function ManageSlotsTab() {
                           onClick={() => handleDelete(slot.id)}
                           aria-label="Delete slot"
                         >
-                          <Trash2 className="h-4 w-4" aria-hidden="true" />
+                          <DeleteIcon className="h-4 w-4" aria-hidden="true" />
                         </Button>
                       </div>
                     </TableCell>

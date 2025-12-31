@@ -1,4 +1,11 @@
 import { useState, useEffect } from "react";
+import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
+import CircularProgress from "@mui/material/CircularProgress";
+import MailIcon from "@mui/icons-material/Mail";
+import PersonIcon from "@mui/icons-material/Person";
+import PhoneIcon from "@mui/icons-material/Phone";
+import SecurityIcon from "@mui/icons-material/Security";
+import VpnKeyIcon from "@mui/icons-material/VpnKey";
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -8,7 +15,6 @@ import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
-import { Loader2, User, Mail, Phone, Calendar, Shield, Key } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Separator } from "@/components/ui/separator";
 import { Badge } from "@/components/ui/badge";
@@ -97,7 +103,7 @@ export default function Profile() {
 
         {isEmailTemporal && (
           <Alert>
-            <Mail className="h-4 w-4" />
+            <MailIcon className="h-4 w-4" />
             <AlertDescription>
               <strong>Add your email address</strong> to enable email-based login and receive notifications.
               Currently, you can only login using your username.
@@ -110,7 +116,7 @@ export default function Profile() {
           <Card>
             <CardHeader>
               <div className="flex items-center gap-2">
-                <Shield className="h-5 w-5 text-primary" />
+                <SecurityIcon className="h-5 w-5 text-primary" />
                 <CardTitle>Account Information</CardTitle>
               </div>
               <CardDescription>
@@ -135,13 +141,13 @@ export default function Profile() {
                 <Label className="text-sm font-medium">Login Methods</Label>
                 <div className="mt-2 space-y-2">
                   <div className="flex items-center gap-2">
-                    <User className="h-4 w-4 text-muted-foreground" />
+                    <PersonIcon className="h-4 w-4 text-muted-foreground" />
                     <span className="text-sm">Username + Password</span>
                     <Badge variant="default" className="ml-auto">Active</Badge>
                   </div>
                   {!isEmailTemporal && formData.email && (
                     <div className="flex items-center gap-2">
-                      <Mail className="h-4 w-4 text-muted-foreground" />
+                      <MailIcon className="h-4 w-4 text-muted-foreground" />
                       <span className="text-sm">Email + Password</span>
                       <Badge variant="default" className="ml-auto">Active</Badge>
                     </div>
@@ -154,7 +160,7 @@ export default function Profile() {
               <div>
                 <Label className="text-sm font-medium">Account Created</Label>
                 <div className="flex items-center gap-2 mt-1">
-                  <Calendar className="h-4 w-4 text-muted-foreground" />
+                  <CalendarTodayIcon className="h-4 w-4 text-muted-foreground" />
                   <span className="text-sm">
                     {(profile as { created_at?: string }).created_at ? new Date((profile as { created_at: string }).created_at).toLocaleDateString() : "N/A"}
                   </span>
@@ -166,7 +172,7 @@ export default function Profile() {
                 className="w-full"
                 onClick={() => window.location.href = "/settings?tab=security"}
               >
-                <Key className="mr-2 h-4 w-4" />
+                <VpnKeyIcon className="mr-2 h-4 w-4" />
                 Change Password
               </Button>
             </CardContent>
@@ -176,7 +182,7 @@ export default function Profile() {
           <Card>
             <CardHeader>
               <div className="flex items-center gap-2">
-                <User className="h-5 w-5 text-primary" />
+                <PersonIcon className="h-5 w-5 text-primary" />
                 <CardTitle>Personal Information</CardTitle>
               </div>
               <CardDescription>
@@ -260,7 +266,7 @@ export default function Profile() {
                 </div>
 
                 <Button type="submit" className="w-full" disabled={isLoading}>
-                  {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                  {isLoading && <CircularProgress className="mr-2 h-4 w-4 animate-spin" />}
                   Save Changes
                 </Button>
               </form>

@@ -1,7 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
+import ChatIcon from "@mui/icons-material/Chat";
+import PeopleIcon from "@mui/icons-material/People";
+import SendIcon from "@mui/icons-material/Send";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { MessageSquare, Send, Inbox, Users } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 
 export default function MessageStats() {
@@ -40,13 +42,13 @@ export default function MessageStats() {
     {
       title: "Total Messages",
       value: stats?.total || 0,
-      icon: MessageSquare,
+      icon: ChatIcon,
       color: "text-blue-500",
     },
     {
       title: "Sent",
       value: stats?.sent || 0,
-      icon: Send,
+      icon: SendIcon,
       color: "text-green-500",
     },
     {
@@ -58,7 +60,7 @@ export default function MessageStats() {
     {
       title: "Unread",
       value: stats?.unread || 0,
-      icon: Users,
+      icon: PeopleIcon,
       color: "text-orange-500",
     },
   ];

@@ -5,6 +5,10 @@
  */
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import ArrowBackIcon from "@mui/icons-material/ArrowBack";
+import ErrorIcon from "@mui/icons-material/Error";
+import OpenInNewIcon from "@mui/icons-material/OpenInNew";
+import RefreshIcon from "@mui/icons-material/Refresh";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -13,7 +17,6 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { AlertCircle, RefreshCw, ArrowLeft, ExternalLink } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { getUserFriendlyError } from "@/lib/error-messages";
 import { cn } from "@/lib/utils";
@@ -68,7 +71,7 @@ export function ErrorDisplay({
 
   const content = (
     <>
-      <AlertCircle className="h-4 w-4" />
+      <ErrorIcon className="h-4 w-4" />
       <AlertTitle>{friendlyError.title}</AlertTitle>
       <AlertDescription className="space-y-3">
         <p>{friendlyError.message}</p>
@@ -84,13 +87,13 @@ export function ErrorDisplay({
                 className="flex items-center gap-2"
               >
                 {friendlyError.action === "retry" && (
-                  <RefreshCw className="h-4 w-4" />
+                  <RefreshIcon className="h-4 w-4" />
                 )}
                 {friendlyError.action === "back" && (
-                  <ArrowLeft className="h-4 w-4" />
+                  <ArrowBackIcon className="h-4 w-4" />
                 )}
                 {friendlyError.action?.startsWith("/") && (
-                  <ExternalLink className="h-4 w-4" />
+                  <OpenInNewIcon className="h-4 w-4" />
                 )}
                 {friendlyError.actionLabel}
               </Button>
@@ -102,7 +105,7 @@ export function ErrorDisplay({
                 onClick={onRetry}
                 className="flex items-center gap-2"
               >
-                <RefreshCw className="h-4 w-4" />
+                <RefreshIcon className="h-4 w-4" />
                 Retry
               </Button>
             )}
@@ -128,7 +131,7 @@ export function ErrorDisplay({
         <Card className="max-w-md w-full">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <AlertCircle className="h-5 w-5 text-destructive" />
+              <ErrorIcon className="h-5 w-5 text-destructive" />
               {friendlyError.title}
             </CardTitle>
             <CardDescription>{friendlyError.message}</CardDescription>
@@ -142,10 +145,10 @@ export function ErrorDisplay({
                     className="flex items-center gap-2"
                   >
                     {friendlyError.action === "retry" && (
-                      <RefreshCw className="h-4 w-4" />
+                      <RefreshIcon className="h-4 w-4" />
                     )}
                     {friendlyError.action === "back" && (
-                      <ArrowLeft className="h-4 w-4" />
+                      <ArrowBackIcon className="h-4 w-4" />
                     )}
                     {friendlyError.actionLabel}
                   </Button>
@@ -156,7 +159,7 @@ export function ErrorDisplay({
                     onClick={onRetry}
                     className="flex items-center gap-2"
                   >
-                    <RefreshCw className="h-4 w-4" />
+                    <RefreshIcon className="h-4 w-4" />
                     Retry
                   </Button>
                 )}

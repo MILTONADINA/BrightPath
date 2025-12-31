@@ -1,29 +1,42 @@
 /**
  * Checkbox Component
- * Migrated from Radix UI to Chakra UI
- * Blueprint Compliance: Chakra UI (Line 47)
+ * Migrated from Chakra UI to MUI
  */
 
-import { Checkbox as ChakraCheckbox, CheckboxProps as ChakraCheckboxProps } from "@chakra-ui/react";
+import MuiCheckbox from "@mui/material/Checkbox";
+import FormControlLabel from "@mui/material/FormControlLabel";
 import * as React from "react";
 import { cn } from "@/lib/utils";
 
-export interface CheckboxProps extends Omit<ChakraCheckboxProps, "checked"> {
+export interface CheckboxProps {
   checked?: boolean;
   onCheckedChange?: (checked: boolean) => void;
+  className?: string;
+  disabled?: boolean;
+  id?: string;
+  name?: string;
+  value?: string;
+  label?: React.ReactNode;
 }
 
-const Checkbox = React.forwardRef<HTMLInputElement, CheckboxProps>(
-  ({ className, checked, onCheckedChange, ...props }, ref) => {
-    return (
-      <ChakraCheckbox
+const Checkbox = React.forwardRef<HTMLButtonElement, CheckboxProps>(
+  ({ className, checked, onCheckedChange, label, ...props }, ref) => {
+    const checkbox = (
+      <MuiCheckbox
         ref={ref}
-        isChecked={checked}
+        checked={checked}
         onChange={(e) => onCheckedChange?.(e.target.checked)}
         className={cn(className)}
+        size="small"
         {...props}
       />
     );
+
+    if (label) {
+      return <FormControlLabel control={checkbox} label={label} />;
+    }
+
+    return checkbox;
   }
 );
 

@@ -1,4 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
+import EditIcon from "@mui/icons-material/Edit";
+import VisibilityIcon from "@mui/icons-material/Visibility";
 import { supabase } from "@/integrations/supabase/client";
 import {
   Table,
@@ -10,7 +12,6 @@ import {
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Eye, Edit } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 
@@ -147,7 +148,7 @@ export default function GradesTable({ searchQuery }: GradesTableProps) {
                       aria-label="View grade"
                       onClick={() => handleViewGrade(grade.assessment_id)}
                     >
-                      <Eye className="h-4 w-4" aria-hidden="true" />
+                      <VisibilityIcon className="h-4 w-4" aria-hidden="true" />
                     </Button>
                     <Button 
                       variant="ghost" 
@@ -155,7 +156,7 @@ export default function GradesTable({ searchQuery }: GradesTableProps) {
                       aria-label="Edit grade"
                       onClick={() => handleEditGrade(grade.id)}
                     >
-                      <Edit className="h-4 w-4" aria-hidden="true" />
+                      <EditIcon className="h-4 w-4" aria-hidden="true" />
                     </Button>
                   </div>
                 </TableCell>

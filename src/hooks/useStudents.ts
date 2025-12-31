@@ -172,9 +172,8 @@ export function useStudent(studentId: string) {
       try {
         const response = await backendApi.get<Student>(`/students/${studentId}`);
         return response.data;
-      } catch (error: unknown) {
-        const axiosError = error as { response?: { status?: number } };
-        if (axiosError.response?.status === 404) {
+      } catch (error: any) {
+        if (error.response?.status === 404) {
           return null;
         }
         prodConsole.error("Failed to fetch student:", error);

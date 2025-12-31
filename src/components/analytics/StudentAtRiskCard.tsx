@@ -6,9 +6,9 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import WarningIcon from "@mui/icons-material/Warning";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
-import { AlertTriangle } from "lucide-react";
 import { useStudentsAtRisk } from "@/hooks/useAdvancedAnalytics";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import type { StudentAtRisk } from "@/types/analytics";
@@ -23,7 +23,7 @@ export function StudentAtRiskCard() {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <AlertTriangle className="h-5 w-5 text-warning" />
+            <WarningIcon className="h-5 w-5 text-warning" />
             Students at Risk
           </CardTitle>
           <CardDescription>No students currently at risk</CardDescription>
@@ -53,7 +53,7 @@ export function StudentAtRiskCard() {
         <div className="flex items-center justify-between gap-4 sm:gap-3">
           <div className="min-w-0 flex-1">
             <CardTitle className="flex items-center gap-3 sm:gap-2 text-2xl sm:text-xl md:text-lg">
-              <AlertTriangle className="h-7 w-7 sm:h-6 sm:w-6 md:h-5 md:w-5 text-destructive shrink-0" />
+              <WarningIcon className="h-7 w-7 sm:h-6 sm:w-6 md:h-5 md:w-5 text-destructive shrink-0" />
               <span className="truncate">Students At Risk</span>
             </CardTitle>
             <CardDescription className="text-base sm:text-sm">

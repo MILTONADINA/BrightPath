@@ -1,8 +1,8 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import SettingsIcon from "@mui/icons-material/Settings";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
-import { Settings } from "lucide-react";
 import { usePaymentGateways } from "@/hooks/usePaymentGateways";
 
 const gatewayInfo = {
@@ -67,7 +67,7 @@ export function PaymentGatewaysTab() {
                         />
                       )}
                       <Button size="sm" variant="outline">
-                        <Settings className="h-4 w-4 mr-2" />
+                        <SettingsIcon className="h-4 w-4 mr-2" />
                         {gateway ? "Configure" : "Set Up"}
                       </Button>
                     </div>

@@ -1,4 +1,10 @@
 import { useState } from "react";
+import AddIcon from "@mui/icons-material/Add";
+import BusinessIcon from "@mui/icons-material/Business";
+import DownloadIcon from "@mui/icons-material/Download";
+import RefreshIcon from "@mui/icons-material/Refresh";
+import TrendingDownIcon from "@mui/icons-material/TrendingDown";
+import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import { useQuery } from "@tanstack/react-query";
 import {
   Card,
@@ -19,14 +25,6 @@ import {
 } from "@/components/ui/table";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
-import {
-  Building2,
-  Plus,
-  Download,
-  RefreshCw,
-  TrendingUp,
-  TrendingDown,
-} from "lucide-react";
 import { formatCurrency } from "@/lib/utils";
 import { format } from "date-fns";
 import { toast } from "sonner";
@@ -171,7 +169,7 @@ const BankAccounts = () => {
               onClick={handleRefresh}
               disabled={syncAllMutation.isPending || !accounts?.length}
             >
-              <RefreshCw
+              <RefreshIcon
                 className={`mr-2 h-4 w-4 ${
                   syncAllMutation.isPending ? "animate-spin" : ""
                 }`}
@@ -179,7 +177,7 @@ const BankAccounts = () => {
               Sync
             </Button>
             <Button onClick={() => setConnectDialogOpen(true)}>
-              <Plus className="mr-2 h-4 w-4" />
+              <AddIcon className="mr-2 h-4 w-4" />
               Add Account
             </Button>
           </div>
@@ -231,9 +229,9 @@ const BankAccounts = () => {
             </p>
             <p className="text-xs text-muted-foreground mt-1 flex items-center gap-1">
               {thisMonthChange >= 0 ? (
-                <TrendingUp className="h-3 w-3" />
+                <TrendingUpIcon className="h-3 w-3" />
               ) : (
-                <TrendingDown className="h-3 w-3" />
+                <TrendingDownIcon className="h-3 w-3" />
               )}
               This month
             </p>
@@ -258,7 +256,7 @@ const BankAccounts = () => {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <Building2 className="h-5 w-5" />
+            <BusinessIcon className="h-5 w-5" />
             Connected Accounts
           </CardTitle>
           <CardDescription>Your linked bank accounts</CardDescription>
@@ -348,7 +346,7 @@ const BankAccounts = () => {
               onClick={handleExport}
               disabled={isExporting || !transactions?.length}
             >
-              <Download
+              <DownloadIcon
                 className={`mr-2 h-4 w-4 ${isExporting ? "animate-spin" : ""}`}
               />
               {isExporting ? "Exporting..." : "Export"}
@@ -395,9 +393,9 @@ const BankAccounts = () => {
                       <TableCell>
                         <div className="flex items-center gap-2">
                           {txn.type === "credit" ? (
-                            <TrendingUp className="h-4 w-4 text-success" />
+                            <TrendingUpIcon className="h-4 w-4 text-success" />
                           ) : (
-                            <TrendingDown className="h-4 w-4 text-destructive" />
+                            <TrendingDownIcon className="h-4 w-4 text-destructive" />
                           )}
                           <span>{txn.description || "N/A"}</span>
                         </div>

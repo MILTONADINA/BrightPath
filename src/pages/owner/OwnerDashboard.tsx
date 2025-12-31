@@ -5,6 +5,20 @@
  */
 
 import { useQuery } from "@tanstack/react-query";
+import AddIcon from "@mui/icons-material/Add";
+import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
+import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
+import BlockIcon from "@mui/icons-material/Block";
+import BusinessIcon from "@mui/icons-material/Business";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import DescriptionIcon from "@mui/icons-material/Description";
+import ErrorIcon from "@mui/icons-material/Error";
+import PeopleIcon from "@mui/icons-material/People";
+import PersonAddIcon from "@mui/icons-material/PersonAdd";
+import SchoolIcon from "@mui/icons-material/School";
+import SearchIcon from "@mui/icons-material/Search";
+import SettingsIcon from "@mui/icons-material/Settings";
+import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import { useNavigate } from "react-router-dom";
 import {
   Card,
@@ -21,22 +35,6 @@ import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { formatCurrency } from "@/lib/utils";
-import {
-  Building2,
-  Users,
-  GraduationCap,
-  DollarSign,
-  TrendingUp,
-  Plus,
-  UserPlus,
-  FileText,
-  Settings,
-  ArrowRight,
-  Search,
-  AlertCircle,
-  CheckCircle,
-  Ban,
-} from "lucide-react";
 import { SuspendSchoolDialog } from "@/components/owner/SuspendSchoolDialog";
 import { Input } from "@/components/ui/input";
 import { useState } from "react";
@@ -337,12 +335,12 @@ export default function OwnerDashboard() {
           >
             {status === "active" ? (
               <>
-                <CheckCircle className="h-3 w-3 mr-1" />
+                <CheckCircleIcon className="h-3 w-3 mr-1" />
                 Active
               </>
             ) : status === "suspended" ? (
               <>
-                <AlertCircle className="h-3 w-3 mr-1" />
+                <ErrorIcon className="h-3 w-3 mr-1" />
                 Suspended
               </>
             ) : (
@@ -392,7 +390,7 @@ export default function OwnerDashboard() {
               }}
               className="text-destructive hover:text-destructive"
             >
-              <Ban className="h-4 w-4 mr-1" />
+              <BlockIcon className="h-4 w-4 mr-1" />
               Suspend
             </Button>
           ) : (
@@ -405,7 +403,7 @@ export default function OwnerDashboard() {
               }}
               className="text-success hover:text-success"
             >
-              <CheckCircle className="h-4 w-4 mr-1" />
+              <CheckCircleIcon className="h-4 w-4 mr-1" />
               Reactivate
             </Button>
           )}
@@ -528,7 +526,7 @@ export default function OwnerDashboard() {
                 }
               }}
             >
-              View Network Analytics <ArrowRight className="ml-2 h-4 w-4" />
+              View Network Analytics <ArrowForwardIcon className="ml-2 h-4 w-4" />
             </Button>
           </CardContent>
         </Card>
@@ -563,7 +561,7 @@ export default function OwnerDashboard() {
                 }
               }}
             >
-              <Plus className="h-4 w-4 mr-2" />
+              <AddIcon className="h-4 w-4 mr-2" />
               Add New School
             </Button>
           </div>
@@ -571,7 +569,7 @@ export default function OwnerDashboard() {
         <CardContent>
           <div className="mb-4">
             <div className="relative">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <SearchIcon className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input
                 placeholder="Search schools..."
                 value={searchQuery}
@@ -589,7 +587,7 @@ export default function OwnerDashboard() {
             />
           ) : (
             <div className="text-center py-12 text-muted-foreground">
-              <Building2 className="h-12 w-12 mx-auto mb-4 opacity-50" />
+              <BusinessIcon className="h-12 w-12 mx-auto mb-4 opacity-50" />
               <p>No schools in your network yet</p>
               <Button
                 variant="outline"
@@ -614,7 +612,7 @@ export default function OwnerDashboard() {
                   }
                 }}
               >
-                <Plus className="h-4 w-4 mr-2" />
+                <AddIcon className="h-4 w-4 mr-2" />
                 Add Your First School
               </Button>
             </div>
@@ -653,7 +651,7 @@ export default function OwnerDashboard() {
                 }
               }}
             >
-              <Plus className="h-5 w-5" />
+              <AddIcon className="h-5 w-5" />
               <span>Add New School</span>
             </Button>
             <Button
@@ -679,7 +677,7 @@ export default function OwnerDashboard() {
                 }
               }}
             >
-              <UserPlus className="h-5 w-5" />
+              <PersonAddIcon className="h-5 w-5" />
               <span>Invite Principal</span>
             </Button>
             <Button
@@ -705,7 +703,7 @@ export default function OwnerDashboard() {
                 }
               }}
             >
-              <TrendingUp className="h-5 w-5" />
+              <TrendingUpIcon className="h-5 w-5" />
               <span>Network Analytics</span>
             </Button>
             <Button
@@ -731,7 +729,7 @@ export default function OwnerDashboard() {
                 }
               }}
             >
-              <DollarSign className="h-5 w-5" />
+              <AttachMoneyIcon className="h-5 w-5" />
               <span>Manage Billing</span>
             </Button>
           </div>

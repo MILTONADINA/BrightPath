@@ -70,7 +70,7 @@ export interface Payment {
     processed_by?: string | null;
     status: 'pending' | 'completed' | 'failed' | 'reversed';
     notes?: string | null;
-    metadata?: Record<string, unknown>;
+    metadata?: any;
     created_at: string;
     updated_at: string;
 }

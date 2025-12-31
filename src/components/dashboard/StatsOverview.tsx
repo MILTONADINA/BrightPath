@@ -1,6 +1,9 @@
 import { QuickStats } from "@/components/shared/QuickStats";
+import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
+import MenuBookIcon from "@mui/icons-material/MenuBook";
+import PeopleIcon from "@mui/icons-material/People";
+import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import { useDashboardStats } from "@/hooks/useDashboardStats";
-import { Users, BookOpen, DollarSign, TrendingUp } from "lucide-react";
 
 export function StatsOverview() {
   const { data: dashboardStats, isLoading } = useDashboardStats();
@@ -9,25 +12,25 @@ export function StatsOverview() {
     {
       label: "Total Students",
       value: dashboardStats?.totalStudents || 0,
-      icon: Users,
+      icon: PeopleIcon,
       trend: { value: 12, isPositive: true },
     },
     {
       label: "Active Courses",
       value: dashboardStats?.activeCourses || 0,
-      icon: BookOpen,
+      icon: MenuBookIcon,
       trend: { value: 3, isPositive: true },
     },
     {
       label: "Pending Fees",
       value: `KES ${(dashboardStats?.pendingFees || 0).toLocaleString()}`,
-      icon: DollarSign,
+      icon: AttachMoneyIcon,
       trend: { value: 8, isPositive: false },
     },
     {
       label: "Avg. Attendance",
       value: `${dashboardStats?.attendancePercentage || 0}%`,
-      icon: TrendingUp,
+      icon: TrendingUpIcon,
       trend: { value: 2, isPositive: true },
     },
   ];

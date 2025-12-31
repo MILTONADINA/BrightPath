@@ -1,4 +1,8 @@
 import { useState } from "react";
+import AddIcon from "@mui/icons-material/Add";
+import BusinessIcon from "@mui/icons-material/Business";
+import EditIcon from "@mui/icons-material/Edit";
+import SchoolIcon from "@mui/icons-material/School";
 import { useQuery } from "@tanstack/react-query";
 import { backendApi } from "@/lib/backend-api";
 import { Button } from "@/components/ui/button";
@@ -22,7 +26,6 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { Plus, Building2, Edit, School } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { getConfig } from "@/lib/config";
 
@@ -86,7 +89,7 @@ export function OrganizationsTab() {
           <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
             <DialogTrigger asChild>
               <Button>
-                <Plus className="mr-2 h-4 w-4" />
+                <AddIcon className="mr-2 h-4 w-4" />
                 Create Organization
               </Button>
             </DialogTrigger>
@@ -167,7 +170,7 @@ export function OrganizationsTab() {
               <TableRow key={org.id}>
                 <TableCell>
                   <div className="flex items-center gap-2">
-                    <Building2 className="h-4 w-4 text-muted-foreground" />
+                    <BusinessIcon className="h-4 w-4 text-muted-foreground" />
                     <span className="font-medium">{org.name}</span>
                   </div>
                 </TableCell>
@@ -182,7 +185,7 @@ export function OrganizationsTab() {
                 </TableCell>
                 <TableCell>
                   <div className="flex items-center gap-1">
-                    <School className="h-4 w-4 text-muted-foreground" />
+                    <SchoolIcon className="h-4 w-4 text-muted-foreground" />
                     <span>{org.tenants?.length || org.tenants?.[0]?.count || 0}</span>
                   </div>
                 </TableCell>
@@ -191,7 +194,7 @@ export function OrganizationsTab() {
                 </TableCell>
                 <TableCell>
                   <Button variant="ghost" size="sm" aria-label={`Edit organization ${org.name}`}>
-                    <Edit className="h-4 w-4" aria-hidden="true" />
+                    <EditIcon className="h-4 w-4" aria-hidden="true" />
                   </Button>
                 </TableCell>
               </TableRow>

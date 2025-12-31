@@ -1,14 +1,9 @@
 /**
  * Tooltip Component
- * Compatible with Chakra UI v2
- * Blueprint Compliance: Chakra UI (Line 47)
- * 
- * Note: Chakra UI v2 expects Tooltip to wrap its trigger element directly.
- * This implementation adapts the Radix-like API (Tooltip > TooltipTrigger > TooltipContent)
- * to work with Chakra's single-wrapper pattern.
+ * Migrated from Chakra UI to MUI
  */
 
-import { Tooltip as ChakraTooltip, Portal } from "@chakra-ui/react";
+import MuiTooltip from "@mui/material/Tooltip";
 import * as React from "react";
 
 export interface TooltipProps {
@@ -26,9 +21,6 @@ export function TooltipProvider({
 }) {
   return <>{children}</>;
 }
-
-// In Chakra v2, we need to collect the Trigger and Content children
-// and pass them to a single ChakraTooltip component
 
 interface TooltipContextType {
   label: React.ReactNode;
@@ -50,7 +42,7 @@ export function Tooltip({ children }: { children: React.ReactNode }) {
   );
 }
 
-// TooltipTrigger wraps its child with Chakra's Tooltip
+// TooltipTrigger wraps its child with MUI's Tooltip
 export function TooltipTrigger({
   children,
   asChild
@@ -66,14 +58,14 @@ export function TooltipTrigger({
   }
 
   return (
-    <ChakraTooltip
-      label={context.label}
+    <MuiTooltip
+      title={context.label || ""}
       placement={context.placement}
-      hasArrow
-      openDelay={100}
+      arrow
+      enterDelay={100}
     >
-      {children}
-    </ChakraTooltip>
+      <span>{children}</span>
+    </MuiTooltip>
   );
 }
 
@@ -100,6 +92,6 @@ export function TooltipContent({
     }
   }, [children, side, context]);
 
-  // Don't render anything - Chakra handles the tooltip content
+  // Don't render anything - MUI handles the tooltip content
   return null;
 }

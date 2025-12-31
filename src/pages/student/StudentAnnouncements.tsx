@@ -4,6 +4,13 @@
  */
 
 import { useState, useMemo } from "react";
+import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
+import ChatIcon from "@mui/icons-material/Chat";
+import ChevronRightIcon from "@mui/icons-material/ChevronRight";
+import ErrorIcon from "@mui/icons-material/Error";
+import NotificationsIcon from "@mui/icons-material/Notifications";
+import PersonIcon from "@mui/icons-material/Person";
+import PushPinIcon from "@mui/icons-material/PushPin";
 import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -13,7 +20,6 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
-import { Bell, MessageSquare, Calendar, AlertCircle, User, ChevronRight, Pin } from "lucide-react";
 import { format, formatDistanceToNow } from "date-fns";
 import {
   Dialog,
@@ -183,7 +189,7 @@ const StudentAnnouncements = () => {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <Bell className="h-5 w-5" />
+            <NotificationsIcon className="h-5 w-5" />
             School Announcements
           </CardTitle>
           <CardDescription>Important notices and updates from school</CardDescription>
@@ -201,7 +207,7 @@ const StudentAnnouncements = () => {
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 mb-1">
                         {announcement.priority === "urgent" && (
-                          <Pin className="h-4 w-4 text-destructive" />
+                          <PushPinIcon className="h-4 w-4 text-destructive" />
                         )}
                         <h3 className="font-semibold truncate">{announcement.subject}</h3>
                         {getPriorityBadge(announcement.priority)}
@@ -212,24 +218,24 @@ const StudentAnnouncements = () => {
                       <div className="flex items-center gap-4 mt-2 text-xs text-muted-foreground">
                         {announcement.profiles?.full_name && (
                           <span className="flex items-center gap-1">
-                            <User className="h-3 w-3" />
+                            <PersonIcon className="h-3 w-3" />
                             {announcement.profiles.full_name}
                           </span>
                         )}
                         <span className="flex items-center gap-1">
-                          <Calendar className="h-3 w-3" />
+                          <CalendarTodayIcon className="h-3 w-3" />
                           {formatDistanceToNow(new Date(announcement.created_at), { addSuffix: true })}
                         </span>
                       </div>
                     </div>
-                    <ChevronRight className="h-5 w-5 text-muted-foreground shrink-0" />
+                    <ChevronRightIcon className="h-5 w-5 text-muted-foreground shrink-0" />
                   </div>
                 </div>
               ))}
             </div>
           ) : (
             <div className="text-center py-8 text-muted-foreground">
-              <Bell className="h-12 w-12 mx-auto mb-4 opacity-50" />
+              <NotificationsIcon className="h-12 w-12 mx-auto mb-4 opacity-50" />
               <p>No announcements yet</p>
               <p className="text-sm mt-2">School announcements will appear here</p>
             </div>
@@ -241,7 +247,7 @@ const StudentAnnouncements = () => {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <MessageSquare className="h-5 w-5" />
+            <ChatIcon className="h-5 w-5" />
             Messages
             {unreadCount > 0 && (
               <Badge variant="default">{unreadCount} unread</Badge>
@@ -273,12 +279,12 @@ const StudentAnnouncements = () => {
                       <div className="flex items-center gap-4 mt-2 text-xs text-muted-foreground">
                         {message.sender?.full_name && (
                           <span className="flex items-center gap-1">
-                            <User className="h-3 w-3" />
+                            <PersonIcon className="h-3 w-3" />
                             {message.sender.full_name}
                           </span>
                         )}
                         <span className="flex items-center gap-1">
-                          <Calendar className="h-3 w-3" />
+                          <CalendarTodayIcon className="h-3 w-3" />
                           {formatDistanceToNow(new Date(message.created_at), { addSuffix: true })}
                         </span>
                       </div>
@@ -289,7 +295,7 @@ const StudentAnnouncements = () => {
             </div>
           ) : (
             <div className="text-center py-8 text-muted-foreground">
-              <MessageSquare className="h-12 w-12 mx-auto mb-4 opacity-50" />
+              <ChatIcon className="h-12 w-12 mx-auto mb-4 opacity-50" />
               <p>No messages yet</p>
               <p className="text-sm mt-2">Messages from teachers will appear here</p>
             </div>
@@ -305,7 +311,7 @@ const StudentAnnouncements = () => {
               <DialogHeader>
                 <DialogTitle className="flex items-center gap-2">
                   {selectedAnnouncement.priority === "urgent" && (
-                    <Pin className="h-5 w-5 text-destructive" />
+                    <PushPinIcon className="h-5 w-5 text-destructive" />
                   )}
                   {selectedAnnouncement.subject}
                 </DialogTitle>
@@ -313,12 +319,12 @@ const StudentAnnouncements = () => {
                   <div className="flex items-center gap-4 mt-2">
                     {selectedAnnouncement.profiles?.full_name && (
                       <span className="flex items-center gap-1">
-                        <User className="h-4 w-4" />
+                        <PersonIcon className="h-4 w-4" />
                         {selectedAnnouncement.profiles.full_name}
                       </span>
                     )}
                     <span className="flex items-center gap-1">
-                      <Calendar className="h-4 w-4" />
+                      <CalendarTodayIcon className="h-4 w-4" />
                       {format(new Date(selectedAnnouncement.created_at), "MMMM d, yyyy 'at' h:mm a")}
                     </span>
                   </div>

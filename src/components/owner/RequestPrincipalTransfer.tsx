@@ -4,6 +4,7 @@
  */
 
 import { useState } from "react";
+import ManageAccountsIcon from "@mui/icons-material/ManageAccounts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
@@ -27,7 +28,6 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
-import { UserCog } from "lucide-react";
 
 interface RequestPrincipalTransferProps {
   schoolId: string;
@@ -125,7 +125,7 @@ export function RequestPrincipalTransfer({
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         <Button variant="outline" size="sm">
-          <UserCog className="h-4 w-4 mr-2" />
+          <ManageAccountsIcon className="h-4 w-4 mr-2" />
           Request Principal Transfer
         </Button>
       </DialogTrigger>

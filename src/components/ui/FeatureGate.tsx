@@ -35,8 +35,8 @@
  */
 
 import { ReactNode, useState, useEffect } from "react";
+import CircularProgress from "@mui/material/CircularProgress";
 import { useCapabilities } from "@/hooks/useCapabilities";
-import { Loader2 } from "lucide-react";
 
 interface FeatureGateProps {
   /** Feature key to check (checked against role capabilities + plan entitlements) */
@@ -56,7 +56,7 @@ export function FeatureGate({
   action,
   children,
   fallback = null,
-  loading = <Loader2 className="h-4 w-4 animate-spin" />,
+  loading = <CircularProgress className="h-4 w-4 animate-spin" />,
 }: FeatureGateProps) {
   const { canUseFeature, canPerformAction } = useCapabilities();
   const [isAllowed, setIsAllowed] = useState(false);

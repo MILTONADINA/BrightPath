@@ -4,6 +4,13 @@
  */
 
 import { useState, useMemo } from "react";
+import AccessTimeIcon from "@mui/icons-material/AccessTime";
+import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import DescriptionIcon from "@mui/icons-material/Description";
+import MenuBookIcon from "@mui/icons-material/MenuBook";
+import PersonIcon from "@mui/icons-material/Person";
+import WarningIcon from "@mui/icons-material/Warning";
 import { useNavigate } from "react-router-dom";
 import { format, isPast, differenceInDays, addDays } from "date-fns";
 import { useAuth } from "@/contexts/AuthContext";
@@ -27,15 +34,6 @@ import {
 } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Progress } from "@/components/ui/progress";
-import {
-  FileText,
-  Clock,
-  CheckCircle,
-  AlertTriangle,
-  Calendar,
-  User,
-  BookOpen,
-} from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery } from "@tanstack/react-query";
 import type { SubmissionStatus } from "@/types/database";
@@ -187,10 +185,10 @@ export default function ChildAssignments() {
         return {
           label: "Overdue",
           variant: "destructive" as const,
-          icon: AlertTriangle,
+          icon: WarningIcon,
         };
       }
-      return { label: "Not Started", variant: "outline" as const, icon: Clock };
+      return { label: "Not Started", variant: "outline" as const, icon: AccessTimeIcon };
     }
 
     switch (submission.status) {
@@ -199,25 +197,25 @@ export default function ChildAssignments() {
           return {
             label: "Overdue (Draft)",
             variant: "destructive" as const,
-            icon: AlertTriangle,
+            icon: WarningIcon,
           };
         }
         return {
           label: "In Progress",
           variant: "secondary" as const,
-          icon: Clock,
+          icon: AccessTimeIcon,
         };
       case "submitted":
         return {
           label: "Submitted",
           variant: "default" as const,
-          icon: CheckCircle,
+          icon: CheckCircleIcon,
         };
       case "late":
         return {
           label: "Submitted Late",
           variant: "secondary" as const,
-          icon: Clock,
+          icon: AccessTimeIcon,
         };
       case "graded":
         return {
@@ -225,19 +223,19 @@ export default function ChildAssignments() {
             submission.grade ? ` (${submission.grade})` : ""
           }`,
           variant: "default" as const,
-          icon: CheckCircle,
+          icon: CheckCircleIcon,
         };
       case "returned":
         return {
           label: "Needs Revision",
           variant: "secondary" as const,
-          icon: AlertTriangle,
+          icon: WarningIcon,
         };
       default:
         return {
           label: "Unknown",
           variant: "outline" as const,
-          icon: FileText,
+          icon: DescriptionIcon,
         };
     }
   };
@@ -279,7 +277,7 @@ export default function ChildAssignments() {
         />
         <Card>
           <CardContent className="py-12 text-center">
-            <User className="h-12 w-12 mx-auto mb-4 opacity-50" />
+            <PersonIcon className="h-12 w-12 mx-auto mb-4 opacity-50" />
             <p className="text-muted-foreground">No linked children found</p>
             <p className="text-sm text-muted-foreground mt-2">
               Please contact the school to link your children to your account.
@@ -429,7 +427,7 @@ export default function ChildAssignments() {
                         {assignment.title}
                       </CardTitle>
                       <CardDescription className="flex items-center gap-2">
-                        <BookOpen className="h-4 w-4" />
+                        <MenuBookIcon className="h-4 w-4" />
                         {assignment.course?.name} •{" "}
                         {assignment.class_section?.name}
                       </CardDescription>
@@ -447,7 +445,7 @@ export default function ChildAssignments() {
                   <div className="flex items-center justify-between text-sm">
                     <div className="flex items-center gap-4">
                       <div className="flex items-center gap-1 text-muted-foreground">
-                        <Calendar className="h-4 w-4" />
+                        <CalendarTodayIcon className="h-4 w-4" />
                         <span
                           className={
                             dueInfo.urgent ? "text-destructive font-medium" : ""
@@ -485,7 +483,7 @@ export default function ChildAssignments() {
       ) : (
         <Card>
           <CardContent className="py-12 text-center">
-            <FileText className="h-12 w-12 mx-auto mb-4 opacity-50" />
+            <DescriptionIcon className="h-12 w-12 mx-auto mb-4 opacity-50" />
             <p className="text-muted-foreground">
               {statusFilter === "all"
                 ? "No assignments found"

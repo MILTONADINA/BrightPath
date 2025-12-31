@@ -1,4 +1,8 @@
 import { useState } from "react";
+import DownloadIcon from "@mui/icons-material/Download";
+import RefreshIcon from "@mui/icons-material/Refresh";
+import TrendingDownIcon from "@mui/icons-material/TrendingDown";
+import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import { useQuery } from "@tanstack/react-query";
 import {
   Dialog,
@@ -21,7 +25,6 @@ import {
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { formatCurrency } from "@/lib/utils";
 import { format } from "date-fns";
-import { TrendingUp, TrendingDown, RefreshCw, Download } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import {
   useBankTransactions,
@@ -196,7 +199,7 @@ export function BankAccountDetailsDialog({
                     onClick={handleSync}
                     disabled={syncMutation.isPending}
                   >
-                    <RefreshCw
+                    <RefreshIcon
                       className={`mr-2 h-4 w-4 ${
                         syncMutation.isPending ? "animate-spin" : ""
                       }`}
@@ -209,7 +212,7 @@ export function BankAccountDetailsDialog({
                     onClick={handleExport}
                     disabled={isExporting || !transactions?.length}
                   >
-                    <Download
+                    <DownloadIcon
                       className={`mr-2 h-4 w-4 ${
                         isExporting ? "animate-spin" : ""
                       }`}
@@ -260,9 +263,9 @@ export function BankAccountDetailsDialog({
                             <TableCell>
                               <div className="flex items-center gap-2">
                                 {txn.type === "credit" ? (
-                                  <TrendingUp className="h-4 w-4 text-success" />
+                                  <TrendingUpIcon className="h-4 w-4 text-success" />
                                 ) : (
-                                  <TrendingDown className="h-4 w-4 text-destructive" />
+                                  <TrendingDownIcon className="h-4 w-4 text-destructive" />
                                 )}
                                 <span>{txn.description || "N/A"}</span>
                               </div>

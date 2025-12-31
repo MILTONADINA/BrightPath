@@ -5,6 +5,21 @@
  */
 
 import { useState } from "react";
+import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
+import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
+import BarChartIcon from "@mui/icons-material/BarChart";
+import BusinessIcon from "@mui/icons-material/Business";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import DescriptionIcon from "@mui/icons-material/Description";
+import ErrorIcon from "@mui/icons-material/Error";
+import InventoryIcon from "@mui/icons-material/Inventory";
+import ManageAccountsIcon from "@mui/icons-material/ManageAccounts";
+import PeopleIcon from "@mui/icons-material/People";
+import SearchIcon from "@mui/icons-material/Search";
+import SettingsIcon from "@mui/icons-material/Settings";
+import TimelineIcon from "@mui/icons-material/Timeline";
+import TrendingUpIcon from "@mui/icons-material/TrendingUp";
+import VisibilityIcon from "@mui/icons-material/Visibility";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -18,23 +33,6 @@ import { Input } from "@/components/ui/input";
 import { supabase } from "@/integrations/supabase/client";
 import { formatCurrency } from "@/lib/utils";
 import { format } from "date-fns";
-import {
-  Building2,
-  Users,
-  Package,
-  Activity,
-  DollarSign,
-  TrendingUp,
-  AlertCircle,
-  CheckCircle,
-  Search,
-  Eye,
-  UserCog,
-  Settings,
-  FileText,
-  BarChart3,
-  ArrowRight,
-} from "lucide-react";
 
 interface TenantRow {
   id: string;
@@ -254,12 +252,12 @@ export default function PlatformDashboard() {
           >
             {status === "Active" ? (
               <>
-                <CheckCircle className="h-3 w-3 mr-1" />
+                <CheckCircleIcon className="h-3 w-3 mr-1" />
                 Active
               </>
             ) : status === "Suspended" ? (
               <>
-                <AlertCircle className="h-3 w-3 mr-1" />
+                <ErrorIcon className="h-3 w-3 mr-1" />
                 Suspended
               </>
             ) : (
@@ -285,14 +283,14 @@ export default function PlatformDashboard() {
             size="sm"
             onClick={() => navigate(`/platform/tenants/${row.original.id}`)}
           >
-            <Eye className="h-4 w-4" />
+            <VisibilityIcon className="h-4 w-4" />
           </Button>
           <Button
             variant="ghost"
             size="sm"
             onClick={() => navigate(`/platform/tenants/${row.original.id}?action=impersonate`)}
           >
-            <UserCog className="h-4 w-4" />
+            <ManageAccountsIcon className="h-4 w-4" />
           </Button>
           {row.original.status === "Active" ? (
             <Button
@@ -328,7 +326,7 @@ export default function PlatformDashboard() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground">Total Tenants</CardTitle>
-            <Building2 className="h-5 w-5 text-primary" />
+            <BusinessIcon className="h-5 w-5 text-primary" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{platformMetrics?.totalTenants || 0}</div>
@@ -339,7 +337,7 @@ export default function PlatformDashboard() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground">Total Active Users</CardTitle>
-            <Users className="h-5 w-5 text-accent" />
+            <PeopleIcon className="h-5 w-5 text-accent" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{platformMetrics?.totalActiveUsers || 0}</div>
@@ -350,7 +348,7 @@ export default function PlatformDashboard() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground">Total Students</CardTitle>
-            <Users className="h-5 w-5 text-primary" />
+            <PeopleIcon className="h-5 w-5 text-primary" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{platformMetrics?.totalStudentsManaged || 0}</div>
@@ -361,7 +359,7 @@ export default function PlatformDashboard() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground">Revenue (This Month)</CardTitle>
-            <DollarSign className="h-5 w-5 text-success" />
+            <AttachMoneyIcon className="h-5 w-5 text-success" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">
@@ -374,7 +372,7 @@ export default function PlatformDashboard() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground">System Health</CardTitle>
-            <Activity className="h-5 w-5 text-success" />
+            <TimelineIcon className="h-5 w-5 text-success" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">100%</div>
@@ -394,14 +392,14 @@ export default function PlatformDashboard() {
               <CardDescription>Manage all tenants on the platform</CardDescription>
             </div>
             <Button onClick={() => navigate("/platform/tenants")}>
-              View All Tenants <ArrowRight className="ml-2 h-4 w-4" />
+              View All Tenants <ArrowForwardIcon className="ml-2 h-4 w-4" />
             </Button>
           </div>
         </CardHeader>
         <CardContent>
           <div className="mb-4">
             <div className="relative">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <SearchIcon className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input
                 placeholder="Search tenants..."
                 value={searchQuery}
@@ -419,7 +417,7 @@ export default function PlatformDashboard() {
             />
           ) : (
             <div className="text-center py-8 text-muted-foreground">
-              <Building2 className="h-12 w-12 mx-auto mb-4 opacity-50" />
+              <BusinessIcon className="h-12 w-12 mx-auto mb-4 opacity-50" />
               <p>No tenants found</p>
             </div>
           )}
@@ -450,7 +448,7 @@ export default function PlatformDashboard() {
                 className="w-full"
                 onClick={() => navigate("/platform/billing")}
               >
-                View Billing Overview <ArrowRight className="ml-2 h-4 w-4" />
+                View Billing Overview <ArrowForwardIcon className="ml-2 h-4 w-4" />
               </Button>
             </div>
           </CardContent>
@@ -487,12 +485,12 @@ export default function PlatformDashboard() {
                   className="w-full mt-2"
                   onClick={() => navigate("/platform/billing?filter=issues")}
                 >
-                  View All Payment Issues <ArrowRight className="ml-2 h-4 w-4" />
+                  View All Payment Issues <ArrowForwardIcon className="ml-2 h-4 w-4" />
                 </Button>
               </div>
             ) : (
               <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                <CheckCircle className="h-4 w-4 text-success" />
+                <CheckCircleIcon className="h-4 w-4 text-success" />
                 <p>No payment issues at this time</p>
               </div>
             )}
@@ -537,7 +535,7 @@ export default function PlatformDashboard() {
             className="w-full mt-4"
             onClick={() => navigate("/platform/analytics")}
           >
-            View Detailed Analytics <ArrowRight className="ml-2 h-4 w-4" />
+            View Detailed Analytics <ArrowForwardIcon className="ml-2 h-4 w-4" />
           </Button>
         </CardContent>
       </Card>
@@ -556,7 +554,7 @@ export default function PlatformDashboard() {
                 className="w-full justify-start"
                 onClick={() => navigate("/platform-admin/feature-flags")}
               >
-                <Settings className="h-4 w-4 mr-2" />
+                <SettingsIcon className="h-4 w-4 mr-2" />
                 Feature Flags
               </Button>
               <Button
@@ -564,7 +562,7 @@ export default function PlatformDashboard() {
                 className="w-full justify-start"
                 onClick={() => navigate("/platform-admin/rate-limits")}
               >
-                <Activity className="h-4 w-4 mr-2" />
+                <TimelineIcon className="h-4 w-4 mr-2" />
                 Rate Limits
               </Button>
               <Button
@@ -572,7 +570,7 @@ export default function PlatformDashboard() {
                 className="w-full justify-start"
                 onClick={() => navigate("/platform-admin/maintenance")}
               >
-                <AlertCircle className="h-4 w-4 mr-2" />
+                <ErrorIcon className="h-4 w-4 mr-2" />
                 Maintenance Mode
               </Button>
               <Button
@@ -580,7 +578,7 @@ export default function PlatformDashboard() {
                 className="w-full justify-start"
                 onClick={() => navigate("/platform-admin/announcements")}
               >
-                <FileText className="h-4 w-4 mr-2" />
+                <DescriptionIcon className="h-4 w-4 mr-2" />
                 Global Announcements
               </Button>
             </div>
@@ -599,7 +597,7 @@ export default function PlatformDashboard() {
                 className="w-full justify-start"
                 onClick={() => navigate("/platform/support")}
               >
-                <FileText className="h-4 w-4 mr-2" />
+                <DescriptionIcon className="h-4 w-4 mr-2" />
                 Support Tickets
               </Button>
               <Button
@@ -607,7 +605,7 @@ export default function PlatformDashboard() {
                 className="w-full justify-start"
                 onClick={() => navigate("/platform/audit-logs")}
               >
-                <BarChart3 className="h-4 w-4 mr-2" />
+                <BarChartIcon className="h-4 w-4 mr-2" />
                 Audit Logs
               </Button>
               <Button
@@ -615,7 +613,7 @@ export default function PlatformDashboard() {
                 className="w-full justify-start"
                 onClick={() => navigate("/platform/errors")}
               >
-                <AlertCircle className="h-4 w-4 mr-2" />
+                <ErrorIcon className="h-4 w-4 mr-2" />
                 Error Monitoring
               </Button>
             </div>

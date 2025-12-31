@@ -1,4 +1,9 @@
 import { useState } from "react";
+import AccessTimeIcon from "@mui/icons-material/AccessTime";
+import AddIcon from "@mui/icons-material/Add";
+import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import CreditCardIcon from "@mui/icons-material/CreditCard";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -10,7 +15,6 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Plus, Calendar, CreditCard, CheckCircle, Clock } from "lucide-react";
 import { CreatePaymentPlanDialog } from "./PaymentPlanDialog";
 
 export function PaymentPlansTab() {
@@ -62,11 +66,11 @@ export function PaymentPlansTab() {
   const getStatusIcon = (status: string) => {
     switch (status) {
       case "paid":
-        return <CheckCircle className="h-4 w-4 text-success" />;
+        return <CheckCircleIcon className="h-4 w-4 text-success" />;
       case "pending":
-        return <Clock className="h-4 w-4 text-warning" />;
+        return <AccessTimeIcon className="h-4 w-4 text-warning" />;
       case "overdue":
-        return <Clock className="h-4 w-4 text-destructive" />;
+        return <AccessTimeIcon className="h-4 w-4 text-destructive" />;
       default:
         return null;
     }
@@ -82,7 +86,7 @@ export function PaymentPlansTab() {
           </p>
         </div>
         <Button onClick={() => setCreateDialogOpen(true)} className="w-full sm:w-auto min-h-[56px] sm:min-h-[48px] md:min-h-[40px] text-lg sm:text-base md:text-sm touch-manipulation">
-          <Plus className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 mr-3 sm:mr-2" />
+          <AddIcon className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 mr-3 sm:mr-2" />
           Create Payment Plan
         </Button>
       </div>
@@ -98,7 +102,7 @@ export function PaymentPlansTab() {
                   {paymentPlans.filter((p) => p.status === "active").length}
                 </p>
               </div>
-              <Calendar className="h-12 w-12 sm:h-10 sm:w-10 md:h-8 md:w-8 text-primary" />
+              <CalendarTodayIcon className="h-12 w-12 sm:h-10 sm:w-10 md:h-8 md:w-8 text-primary" />
             </div>
           </CardContent>
         </Card>
@@ -112,7 +116,7 @@ export function PaymentPlansTab() {
                   KES {paymentPlans.reduce((sum, p) => sum + p.totalAmount, 0).toLocaleString()}
                 </p>
               </div>
-              <CreditCard className="h-12 w-12 sm:h-10 sm:w-10 md:h-8 md:w-8 text-success" />
+              <CreditCardIcon className="h-12 w-12 sm:h-10 sm:w-10 md:h-8 md:w-8 text-success" />
             </div>
           </CardContent>
         </Card>
@@ -126,7 +130,7 @@ export function PaymentPlansTab() {
                   KES {paymentPlans.reduce((sum, p) => sum + p.paidAmount, 0).toLocaleString()}
                 </p>
               </div>
-              <CheckCircle className="h-12 w-12 sm:h-10 sm:w-10 md:h-8 md:w-8 text-success" />
+              <CheckCircleIcon className="h-12 w-12 sm:h-10 sm:w-10 md:h-8 md:w-8 text-success" />
             </div>
           </CardContent>
         </Card>

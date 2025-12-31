@@ -3,8 +3,9 @@
  * Displays when React Query encounters an error
  */
 
-import { AlertCircle, RefreshCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import ErrorIcon from "@mui/icons-material/Error";
+import RefreshIcon from "@mui/icons-material/Refresh";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useQueryClient } from "@tanstack/react-query";
@@ -32,7 +33,7 @@ export function QueryErrorFallback({ error, resetError, queryKey }: QueryErrorFa
       <CardHeader>
         <div className="flex items-center gap-3">
           <div className="h-12 w-12 rounded-lg bg-destructive/10 flex items-center justify-center">
-            <AlertCircle className="h-6 w-6 text-destructive" />
+            <ErrorIcon className="h-6 w-6 text-destructive" />
           </div>
           <div>
             <CardTitle className="text-2xl">Failed to load data</CardTitle>
@@ -51,7 +52,7 @@ export function QueryErrorFallback({ error, resetError, queryKey }: QueryErrorFa
 
         <div className="flex gap-3">
           <Button onClick={handleRetry} className="flex-1">
-            <RefreshCcw className="h-4 w-4 mr-2" />
+            <RefreshIcon className="h-4 w-4 mr-2" />
             Retry
           </Button>
           <Button onClick={resetError} variant="outline" className="flex-1">

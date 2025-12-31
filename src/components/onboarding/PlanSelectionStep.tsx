@@ -1,4 +1,8 @@
 import { useState, useEffect, useCallback } from "react";
+import CheckIcon from "@mui/icons-material/Check";
+import CircularProgress from "@mui/material/CircularProgress";
+import KeyboardArrowDownIcon from "@mui/icons-material/KeyboardArrowDown";
+import KeyboardArrowUpIcon from "@mui/icons-material/KeyboardArrowUp";
 import { useTranslation } from "react-i18next";
 import {
   Card,
@@ -9,7 +13,6 @@ import {
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Check, Loader2, ChevronDown, ChevronUp } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { PlanTemplate } from "@/types/common";
@@ -98,7 +101,7 @@ export function PlanSelectionStep({ onNext, onBack }: PlanSelectionStepProps) {
         .eq("persona", "school_admin")
         .maybeSingle();
 
-      const metadata = (state?.metadata as Record<string, unknown>) || {};
+      const metadata = (state?.metadata as any) || {};
       const config = metadata.group_configuration;
       setGroupConfig(config);
       setIsGroup(!!config);
@@ -226,7 +229,7 @@ export function PlanSelectionStep({ onNext, onBack }: PlanSelectionStepProps) {
     return plan.pricing.monthly || 0;
   };
 
-  const getFeatureDisplay = (key: string, value: unknown) => {
+  const getFeatureDisplay = (key: string, value: any) => {
     return {
       name: key.replace(/_/g, " "),
       value: String(value)
@@ -236,7 +239,7 @@ export function PlanSelectionStep({ onNext, onBack }: PlanSelectionStepProps) {
   if (isLoading) {
     return (
       <div className="flex items-center justify-center min-h-[400px]">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+        <CircularProgress className="h-8 w-8 animate-spin text-primary" />
       </div>
     );
   }
@@ -273,14 +276,14 @@ export function PlanSelectionStep({ onNext, onBack }: PlanSelectionStepProps) {
             }`}
           onClick={handleSelectCustom}
         >
-          <CardHeader className="pb-3 sm:pb-2.5 md:pb-2 shrink-0">
+          <CardHeader className="pb-3 sm:pb-2.5 md:pb-2 flex-shrink-0">
             <div className="flex items-center justify-between gap-2">
               <CardTitle className="text-primary text-lg sm:text-base md:text-sm">
                 {t('plans_custom_title', "Build Custom Plan")}
               </CardTitle>
               {selectedPlan === "custom" && (
                 <div className="h-6 w-6 rounded-full bg-primary flex items-center justify-center">
-                  <Check className="h-4 w-4 text-primary-foreground" />
+                  <CheckIcon className="h-4 w-4 text-primary-foreground" />
                 </div>
               )}
             </div>
@@ -291,20 +294,20 @@ export function PlanSelectionStep({ onNext, onBack }: PlanSelectionStepProps) {
           <CardContent className="flex-1 flex flex-col justify-between pt-0 overflow-y-auto custom-scrollbar">
             <div className="space-y-2">
               <div className="flex items-start gap-2">
-                <Check className="h-4 w-4 text-primary mt-0.5 shrink-0" />
+                <CheckIcon className="h-4 w-4 text-primary mt-0.5 flex-shrink-0" />
                 <span className="text-sm">{t('plans_feature_specific', "Choose specific features")}</span>
               </div>
               <div className="flex items-start gap-2">
-                <Check className="h-4 w-4 text-primary mt-0.5 shrink-0" />
+                <CheckIcon className="h-4 w-4 text-primary mt-0.5 flex-shrink-0" />
                 <span className="text-sm">{t('plans_feature_capacity', "Set capacity limits")}</span>
               </div>
               <div className="flex items-start gap-2">
-                <Check className="h-4 w-4 text-primary mt-0.5 shrink-0" />
+                <CheckIcon className="h-4 w-4 text-primary mt-0.5 flex-shrink-0" />
                 <span className="text-sm">{t('plans_feature_scale', "Scale as you grow")}</span>
               </div>
             </div>
 
-            <div className="mt-3 pt-3 border-t shrink-0">
+            <div className="mt-3 pt-3 border-t flex-shrink-0">
               <Badge
                 variant="secondary"
                 className="w-full justify-center text-xs"
@@ -325,12 +328,12 @@ export function PlanSelectionStep({ onNext, onBack }: PlanSelectionStepProps) {
               }`}
             onClick={() => handleSelectPlan(plan.id)}
           >
-            <CardHeader className="pb-3 shrink-0">
+            <CardHeader className="pb-3 flex-shrink-0">
               <div className="flex items-center justify-between">
                 <CardTitle className="text-lg">{plan.name}</CardTitle>
                 {selectedPlan === plan.id && (
                   <div className="h-6 w-6 rounded-full bg-primary flex items-center justify-center">
-                    <Check className="h-4 w-4 text-primary-foreground" />
+                    <CheckIcon className="h-4 w-4 text-primary-foreground" />
                   </div>
                 )}
               </div>
@@ -356,7 +359,7 @@ export function PlanSelectionStep({ onNext, onBack }: PlanSelectionStepProps) {
                     const display = getFeatureDisplay(key, typedValue);
                     return (
                       <div key={key} className="flex items-start gap-2">
-                        <Check className="h-4 w-4 text-primary mt-0.5 shrink-0" />
+                        <CheckIcon className="h-4 w-4 text-primary mt-0.5 flex-shrink-0" />
                         <span className="text-sm">{display.name}</span>
                       </div>
                     );
@@ -376,7 +379,7 @@ export function PlanSelectionStep({ onNext, onBack }: PlanSelectionStepProps) {
                           const display = getFeatureDisplay(key, typedValue);
                           return (
                             <div key={key} className="flex items-start gap-2">
-                              <Check className="h-4 w-4 text-primary mt-0.5 shrink-0" />
+                              <CheckIcon className="h-4 w-4 text-primary mt-0.5 flex-shrink-0" />
                               <span className="text-sm">{display.name}</span>
                             </div>
                           );
@@ -385,12 +388,12 @@ export function PlanSelectionStep({ onNext, onBack }: PlanSelectionStepProps) {
                     <CollapsibleTrigger className="flex items-center gap-1 text-xs text-primary hover:underline w-full mt-2">
                       {expandedPlan === plan.id ? (
                         <>
-                          <ChevronUp className="h-3 w-3" />
+                          <KeyboardArrowUpIcon className="h-3 w-3" />
                           {t('show_less', 'Show less')}
                         </>
                       ) : (
                         <>
-                          <ChevronDown className="h-3 w-3" />+
+                          <KeyboardArrowDownIcon className="h-3 w-3" />+
                           {Object.keys(plan.features).length - 4} {t('more_features', 'more features')}
                         </>
                       )}
@@ -401,7 +404,7 @@ export function PlanSelectionStep({ onNext, onBack }: PlanSelectionStepProps) {
 
               {/* Parameters display code remains same but wrapping logic simplified/implied */}
               {Object.keys(plan.parameters).length > 0 && (
-                <div className="mt-auto pt-3 border-t shrink-0">
+                <div className="mt-auto pt-3 border-t flex-shrink-0">
                   <div className="text-xs text-muted-foreground space-y-0.5">
                     {Object.entries(plan.parameters).map(([key, value]) => (
                       <div key={key} className="flex justify-between">
@@ -431,7 +434,7 @@ export function PlanSelectionStep({ onNext, onBack }: PlanSelectionStepProps) {
         >
           {isSubmitting ? (
             <>
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              <CircularProgress className="mr-2 h-4 w-4 animate-spin" />
               {t('processing', 'Processing...')}
             </>
           ) : (

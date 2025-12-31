@@ -1,9 +1,10 @@
 import { useState } from "react";
+import AddIcon from "@mui/icons-material/Add";
+import SearchIcon from "@mui/icons-material/Search";
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Plus, Search } from "lucide-react";
 import { CoursesTable } from "@/components/courses/CoursesTable";
 import { CourseMaterialsTable } from "@/components/courses/CourseMaterialsTable";
 import { CreateCourseDialog } from "@/components/courses/CreateCourseDialog";
@@ -42,7 +43,7 @@ const CoursesManagement = () => {
           <TabsContent value="courses" className="space-y-4">
             <div className="flex items-center justify-between gap-4">
               <div className="relative flex-1 max-w-sm">
-                <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                <SearchIcon className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                 <Input
                   placeholder="Search courses..."
                   value={searchQuery}
@@ -52,7 +53,7 @@ const CoursesManagement = () => {
               </div>
               {canManageCourses && (
                 <Button onClick={() => setIsCreateDialogOpen(true)}>
-                  <Plus className="mr-2 h-4 w-4" />
+                  <AddIcon className="mr-2 h-4 w-4" />
                   Add Course
                 </Button>
               )}
@@ -64,7 +65,7 @@ const CoursesManagement = () => {
           <TabsContent value="materials" className="space-y-4">
             <div className="flex items-center justify-between gap-4">
               <div className="relative flex-1 max-w-sm">
-                <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                <SearchIcon className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                 <Input
                   placeholder="Search materials..."
                   value={searchQuery}
@@ -74,7 +75,7 @@ const CoursesManagement = () => {
               </div>
               {canUploadMaterials && (
                 <Button onClick={() => setIsUploadDialogOpen(true)}>
-                  <Plus className="mr-2 h-4 w-4" />
+                  <AddIcon className="mr-2 h-4 w-4" />
                   Upload Material
                 </Button>
               )}

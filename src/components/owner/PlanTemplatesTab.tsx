@@ -1,10 +1,13 @@
 import { useState } from "react";
+import AutoAwesomeIcon from "@mui/icons-material/AutoAwesome";
+import ContentCopyIcon from "@mui/icons-material/ContentCopy";
+import DescriptionIcon from "@mui/icons-material/Description";
+import EditIcon from "@mui/icons-material/Edit";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { FileText, Edit, Archive, Copy, Sparkles } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -71,7 +74,7 @@ export function PlanTemplatesTab() {
               <CardDescription>Manage subscription plan templates and pricing</CardDescription>
             </div>
             <Button onClick={() => setIsBuilderOpen(true)}>
-              <Sparkles className="mr-2 h-4 w-4" />
+              <AutoAwesomeIcon className="mr-2 h-4 w-4" />
               Custom Plan Builder
             </Button>
           </div>
@@ -94,7 +97,7 @@ export function PlanTemplatesTab() {
               <TableRow key={template.id}>
                 <TableCell>
                   <div className="flex items-center gap-2">
-                    <FileText className="h-4 w-4 text-muted-foreground" />
+                    <DescriptionIcon className="h-4 w-4 text-muted-foreground" />
                     <span className="font-medium">{template.name}</span>
                   </div>
                 </TableCell>
@@ -115,10 +118,10 @@ export function PlanTemplatesTab() {
                 <TableCell>
                   <div className="flex items-center gap-1">
                     <Button variant="ghost" size="sm" aria-label={`Edit plan ${template.name}`}>
-                      <Edit className="h-4 w-4" aria-hidden="true" />
+                      <EditIcon className="h-4 w-4" aria-hidden="true" />
                     </Button>
                     <Button variant="ghost" size="sm" aria-label={`Duplicate plan ${template.name}`}>
-                      <Copy className="h-4 w-4" aria-hidden="true" />
+                      <ContentCopyIcon className="h-4 w-4" aria-hidden="true" />
                     </Button>
                     <Button variant="ghost" size="sm" aria-label={`Archive plan ${template.name}`}>
                       <Archive className="h-4 w-4" aria-hidden="true" />

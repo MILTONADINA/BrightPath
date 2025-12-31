@@ -345,7 +345,7 @@ export const exportWorker = new Worker(
 // Job Queue Helpers
 // ============================================
 
-export async function queueReportGeneration(type: string, params: Record<string, unknown>) {
+export async function queueReportGeneration(type: string, params: any) {
   return await reportQueue.add(type, { type, params });
 }
 

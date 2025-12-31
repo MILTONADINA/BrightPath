@@ -1,4 +1,9 @@
 import { GoogleClassroomSync } from '@/integrations/google-classroom/ClassroomSync';
+import AddIcon from "@mui/icons-material/Add";
+import CloudIcon from "@mui/icons-material/Cloud";
+import PeopleIcon from "@mui/icons-material/People";
+import SettingsIcon from "@mui/icons-material/Settings";
+import VideocamIcon from "@mui/icons-material/Videocam";
 import { ZoomIntegration } from '@/integrations/zoom/ZoomIntegration';
 import { TeamsIntegration } from '@/integrations/teams/TeamsIntegration';
 import { TeamsIntegration } from '@/integrations/teams/TeamsIntegration';
@@ -8,7 +13,6 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
-import { Cloud, Video, Users, Plus, Settings } from 'lucide-react';
 
 export default function IntegrationsDashboard() {
     const { data: integrations } = useQuery({
@@ -42,7 +46,7 @@ export default function IntegrationsDashboard() {
                 <Card>
                     <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                         <CardTitle className="text-sm font-medium">Connected</CardTitle>
-                        <Cloud className="h-4 w-4 text-muted-foreground" />
+                        <CloudIcon className="h-4 w-4 text-muted-foreground" />
                     </CardHeader>
                     <CardContent>
                         <div className="text-2xl font-bold">{connectedCount}</div>
@@ -55,7 +59,7 @@ export default function IntegrationsDashboard() {
                 <Card>
                     <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                         <CardTitle className="text-sm font-medium">Active Syncs</CardTitle>
-                        <Settings className="h-4 w-4 text-muted-foreground animate-spin" />
+                        <SettingsIcon className="h-4 w-4 text-muted-foreground animate-spin" />
                     </CardHeader>
                     <CardContent>
                         <div className="text-2xl font-bold">
@@ -70,7 +74,7 @@ export default function IntegrationsDashboard() {
                 <Card>
                     <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                         <CardTitle className="text-sm font-medium">Last Sync</CardTitle>
-                        <Cloud className="h-4 w-4 text-muted-foreground" />
+                        <CloudIcon className="h-4 w-4 text-muted-foreground" />
                     </CardHeader>
                     <CardContent>
                         <div className="text-2xl font-bold">

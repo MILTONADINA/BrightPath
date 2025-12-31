@@ -4,6 +4,8 @@
  */
 
 import { useState, useMemo } from "react";
+import CircularProgress from "@mui/material/CircularProgress";
+import PersonIcon from "@mui/icons-material/Person";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
@@ -12,7 +14,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Loader2, User } from "lucide-react";
 import { loginWithUsernameOrEmail } from "@/lib/auth/usernameAuth";
 import { ErrorSummary } from "@/components/shared/ErrorSummary";
 
@@ -96,7 +97,7 @@ export function UsernameLoginForm({ onSuccess }: UsernameLoginFormProps) {
 
       <div className="space-y-2">
         <Label htmlFor="identifier">
-          <User className="inline h-4 w-4 mr-2" />
+          <PersonIcon className="inline h-4 w-4 mr-2" />
           Username or Email
         </Label>
         <Input
@@ -135,7 +136,7 @@ export function UsernameLoginForm({ onSuccess }: UsernameLoginFormProps) {
       </div>
 
       <Button type="submit" className="w-full" disabled={isSubmitting}>
-        {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+        {isSubmitting && <CircularProgress className="mr-2 h-4 w-4 animate-spin" />}
         Sign in
       </Button>
     </form>

@@ -4,6 +4,9 @@
  */
 
 import React, { useState } from "react";
+import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
+import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
+import CircularProgress from "@mui/material/CircularProgress";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
@@ -13,7 +16,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { usePaymentPlans } from "@/hooks/usePaymentPlans";
-import { Calendar, DollarSign, Loader2 } from "lucide-react";
 
 const paymentPlanSchema = z.object({
   student_id: z.string().uuid(),
@@ -81,7 +83,7 @@ export function PaymentPlanForm({ studentId, invoiceId, totalAmount, onSuccess }
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
-          <Calendar className="h-5 w-5" />
+          <CalendarTodayIcon className="h-5 w-5" />
           Create Payment Plan
         </CardTitle>
         <CardDescription>
@@ -93,7 +95,7 @@ export function PaymentPlanForm({ studentId, invoiceId, totalAmount, onSuccess }
           <div className="space-y-2">
             <Label htmlFor="total_amount">Total Amount</Label>
             <div className="relative">
-              <DollarSign className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+              <AttachMoneyIcon className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
               <Input
                 id="total_amount"
                 type="number"
@@ -166,7 +168,7 @@ export function PaymentPlanForm({ studentId, invoiceId, totalAmount, onSuccess }
           )}
 
           <Button type="submit" disabled={isCreating} className="w-full">
-            {isCreating && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+            {isCreating && <CircularProgress className="mr-2 h-4 w-4 animate-spin" />}
             Create Payment Plan
           </Button>
         </form>

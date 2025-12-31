@@ -1,8 +1,12 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import BuildIcon from "@mui/icons-material/Build";
+import CancelIcon from "@mui/icons-material/Cancel";
+import InfoIcon from "@mui/icons-material/Info";
+import NotificationsIcon from "@mui/icons-material/Notifications";
+import WarningIcon from "@mui/icons-material/Warning";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useSystemNotifications } from "@/hooks/useSystemNotifications";
-import { Bell, Info, AlertTriangle, XCircle, Wrench } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 
 export const SystemNotificationsList = ({ tenantId }: { tenantId?: string }) => {
@@ -15,15 +19,15 @@ export const SystemNotificationsList = ({ tenantId }: { tenantId?: string }) => 
   const getNotificationIcon = (type: string) => {
     switch (type) {
       case "info":
-        return <Info className="h-4 w-4" />;
+        return <InfoIcon className="h-4 w-4" />;
       case "warning":
-        return <AlertTriangle className="h-4 w-4" />;
+        return <WarningIcon className="h-4 w-4" />;
       case "error":
-        return <XCircle className="h-4 w-4" />;
+        return <CancelIcon className="h-4 w-4" />;
       case "maintenance":
-        return <Wrench className="h-4 w-4" />;
+        return <BuildIcon className="h-4 w-4" />;
       default:
-        return <Bell className="h-4 w-4" />;
+        return <NotificationsIcon className="h-4 w-4" />;
     }
   };
 
@@ -46,7 +50,7 @@ export const SystemNotificationsList = ({ tenantId }: { tenantId?: string }) => 
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
-          <Bell className="h-5 w-5" />
+          <NotificationsIcon className="h-5 w-5" />
           System Notifications
         </CardTitle>
         <CardDescription>Important system updates and alerts</CardDescription>
@@ -87,7 +91,7 @@ export const SystemNotificationsList = ({ tenantId }: { tenantId?: string }) => 
           ))}
           {!notifications || notifications.length === 0 && (
             <div className="text-center text-muted-foreground py-8">
-              <Bell className="h-8 w-8 mx-auto mb-2" />
+              <NotificationsIcon className="h-8 w-8 mx-auto mb-2" />
               <p>No notifications</p>
             </div>
           )}

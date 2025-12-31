@@ -1,4 +1,8 @@
 import { useState } from 'react';
+import CancelIcon from "@mui/icons-material/Cancel";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import OpenInNewIcon from "@mui/icons-material/OpenInNew";
+import RefreshIcon from "@mui/icons-material/Refresh";
 import { useQuery, useMutation } from '@tanstack/react-query';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -6,7 +10,6 @@ import { Badge } from '@/components/ui/badge';
 import { Switch } from '@/components/ui/switch';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
-import { CheckCircle, XCircle, RefreshCw, ExternalLink } from 'lucide-react';
 
 interface ClassroomCourse {
     id: string;
@@ -145,7 +148,7 @@ export function GoogleClassroomSync() {
                             Connect Google Classroom to automatically import classes and sync grades
                         </p>
                         <Button onClick={connectGoogleClassroom} className="gap-2">
-                            <ExternalLink className="h-4 w-4" />
+                            <OpenInNewIcon className="h-4 w-4" />
                             Connect Google Classroom
                         </Button>
                     </div>
@@ -163,7 +166,7 @@ export function GoogleClassroomSync() {
                         <CardDescription>Connected and syncing</CardDescription>
                     </div>
                     <Badge variant="default" className="gap-1">
-                        <CheckCircle className="h-3 w-3" />
+                        <CheckCircleIcon className="h-3 w-3" />
                         Connected
                     </Badge>
                 </div>
@@ -191,7 +194,7 @@ export function GoogleClassroomSync() {
                         disabled={syncing}
                         className="gap-2"
                     >
-                        <RefreshCw className={`h-4 w-4 ${syncing ? 'animate-spin' : ''}`} />
+                        <RefreshIcon className={`h-4 w-4 ${syncing ? 'animate-spin' : ''}`} />
                         Sync Classes Now
                     </Button>
                     <Button
@@ -199,7 +202,7 @@ export function GoogleClassroomSync() {
                         onClick={() => syncGrades.mutate()}
                         className="gap-2"
                     >
-                        <RefreshCw className="h-4 w-4" />
+                        <RefreshIcon className="h-4 w-4" />
                         Sync Grades
                     </Button>
                 </div>

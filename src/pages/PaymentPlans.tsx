@@ -4,12 +4,15 @@
  */
 
 import { useState } from "react";
+import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
+import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import { usePaymentPlans } from "@/hooks/usePaymentPlans";
 import { PaymentPlanForm } from "@/components/finance/PaymentPlanForm";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Calendar, DollarSign, TrendingUp, CheckCircle2 } from "lucide-react";
 import { formatCurrency } from "@/lib/utils";
 import { Progress } from "@/components/ui/progress";
 import { EmptyState } from "@/components/shared/EmptyState";
@@ -57,7 +60,7 @@ export default function PaymentPlans() {
           </CardHeader>
           <CardContent>
             <div className="flex items-center gap-3 sm:gap-2 text-lg sm:text-sm text-muted-foreground">
-              <TrendingUp className="h-6 w-6 sm:h-4 sm:w-4" />
+              <TrendingUpIcon className="h-6 w-6 sm:h-4 sm:w-4" />
               <span>In progress</span>
             </div>
           </CardContent>
@@ -72,7 +75,7 @@ export default function PaymentPlans() {
           </CardHeader>
           <CardContent>
             <div className="flex items-center gap-3 sm:gap-2 text-lg sm:text-sm text-muted-foreground">
-              <CheckCircle2 className="h-6 w-6 sm:h-4 sm:w-4" />
+              <CheckCircleIcon className="h-6 w-6 sm:h-4 sm:w-4" />
               <span>Fully paid</span>
             </div>
           </CardContent>
@@ -89,7 +92,7 @@ export default function PaymentPlans() {
           </CardHeader>
           <CardContent>
             <div className="flex items-center gap-3 sm:gap-2 text-lg sm:text-sm text-muted-foreground">
-              <DollarSign className="h-6 w-6 sm:h-4 sm:w-4" />
+              <AttachMoneyIcon className="h-6 w-6 sm:h-4 sm:w-4" />
               <span>All plans</span>
             </div>
           </CardContent>
@@ -108,7 +111,7 @@ export default function PaymentPlans() {
           <Card>
             <CardContent>
               <EmptyState
-                icon={<Calendar className="h-16 w-16 text-muted-foreground" />}
+                icon={<CalendarTodayIcon className="h-16 w-16 text-muted-foreground" />}
                 title="No payment plans yet"
                 description="Create installment plans to help families manage fees"
                 action={{

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import CircularProgress from "@mui/material/CircularProgress";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -24,7 +25,6 @@ import {
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Loader2 } from "lucide-react";
 import type { OnboardingStepProps } from "@/types/onboarding";
 
 const policiesSchema = z.object({
@@ -462,7 +462,7 @@ export function PoliciesDefaultsStep({ onNext, onSkip }: OnboardingStepProps) {
               </Button>
             )}
             <Button type="submit" disabled={isSaving}>
-              {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              {isSaving && <CircularProgress className="mr-2 h-4 w-4 animate-spin" />}
               Save & Continue
             </Button>
           </div>

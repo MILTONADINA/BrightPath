@@ -4,6 +4,15 @@
  */
 
 import { useState } from "react";
+import ArrowBackIcon from "@mui/icons-material/ArrowBack";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import DownloadIcon from "@mui/icons-material/Download";
+import ErrorIcon from "@mui/icons-material/Error";
+import InsertDriveFileIcon from "@mui/icons-material/InsertDriveFile";
+import PeopleIcon from "@mui/icons-material/People";
+import PersonIcon from "@mui/icons-material/Person";
+import ReplayIcon from "@mui/icons-material/Replay";
+import VisibilityIcon from "@mui/icons-material/Visibility";
 import { useParams, useNavigate } from "react-router-dom";
 import { format } from "date-fns";
 import {
@@ -51,17 +60,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  ArrowLeft,
-  Download,
-  Eye,
-  CheckCircle,
-  AlertCircle,
-  User,
-  File,
-  RotateCcw,
-  Users,
-} from "lucide-react";
 import type { SubmissionWithDetails } from "@/hooks/useAssignments";
 import type { SubmissionStatus } from "@/types/database";
 
@@ -212,12 +210,12 @@ export default function AssignmentSubmissions() {
           variant="ghost"
           onClick={() => navigate("/teacher/assignments")}
         >
-          <ArrowLeft className="h-4 w-4 mr-2" />
+          <ArrowBackIcon className="h-4 w-4 mr-2" />
           Back to Assignments
         </Button>
         <Card>
           <CardContent className="py-12 text-center">
-            <AlertCircle className="h-12 w-12 mx-auto mb-4 opacity-50" />
+            <ErrorIcon className="h-12 w-12 mx-auto mb-4 opacity-50" />
             <p className="text-muted-foreground">Assignment not found</p>
           </CardContent>
         </Card>
@@ -228,7 +226,7 @@ export default function AssignmentSubmissions() {
   return (
     <div className="space-y-6">
       <Button variant="ghost" onClick={() => navigate("/teacher/assignments")}>
-        <ArrowLeft className="h-4 w-4 mr-2" />
+        <ArrowBackIcon className="h-4 w-4 mr-2" />
         Back to Assignments
       </Button>
 
@@ -239,7 +237,7 @@ export default function AssignmentSubmissions() {
 
       <div className="flex justify-end mb-4">
         <Button variant="outline" onClick={downloadAllSubmissions}>
-          <Download className="h-4 w-4 mr-2" />
+          <DownloadIcon className="h-4 w-4 mr-2" />
           Download All
         </Button>
       </div>
@@ -357,7 +355,7 @@ export default function AssignmentSubmissions() {
                   <TableRow key={submission.id}>
                     <TableCell>
                       <div className="flex items-center gap-2">
-                        <User className="h-4 w-4 text-muted-foreground" />
+                        <PersonIcon className="h-4 w-4 text-muted-foreground" />
                         <div>
                           <div className="font-medium">
                             {submission.student?.profile?.full_name ||
@@ -396,7 +394,7 @@ export default function AssignmentSubmissions() {
                     <TableCell>
                       {submission.files && submission.files.length > 0 ? (
                         <div className="flex items-center gap-1">
-                          <File className="h-4 w-4 text-muted-foreground" />
+                          <InsertDriveFileIcon className="h-4 w-4 text-muted-foreground" />
                           <span>{submission.files.length}</span>
                         </div>
                       ) : (
@@ -414,7 +412,7 @@ export default function AssignmentSubmissions() {
                             )
                           }
                         >
-                          <Eye className="h-4 w-4" />
+                          <VisibilityIcon className="h-4 w-4" />
                         </Button>
                         {(submission.status === "submitted" ||
                           submission.status === "late") && (
@@ -424,7 +422,7 @@ export default function AssignmentSubmissions() {
                               variant="outline"
                               onClick={() => openGradeDialog(submission)}
                             >
-                              <CheckCircle className="h-4 w-4 mr-1" />
+                              <CheckCircleIcon className="h-4 w-4 mr-1" />
                               Grade
                             </Button>
                             <Button
@@ -432,7 +430,7 @@ export default function AssignmentSubmissions() {
                               variant="ghost"
                               onClick={() => openReturnDialog(submission)}
                             >
-                              <RotateCcw className="h-4 w-4" />
+                              <ReplayIcon className="h-4 w-4" />
                             </Button>
                           </>
                         )}
@@ -453,7 +451,7 @@ export default function AssignmentSubmissions() {
             </Table>
           ) : (
             <div className="py-12 text-center">
-              <Users className="h-12 w-12 mx-auto mb-4 opacity-50" />
+              <PeopleIcon className="h-12 w-12 mx-auto mb-4 opacity-50" />
               <p className="text-muted-foreground">No submissions found</p>
             </div>
           )}

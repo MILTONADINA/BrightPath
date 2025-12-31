@@ -5,6 +5,15 @@
  */
 
 import { useState, useEffect } from "react";
+import AccessTimeIcon from "@mui/icons-material/AccessTime";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import DescriptionIcon from "@mui/icons-material/Description";
+import DownloadIcon from "@mui/icons-material/Download";
+import ErrorIcon from "@mui/icons-material/Error";
+import MailIcon from "@mui/icons-material/Mail";
+import MenuBookIcon from "@mui/icons-material/MenuBook";
+import SchoolIcon from "@mui/icons-material/School";
+import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import { useQuery } from "@tanstack/react-query";
 import {
   Card,
@@ -24,17 +33,6 @@ import { usePerformanceTrends } from "@/hooks/useAdvancedAnalytics";
 import { TrendChart } from "@/components/analytics/TrendChart";
 import { supabase } from "@/integrations/supabase/client";
 import { formatCurrency } from "@/lib/utils";
-import {
-  GraduationCap,
-  FileText,
-  Download,
-  BookOpen,
-  TrendingUp,
-  AlertCircle,
-  CheckCircle,
-  Clock,
-  Mail,
-} from "lucide-react";
 import {
   Select,
   SelectContent,
@@ -410,14 +408,14 @@ export default function ParentGrades() {
                 <span>Overall Performance</span>
                 <div className="flex gap-2">
                   <Button onClick={handleGenerateReportCard} variant="outline">
-                    <Download className="mr-2 h-4 w-4" />
+                    <DownloadIcon className="mr-2 h-4 w-4" />
                     Generate Report Card
                   </Button>
                   <Button
                     onClick={() => setEmailDialogOpen(true)}
                     variant="outline"
                   >
-                    <Mail className="mr-2 h-4 w-4" />
+                    <MailIcon className="mr-2 h-4 w-4" />
                     Email
                   </Button>
                 </div>
@@ -464,7 +462,7 @@ export default function ParentGrades() {
                     <div className="flex items-center justify-between">
                       <div>
                         <CardTitle className="flex items-center gap-2">
-                          <BookOpen className="h-5 w-5" />
+                          <MenuBookIcon className="h-5 w-5" />
                           {subject.subjectName} ({subject.subjectCode})
                         </CardTitle>
                         <CardDescription>
@@ -506,7 +504,7 @@ export default function ParentGrades() {
                                 </Badge>
                                 {grade.assessments?.is_published && (
                                   <Badge variant="default" className="text-xs">
-                                    <CheckCircle className="h-3 w-3 mr-1" />
+                                    <CheckCircleIcon className="h-3 w-3 mr-1" />
                                     Published
                                   </Badge>
                                 )}
@@ -553,7 +551,7 @@ export default function ParentGrades() {
           ) : (
             <Card>
               <CardContent className="py-12 text-center">
-                <AlertCircle className="h-12 w-12 mx-auto mb-4 opacity-50" />
+                <ErrorIcon className="h-12 w-12 mx-auto mb-4 opacity-50" />
                 <p className="text-muted-foreground mb-2">
                   No grades available
                 </p>
@@ -571,7 +569,7 @@ export default function ParentGrades() {
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
-                  <TrendingUp className="h-5 w-5" />
+                  <TrendingUpIcon className="h-5 w-5" />
                   Academic Performance Trends
                 </CardTitle>
                 <CardDescription>
@@ -600,7 +598,7 @@ export default function ParentGrades() {
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
-                  <Clock className="h-5 w-5" />
+                  <AccessTimeIcon className="h-5 w-5" />
                   Grade Release Status
                 </CardTitle>
               </CardHeader>

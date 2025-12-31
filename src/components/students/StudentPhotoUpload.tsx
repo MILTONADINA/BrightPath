@@ -1,7 +1,9 @@
 import { useState } from "react";
+import CameraAltIcon from "@mui/icons-material/CameraAlt";
+import CircularProgress from "@mui/material/CircularProgress";
+import CloseIcon from "@mui/icons-material/Close";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Camera, Loader2, X } from "lucide-react";
 import { useFileUpload } from "@/hooks/useFileUpload";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -90,12 +92,12 @@ export function StudentPhotoUpload({
               <span>
                 {isUploading ? (
                   <>
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    <CircularProgress className="mr-2 h-4 w-4 animate-spin" />
                     Uploading...
                   </>
                 ) : (
                   <>
-                    <Camera className="mr-2 h-4 w-4" />
+                    <CameraAltIcon className="mr-2 h-4 w-4" />
                     Upload Photo
                   </>
                 )}
@@ -112,7 +114,7 @@ export function StudentPhotoUpload({
             onClick={handleRemovePhoto}
             disabled={isUploading}
           >
-            <X className="mr-2 h-4 w-4" />
+            <CloseIcon className="mr-2 h-4 w-4" />
             Remove
           </Button>
         )}

@@ -1,4 +1,9 @@
 import { useState } from "react";
+import AddIcon from "@mui/icons-material/Add";
+import DeleteIcon from "@mui/icons-material/Delete";
+import FilterListIcon from "@mui/icons-material/FilterList";
+import PeopleIcon from "@mui/icons-material/People";
+import SearchIcon from "@mui/icons-material/Search";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
@@ -16,7 +21,6 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Users, Search, Filter, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
 interface Recipient {
@@ -249,7 +253,7 @@ export function RecipientsTab() {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <Users className="h-5 w-5" />
+            <PeopleIcon className="h-5 w-5" />
             Recipients Management
           </CardTitle>
         </CardHeader>
@@ -258,7 +262,7 @@ export function RecipientsTab() {
             <div className="flex-1">
               <Label htmlFor="search">Search Recipients</Label>
               <div className="relative">
-                <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                <SearchIcon className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
                 <Input
                   id="search"
                   placeholder="Search by name, phone, or email..."
@@ -290,7 +294,7 @@ export function RecipientsTab() {
                 {selectedRecipients.length} selected
               </span>
               <Button size="sm" onClick={() => handleBulkAction("add")}>
-                <Plus className="h-4 w-4 mr-1" />
+                <AddIcon className="h-4 w-4 mr-1" />
                 Add to Message
               </Button>
               <Button
@@ -298,7 +302,7 @@ export function RecipientsTab() {
                 variant="outline"
                 onClick={() => handleBulkAction("remove")}
               >
-                <Trash2 className="h-4 w-4 mr-1" />
+                <DeleteIcon className="h-4 w-4 mr-1" />
                 Remove
               </Button>
             </div>
@@ -395,15 +399,15 @@ export function RecipientsTab() {
         <CardContent>
           <div className="flex gap-4">
             <Button>
-              <Plus className="h-4 w-4 mr-2" />
+              <AddIcon className="h-4 w-4 mr-2" />
               Add New Recipient
             </Button>
             <Button variant="outline">
-              <Filter className="h-4 w-4 mr-2" />
+              <FilterListIcon className="h-4 w-4 mr-2" />
               Advanced Filters
             </Button>
             <Button variant="outline">
-              <Users className="h-4 w-4 mr-2" />
+              <PeopleIcon className="h-4 w-4 mr-2" />
               Import Recipients
             </Button>
           </div>

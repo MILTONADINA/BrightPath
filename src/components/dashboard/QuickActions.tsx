@@ -1,6 +1,12 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
+import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
+import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
+import DescriptionIcon from "@mui/icons-material/Description";
+import MenuBookIcon from "@mui/icons-material/MenuBook";
+import PeopleIcon from "@mui/icons-material/People";
+import PersonAddIcon from "@mui/icons-material/PersonAdd";
 import { Button } from "@/components/ui/button";
-import { UserPlus, FileText, DollarSign, Calendar, BookOpen, Users, ArrowRight } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useCapabilities } from "@/hooks/useCapabilities";
 import { toast } from "@/hooks/use-toast";
@@ -89,7 +95,7 @@ export function QuickActions() {
 
   const actions = [
     {
-      icon: UserPlus,
+      icon: PersonAddIcon,
       label: "Add Student",
       description: "Register new student",
       onClick: handleAddStudent,
@@ -97,7 +103,7 @@ export function QuickActions() {
       action: "manage_students",
     },
     {
-      icon: Calendar,
+      icon: CalendarTodayIcon,
       label: "Mark Attendance",
       description: "Record today's attendance",
       onClick: handleMarkAttendance,
@@ -105,7 +111,7 @@ export function QuickActions() {
       action: "mark_attendance",
     },
     {
-      icon: FileText,
+      icon: DescriptionIcon,
       label: "Create Invoice",
       description: "Generate fee invoice",
       onClick: handleCreateInvoice,
@@ -113,7 +119,7 @@ export function QuickActions() {
       action: "create_invoices",
     },
     {
-      icon: BookOpen,
+      icon: MenuBookIcon,
       label: "Enter Grades",
       description: "Record student grades",
       onClick: handleEnterGrades,
@@ -121,7 +127,7 @@ export function QuickActions() {
       action: "enter_grades_own",
     },
     {
-      icon: DollarSign,
+      icon: AttachMoneyIcon,
       label: "Record Payment",
       description: "Log fee payment",
       onClick: handleRecordPayment,
@@ -129,7 +135,7 @@ export function QuickActions() {
       action: "record_payments",
     },
     {
-      icon: Users,
+      icon: PeopleIcon,
       label: "View Analytics",
       description: "Access reports & insights",
       onClick: () => navigate("/analytics"),
@@ -168,7 +174,7 @@ export function QuickActions() {
                   >
                     <div className="flex items-center justify-between w-full">
                       <Icon className={`h-12 w-12 sm:h-10 sm:w-10 md:h-8 md:w-8 lg:h-6 lg:w-6 ${action.color} icon-pulse`} />
-                      <ArrowRight className="h-9 w-9 sm:h-8 sm:w-8 md:h-7 md:w-7 lg:h-5 lg:w-5 text-muted-foreground group-hover:text-primary group-hover:translate-x-1 transition-all" />
+                      <ArrowForwardIcon className="h-9 w-9 sm:h-8 sm:w-8 md:h-7 md:w-7 lg:h-5 lg:w-5 text-muted-foreground group-hover:text-primary group-hover:translate-x-1 transition-all" />
                     </div>
                     <div className="text-left w-full">
                       <p className="font-semibold text-2xl sm:text-xl md:text-lg lg:text-base">{action.label}</p>

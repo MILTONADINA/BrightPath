@@ -1,14 +1,11 @@
-/**
- * Compatibility Tests - Cross-Browser and Device
- * Tests for compatibility across different browsers and devices
- */
-
 import { describe, it, expect, beforeEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import React from 'react';
 import { BrowserRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { ChakraProvider } from '@chakra-ui/react';
+import { ThemeProvider as MuiThemeProvider } from '@mui/material/styles';
+import CssBaseline from '@mui/material/CssBaseline';
+import { lightTheme } from '@/theme/muiTheme';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 
@@ -24,11 +21,12 @@ describe('Compatibility Tests - Cross-Browser and Device', () => {
     });
   });
 
-  // Chakra v2 compatible wrapper
+  // MUI v6 compatible wrapper
   const TestWrapper = ({ children }: { children: React.ReactNode }) => {
     return React.createElement(
-      ChakraProvider,
-      {},
+      MuiThemeProvider,
+      { theme: lightTheme },
+      React.createElement(CssBaseline, null),
       React.createElement(
         QueryClientProvider,
         { client: queryClient },

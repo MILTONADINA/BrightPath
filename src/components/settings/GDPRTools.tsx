@@ -1,4 +1,8 @@
 import { useState } from "react";
+import DeleteIcon from "@mui/icons-material/Delete";
+import DownloadIcon from "@mui/icons-material/Download";
+import ErrorIcon from "@mui/icons-material/Error";
+import SecurityIcon from "@mui/icons-material/Security";
 import { useMutation } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
@@ -24,7 +28,6 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { Download, Trash2, AlertCircle, Shield } from "lucide-react";
 import { toast } from "sonner";
 import { downloadBlob } from "@/lib/utils/download";
 
@@ -82,7 +85,7 @@ export function GDPRTools() {
   return (
     <div className="space-y-6">
       <Alert>
-        <Shield className="h-4 w-4" />
+        <SecurityIcon className="h-4 w-4" />
         <AlertDescription>
           <strong>Data Privacy & GDPR Compliance Tools</strong>
           <p className="mt-2 text-sm">
@@ -103,7 +106,7 @@ export function GDPRTools() {
         </CardHeader>
         <CardContent className="space-y-4">
           <Alert>
-            <AlertCircle className="h-4 w-4" />
+            <ErrorIcon className="h-4 w-4" />
             <AlertDescription>
               This export includes students, grades, financial records, and all
               other data. The file will be in JSON format.
@@ -114,7 +117,7 @@ export function GDPRTools() {
             onClick={() => exportTenantData.mutate()}
             disabled={exportTenantData.isPending}
           >
-            <Download className="mr-2 h-4 w-4" />
+            <DownloadIcon className="mr-2 h-4 w-4" />
             {exportTenantData.isPending ? "Exporting..." : "Export All Data"}
           </Button>
         </CardContent>
@@ -132,7 +135,7 @@ export function GDPRTools() {
         </CardHeader>
         <CardContent className="space-y-4">
           <Alert variant="destructive">
-            <AlertCircle className="h-4 w-4" />
+            <ErrorIcon className="h-4 w-4" />
             <AlertDescription>
               <strong>Warning: This action cannot be undone!</strong>
               <p className="mt-2">
@@ -161,7 +164,7 @@ export function GDPRTools() {
                 variant="destructive"
                 disabled={!isDeleteConfirmed || deleteTenantData.isPending}
               >
-                <Trash2 className="mr-2 h-4 w-4" />
+                <DeleteIcon className="mr-2 h-4 w-4" />
                 {deleteTenantData.isPending
                   ? "Processing..."
                   : "Delete All Data"}

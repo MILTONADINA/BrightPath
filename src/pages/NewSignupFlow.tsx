@@ -1,4 +1,6 @@
 import { useState } from "react";
+import CircularProgress from "@mui/material/CircularProgress";
+import PersonAddIcon from "@mui/icons-material/PersonAdd";
 import { useNavigate } from "react-router-dom";
 import { EmailVerificationStep } from "@/components/auth/EmailVerificationStep";
 import { supabase } from "@/integrations/supabase/client";
@@ -14,7 +16,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { PasswordInput } from "@/components/auth/PasswordInput";
-import { Loader2, UserPlus } from "lucide-react";
 import { z } from "zod";
 
 // Simplified signup schema - just email, first name, last name
@@ -212,7 +213,7 @@ export default function NewSignupFlow() {
                     <CardHeader className="text-center space-y-2">
                         <div className="flex justify-center mb-4">
                             <div className="p-3 rounded-full bg-primary/10">
-                                <UserPlus className="h-8 w-8 text-primary" />
+                                <PersonAddIcon className="h-8 w-8 text-primary" />
                             </div>
                         </div>
                         <CardTitle className="text-2xl">Create Your Password</CardTitle>
@@ -250,7 +251,7 @@ export default function NewSignupFlow() {
                                 className="w-full"
                                 disabled={isLoading || !password || !confirmPassword}
                             >
-                                {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                                {isLoading && <CircularProgress className="mr-2 h-4 w-4 animate-spin" />}
                                 {isLoading ? "Creating..." : "Create Password"}
                             </Button>
                         </form>
@@ -267,7 +268,7 @@ export default function NewSignupFlow() {
                 <CardHeader className="text-center space-y-2">
                     <div className="flex justify-center mb-4">
                         <div className="p-3 rounded-full bg-primary/10">
-                            <UserPlus className="h-8 w-8 text-primary" />
+                            <PersonAddIcon className="h-8 w-8 text-primary" />
                         </div>
                     </div>
                     <CardTitle className="text-2xl">Create Your Account</CardTitle>
@@ -335,7 +336,7 @@ export default function NewSignupFlow() {
                         </div>
 
                         <Button type="submit" className="w-full" disabled={isLoading}>
-                            {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                            {isLoading && <CircularProgress className="mr-2 h-4 w-4 animate-spin" />}
                             {isLoading ? "Creating Account..." : "Continue"}
                         </Button>
 

@@ -3,7 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import { backendApi } from "@/lib/backend-api";
-import { prodConsole } from "@/lib/production-logger";
+import { prodConsole } from "@/lib/logger";
 import type { CalendarEvent, EventAttendee } from "@/types/calendar";
 
 // Re-export for backwards compatibility
@@ -185,12 +185,12 @@ export function useUpdateCalendarEvent() {
       }
 
       // Map frontend updates to backend format
-      const backendUpdates: Record<string, unknown> = {};
+      const backendUpdates: any = {};
       if (updates.title) backendUpdates.title = updates.title;
       if (updates.description !== undefined)
         backendUpdates.description = updates.description;
       if (updates.event_type)
-        backendUpdates.type = updates.event_type;
+        backendUpdates.type = updates.event_type as any;
       if (updates.start_date)
         backendUpdates.startDate = new Date(updates.start_date);
       if (updates.end_date)
@@ -365,6 +365,8 @@ export function useAddEventAttendees() {
         prodConsole.error("Failed to add attendees:", error);
         throw error;
       }
+
+      if (error) throw error;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["event_attendees"] });

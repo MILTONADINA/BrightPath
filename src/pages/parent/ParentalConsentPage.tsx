@@ -1,4 +1,10 @@
 import { useState } from "react";
+import CheckIcon from "@mui/icons-material/Check";
+import DescriptionIcon from "@mui/icons-material/Description";
+import DownloadIcon from "@mui/icons-material/Download";
+import ErrorIcon from "@mui/icons-material/Error";
+import PeopleIcon from "@mui/icons-material/People";
+import SecurityIcon from "@mui/icons-material/Security";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -24,14 +30,6 @@ import {
 } from "@/components/ui/dialog";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Separator } from "@/components/ui/separator";
-import {
-  Shield,
-  Check,
-  AlertCircle,
-  FileText,
-  Users,
-  Download,
-} from "lucide-react";
 import { format } from "date-fns";
 import { toast } from "sonner";
 
@@ -205,7 +203,7 @@ export default function ParentalConsentPage() {
       </div>
 
       <Alert>
-        <Shield className="h-4 w-4" />
+        <SecurityIcon className="h-4 w-4" />
         <AlertTitle>Your Privacy Matters</AlertTitle>
         <AlertDescription>
           We comply with data protection regulations. You can update your
@@ -226,7 +224,7 @@ export default function ParentalConsentPage() {
             <CardHeader className="flex flex-row items-center justify-between">
               <div>
                 <CardTitle className="flex items-center gap-2">
-                  <Users className="h-5 w-5" />
+                  <PeopleIcon className="h-5 w-5" />
                   {student.first_name} {student.last_name}
                 </CardTitle>
                 <CardDescription>
@@ -262,11 +260,11 @@ export default function ParentalConsentPage() {
                     >
                       <div className="flex items-center gap-2">
                         {status === null ? (
-                          <AlertCircle className="h-4 w-4 text-orange-500" />
+                          <ErrorIcon className="h-4 w-4 text-orange-500" />
                         ) : status ? (
-                          <Check className="h-4 w-4 text-green-500" />
+                          <CheckIcon className="h-4 w-4 text-green-500" />
                         ) : (
-                          <AlertCircle className="h-4 w-4 text-red-500" />
+                          <ErrorIcon className="h-4 w-4 text-red-500" />
                         )}
                         <span className="text-sm font-medium">{ct.title}</span>
                         {ct.required && (
@@ -303,7 +301,7 @@ export default function ParentalConsentPage() {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <FileText className="h-5 w-5" />
+            <DescriptionIcon className="h-5 w-5" />
             Consent History
           </CardTitle>
           <CardDescription>Timeline of consent changes</CardDescription>
@@ -475,7 +473,7 @@ function ConsentDialog({
         </div>
         {requiredMissing.length > 0 && (
           <Alert variant="destructive">
-            <AlertCircle className="h-4 w-4" />
+            <ErrorIcon className="h-4 w-4" />
             <AlertDescription>
               Required consents must be granted:{" "}
               {requiredMissing.map((c) => c.title).join(", ")}

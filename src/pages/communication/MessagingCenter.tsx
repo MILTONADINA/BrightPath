@@ -1,8 +1,10 @@
 import { useState } from "react";
+import ChatIcon from "@mui/icons-material/Chat";
+import SearchIcon from "@mui/icons-material/Search";
+import SendIcon from "@mui/icons-material/Send";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Input } from "@/components/ui/input";
-import { Search, MessageSquare, Send, Inbox } from "lucide-react";
 import MessagesTable from "@/components/communication/MessagesTable";
 import ComposeMessageDialog from "@/components/communication/ComposeMessageDialog";
 import MessageStats from "@/components/communication/MessageStats";
@@ -31,7 +33,7 @@ export default function MessagingCenter() {
             Inbox
           </TabsTrigger>
           <TabsTrigger value="sent" className="gap-2">
-            <Send className="h-4 w-4" />
+            <SendIcon className="h-4 w-4" />
             Sent
           </TabsTrigger>
         </TabsList>
@@ -40,7 +42,7 @@ export default function MessagingCenter() {
           <CardHeader>
             <CardTitle>Search Messages</CardTitle>
             <div className="relative">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <SearchIcon className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input
                 placeholder="Search by subject, sender, or recipient..."
                 value={searchQuery}

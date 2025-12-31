@@ -1,7 +1,7 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import FlagIcon from "@mui/icons-material/Flag";
 import { Switch } from "@/components/ui/switch";
 import { useTenantFeatureFlags } from "@/hooks/useTenantFeatureFlags";
-import { Flag } from "lucide-react";
 
 export const FeatureFlagsManager = ({ tenantId }: { tenantId?: string }) => {
   const { flags, isLoading, toggleFlag } = useTenantFeatureFlags(tenantId);
@@ -14,7 +14,7 @@ export const FeatureFlagsManager = ({ tenantId }: { tenantId?: string }) => {
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
-          <Flag className="h-5 w-5" />
+          <FlagIcon className="h-5 w-5" />
           Feature Flags
         </CardTitle>
         <CardDescription>Control feature availability and rollouts</CardDescription>
@@ -44,7 +44,7 @@ export const FeatureFlagsManager = ({ tenantId }: { tenantId?: string }) => {
           ))}
           {!flags || flags.length === 0 && (
             <div className="text-center text-muted-foreground py-8">
-              <Flag className="h-8 w-8 mx-auto mb-2" />
+              <FlagIcon className="h-8 w-8 mx-auto mb-2" />
               <p>No feature flags configured</p>
             </div>
           )}

@@ -1,5 +1,7 @@
 import { Component, ErrorInfo, ReactNode } from 'react';
-import { AlertTriangle, RefreshCcw, Home } from 'lucide-react';
+import HomeIcon from "@mui/icons-material/Home";
+import RefreshIcon from "@mui/icons-material/Refresh";
+import WarningIcon from "@mui/icons-material/Warning";
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -91,7 +93,7 @@ class ErrorBoundaryComponent extends Component<Props, State> {
             <CardHeader>
               <div className="flex items-center gap-3">
                 <div className="h-12 w-12 rounded-lg bg-destructive/10 flex items-center justify-center">
-                  <AlertTriangle className="h-6 w-6 text-destructive" />
+                  <WarningIcon className="h-6 w-6 text-destructive" />
                 </div>
                 <div>
                   <CardTitle className="text-2xl">Something went wrong</CardTitle>
@@ -123,15 +125,15 @@ class ErrorBoundaryComponent extends Component<Props, State> {
 
               <div className="flex flex-col sm:flex-row gap-3">
                 <Button onClick={this.handleReset} className="flex-1">
-                  <RefreshCcw className="h-4 w-4 mr-2" />
+                  <RefreshIcon className="h-4 w-4 mr-2" />
                   Try Again
                 </Button>
                 <Button onClick={this.handleReload} variant="outline" className="flex-1">
-                  <RefreshCcw className="h-4 w-4 mr-2" />
+                  <RefreshIcon className="h-4 w-4 mr-2" />
                   Reload Page
                 </Button>
                 <Button onClick={this.handleGoHome} variant="secondary" className="flex-1">
-                  <Home className="h-4 w-4 mr-2" />
+                  <HomeIcon className="h-4 w-4 mr-2" />
                   Go Home
                 </Button>
               </div>

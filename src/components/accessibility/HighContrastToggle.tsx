@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
+import ContrastIcon from "@mui/icons-material/Contrast";
 import { Button } from "@/components/ui/button";
-import { Contrast } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
 export function HighContrastToggle() {
@@ -45,7 +45,7 @@ export function HighContrastToggle() {
       aria-pressed={highContrast}
       className="gap-2"
     >
-      <Contrast className="h-4 w-4" />
+      <ContrastIcon className="h-4 w-4" />
       <span className="hidden sm:inline">
         {highContrast ? "High Contrast On" : "High Contrast"}
       </span>

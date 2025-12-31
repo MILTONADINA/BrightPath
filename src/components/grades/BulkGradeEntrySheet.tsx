@@ -1,4 +1,8 @@
 import { useState, useEffect } from "react";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import CircularProgress from "@mui/material/CircularProgress";
+import ErrorIcon from "@mui/icons-material/Error";
+import SaveIcon from "@mui/icons-material/Save";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -6,7 +10,6 @@ import { useBulkUpdateGrades } from "@/hooks/useBulkOperations";
 import { useClassEnrollments } from "@/hooks/useEnrollments";
 import { useAssessmentGrades } from "@/hooks/useGrades";
 import { Badge } from "@/components/ui/badge";
-import { Save, Loader2, CheckCircle2, AlertCircle } from "lucide-react";
 import {
   Table,
   TableBody,
@@ -137,13 +140,13 @@ export function BulkGradeEntrySheet({ assessment }: BulkGradeEntrySheetProps) {
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 sm:gap-2 w-full lg:w-auto">
             {changedCount > 0 && (
               <Badge variant="secondary" className="text-base sm:text-sm md:text-xs px-4 sm:px-3 md:px-2 py-2 sm:py-1.5 md:py-0.5 justify-center">
-                <AlertCircle className="mr-2 sm:mr-1 h-5 w-5 sm:h-4 sm:w-4 md:h-3 md:w-3" />
+                <ErrorIcon className="mr-2 sm:mr-1 h-5 w-5 sm:h-4 sm:w-4 md:h-3 md:w-3" />
                 {changedCount} unsaved
               </Badge>
             )}
             {saveStatus === "saved" && (
               <Badge variant="default" className="text-base sm:text-sm md:text-xs px-4 sm:px-3 md:px-2 py-2 sm:py-1.5 md:py-0.5 justify-center">
-                <CheckCircle2 className="mr-2 sm:mr-1 h-5 w-5 sm:h-4 sm:w-4 md:h-3 md:w-3" />
+                <CheckCircleIcon className="mr-2 sm:mr-1 h-5 w-5 sm:h-4 sm:w-4 md:h-3 md:w-3" />
                 Saved
               </Badge>
             )}
@@ -154,12 +157,12 @@ export function BulkGradeEntrySheet({ assessment }: BulkGradeEntrySheetProps) {
             >
               {saveStatus === "saving" ? (
                 <>
-                  <Loader2 className="mr-3 sm:mr-2 h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 animate-spin" />
+                  <CircularProgress className="mr-3 sm:mr-2 h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 animate-spin" />
                   Saving...
                 </>
               ) : (
                 <>
-                  <Save className="mr-3 sm:mr-2 h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4" />
+                  <SaveIcon className="mr-3 sm:mr-2 h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4" />
                   Save All
                 </>
               )}

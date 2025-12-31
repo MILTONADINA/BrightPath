@@ -1,4 +1,12 @@
 import { useState } from "react";
+import AccessTimeIcon from "@mui/icons-material/AccessTime";
+import CancelIcon from "@mui/icons-material/Cancel";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import CreditCardIcon from "@mui/icons-material/CreditCard";
+import DescriptionIcon from "@mui/icons-material/Description";
+import DownloadIcon from "@mui/icons-material/Download";
+import ErrorIcon from "@mui/icons-material/Error";
+import ReceiptIcon from "@mui/icons-material/Receipt";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -10,7 +18,6 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/AuthContext";
 import { useChildrenForParent } from "@/hooks/useStudents";
-import { CreditCard, FileText, Receipt, AlertCircle, Download, CheckCircle, Clock, XCircle } from "lucide-react";
 import { format } from "date-fns";
 import { formatCurrency } from "@/lib/utils";
 
@@ -124,15 +131,15 @@ const ChildFees = () => {
   const getStatusIcon = (status: string) => {
     switch (status) {
       case "paid":
-        return <CheckCircle className="h-4 w-4 text-green-600" />;
+        return <CheckCircleIcon className="h-4 w-4 text-green-600" />;
       case "partial":
-        return <Clock className="h-4 w-4 text-yellow-600" />;
+        return <AccessTimeIcon className="h-4 w-4 text-yellow-600" />;
       case "pending":
-        return <Clock className="h-4 w-4 text-orange-600" />;
+        return <AccessTimeIcon className="h-4 w-4 text-orange-600" />;
       case "overdue":
-        return <XCircle className="h-4 w-4 text-red-600" />;
+        return <CancelIcon className="h-4 w-4 text-red-600" />;
       default:
-        return <FileText className="h-4 w-4" />;
+        return <DescriptionIcon className="h-4 w-4" />;
     }
   };
 
@@ -168,7 +175,7 @@ const ChildFees = () => {
           </p>
         </div>
         <Alert>
-          <AlertCircle className="h-4 w-4" />
+          <ErrorIcon className="h-4 w-4" />
           <AlertDescription>
             No children found. Please contact the school administrator to link your child's account.
           </AlertDescription>
@@ -213,7 +220,7 @@ const ChildFees = () => {
 
       {!selectedChildId ? (
         <Alert>
-          <AlertCircle className="h-4 w-4" />
+          <ErrorIcon className="h-4 w-4" />
           <AlertDescription>
             Please select a child to view their fees.
           </AlertDescription>
@@ -225,7 +232,7 @@ const ChildFees = () => {
             <Card>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                 <CardTitle className="text-sm font-medium">Outstanding Balance</CardTitle>
-                <FileText className="h-4 w-4 text-muted-foreground" />
+                <DescriptionIcon className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
                 <div className="text-2xl font-bold">{formatCurrency(totalOwed)}</div>
@@ -238,7 +245,7 @@ const ChildFees = () => {
             <Card>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                 <CardTitle className="text-sm font-medium">Total Paid</CardTitle>
-                <CheckCircle className="h-4 w-4 text-muted-foreground" />
+                <CheckCircleIcon className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
                 <div className="text-2xl font-bold">{formatCurrency(totalPaid)}</div>
@@ -251,7 +258,7 @@ const ChildFees = () => {
             <Card>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                 <CardTitle className="text-sm font-medium">Total Invoiced</CardTitle>
-                <Receipt className="h-4 w-4 text-muted-foreground" />
+                <ReceiptIcon className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
                 <div className="text-2xl font-bold">{formatCurrency(totalInvoiced)}</div>
@@ -266,7 +273,7 @@ const ChildFees = () => {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <FileText className="h-5 w-5" />
+                <DescriptionIcon className="h-5 w-5" />
                 Fee Statements
               </CardTitle>
               <CardDescription>All invoices for {selectedChild?.name}</CardDescription>
@@ -280,7 +287,7 @@ const ChildFees = () => {
                 </div>
               ) : !invoices || invoices.length === 0 ? (
                 <Alert>
-                  <AlertCircle className="h-4 w-4" />
+                  <ErrorIcon className="h-4 w-4" />
                   <AlertDescription>
                     No invoices found for this student.
                   </AlertDescription>
@@ -343,7 +350,7 @@ const ChildFees = () => {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <Receipt className="h-5 w-5" />
+                <ReceiptIcon className="h-5 w-5" />
                 Payment History
               </CardTitle>
               <CardDescription>Recent payments and receipts</CardDescription>
@@ -356,7 +363,7 @@ const ChildFees = () => {
                 </div>
               ) : !payments || payments.length === 0 ? (
                 <Alert>
-                  <AlertCircle className="h-4 w-4" />
+                  <ErrorIcon className="h-4 w-4" />
                   <AlertDescription>
                     No payment history found.
                   </AlertDescription>
@@ -404,7 +411,7 @@ const ChildFees = () => {
                         </TableCell>
                         <TableCell>
                           <Button variant="ghost" size="sm">
-                            <Download className="h-4 w-4 mr-1" />
+                            <DownloadIcon className="h-4 w-4 mr-1" />
                             Receipt
                           </Button>
                         </TableCell>

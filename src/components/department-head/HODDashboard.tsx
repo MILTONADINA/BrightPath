@@ -1,7 +1,10 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import TrendingDownIcon from "@mui/icons-material/TrendingDown";
+import TrendingUpIcon from "@mui/icons-material/TrendingUp";
+import WarningIcon from "@mui/icons-material/Warning";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
-import { TrendingUp, TrendingDown, AlertTriangle, CheckCircle } from "lucide-react";
 import { useMeanScores } from "@/hooks/useMeanScores";
 
 interface HODDashboardProps {
@@ -44,7 +47,7 @@ export function HODDashboard({ departmentId, termId }: HODDashboardProps) {
           <CardContent>
             <div className="text-2xl font-bold">{departmentStats.meanScore}%</div>
             <div className="flex items-center text-xs text-muted-foreground">
-              <TrendingUp className="mr-1 h-3 w-3 text-success" />
+              <TrendingUpIcon className="mr-1 h-3 w-3 text-success" />
               +{(departmentStats.meanScore - departmentStats.previousMean).toFixed(1)} from last term
             </div>
           </CardContent>
@@ -102,7 +105,7 @@ export function HODDashboard({ departmentId, termId }: HODDashboardProps) {
                       <span className="font-medium">{classData.class}</span>
                       {isOutlier && (
                         <Badge variant="destructive" className="text-xs">
-                          <AlertTriangle className="mr-1 h-3 w-3" />
+                          <WarningIcon className="mr-1 h-3 w-3" />
                           Outlier
                         </Badge>
                       )}
@@ -113,9 +116,9 @@ export function HODDashboard({ departmentId, termId }: HODDashboardProps) {
                         {classData.variance > 0 ? "+" : ""}{classData.variance.toFixed(1)}%
                       </span>
                       {classData.trend === "up" ? (
-                        <TrendingUp className="h-4 w-4 text-success" />
+                        <TrendingUpIcon className="h-4 w-4 text-success" />
                       ) : (
-                        <TrendingDown className="h-4 w-4 text-destructive" />
+                        <TrendingDownIcon className="h-4 w-4 text-destructive" />
                       )}
                     </div>
                   </div>
@@ -154,7 +157,7 @@ export function HODDashboard({ departmentId, termId }: HODDashboardProps) {
                       {subject.completed}/{subject.planned} completed
                     </span>
                     {subject.coverage === 100 && (
-                      <CheckCircle className="h-4 w-4 text-success" />
+                      <CheckCircleIcon className="h-4 w-4 text-success" />
                     )}
                   </div>
                 </div>

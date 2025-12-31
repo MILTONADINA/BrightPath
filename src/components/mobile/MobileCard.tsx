@@ -1,6 +1,6 @@
 import { ReactNode } from "react";
+import ChevronRightIcon from "@mui/icons-material/ChevronRight";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface MobileCardProps {
@@ -35,7 +35,7 @@ export function MobileCard({
             {icon}
             {title}
           </div>
-          {showArrow && <ChevronRight className="h-5 w-5 text-muted-foreground" />}
+          {showArrow && <ChevronRightIcon className="h-5 w-5 text-muted-foreground" />}
         </CardTitle>
       </CardHeader>
       <CardContent className="pt-0">{children}</CardContent>

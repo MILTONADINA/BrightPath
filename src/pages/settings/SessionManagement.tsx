@@ -1,4 +1,12 @@
 import { useState } from "react";
+import AccessTimeIcon from "@mui/icons-material/AccessTime";
+import DeleteIcon from "@mui/icons-material/Delete";
+import DesktopWindowsIcon from "@mui/icons-material/DesktopWindows";
+import LogoutIcon from "@mui/icons-material/Logout";
+import PublicIcon from "@mui/icons-material/Public";
+import SecurityIcon from "@mui/icons-material/Security";
+import SmartphoneIcon from "@mui/icons-material/Smartphone";
+import TabletIcon from "@mui/icons-material/Tablet";
 import {
   useActiveSessions,
   useSessionSettings,
@@ -33,16 +41,6 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import {
-  Monitor,
-  Smartphone,
-  Tablet,
-  Globe,
-  Clock,
-  Shield,
-  LogOut,
-  Trash2,
-} from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import { toast } from "sonner";
 
@@ -112,7 +110,7 @@ export default function SessionManagementPage() {
               <AlertDialog>
                 <AlertDialogTrigger asChild>
                   <Button variant="destructive" size="sm">
-                    <LogOut className="h-4 w-4 mr-2" />
+                    <LogoutIcon className="h-4 w-4 mr-2" />
                     Logout All Devices
                   </Button>
                 </AlertDialogTrigger>
@@ -184,7 +182,7 @@ export default function SessionManagementPage() {
                             onClick={() => handleRevokeSession(session.id)}
                             disabled={revokeSession.isPending}
                           >
-                            <Trash2 className="h-4 w-4" />
+                            <DeleteIcon className="h-4 w-4" />
                           </Button>
                         )}
                       </div>
@@ -206,7 +204,7 @@ export default function SessionManagementPage() {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <Clock className="h-5 w-5" />
+                <AccessTimeIcon className="h-5 w-5" />
                 Session Timeouts
               </CardTitle>
               <CardDescription>
@@ -287,7 +285,7 @@ export default function SessionManagementPage() {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <Shield className="h-5 w-5" />
+                <SecurityIcon className="h-5 w-5" />
                 Advanced Security
               </CardTitle>
             </CardHeader>

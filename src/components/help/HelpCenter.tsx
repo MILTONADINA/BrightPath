@@ -5,10 +5,15 @@
  */
 
 import { useState } from "react";
+import DescriptionIcon from "@mui/icons-material/Description";
+import MenuBookIcon from "@mui/icons-material/MenuBook";
+import OpenInNewIcon from "@mui/icons-material/OpenInNew";
+import SearchIcon from "@mui/icons-material/Search";
+import VideocamIcon from "@mui/icons-material/Videocam";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Search, Book, Video, FileText, ExternalLink } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 interface HelpArticle {
@@ -113,7 +118,7 @@ export function HelpCenter() {
       <div className="flex gap-4">
         <div className="flex-1">
           <div className="relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
               placeholder="Search help articles..."
               value={searchQuery}
@@ -153,11 +158,11 @@ export function HelpCenter() {
                   <CardTitle className="text-lg">{article.title}</CardTitle>
                   <CardDescription className="mt-2">{article.description}</CardDescription>
                 </div>
-                {article.type === "video" && <Video className="h-5 w-5 text-primary" />}
+                {article.type === "video" && <VideocamIcon className="h-5 w-5 text-primary" />}
                 {article.type === "external" && (
-                  <ExternalLink className="h-5 w-5 text-muted-foreground" />
+                  <OpenInNewIcon className="h-5 w-5 text-muted-foreground" />
                 )}
-                {article.type === "article" && <FileText className="h-5 w-5 text-muted-foreground" />}
+                {article.type === "article" && <DescriptionIcon className="h-5 w-5 text-muted-foreground" />}
               </div>
             </CardHeader>
             <CardContent>
@@ -179,7 +184,7 @@ export function HelpCenter() {
       {filteredArticles.length === 0 && (
         <Card>
           <CardContent className="py-12 text-center">
-            <Search className="h-12 w-12 mx-auto mb-4 text-muted-foreground opacity-50" />
+            <SearchIcon className="h-12 w-12 mx-auto mb-4 text-muted-foreground opacity-50" />
             <p className="text-muted-foreground">No articles found matching your search.</p>
           </CardContent>
         </Card>

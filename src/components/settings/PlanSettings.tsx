@@ -1,4 +1,13 @@
 import { useQuery } from "@tanstack/react-query";
+import BoltIcon from "@mui/icons-material/Bolt";
+import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
+import ChatIcon from "@mui/icons-material/Chat";
+import CheckIcon from "@mui/icons-material/Check";
+import CloseIcon from "@mui/icons-material/Close";
+import InventoryIcon from "@mui/icons-material/Inventory";
+import PeopleIcon from "@mui/icons-material/People";
+import StorageIcon from "@mui/icons-material/Storage";
+import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { useUsageTracking, type UsageData } from "@/hooks/useUsageTracking";
@@ -7,17 +16,6 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { Separator } from "@/components/ui/separator";
-import {
-  Package,
-  Calendar,
-  Users,
-  MessageSquare,
-  HardDrive,
-  Zap,
-  TrendingUp,
-  Check,
-  X
-} from "lucide-react";
 import { useState } from "react";
 import { UpgradeRequestDialog } from "./UpgradeRequestDialog";
 
@@ -99,7 +97,7 @@ export function PlanSettings() {
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
             <div className="flex items-center gap-3">
               <div className="h-8 w-8 md:h-10 md:w-10 rounded-lg bg-primary/10 flex items-center justify-center">
-                <Package className="h-4 w-4 md:h-5 md:w-5 text-primary" />
+                <InventoryIcon className="h-4 w-4 md:h-5 md:w-5 text-primary" />
               </div>
               <div>
                 <CardTitle className="text-lg md:text-xl">{planInstance?.template?.name || "Free Plan"}</CardTitle>
@@ -107,7 +105,7 @@ export function PlanSettings() {
               </div>
             </div>
             <Button onClick={() => setIsUpgradeDialogOpen(true)} className="w-full sm:w-auto h-10 md:h-9">
-              <TrendingUp className="mr-2 h-3 w-3 md:h-4 md:w-4" />
+              <TrendingUpIcon className="mr-2 h-3 w-3 md:h-4 md:w-4" />
               <span className="text-sm">Request Upgrade</span>
             </Button>
           </div>
@@ -129,7 +127,7 @@ export function PlanSettings() {
             <div className="space-y-1">
               <div className="text-sm text-muted-foreground">Renewal Date</div>
               <div className="font-medium flex items-center gap-1">
-                <Calendar className="h-4 w-4" />
+                <CalendarTodayIcon className="h-4 w-4" />
                 {planInstance?.end_date
                   ? new Date(planInstance.end_date).toLocaleDateString()
                   : "No end date"}
@@ -167,7 +165,7 @@ export function PlanSettings() {
           <div className="space-y-2">
             <div className="flex items-center justify-between text-sm">
               <div className="flex items-center gap-2">
-                <Users className="h-4 w-4 text-muted-foreground" />
+                <PeopleIcon className="h-4 w-4 text-muted-foreground" />
                 <span>Student Seats</span>
               </div>
                <span className={getUsageColor(getUsagePercentage(Number(usage?.seats_used) || 0, Number(p.max_seats || 0)))}>
@@ -182,7 +180,7 @@ export function PlanSettings() {
             <div className="space-y-2">
               <div className="flex items-center justify-between text-sm">
                 <div className="flex items-center gap-2">
-                  <MessageSquare className="h-4 w-4 text-muted-foreground" />
+                  <ChatIcon className="h-4 w-4 text-muted-foreground" />
                   <span>SMS Messages</span>
                 </div>
                 <span className={getUsageColor(getUsagePercentage(Number(usage?.sms_sent) || 0, Number(p.sms_quota || 0)))}>
@@ -198,7 +196,7 @@ export function PlanSettings() {
             <div className="space-y-2">
               <div className="flex items-center justify-between text-sm">
                 <div className="flex items-center gap-2">
-                  <MessageSquare className="h-4 w-4 text-muted-foreground" />
+                  <ChatIcon className="h-4 w-4 text-muted-foreground" />
                   <span>WhatsApp Messages</span>
                 </div>
                 <span className={getUsageColor(getUsagePercentage(Number(usage?.whatsapp_sent) || 0, Number(p.whatsapp_quota || 0)))}>
@@ -214,7 +212,7 @@ export function PlanSettings() {
             <div className="space-y-2">
               <div className="flex items-center justify-between text-sm">
                 <div className="flex items-center gap-2">
-                  <HardDrive className="h-4 w-4 text-muted-foreground" />
+                  <StorageIcon className="h-4 w-4 text-muted-foreground" />
                   <span>Storage</span>
                 </div>
                 <span className={getUsageColor(getUsagePercentage((Number(typedUsage?.storage_used_mb) || 0) / 1024, Number(p.storage_gb || 0)))}>
@@ -230,7 +228,7 @@ export function PlanSettings() {
             <div className="space-y-2">
               <div className="flex items-center justify-between text-sm">
                 <div className="flex items-center gap-2">
-                  <Zap className="h-4 w-4 text-muted-foreground" />
+                  <BoltIcon className="h-4 w-4 text-muted-foreground" />
                   <span>API Calls</span>
                 </div>
                 <span className={getUsageColor(getUsagePercentage(Number(usage?.api_calls) || 0, Number(p.api_calls || 0)))}>
@@ -257,9 +255,9 @@ export function PlanSettings() {
               return (
                 <div key={key} className="flex items-center gap-2">
                   {enabledBool ? (
-                    <Check className="h-4 w-4 text-green-600" />
+                    <CheckIcon className="h-4 w-4 text-green-600" />
                   ) : (
-                    <X className="h-4 w-4 text-muted-foreground" />
+                    <CloseIcon className="h-4 w-4 text-muted-foreground" />
                   )}
                   <span className={enabledBool ? "text-foreground" : "text-muted-foreground"}>
                     {key.replace(/_/g, " ").replace(/\b\w/g, (l) => l.toUpperCase())}

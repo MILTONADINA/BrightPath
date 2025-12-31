@@ -42,7 +42,7 @@ type RegisterCourseInput = {
 // Re-using Omit definitions to match API exactly
 type AssessCompetencyInput = Omit<CompetencyAssessment, 'id' | 'tenant_id' | 'overall_result' | 'created_at' | 'updated_at'>;
 type CreateLogbookInput = Omit<AttachmentLogbook, 'id' | 'tenant_id' | 'uploaded_at' | 'created_at' | 'updated_at'>;
-type UpdateGradeInput = { registrationId: string; input: { marks: number; grade: string; grade_points: number } };
+type UpdateGradeInput = { registrationId: string; input: any };
 
 // Query Keys
 export const tertiaryKeys = {

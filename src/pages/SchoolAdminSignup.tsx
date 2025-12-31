@@ -1,4 +1,8 @@
 import { useState, useEffect } from "react";
+import ApartmentIcon from "@mui/icons-material/Apartment";
+import BusinessIcon from "@mui/icons-material/Business";
+import CircularProgress from "@mui/material/CircularProgress";
+import SchoolIcon from "@mui/icons-material/School";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -19,7 +23,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
-import { Loader2, GraduationCap, Building2, Building } from "lucide-react";
 import { PasswordInput } from "@/components/auth/PasswordInput";
 import { supabase } from "@/integrations/supabase/client";
 import { z } from "zod";
@@ -196,7 +199,7 @@ function SchoolAdminSignup() {
         console.error("DEBUG: Signup error object:", JSON.stringify(signUpError));
         // Check for common error codes
         let errorMessage = signUpError.message;
-        const errorStatus = (signUpError as { status?: number }).status;
+        const errorStatus = (signUpError as any).status;
 
         if (errorStatus === 429) {
           errorMessage = "Too many sign-up attempts. Please try again later.";
@@ -482,14 +485,14 @@ function SchoolAdminSignup() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center p-4 sm:p-6 bg-linear-to-br from-primary/5 via-background to-secondary/5">
+    <div className="flex min-h-screen items-center justify-center p-4 sm:p-6 bg-gradient-to-br from-primary/5 via-background to-secondary/5">
       <div className="absolute top-2 right-2 sm:top-4 sm:right-4">
         {import.meta.env.DEV && <CleanupTestUsers />}
       </div>
       <Card className="w-full max-w-md shadow-lg">
         <CardHeader className="space-y-2 sm:space-y-3 text-center px-4 sm:px-6 pt-6 sm:pt-8">
           <div className="flex justify-center mb-3 sm:mb-4">
-            <GraduationCap className="h-10 w-10 sm:h-12 sm:w-12 text-primary" />
+            <SchoolIcon className="h-10 w-10 sm:h-12 sm:w-12 text-primary" />
           </div>
           <CardTitle className="text-xl sm:text-2xl font-bold">
             Setup Your School
@@ -516,7 +519,7 @@ function SchoolAdminSignup() {
                   <CardContent className="p-4 sm:p-6">
                     <div className="flex items-start gap-3 sm:gap-4">
                       <div className="p-2 sm:p-3 rounded-lg bg-primary/10 shrink-0">
-                        <Building className="h-5 w-5 sm:h-6 sm:w-6 text-primary" />
+                        <ApartmentIcon className="h-5 w-5 sm:h-6 sm:w-6 text-primary" />
                       </div>
                       <div className="flex-1 min-w-0">
                         <h3 className="font-semibold text-base sm:text-lg mb-1 sm:mb-2">
@@ -541,7 +544,7 @@ function SchoolAdminSignup() {
                   <CardContent className="p-4 sm:p-6">
                     <div className="flex items-start gap-3 sm:gap-4">
                       <div className="p-2 sm:p-3 rounded-lg bg-primary/10 shrink-0">
-                        <Building2 className="h-5 w-5 sm:h-6 sm:w-6 text-primary" />
+                        <BusinessIcon className="h-5 w-5 sm:h-6 sm:w-6 text-primary" />
                       </div>
                       <div className="flex-1 min-w-0">
                         <h3 className="font-semibold text-base sm:text-lg mb-1 sm:mb-2">
@@ -867,10 +870,6 @@ function SchoolAdminSignup() {
                             <SelectItem value="UG">Uganda</SelectItem>
                             <SelectItem value="ZM">Zambia</SelectItem>
                             <SelectItem value="ZW">Zimbabwe</SelectItem>
-                            {/* Non-African countries */}
-                            <SelectItem value="US">United States</SelectItem>
-                            <SelectItem value="GB">United Kingdom</SelectItem>
-                            <SelectItem value="OTHER">Other</SelectItem>
                           </SelectContent>
                         </Select>
                         {errors.country && (
@@ -911,7 +910,7 @@ function SchoolAdminSignup() {
                   disabled={isLoading}
                 >
                   {isLoading && (
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    <CircularProgress className="mr-2 h-4 w-4 animate-spin" />
                   )}
                   Create Account & Continue
                 </Button>

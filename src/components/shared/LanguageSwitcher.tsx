@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import PublicIcon from "@mui/icons-material/Public";
 import { Button } from '@/components/ui/button';
 import {
     DropdownMenu,
@@ -6,7 +7,6 @@ import {
     DropdownMenuItem,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { Globe } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 const languages = [
@@ -29,7 +29,7 @@ export function LanguageSwitcher() {
         <DropdownMenu>
             <DropdownMenuTrigger asChild>
                 <Button variant="outline" size="sm" className="gap-2">
-                    <Globe className="h-4 w-4" />
+                    <PublicIcon className="h-4 w-4" />
                     <span className="hidden md:inline">{currentLanguage.name}</span>
                     <span className="md:hidden">{currentLanguage.flag}</span>
                 </Button>

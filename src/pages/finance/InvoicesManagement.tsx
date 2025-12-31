@@ -5,12 +5,20 @@
  */
 
 import { useState } from "react";
+import AddIcon from "@mui/icons-material/Add";
+import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
+import DescriptionIcon from "@mui/icons-material/Description";
+import MailIcon from "@mui/icons-material/Mail";
+import PeopleIcon from "@mui/icons-material/People";
+import PrintIcon from "@mui/icons-material/Print";
+import ReceiptIcon from "@mui/icons-material/Receipt";
+import SearchIcon from "@mui/icons-material/Search";
+import SendIcon from "@mui/icons-material/Send";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/shared/PageHeader";
-import { Search, Receipt, DollarSign, FileText, Users, Plus, Printer, Mail, Send } from "lucide-react";
 import InvoicesTable from "@/components/finance/InvoicesTable";
 import PaymentsTable from "@/components/finance/PaymentsTable";
 import { CreateInvoiceDialog } from "@/components/fees/InvoiceDialog";
@@ -40,19 +48,19 @@ export default function InvoicesManagement() {
       <div className="flex items-center justify-between">
         <div className="flex gap-2">
           <Button onClick={() => setCreateDialogOpen(true)}>
-            <Plus className="mr-2 h-4 w-4" />
+            <AddIcon className="mr-2 h-4 w-4" />
             Create Invoice
           </Button>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="outline">
-                <Users className="mr-2 h-4 w-4" />
+                <PeopleIcon className="mr-2 h-4 w-4" />
                 Bulk Actions
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent>
               <DropdownMenuItem onClick={() => setBulkDialogOpen(true)}>
-                <FileText className="mr-2 h-4 w-4" />
+                <DescriptionIcon className="mr-2 h-4 w-4" />
                 Bulk Generate Invoices
               </DropdownMenuItem>
             </DropdownMenuContent>
@@ -65,11 +73,11 @@ export default function InvoicesManagement() {
       <Tabs defaultValue="invoices" className="space-y-4">
         <TabsList>
           <TabsTrigger value="invoices" className="gap-2">
-            <Receipt className="h-4 w-4" />
+            <ReceiptIcon className="h-4 w-4" />
             Invoices
           </TabsTrigger>
           <TabsTrigger value="payments" className="gap-2">
-            <DollarSign className="h-4 w-4" />
+            <AttachMoneyIcon className="h-4 w-4" />
             Payments
           </TabsTrigger>
         </TabsList>
@@ -80,7 +88,7 @@ export default function InvoicesManagement() {
               <CardTitle>Search</CardTitle>
             </div>
             <div className="relative mt-4">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <SearchIcon className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input
                 placeholder="Search by student name, invoice number..."
                 value={searchQuery}

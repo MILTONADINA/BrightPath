@@ -4,19 +4,22 @@
  */
 
 import { useState, useMemo } from 'react';
+import AddIcon from "@mui/icons-material/Add";
+import CloseIcon from "@mui/icons-material/Close";
+import DeleteIcon from "@mui/icons-material/Delete";
+import EditIcon from "@mui/icons-material/Edit";
+import MoreVertIcon from "@mui/icons-material/MoreVert";
+import PeopleIcon from "@mui/icons-material/People";
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Plus, Users, Pencil, Trash2, X, MoreVertical } from 'lucide-react';
 import { PageHeader } from '@/components/shared/PageHeader';
 import {
     useActivities,
+    useActivityParticipation,
     useDeleteActivity,
+    useUnenrollFromActivity,
     Activity,
 } from '@/hooks/useActivities';
-import {
-    useActivityParticipation,
-    useUnenrollFromActivity,
-} from '@/hooks/use-extra-curricular';
 import {
     Table,
     TableBody,
@@ -71,7 +74,7 @@ export default function ActivitiesManagementPage() {
     // Data hooks
     const { data: activities, isLoading: activitiesLoading } = useActivities();
     const { data: participation, isLoading: participationLoading } = useActivityParticipation(
-        selectedActivityId ? { activityId: selectedActivityId } : undefined
+        selectedActivityId || undefined
     );
     const deleteActivityMutation = useDeleteActivity();
     const unenrollMutation = useUnenrollFromActivity();
@@ -86,7 +89,7 @@ export default function ActivitiesManagementPage() {
         if (!activities) return { total: 0, sports: 0, clubs: 0, totalParticipants: 0 };
 
         const totalParticipants = activities.reduce((sum, a) => {
-            const count = a._count?.activity_participation || 0;
+            const count = a.participants?.[0]?.count || 0;
             return sum + count;
         }, 0);
 
@@ -153,9 +156,9 @@ export default function ActivitiesManagementPage() {
             <PageHeader
                 title="Extra-Curricular Activities"
                 description="Manage clubs, sports, and student activities"
-                actions={
+                action={
                     <Button onClick={() => setCreateDialogOpen(true)}>
-                        <Plus className="h-4 w-4 mr-2" />
+                        <AddIcon className="h-4 w-4 mr-2" />
                         Create Activity
                     </Button>
                 }
@@ -188,10 +191,10 @@ export default function ActivitiesManagementPage() {
                     <LoadingSpinner />
                 ) : activities?.length === 0 ? (
                     <div className="text-center py-12 text-muted-foreground">
-                        <Users className="h-12 w-12 mx-auto mb-4 opacity-50" />
+                        <PeopleIcon className="h-12 w-12 mx-auto mb-4 opacity-50" />
                         <p className="mb-4">No activities created yet</p>
                         <Button onClick={() => setCreateDialogOpen(true)}>
-                            <Plus className="h-4 w-4 mr-2" />
+                            <AddIcon className="h-4 w-4 mr-2" />
                             Create First Activity
                         </Button>
                     </div>
@@ -234,31 +237,31 @@ export default function ActivitiesManagementPage() {
                                             size="sm"
                                             onClick={() => handleViewParticipants(activity)}
                                         >
-                                            <Users className="h-4 w-4 mr-2" />
-                                            {activity._count?.activity_participation || 0}
+                                            <PeopleIcon className="h-4 w-4 mr-2" />
+                                            {activity.participants?.[0]?.count || 0}
                                         </Button>
                                     </TableCell>
                                     <TableCell>
-                                        <Badge variant={activity.status === 'active' ? 'default' : 'secondary'}>
-                                            {activity.status === 'active' ? 'Active' : 'Inactive'}
+                                        <Badge variant={activity.is_active ? 'default' : 'secondary'}>
+                                            {activity.is_active ? 'Active' : 'Inactive'}
                                         </Badge>
                                     </TableCell>
                                     <TableCell className="text-right">
                                         <DropdownMenu>
                                             <DropdownMenuTrigger asChild>
                                                 <Button variant="ghost" size="icon">
-                                                    <MoreVertical className="h-4 w-4" />
+                                                    <MoreVertIcon className="h-4 w-4" />
                                                 </Button>
                                             </DropdownMenuTrigger>
                                             <DropdownMenuContent align="end">
                                                 <DropdownMenuLabel>Actions</DropdownMenuLabel>
                                                 <DropdownMenuSeparator />
                                                 <DropdownMenuItem onClick={() => handleViewParticipants(activity)}>
-                                                    <Users className="h-4 w-4 mr-2" />
+                                                    <PeopleIcon className="h-4 w-4 mr-2" />
                                                     View Participants
                                                 </DropdownMenuItem>
                                                 <DropdownMenuItem onClick={() => handleEditActivity(activity)}>
-                                                    <Pencil className="h-4 w-4 mr-2" />
+                                                    <EditIcon className="h-4 w-4 mr-2" />
                                                     Edit Activity
                                                 </DropdownMenuItem>
                                                 <DropdownMenuSeparator />
@@ -266,7 +269,7 @@ export default function ActivitiesManagementPage() {
                                                     className="text-destructive"
                                                     onClick={() => handleDeleteActivity(activity)}
                                                 >
-                                                    <Trash2 className="h-4 w-4 mr-2" />
+                                                    <DeleteIcon className="h-4 w-4 mr-2" />
                                                     Delete Activity
                                                 </DropdownMenuItem>
                                             </DropdownMenuContent>
@@ -292,11 +295,11 @@ export default function ActivitiesManagementPage() {
                                 size="icon"
                                 onClick={() => setSelectedActivityId('')}
                             >
-                                <X className="h-4 w-4" />
+                                <CloseIcon className="h-4 w-4" />
                             </Button>
                         </div>
                         <Button onClick={handleEnrollStudent}>
-                            <Plus className="h-4 w-4 mr-2" />
+                            <AddIcon className="h-4 w-4 mr-2" />
                             Enroll Student
                         </Button>
                     </div>
@@ -305,10 +308,10 @@ export default function ActivitiesManagementPage() {
                         <LoadingSpinner />
                     ) : participation?.length === 0 ? (
                         <div className="text-center py-8 text-muted-foreground">
-                            <Users className="h-10 w-10 mx-auto mb-2 opacity-50" />
+                            <PeopleIcon className="h-10 w-10 mx-auto mb-2 opacity-50" />
                             <p className="mb-4">No students enrolled yet</p>
                             <Button variant="outline" onClick={handleEnrollStudent}>
-                                <Plus className="h-4 w-4 mr-2" />
+                                <AddIcon className="h-4 w-4 mr-2" />
                                 Enroll Students
                             </Button>
                         </div>
@@ -326,13 +329,13 @@ export default function ActivitiesManagementPage() {
                             </TableHeader>
                             <TableBody>
                                 {participation?.map((p) => {
-                                    const studentName = p.students
-                                        ? `${p.students.first_name} ${p.students.last_name}`
+                                    const studentName = p.student
+                                        ? `${p.student.first_name} ${p.student.last_name}`
                                         : 'Unknown';
                                     return (
                                         <TableRow key={p.id}>
                                             <TableCell className="font-medium">{studentName}</TableCell>
-                                            <TableCell>-</TableCell>
+                                            <TableCell>{p.student?.admission_number || '-'}</TableCell>
                                             <TableCell>
                                                 {p.role ? (
                                                     <Badge variant="outline">{p.role}</Badge>
@@ -341,7 +344,7 @@ export default function ActivitiesManagementPage() {
                                                 )}
                                             </TableCell>
                                             <TableCell>
-                                                {new Date(p.enrolled_at).toLocaleDateString()}
+                                                {new Date(p.enrollment_date).toLocaleDateString()}
                                             </TableCell>
                                             <TableCell>
                                                 <Badge variant={p.status === 'active' ? 'default' : 'secondary'}>
@@ -354,7 +357,7 @@ export default function ActivitiesManagementPage() {
                                                     size="icon"
                                                     onClick={() => handleRemoveParticipant(p.id, studentName)}
                                                 >
-                                                    <Trash2 className="h-4 w-4 text-destructive" />
+                                                    <DeleteIcon className="h-4 w-4 text-destructive" />
                                                 </Button>
                                             </TableCell>
                                         </TableRow>

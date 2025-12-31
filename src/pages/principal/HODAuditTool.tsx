@@ -4,6 +4,9 @@
  */
 
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import ErrorIcon from "@mui/icons-material/Error";
+import HowToRegIcon from "@mui/icons-material/HowToReg";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { PageHeader } from "@/components/shared/PageHeader";
@@ -13,7 +16,6 @@ import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { AlertCircle, CheckCircle, UserCheck } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
@@ -163,7 +165,7 @@ export default function HODAuditTool() {
 
       {!hasOrphans ? (
         <Alert>
-          <CheckCircle className="h-4 w-4 text-success" />
+          <CheckCircleIcon className="h-4 w-4 text-success" />
           <AlertDescription>
             All HODs have been properly assigned to departments. No action needed.
           </AlertDescription>
@@ -171,7 +173,7 @@ export default function HODAuditTool() {
       ) : (
         <>
           <Alert>
-            <AlertCircle className="h-4 w-4 text-warning" />
+            <ErrorIcon className="h-4 w-4 text-warning" />
             <AlertDescription>
               Found {orphanedHODs.length} HOD(s) without department assignments.
               Assign them below to enable their HOD dashboard access.
@@ -189,7 +191,7 @@ export default function HODAuditTool() {
                     <div className="flex items-center gap-2 mb-1">
                       <p className="font-medium">{hod.full_name}</p>
                       <Badge variant="secondary">
-                        <UserCheck className="h-3 w-3 mr-1" />
+                        <HowToRegIcon className="h-3 w-3 mr-1" />
                         HOD
                       </Badge>
                     </div>

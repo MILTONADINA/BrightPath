@@ -1,23 +1,21 @@
 import { useState } from "react";
+import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
+import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
+import CloseIcon from "@mui/icons-material/Close";
+import HomeIcon from "@mui/icons-material/Home";
+import MenuBookIcon from "@mui/icons-material/MenuBook";
+import MenuIcon from "@mui/icons-material/Menu";
+import PeopleIcon from "@mui/icons-material/People";
 import { Link, useLocation } from "react-router-dom";
-import {
-  Home,
-  Users,
-  BookOpen,
-  Calendar,
-  DollarSign,
-  Menu,
-  X,
-} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 
 const mobileNavItems = [
-  { title: "Dashboard", url: "/dashboard", icon: Home },
-  { title: "Students", url: "/students", icon: Users },
-  { title: "Attendance", url: "/attendance", icon: Calendar },
-  { title: "Grades", url: "/grades", icon: BookOpen },
-  { title: "Fees", url: "/fees", icon: DollarSign },
+  { title: "Dashboard", url: "/dashboard", icon: HomeIcon },
+  { title: "Students", url: "/students", icon: PeopleIcon },
+  { title: "Attendance", url: "/attendance", icon: CalendarTodayIcon },
+  { title: "Grades", url: "/grades", icon: MenuBookIcon },
+  { title: "Fees", url: "/fees", icon: AttachMoneyIcon },
 ];
 
 export function MobileNav() {
@@ -47,7 +45,7 @@ export function MobileNav() {
         <Sheet open={open} onOpenChange={setOpen}>
           <SheetTrigger asChild>
             <Button variant="ghost" size="icon" className="flex flex-col items-center gap-1 p-2" aria-label="Open menu">
-              <Menu className="h-5 w-5" aria-hidden="true" />
+              <MenuIcon className="h-5 w-5" aria-hidden="true" />
               <span className="text-xs">More</span>
             </Button>
           </SheetTrigger>
@@ -56,7 +54,7 @@ export function MobileNav() {
               <div className="flex items-center justify-between px-4">
                 <h2 className="text-lg font-semibold">Menu</h2>
                 <Button variant="ghost" size="icon" onClick={() => setOpen(false)} aria-label="Close menu">
-                  <X className="h-5 w-5" aria-hidden="true" />
+                  <CloseIcon className="h-5 w-5" aria-hidden="true" />
                 </Button>
               </div>
               <div className="grid gap-2 px-4">

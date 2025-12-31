@@ -1,42 +1,91 @@
 /**
  * Collapsible Component  
- * Migrated to Chakra UI v2 using Collapse
- * Blueprint Compliance: Chakra UI (Line 47)
+ * Migrated from Chakra UI to MUI
  */
 
-import { Collapse, Box } from "@chakra-ui/react";
+import Collapse from "@mui/material/Collapse";
+import Box from "@mui/material/Box";
 import * as React from "react";
 
+interface CollapsibleContextType {
+  isOpen: boolean;
+  toggle: () => void;
+}
+
+const CollapsibleContext = React.createContext<CollapsibleContextType>({
+  isOpen: false,
+  toggle: () => {},
+});
+
 export interface CollapsibleProps {
-    open?: boolean;
-    onOpenChange?: (open: boolean) => void;
-    children: React.ReactNode;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  children: React.ReactNode;
+  defaultOpen?: boolean;
 }
 
 export const Collapsible: React.FC<CollapsibleProps> = ({
-    open = false,
-    onOpenChange,
-    children,
+  open,
+  onOpenChange,
+  children,
+  defaultOpen = false,
 }) => {
-    const [isOpen, setIsOpen] = React.useState(open);
+  const [internalOpen, setInternalOpen] = React.useState(defaultOpen);
+  
+  const isOpen = open !== undefined ? open : internalOpen;
 
-    React.useEffect(() => {
-        setIsOpen(open);
-    }, [open]);
+  const toggle = () => {
+    const newValue = !isOpen;
+    if (open === undefined) {
+      setInternalOpen(newValue);
+    }
+    onOpenChange?.(newValue);
+  };
 
-    const handleToggle = () => {
-        const newValue = !isOpen;
-        setIsOpen(newValue);
-        onOpenChange?.(newValue);
-    };
-
-    return <Box>{children}</Box>;
+  return (
+    <CollapsibleContext.Provider value={{ isOpen, toggle }}>
+      <Box>{children}</Box>
+    </CollapsibleContext.Provider>
+  );
 };
 
-export const CollapsibleTrigger: React.FC<{ children: React.ReactNode; asChild?: boolean }> = ({ children }) => {
-    return <Box as="button">{children}</Box>;
+export const CollapsibleTrigger: React.FC<{ children: React.ReactNode; asChild?: boolean; className?: string }> = ({ 
+  children, 
+  asChild,
+  className,
+  ...props 
+}) => {
+  const { toggle } = React.useContext(CollapsibleContext);
+  
+  if (asChild && React.isValidElement(children)) {
+    return React.cloneElement(children as React.ReactElement<any>, {
+      onClick: toggle,
+    });
+  }
+
+  return (
+    <Box 
+      component="button" 
+      type="button"
+      onClick={toggle}
+      className={className}
+      {...props}
+    >
+      {children}
+    </Box>
+  );
 };
 
-export const CollapsibleContent: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-    return <Collapse in={true}>{children}</Collapse>;
+export const CollapsibleContent: React.FC<{ children: React.ReactNode; className?: string }> = ({ 
+  children,
+  className,
+  ...props 
+}) => {
+  const { isOpen } = React.useContext(CollapsibleContext);
+  
+  return (
+    <Collapse in={isOpen} className={className} {...props}>
+      {children}
+    </Collapse>
+  );
 };

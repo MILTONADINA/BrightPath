@@ -1,10 +1,12 @@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import AccessTimeIcon from "@mui/icons-material/AccessTime";
+import HowToRegIcon from "@mui/icons-material/HowToReg";
+import PersonOffIcon from "@mui/icons-material/PersonOff";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { useSchoolAttendanceStats } from "@/hooks/use-attendance-stats";
 import { MarkAttendanceTab } from "@/components/attendance/MarkAttendanceTab";
 import { AttendanceSessionsTab } from "@/components/attendance/AttendanceSessionsTab";
 import { AttendanceReportsTab } from "@/components/attendance/AttendanceReportsTab";
-import { UserCheck, UserX, Clock } from "lucide-react";
 
 const Attendance = () => {
   const today = new Date().toISOString().split("T")[0];
@@ -33,7 +35,7 @@ const Attendance = () => {
         <Card>
           <CardHeader className="pb-3 sm:pb-3">
             <div className="flex items-center gap-3 sm:gap-2">
-              <UserCheck className="h-6 w-6 sm:h-4 sm:w-4 text-success" />
+              <HowToRegIcon className="h-6 w-6 sm:h-4 sm:w-4 text-success" />
               <p className="text-base sm:text-sm text-muted-foreground">Present</p>
             </div>
           </CardHeader>
@@ -44,7 +46,7 @@ const Attendance = () => {
         <Card>
           <CardHeader className="pb-3 sm:pb-3">
             <div className="flex items-center gap-3 sm:gap-2">
-              <UserX className="h-6 w-6 sm:h-4 sm:w-4 text-destructive" />
+              <PersonOffIcon className="h-6 w-6 sm:h-4 sm:w-4 text-destructive" />
               <p className="text-base sm:text-sm text-muted-foreground">Absent</p>
             </div>
           </CardHeader>
@@ -55,7 +57,7 @@ const Attendance = () => {
         <Card>
           <CardHeader className="pb-3 sm:pb-3">
             <div className="flex items-center gap-3 sm:gap-2">
-              <Clock className="h-6 w-6 sm:h-4 sm:w-4 text-warning" />
+              <AccessTimeIcon className="h-6 w-6 sm:h-4 sm:w-4 text-warning" />
               <p className="text-base sm:text-sm text-muted-foreground">Attendance Rate</p>
             </div>
           </CardHeader>

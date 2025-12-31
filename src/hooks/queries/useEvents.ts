@@ -132,7 +132,7 @@ export function useRSVPToEvent() {
     const { user } = useAuth();
 
     return useMutation({
-        mutationFn: ({ eventId, status }: { eventId: string; status: string }) =>
+        mutationFn: ({ eventId, status }: { eventId: string; status: any }) =>
             rsvpToEvent(eventId, user?.id || '', status),
         onSuccess: (_, variables) => {
             queryClient.invalidateQueries({ queryKey: eventKeys.detail(variables.eventId) });

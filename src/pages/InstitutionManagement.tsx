@@ -1,4 +1,9 @@
 import { useState } from "react";
+import AddIcon from "@mui/icons-material/Add";
+import BusinessIcon from "@mui/icons-material/Business";
+import DeleteIcon from "@mui/icons-material/Delete";
+import ErrorIcon from "@mui/icons-material/Error";
+import PlaceIcon from "@mui/icons-material/Place";
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -7,7 +12,6 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Plus, MapPin, Building2, Trash2, AlertCircle } from "lucide-react";
 import { useOrganizationInstitutions, useAssignInstitutionToOrg, useRemoveInstitutionFromOrg, useUpdateInstitutionStatus, useAvailableTenants, useUserOrganization } from "@/hooks/useSubscriptionManagement";
 import { useAuth } from "@/contexts/AuthContext";
 import { Badge } from "@/components/ui/badge";
@@ -70,7 +74,7 @@ const InstitutionManagement = () => {
     return (
       <DashboardLayout>
         <Alert variant="destructive">
-          <AlertCircle className="h-4 w-4" />
+          <ErrorIcon className="h-4 w-4" />
           <AlertDescription>
             You must be part of an organization to manage institutions.
           </AlertDescription>
@@ -98,7 +102,7 @@ const InstitutionManagement = () => {
               </CardDescription>
             </div>
             <Button onClick={() => setAssignDialogOpen(true)}>
-              <Plus className="mr-2 h-4 w-4" />
+              <AddIcon className="mr-2 h-4 w-4" />
               Assign Institution
             </Button>
           </CardHeader>
@@ -113,11 +117,11 @@ const InstitutionManagement = () => {
                       <div className="flex items-start justify-between">
                         <div className="space-y-1">
                           <CardTitle className="text-lg flex items-center gap-2">
-                            <Building2 className="h-5 w-5 text-primary" />
+                            <BusinessIcon className="h-5 w-5 text-primary" />
                             {institution.tenant?.name}
                           </CardTitle>
                           <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                            <MapPin className="h-3 w-3" />
+                            <PlaceIcon className="h-3 w-3" />
                             {institution.tenant?.country_code}
                           </div>
                         </div>
@@ -168,7 +172,7 @@ const InstitutionManagement = () => {
                             setRemoveConfirmOpen(true);
                           }}
                         >
-                          <Trash2 className="h-3 w-3 text-destructive" />
+                          <DeleteIcon className="h-3 w-3 text-destructive" />
                         </Button>
                       </div>
                     </CardContent>
@@ -177,13 +181,13 @@ const InstitutionManagement = () => {
               </div>
             ) : (
               <div className="text-center py-12">
-                <Building2 className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+                <BusinessIcon className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
                 <h3 className="text-lg font-semibold mb-2">No Institutions Yet</h3>
                 <p className="text-muted-foreground mb-4">
                   Start by assigning your first institution to this organization
                 </p>
                 <Button onClick={() => setAssignDialogOpen(true)}>
-                  <Plus className="mr-2 h-4 w-4" />
+                  <AddIcon className="mr-2 h-4 w-4" />
                   Assign Institution
                 </Button>
               </div>
@@ -213,7 +217,7 @@ const InstitutionManagement = () => {
                     availableTenants.map((tenant: unknown) => (
                       <SelectItem key={tenant.id} value={tenant.id}>
                         <div className="flex items-center gap-2">
-                          <Building2 className="h-4 w-4" />
+                          <BusinessIcon className="h-4 w-4" />
                           {tenant.name} ({tenant.country_code})
                         </div>
                       </SelectItem>

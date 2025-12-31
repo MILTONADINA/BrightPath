@@ -1,4 +1,10 @@
 import { useState, useEffect } from "react";
+import AddIcon from "@mui/icons-material/Add";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import CircularProgress from "@mui/material/CircularProgress";
+import DeleteIcon from "@mui/icons-material/Delete";
+import InfoIcon from "@mui/icons-material/Info";
+import SendIcon from "@mui/icons-material/Send";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -23,7 +29,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
-import { Loader2, Plus, Trash2, Send, CheckCircle2, Info } from "lucide-react";
 import {
   Table,
   TableBody,
@@ -518,7 +523,7 @@ export function RolesInvitesStep({
         <Card>
           <CardContent className="pt-6">
             <div className="flex items-center justify-center py-8">
-              <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+              <CircularProgress className="h-8 w-8 animate-spin text-muted-foreground" />
               <span className="ml-2 text-muted-foreground">Loading imported staff...</span>
             </div>
           </CardContent>
@@ -533,7 +538,7 @@ export function RolesInvitesStep({
           </CardHeader>
           <CardContent className="space-y-4">
             <Alert>
-              <Info className="h-4 w-4" />
+              <InfoIcon className="h-4 w-4" />
               <AlertDescription>
                 These staff were imported in Step 6 but don&apos;t have login credentials yet.
                 Select staff below and send invitations via your preferred channel.
@@ -605,12 +610,12 @@ export function RolesInvitesStep({
                 <Button onClick={sendBulkInvites} disabled={selectedUsers.size === 0 || isSendingBulk}>
                   {isSendingBulk ? (
                     <>
-                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      <CircularProgress className="mr-2 h-4 w-4 animate-spin" />
                       Sending...
                     </>
                   ) : (
                     <>
-                      <Send className="mr-2 h-4 w-4" />
+                      <SendIcon className="mr-2 h-4 w-4" />
                       Send {selectedUsers.size} Invitations
                     </>
                   )}
@@ -644,7 +649,7 @@ export function RolesInvitesStep({
           {/* Show error alert if trying to send without invites */}
           {sendError && invites.length === 0 && (
             <Alert variant="destructive" data-testid="send-error-alert">
-              <Info className="h-4 w-4" />
+              <InfoIcon className="h-4 w-4" />
               <AlertDescription>
                 {sendError}
               </AlertDescription>
@@ -658,7 +663,7 @@ export function RolesInvitesStep({
               size="lg"
               className="w-full sm:w-auto"
             >
-              <Plus className="h-5 w-5 mr-2" />
+              <AddIcon className="h-5 w-5 mr-2" />
               Add team member
             </Button>
             <Button 
@@ -701,7 +706,7 @@ export function RolesInvitesStep({
                         <TableCell>
                           {invite.status === "sent" && (
                             <Badge variant="default" data-testid="invite-status-sent">
-                              <CheckCircle2 className="h-3 w-3 mr-1" />
+                              <CheckCircleIcon className="h-3 w-3 mr-1" />
                               Sent
                             </Badge>
                           )}
@@ -724,7 +729,7 @@ export function RolesInvitesStep({
                               onClick={() => removeInvite(invite.id)}
                               aria-label={`Remove invitation for ${invite.email}`}
                             >
-                              <Trash2 className="h-4 w-4" aria-hidden="true" />
+                              <DeleteIcon className="h-4 w-4" aria-hidden="true" />
                             </Button>
                           )}
                         </TableCell>
@@ -736,7 +741,7 @@ export function RolesInvitesStep({
 
               {sentCount > 0 && (
                 <Alert>
-                  <CheckCircle2 className="h-4 w-4" />
+                  <CheckCircleIcon className="h-4 w-4" />
                   <AlertDescription>
                     Successfully sent {sentCount} invitations
                   </AlertDescription>
@@ -746,7 +751,7 @@ export function RolesInvitesStep({
               {/* Show error alert if trying to send without invites */}
               {sendError && (
                 <Alert variant="destructive" data-testid="send-error-alert">
-                  <Info className="h-4 w-4" />
+                  <InfoIcon className="h-4 w-4" />
                   <AlertDescription>
                     {sendError}
                   </AlertDescription>
@@ -756,7 +761,7 @@ export function RolesInvitesStep({
               {/* Show error alert if any invites failed */}
               {invites.some((inv) => inv.status === "failed") && (
                 <Alert variant="destructive">
-                  <Info className="h-4 w-4" />
+                  <InfoIcon className="h-4 w-4" />
                   <AlertDescription>
                     Some invitations failed to send. Please check and retry.
                   </AlertDescription>
@@ -774,12 +779,12 @@ export function RolesInvitesStep({
                 >
                   {isSending ? (
                     <>
-                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      <CircularProgress className="mr-2 h-4 w-4 animate-spin" />
                       Sending...
                     </>
                   ) : (
                     <>
-                      <Send className="mr-2 h-4 w-4" />
+                      <SendIcon className="mr-2 h-4 w-4" />
                       {invites.some((inv) => inv.status === "failed") 
                         ? "Retry Failed Invites" 
                         : invites.length > 0

@@ -1,10 +1,15 @@
 import { useState } from "react";
+import DeleteIcon from "@mui/icons-material/Delete";
+import DownloadIcon from "@mui/icons-material/Download";
+import SecurityIcon from "@mui/icons-material/Security";
+import StorageIcon from "@mui/icons-material/Storage";
+import VisibilityIcon from "@mui/icons-material/Visibility";
+import WarningIcon from "@mui/icons-material/Warning";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
-import { Shield, Eye, Database, Download, Trash2, AlertTriangle } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import {
   AlertDialog,
@@ -55,7 +60,7 @@ export function DataPrivacy() {
     <div className="space-y-6">
       {/* Privacy Alert */}
       <Alert>
-        <Shield className="h-4 w-4" />
+        <SecurityIcon className="h-4 w-4" />
         <AlertDescription>
           We take your privacy seriously. All data is encrypted and stored securely in compliance
           with data protection regulations.
@@ -66,7 +71,7 @@ export function DataPrivacy() {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <Eye className="h-5 w-5" />
+            <VisibilityIcon className="h-5 w-5" />
             Privacy Controls
           </CardTitle>
           <CardDescription>Manage how your data is used and shared</CardDescription>
@@ -174,7 +179,7 @@ export function DataPrivacy() {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <Database className="h-5 w-5" />
+            <StorageIcon className="h-5 w-5" />
             Data Management
           </CardTitle>
           <CardDescription>Export or delete your school's data</CardDescription>
@@ -182,21 +187,21 @@ export function DataPrivacy() {
         <CardContent className="space-y-4">
           <div className="flex gap-3">
             <Button variant="outline" onClick={handleExportData} className="flex-1">
-              <Download className="mr-2 h-4 w-4" />
+              <DownloadIcon className="mr-2 h-4 w-4" />
               Export All Data
             </Button>
 
             <AlertDialog>
               <AlertDialogTrigger asChild>
                 <Button variant="destructive" className="flex-1">
-                  <Trash2 className="mr-2 h-4 w-4" />
+                  <DeleteIcon className="mr-2 h-4 w-4" />
                   Delete Data
                 </Button>
               </AlertDialogTrigger>
               <AlertDialogContent>
                 <AlertDialogHeader>
                   <AlertDialogTitle className="flex items-center gap-2">
-                    <AlertTriangle className="h-5 w-5 text-destructive" />
+                    <WarningIcon className="h-5 w-5 text-destructive" />
                     Are you absolutely sure?
                   </AlertDialogTitle>
                   <AlertDialogDescription>
@@ -215,7 +220,7 @@ export function DataPrivacy() {
           </div>
 
           <Alert variant="destructive">
-            <AlertTriangle className="h-4 w-4" />
+            <WarningIcon className="h-4 w-4" />
             <AlertDescription>
               Deleting data is permanent and cannot be recovered. Please export your data before
               deletion.

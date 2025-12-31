@@ -5,6 +5,11 @@
  */
 
 import { useState } from 'react';
+import AssignmentIcon from "@mui/icons-material/Assignment";
+import ErrorIcon from "@mui/icons-material/Error";
+import FavoriteIcon from "@mui/icons-material/Favorite";
+import TrendingUpIcon from "@mui/icons-material/TrendingUp";
+import VaccinesIcon from "@mui/icons-material/Vaccines";
 import {
     Dialog,
     DialogContent,
@@ -28,7 +33,6 @@ import {
     useRecordImmunization,
     useStudentHealthProfile,
 } from '@/hooks/queries/useAdvancedFeatures';
-import { Heart, Syringe, ClipboardList, TrendingUp, AlertCircle } from 'lucide-react';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
 
@@ -43,18 +47,18 @@ export function ClinicManagementPage() {
             <div className="flex justify-between items-center">
                 <div>
                     <h1 className="text-3xl font-bold flex items-center gap-2">
-                        <Heart className="h-8 w-8 text-red-500" />
+                        <FavoriteIcon className="h-8 w-8 text-red-500" />
                         School Clinic
                     </h1>
                     <p className="text-muted-foreground">Health services and medical records</p>
                 </div>
                 <div className="space-x-2">
                     <Button variant="outline" onClick={() => setImmunizationDialogOpen(true)}>
-                        <Syringe className="mr-2 h-4 w-4" />
+                        <VaccinesIcon className="mr-2 h-4 w-4" />
                         Record Immunization
                     </Button>
                     <Button onClick={() => setVisitDialogOpen(true)}>
-                        <ClipboardList className="mr-2 h-4 w-4" />
+                        <AssignmentIcon className="mr-2 h-4 w-4" />
                         New Clinic Visit
                     </Button>
                 </div>

@@ -1,7 +1,10 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
+import CreditCardIcon from "@mui/icons-material/CreditCard";
+import TrendingUpIcon from "@mui/icons-material/TrendingUp";
+import WarningIcon from "@mui/icons-material/Warning";
 import { usePaymentAnalytics } from '@/hooks/usePaymentAnalytics';
 import { PieChart, Pie, Cell, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, BarChart, Bar } from 'recharts';
-import { DollarSign, TrendingUp, CreditCard, AlertTriangle } from 'lucide-react';
 import { formatNumber } from '@/lib/utils/time';
 
 interface PaymentInsightsProps {
@@ -55,7 +58,7 @@ export function PaymentInsights({ startDate, endDate }: PaymentInsightsProps) {
                 <Card>
                     <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                         <CardTitle className="text-sm font-medium">Total Revenue</CardTitle>
-                        <DollarSign className="h-4 w-4 text-muted-foreground" />
+                        <AttachMoneyIcon className="h-4 w-4 text-muted-foreground" />
                     </CardHeader>
                     <CardContent>
                         <div className="text-2xl font-bold">{formatCurrency(total_revenue)}</div>
@@ -67,9 +70,9 @@ export function PaymentInsights({ startDate, endDate }: PaymentInsightsProps) {
                     <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                         <CardTitle className="text-sm font-medium">Success Rate</CardTitle>
                         {success_rate >= 95 ? (
-                            <TrendingUp className="h-4 w-4 text-green-600" />
+                            <TrendingUpIcon className="h-4 w-4 text-green-600" />
                         ) : (
-                            <AlertTriangle className="h-4 w-4 text-yellow-600" />
+                            <WarningIcon className="h-4 w-4 text-yellow-600" />
                         )}
                     </CardHeader>
                     <CardContent>
@@ -85,7 +88,7 @@ export function PaymentInsights({ startDate, endDate }: PaymentInsightsProps) {
                 <Card>
                     <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                         <CardTitle className="text-sm font-medium">Transactions</CardTitle>
-                        <CreditCard className="h-4 w-4 text-muted-foreground" />
+                        <CreditCardIcon className="h-4 w-4 text-muted-foreground" />
                     </CardHeader>
                     <CardContent>
                         <div className="text-2xl font-bold">{formatNumber(total_transactions)}</div>
@@ -96,7 +99,7 @@ export function PaymentInsights({ startDate, endDate }: PaymentInsightsProps) {
                 <Card>
                     <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                         <CardTitle className="text-sm font-medium">Failed</CardTitle>
-                        <AlertTriangle className="h-4 w-4 text-red-600" />
+                        <WarningIcon className="h-4 w-4 text-red-600" />
                     </CardHeader>
                     <CardContent>
                         <div className="text-2xl font-bold text-red-600">{failed_transactions}</div>

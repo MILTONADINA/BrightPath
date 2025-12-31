@@ -1,8 +1,9 @@
 import { useState } from "react";
+import CircularProgress from "@mui/material/CircularProgress";
+import DeleteIcon from "@mui/icons-material/Delete";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
-import { Loader2, Trash2 } from "lucide-react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -60,7 +61,7 @@ export function CleanupTestUsers() {
     <AlertDialog>
       <AlertDialogTrigger asChild>
         <Button variant="destructive" size="sm">
-          <Trash2 className="mr-2 h-4 w-4" />
+          <DeleteIcon className="mr-2 h-4 w-4" />
           Cleanup Test Users
         </Button>
       </AlertDialogTrigger>
@@ -79,7 +80,7 @@ export function CleanupTestUsers() {
             disabled={isLoading}
             className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
           >
-            {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+            {isLoading && <CircularProgress className="mr-2 h-4 w-4 animate-spin" />}
             Yes, Delete All Users
           </AlertDialogAction>
         </AlertDialogFooter>

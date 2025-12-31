@@ -1,4 +1,8 @@
 import { useState } from "react";
+import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
+import DescriptionIcon from "@mui/icons-material/Description";
+import DownloadIcon from "@mui/icons-material/Download";
+import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -26,7 +30,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { FileText, Download, TrendingUp, Calendar } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
@@ -594,7 +597,7 @@ const FinanceReports = () => {
           </p>
         </div>
         <Button onClick={() => setShowExportDialog(true)}>
-          <Download className="mr-2 h-4 w-4" />
+          <DownloadIcon className="mr-2 h-4 w-4" />
           Export Report
         </Button>
       </div>
@@ -603,7 +606,7 @@ const FinanceReports = () => {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <FileText className="h-5 w-5" />
+              <DescriptionIcon className="h-5 w-5" />
               Statements
             </CardTitle>
             <CardDescription>Student account statements</CardDescription>
@@ -622,7 +625,7 @@ const FinanceReports = () => {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <TrendingUp className="h-5 w-5" />
+              <TrendingUpIcon className="h-5 w-5" />
               Collection Analysis
             </CardTitle>
             <CardDescription>Aging and efficiency metrics</CardDescription>
@@ -734,7 +737,7 @@ const FinanceReports = () => {
                 </>
               ) : (
                 <>
-                  <Download className="mr-2 h-4 w-4" />
+                  <DownloadIcon className="mr-2 h-4 w-4" />
                   Export
                 </>
               )}
@@ -850,7 +853,7 @@ const FinanceReports = () => {
                 </>
               ) : (
                 <>
-                  <FileText className="mr-2 h-4 w-4" />
+                  <DescriptionIcon className="mr-2 h-4 w-4" />
                   Generate Statement
                 </>
               )}

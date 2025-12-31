@@ -1,4 +1,9 @@
 import { useState } from 'react';
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import CircularProgress from "@mui/material/CircularProgress";
+import CreditCardIcon from "@mui/icons-material/CreditCard";
+import ErrorIcon from "@mui/icons-material/Error";
+import InfoIcon from "@mui/icons-material/Info";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -7,7 +12,6 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Switch } from '@/components/ui/switch';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
-import {Loader2, CheckCircle2, AlertCircle, CreditCard, Info } from 'lucide-react';
 
 interface StripeIntegrationProps {
   onComplete?: () => void;
@@ -123,7 +127,7 @@ export function StripeIntegration({ onComplete, correlationId }: StripeIntegrati
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
-          <CreditCard className="h-5 w-5" />
+          <CreditCardIcon className="h-5 w-5" />
           Stripe Card Payments
         </CardTitle>
         <CardDescription>
@@ -132,7 +136,7 @@ export function StripeIntegration({ onComplete, correlationId }: StripeIntegrati
       </CardHeader>
       <CardContent className="space-y-4">
         <Alert>
-          <Info className="h-4 w-4" />
+          <InfoIcon className="h-4 w-4" />
           <AlertDescription>
             Get your API keys from the{' '}
             <a
@@ -198,9 +202,9 @@ export function StripeIntegration({ onComplete, correlationId }: StripeIntegrati
         {testResult && (
           <Alert variant={testResult.success ? 'default' : 'destructive'}>
             {testResult.success ? (
-              <CheckCircle2 className="h-4 w-4" />
+              <CheckCircleIcon className="h-4 w-4" />
             ) : (
-              <AlertCircle className="h-4 w-4" />
+              <ErrorIcon className="h-4 w-4" />
             )}
             <AlertDescription>{testResult.message}</AlertDescription>
           </Alert>
@@ -210,7 +214,7 @@ export function StripeIntegration({ onComplete, correlationId }: StripeIntegrati
           <Button variant="outline" onClick={handleTest} disabled={isTesting || isSubmitting}>
             {isTesting ? (
               <>
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                <CircularProgress className="mr-2 h-4 w-4 animate-spin" />
                 Testing...
               </>
             ) : (
@@ -220,7 +224,7 @@ export function StripeIntegration({ onComplete, correlationId }: StripeIntegrati
           <Button onClick={handleSave} disabled={isSubmitting || isTesting}>
             {isSubmitting ? (
               <>
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                <CircularProgress className="mr-2 h-4 w-4 animate-spin" />
                 Saving...
               </>
             ) : (

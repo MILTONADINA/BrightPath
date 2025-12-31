@@ -1,4 +1,7 @@
 import { useState } from "react";
+import CheckIcon from "@mui/icons-material/Check";
+import CloseIcon from "@mui/icons-material/Close";
+import SecurityIcon from "@mui/icons-material/Security";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
@@ -6,7 +9,6 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Shield, Check, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 
 export default function TwoFactorSetup() {
@@ -115,7 +117,7 @@ export default function TwoFactorSetup() {
     <div className="container mx-auto p-6 space-y-6">
       <div>
         <h1 className="text-3xl font-bold flex items-center gap-2">
-          <Shield className="h-8 w-8" />
+          <SecurityIcon className="h-8 w-8" />
           Two-Factor Authentication
         </h1>
         <p className="text-muted-foreground">Add an extra layer of security to your account</p>
@@ -127,12 +129,12 @@ export default function TwoFactorSetup() {
             2FA Status
             {(twoFactorStatus as { enabled?: boolean | null })?.enabled ? (
               <Badge variant="default" className="flex items-center gap-1">
-                <Check className="h-3 w-3" />
+                <CheckIcon className="h-3 w-3" />
                 Enabled
               </Badge>
             ) : (
               <Badge variant="secondary" className="flex items-center gap-1">
-                <X className="h-3 w-3" />
+                <CloseIcon className="h-3 w-3" />
                 Disabled
               </Badge>
             )}

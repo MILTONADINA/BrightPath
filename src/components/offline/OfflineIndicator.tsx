@@ -1,7 +1,7 @@
 
 import { useState, useEffect } from 'react';
+import WifiOffIcon from "@mui/icons-material/WifiOff";
 import { isOffline, enableOfflineMode, disableOfflineMode } from '@/lib/offlineMode';
-import { WifiOff } from 'lucide-react';
 
 export function OfflineIndicator() {
   const [offline, setOffline] = useState(isOffline());
@@ -31,7 +31,7 @@ export function OfflineIndicator() {
 
   return (
     <div className="fixed bottom-4 right-4 bg-destructive text-destructive-foreground p-3 rounded-full shadow-lg flex items-center gap-2">
-      <WifiOff size={18} />
+      <WifiOffIcon size={18} />
       <span className="text-sm font-medium">Offline</span>
     </div>
   );

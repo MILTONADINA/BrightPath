@@ -1,7 +1,7 @@
 import { Component, ErrorInfo, ReactNode } from "react";
+import WarningIcon from "@mui/icons-material/Warning";
 import { Button } from "./ui/button";
 import { Alert, AlertDescription, AlertTitle } from "./ui/alert";
-import { AlertTriangle } from "lucide-react";
 import { prodConsole } from "@/lib/production-logger";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -65,7 +65,7 @@ export class ErrorBoundary extends Component<Props, State> {
       return (
         <div className="flex items-center justify-center min-h-screen p-6 sm:p-5 md:p-4">
           <Alert variant="destructive" className="max-w-lg sm:max-w-md">
-            <AlertTriangle className="h-7 w-7 sm:h-6 sm:w-6 md:h-5 md:w-5" />
+            <WarningIcon className="h-7 w-7 sm:h-6 sm:w-6 md:h-5 md:w-5" />
             <AlertTitle className="text-xl sm:text-lg md:text-base">
               Something went wrong
             </AlertTitle>

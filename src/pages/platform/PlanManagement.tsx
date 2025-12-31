@@ -4,11 +4,13 @@
  */
 
 import { useQuery } from "@tanstack/react-query";
+import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
+import BoltIcon from "@mui/icons-material/Bolt";
+import PeopleIcon from "@mui/icons-material/People";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { DollarSign, Users, Zap, Crown } from "lucide-react";
 
 export default function PlanManagement() {
   const { data: plans, isLoading } = useQuery({

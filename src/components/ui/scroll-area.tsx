@@ -1,10 +1,9 @@
 /**
  * Scroll Area Component
- * Migrated from Radix UI to Chakra UI
- * Blueprint Compliance: Chakra UI (Line 47)
+ * Migrated from Chakra UI to MUI
  */
 
-import { Box } from "@chakra-ui/react";
+import Box from "@mui/material/Box";
 import * as React from "react";
 
 interface ScrollAreaProps extends React.HTMLAttributes<HTMLDivElement> {
@@ -15,7 +14,12 @@ interface ScrollAreaProps extends React.HTMLAttributes<HTMLDivElement> {
 export const ScrollArea = React.forwardRef<HTMLDivElement, ScrollAreaProps>(
   ({ children, className, ...props }, ref) => {
     return (
-      <Box ref={ref} overflow="auto" className={className} {...props}>
+      <Box
+        ref={ref}
+        sx={{ overflow: "auto" }}
+        className={className}
+        {...props}
+      >
         {children}
       </Box>
     );

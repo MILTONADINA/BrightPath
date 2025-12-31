@@ -10,6 +10,16 @@
  */
 
 import { useState, useMemo } from "react";
+import AccessTimeIcon from "@mui/icons-material/AccessTime";
+import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
+import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import DescriptionIcon from "@mui/icons-material/Description";
+import EditIcon from "@mui/icons-material/Edit";
+import ErrorIcon from "@mui/icons-material/Error";
+import MenuBookIcon from "@mui/icons-material/MenuBook";
+import PeopleIcon from "@mui/icons-material/People";
+import SchoolIcon from "@mui/icons-material/School";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -22,18 +32,6 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useTeacherTimetable } from "@/hooks/useTimetable";
 import { supabase } from "@/integrations/supabase/client";
 import { format } from "date-fns";
-import {
-  Edit,
-  FileText,
-  Calendar,
-  GraduationCap,
-  ArrowRight,
-  CheckCircle,
-  Clock,
-  AlertCircle,
-  BookOpen,
-  Users,
-} from "lucide-react";
 import {
   Select,
   SelectContent,
@@ -202,7 +200,7 @@ const GradeEntry = () => {
           description="Enter and edit marks for your classes"
         />
         <Alert>
-          <AlertCircle className="h-4 w-4" />
+          <ErrorIcon className="h-4 w-4" />
           <AlertDescription>
             No classes assigned. Your schedule will appear here once it's configured by the administrator.
           </AlertDescription>
@@ -216,11 +214,11 @@ const GradeEntry = () => {
     const total = studentCount || 0;
 
     if (gradeCount === 0) {
-      return <Badge variant="secondary"><Clock className="h-3 w-3 mr-1" />Not Started</Badge>;
+      return <Badge variant="secondary"><AccessTimeIcon className="h-3 w-3 mr-1" />Not Started</Badge>;
     } else if (gradeCount >= total && total > 0) {
-      return <Badge variant="default" className="bg-green-500"><CheckCircle className="h-3 w-3 mr-1" />Complete</Badge>;
+      return <Badge variant="default" className="bg-green-500"><CheckCircleIcon className="h-3 w-3 mr-1" />Complete</Badge>;
     } else {
-      return <Badge variant="default"><Edit className="h-3 w-3 mr-1" />{gradeCount}/{total} Entered</Badge>;
+      return <Badge variant="default"><EditIcon className="h-3 w-3 mr-1" />{gradeCount}/{total} Entered</Badge>;
     }
   };
 
@@ -235,7 +233,7 @@ const GradeEntry = () => {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <BookOpen className="h-5 w-5" />
+            <MenuBookIcon className="h-5 w-5" />
             Select Class &amp; Subject
           </CardTitle>
           <CardDescription>Choose the class and subject to enter grades</CardDescription>
@@ -261,7 +259,7 @@ const GradeEntry = () => {
                       value={`${classItem.class_id}-${classItem.subject_id}`}
                     >
                       <div className="flex items-center gap-2">
-                        <Users className="h-4 w-4" />
+                        <PeopleIcon className="h-4 w-4" />
                         {classItem.class_name} - {classItem.subject_code} {classItem.subject_name}
                       </div>
                     </SelectItem>
@@ -277,7 +275,7 @@ const GradeEntry = () => {
                   <p className="text-sm text-muted-foreground">{selectedClass.subject_name}</p>
                 </div>
                 <Badge variant="outline">
-                  <Users className="h-3 w-3 mr-1" />
+                  <PeopleIcon className="h-3 w-3 mr-1" />
                   {studentCount || 0} students
                 </Badge>
               </div>
@@ -291,7 +289,7 @@ const GradeEntry = () => {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <FileText className="h-5 w-5" />
+              <DescriptionIcon className="h-5 w-5" />
               Select Assessment
             </CardTitle>
             <CardDescription>Choose an assessment to enter grades for {selectedClass.class_name}</CardDescription>
@@ -299,7 +297,7 @@ const GradeEntry = () => {
           <CardContent>
             {!assessments || assessments.length === 0 ? (
               <Alert>
-                <AlertCircle className="h-4 w-4" />
+                <ErrorIcon className="h-4 w-4" />
                 <AlertDescription>
                   No assessments found for the current term. Contact your administrator to create assessments.
                 </AlertDescription>
@@ -332,7 +330,7 @@ const GradeEntry = () => {
                       `/teacher/grade-entry/${selectedAssessmentId}?class=${selectedClass.class_id}&subject=${selectedClass.subject_id}`
                     )}
                   >
-                    Enter Grades <ArrowRight className="ml-2 h-4 w-4" />
+                    Enter Grades <ArrowForwardIcon className="ml-2 h-4 w-4" />
                   </Button>
                 )}
               </div>
@@ -346,7 +344,7 @@ const GradeEntry = () => {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <GraduationCap className="h-5 w-5" />
+              <SchoolIcon className="h-5 w-5" />
               Grade Entry Status
             </CardTitle>
             <CardDescription>Overview of grade entry progress for {selectedClass.class_name}</CardDescription>
@@ -368,7 +366,7 @@ const GradeEntry = () => {
                       <span>Max: {assessment.max_marks}</span>
                       {assessment.due_date && (
                         <span className="flex items-center gap-1">
-                          <Calendar className="h-3 w-3" />
+                          <CalendarTodayIcon className="h-3 w-3" />
                           {format(new Date(assessment.due_date), "MMM d, yyyy")}
                         </span>
                       )}
@@ -376,7 +374,7 @@ const GradeEntry = () => {
                   </div>
                   <div className="flex items-center gap-2">
                     {getStatusBadge(assessment.id)}
-                    <ArrowRight className="h-4 w-4 text-muted-foreground" />
+                    <ArrowForwardIcon className="h-4 w-4 text-muted-foreground" />
                   </div>
                 </div>
               ))}

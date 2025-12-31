@@ -1,4 +1,7 @@
 import { useState } from "react";
+import DeleteIcon from "@mui/icons-material/Delete";
+import EditIcon from "@mui/icons-material/Edit";
+import VisibilityIcon from "@mui/icons-material/Visibility";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   Table,
@@ -10,7 +13,6 @@ import {
 } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Eye, Edit, Trash2 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useIsMobile } from "@/hooks/useMediaQuery";
 import { StudentCard } from "./StudentCard";
@@ -271,7 +273,7 @@ export function StudentsTable({
                             }}
                             aria-label={`View details`}
                           >
-                            <Eye
+                            <VisibilityIcon
                               className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4"
                               aria-hidden="true"
                             />
@@ -299,7 +301,7 @@ export function StudentsTable({
                             }}
                             aria-label={`Edit`}
                           >
-                            <Edit
+                            <EditIcon
                               className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4"
                               aria-hidden="true"
                             />
@@ -322,7 +324,7 @@ export function StudentsTable({
                             disabled={isDeleting}
                             aria-label={`Delete`}
                           >
-                            <Trash2
+                            <DeleteIcon
                               className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4"
                               aria-hidden="true"
                             />

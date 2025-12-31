@@ -4,10 +4,13 @@
  */
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import AccessibilityIcon from "@mui/icons-material/Accessibility";
+import OpenWithIcon from "@mui/icons-material/OpenWith";
+import TextFieldsIcon from "@mui/icons-material/TextFields";
+import VisibilityIcon from "@mui/icons-material/Visibility";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { useAccessibility } from "@/hooks/useAccessibility";
-import { Accessibility, Eye, Type, Move } from "lucide-react";
 
 export function AccessibilitySettings() {
   const { preferences, updatePreference, isUpdating } = useAccessibility();
@@ -16,7 +19,7 @@ export function AccessibilitySettings() {
     <div className="space-y-6">
       <div>
         <h2 className="text-2xl font-bold flex items-center gap-2">
-          <Accessibility className="h-6 w-6" />
+          <AccessibilityIcon className="h-6 w-6" />
           Accessibility Settings
         </h2>
         <p className="text-muted-foreground">
@@ -27,7 +30,7 @@ export function AccessibilitySettings() {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <Eye className="h-5 w-5" />
+            <VisibilityIcon className="h-5 w-5" />
             High Contrast Mode
           </CardTitle>
           <CardDescription>
@@ -57,7 +60,7 @@ export function AccessibilitySettings() {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <Type className="h-5 w-5" />
+            <TextFieldsIcon className="h-5 w-5" />
             Large Text
           </CardTitle>
           <CardDescription>
@@ -87,7 +90,7 @@ export function AccessibilitySettings() {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <Move className="h-5 w-5" />
+            <OpenWithIcon className="h-5 w-5" />
             Reduced Motion
           </CardTitle>
           <CardDescription>

@@ -1,4 +1,10 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import AccessTimeIcon from "@mui/icons-material/AccessTime";
+import BusinessIcon from "@mui/icons-material/Business";
+import CancelIcon from "@mui/icons-material/Cancel";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import CircularProgress from "@mui/material/CircularProgress";
+import ManageAccountsIcon from "@mui/icons-material/ManageAccounts";
 import { Button } from "@/components/ui/button";
 
 import { Label } from "@/components/ui/label";
@@ -19,7 +25,6 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Clock, CheckCircle2, XCircle, Loader2, Building2, UserCog } from "lucide-react";
 import { useState } from "react";
 import {
   usePendingTransferRequests,
@@ -68,7 +73,7 @@ export function VendorTransferRequests() {
       <Card>
         <CardContent className="pt-6">
           <div className="flex items-center justify-center py-12">
-            <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+            <CircularProgress className="h-8 w-8 animate-spin text-muted-foreground" />
           </div>
         </CardContent>
       </Card>
@@ -80,7 +85,7 @@ export function VendorTransferRequests() {
       <Card>
         <CardHeader>
           <div className="flex items-center gap-2">
-            <UserCog className="h-5 w-5" />
+            <ManageAccountsIcon className="h-5 w-5" />
             <CardTitle>Principal Transfer Requests</CardTitle>
           </div>
           <CardDescription>
@@ -90,7 +95,7 @@ export function VendorTransferRequests() {
         <CardContent>
           {!requests || requests.length === 0 ? (
             <div className="text-center py-12">
-              <Clock className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+              <AccessTimeIcon className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
               <p className="text-sm text-muted-foreground">No pending transfer requests</p>
             </div>
           ) : (
@@ -111,7 +116,7 @@ export function VendorTransferRequests() {
                     <TableRow key={request.id}>
                       <TableCell>
                         <div className="flex items-center gap-2">
-                          <Building2 className="h-4 w-4 text-muted-foreground" />
+                          <BusinessIcon className="h-4 w-4 text-muted-foreground" />
                           <span className="font-medium">{request.tenant?.name}</span>
                         </div>
                       </TableCell>
@@ -140,7 +145,7 @@ export function VendorTransferRequests() {
                             onClick={() => openDecisionDialog(request, "APPROVED")}
                             disabled={decideMutation.isPending}
                           >
-                            <CheckCircle2 className="h-4 w-4 mr-1" />
+                            <CheckCircleIcon className="h-4 w-4 mr-1" />
                             Approve
                           </Button>
                           <Button
@@ -149,7 +154,7 @@ export function VendorTransferRequests() {
                             onClick={() => openDecisionDialog(request, "REJECTED")}
                             disabled={decideMutation.isPending}
                           >
-                            <XCircle className="h-4 w-4 mr-1" />
+                            <CancelIcon className="h-4 w-4 mr-1" />
                             Reject
                           </Button>
                         </div>
@@ -244,19 +249,19 @@ export function VendorTransferRequests() {
             >
               {decideMutation.isPending ? (
                 <>
-                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                  <CircularProgress className="h-4 w-4 mr-2 animate-spin" />
                   Processing...
                 </>
               ) : (
                 <>
                   {decision === "APPROVED" ? (
                     <>
-                      <CheckCircle2 className="h-4 w-4 mr-2" />
+                      <CheckCircleIcon className="h-4 w-4 mr-2" />
                       Confirm Approval
                     </>
                   ) : (
                     <>
-                      <XCircle className="h-4 w-4 mr-2" />
+                      <CancelIcon className="h-4 w-4 mr-2" />
                       Confirm Rejection
                     </>
                   )}

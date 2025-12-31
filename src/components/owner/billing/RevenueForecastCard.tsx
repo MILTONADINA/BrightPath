@@ -1,5 +1,7 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { TrendingUp, Calendar, DollarSign } from "lucide-react";
+import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
+import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
+import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from "recharts";
 import { useMemo } from "react";
 import { BillingInvoice } from "@/types/common";
@@ -79,7 +81,7 @@ export function RevenueForecastCard({ invoices }: { invoices: BillingInvoice[] }
             <CardTitle>Revenue Forecast</CardTitle>
             <CardDescription>Projected revenue based on historical trends</CardDescription>
           </div>
-          <TrendingUp className="h-5 w-5 text-muted-foreground" />
+          <TrendingUpIcon className="h-5 w-5 text-muted-foreground" />
         </div>
       </CardHeader>
 
@@ -87,7 +89,7 @@ export function RevenueForecastCard({ invoices }: { invoices: BillingInvoice[] }
         <div className="grid grid-cols-3 gap-4">
           <div className="space-y-1">
             <div className="flex items-center gap-2 text-sm text-muted-foreground">
-              <Calendar className="h-4 w-4" />
+              <CalendarTodayIcon className="h-4 w-4" />
               Next Month
             </div>
             <div className="text-2xl font-bold">
@@ -97,7 +99,7 @@ export function RevenueForecastCard({ invoices }: { invoices: BillingInvoice[] }
 
           <div className="space-y-1">
             <div className="flex items-center gap-2 text-sm text-muted-foreground">
-              <Calendar className="h-4 w-4" />
+              <CalendarTodayIcon className="h-4 w-4" />
               Next 3 Months
             </div>
             <div className="text-2xl font-bold">
@@ -107,7 +109,7 @@ export function RevenueForecastCard({ invoices }: { invoices: BillingInvoice[] }
 
           <div className="space-y-1">
             <div className="flex items-center gap-2 text-sm text-muted-foreground">
-              <DollarSign className="h-4 w-4" />
+              <AttachMoneyIcon className="h-4 w-4" />
               Next 6 Months
             </div>
             <div className="text-2xl font-bold">

@@ -1,4 +1,7 @@
 import { useState, useEffect } from "react";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import CircularProgress from "@mui/material/CircularProgress";
+import ErrorIcon from "@mui/icons-material/Error";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   Dialog,
@@ -24,7 +27,6 @@ import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
-import { AlertCircle, CheckCircle, Loader2 } from "lucide-react";
 
 interface SMSConfigDialogProps {
   open: boolean;
@@ -318,7 +320,7 @@ export function SMSConfigDialog({ open, onOpenChange }: SMSConfigDialogProps) {
 
             {formData.is_enabled && (
               <Alert>
-                <AlertCircle className="h-4 w-4" />
+                <ErrorIcon className="h-4 w-4" />
                 <AlertDescription>
                   SMS is enabled. Make sure to test the connection before using in production.
                 </AlertDescription>
@@ -342,12 +344,12 @@ export function SMSConfigDialog({ open, onOpenChange }: SMSConfigDialogProps) {
           >
             {isTesting ? (
               <>
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                <CircularProgress className="mr-2 h-4 w-4 animate-spin" />
                 Testing...
               </>
             ) : (
               <>
-                <CheckCircle className="mr-2 h-4 w-4" />
+                <CheckCircleIcon className="mr-2 h-4 w-4" />
                 Test Connection
               </>
             )}
@@ -362,7 +364,7 @@ export function SMSConfigDialog({ open, onOpenChange }: SMSConfigDialogProps) {
           >
             {saveMutation.isPending ? (
               <>
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                <CircularProgress className="mr-2 h-4 w-4 animate-spin" />
                 Saving...
               </>
             ) : (

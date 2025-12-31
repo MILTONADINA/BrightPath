@@ -1,3 +1,8 @@
+import { useQuery } from "@tanstack/react-query";
+import EditIcon from "@mui/icons-material/Edit";
+import SecurityIcon from "@mui/icons-material/Security";
+import VisibilityIcon from "@mui/icons-material/Visibility";
+import { supabase } from "@/integrations/supabase/client";
 import {
   Table,
   TableBody,
@@ -8,7 +13,6 @@ import {
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Eye, Edit, Shield } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useState } from "react";
@@ -16,7 +20,6 @@ import { ManageRolesDialog } from "./ManageRolesDialog";
 import { useAuth } from "@/contexts/AuthContext";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { StaffCard } from "./StaffCard";
-import { useStaff } from "@/hooks/useStaff";
 
 interface StaffTableProps {
   searchQuery: string;
@@ -27,31 +30,43 @@ export function StaffTable({ searchQuery, roleFilter }: StaffTableProps) {
   const navigate = useNavigate();
   const [selectedStaffId, setSelectedStaffId] = useState<string | null>(null);
   const [isRolesDialogOpen, setIsRolesDialogOpen] = useState(false);
-  useAuth(); // Keep for context, profile not directly used
+  const { profile } = useAuth();
   const isMobile = useIsMobile();
 
   const { staff, isLoading } = useStaff();
 
-  // Define type for staff members from the hook
-  type StaffMember = NonNullable<typeof staff>[number];
+  // Transform staff data for the table
+  const staffList = (staff || []).map(member => ({
+    id: member.id,
+    full_name: `${member.first_name} ${member.last_name}`,
+    username: member.employee_number || "—", // Using employee number as username proxy if needed
+    email: member.email,
+    phone: member.phone,
+    roles: [member.role || 'staff'], // Default role
+    temp_password: null, // Not available in standard list
+    isPending: false, // Standard staff are not pending
+    created_at: member.created_at
+  }));
 
-  // Filter staff based on search and role
-  const filteredStaff = (staff || []).filter((member: StaffMember) => {
+  // Helper for filtering
+  const filteredStaff = staffList.filter(member => {
     // Role filter
-    if (roleFilter !== 'all' && member.role !== roleFilter) return false;
+    if (roleFilter !== 'all' && !member.roles.includes(roleFilter)) return false;
 
     // Search filter
     if (searchQuery) {
       const q = searchQuery.toLowerCase();
-      const fullName = `${member.first_name || ''} ${member.last_name || ''}`.toLowerCase();
       return (
-        fullName.includes(q) ||
-        (member.email || '').toLowerCase().includes(q) ||
+        member.full_name.toLowerCase().includes(q) ||
+        member.email.toLowerCase().includes(q) ||
         (member.phone || '').toLowerCase().includes(q)
       );
     }
     return true;
   });
+
+  // Use filtered list
+  const displayStaff = filteredStaff;
 
   const handleManageRoles = (staffId: string) => {
     setSelectedStaffId(staffId);
@@ -68,7 +83,7 @@ export function StaffTable({ searchQuery, roleFilter }: StaffTableProps) {
     );
   }
 
-  if (!filteredStaff || filteredStaff.length === 0) {
+  if (!staff || staff.length === 0) {
     return (
       <div className="text-center py-12 border rounded-lg">
         <p className="text-muted-foreground">No staff members found</p>
@@ -81,17 +96,10 @@ export function StaffTable({ searchQuery, roleFilter }: StaffTableProps) {
     return (
       <>
         <div className="space-y-3">
-          {filteredStaff.map((member: StaffMember) => (
+          {staff.map((member) => (
             <StaffCard
               key={member.id}
-              member={{
-                id: member.id,
-                full_name: `${member.first_name || ''} ${member.last_name || ''}`,
-                email: member.email || null,
-                phone: member.phone || null,
-                roles: [member.role || 'staff'],
-                isPending: false,
-              }}
+              member={member}
               onManageRoles={handleManageRoles}
             />
           ))}
@@ -109,30 +117,62 @@ export function StaffTable({ searchQuery, roleFilter }: StaffTableProps) {
             <TableHeader>
               <TableRow>
                 <TableHead scope="col">Name</TableHead>
-                <TableHead scope="col">Employee #</TableHead>
+                <TableHead scope="col">Username</TableHead>
                 <TableHead scope="col">Email</TableHead>
                 <TableHead scope="col">Phone</TableHead>
-                <TableHead scope="col">Role</TableHead>
+                <TableHead scope="col">Roles</TableHead>
+                <TableHead scope="col">Password</TableHead>
                 <TableHead scope="col" className="text-right">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
-              {filteredStaff.map((member: StaffMember) => {
-                const fullName = `${member.first_name || ''} ${member.last_name || ''}`;
-                return (
+              {staff.map((member) => (
                 <TableRow key={member.id}>
                   <TableCell className="font-medium">
-                    <span>{fullName}</span>
+                    <div className="flex items-center gap-2">
+                      <span>{member.full_name}</span>
+                      {member.isPending && (
+                        <Badge variant="outline" className="bg-yellow-50 text-yellow-700 border-yellow-200">
+                          Pending Invite
+                        </Badge>
+                      )}
+                    </div>
                   </TableCell>
                   <TableCell className="font-mono text-sm">
-                    {member.employee_number || "—"}
+                    {member.username || "—"}
                   </TableCell>
-                  <TableCell>{member.email || "—"}</TableCell>
+                  <TableCell>{member.email}</TableCell>
                   <TableCell>{member.phone || "—"}</TableCell>
                   <TableCell>
-                    <Badge variant="secondary">
-                      {(member.role || 'staff').replace("_", " ")}
-                    </Badge>
+                    <div className="flex gap-1 flex-wrap">
+                      {(member.roles as string[]).map((role: string) => (
+                        <Badge key={role} variant="secondary">
+                          {role.replace("_", " ")}
+                        </Badge>
+                      ))}
+                    </div>
+                  </TableCell>
+                  <TableCell>
+                    {member.isPending && member.temp_password ? (
+                      <div className="flex items-center gap-2">
+                        <code className="text-xs bg-muted px-2 py-1 rounded">
+                          {member.temp_password}
+                        </code>
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          className="h-6 w-6 p-0"
+                          onClick={() => {
+                            navigator.clipboard.writeText(member.temp_password as string);
+                          }}
+                        >
+                          <span className="sr-only">Copy password</span>
+                          📋
+                        </Button>
+                      </div>
+                    ) : (
+                      <span className="text-muted-foreground text-sm">—</span>
+                    )}
                   </TableCell>
                   <TableCell className="text-right">
                     <div className="flex justify-end gap-2">
@@ -140,31 +180,36 @@ export function StaffTable({ searchQuery, roleFilter }: StaffTableProps) {
                         size="sm"
                         variant="ghost"
                         onClick={() => handleManageRoles(member.id)}
-                        aria-label={`Manage roles for ${fullName}`}
+                        disabled={member.isPending}
+                        className={member.isPending ? "opacity-50 pointer-events-none" : ""}
+                        aria-label={`Manage roles for ${member.full_name}`}
                       >
-                        <Shield className="h-4 w-4" aria-hidden="true" />
+                        <SecurityIcon className="h-4 w-4" aria-hidden="true" />
                       </Button>
                       <Button
                         size="sm"
                         variant="ghost"
                         onClick={() => navigate(`/staff/${member.id}`)}
-                        aria-label={`View ${fullName}`}
+                        disabled={member.isPending}
+                        className={member.isPending ? "opacity-50 pointer-events-none" : ""}
+                        aria-label={`View ${member.full_name}`}
                       >
-                        <Eye className="h-4 w-4" aria-hidden="true" />
+                        <VisibilityIcon className="h-4 w-4" aria-hidden="true" />
                       </Button>
                       <Button
                         size="sm"
                         variant="ghost"
                         onClick={() => navigate(`/staff/${member.id}/edit`)}
-                        aria-label={`Edit ${fullName}`}
+                        disabled={member.isPending}
+                        className={member.isPending ? "opacity-50 pointer-events-none" : ""}
+                        aria-label={`Edit ${member.full_name}`}
                       >
-                        <Edit className="h-4 w-4" aria-hidden="true" />
+                        <EditIcon className="h-4 w-4" aria-hidden="true" />
                       </Button>
                     </div>
                   </TableCell>
                 </TableRow>
-              );
-              })}
+              ))}
             </TableBody>
           </Table>
         </div>

@@ -1,4 +1,9 @@
 import { useState } from "react";
+import AddIcon from "@mui/icons-material/Add";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import EmojiEventsIcon from "@mui/icons-material/EmojiEvents";
+import TrendingUpIcon from "@mui/icons-material/TrendingUp";
+import WarningIcon from "@mui/icons-material/Warning";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -10,96 +15,55 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Plus, TrendingUp, AlertTriangle, CheckCircle, Award, Loader2 } from "lucide-react";
 import { CreateBehaviorRecordDialog } from "./BehaviorRecordDialog";
-import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
-import { format } from "date-fns";
-import { useAuth } from "@/contexts/AuthContext";
-
-interface BehaviorRecord {
-  id: string;
-  student: string;
-  admissionNumber: string;
-  type: string;
-  category: string;
-  description: string;
-  points: number;
-  recordedBy: string;
-  date: string;
-}
 
 export function BehaviorTrackingTab() {
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
-  const { user } = useAuth();
-  const tenantId = user?.user_metadata?.tenant_id;
 
-  // Fetch real behavior data from Supabase
-  const { data, isLoading, error } = useQuery({
-    queryKey: ["behavior-tracking", tenantId],
-    queryFn: async () => {
-      // Fetch behavior records with student info
-      const { data: records, error: fetchError } = await supabase
-        .from("behavior_records")
-        .select(`
-          id,
-          type,
-          category,
-          description,
-          points,
-          created_at,
-          students (
-            first_name,
-            last_name,
-            admission_number
-          ),
-          users (
-            first_name,
-            last_name
-          )
-        `)
-        .order("created_at", { ascending: false })
-        .limit(10);
+  // Mock data
+  const behaviorSummary = {
+    totalRecords: 156,
+    positiveCount: 98,
+    negativeCount: 42,
+    neutralCount: 16,
+    averageScore: 7.2,
+  };
 
-      if (fetchError) throw fetchError;
-
-      // Build summary
-      const allRecords = records || [];
-      const positiveCount = allRecords.filter(r => r.type === "positive").length;
-      const negativeCount = allRecords.filter(r => r.type === "negative").length;
-      const neutralCount = allRecords.filter(r => r.type === "neutral").length;
-      const totalPoints = allRecords.reduce((sum, r) => sum + (Number(r.points) || 0), 0);
-      const avgScore = allRecords.length > 0 ? Math.round((totalPoints / allRecords.length) * 10) / 10 : 0;
-
-      // Map to display format
-      const recentRecords: BehaviorRecord[] = allRecords.map(r => ({
-        id: r.id,
-        student: r.students ? `${(r.students as {first_name: string}).first_name} ${(r.students as {last_name: string}).last_name}` : "Unknown",
-        admissionNumber: (r.students as {admission_number: string})?.admission_number || "N/A",
-        type: r.type || "neutral",
-        category: r.category || "General",
-        description: r.description || "",
-        points: Number(r.points) || 0,
-        recordedBy: r.users ? `${(r.users as {first_name: string}).first_name} ${(r.users as {last_name: string}).last_name}` : "Staff",
-        date: r.created_at ? format(new Date(r.created_at), "yyyy-MM-dd") : "N/A",
-      }));
-
-      return {
-        summary: {
-          totalRecords: allRecords.length,
-          positiveCount,
-          negativeCount,
-          neutralCount,
-          averageScore: avgScore,
-        },
-        recentRecords,
-      };
+  const recentRecords = [
+    {
+      id: "1",
+      student: "John Kamau",
+      admissionNumber: "2024/001",
+      type: "positive",
+      category: "Academic Excellence",
+      description: "Scored highest in Mathematics test",
+      points: 10,
+      recordedBy: "Mr. Ochieng",
+      date: "2024-01-15",
     },
-    enabled: true,
-  });
-
-  const behaviorSummary = data?.summary || { totalRecords: 0, positiveCount: 0, negativeCount: 0, neutralCount: 0, averageScore: 0 };
-  const recentRecords = data?.recentRecords || [];
+    {
+      id: "2",
+      student: "Sarah Wanjiku",
+      admissionNumber: "2024/002",
+      type: "negative",
+      category: "Discipline",
+      description: "Late to class three times this week",
+      points: -5,
+      recordedBy: "Ms. Muthoni",
+      date: "2024-01-14",
+    },
+    {
+      id: "3",
+      student: "David Otieno",
+      admissionNumber: "2024/003",
+      type: "positive",
+      category: "Leadership",
+      description: "Organized successful charity drive",
+      points: 15,
+      recordedBy: "Mrs. Achieng",
+      date: "2024-01-13",
+    },
+  ];
 
   const getTypeColor = (type: string) => {
     switch (type) {
@@ -117,11 +81,11 @@ export function BehaviorTrackingTab() {
   const getTypeIcon = (type: string) => {
     switch (type) {
       case "positive":
-        return <CheckCircle className="h-4 w-4 text-success" />;
+        return <CheckCircleIcon className="h-4 w-4 text-success" />;
       case "negative":
-        return <AlertTriangle className="h-4 w-4 text-destructive" />;
+        return <WarningIcon className="h-4 w-4 text-destructive" />;
       case "neutral":
-        return <Award className="h-4 w-4 text-muted-foreground" />;
+        return <EmojiEventsIcon className="h-4 w-4 text-muted-foreground" />;
       default:
         return null;
     }
@@ -137,7 +101,7 @@ export function BehaviorTrackingTab() {
           </p>
         </div>
         <Button onClick={() => setCreateDialogOpen(true)} className="min-h-[44px] sm:min-h-[40px]">
-          <Plus className="h-5 w-5 sm:h-4 sm:w-4 mr-2" />
+          <AddIcon className="h-5 w-5 sm:h-4 sm:w-4 mr-2" />
           Record Behavior
         </Button>
       </div>
@@ -151,7 +115,7 @@ export function BehaviorTrackingTab() {
                 <p className="text-sm sm:text-sm text-muted-foreground">Total Records</p>
                 <p className="text-2xl sm:text-3xl font-bold mt-1">{behaviorSummary.totalRecords}</p>
               </div>
-              <TrendingUp className="h-8 w-8 sm:h-10 sm:w-10 text-primary" />
+              <TrendingUpIcon className="h-8 w-8 sm:h-10 sm:w-10 text-primary" />
             </div>
           </CardContent>
         </Card>
@@ -165,7 +129,7 @@ export function BehaviorTrackingTab() {
                   {behaviorSummary.positiveCount}
                 </p>
               </div>
-              <CheckCircle className="h-8 w-8 sm:h-10 sm:w-10 text-success" />
+              <CheckCircleIcon className="h-8 w-8 sm:h-10 sm:w-10 text-success" />
             </div>
           </CardContent>
         </Card>
@@ -179,7 +143,7 @@ export function BehaviorTrackingTab() {
                   {behaviorSummary.negativeCount}
                 </p>
               </div>
-              <AlertTriangle className="h-8 w-8 sm:h-10 sm:w-10 text-destructive" />
+              <WarningIcon className="h-8 w-8 sm:h-10 sm:w-10 text-destructive" />
             </div>
           </CardContent>
         </Card>
@@ -191,7 +155,7 @@ export function BehaviorTrackingTab() {
                 <p className="text-sm sm:text-sm text-muted-foreground">Neutral</p>
                 <p className="text-2xl sm:text-3xl font-bold mt-1">{behaviorSummary.neutralCount}</p>
               </div>
-              <Award className="h-8 w-8 sm:h-10 sm:w-10 text-muted-foreground" />
+              <EmojiEventsIcon className="h-8 w-8 sm:h-10 sm:w-10 text-muted-foreground" />
             </div>
           </CardContent>
         </Card>
@@ -205,7 +169,7 @@ export function BehaviorTrackingTab() {
                   {behaviorSummary.averageScore}
                 </p>
               </div>
-              <TrendingUp className="h-8 w-8 sm:h-10 sm:w-10 text-primary" />
+              <TrendingUpIcon className="h-8 w-8 sm:h-10 sm:w-10 text-primary" />
             </div>
           </CardContent>
         </Card>

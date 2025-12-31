@@ -1,7 +1,10 @@
 import { useState } from "react";
+import AddIcon from "@mui/icons-material/Add";
+import DescriptionIcon from "@mui/icons-material/Description";
+import SearchIcon from "@mui/icons-material/Search";
+import UploadIcon from "@mui/icons-material/Upload";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Plus, FileText, Upload, Search } from "lucide-react";
 import { CreateInvoiceDialog } from "@/components/fees/InvoiceDialog";
 import { BulkInvoiceDialog } from "@/components/fees/BulkInvoiceDialog";
 import { useStudents } from "@/hooks/useStudents";
@@ -25,7 +28,7 @@ const FinanceInvoices = () => {
           </p>
         </div>
         <Button onClick={() => setCreateDialogOpen(true)}>
-          <Plus className="mr-2 h-4 w-4" />
+          <AddIcon className="mr-2 h-4 w-4" />
           New Invoice
         </Button>
       </div>
@@ -47,7 +50,7 @@ const FinanceInvoices = () => {
                   </CardDescription>
                 </div>
                 <div className="relative w-64">
-                  <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
+                  <SearchIcon className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
                   <Input
                     placeholder="Search invoices..."
                     className="pl-8"
@@ -70,7 +73,7 @@ const FinanceInvoices = () => {
               <Card>
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2">
-                    <FileText className="h-5 w-5" />
+                    <DescriptionIcon className="h-5 w-5" />
                     Single Invoice
                   </CardTitle>
                   <CardDescription>Create invoice for one student</CardDescription>
@@ -85,7 +88,7 @@ const FinanceInvoices = () => {
               <Card>
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2">
-                    <Upload className="h-5 w-5" />
+                    <UploadIcon className="h-5 w-5" />
                     Bulk Billing
                   </CardTitle>
                   <CardDescription>Bill by class, program, or term</CardDescription>

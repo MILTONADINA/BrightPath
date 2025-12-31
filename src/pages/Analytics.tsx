@@ -1,4 +1,10 @@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import BarChartIcon from "@mui/icons-material/BarChart";
+import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
+import CreditCardIcon from "@mui/icons-material/CreditCard";
+import MenuBookIcon from "@mui/icons-material/MenuBook";
+import PeopleIcon from "@mui/icons-material/People";
+import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { AnalyticsOverview } from "@/components/analytics/AnalyticsOverview";
 import { StudentAnalytics } from "@/components/analytics/StudentAnalytics";
@@ -9,7 +15,6 @@ import { AttendanceAlertsCard } from "@/components/analytics/AttendanceAlertsCar
 import { PerformanceTrendsCard } from "@/components/analytics/PerformanceTrendsCard";
 import { FeeCollectionCard } from "@/components/analytics/FeeCollectionCard";
 import { FeatureGate } from "@/components/ui/FeatureGate";
-import { BarChart3, TrendingUp, Users, BookOpen, CreditCard, Calendar } from "lucide-react";
 
 const Analytics = () => {
   return (
@@ -27,7 +32,7 @@ const Analytics = () => {
           <Card>
             <CardHeader className="pb-4 sm:pb-3 p-6 sm:p-5 md:p-6">
               <div className="flex items-center gap-3 sm:gap-2">
-                <Users className="h-8 w-8 sm:h-6 sm:w-6 md:h-4 md:w-4 text-primary" />
+                <PeopleIcon className="h-8 w-8 sm:h-6 sm:w-6 md:h-4 md:w-4 text-primary" />
                 <p className="text-base sm:text-sm md:text-sm text-muted-foreground">Students</p>
               </div>
             </CardHeader>
@@ -38,7 +43,7 @@ const Analytics = () => {
           <Card>
             <CardHeader className="pb-4 sm:pb-3 p-6 sm:p-5 md:p-6">
               <div className="flex items-center gap-3 sm:gap-2">
-                <BookOpen className="h-8 w-8 sm:h-6 sm:w-6 md:h-4 md:w-4 text-success" />
+                <MenuBookIcon className="h-8 w-8 sm:h-6 sm:w-6 md:h-4 md:w-4 text-success" />
                 <p className="text-base sm:text-sm md:text-sm text-muted-foreground">Academic</p>
               </div>
             </CardHeader>
@@ -49,7 +54,7 @@ const Analytics = () => {
           <Card>
             <CardHeader className="pb-4 sm:pb-3 p-6 sm:p-5 md:p-6">
               <div className="flex items-center gap-3 sm:gap-2">
-                <CreditCard className="h-8 w-8 sm:h-6 sm:w-6 md:h-4 md:w-4 text-warning" />
+                <CreditCardIcon className="h-8 w-8 sm:h-6 sm:w-6 md:h-4 md:w-4 text-warning" />
                 <p className="text-base sm:text-sm md:text-sm text-muted-foreground">Financial</p>
               </div>
             </CardHeader>
@@ -60,7 +65,7 @@ const Analytics = () => {
           <Card>
             <CardHeader className="pb-4 sm:pb-3 p-6 sm:p-5 md:p-6">
               <div className="flex items-center gap-3 sm:gap-2">
-                <Calendar className="h-8 w-8 sm:h-6 sm:w-6 md:h-4 md:w-4 text-blue-500" />
+                <CalendarTodayIcon className="h-8 w-8 sm:h-6 sm:w-6 md:h-4 md:w-4 text-blue-500" />
                 <p className="text-base sm:text-sm md:text-sm text-muted-foreground">Attendance</p>
               </div>
             </CardHeader>

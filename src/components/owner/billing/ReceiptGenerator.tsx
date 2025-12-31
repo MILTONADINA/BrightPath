@@ -1,7 +1,10 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import DownloadIcon from "@mui/icons-material/Download";
+import MailIcon from "@mui/icons-material/Mail";
+import PrintIcon from "@mui/icons-material/Print";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Download, Mail, Printer, CheckCircle } from "lucide-react";
 import { format } from "date-fns";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -48,7 +51,7 @@ export function ReceiptGenerator({ payment, invoice }: { payment: Payment; invoi
             <CardDescription>Receipt #{payment.payment_reference}</CardDescription>
           </div>
           <Badge variant="default">
-            <CheckCircle className="mr-1 h-3 w-3" />
+            <CheckCircleIcon className="mr-1 h-3 w-3" />
             Paid
           </Badge>
         </div>
@@ -96,15 +99,15 @@ export function ReceiptGenerator({ payment, invoice }: { payment: Payment; invoi
         {/* Actions */}
         <div className="flex gap-2">
           <Button onClick={handleGeneratePDF} disabled={generating} className="flex-1">
-            <Download className="mr-2 h-4 w-4" />
+            <DownloadIcon className="mr-2 h-4 w-4" />
             {generating ? "Generating..." : "Download PDF"}
           </Button>
           <Button onClick={handleEmailReceipt} disabled={sending} variant="outline">
-            <Mail className="mr-2 h-4 w-4" />
+            <MailIcon className="mr-2 h-4 w-4" />
             Email
           </Button>
           <Button onClick={handlePrintReceipt} variant="outline">
-            <Printer className="mr-2 h-4 w-4" />
+            <PrintIcon className="mr-2 h-4 w-4" />
             Print
           </Button>
         </div>

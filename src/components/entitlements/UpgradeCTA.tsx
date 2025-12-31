@@ -4,8 +4,9 @@
  */
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
+import LockIcon from "@mui/icons-material/Lock";
 import { Button } from "@/components/ui/button";
-import { Lock, ArrowRight } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
 interface UpgradeCTAProps {
@@ -69,7 +70,7 @@ export function UpgradeCTA({ featureKey, title, description }: UpgradeCTAProps) 
       <CardHeader>
         <div className="flex items-start gap-4">
           <div className="p-2 bg-primary/10 rounded-lg">
-            <Lock className="h-6 w-6 text-primary" />
+            <LockIcon className="h-6 w-6 text-primary" />
           </div>
           <div className="flex-1">
             <CardTitle className="text-lg">
@@ -88,7 +89,7 @@ export function UpgradeCTA({ featureKey, title, description }: UpgradeCTAProps) 
           size="lg"
         >
           Upgrade Your Plan
-          <ArrowRight className="ml-2 h-4 w-4" />
+          <ArrowForwardIcon className="ml-2 h-4 w-4" />
         </Button>
       </CardContent>
     </Card>

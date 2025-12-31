@@ -63,10 +63,6 @@ export const AFRICAN_COUNTRY_MAPPINGS: Record<string, CountryMapping> = {
   UG: { code: "UG", name: "Uganda", currency: "UGX", timezone: "Africa/Kampala" },
   ZM: { code: "ZM", name: "Zambia", currency: "ZMW", timezone: "Africa/Lusaka" },
   ZW: { code: "ZW", name: "Zimbabwe", currency: "ZWL", timezone: "Africa/Harare" },
-  
-  // Non-African countries (for completeness)
-  US: { code: "US", name: "United States", currency: "USD", timezone: "America/New_York" },
-  GB: { code: "GB", name: "United Kingdom", currency: "GBP", timezone: "Europe/London" },
 };
 
 // Helper function to get country preset by code

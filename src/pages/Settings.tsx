@@ -1,4 +1,15 @@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import BusinessIcon from "@mui/icons-material/Business";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import DescriptionIcon from "@mui/icons-material/Description";
+import InventoryIcon from "@mui/icons-material/Inventory";
+import LockIcon from "@mui/icons-material/Lock";
+import ManageAccountsIcon from "@mui/icons-material/ManageAccounts";
+import NotificationsIcon from "@mui/icons-material/Notifications";
+import PersonIcon from "@mui/icons-material/Person";
+import SecurityIcon from "@mui/icons-material/Security";
+import SettingsIcon from "@mui/icons-material/Settings";
+import StorageIcon from "@mui/icons-material/Storage";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import { SchoolSettings } from "@/components/settings/SchoolSettings";
@@ -20,7 +31,6 @@ import { PlanSettings } from "@/components/settings/PlanSettings";
 import { CountrySettingsCard } from "@/components/settings/CountrySettingsCard";
 import { UserGuideSection } from "@/components/settings/UserGuideSection";
 import { ThemeToggle } from "@/components/theme-toggle";
-import { Settings, User, Bell, Shield, Building2, CheckCircle, UserCog, Database, FileText, Lock, Package } from "lucide-react";
 import { FeatureGate } from "@/components/ui/FeatureGate";
 import { useAuth } from "@/contexts/AuthContext";
 import { useState } from "react";
@@ -49,7 +59,7 @@ const SettingsPage = () => {
           >
             <CardHeader className="pb-3 sm:pb-3 p-5 sm:p-4 md:p-6">
               <div className="flex items-center gap-3 sm:gap-2">
-                <Building2 className="h-8 w-8 sm:h-4 sm:w-4 md:h-5 md:w-5 text-primary" />
+                <BusinessIcon className="h-8 w-8 sm:h-4 sm:w-4 md:h-5 md:w-5 text-primary" />
                 <p className="text-base sm:text-xs text-muted-foreground">School</p>
               </div>
             </CardHeader>
@@ -63,7 +73,7 @@ const SettingsPage = () => {
           >
             <CardHeader className="pb-3 sm:pb-3 p-5 sm:p-4 md:p-6">
               <div className="flex items-center gap-3 sm:gap-2">
-                <User className="h-8 w-8 sm:h-4 sm:w-4 md:h-5 md:w-5 text-success" />
+                <PersonIcon className="h-8 w-8 sm:h-4 sm:w-4 md:h-5 md:w-5 text-success" />
                 <p className="text-base sm:text-xs text-muted-foreground">Profile</p>
               </div>
             </CardHeader>
@@ -77,7 +87,7 @@ const SettingsPage = () => {
           >
             <CardHeader className="pb-3 sm:pb-3 p-5 sm:p-4 md:p-6">
               <div className="flex items-center gap-3 sm:gap-2">
-                <Bell className="h-8 w-8 sm:h-4 sm:w-4 md:h-5 md:w-5 text-warning" />
+                <NotificationsIcon className="h-8 w-8 sm:h-4 sm:w-4 md:h-5 md:w-5 text-warning" />
                 <p className="text-base sm:text-xs text-muted-foreground">Notifications</p>
               </div>
             </CardHeader>
@@ -91,7 +101,7 @@ const SettingsPage = () => {
           >
             <CardHeader className="pb-3 sm:pb-3 p-5 sm:p-4 md:p-6">
               <div className="flex items-center gap-3 sm:gap-2">
-                <Shield className="h-8 w-8 sm:h-4 sm:w-4 md:h-5 md:w-5 text-blue-500" />
+                <SecurityIcon className="h-8 w-8 sm:h-4 sm:w-4 md:h-5 md:w-5 text-blue-500" />
                 <p className="text-base sm:text-xs text-muted-foreground">Security</p>
               </div>
             </CardHeader>
@@ -111,27 +121,27 @@ const SettingsPage = () => {
             <ScrollArea className="w-full rounded-lg">
               <TabsList className="inline-flex w-max md:w-auto justify-start gap-2 sm:gap-1 p-2 sm:p-1">
               <TabsTrigger value="plan" className="text-base sm:text-sm min-h-[52px] sm:min-h-[36px] px-5 sm:px-3 touch-manipulation">
-                <Package className="mr-2 md:mr-2 h-6 w-6 sm:h-3 sm:w-3 md:h-4 md:w-4" />
+                <InventoryIcon className="mr-2 md:mr-2 h-6 w-6 sm:h-3 sm:w-3 md:h-4 md:w-4" />
                 <span className="hidden sm:inline">Plan & Usage</span>
                 <span className="sm:hidden">Plan</span>
               </TabsTrigger>
               <TabsTrigger value="school" className="text-base sm:text-sm min-h-[52px] sm:min-h-[36px] px-5 sm:px-3 touch-manipulation">
-                <Building2 className="mr-2 md:mr-2 h-6 w-6 sm:h-3 sm:w-3 md:h-4 md:w-4" />
+                <BusinessIcon className="mr-2 md:mr-2 h-6 w-6 sm:h-3 sm:w-3 md:h-4 md:w-4" />
                 <span className="hidden sm:inline">School Settings</span>
                 <span className="sm:hidden">School</span>
               </TabsTrigger>
               <TabsTrigger value="user" className="text-base sm:text-sm min-h-[52px] sm:min-h-[36px] px-5 sm:px-3 touch-manipulation">
-                <User className="mr-2 md:mr-2 h-6 w-6 sm:h-3 sm:w-3 md:h-4 md:w-4" />
+                <PersonIcon className="mr-2 md:mr-2 h-6 w-6 sm:h-3 sm:w-3 md:h-4 md:w-4" />
                 <span className="hidden sm:inline">User Profile</span>
                 <span className="sm:hidden">User</span>
               </TabsTrigger>
               <TabsTrigger value="notifications" className="text-base sm:text-sm min-h-[52px] sm:min-h-[36px] px-5 sm:px-3 touch-manipulation">
-                <Bell className="mr-2 md:mr-2 h-6 w-6 sm:h-3 sm:w-3 md:h-4 md:w-4" />
+                <NotificationsIcon className="mr-2 md:mr-2 h-6 w-6 sm:h-3 sm:w-3 md:h-4 md:w-4" />
                 <span className="hidden sm:inline">Notifications</span>
                 <span className="sm:hidden">Alerts</span>
               </TabsTrigger>
               <TabsTrigger value="security" className="text-base sm:text-sm min-h-[52px] sm:min-h-[36px] px-5 sm:px-3 touch-manipulation">
-                <Shield className="mr-2 md:mr-2 h-6 w-6 sm:h-3 sm:w-3 md:h-4 md:w-4" />
+                <SecurityIcon className="mr-2 md:mr-2 h-6 w-6 sm:h-3 sm:w-3 md:h-4 md:w-4" />
                 Security
               </TabsTrigger>
               <TabsTrigger value="integrations" className="text-base sm:text-sm min-h-[52px] sm:min-h-[36px] px-5 sm:px-3 touch-manipulation">Integrations</TabsTrigger>

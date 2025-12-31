@@ -1,7 +1,10 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import AccessTimeIcon from "@mui/icons-material/AccessTime";
+import PeopleIcon from "@mui/icons-material/People";
+import TrendingDownIcon from "@mui/icons-material/TrendingDown";
+import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import { useOnboardingFunnelData } from '@/hooks/useOnboardingAnalytics';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, Cell } from 'recharts';
-import { TrendingDown, TrendingUp, Users, Clock } from 'lucide-react';
 import { formatDuration } from '@/lib/utils/time';
 
 interface OnboardingFunnelProps {
@@ -56,7 +59,7 @@ export function OnboardingFunnel({ startDate, endDate }: OnboardingFunnelProps) 
                 <Card>
                     <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                         <CardTitle className="text-sm font-medium">Total Started</CardTitle>
-                        <Users className="h-4 w-4 text-muted-foreground" />
+                        <PeopleIcon className="h-4 w-4 text-muted-foreground" />
                     </CardHeader>
                     <CardContent>
                         <div className="text-2xl font-bold">{total_started}</div>
@@ -68,9 +71,9 @@ export function OnboardingFunnel({ startDate, endDate }: OnboardingFunnelProps) 
                     <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                         <CardTitle className="text-sm font-medium">Completion Rate</CardTitle>
                         {overall_completion_rate >= 70 ? (
-                            <TrendingUp className="h-4 w-4 text-green-600" />
+                            <TrendingUpIcon className="h-4 w-4 text-green-600" />
                         ) : (
-                            <TrendingDown className="h-4 w-4 text-red-600" />
+                            <TrendingDownIcon className="h-4 w-4 text-red-600" />
                         )}
                     </CardHeader>
                     <CardContent>
@@ -84,7 +87,7 @@ export function OnboardingFunnel({ startDate, endDate }: OnboardingFunnelProps) 
                 <Card>
                     <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                         <CardTitle className="text-sm font-medium">Avg. Time</CardTitle>
-                        <Clock className="h-4 w-4 text-muted-foreground" />
+                        <AccessTimeIcon className="h-4 w-4 text-muted-foreground" />
                     </CardHeader>
                     <CardContent>
                         <div className="text-2xl font-bold">{formatDuration(avg_completion_time)}</div>
@@ -95,7 +98,7 @@ export function OnboardingFunnel({ startDate, endDate }: OnboardingFunnelProps) 
                 <Card>
                     <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                         <CardTitle className="text-sm font-medium">Completed</CardTitle>
-                        <TrendingUp className="h-4 w-4 text-muted-foreground" />
+                        <TrendingUpIcon className="h-4 w-4 text-muted-foreground" />
                     </CardHeader>
                     <CardContent>
                         <div className="text-2xl font-bold">

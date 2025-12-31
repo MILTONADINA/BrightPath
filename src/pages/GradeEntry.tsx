@@ -1,4 +1,14 @@
 import { useState, useEffect, useCallback } from "react";
+import AccessTimeIcon from "@mui/icons-material/AccessTime";
+import ArrowBackIcon from "@mui/icons-material/ArrowBack";
+import CalculateIcon from "@mui/icons-material/Calculate";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import CloudIcon from "@mui/icons-material/Cloud";
+import DownloadIcon from "@mui/icons-material/Download";
+import SaveIcon from "@mui/icons-material/Save";
+import SendIcon from "@mui/icons-material/Send";
+import VerifiedUserIcon from "@mui/icons-material/VerifiedUser";
+import WifiOffIcon from "@mui/icons-material/WifiOff";
 import { useParams, useNavigate } from "react-router-dom";
 import { DashboardLayout } from "@/components/DashboardLayout";
 import {
@@ -20,19 +30,6 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import {
-  ArrowLeft,
-  Save,
-  CheckCircle2,
-  Calculator,
-  FileUp,
-  Download,
-  Send,
-  Clock,
-  ShieldCheck,
-  WifiOff,
-  Cloud,
-} from "lucide-react";
 import {
   useAssessment,
   useAssessmentGrades,
@@ -440,7 +437,7 @@ const GradeEntry = () => {
               }}
               aria-label="Go back to grades"
             >
-              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+              <ArrowBackIcon className="h-4 w-4" aria-hidden="true" />
             </Button>
             <div>
               <h1 className="text-3xl font-bold">{assessment.name}</h1>
@@ -453,13 +450,13 @@ const GradeEntry = () => {
           <div className="flex gap-2">
             {!isOnline && (
               <Badge variant="destructive" className="flex items-center gap-1">
-                <WifiOff className="h-3 w-3" />
+                <WifiOffIcon className="h-3 w-3" />
                 Offline
               </Badge>
             )}
             {pendingCount > 0 && isOnline && (
               <Badge variant="secondary" className="flex items-center gap-1">
-                <Cloud className="h-3 w-3" />
+                <CloudIcon className="h-3 w-3" />
                 {pendingCount} pending
               </Badge>
             )}
@@ -468,7 +465,7 @@ const GradeEntry = () => {
               onClick={handleExport}
               disabled={!existingGrades || existingGrades.length === 0}
             >
-              <Download className="mr-2 h-4 w-4" />
+              <DownloadIcon className="mr-2 h-4 w-4" />
               Export
             </Button>
             <Button
@@ -484,7 +481,7 @@ const GradeEntry = () => {
               onClick={() => handleSaveGrades(false)}
               disabled={bulkUpsertMutation.isPending}
             >
-              <Save className="mr-2 h-4 w-4" />
+              <SaveIcon className="mr-2 h-4 w-4" />
               {bulkUpsertMutation.isPending ? "Saving..." : "Save Draft"}
             </Button>
             {assessment?.workflow_status === "draft" && (
@@ -494,7 +491,7 @@ const GradeEntry = () => {
                   bulkUpsertMutation.isPending || updateStatusMutation.isPending
                 }
               >
-                <Send className="mr-2 h-4 w-4" />
+                <SendIcon className="mr-2 h-4 w-4" />
                 {updateStatusMutation.isPending
                   ? "Submitting..."
                   : "Submit for Verification"}
@@ -517,7 +514,7 @@ const GradeEntry = () => {
                 <div className="flex items-center gap-3">
                   {assessment.workflow_status === "draft" && (
                     <>
-                      <Clock className="h-5 w-5 text-muted-foreground" />
+                      <AccessTimeIcon className="h-5 w-5 text-muted-foreground" />
                       <div>
                         <p className="font-medium">Draft</p>
                         <p className="text-sm text-muted-foreground">
@@ -528,7 +525,7 @@ const GradeEntry = () => {
                   )}
                   {assessment.workflow_status === "submitted" && (
                     <>
-                      <Send className="h-5 w-5 text-blue-500" />
+                      <SendIcon className="h-5 w-5 text-blue-500" />
                       <div>
                         <p className="font-medium">Submitted</p>
                         <p className="text-sm text-muted-foreground">
@@ -539,7 +536,7 @@ const GradeEntry = () => {
                   )}
                   {assessment.workflow_status === "hod_verified" && (
                     <>
-                      <CheckCircle2 className="h-5 w-5 text-purple-500" />
+                      <CheckCircleIcon className="h-5 w-5 text-purple-500" />
                       <div>
                         <p className="font-medium">HOD Verified</p>
                         <p className="text-sm text-muted-foreground">
@@ -550,7 +547,7 @@ const GradeEntry = () => {
                   )}
                   {assessment.workflow_status === "exam_verified" && (
                     <>
-                      <ShieldCheck className="h-5 w-5 text-orange-500" />
+                      <VerifiedUserIcon className="h-5 w-5 text-orange-500" />
                       <div>
                         <p className="font-medium">Exam Verified</p>
                         <p className="text-sm text-muted-foreground">
@@ -561,7 +558,7 @@ const GradeEntry = () => {
                   )}
                   {assessment.workflow_status === "released" && (
                     <>
-                      <CheckCircle2 className="h-5 w-5 text-green-500" />
+                      <CheckCircleIcon className="h-5 w-5 text-green-500" />
                       <div>
                         <p className="font-medium">Released</p>
                         <p className="text-sm text-muted-foreground">
@@ -587,7 +584,7 @@ const GradeEntry = () => {
         {/* Offline Warning */}
         {!isOnline && (
           <Alert>
-            <WifiOff className="h-4 w-4" />
+            <WifiOffIcon className="h-4 w-4" />
             <AlertDescription>
               You're currently offline. Your changes will be saved locally and
               synced automatically when you're back online.
@@ -735,7 +732,7 @@ const GradeEntry = () => {
                         </TableCell>
                         <TableCell>
                           {gradeData.score !== null ? (
-                            <CheckCircle2 className="h-4 w-4 text-success" />
+                            <CheckCircleIcon className="h-4 w-4 text-success" />
                           ) : (
                             <span className="text-xs text-muted-foreground">
                               Pending

@@ -1,4 +1,7 @@
 import { useState } from "react";
+import SearchIcon from "@mui/icons-material/Search";
+import SecurityIcon from "@mui/icons-material/Security";
+import WarningIcon from "@mui/icons-material/Warning";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -8,7 +11,6 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Label } from "@/components/ui/label";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { Search, AlertTriangle, Shield } from "lucide-react";
 import { useWelfareRecords, useCreateWelfareRecord, useUpdateWelfareStatus } from "@/hooks/useCounseling";
 import { useStudents } from "@/hooks/useStudents";
 import { format } from "date-fns";
@@ -50,13 +52,12 @@ export default function StudentWelfare() {
         });
     };
 
-    const getStudentName = (r: Record<string, unknown>) => {
-        const studentData = r.student as { first_name?: string; last_name?: string } | null;
-        if (!studentData) return "Unknown Student";
-        return `${studentData.first_name} ${studentData.last_name}`;
+    const getStudentName = (r: any) => {
+        if (!r.student) return "Unknown Student";
+        return `${r.student.first_name} ${r.student.last_name}`;
     };
 
-    const getSeverityColor = (severity: string): 'default' | 'secondary' | 'destructive' | 'outline' => {
+    const getSeverityColor = (severity: string) => {
         switch (severity) {
             case "critical": return "destructive";
             case "high": return "destructive";
@@ -83,13 +84,13 @@ export default function StudentWelfare() {
                     <div>
                         <CardTitle>Case Files</CardTitle>
                         <CardDescription className="flex items-center gap-1 mt-1 text-xs">
-                            <Shield className="h-3 w-3" /> Confidential Access Only
+                            <SecurityIcon className="h-3 w-3" /> Confidential Access Only
                         </CardDescription>
                     </div>
                     <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
                         <DialogTrigger asChild>
                             <Button variant="destructive">
-                                <AlertTriangle className="h-4 w-4 mr-2" />
+                                <WarningIcon className="h-4 w-4 mr-2" />
                                 Report Concern
                             </Button>
                         </DialogTrigger>
@@ -116,7 +117,7 @@ export default function StudentWelfare() {
                                         <Label>Category</Label>
                                         <select
                                             className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
-                                            onChange={(e) => setNewCase({ ...newCase, category: e.target.value as 'mental_health' | 'family' | 'financial' | 'social' | 'health' | 'other' })}
+                                            onChange={(e) => setNewCase({ ...newCase, category: e.target.value as any })}
                                             value={newCase.category}
                                         >
                                             <option value="mental_health">Mental Health</option>
@@ -131,7 +132,7 @@ export default function StudentWelfare() {
                                         <Label>Severity</Label>
                                         <select
                                             className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
-                                            onChange={(e) => setNewCase({ ...newCase, severity: e.target.value as 'low' | 'medium' | 'high' | 'critical' })}
+                                            onChange={(e) => setNewCase({ ...newCase, severity: e.target.value as any })}
                                             value={newCase.severity}
                                         >
                                             <option value="low">Low (Monitor)</option>
@@ -164,7 +165,7 @@ export default function StudentWelfare() {
                 </CardHeader>
                 <CardContent>
                     <div className="mb-4 relative">
-                        <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                        <SearchIcon className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
                         <Input
                             placeholder="Search cases..."
                             className="pl-10"
@@ -193,7 +194,7 @@ export default function StudentWelfare() {
                                     <TableCell className="font-medium">{getStudentName(record)}</TableCell>
                                     <TableCell className="capitalize">{record.category.replace("_", " ")}</TableCell>
                                     <TableCell>
-                                        <Badge variant={getSeverityColor(record.severity)}>
+                                        <Badge variant={getSeverityColor(record.severity) as any}>
                                             {record.severity}
                                         </Badge>
                                     </TableCell>

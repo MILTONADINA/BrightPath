@@ -1,4 +1,7 @@
 import { useState } from "react";
+import ErrorIcon from "@mui/icons-material/Error";
+import MailIcon from "@mui/icons-material/Mail";
+import RefreshIcon from "@mui/icons-material/Refresh";
 import {
   Dialog,
   DialogContent,
@@ -9,7 +12,6 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { AlertCircle, Mail, RefreshCw } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { backendApi } from "@/lib/backend-api";
 import { useQueryClient } from "@tanstack/react-query";
@@ -85,7 +87,7 @@ export function ResendInvitationDialog({
 
         {isExpired && (
           <Alert>
-            <AlertCircle className="h-4 w-4" />
+            <ErrorIcon className="h-4 w-4" />
             <AlertDescription>
               This invitation expired on {format(new Date(expiresAt), "MMMM d, yyyy")}. A new invitation will be generated with a new expiry date.
             </AlertDescription>
@@ -110,12 +112,12 @@ export function ResendInvitationDialog({
           <Button onClick={handleResend} disabled={isResending}>
             {isResending ? (
               <>
-                <RefreshCw className="h-4 w-4 mr-2 animate-spin" />
+                <RefreshIcon className="h-4 w-4 mr-2 animate-spin" />
                 Resending...
               </>
             ) : (
               <>
-                <Mail className="h-4 w-4 mr-2" />
+                <MailIcon className="h-4 w-4 mr-2" />
                 Resend Invitation
               </>
             )}

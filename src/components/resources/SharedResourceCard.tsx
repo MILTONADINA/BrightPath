@@ -4,9 +4,12 @@
  */
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import DownloadIcon from "@mui/icons-material/Download";
+import ShareIcon from "@mui/icons-material/Share";
+import StarIcon from "@mui/icons-material/Star";
+import VisibilityIcon from "@mui/icons-material/Visibility";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Download, Eye, Star, Share2 } from "lucide-react";
 import { SharedResource } from "@/hooks/useSharedResources";
 
 interface SharedResourceCardProps {
@@ -63,11 +66,11 @@ export function SharedResourceCard({ resource, onView, onDownload, onShare }: Sh
         <div className="flex items-center justify-between text-sm text-muted-foreground">
           <div className="flex items-center gap-4">
             <div className="flex items-center gap-1">
-              <Download className="h-4 w-4" />
+              <DownloadIcon className="h-4 w-4" />
               <span>{resource.download_count}</span>
             </div>
             <div className="flex items-center gap-1">
-              <Star className="h-4 w-4 fill-primary text-primary" />
+              <StarIcon className="h-4 w-4 fill-primary text-primary" />
               <span>{resource.rating_avg.toFixed(1)}</span>
             </div>
           </div>
@@ -77,19 +80,19 @@ export function SharedResourceCard({ resource, onView, onDownload, onShare }: Sh
         <div className="flex gap-2">
           {onView && (
             <Button variant="outline" size="sm" onClick={() => onView(resource)}>
-              <Eye className="h-4 w-4 mr-1" />
+              <VisibilityIcon className="h-4 w-4 mr-1" />
               View
             </Button>
           )}
           {onDownload && (
             <Button variant="default" size="sm" onClick={() => onDownload(resource)}>
-              <Download className="h-4 w-4 mr-1" />
+              <DownloadIcon className="h-4 w-4 mr-1" />
               Download
             </Button>
           )}
           {onShare && (
             <Button variant="ghost" size="sm" onClick={() => onShare(resource)}>
-              <Share2 className="h-4 w-4 mr-1" />
+              <ShareIcon className="h-4 w-4 mr-1" />
               Share
             </Button>
           )}

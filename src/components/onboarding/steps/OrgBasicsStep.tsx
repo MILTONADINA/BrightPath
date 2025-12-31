@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import CircularProgress from "@mui/material/CircularProgress";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -22,7 +23,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Loader2 } from "lucide-react";
 import type { OnboardingStepProps } from "@/types/onboarding";
 import { TIMEZONES } from "@/lib/constants/timezones";
 import { LOCALES } from "@/lib/constants/locales";
@@ -114,7 +114,24 @@ export function OrgBasicsStep({ onNext }: OnboardingStepProps) {
       locale: "en-US",
       timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
     },
+    mode: "onChange", // Validate on change to update isValid
   });
+
+  // Handler for when form validation fails
+  const onInvalid = (formErrors: typeof errors) => {
+    const firstError = Object.values(formErrors)[0];
+    let errorMessage = "Please fill in all required fields correctly.";
+    
+    if (firstError && "message" in firstError) {
+      errorMessage = (firstError as { message: string }).message || errorMessage;
+    }
+
+    toast({
+      title: "Validation Error",
+      description: errorMessage,
+      variant: "destructive",
+    });
+  };
 
   const selectedCountry = watch("countryPresetId") ?? "";
 
@@ -556,7 +573,7 @@ export function OrgBasicsStep({ onNext }: OnboardingStepProps) {
               gender: data.gender || null,
               capacity: data.capacity || null,
               // Preserve existing settings
-              ...((orgs[0] as { settings?: Record<string, unknown> }).settings || {}),
+              ...(orgs[0] as any).settings || {},
             },
           })
           .eq("id", orgId);
@@ -649,7 +666,7 @@ export function OrgBasicsStep({ onNext }: OnboardingStepProps) {
     return (
       <Card className="max-w-2xl mx-auto">
         <CardContent className="flex items-center justify-center py-12">
-          <Loader2 className="h-8 w-8 animate-spin text-primary" />
+          <CircularProgress className="h-8 w-8 animate-spin text-primary" />
         </CardContent>
       </Card>
     );
@@ -664,7 +681,7 @@ export function OrgBasicsStep({ onNext }: OnboardingStepProps) {
         </CardDescription>
       </CardHeader>
       <CardContent>
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+        <form onSubmit={handleSubmit(onSubmit, onInvalid)} className="space-y-6">
           <div className="space-y-2">
             <Label htmlFor="orgName">Organization Name *</Label>
             <Input
@@ -1046,7 +1063,7 @@ export function OrgBasicsStep({ onNext }: OnboardingStepProps) {
 
           <div className="flex gap-2 justify-end pt-4 border-t">
             <Button type="submit" disabled={isSaving}>
-              {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              {isSaving && <CircularProgress className="mr-2 h-4 w-4 animate-spin" />}
               Continue
             </Button>
           </div>

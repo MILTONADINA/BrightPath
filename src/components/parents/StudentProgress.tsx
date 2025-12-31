@@ -1,4 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
+import DownloadIcon from "@mui/icons-material/Download";
+import EmojiEventsIcon from "@mui/icons-material/EmojiEvents";
+import MenuBookIcon from "@mui/icons-material/MenuBook";
+import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -13,7 +17,6 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { useStudentStats } from "@/hooks/useStudentStats";
-import { BookOpen, TrendingUp, Award, Download } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 
 interface StudentProgressProps {
@@ -134,7 +137,7 @@ export function StudentProgress({ studentId }: StudentProgressProps) {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <TrendingUp className="h-5 w-5" />
+                <TrendingUpIcon className="h-5 w-5" />
                 Overall Performance
               </CardTitle>
             </CardHeader>
@@ -170,11 +173,11 @@ export function StudentProgress({ studentId }: StudentProgressProps) {
             <CardHeader>
               <CardTitle className="flex items-center justify-between">
                 <span className="flex items-center gap-2">
-                  <Award className="h-5 w-5" />
+                  <EmojiEventsIcon className="h-5 w-5" />
                   Subject Performance
                 </span>
                 <Button variant="outline" size="sm">
-                  <Download className="h-4 w-4 mr-2" />
+                  <DownloadIcon className="h-4 w-4 mr-2" />
                   Download Report
                 </Button>
               </CardTitle>
@@ -295,7 +298,7 @@ export function StudentProgress({ studentId }: StudentProgressProps) {
                   ))
                 ) : (
                   <div className="text-center py-8 text-muted-foreground">
-                    <BookOpen className="h-8 w-8 mx-auto mb-2 opacity-50" />
+                    <MenuBookIcon className="h-8 w-8 mx-auto mb-2 opacity-50" />
                     <p>No recent assessments found</p>
                   </div>
                 )}

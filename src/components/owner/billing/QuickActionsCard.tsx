@@ -1,6 +1,11 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import CreditCardIcon from "@mui/icons-material/CreditCard";
+import DescriptionIcon from "@mui/icons-material/Description";
+import DownloadIcon from "@mui/icons-material/Download";
+import ErrorIcon from "@mui/icons-material/Error";
+import MailIcon from "@mui/icons-material/Mail";
+import PeopleIcon from "@mui/icons-material/People";
 import { Button } from "@/components/ui/button";
-import { FileText, Mail, Download, CreditCard, AlertCircle, Users } from "lucide-react";
 
 interface QuickActionsCardProps {
   onGenerateInvoice?: () => void;
@@ -21,42 +26,42 @@ export function QuickActionsCard({
 }: QuickActionsCardProps) {
   const actions = [
     {
-      icon: FileText,
+      icon: DescriptionIcon,
       label: "Generate Invoice",
       description: "Create new subscription invoice",
       onClick: onGenerateInvoice,
       color: "text-blue-600",
     },
     {
-      icon: CreditCard,
+      icon: CreditCardIcon,
       label: "Record Payment",
       description: "Manually record a payment",
       onClick: onRecordPayment,
       color: "text-green-600",
     },
     {
-      icon: Mail,
+      icon: MailIcon,
       label: "Send Reminders",
       description: "Email payment reminders",
       onClick: onSendReminders,
       color: "text-purple-600",
     },
     {
-      icon: AlertCircle,
+      icon: ErrorIcon,
       label: "View Overdue",
       description: "Check overdue invoices",
       onClick: onViewOverdue,
       color: "text-red-600",
     },
     {
-      icon: Users,
+      icon: PeopleIcon,
       label: "Manage Subscriptions",
       description: "View all subscriptions",
       onClick: onManageSubscriptions,
       color: "text-orange-600",
     },
     {
-      icon: Download,
+      icon: DownloadIcon,
       label: "Export Data",
       description: "Download billing reports",
       onClick: onExportData,

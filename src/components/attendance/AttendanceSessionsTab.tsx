@@ -1,4 +1,7 @@
 import { useState } from "react";
+import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
+import DeleteIcon from "@mui/icons-material/Delete";
+import VisibilityIcon from "@mui/icons-material/Visibility";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import {
@@ -24,7 +27,6 @@ import { useClasses } from "@/hooks/use-classes"; // Was useClassSections, but s
 // For now, I'll use useAttendance.
 import { useClassSections } from "@/hooks/useAcademicData"; // Keeping this for now unless broken
 import { format } from "date-fns";
-import { Trash2, Calendar, Eye } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import type { ClassSectionWithProgram } from "@/types/database";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
@@ -92,7 +94,7 @@ export function AttendanceSessionsTab() {
             <div>Loading...</div>
           ) : !attendanceRecords || attendanceRecords.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-16 sm:py-12 text-center px-4">
-              <Calendar className="h-16 w-16 sm:h-12 sm:w-12 text-muted-foreground mb-6 sm:mb-4" />
+              <CalendarTodayIcon className="h-16 w-16 sm:h-12 sm:w-12 text-muted-foreground mb-6 sm:mb-4" />
               <h3 className="text-2xl sm:text-lg font-semibold mb-3 sm:mb-2">No Attendance Sessions</h3>
               <p className="text-base sm:text-sm text-muted-foreground">
                 Mark attendance to create sessions
@@ -158,7 +160,7 @@ export function AttendanceSessionsTab() {
                             className="h-11 w-11 sm:h-10 sm:w-10 md:h-9 md:w-9 touch-manipulation"
                             aria-label="View attendance session"
                           >
-                            <Eye className="h-5 w-5 sm:h-4 sm:w-4" />
+                            <VisibilityIcon className="h-5 w-5 sm:h-4 sm:w-4" />
                           </Button>
                           <Button
                             variant="ghost"
@@ -167,7 +169,7 @@ export function AttendanceSessionsTab() {
                             className="h-11 w-11 sm:h-10 sm:w-10 md:h-9 md:w-9 touch-manipulation"
                             aria-label="Delete attendance session"
                           >
-                            <Trash2 className="h-5 w-5 sm:h-4 sm:w-4" />
+                            <DeleteIcon className="h-5 w-5 sm:h-4 sm:w-4" />
                           </Button>
                         </div>
                       </TableCell>

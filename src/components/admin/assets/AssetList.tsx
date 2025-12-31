@@ -7,8 +7,10 @@ import {
     TableRow,
 } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
+import DeleteIcon from "@mui/icons-material/Delete";
+import EditIcon from "@mui/icons-material/Edit";
+import VisibilityIcon from "@mui/icons-material/Visibility";
 import { Button } from '@/components/ui/button';
-import { Eye, Edit, Trash2 } from 'lucide-react';
 import { Tables } from '@/types/database.types';
 import { Skeleton } from '@/components/ui/skeleton';
 
@@ -101,13 +103,13 @@ export function AssetList({ assets, isLoading }: AssetListProps) {
                         <TableCell className="text-right">
                             <div className="flex justify-end gap-2">
                                 <Button variant="ghost" size="icon">
-                                    <Eye className="h-4 w-4" />
+                                    <VisibilityIcon className="h-4 w-4" />
                                 </Button>
                                 <Button variant="ghost" size="icon">
-                                    <Edit className="h-4 w-4" />
+                                    <EditIcon className="h-4 w-4" />
                                 </Button>
                                 <Button variant="ghost" size="icon">
-                                    <Trash2 className="h-4 w-4 text-destructive" />
+                                    <DeleteIcon className="h-4 w-4 text-destructive" />
                                 </Button>
                             </div>
                         </TableCell>

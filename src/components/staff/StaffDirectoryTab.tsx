@@ -1,8 +1,14 @@
 import { useState } from "react";
+import AddIcon from "@mui/icons-material/Add";
+import DeleteIcon from "@mui/icons-material/Delete";
+import EditIcon from "@mui/icons-material/Edit";
+import MailIcon from "@mui/icons-material/Mail";
+import PersonIcon from "@mui/icons-material/Person";
+import PhoneIcon from "@mui/icons-material/Phone";
+import SearchIcon from "@mui/icons-material/Search";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Plus, Search, Edit, Trash2, User, Mail, Phone } from "lucide-react";
 import {
   Table,
   TableBody,
@@ -109,7 +115,7 @@ export function StaffDirectoryTab({ initialRoleFilter = "all" }: StaffDirectoryT
               setEditingStaff(null);
               setIsCreateDialogOpen(true);
             }}>
-              <Plus className="mr-2 h-4 w-4" />
+              <AddIcon className="mr-2 h-4 w-4" />
               Add Staff Member
             </Button>
           </div>
@@ -119,7 +125,7 @@ export function StaffDirectoryTab({ initialRoleFilter = "all" }: StaffDirectoryT
           <div className="flex gap-4">
             <div className="flex-1">
               <div className="relative">
-                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
+                <SearchIcon className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
                 <Input
                   placeholder="Search by name, email, or employee ID..."
                   value={searchQuery}
@@ -160,12 +166,12 @@ export function StaffDirectoryTab({ initialRoleFilter = "all" }: StaffDirectoryT
             <div>Loading staff...</div>
           ) : !staff || staff.length === 0 ? (
             <div className="text-center py-12 border-2 border-dashed rounded-lg">
-              <User className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+              <PersonIcon className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
               <p className="text-muted-foreground mb-4">
                 No staff members found. Add your first staff member to get started.
               </p>
               <Button onClick={() => setIsCreateDialogOpen(true)}>
-                <Plus className="mr-2 h-4 w-4" />
+                <AddIcon className="mr-2 h-4 w-4" />
                 Add Staff Member
               </Button>
             </div>
@@ -225,12 +231,12 @@ export function StaffDirectoryTab({ initialRoleFilter = "all" }: StaffDirectoryT
                     <TableCell>
                       <div className="space-y-1">
                         <div className="flex items-center gap-2 text-sm">
-                          <Mail className="h-3 w-3" />
+                          <MailIcon className="h-3 w-3" />
                           {member.profiles?.email || "N/A"}
                         </div>
                         {member.profiles?.phone && (
                           <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                            <Phone className="h-3 w-3" />
+                            <PhoneIcon className="h-3 w-3" />
                             {member.profiles.phone}
                           </div>
                         )}
@@ -254,7 +260,7 @@ export function StaffDirectoryTab({ initialRoleFilter = "all" }: StaffDirectoryT
                           onClick={() => handleEdit(member)}
                           aria-label="Edit staff member"
                         >
-                          <Edit className="h-4 w-4" aria-hidden="true" />
+                          <EditIcon className="h-4 w-4" aria-hidden="true" />
                         </Button>
                         <Button
                           variant="ghost"
@@ -262,7 +268,7 @@ export function StaffDirectoryTab({ initialRoleFilter = "all" }: StaffDirectoryT
                           onClick={() => handleDelete(member.id)}
                           aria-label="Delete staff member"
                         >
-                          <Trash2 className="h-4 w-4" aria-hidden="true" />
+                          <DeleteIcon className="h-4 w-4" aria-hidden="true" />
                         </Button>
                       </div>
                     </TableCell>

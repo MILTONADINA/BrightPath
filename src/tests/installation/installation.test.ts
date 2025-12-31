@@ -46,7 +46,7 @@ describe("Installation Tests", () => {
       const packageJson = JSON.parse(readFileSync(packageJsonPath, "utf8"));
 
       expect(packageJson.devDependencies).toHaveProperty("vitest");
-      expect(packageJson.devDependencies).toHaveProperty("@playwright/test");
+      // Note: @playwright/test removed - E2E tests were removed from project
     });
   });
 
@@ -91,13 +91,9 @@ describe("Installation Tests", () => {
 });
 
 describe("Configuration Testing", () => {
-  it("should have valid Playwright config", () => {
-    const configPath = path.resolve(__dirname, "../../../playwright.config.ts");
-    expect(existsSync(configPath)).toBe(true);
-  });
-
   it("should have valid Vitest config", () => {
     const configPath = path.resolve(__dirname, "../../../vitest.config.ts");
     expect(existsSync(configPath)).toBe(true);
   });
 });
+

@@ -1,13 +1,13 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Calendar, Clock, MapPin, ArrowRight, Loader2, AlertCircle } from "lucide-react";
+import AccessTimeIcon from "@mui/icons-material/AccessTime";
+import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
+import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
+import PlaceIcon from "@mui/icons-material/Place";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { format, isFuture, isToday, differenceInDays, parseISO } from "date-fns";
+import { format, isFuture, isToday, differenceInDays } from "date-fns";
 import { useNavigate } from "react-router-dom";
 import { cn } from "@/lib/utils";
-import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
-import { useAuth } from "@/contexts/AuthContext";
 
 interface Event {
   id: string;
@@ -20,58 +20,39 @@ interface Event {
 
 export function UpcomingEventsCard() {
   const navigate = useNavigate();
-  const { user } = useAuth();
-  const tenantId = user?.user_metadata?.tenant_id;
   
-  // Fetch real calendar events from Supabase
-  const { data: events = [], isLoading, error } = useQuery({
-    queryKey: ["upcoming-events", tenantId],
-    queryFn: async () => {
-      const today = new Date();
-      const todayStr = format(today, "yyyy-MM-dd");
-      
-      const { data, error: fetchError } = await supabase
-        .from("calendar_events")
-        .select(`
-          id,
-          title,
-          start_date,
-          start_time,
-          event_type,
-          location
-        `)
-        .gte("start_date", todayStr)
-        .order("start_date", { ascending: true })
-        .limit(5);
-
-      if (fetchError) {
-        console.error("Error fetching events:", fetchError);
-        throw fetchError;
-      }
-
-      // Map to Event interface
-      const typeMapping: Record<string, Event["type"]> = {
-        exam: "exam",
-        meeting: "meeting",
-        holiday: "holiday",
-        sports: "event",
-        academic: "event",
-        trip: "event",
-        ceremony: "event",
-        other: "event",
-      };
-
-      return (data || []).map((event): Event => ({
-        id: event.id,
-        title: event.title,
-        date: parseISO(event.start_date),
-        time: event.start_time ? format(parseISO(`2000-01-01T${event.start_time}`), "HH:mm") : "All day",
-        type: typeMapping[event.event_type] || "event",
-        location: event.location || undefined,
-      })).filter(event => isFuture(event.date) || isToday(event.date)).slice(0, 3);
+  // Mock data - replace with actual query
+  const allEvents: Event[] = [
+    {
+      id: "1",
+      title: "Parent-Teacher Meeting",
+      date: new Date(2025, 9, 10),
+      time: "14:00",
+      type: "meeting",
+      location: "Main Hall",
     },
-    enabled: true,
-  });
+    {
+      id: "2",
+      title: "Mid-Term Exams Begin",
+      date: new Date(2025, 9, 15),
+      time: "08:00",
+      type: "exam",
+    },
+    {
+      id: "3",
+      title: "Sports Day",
+      date: new Date(2025, 9, 20),
+      time: "09:00",
+      type: "event",
+      location: "Sports Field",
+    },
+  ];
+
+  // Sort events by date and filter to show only upcoming events
+  const events = allEvents
+    .filter(event => isFuture(event.date) || isToday(event.date))
+    .sort((a, b) => a.date.getTime() - b.date.getTime())
+    .slice(0, 3); // Show only 3 upcoming events
 
   const getEventBadge = (type: Event["type"]) => {
     const variants: Record<Event["type"], { variant: "default" | "secondary" | "destructive" | "outline"; label: string }> = {
@@ -97,27 +78,6 @@ export function UpcomingEventsCard() {
     navigate(`/calendar?event=${eventId}`);
   };
 
-  if (isLoading) {
-    return (
-      <Card>
-        <CardContent className="py-12 flex justify-center">
-          <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
-        </CardContent>
-      </Card>
-    );
-  }
-
-  if (error) {
-    return (
-      <Card>
-        <CardContent className="py-12 text-center text-muted-foreground">
-          <AlertCircle className="mx-auto h-8 w-8 mb-2" />
-          <p>Unable to load events</p>
-        </CardContent>
-      </Card>
-    );
-  }
-
   return (
     <Card>
       <CardHeader className="pb-5 sm:pb-4">
@@ -128,7 +88,7 @@ export function UpcomingEventsCard() {
         <div className="space-y-5 sm:space-y-4 md:space-y-3">
           {events.length === 0 ? (
             <div className="text-center py-14 sm:py-12 md:py-10 lg:py-8 space-y-5 sm:space-y-4 md:space-y-2">
-              <Calendar className="h-20 w-20 sm:h-16 sm:w-16 md:h-12 md:w-12 mx-auto text-muted-foreground/50" />
+              <CalendarTodayIcon className="h-20 w-20 sm:h-16 sm:w-16 md:h-12 md:w-12 mx-auto text-muted-foreground/50" />
               <p className="text-2xl sm:text-xl md:text-lg lg:text-sm text-muted-foreground">
                 No upcoming events
               </p>
@@ -147,10 +107,10 @@ export function UpcomingEventsCard() {
               <div
                 key={event.id}
                 onClick={() => handleEventClick(event.id)}
-                className="group flex items-start gap-6 sm:gap-5 md:gap-4 p-6 sm:p-5 md:p-4 border rounded-lg hover:bg-muted/50 hover:border-primary/30 hover:shadow-sm transition-all duration-200 cursor-pointer touch-manipulation min-h-[112px] sm:min-h-[104px] md:min-h-[96px] lg:min-h-auto"
+                className="group flex items-start gap-6 sm:gap-5 md:gap-4 p-6 sm:p-5 md:p-4 border rounded-lg hover:bg-muted/50 hover:border-primary/30 hover:shadow-sm transition-all duration-200 cursor-pointer touch-manipulation min-h-[112px] sm:min-h-[104px] md:min-h-[96px] lg:min-h-[auto]"
               >
                   <div className="flex h-20 w-20 sm:h-16 sm:w-16 md:h-14 md:w-14 shrink-0 items-center justify-center rounded-lg bg-primary/10 group-hover:bg-primary/20 transition-all duration-200">
-                    <Calendar className="h-10 w-10 sm:h-8 sm:w-8 md:h-7 md:w-7 text-primary" />
+                    <CalendarTodayIcon className="h-10 w-10 sm:h-8 sm:w-8 md:h-7 md:w-7 text-primary" />
                   </div>
                   <div className="flex-1 space-y-3 sm:space-y-2.5 md:space-y-2 min-w-0">
                     <div className="flex items-center gap-4 sm:gap-3 md:gap-2 flex-wrap">
@@ -161,17 +121,17 @@ export function UpcomingEventsCard() {
                     </div>
                     <div className="flex items-center gap-5 sm:gap-4 md:gap-3 text-lg sm:text-base md:text-xs text-muted-foreground flex-wrap">
                       <div className="flex items-center gap-2.5 sm:gap-2 md:gap-1">
-                        <Calendar className="h-6 w-6 sm:h-5 sm:w-5 md:h-3 md:w-3" />
+                        <CalendarTodayIcon className="h-6 w-6 sm:h-5 sm:w-5 md:h-3 md:w-3" />
                         <span>{format(event.date, "MMM dd, yyyy")}</span>
                       </div>
                       <div className="flex items-center gap-2.5 sm:gap-2 md:gap-1">
-                        <Clock className="h-6 w-6 sm:h-5 sm:w-5 md:h-3 md:w-3" />
+                        <AccessTimeIcon className="h-6 w-6 sm:h-5 sm:w-5 md:h-3 md:w-3" />
                         <span>{event.time}</span>
                       </div>
                     </div>
                     {event.location && (
                       <div className="flex items-center gap-2.5 sm:gap-2 md:gap-1 text-lg sm:text-base md:text-xs text-muted-foreground">
-                        <MapPin className="h-6 w-6 sm:h-5 sm:w-5 md:h-3 md:w-3" />
+                        <PlaceIcon className="h-6 w-6 sm:h-5 sm:w-5 md:h-3 md:w-3" />
                         <span>{event.location}</span>
                       </div>
                     )}
@@ -186,7 +146,7 @@ export function UpcomingEventsCard() {
                     >
                       {getDaysUntil(event.date)}
                     </Badge>
-                    <ArrowRight className="h-8 w-8 sm:h-6 sm:w-6 md:h-4 md:w-4 text-muted-foreground group-hover:text-primary group-hover:translate-x-1 transition-all" />
+                    <ArrowForwardIcon className="h-8 w-8 sm:h-6 sm:w-6 md:h-4 md:w-4 text-muted-foreground group-hover:text-primary group-hover:translate-x-1 transition-all" />
                   </div>
                 </div>
               ))}
@@ -197,7 +157,7 @@ export function UpcomingEventsCard() {
                 onClick={() => navigate("/calendar")}
               >
                 View All Events
-                <ArrowRight className="ml-3 sm:ml-2 h-8 w-8 sm:h-6 sm:w-6 md:h-4 md:w-4 group-hover:translate-x-1 transition-transform" />
+                <ArrowForwardIcon className="ml-3 sm:ml-2 h-8 w-8 sm:h-6 sm:w-6 md:h-4 md:w-4 group-hover:translate-x-1 transition-transform" />
               </Button>
             </>
           )}

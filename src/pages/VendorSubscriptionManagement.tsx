@@ -1,4 +1,8 @@
 import { useState } from "react";
+import AddIcon from "@mui/icons-material/Add";
+import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
+import DeleteIcon from "@mui/icons-material/Delete";
+import EditIcon from "@mui/icons-material/Edit";
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -7,7 +11,6 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Plus, Edit2, Trash2, DollarSign } from "lucide-react";
 import { useSubscriptionPlans, useCreateSubscriptionPlan, useUpdateSubscriptionPlan, useDeleteSubscriptionPlan, useSubscriptionAddons, useCreateAddon } from "@/hooks/useSubscriptionManagement";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -227,7 +230,7 @@ const VendorSubscriptionManagement = () => {
                   <CardDescription>Create and manage subscription tiers</CardDescription>
                 </div>
                 <Button onClick={() => setCreatePlanOpen(true)}>
-                  <Plus className="mr-2 h-4 w-4" />
+                  <AddIcon className="mr-2 h-4 w-4" />
                   Create Plan
                 </Button>
               </CardHeader>
@@ -255,7 +258,7 @@ const VendorSubscriptionManagement = () => {
                                 size="icon"
                                 onClick={() => openEditDialog(plan)}
                               >
-                                <Edit2 className="h-4 w-4" />
+                                <EditIcon className="h-4 w-4" />
                               </Button>
                               <Button
                                 variant="ghost"
@@ -265,7 +268,7 @@ const VendorSubscriptionManagement = () => {
                                   setDeleteConfirmOpen(true);
                                 }}
                               >
-                                <Trash2 className="h-4 w-4 text-destructive" />
+                                <DeleteIcon className="h-4 w-4 text-destructive" />
                               </Button>
                             </div>
                           </div>
@@ -320,7 +323,7 @@ const VendorSubscriptionManagement = () => {
                   <CardDescription>Manage optional add-ons for subscriptions</CardDescription>
                 </div>
                 <Button onClick={() => setCreateAddonOpen(true)}>
-                  <Plus className="mr-2 h-4 w-4" />
+                  <AddIcon className="mr-2 h-4 w-4" />
                   Create Add-on
                 </Button>
               </CardHeader>

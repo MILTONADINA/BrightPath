@@ -1,8 +1,11 @@
 import { useState } from "react";
+import AddIcon from "@mui/icons-material/Add";
+import DownloadIcon from "@mui/icons-material/Download";
+import SearchIcon from "@mui/icons-material/Search";
+import UploadIcon from "@mui/icons-material/Upload";
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Plus, Search, Upload, Download } from "lucide-react";
 import { StaffTable } from "@/components/staff/StaffTable";
 import { AddStaffDialog } from "@/components/staff/AddStaffDialog";
 import { PendingInvitationsTab } from "@/components/staff/PendingInvitationsTab";
@@ -154,18 +157,18 @@ const StaffManagement = () => {
           {canManageStaff && (
             <div className="flex gap-2">
               <Button variant="outline" onClick={downloadTemplate}>
-                <Download className="mr-2 h-4 w-4" />
+                <DownloadIcon className="mr-2 h-4 w-4" />
                 Download Template
               </Button>
               <Button
                 variant="outline"
                 onClick={() => setIsImportDialogOpen(true)}
               >
-                <Upload className="mr-2 h-4 w-4" />
+                <UploadIcon className="mr-2 h-4 w-4" />
                 Import Staff
               </Button>
               <Button onClick={() => setIsAddDialogOpen(true)}>
-                <Plus className="mr-2 h-4 w-4" />
+                <AddIcon className="mr-2 h-4 w-4" />
                 Add Staff Member
               </Button>
             </div>
@@ -185,7 +188,7 @@ const StaffManagement = () => {
 
             {filterRole !== "pending" && (
               <div className="relative w-64">
-                <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                <SearchIcon className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                 <Input
                   placeholder="Search staff..."
                   value={searchQuery}

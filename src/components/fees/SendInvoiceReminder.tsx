@@ -5,6 +5,8 @@
  */
 
 import { useState } from "react";
+import CircularProgress from "@mui/material/CircularProgress";
+import MailIcon from "@mui/icons-material/Mail";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -21,7 +23,6 @@ import { backendApi } from "@/lib/backend-api";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { useQueryClient } from "@tanstack/react-query";
-import { Mail, Loader2 } from "lucide-react";
 
 interface SendInvoiceReminderProps {
   invoiceId: string;
@@ -163,7 +164,7 @@ export function SendInvoiceReminder({
   return (
     <>
       <Button variant="outline" onClick={() => setOpen(true)}>
-        <Mail className="h-4 w-4 mr-2" />
+        <MailIcon className="h-4 w-4 mr-2" />
         Send Reminder
       </Button>
 
@@ -203,7 +204,7 @@ export function SendInvoiceReminder({
               Cancel
             </Button>
             <Button onClick={handleSend} disabled={isSending}>
-              {isSending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              {isSending && <CircularProgress className="mr-2 h-4 w-4 animate-spin" />}
               Send Reminder
             </Button>
           </DialogFooter>

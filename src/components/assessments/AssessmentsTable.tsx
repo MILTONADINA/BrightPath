@@ -1,4 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import DeleteIcon from "@mui/icons-material/Delete";
+import EditIcon from "@mui/icons-material/Edit";
+import VisibilityIcon from "@mui/icons-material/Visibility";
 import { supabase } from "@/integrations/supabase/client";
 import { ASSESSMENT_STATUS } from "@/lib/constants/grades";
 import {
@@ -11,7 +14,6 @@ import {
 } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Eye, Edit, Trash2 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { format } from "date-fns";
@@ -144,7 +146,7 @@ export function AssessmentsTable({
                   aria-label={`View ${assessment.name}`}
                   onClick={() => navigate(`/grades/assessment/${assessment.id}`)}
                 >
-                  <Eye className="h-4 w-4" aria-hidden="true" />
+                  <VisibilityIcon className="h-4 w-4" aria-hidden="true" />
                 </Button>
                 <Button
                   variant="ghost"
@@ -152,7 +154,7 @@ export function AssessmentsTable({
                   aria-label={`Edit ${assessment.name}`}
                   onClick={() => navigate(`/assessments/${assessment.id}/edit`)}
                 >
-                  <Edit className="h-4 w-4" aria-hidden="true" />
+                  <EditIcon className="h-4 w-4" aria-hidden="true" />
                 </Button>
                 <Button
                   variant="ghost"
@@ -160,7 +162,7 @@ export function AssessmentsTable({
                   onClick={() => deleteMutation.mutate(assessment.id)}
                   aria-label="Delete assessment"
                 >
-                  <Trash2 className="h-4 w-4" aria-hidden="true" />
+                  <DeleteIcon className="h-4 w-4" aria-hidden="true" />
                 </Button>
               </div>
             </TableCell>

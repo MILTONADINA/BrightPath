@@ -1,8 +1,10 @@
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
+import ErrorIcon from "@mui/icons-material/Error";
+import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { formatCurrency } from "@/lib/utils";
-import { DollarSign, TrendingUp, AlertCircle } from "lucide-react";
 
 interface InvoiceSummaryCardProps {
   totalAmount: number;
@@ -25,7 +27,7 @@ export function InvoiceSummaryCard({
       <Card>
         <CardHeader className="pb-3 sm:pb-2">
           <div className="flex items-center gap-3 sm:gap-2">
-            <DollarSign className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 text-primary shrink-0" />
+            <AttachMoneyIcon className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 text-primary shrink-0" />
             <p className="text-base sm:text-sm text-muted-foreground">Total Invoiced</p>
           </div>
         </CardHeader>
@@ -40,7 +42,7 @@ export function InvoiceSummaryCard({
       <Card>
         <CardHeader className="pb-3 sm:pb-2">
           <div className="flex items-center gap-3 sm:gap-2">
-            <TrendingUp className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 text-success shrink-0" />
+            <TrendingUpIcon className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 text-success shrink-0" />
             <p className="text-base sm:text-sm text-muted-foreground">Collected</p>
           </div>
         </CardHeader>
@@ -58,7 +60,7 @@ export function InvoiceSummaryCard({
       <Card>
         <CardHeader className="pb-3 sm:pb-2">
           <div className="flex items-center gap-3 sm:gap-2">
-            <AlertCircle className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 text-destructive shrink-0" />
+            <ErrorIcon className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 text-destructive shrink-0" />
             <p className="text-base sm:text-sm text-muted-foreground">Outstanding</p>
           </div>
         </CardHeader>
@@ -75,7 +77,7 @@ export function InvoiceSummaryCard({
       <Card>
         <CardHeader className="pb-3 sm:pb-2">
           <div className="flex items-center gap-3 sm:gap-2">
-            <AlertCircle className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 text-warning shrink-0" />
+            <ErrorIcon className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 text-warning shrink-0" />
             <p className="text-base sm:text-sm text-muted-foreground">Overdue</p>
           </div>
         </CardHeader>

@@ -1,4 +1,7 @@
 import { useState } from "react";
+import BlockIcon from "@mui/icons-material/Block";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import WarningIcon from "@mui/icons-material/Warning";
 import {
   Dialog,
   DialogContent,
@@ -11,7 +14,6 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { AlertTriangle, Ban, CheckCircle } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { backendApi } from "@/lib/backend-api";
 import { useQueryClient } from "@tanstack/react-query";
@@ -120,7 +122,7 @@ export function SuspendSchoolDialog({
 
         {!isSuspended && (
           <Alert variant="destructive">
-            <AlertTriangle className="h-4 w-4" />
+            <WarningIcon className="h-4 w-4" />
             <AlertDescription>
               Suspending a school will immediately prevent all users from accessing the system.
               This action should only be used in cases of non-payment, policy violations, or
@@ -161,12 +163,12 @@ export function SuspendSchoolDialog({
           >
             {isSuspended ? (
               <>
-                <CheckCircle className="h-4 w-4 mr-2" />
+                <CheckCircleIcon className="h-4 w-4 mr-2" />
                 Reactivate
               </>
             ) : (
               <>
-                <Ban className="h-4 w-4 mr-2" />
+                <BlockIcon className="h-4 w-4 mr-2" />
                 Suspend School
               </>
             )}

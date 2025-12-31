@@ -5,12 +5,16 @@
  */
 
 import { useState, useEffect } from 'react';
+import DeleteIcon from "@mui/icons-material/Delete";
+import DownloadIcon from "@mui/icons-material/Download";
+import ErrorIcon from "@mui/icons-material/Error";
+import InfoIcon from "@mui/icons-material/Info";
+import SecurityIcon from "@mui/icons-material/Security";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
-import { AlertCircle, Download, Trash2, Shield, Info } from 'lucide-react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
@@ -173,7 +177,7 @@ export function ConsentManager() {
             <Card>
                 <CardHeader>
                     <div className="flex items-center gap-2">
-                        <Shield className="h-5 w-5" />
+                        <SecurityIcon className="h-5 w-5" />
                         <CardTitle>Data Processing Consent</CardTitle>
                     </div>
                     <CardDescription>
@@ -182,7 +186,7 @@ export function ConsentManager() {
                 </CardHeader>
                 <CardContent className="space-y-6">
                     <Alert>
-                        <Info className="h-4 w-4" />
+                        <InfoIcon className="h-4 w-4" />
                         <AlertDescription>
                             Some consents are required for the service to function. Optional consents can be withdrawn at any time.
                         </AlertDescription>
@@ -288,7 +292,7 @@ export function ConsentManager() {
                                 onClick={requestDataExport}
                                 disabled={dataExportRequested}
                             >
-                                <Download className="mr-2 h-4 w-4" />
+                                <DownloadIcon className="mr-2 h-4 w-4" />
                                 {dataExportRequested ? 'Export Requested' : 'Download My Data'}
                             </Button>
 
@@ -297,13 +301,13 @@ export function ConsentManager() {
                                 className="justify-start"
                                 onClick={requestDataErasure}
                             >
-                                <Trash2 className="mr-2 h-4 w-4" />
+                                <DeleteIcon className="mr-2 h-4 w-4" />
                                 Request Data Deletion
                             </Button>
                         </div>
 
                         <Alert>
-                            <AlertCircle className="h-4 w-4" />
+                            <ErrorIcon className="h-4 w-4" />
                             <AlertDescription>
                                 Data deletion requests have a 30-day grace period. You can cancel the request during this time.
                             </AlertDescription>

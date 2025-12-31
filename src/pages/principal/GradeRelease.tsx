@@ -7,6 +7,13 @@
  */
 
 import { useState } from "react";
+import AccessTimeIcon from "@mui/icons-material/AccessTime";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import DescriptionIcon from "@mui/icons-material/Description";
+import ErrorIcon from "@mui/icons-material/Error";
+import PeopleIcon from "@mui/icons-material/People";
+import SchoolIcon from "@mui/icons-material/School";
+import SendIcon from "@mui/icons-material/Send";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -20,15 +27,6 @@ import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { format } from "date-fns";
-import {
-  Send,
-  CheckCircle,
-  AlertCircle,
-  FileText,
-  Users,
-  GraduationCap,
-  Clock,
-} from "lucide-react";
 
 interface Assessment {
   id: string;
@@ -222,7 +220,7 @@ const GradeRelease = () => {
           onClick={handleRelease}
           disabled={selectedAssessments.size === 0 || publishMutation.isPending}
         >
-          <Send className="mr-2 h-4 w-4" />
+          <SendIcon className="mr-2 h-4 w-4" />
           {publishMutation.isPending
             ? "Releasing..."
             : `Release ${selectedAssessments.size > 0 ? `(${selectedAssessments.size})` : "Grades"}`}
@@ -235,7 +233,7 @@ const GradeRelease = () => {
           <CardContent className="py-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-4">
-                <GraduationCap className="h-5 w-5 text-primary" />
+                <SchoolIcon className="h-5 w-5 text-primary" />
                 <div>
                   <p className="font-medium">{currentTerm.name}</p>
                   <p className="text-sm text-muted-foreground">
@@ -262,9 +260,9 @@ const GradeRelease = () => {
             <span className="text-sm">Current Term Set</span>
             <Badge variant="outline" className="gap-1">
               {currentTerm ? (
-                <><CheckCircle className="h-3 w-3 text-green-600" /> Complete</>
+                <><CheckCircleIcon className="h-3 w-3 text-green-600" /> Complete</>
               ) : (
-                <><AlertCircle className="h-3 w-3 text-yellow-600" /> Not Set</>
+                <><ErrorIcon className="h-3 w-3 text-yellow-600" /> Not Set</>
               )}
             </Badge>
           </div>
@@ -272,9 +270,9 @@ const GradeRelease = () => {
             <span className="text-sm">Assessments Created</span>
             <Badge variant="outline" className="gap-1">
               {totalCount > 0 ? (
-                <><CheckCircle className="h-3 w-3 text-green-600" /> {totalCount} assessments</>
+                <><CheckCircleIcon className="h-3 w-3 text-green-600" /> {totalCount} assessments</>
               ) : (
-                <><AlertCircle className="h-3 w-3 text-yellow-600" /> None</>
+                <><ErrorIcon className="h-3 w-3 text-yellow-600" /> None</>
               )}
             </Badge>
           </div>
@@ -282,16 +280,16 @@ const GradeRelease = () => {
             <span className="text-sm">Grades Entered</span>
             <Badge variant="outline" className="gap-1">
               {(gradeStats?.length || 0) > 0 ? (
-                <><CheckCircle className="h-3 w-3 text-green-600" /> In Progress</>
+                <><CheckCircleIcon className="h-3 w-3 text-green-600" /> In Progress</>
               ) : (
-                <><Clock className="h-3 w-3 text-yellow-600" /> Pending</>
+                <><AccessTimeIcon className="h-3 w-3 text-yellow-600" /> Pending</>
               )}
             </Badge>
           </div>
           <div className="flex items-center justify-between">
             <span className="text-sm">Active Students</span>
             <Badge variant="outline" className="gap-1">
-              <Users className="h-3 w-3" /> {totalStudents || 0} students
+              <PeopleIcon className="h-3 w-3" /> {totalStudents || 0} students
             </Badge>
           </div>
 
@@ -312,7 +310,7 @@ const GradeRelease = () => {
           <div className="flex items-center justify-between">
             <div>
               <CardTitle className="flex items-center gap-2">
-                <FileText className="h-5 w-5" />
+                <DescriptionIcon className="h-5 w-5" />
                 Term Assessments
               </CardTitle>
               <CardDescription>
@@ -329,7 +327,7 @@ const GradeRelease = () => {
         <CardContent>
           {!assessments || assessments.length === 0 ? (
             <Alert>
-              <AlertCircle className="h-4 w-4" />
+              <ErrorIcon className="h-4 w-4" />
               <AlertDescription>
                 No assessments found for the current term. Create assessments first.
               </AlertDescription>
@@ -356,7 +354,7 @@ const GradeRelease = () => {
                         <h3 className="font-medium">{assessment.name}</h3>
                         {assessment.is_published && (
                           <Badge variant="default" className="bg-green-500">
-                            <CheckCircle className="h-3 w-3 mr-1" />
+                            <CheckCircleIcon className="h-3 w-3 mr-1" />
                             Released
                           </Badge>
                         )}

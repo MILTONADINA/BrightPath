@@ -1,5 +1,7 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { BookOpen, Users, AlertCircle } from "lucide-react";
+import ErrorIcon from "@mui/icons-material/Error";
+import MenuBookIcon from "@mui/icons-material/MenuBook";
+import PeopleIcon from "@mui/icons-material/People";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
@@ -107,7 +109,7 @@ export function LibraryStatisticsTab() {
           <CardHeader className="pb-3">
             <div className="flex items-center justify-between">
               <CardTitle className="text-sm font-medium">Total Books</CardTitle>
-              <BookOpen className="h-4 w-4 text-muted-foreground" />
+              <MenuBookIcon className="h-4 w-4 text-muted-foreground" />
             </div>
           </CardHeader>
           <CardContent>
@@ -122,7 +124,7 @@ export function LibraryStatisticsTab() {
           <CardHeader className="pb-3">
             <div className="flex items-center justify-between">
               <CardTitle className="text-sm font-medium">Available Books</CardTitle>
-              <BookOpen className="h-4 w-4 text-success" />
+              <MenuBookIcon className="h-4 w-4 text-success" />
             </div>
           </CardHeader>
           <CardContent>
@@ -137,7 +139,7 @@ export function LibraryStatisticsTab() {
           <CardHeader className="pb-3">
             <div className="flex items-center justify-between">
               <CardTitle className="text-sm font-medium">Currently Issued</CardTitle>
-              <BookOpen className="h-4 w-4 text-primary" />
+              <MenuBookIcon className="h-4 w-4 text-primary" />
             </div>
           </CardHeader>
           <CardContent>
@@ -152,7 +154,7 @@ export function LibraryStatisticsTab() {
           <CardHeader className="pb-3">
             <div className="flex items-center justify-between">
               <CardTitle className="text-sm font-medium">Overdue Books</CardTitle>
-              <AlertCircle className="h-4 w-4 text-destructive" />
+              <ErrorIcon className="h-4 w-4 text-destructive" />
             </div>
           </CardHeader>
           <CardContent>
@@ -189,7 +191,7 @@ export function LibraryStatisticsTab() {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <Users className="h-5 w-5" />
+              <PeopleIcon className="h-5 w-5" />
               Reader Engagement
             </CardTitle>
             <CardDescription>Student participation in library</CardDescription>

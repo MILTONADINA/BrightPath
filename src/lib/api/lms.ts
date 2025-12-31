@@ -85,7 +85,7 @@ export interface ForumPost {
     parent_post_id?: string | null;
     author_id: string;
     content: string;
-    attachments?: Record<string, unknown>[] | null;
+    attachments?: any;
     is_pinned: boolean;
     created_at: string;
     updated_at: string;
@@ -319,7 +319,7 @@ export async function createForumPost(
     input: {
         content: string;
         parent_post_id?: string;
-        attachments?: Record<string, unknown>[];
+        attachments?: any;
     }
 ) {
     const { data, error } = await supabase

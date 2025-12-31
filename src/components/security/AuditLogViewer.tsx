@@ -1,7 +1,7 @@
 import { useState } from "react";
+import DescriptionIcon from "@mui/icons-material/Description";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { FileText } from "lucide-react";
 import { useAuditLogs } from "@/hooks/useAuditLogs";
 import { formatDistanceToNow } from "date-fns";
 
@@ -15,7 +15,7 @@ export function AuditLogViewer() {
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
-          <FileText className="h-5 w-5" />
+          <DescriptionIcon className="h-5 w-5" />
           Audit Logs
         </CardTitle>
         <CardDescription>

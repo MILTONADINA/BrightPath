@@ -5,6 +5,16 @@
  */
 
 import { useQuery } from "@tanstack/react-query";
+import AccessTimeIcon from "@mui/icons-material/AccessTime";
+import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
+import AssignmentTurnedInIcon from "@mui/icons-material/AssignmentTurnedIn";
+import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
+import ChatIcon from "@mui/icons-material/Chat";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import DescriptionIcon from "@mui/icons-material/Description";
+import ErrorIcon from "@mui/icons-material/Error";
+import MenuBookIcon from "@mui/icons-material/MenuBook";
+import PeopleIcon from "@mui/icons-material/People";
 import { useNavigate } from "react-router-dom";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -19,18 +29,6 @@ import { useTeacherAttendanceStats } from "@/hooks/use-attendance-stats";
 import { useRecentTeacherActivity } from "@/hooks/useActivityFeed";
 import { supabase } from "@/integrations/supabase/client";
 import { format } from "date-fns";
-import {
-  Users,
-  ClipboardCheck,
-  FileText,
-  Calendar,
-  Clock,
-  BookOpen,
-  MessageSquare,
-  ArrowRight,
-  CheckCircle,
-  AlertCircle,
-} from "lucide-react";
 
 export default function TeacherHome() {
   const navigate = useNavigate();
@@ -212,7 +210,7 @@ export default function TeacherHome() {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <Calendar className="h-5 w-5" />
+                <CalendarTodayIcon className="h-5 w-5" />
                 Today's Schedule
               </CardTitle>
             </CardHeader>
@@ -220,7 +218,7 @@ export default function TeacherHome() {
               {currentPeriod && (
                 <div className="mb-4 p-4 bg-primary/10 rounded-lg border-2 border-primary">
                   <div className="flex items-center gap-2 mb-2">
-                    <Clock className="h-5 w-5 text-primary" />
+                    <AccessTimeIcon className="h-5 w-5 text-primary" />
                     <span className="font-semibold text-primary">Now</span>
                   </div>
                   <p className="text-lg font-medium">
@@ -235,7 +233,7 @@ export default function TeacherHome() {
               {nextPeriod && !currentPeriod && (
                 <div className="mb-4 p-4 bg-accent/10 rounded-lg border border-accent">
                   <div className="flex items-center gap-2 mb-2">
-                    <Clock className="h-5 w-5 text-accent" />
+                    <AccessTimeIcon className="h-5 w-5 text-accent" />
                     <span className="font-semibold">Next</span>
                   </div>
                   <p className="text-lg font-medium">
@@ -283,7 +281,7 @@ export default function TeacherHome() {
                 className="w-full mt-4"
                 onClick={() => navigate("/timetable")}
               >
-                View Full Timetable <ArrowRight className="ml-2 h-4 w-4" />
+                View Full Timetable <ArrowForwardIcon className="ml-2 h-4 w-4" />
               </Button>
             </CardContent>
           </Card>
@@ -295,7 +293,7 @@ export default function TeacherHome() {
               className="h-24 flex flex-col gap-2"
               onClick={() => navigate("/teacher/attendance")}
             >
-              <ClipboardCheck className="h-6 w-6" />
+              <AssignmentTurnedInIcon className="h-6 w-6" />
               <span>Mark Attendance</span>
             </Button>
             <Button
@@ -303,7 +301,7 @@ export default function TeacherHome() {
               className="h-24 flex flex-col gap-2"
               onClick={() => navigate("/teacher/grade-entry")}
             >
-              <FileText className="h-6 w-6" />
+              <DescriptionIcon className="h-6 w-6" />
               <span>Enter Grades</span>
             </Button>
             <Button
@@ -311,7 +309,7 @@ export default function TeacherHome() {
               className="h-24 flex flex-col gap-2"
               onClick={() => navigate("/teacher/my-classes")}
             >
-              <Users className="h-6 w-6" />
+              <PeopleIcon className="h-6 w-6" />
               <span>View My Classes</span>
             </Button>
             <Button
@@ -319,7 +317,7 @@ export default function TeacherHome() {
               className="h-24 flex flex-col gap-2"
               onClick={() => navigate("/communication?action=compose")}
             >
-              <MessageSquare className="h-6 w-6" />
+              <ChatIcon className="h-6 w-6" />
               <span>Send Message</span>
             </Button>
           </div>
@@ -329,7 +327,7 @@ export default function TeacherHome() {
             <Card>
               <CardHeader className="flex flex-row items-center justify-between pb-2">
                 <CardTitle className="text-sm font-medium text-muted-foreground">My Classes</CardTitle>
-                <BookOpen className="h-5 w-5 text-primary" />
+                <MenuBookIcon className="h-5 w-5 text-primary" />
               </CardHeader>
               <CardContent>
                 <div className="text-2xl font-bold">{teacherClasses?.length || 0}</div>
@@ -342,7 +340,7 @@ export default function TeacherHome() {
             <Card className="cursor-pointer hover:bg-accent/50 transition-colors" onClick={() => navigate("/teacher/attendance")}>
               <CardHeader className="flex flex-row items-center justify-between pb-2">
                 <CardTitle className="text-sm font-medium text-muted-foreground">Attendance to Mark</CardTitle>
-                <ClipboardCheck className="h-5 w-5 text-warning" />
+                <AssignmentTurnedInIcon className="h-5 w-5 text-warning" />
               </CardHeader>
               <CardContent>
                 <div className="text-2xl font-bold">{attendanceToMark || 0}</div>
@@ -353,7 +351,7 @@ export default function TeacherHome() {
             <Card className="cursor-pointer hover:bg-accent/50 transition-colors" onClick={() => navigate("/teacher/grade-entry")}>
               <CardHeader className="flex flex-row items-center justify-between pb-2">
                 <CardTitle className="text-sm font-medium text-muted-foreground">Ungraded Assessments</CardTitle>
-                <FileText className="h-5 w-5 text-destructive" />
+                <DescriptionIcon className="h-5 w-5 text-destructive" />
               </CardHeader>
               <CardContent>
                 <div className="text-2xl font-bold">{ungradedCount || 0}</div>
@@ -366,7 +364,7 @@ export default function TeacherHome() {
             <Card>
               <CardHeader className="flex flex-row items-center justify-between pb-2">
                 <CardTitle className="text-sm font-medium text-muted-foreground">Today's Lessons</CardTitle>
-                <Calendar className="h-5 w-5 text-accent" />
+                <CalendarTodayIcon className="h-5 w-5 text-accent" />
               </CardHeader>
               <CardContent>
                 <div className="text-2xl font-bold">{todaySlots.length}</div>
@@ -402,7 +400,7 @@ export default function TeacherHome() {
                                 navigate(`/teacher/attendance?class=${classItem.id}`);
                               }}
                             >
-                              <ClipboardCheck className="h-4 w-4 mr-1" />
+                              <AssignmentTurnedInIcon className="h-4 w-4 mr-1" />
                               Attendance
                             </Button>
                             <Button
@@ -413,7 +411,7 @@ export default function TeacherHome() {
                                 navigate(`/teacher/grade-entry?class=${classItem.id}`);
                               }}
                             >
-                              <FileText className="h-4 w-4 mr-1" />
+                              <DescriptionIcon className="h-4 w-4 mr-1" />
                               Grades
                             </Button>
                           </div>
@@ -424,7 +422,7 @@ export default function TeacherHome() {
                 </div>
               ) : (
                 <div className="text-center py-8 text-muted-foreground">
-                  <BookOpen className="h-12 w-12 mx-auto mb-4 opacity-50" />
+                  <MenuBookIcon className="h-12 w-12 mx-auto mb-4 opacity-50" />
                   <p>No classes assigned yet</p>
                   <p className="text-sm mt-2">Contact your administrator to be assigned to classes</p>
                 </div>
@@ -462,7 +460,7 @@ export default function TeacherHome() {
                   <p className="text-sm text-muted-foreground">No recent activity</p>
                 )}
                 <Button variant="ghost" size="sm" className="w-full mt-2" onClick={() => navigate("/teacher/activity-log")}>
-                  View All Activity <ArrowRight className="ml-2 h-4 w-4" />
+                  View All Activity <ArrowForwardIcon className="ml-2 h-4 w-4" />
                 </Button>
               </CardContent>
             </Card>
@@ -499,12 +497,12 @@ export default function TeacherHome() {
                   </div>
                 ) : (
                   <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                    <CheckCircle className="h-4 w-4 text-success" />
+                    <CheckCircleIcon className="h-4 w-4 text-success" />
                     <p>No performance data available yet</p>
                   </div>
                 )}
                 <Button variant="ghost" size="sm" className="w-full mt-2" onClick={() => navigate("/teacher/analytics")}>
-                  View Detailed Analytics <ArrowRight className="ml-2 h-4 w-4" />
+                  View Detailed Analytics <ArrowForwardIcon className="ml-2 h-4 w-4" />
                 </Button>
               </CardContent>
             </Card>
@@ -539,12 +537,12 @@ export default function TeacherHome() {
                 </div>
               ) : (
                 <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                  <CheckCircle className="h-4 w-4 text-success" />
+                  <CheckCircleIcon className="h-4 w-4 text-success" />
                   <p>All assessments are up to date</p>
                 </div>
               )}
               <Button variant="ghost" size="sm" className="w-full mt-2" onClick={() => navigate("/assessments")}>
-                View All Assessments <ArrowRight className="ml-2 h-4 w-4" />
+                View All Assessments <ArrowForwardIcon className="ml-2 h-4 w-4" />
               </Button>
             </CardContent>
           </Card>

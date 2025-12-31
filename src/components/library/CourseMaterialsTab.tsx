@@ -1,4 +1,12 @@
 import { useState } from "react";
+import DeleteIcon from "@mui/icons-material/Delete";
+import DescriptionIcon from "@mui/icons-material/Description";
+import DownloadIcon from "@mui/icons-material/Download";
+import FilterListIcon from "@mui/icons-material/FilterList";
+import SearchIcon from "@mui/icons-material/Search";
+import UploadIcon from "@mui/icons-material/Upload";
+import VisibilityIcon from "@mui/icons-material/Visibility";
+import VisibilityOffIcon from "@mui/icons-material/VisibilityOff";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -13,7 +21,6 @@ import {
 } from "@/hooks/useCourseMaterials";
 import { UploadMaterialDialog } from "./UploadMaterialDialog";
 import { useAuth } from "@/contexts/AuthContext";
-import { Upload, Download, Eye, EyeOff, Trash2, Search, FileText, Filter } from "lucide-react";
 import { format } from "date-fns";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 
@@ -106,7 +113,7 @@ export function CourseMaterialsTab() {
             </div>
             {canManage && (
               <Button onClick={() => setUploadDialogOpen(true)}>
-                <Upload className="mr-2 h-4 w-4" />
+                <UploadIcon className="mr-2 h-4 w-4" />
                 Upload Material
               </Button>
             )}
@@ -116,7 +123,7 @@ export function CourseMaterialsTab() {
           {/* Filters */}
           <div className="flex flex-col sm:flex-row gap-3">
             <div className="relative flex-1">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input
                 placeholder="Search materials..."
                 value={searchQuery}
@@ -126,7 +133,7 @@ export function CourseMaterialsTab() {
             </div>
             <Select value={categoryFilter} onValueChange={setCategoryFilter}>
               <SelectTrigger className="w-full sm:w-[180px]">
-                <Filter className="mr-2 h-4 w-4" />
+                <FilterListIcon className="mr-2 h-4 w-4" />
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -184,12 +191,12 @@ export function CourseMaterialsTab() {
                         <TableCell>
                           {material.is_published ? (
                             <Badge variant="default" className="gap-1">
-                              <Eye className="h-3 w-3" />
+                              <VisibilityIcon className="h-3 w-3" />
                               Published
                             </Badge>
                           ) : (
                             <Badge variant="secondary" className="gap-1">
-                              <EyeOff className="h-3 w-3" />
+                              <VisibilityOffIcon className="h-3 w-3" />
                               Draft
                             </Badge>
                           )}
@@ -207,7 +214,7 @@ export function CourseMaterialsTab() {
                             onClick={() => handleDownload(material)}
                             disabled={downloadMutation.isPending}
                           >
-                            <Download className="h-4 w-4" />
+                            <DownloadIcon className="h-4 w-4" />
                           </Button>
                           {canManage && (
                             <>
@@ -218,9 +225,9 @@ export function CourseMaterialsTab() {
                                 disabled={publishMutation.isPending}
                               >
                                 {material.is_published ? (
-                                  <EyeOff className="h-4 w-4" />
+                                  <VisibilityOffIcon className="h-4 w-4" />
                                 ) : (
-                                  <Eye className="h-4 w-4" />
+                                  <VisibilityIcon className="h-4 w-4" />
                                 )}
                               </Button>
                               <Button
@@ -229,7 +236,7 @@ export function CourseMaterialsTab() {
                                 onClick={() => setDeleteConfirm({ id: material.id, filePath: material.file_path })}
                                 disabled={deleteMutation.isPending}
                               >
-                                <Trash2 className="h-4 w-4" />
+                                <DeleteIcon className="h-4 w-4" />
                               </Button>
                             </>
                           )}
@@ -242,7 +249,7 @@ export function CourseMaterialsTab() {
             </div>
           ) : (
             <div className="text-center py-12 text-muted-foreground">
-              <FileText className="h-12 w-12 mx-auto mb-4 opacity-50" />
+              <DescriptionIcon className="h-12 w-12 mx-auto mb-4 opacity-50" />
               <p className="font-medium">No materials found</p>
               <p className="text-sm">
                 {searchQuery || categoryFilter !== "all"

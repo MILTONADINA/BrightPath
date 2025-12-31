@@ -5,6 +5,10 @@
  */
 
 import { useState } from 'react';
+import DownloadIcon from "@mui/icons-material/Download";
+import GridViewIcon from "@mui/icons-material/GridView";
+import PeopleIcon from "@mui/icons-material/People";
+import ShuffleIcon from "@mui/icons-material/Shuffle";
 import {
     Dialog,
     DialogContent,
@@ -20,7 +24,6 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useGenerateExamSeating, useExamSeating } from '@/hooks/queries/useAdvancedFeatures';
-import { Users, Grid, Download, Shuffle } from 'lucide-react';
 import { toast } from 'sonner';
 
 interface Room {
@@ -55,12 +58,12 @@ export function ExamSeatingGenerator({ examTimetableEntryId, studentIds }: { exa
                 <CardHeader>
                     <CardTitle className="flex items-center justify-between">
                         <span className="flex items-center gap-2">
-                            <Grid className="h-5 w-5" />
+                            <GridViewIcon className="h-5 w-5" />
                             Exam Seating Arrangement
                         </span>
                         <div className="flex gap-2">
                             <Button variant="outline" size="sm" onClick={() => setDialogOpen(true)}>
-                                <Shuffle className="mr-2 h-4 w-4" />
+                                <ShuffleIcon className="mr-2 h-4 w-4" />
                                 Configure Rooms
                             </Button>
                             <Button size="sm" onClick={handleGenerate} disabled={remainingSeats < 0}>
@@ -112,7 +115,7 @@ export function ExamSeatingGenerator({ examTimetableEntryId, studentIds }: { exa
                         </Tabs>
                     ) : (
                         <div className="text-center py-12 text-muted-foreground">
-                            <Grid className="h-12 w-12 mx-auto mb-4 opacity-20" />
+                            <GridViewIcon className="h-12 w-12 mx-auto mb-4 opacity-20" />
                             <p>No seating arrangement generated yet</p>
                             <p className="text-sm">Click "Generate Seating" to create arrangements</p>
                         </div>
@@ -130,16 +133,16 @@ export function ExamSeatingGenerator({ examTimetableEntryId, studentIds }: { exa
     );
 }
 
-function SeatingGrid({ seating }: { seating: Record<string, unknown>[] }) {
-    const maxRow = Math.max(...seating.map(s => (s.row_number as number) || 0));
-    const maxCol = Math.max(...seating.map(s => (s.column_number as number) || 0));
+function SeatingGrid({ seating }: { seating: any[] }) {
+    const maxRow = Math.max(...seating.map(s => s.row_number || 0));
+    const maxCol = Math.max(...seating.map(s => s.column_number || 0));
 
     return (
         <div className="space-y-4">
             <div className="flex justify-between items-center">
                 <h3 className="font-semibold">Seating Map</h3>
                 <Button size="sm" variant="outline">
-                    <Download className="mr-2 h-4 w-4" />
+                    <DownloadIcon className="mr-2 h-4 w-4" />
                     Export PDF
                 </Button>
             </div>

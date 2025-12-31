@@ -1,5 +1,5 @@
-import { Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import CircularProgress from "@mui/material/CircularProgress";
 
 interface LoadingProps extends React.HTMLAttributes<HTMLDivElement> {
     size?: "sm" | "md" | "lg" | "xl";
@@ -23,7 +23,7 @@ export function Loading({
 
     const content = (
         <div className={cn("flex flex-col items-center justify-center gap-3", className)} {...props}>
-            <Loader2 className={cn("animate-spin text-primary", sizeClasses[size])} />
+            <CircularProgress className={cn("animate-spin text-primary", sizeClasses[size])} />
             {text && <p className="text-muted-foreground font-medium animate-pulse">{text}</p>}
         </div>
     );

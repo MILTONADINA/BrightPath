@@ -1,4 +1,11 @@
 import { useState } from "react";
+import CloseIcon from "@mui/icons-material/Close";
+import EmojiEventsIcon from "@mui/icons-material/EmojiEvents";
+import FilterListIcon from "@mui/icons-material/FilterList";
+import RemoveIcon from "@mui/icons-material/Remove";
+import SearchIcon from "@mui/icons-material/Search";
+import TrendingDownIcon from "@mui/icons-material/TrendingDown";
+import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
@@ -14,7 +21,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { TrendingUp, TrendingDown, Minus, Award, Search, Filter, X } from "lucide-react";
 import { useClassComparison } from "@/hooks/useAdvancedAnalytics";
 import { useClassSections } from "@/hooks/useAcademicData";
 import { useDepartments } from "@/hooks/useDepartments";
@@ -138,17 +144,17 @@ export function ClassComparisonCard() {
   const getTrendIcon = (trend: string) => {
     switch (trend) {
       case "up":
-        return <TrendingUp className="h-4 w-4 text-success" />;
+        return <TrendingUpIcon className="h-4 w-4 text-success" />;
       case "down":
-        return <TrendingDown className="h-4 w-4 text-destructive" />;
+        return <TrendingDownIcon className="h-4 w-4 text-destructive" />;
       default:
-        return <Minus className="h-4 w-4 text-muted-foreground" />;
+        return <RemoveIcon className="h-4 w-4 text-muted-foreground" />;
     }
   };
 
   const getRankBadge = (rank: number) => {
     if (rank === 1) {
-      return <Award className="h-5 w-5 text-warning" />;
+      return <EmojiEventsIcon className="h-5 w-5 text-warning" />;
     }
     return (
       <Badge variant="outline" className="text-lg">
@@ -183,7 +189,7 @@ export function ClassComparisonCard() {
                   className="h-5 w-5 sm:h-4 sm:w-4 ml-2 sm:ml-1 p-0 touch-manipulation"
                   onClick={clearSelection}
                 >
-                  <X className="h-4 w-4 sm:h-3 sm:w-3" />
+                  <CloseIcon className="h-4 w-4 sm:h-3 sm:w-3" />
                 </Button>
               </Badge>
             )}
@@ -204,7 +210,7 @@ export function ClassComparisonCard() {
             <Popover open={filterOpen} onOpenChange={setFilterOpen}>
               <PopoverTrigger asChild>
                 <Button variant="outline" size="icon" className="h-11 w-11 sm:h-10 sm:w-10 md:h-9 md:w-9 touch-manipulation" aria-label="Filter comparison">
-                  <Filter className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4" aria-hidden="true" />
+                  <FilterListIcon className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4" aria-hidden="true" />
                 </Button>
               </PopoverTrigger>
               <PopoverContent className="w-80" align="end">
@@ -220,7 +226,7 @@ export function ClassComparisonCard() {
                   </div>
 
                   <div className="relative">
-                    <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                    <SearchIcon className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
                     <Input
                       placeholder="Search..."
                       value={searchQuery}

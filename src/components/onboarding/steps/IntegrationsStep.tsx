@@ -1,9 +1,10 @@
 import { useState } from "react";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import ErrorIcon from "@mui/icons-material/Error";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { CheckCircle2, AlertCircle } from "lucide-react";
 import type { OnboardingStepProps } from "@/types/onboarding";
 import { MPesaIntegration } from "./integrations/MPesaIntegration";
 import { SMSIntegration } from "./integrations/SMSIntegration";
@@ -50,7 +51,7 @@ export function IntegrationsStep({ onNext, onSkip, correlationId }: OnboardingSt
                 variant={completedIntegrations.has(integration) ? "default" : "outline"}
               >
                 {completedIntegrations.has(integration) && (
-                  <CheckCircle2 className="h-3 w-3 mr-1" />
+                  <CheckCircleIcon className="h-3 w-3 mr-1" />
                 )}
                 {integration.replace("_", " ").toUpperCase()}
               </Badge>
@@ -64,31 +65,31 @@ export function IntegrationsStep({ onNext, onSkip, correlationId }: OnboardingSt
           <TabsTrigger value="mpesa" className="relative text-xs">
             M-Pesa
             {completedIntegrations.has("mpesa") && (
-              <CheckCircle2 className="h-3 w-3 absolute top-1 right-1 text-primary" />
+              <CheckCircleIcon className="h-3 w-3 absolute top-1 right-1 text-primary" />
             )}
           </TabsTrigger>
           <TabsTrigger value="airtel_money" className="relative text-xs">
             Airtel
             {completedIntegrations.has("airtel_money") && (
-              <CheckCircle2 className="h-3 w-3 absolute top-1 right-1 text-primary" />
+              <CheckCircleIcon className="h-3 w-3 absolute top-1 right-1 text-primary" />
             )}
           </TabsTrigger>
           <TabsTrigger value="mtn_momo" className="relative text-xs">
             MTN
             {completedIntegrations.has("mtn_momo") && (
-              <CheckCircle2 className="h-3 w-3 absolute top-1 right-1 text-primary" />
+              <CheckCircleIcon className="h-3 w-3 absolute top-1 right-1 text-primary" />
             )}
           </TabsTrigger>
           <TabsTrigger value="flutterwave_paystack" className="relative text-xs">
             Flutterwave/P
             {completedIntegrations.has("flutterwave_paystack") && (
-              <CheckCircle2 className="h-3 w-3 absolute top-1 right-1 text-primary" />
+              <CheckCircleIcon className="h-3 w-3 absolute top-1 right-1 text-primary" />
             )}
           </TabsTrigger>
           <TabsTrigger value="stripe" className="relative text-xs">
             Card (Stripe)
             {completedIntegrations.has("stripe") && (
-              <CheckCircle2 className="h-3 w-3 absolute top-1 right-1 text-primary" />
+              <CheckCircleIcon className="h-3 w-3 absolute top-1 right-1 text-primary" />
             )}
           </TabsTrigger>
         </TabsList>
@@ -96,25 +97,25 @@ export function IntegrationsStep({ onNext, onSkip, correlationId }: OnboardingSt
           <TabsTrigger value="sms" className="relative text-xs">
             SMS
             {completedIntegrations.has("sms") && (
-              <CheckCircle2 className="h-3 w-3 absolute top-1 right-1 text-primary" />
+              <CheckCircleIcon className="h-3 w-3 absolute top-1 right-1 text-primary" />
             )}
           </TabsTrigger>
           <TabsTrigger value="whatsapp" className="relative text-xs">
             WhatsApp
             {completedIntegrations.has("whatsapp") && (
-              <CheckCircle2 className="h-3 w-3 absolute top-1 right-1 text-primary" />
+              <CheckCircleIcon className="h-3 w-3 absolute top-1 right-1 text-primary" />
             )}
           </TabsTrigger>
           <TabsTrigger value="email" className="relative text-xs">
             Email
             {completedIntegrations.has("email") && (
-              <CheckCircle2 className="h-3 w-3 absolute top-1 right-1 text-primary" />
+              <CheckCircleIcon className="h-3 w-3 absolute top-1 right-1 text-primary" />
             )}
           </TabsTrigger>
           <TabsTrigger value="bank_account" className="relative text-xs">
             Bank
             {completedIntegrations.has("bank_account") && (
-              <CheckCircle2 className="h-3 w-3 absolute top-1 right-1 text-primary" />
+              <CheckCircleIcon className="h-3 w-3 absolute top-1 right-1 text-primary" />
             )}
           </TabsTrigger>
         </TabsList>
@@ -189,14 +190,14 @@ export function IntegrationsStep({ onNext, onSkip, correlationId }: OnboardingSt
             <div className="flex items-center gap-2">
               {hasAnyComplete ? (
                 <>
-                  <CheckCircle2 className="h-5 w-5 text-primary" />
+                  <CheckCircleIcon className="h-5 w-5 text-primary" />
                   <span className="text-sm text-muted-foreground">
                     {completedIntegrations.size} of {allIntegrations.length} integrations configured
                   </span>
                 </>
               ) : (
                 <>
-                  <AlertCircle className="h-5 w-5 text-muted-foreground" />
+                  <ErrorIcon className="h-5 w-5 text-muted-foreground" />
                   <span className="text-sm text-muted-foreground">
                     No integrations configured yet
                   </span>

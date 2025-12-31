@@ -98,7 +98,7 @@ export function useNetworkQuality() {
   const [quality, setQuality] = useState<'slow' | 'fast' | 'unknown'>('unknown');
 
   useEffect(() => {
-    // Network Information API types (experimental, not in standard TypeScript lib)\n    interface NetworkInformation extends EventTarget {\n      effectiveType: 'slow-2g' | '2g' | '3g' | '4g';\n      addEventListener(type: 'change', listener: () => void): void;\n      removeEventListener(type: 'change', listener: () => void): void;\n    }\n    const nav = navigator as Navigator & { connection?: NetworkInformation; mozConnection?: NetworkInformation; webkitConnection?: NetworkInformation };\n    const connection = nav.connection || nav.mozConnection || nav.webkitConnection;
+    const connection = (navigator as any).connection || (navigator as any).mozConnection || (navigator as any).webkitConnection;
     
     if (!connection) return;
 

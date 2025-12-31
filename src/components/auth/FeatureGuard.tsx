@@ -1,6 +1,6 @@
 import { useEntitlements } from "@/hooks/useEntitlements";
+import CircularProgress from "@mui/material/CircularProgress";
 import { ReactNode, useEffect, useState } from "react";
-import { Loader2 } from "lucide-react";
 
 interface FeatureGuardProps {
   /** The feature key required to render the children. */
@@ -63,7 +63,7 @@ export function FeatureGuard({
   if (isLoading) {
     return (
       <div className="flex items-center justify-center p-8">
-        <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+        <CircularProgress className="h-6 w-6 animate-spin text-muted-foreground" />
       </div>
     );
   }

@@ -5,6 +5,14 @@
  */
 
 import { useState } from "react";
+import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
+import AssignmentTurnedInIcon from "@mui/icons-material/AssignmentTurnedIn";
+import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
+import ChatIcon from "@mui/icons-material/Chat";
+import DescriptionIcon from "@mui/icons-material/Description";
+import DownloadIcon from "@mui/icons-material/Download";
+import PersonIcon from "@mui/icons-material/Person";
+import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -24,16 +32,6 @@ import { useStudentFeeSummary } from "@/hooks/use-finance";
 import { useStudentAttendanceStats } from "@/hooks/use-attendance-stats";
 import { formatCurrency } from "@/lib/utils";
 import { format } from "date-fns";
-import {
-  DollarSign,
-  ClipboardCheck,
-  MessageSquare,
-  TrendingUp,
-  FileText,
-  Download,
-  ArrowRight,
-  User,
-} from "lucide-react";
 
 interface ChildData {
   id: string;
@@ -164,7 +162,7 @@ export default function ParentHome() {
         !childrenLoading && (
           <Card>
             <CardContent className="py-12 text-center">
-              <User className="h-12 w-12 mx-auto mb-4 opacity-50" />
+              <PersonIcon className="h-12 w-12 mx-auto mb-4 opacity-50" />
               <p className="text-muted-foreground mb-4">
                 No children linked to your account
               </p>
@@ -218,7 +216,7 @@ export default function ParentHome() {
                 <Card className="cursor-pointer hover:bg-accent/50 transition-colors" onClick={() => navigate("/parent/child-fees")}>
                   <CardHeader className="flex flex-row items-center justify-between pb-2">
                     <CardTitle className="text-sm font-medium text-muted-foreground">Fee Summary</CardTitle>
-                    <DollarSign className={`h-5 w-5 ${feeSummary && feeSummary.balance > 0 ? "text-destructive" : "text-success"}`} />
+                    <AttachMoneyIcon className={`h-5 w-5 ${feeSummary && feeSummary.balance > 0 ? "text-destructive" : "text-success"}`} />
                   </CardHeader>
                   <CardContent>
                     <div className="text-2xl font-bold">
@@ -233,7 +231,7 @@ export default function ParentHome() {
                 <Card className="cursor-pointer hover:bg-accent/50 transition-colors" onClick={() => navigate("/parent/child-grades")}>
                   <CardHeader className="flex flex-row items-center justify-between pb-2">
                     <CardTitle className="text-sm font-medium text-muted-foreground">Academic Performance</CardTitle>
-                    <TrendingUp className="h-5 w-5 text-primary" />
+                    <TrendingUpIcon className="h-5 w-5 text-primary" />
                   </CardHeader>
                   <CardContent>
                     {academicPerformance ? (
@@ -257,7 +255,7 @@ export default function ParentHome() {
                 <Card className="cursor-pointer hover:bg-accent/50 transition-colors" onClick={() => navigate("/parent/child-attendance")}>
                   <CardHeader className="flex flex-row items-center justify-between pb-2">
                     <CardTitle className="text-sm font-medium text-muted-foreground">Attendance</CardTitle>
-                    <ClipboardCheck className="h-5 w-5 text-success" />
+                    <AssignmentTurnedInIcon className="h-5 w-5 text-success" />
                   </CardHeader>
                   <CardContent>
                     <div className="text-2xl font-bold">{attendanceSummary?.rate || 0}%</div>
@@ -270,7 +268,7 @@ export default function ParentHome() {
                 <Card className="cursor-pointer hover:bg-accent/50 transition-colors" onClick={() => navigate("/parent/messages")}>
                   <CardHeader className="flex flex-row items-center justify-between pb-2">
                     <CardTitle className="text-sm font-medium text-muted-foreground">Unread Messages</CardTitle>
-                    <MessageSquare className="h-5 w-5 text-accent" />
+                    <ChatIcon className="h-5 w-5 text-accent" />
                   </CardHeader>
                   <CardContent>
                     <div className="text-2xl font-bold">
@@ -318,7 +316,7 @@ export default function ParentHome() {
                         className="w-full mt-4"
                         onClick={() => navigate(`/parent/child-fees?child=${effectiveChildId}`)}
                       >
-                        View All Invoices <ArrowRight className="ml-2 h-4 w-4" />
+                        View All Invoices <ArrowForwardIcon className="ml-2 h-4 w-4" />
                       </Button>
                     )}
                   </div>
@@ -339,7 +337,7 @@ export default function ParentHome() {
                         size="sm"
                         onClick={() => navigate(`/parent/child-grades?child=${effectiveChildId}`)}
                       >
-                        <Download className="h-4 w-4 mr-2" />
+                        <DownloadIcon className="h-4 w-4 mr-2" />
                         Download Report Card
                       </Button>
                     )}
@@ -363,12 +361,12 @@ export default function ParentHome() {
                         className="w-full"
                         onClick={() => navigate(`/parent/child-grades?child=${effectiveChildId}`)}
                       >
-                        View Detailed Grades <ArrowRight className="ml-2 h-4 w-4" />
+                        View Detailed Grades <ArrowForwardIcon className="ml-2 h-4 w-4" />
                       </Button>
                     </div>
                   ) : (
                     <div className="text-center py-8 text-muted-foreground">
-                      <FileText className="h-12 w-12 mx-auto mb-4 opacity-50" />
+                      <DescriptionIcon className="h-12 w-12 mx-auto mb-4 opacity-50" />
                       <p>Grades for this term are not yet available</p>
                       <p className="text-sm mt-2">Results will be published when ready. You'll receive a notification.</p>
                     </div>
@@ -407,7 +405,7 @@ export default function ParentHome() {
                       className="w-full"
                       onClick={() => navigate(`/parent/child-attendance?child=${effectiveChildId}`)}
                     >
-                      View Full Attendance History <ArrowRight className="ml-2 h-4 w-4" />
+                      View Full Attendance History <ArrowForwardIcon className="ml-2 h-4 w-4" />
                     </Button>
                   </div>
                 </CardContent>
@@ -438,7 +436,7 @@ export default function ParentHome() {
                       <p className="text-sm text-muted-foreground">No recent communications</p>
                     )}
                     <Button variant="ghost" size="sm" className="w-full mt-2" onClick={() => navigate("/parent/messages")}>
-                      View All Messages <ArrowRight className="ml-2 h-4 w-4" />
+                      View All Messages <ArrowForwardIcon className="ml-2 h-4 w-4" />
                     </Button>
                   </CardContent>
                 </Card>
@@ -462,7 +460,7 @@ export default function ParentHome() {
                       <p className="text-sm text-muted-foreground">No upcoming events</p>
                     )}
                     <Button variant="ghost" size="sm" className="w-full mt-2" onClick={() => navigate("/calendar")}>
-                      View Calendar <ArrowRight className="ml-2 h-4 w-4" />
+                      View Calendar <ArrowForwardIcon className="ml-2 h-4 w-4" />
                     </Button>
                   </CardContent>
                 </Card>

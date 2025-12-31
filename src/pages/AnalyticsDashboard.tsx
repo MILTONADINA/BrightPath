@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import DownloadIcon from "@mui/icons-material/Download";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -7,7 +8,6 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { OnboardingFunnel } from '@/components/analytics/OnboardingFunnel';
 import { EngagementDashboard } from '@/components/analytics/EngagementDashboard';
 import { PaymentInsights } from '@/components/analytics/PaymentInsights';
-import { CalendarIcon, Download } from 'lucide-react';
 import { format } from 'date-fns';
 
 export default function AnalyticsDashboard() {
@@ -50,7 +50,7 @@ export default function AnalyticsDashboard() {
                                 mode="range"
                                 defaultMonth={dateRange.from}
                                 selected={{ from: dateRange.from, to: dateRange.to }}
-                                onSelect={(range: { from?: Date; to?: Date } | undefined) => {
+                                onSelect={(range: any) => {
                                     if (range?.from && range?.to) {
                                         setDateRange({ from: range.from, to: range.to });
                                     }
@@ -60,7 +60,7 @@ export default function AnalyticsDashboard() {
                         </PopoverContent>
                     </Popover>
                     <Button variant="outline">
-                        <Download className="mr-2 h-4 w-4" />
+                        <DownloadIcon className="mr-2 h-4 w-4" />
                         Export
                     </Button>
                 </div>

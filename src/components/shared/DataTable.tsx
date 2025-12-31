@@ -1,4 +1,7 @@
 import { useState } from "react";
+import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
+import ChevronRightIcon from "@mui/icons-material/ChevronRight";
+import SearchIcon from "@mui/icons-material/Search";
 import {
   Table,
   TableBody,
@@ -10,7 +13,6 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
-import { Search, ChevronLeft, ChevronRight } from "lucide-react";
 
 interface Column<T> {
   key: keyof T | string;
@@ -57,7 +59,7 @@ export function DataTable<T extends { id: string }>({
           <label htmlFor="data-table-search" className="sr-only">
             Search table
           </label>
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" aria-hidden="true" />
+          <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" aria-hidden="true" />
           <Input
             id="data-table-search"
             placeholder="Search..."
@@ -123,7 +125,7 @@ export function DataTable<T extends { id: string }>({
               onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
               disabled={currentPage === 1}
             >
-              <ChevronLeft className="h-4 w-4" />
+              <ChevronLeftIcon className="h-4 w-4" />
               Previous
             </Button>
             <Button
@@ -133,7 +135,7 @@ export function DataTable<T extends { id: string }>({
               disabled={currentPage === totalPages}
             >
               Next
-              <ChevronRight className="h-4 w-4" />
+              <ChevronRightIcon className="h-4 w-4" />
             </Button>
           </div>
         </div>

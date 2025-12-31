@@ -1,7 +1,8 @@
 import { useState } from 'react';
+import AddIcon from "@mui/icons-material/Add";
+import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Plus, Calendar } from 'lucide-react';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { useExamPeriods, useTertiaryExamTimetable } from '@/hooks/useTertiaryExams';
 import {
@@ -36,7 +37,7 @@ export default function ExamManagementPage() {
                 description="Manage exam periods, timetables, and venues for tertiary education"
                 action={
                     <Button>
-                        <Plus className="h-4 w-4 mr-2" />
+                        <AddIcon className="h-4 w-4 mr-2" />
                         Create Exam Period
                     </Button>
                 }
@@ -94,7 +95,7 @@ export default function ExamManagementPage() {
                                 </TableCell>
                                 <TableCell>
                                     <Button size="sm" variant="outline" onClick={() => setSelectedPeriod(period.id)}>
-                                        <Calendar className="h-4 w-4 mr-2" />
+                                        <CalendarTodayIcon className="h-4 w-4 mr-2" />
                                         Timetable
                                     </Button>
                                 </TableCell>
@@ -123,7 +124,7 @@ export default function ExamManagementPage() {
                                 </SelectContent>
                             </Select>
                             <Button>
-                                <Plus className="h-4 w-4 mr-2" />
+                                <AddIcon className="h-4 w-4 mr-2" />
                                 Schedule Exam
                             </Button>
                         </div>

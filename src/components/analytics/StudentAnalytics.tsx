@@ -1,11 +1,14 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import PeopleIcon from "@mui/icons-material/People";
+import PersonAddIcon from "@mui/icons-material/PersonAdd";
+import PersonRemoveIcon from "@mui/icons-material/PersonRemove";
+import SchoolIcon from "@mui/icons-material/School";
 import { StudentAtRiskCard } from "./StudentAtRiskCard";
 import { StudentEngagementCard } from "./StudentEngagementCard";
 import { ClassComparisonCard } from "./ClassComparisonCard";
 import { useAdvancedAnalytics } from "@/hooks/useAdvancedAnalytics";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Users, UserPlus, UserMinus, GraduationCap } from "lucide-react";
 
 export function StudentAnalytics() {
   const { isLoading, error } = useAdvancedAnalytics();
@@ -26,7 +29,7 @@ export function StudentAnalytics() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4 sm:pb-3 md:pb-2 p-5 sm:p-4 md:p-6">
             <CardTitle className="text-base sm:text-sm md:text-sm font-medium">Total Students</CardTitle>
-            <Users className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 text-muted-foreground" />
+            <PeopleIcon className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent className="p-5 sm:p-4 md:p-6">
             <div className="text-3xl sm:text-2xl md:text-2xl font-bold">850</div>
@@ -38,7 +41,7 @@ export function StudentAnalytics() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4 sm:pb-3 md:pb-2 p-5 sm:p-4 md:p-6">
             <CardTitle className="text-base sm:text-sm md:text-sm font-medium">New Enrollments</CardTitle>
-            <UserPlus className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 text-muted-foreground" />
+            <PersonAddIcon className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent className="p-5 sm:p-4 md:p-6">
             <div className="text-3xl sm:text-2xl md:text-2xl font-bold">23</div>
@@ -50,7 +53,7 @@ export function StudentAnalytics() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4 sm:pb-3 md:pb-2 p-5 sm:p-4 md:p-6">
             <CardTitle className="text-base sm:text-sm md:text-sm font-medium">Withdrawals</CardTitle>
-            <UserMinus className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 text-muted-foreground" />
+            <PersonRemoveIcon className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent className="p-5 sm:p-4 md:p-6">
             <div className="text-3xl sm:text-2xl md:text-2xl font-bold">5</div>
@@ -62,7 +65,7 @@ export function StudentAnalytics() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4 sm:pb-3 md:pb-2 p-5 sm:p-4 md:p-6">
             <CardTitle className="text-base sm:text-sm md:text-sm font-medium">Graduation Rate</CardTitle>
-            <GraduationCap className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 text-muted-foreground" />
+            <SchoolIcon className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent className="p-5 sm:p-4 md:p-6">
             <div className="text-3xl sm:text-2xl md:text-2xl font-bold">94.2%</div>

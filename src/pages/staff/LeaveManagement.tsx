@@ -5,6 +5,11 @@
  */
 
 import { useState } from 'react';
+import AccessTimeIcon from "@mui/icons-material/AccessTime";
+import AddIcon from "@mui/icons-material/Add";
+import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
+import CheckIcon from "@mui/icons-material/Check";
+import CloseIcon from "@mui/icons-material/Close";
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -35,7 +40,6 @@ import {
     useStaffLeaveBalance,
 } from '@/hooks/queries/useStaff';
 import { useAuth } from '@/contexts/AuthContext';
-import { Calendar, Clock, Check, X, Plus } from 'lucide-react';
 import { format } from 'date-fns';
 import { toast } from 'sonner';
 
@@ -56,7 +60,7 @@ export function StaffLeaveManagementPage() {
                     <p className="text-muted-foreground">Manage staff leave requests and approvals</p>
                 </div>
                 <Button onClick={() => setRequestDialogOpen(true)}>
-                    <Plus className="mr-2 h-4 w-4" />
+                    <AddIcon className="mr-2 h-4 w-4" />
                     Request Leave
                 </Button>
             </div>
@@ -152,9 +156,9 @@ function LeaveRequestsList({
     showActions,
     onSelect
 }: {
-    requests: Record<string, unknown>[];
+    requests: any[];
     showActions: boolean;
-    onSelect?: (request: Record<string, unknown>) => void;
+    onSelect?: (request: any) => void;
 }) {
     const approveMutation = useApproveLeaveRequest();
     const rejectMutation = useRejectLeaveRequest();
@@ -211,7 +215,7 @@ function LeaveRequestsList({
                                         </div>
                                         <div className="text-sm text-muted-foreground space-y-1">
                                             <div className="flex items-center gap-2">
-                                                <Calendar className="h-4 w-4" />
+                                                <CalendarTodayIcon className="h-4 w-4" />
                                                 {format(new Date(request.start_date), 'MMM dd, yyyy')} -
                                                 {format(new Date(request.end_date), 'MMM dd, yyyy')}
                                                 <span className="ml-2">({request.days_count} days)</span>
@@ -234,7 +238,7 @@ function LeaveRequestsList({
                                                     handleApprove(request.id);
                                                 }}
                                             >
-                                                <Check className="mr-2 h-4 w-4" />
+                                                <CheckIcon className="mr-2 h-4 w-4" />
                                                 Approve
                                             </Button>
                                             <Button
@@ -246,7 +250,7 @@ function LeaveRequestsList({
                                                     setRejectDialogOpen(true);
                                                 }}
                                             >
-                                                <X className="mr-2 h-4 w-4" />
+                                                <CloseIcon className="mr-2 h-4 w-4" />
                                                 Reject
                                             </Button>
                                         </div>
@@ -290,7 +294,7 @@ function LeaveRequestsList({
 function CreateLeaveRequestDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
     const { user } = useAuth();
     const [formData, setFormData] = useState({
-        leave_type: 'annual' as 'annual' | 'sick' | 'maternity' | 'paternity' | 'unpaid',
+        leave_type: 'annual' as any,
         start_date: '',
         end_date: '',
         reason: '',
@@ -318,7 +322,7 @@ function CreateLeaveRequestDialog({ open, onOpenChange }: { open: boolean; onOpe
                 <div className="space-y-4">
                     <div className="space-y-2">
                         <Label>Leave Type *</Label>
-                        <Select value={formData.leave_type} onValueChange={(v) => setFormData({ ...formData, leave_type: v as 'annual' | 'sick' | 'maternity' | 'paternity' | 'unpaid' })}>
+                        <Select value={formData.leave_type} onValueChange={(v) => setFormData({ ...formData, leave_type: v as any })}>
                             <SelectTrigger>
                                 <SelectValue />
                             </SelectTrigger>

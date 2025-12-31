@@ -1,8 +1,12 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
+import DescriptionIcon from "@mui/icons-material/Description";
+import DownloadIcon from "@mui/icons-material/Download";
+import SmartphoneIcon from "@mui/icons-material/Smartphone";
+import VisibilityIcon from "@mui/icons-material/Visibility";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { FileText, Download, Eye, DollarSign, Smartphone } from "lucide-react";
 import { format } from "date-fns";
 import { useState } from "react";
 import { InvoiceDetailDialog } from "./InvoiceDetailDialog";
@@ -36,7 +40,7 @@ export function InvoiceListCard({ invoices }: { invoices: BillingInvoice[] }) {
               <CardTitle>Subscription Invoices</CardTitle>
               <CardDescription>Manage billing invoices and payments</CardDescription>
             </div>
-            <FileText className="h-7 w-7 sm:h-6 sm:w-6 md:h-5 md:w-5 text-muted-foreground" />
+            <DescriptionIcon className="h-7 w-7 sm:h-6 sm:w-6 md:h-5 md:w-5 text-muted-foreground" />
           </div>
         </CardHeader>
 
@@ -86,7 +90,7 @@ export function InvoiceListCard({ invoices }: { invoices: BillingInvoice[] }) {
                             title="View Details"
                             className="touch-manipulation min-h-[44px] min-w-[44px] sm:min-h-[40px] sm:min-w-[40px]"
                           >
-                            <Eye className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4" />
+                            <VisibilityIcon className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4" />
                           </Button>
                           {invoice.status === "pending" && (
                             <>
@@ -97,7 +101,7 @@ export function InvoiceListCard({ invoices }: { invoices: BillingInvoice[] }) {
                                 title="Record Payment"
                                 className="touch-manipulation min-h-[44px] min-w-[44px] sm:min-h-[40px] sm:min-w-[40px]"
                               >
-                                <DollarSign className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4" />
+                                <AttachMoneyIcon className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4" />
                               </Button>
                               <Button
                                 variant="ghost"
@@ -106,7 +110,7 @@ export function InvoiceListCard({ invoices }: { invoices: BillingInvoice[] }) {
                                 title="Pay with M-Pesa"
                                 className="touch-manipulation min-h-[44px] min-w-[44px] sm:min-h-[40px] sm:min-w-[40px]"
                               >
-                                <Smartphone className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4" />
+                                <SmartphoneIcon className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4" />
                               </Button>
                             </>
                           )}
@@ -118,7 +122,7 @@ export function InvoiceListCard({ invoices }: { invoices: BillingInvoice[] }) {
                             title="Download PDF"
                             className="touch-manipulation min-h-[44px] min-w-[44px] sm:min-h-[40px] sm:min-w-[40px]"
                           >
-                            <Download className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4" />
+                            <DownloadIcon className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4" />
                           </Button>
                         </div>
                       </TableCell>

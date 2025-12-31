@@ -1,10 +1,11 @@
 import { useState, useEffect } from "react";
+import MailIcon from "@mui/icons-material/Mail";
+import RefreshIcon from "@mui/icons-material/Refresh";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { toast } from "sonner";
-import { Mail, RefreshCw } from "lucide-react";
 import { getErrorMessage } from "@/lib/error-utils";
 import { prodConsole } from "@/lib/production-logger";
 
@@ -51,7 +52,7 @@ export function EmailVerificationGate() {
       <Card className="w-full max-w-md">
         <CardHeader className="text-center">
           <div className="mx-auto mb-4 h-12 w-12 rounded-full bg-primary/10 flex items-center justify-center">
-            <Mail className="h-6 w-6 text-primary" />
+            <MailIcon className="h-6 w-6 text-primary" />
           </div>
           <CardTitle>Verify Your Email</CardTitle>
           <CardDescription>
@@ -70,7 +71,7 @@ export function EmailVerificationGate() {
               className="w-full"
               variant="default"
             >
-              <RefreshCw className="mr-2 h-4 w-4" />
+              <RefreshIcon className="mr-2 h-4 w-4" />
               I've Verified - Refresh
             </Button>
 

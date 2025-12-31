@@ -1,5 +1,9 @@
 import { useLocation, useNavigate } from "react-router-dom";
-import { Home, Users, FileText, Settings, BarChart } from "lucide-react";
+import BarChartIcon from "@mui/icons-material/BarChart";
+import DescriptionIcon from "@mui/icons-material/Description";
+import HomeIcon from "@mui/icons-material/Home";
+import PeopleIcon from "@mui/icons-material/People";
+import SettingsIcon from "@mui/icons-material/Settings";
 import { useAuth } from "@/contexts/AuthContext";
 import { useCapabilities } from "@/hooks/useCapabilities";
 import { cn } from "@/lib/utils";
@@ -19,30 +23,30 @@ export function BottomNav() {
 
   const navItems: NavItem[] = [
     {
-      icon: Home,
+      icon: HomeIcon,
       label: "Home",
       path: "/dashboard",
     },
     {
-      icon: Users,
+      icon: PeopleIcon,
       label: "Students",
       path: "/students",
       roles: ['admin', 'teacher', 'principal'],
     },
     {
-      icon: FileText,
+      icon: DescriptionIcon,
       label: "Grades",
       path: "/grades",
       roles: ['teacher', 'student', 'parent'],
     },
     {
-      icon: BarChart,
+      icon: BarChartIcon,
       label: "Reports",
       path: "/analytics",
       roles: ['admin', 'principal', 'finance'],
     },
     {
-      icon: Settings,
+      icon: SettingsIcon,
       label: "Settings",
       path: "/settings",
     },

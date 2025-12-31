@@ -1,4 +1,7 @@
 import { useState } from "react";
+import AccessTimeIcon from "@mui/icons-material/AccessTime";
+import AddIcon from "@mui/icons-material/Add";
+import SearchIcon from "@mui/icons-material/Search";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -8,7 +11,6 @@ import { Textarea } from "@/components/ui/textarea";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
-import { Calendar as CalendarIcon, Clock, Plus, Search } from "lucide-react";
 import { useStudents } from "@/hooks/useStudents";
 import { useClinicVisits, useCreateClinicVisit, CreateClinicVisitInput } from "@/hooks/useClinicVisits";
 import { format } from "date-fns";
@@ -46,7 +48,7 @@ export default function ClinicVisits() {
         });
     };
 
-    const getStatusColor = (status: string): 'default' | 'secondary' | 'destructive' | 'outline' => {
+    const getStatusColor = (status: string) => {
         switch (status) {
             case "discharged": return "default"; // or success
             case "admitted": return "destructive";
@@ -83,7 +85,7 @@ export default function ClinicVisits() {
                     <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
                         <DialogTrigger asChild>
                             <Button>
-                                <Plus className="h-4 w-4 mr-2" />
+                                <AddIcon className="h-4 w-4 mr-2" />
                                 Log New Visit
                             </Button>
                         </DialogTrigger>
@@ -124,7 +126,7 @@ export default function ClinicVisits() {
                                     <Label>Status</Label>
                                     <select
                                         className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
-                                        onChange={(e) => setNewVisit({ ...newVisit, status: e.target.value as 'observation' | 'discharged' | 'admitted' | 'referred' })}
+                                        onChange={(e) => setNewVisit({ ...newVisit, status: e.target.value as any })}
                                         defaultValue="observation"
                                     >
                                         <option value="observation">Under Observation</option>
@@ -142,7 +144,7 @@ export default function ClinicVisits() {
                 </CardHeader>
                 <CardContent>
                     <div className="mb-4 relative">
-                        <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                        <SearchIcon className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
                         <Input
                             placeholder="Search visits..."
                             className="pl-10"
@@ -173,7 +175,7 @@ export default function ClinicVisits() {
                                         <TableRow key={visit.id}>
                                             <TableCell className="font-mono text-sm">
                                                 <div className="flex items-center gap-1">
-                                                    <Clock className="h-3 w-3" />
+                                                    <AccessTimeIcon className="h-3 w-3" />
                                                     {visit.visit_time?.slice(0, 5) || '-'}
                                                 </div>
                                             </TableCell>
@@ -185,7 +187,7 @@ export default function ClinicVisits() {
                                                 {visit.treatment || '-'}
                                             </TableCell>
                                             <TableCell>
-                                                <Badge variant={getStatusColor(visit.status)}>
+                                                <Badge variant={getStatusColor(visit.status) as any}>
                                                     {visit.status}
                                                 </Badge>
                                             </TableCell>

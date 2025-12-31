@@ -1,4 +1,8 @@
 import { useState, useEffect } from "react";
+import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
+import BusinessIcon from "@mui/icons-material/Business";
+import CircularProgress from "@mui/material/CircularProgress";
+import InfoIcon from "@mui/icons-material/Info";
 import { useForm, useFieldArray } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -21,7 +25,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Loader2, Building2, Info, ArrowRight } from "lucide-react";
 import type { OnboardingStepProps } from "@/types/onboarding";
 
 import { INSTITUTION_LEVELS } from "@/lib/constants/institution-levels";
@@ -68,7 +71,7 @@ export function GroupConfigurationStep({
     handleSubmit,
     watch,
     setValue,
-    formState: { errors },
+    formState: { errors, isValid },
   } = useForm<GroupConfigForm>({
     resolver: zodResolver(groupConfigSchema),
     defaultValues: {
@@ -76,6 +79,7 @@ export function GroupConfigurationStep({
       currency: "KES",
       schools: [],
     },
+    mode: "onChange", // Validate on change to update isValid
   });
 
   const { fields, replace } = useFieldArray({
@@ -237,12 +241,40 @@ export function GroupConfigurationStep({
     }
   };
 
+  // Handler for when form validation fails
+  const onInvalid = (formErrors: typeof errors) => {
+    // Find the first error to display
+    const firstError = Object.values(formErrors)[0];
+    let errorMessage = "Please fill in all required fields correctly.";
+    
+    if (firstError) {
+      if (Array.isArray(firstError)) {
+        // Handle array field errors (schools array)
+        const schoolError = firstError.find((e) => e);
+        if (schoolError) {
+          const fieldError = Object.values(schoolError as Record<string, { message?: string }>)[0];
+          if (fieldError && typeof fieldError === "object" && "message" in fieldError) {
+            errorMessage = fieldError.message || errorMessage;
+          }
+        }
+      } else if ("message" in firstError) {
+        errorMessage = (firstError as { message: string }).message || errorMessage;
+      }
+    }
+
+    toast({
+      title: "Validation Error",
+      description: errorMessage,
+      variant: "destructive",
+    });
+  };
+
   if (step === "count") {
     return (
       <Card className="max-w-2xl mx-auto">
         <CardHeader>
           <div className="mx-auto w-12 h-12 bg-primary/10 rounded-full flex items-center justify-center mb-2">
-            <Building2 className="h-6 w-6 text-primary" />
+            <BusinessIcon className="h-6 w-6 text-primary" />
           </div>
           <CardTitle>Configure Your School Group</CardTitle>
           <CardDescription>
@@ -305,7 +337,7 @@ export function GroupConfigurationStep({
           <Card className="bg-muted/50">
             <CardContent className="pt-6">
               <div className="flex gap-3">
-                <Info className="h-5 w-5 text-muted-foreground flex-shrink-0 mt-0.5" />
+                <InfoIcon className="h-5 w-5 text-muted-foreground flex-shrink-0 mt-0.5" />
                 <div className="text-sm text-muted-foreground">
                   <p>
                     You'll provide details for each school in the next step,
@@ -333,7 +365,7 @@ export function GroupConfigurationStep({
               className="flex-1"
             >
               Continue to School Details
-              <ArrowRight className="ml-2 h-4 w-4" />
+              <ArrowForwardIcon className="ml-2 h-4 w-4" />
             </Button>
           </div>
         </CardContent>
@@ -345,7 +377,7 @@ export function GroupConfigurationStep({
     <Card className="max-w-4xl mx-auto">
       <CardHeader>
         <div className="mx-auto w-12 h-12 bg-primary/10 rounded-full flex items-center justify-center mb-2">
-          <Building2 className="h-6 w-6 text-primary" />
+          <BusinessIcon className="h-6 w-6 text-primary" />
         </div>
         <CardTitle>
           School Details ({fields.length} of {numberOfSchools})
@@ -355,7 +387,7 @@ export function GroupConfigurationStep({
         </CardDescription>
       </CardHeader>
       <CardContent>
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+        <form onSubmit={handleSubmit(onSubmit, onInvalid)} className="space-y-6">
           <div className="space-y-6">
             {fields.map((field, index) => (
               <Card key={field.id} className="border-2">
@@ -495,7 +527,7 @@ export function GroupConfigurationStep({
           <Card className="bg-muted/50">
             <CardContent className="pt-6">
               <div className="flex gap-3">
-                <Info className="h-5 w-5 text-muted-foreground flex-shrink-0 mt-0.5" />
+                <InfoIcon className="h-5 w-5 text-muted-foreground flex-shrink-0 mt-0.5" />
                 <div className="text-sm text-muted-foreground">
                   <p>
                     Each principal will receive an invitation to set up their
@@ -515,7 +547,7 @@ export function GroupConfigurationStep({
               Back
             </Button>
             <Button type="submit" disabled={isSaving} className="flex-1">
-              {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              {isSaving && <CircularProgress className="mr-2 h-4 w-4 animate-spin" />}
               Continue to Plan Selection
             </Button>
           </div>

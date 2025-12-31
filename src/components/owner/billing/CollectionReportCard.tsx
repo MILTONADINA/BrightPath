@@ -1,6 +1,7 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import TrendingDownIcon from "@mui/icons-material/TrendingDown";
+import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from "recharts";
-import { TrendingUp, TrendingDown } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { subMonths, format, startOfMonth, endOfMonth } from "date-fns";
 import { getChartColor } from "@/lib/chart-colors";
@@ -95,9 +96,9 @@ export function CollectionReportCard({ invoices = [] }: CollectionReportCardProp
                 className="flex items-center gap-1"
               >
                 {rateChange >= 0 ? (
-                  <TrendingUp className="h-3 w-3" />
+                  <TrendingUpIcon className="h-3 w-3" />
                 ) : (
-                  <TrendingDown className="h-3 w-3" />
+                  <TrendingDownIcon className="h-3 w-3" />
                 )}
                 {Math.abs(rateChange).toFixed(1)}%
               </Badge>

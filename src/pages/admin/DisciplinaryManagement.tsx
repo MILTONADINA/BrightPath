@@ -4,6 +4,16 @@
  */
 
 import { useState, useMemo } from 'react';
+import AddIcon from "@mui/icons-material/Add";
+import CircularProgress from "@mui/material/CircularProgress";
+import DescriptionIcon from "@mui/icons-material/Description";
+import EditIcon from "@mui/icons-material/Edit";
+import GavelIcon from "@mui/icons-material/Gavel";
+import MoreVertIcon from "@mui/icons-material/MoreVert";
+import PeopleIcon from "@mui/icons-material/People";
+import SearchIcon from "@mui/icons-material/Search";
+import VisibilityIcon from "@mui/icons-material/Visibility";
+import WarningIcon from "@mui/icons-material/Warning";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -54,18 +64,6 @@ import { useStudents } from '@/hooks/useStudents';
 import { useAuth } from '@/contexts/AuthContext';
 import { LoadingSpinner } from '@/components/shared/LoadingSpinner';
 import { PageHeader } from '@/components/shared/PageHeader';
-import {
-    Plus,
-    AlertTriangle,
-    FileText,
-    Gavel,
-    MoreVertical,
-    Loader2,
-    Search,
-    Eye,
-    Pencil,
-    Users,
-} from 'lucide-react';
 import { format } from 'date-fns';
 
 const INCIDENT_CATEGORIES = [
@@ -174,16 +172,16 @@ export default function DisciplinaryManagement() {
         setIncidentDialogOpen(true);
     };
 
-    const handleEditIncident = (incident: Record<string, unknown>) => {
-        setEditingIncidentId(incident.id as string);
+    const handleEditIncident = (incident: any) => {
+        setEditingIncidentId(incident.id);
         setFormData({
-            student_id: incident.student_id as string,
-            incident_date: (incident.incident_date as string).split('T')[0],
-            category: incident.category as string,
-            severity: incident.severity as string,
-            description: incident.description as string,
-            location: (incident.location as string) || '',
-            witnesses: (incident.witnesses as string) || '',
+            student_id: incident.student_id,
+            incident_date: incident.incident_date.split('T')[0],
+            category: incident.category,
+            severity: incident.severity,
+            description: incident.description,
+            location: incident.location || '',
+            witnesses: incident.witnesses || '',
         });
         setIncidentDialogOpen(true);
     };
@@ -244,7 +242,7 @@ export default function DisciplinaryManagement() {
                 description="Manage student behavior incidents, hearings, and sanctions"
                 action={
                     <Button onClick={handleOpenCreateDialog}>
-                        <Plus className="h-4 w-4 mr-2" />
+                        <AddIcon className="h-4 w-4 mr-2" />
                         Report Incident
                     </Button>
                 }
@@ -263,7 +261,7 @@ export default function DisciplinaryManagement() {
                         </CardHeader>
                         <CardContent>
                             <div className="flex items-center gap-2">
-                                <AlertTriangle className="h-5 w-5 text-orange-500" />
+                                <WarningIcon className="h-5 w-5 text-orange-500" />
                                 <span className="text-2xl font-bold">{stats?.totalIncidents || 0}</span>
                             </div>
                         </CardContent>
@@ -276,7 +274,7 @@ export default function DisciplinaryManagement() {
                         </CardHeader>
                         <CardContent>
                             <div className="flex items-center gap-2">
-                                <FileText className="h-5 w-5 text-blue-500" />
+                                <DescriptionIcon className="h-5 w-5 text-blue-500" />
                                 <span className="text-2xl font-bold">
                                     {incidents?.filter((i) => i.status === 'reported').length || 0}
                                 </span>
@@ -291,7 +289,7 @@ export default function DisciplinaryManagement() {
                         </CardHeader>
                         <CardContent>
                             <div className="flex items-center gap-2">
-                                <Gavel className="h-5 w-5 text-red-500" />
+                                <GavelIcon className="h-5 w-5 text-red-500" />
                                 <span className="text-2xl font-bold">{stats?.activeSanctions || 0}</span>
                             </div>
                         </CardContent>
@@ -304,7 +302,7 @@ export default function DisciplinaryManagement() {
                         </CardHeader>
                         <CardContent>
                             <div className="flex items-center gap-2">
-                                <Users className="h-5 w-5 text-purple-500" />
+                                <PeopleIcon className="h-5 w-5 text-purple-500" />
                                 <span className="text-2xl font-bold">{stats?.pendingHearings || 0}</span>
                             </div>
                         </CardContent>
@@ -333,7 +331,7 @@ export default function DisciplinaryManagement() {
                                 </div>
                                 <div className="flex flex-col sm:flex-row gap-2">
                                     <div className="relative">
-                                        <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                                        <SearchIcon className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                                         <Input
                                             placeholder="Search incidents..."
                                             value={searchQuery}
@@ -375,7 +373,7 @@ export default function DisciplinaryManagement() {
                                 <LoadingSpinner />
                             ) : filteredIncidents.length === 0 ? (
                                 <div className="text-center py-12 text-muted-foreground">
-                                    <AlertTriangle className="h-12 w-12 mx-auto mb-4 opacity-50" />
+                                    <WarningIcon className="h-12 w-12 mx-auto mb-4 opacity-50" />
                                     <h3 className="text-lg font-semibold mb-2">No incidents found</h3>
                                     <p className="mb-4">
                                         {searchQuery || severityFilter || statusFilter
@@ -384,7 +382,7 @@ export default function DisciplinaryManagement() {
                                     </p>
                                     {!searchQuery && !severityFilter && !statusFilter && (
                                         <Button variant="outline" onClick={handleOpenCreateDialog}>
-                                            <Plus className="h-4 w-4 mr-2" />
+                                            <AddIcon className="h-4 w-4 mr-2" />
                                             Report First Incident
                                         </Button>
                                     )}
@@ -421,7 +419,7 @@ export default function DisciplinaryManagement() {
                                                     <DropdownMenu>
                                                         <DropdownMenuTrigger asChild>
                                                             <Button variant="ghost" size="icon">
-                                                                <MoreVertical className="h-4 w-4" />
+                                                                <MoreVertIcon className="h-4 w-4" />
                                                             </Button>
                                                         </DropdownMenuTrigger>
                                                         <DropdownMenuContent align="end">
@@ -430,11 +428,11 @@ export default function DisciplinaryManagement() {
                                                             <DropdownMenuItem
                                                                 onClick={() => setViewingIncidentId(incident.id)}
                                                             >
-                                                                <Eye className="h-4 w-4 mr-2" />
+                                                                <VisibilityIcon className="h-4 w-4 mr-2" />
                                                                 View Details
                                                             </DropdownMenuItem>
                                                             <DropdownMenuItem onClick={() => handleEditIncident(incident)}>
-                                                                <Pencil className="h-4 w-4 mr-2" />
+                                                                <EditIcon className="h-4 w-4 mr-2" />
                                                                 Edit Incident
                                                             </DropdownMenuItem>
                                                         </DropdownMenuContent>
@@ -459,7 +457,7 @@ export default function DisciplinaryManagement() {
                         <CardContent>
                             {hearings?.length === 0 ? (
                                 <div className="text-center py-8 text-muted-foreground">
-                                    <Gavel className="h-10 w-10 mx-auto mb-2 opacity-50" />
+                                    <GavelIcon className="h-10 w-10 mx-auto mb-2 opacity-50" />
                                     <p>No upcoming hearings scheduled</p>
                                 </div>
                             ) : (
@@ -502,7 +500,7 @@ export default function DisciplinaryManagement() {
                         <CardContent>
                             {sanctions?.length === 0 ? (
                                 <div className="text-center py-8 text-muted-foreground">
-                                    <FileText className="h-10 w-10 mx-auto mb-2 opacity-50" />
+                                    <DescriptionIcon className="h-10 w-10 mx-auto mb-2 opacity-50" />
                                     <p>No active sanctions</p>
                                 </div>
                             ) : (
@@ -678,7 +676,7 @@ export default function DisciplinaryManagement() {
                                 Cancel
                             </Button>
                             <Button type="submit" disabled={isSubmitting}>
-                                {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                                {isSubmitting && <CircularProgress className="mr-2 h-4 w-4 animate-spin" />}
                                 {editingIncidentId ? 'Update' : 'Report Incident'}
                             </Button>
                         </DialogFooter>

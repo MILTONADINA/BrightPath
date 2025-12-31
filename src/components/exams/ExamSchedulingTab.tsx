@@ -1,4 +1,9 @@
 import { useState } from "react";
+import AccessTimeIcon from "@mui/icons-material/AccessTime";
+import AddIcon from "@mui/icons-material/Add";
+import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import WarningIcon from "@mui/icons-material/Warning";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -10,7 +15,6 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Plus, Calendar, Clock, AlertTriangle, CheckCircle } from "lucide-react";
 import { CreateExamScheduleDialog } from "./ExamScheduleDialog";
 
 export function ExamSchedulingTab() {
@@ -72,9 +76,9 @@ export function ExamSchedulingTab() {
   const getStatusIcon = (status: string) => {
     switch (status) {
       case "scheduled":
-        return <CheckCircle className="h-4 w-4 text-success" />;
+        return <CheckCircleIcon className="h-4 w-4 text-success" />;
       case "conflict":
-        return <AlertTriangle className="h-4 w-4 text-destructive" />;
+        return <WarningIcon className="h-4 w-4 text-destructive" />;
       default:
         return null;
     }
@@ -90,7 +94,7 @@ export function ExamSchedulingTab() {
           </p>
         </div>
         <Button onClick={() => setCreateDialogOpen(true)} className="w-full sm:w-auto min-h-[48px] sm:min-h-[40px] touch-manipulation">
-          <Plus className="h-4 w-4 sm:h-3 sm:w-3 mr-2" />
+          <AddIcon className="h-4 w-4 sm:h-3 sm:w-3 mr-2" />
           Schedule Exam
         </Button>
       </div>
@@ -104,7 +108,7 @@ export function ExamSchedulingTab() {
                 <p className="text-sm sm:text-xs md:text-[10px] text-muted-foreground">Total Exams</p>
                 <p className="text-2xl sm:text-xl md:text-lg font-bold mt-1">{scheduledExams.length}</p>
               </div>
-              <Calendar className="h-8 w-8 sm:h-6 sm:w-6 md:h-5 md:w-5 text-primary shrink-0" />
+              <CalendarTodayIcon className="h-8 w-8 sm:h-6 sm:w-6 md:h-5 md:w-5 text-primary shrink-0" />
             </div>
           </CardContent>
         </Card>
@@ -118,7 +122,7 @@ export function ExamSchedulingTab() {
                   {scheduledExams.filter((e) => e.status === "scheduled").length}
                 </p>
               </div>
-              <CheckCircle className="h-8 w-8 sm:h-6 sm:w-6 md:h-5 md:w-5 text-success shrink-0" />
+              <CheckCircleIcon className="h-8 w-8 sm:h-6 sm:w-6 md:h-5 md:w-5 text-success shrink-0" />
             </div>
           </CardContent>
         </Card>
@@ -132,7 +136,7 @@ export function ExamSchedulingTab() {
                   {scheduledExams.filter((e) => e.status === "conflict").length}
                 </p>
               </div>
-              <AlertTriangle className="h-8 w-8 sm:h-6 sm:w-6 md:h-5 md:w-5 text-destructive shrink-0" />
+              <WarningIcon className="h-8 w-8 sm:h-6 sm:w-6 md:h-5 md:w-5 text-destructive shrink-0" />
             </div>
           </CardContent>
         </Card>
@@ -146,7 +150,7 @@ export function ExamSchedulingTab() {
                   {scheduledExams.reduce((sum, e) => sum + e.duration, 0) / 60}h
                 </p>
               </div>
-              <Clock className="h-8 w-8 sm:h-6 sm:w-6 md:h-5 md:w-5 text-warning shrink-0" />
+              <AccessTimeIcon className="h-8 w-8 sm:h-6 sm:w-6 md:h-5 md:w-5 text-warning shrink-0" />
             </div>
           </CardContent>
         </Card>
@@ -211,7 +215,7 @@ export function ExamSchedulingTab() {
         <Card className="border-destructive">
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-destructive">
-              <AlertTriangle className="h-5 w-5" />
+              <WarningIcon className="h-5 w-5" />
               Scheduling Conflicts Detected
             </CardTitle>
             <CardDescription>

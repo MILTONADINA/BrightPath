@@ -1,5 +1,8 @@
 import { useNetworkStatus } from '@/hooks/useOffline';
-import { WifiOff, Wifi, Cloud, CloudOff } from 'lucide-react';
+import CloudIcon from "@mui/icons-material/Cloud";
+import CloudOffIcon from "@mui/icons-material/CloudOff";
+import WifiIcon from "@mui/icons-material/Wifi";
+import WifiOffIcon from "@mui/icons-material/WifiOff";
 import { cn } from '@/lib/utils';
 
 export function OfflineIndicator() {
@@ -20,12 +23,12 @@ export function OfflineIndicator() {
         >
             {isOnline ? (
                 <>
-                    <Cloud className="h-4 w-4 animate-pulse" />
+                    <CloudIcon className="h-4 w-4 animate-pulse" />
                     <span>Syncing {pendingRequests} item{pendingRequests !== 1 ? 's' : ''}...</span>
                 </>
             ) : (
                 <>
-                    <WifiOff className="h-4 w-4" />
+                    <WifiOffIcon className="h-4 w-4" />
                     <span>You're offline</span>
                     {pendingRequests > 0 && (
                         <span className="ml-1 px-2 py-0.5 bg-white/20 rounded-full text-xs">
@@ -50,7 +53,7 @@ export function OfflineBanner() {
         <div className="bg-destructive text-destructive-foreground p-4">
             <div className="container mx-auto flex items-center justify-between">
                 <div className="flex items-center gap-3">
-                    <CloudOff className="h-5 w-5" />
+                    <CloudOffIcon className="h-5 w-5" />
                     <div>
                         <p className="font-medium">You're currently offline</p>
                         <p className="text-sm opacity-90">
@@ -79,12 +82,12 @@ export function NetworkStatusBadge() {
         >
             {isOnline ? (
                 <>
-                    <Wifi className="h-3 w-3" />
+                    <WifiIcon className="h-3 w-3" />
                     <span>Online</span>
                 </>
             ) : (
                 <>
-                    <WifiOff className="h-3 w-3" />
+                    <WifiOffIcon className="h-3 w-3" />
                     <span>Offline</span>
                 </>
             )}

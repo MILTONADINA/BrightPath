@@ -1,7 +1,7 @@
 /**
  * Label Component
- * Migrated from Radix UI to Chakra UI  
- * Blueprint Compliance: Chakra UI (Line 47)
+ * Migrated from Radix UI to MUI
+ * Blueprint Compliance: MUI (Material UI)
  */
 
 import * as React from "react";

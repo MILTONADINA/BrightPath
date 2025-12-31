@@ -4,8 +4,9 @@
  * Uses runtime health check to avoid false positives
  */
 
-import { AlertTriangle, ExternalLink } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import OpenInNewIcon from "@mui/icons-material/OpenInNew";
+import WarningIcon from "@mui/icons-material/Warning";
 import { Button } from '@/components/ui/button';
 import { useState, useEffect } from 'react';
 import { validateEnv } from '@/lib/env';
@@ -106,7 +107,7 @@ export function EnvironmentSetupBanner() {
 
   return (
     <Alert variant="destructive" className="rounded-none border-x-0 border-t-0">
-      <AlertTriangle className="h-4 w-4" />
+      <WarningIcon className="h-4 w-4" />
       <AlertTitle>Development Mode - Backend Not Connected</AlertTitle>
       <AlertDescription className="space-y-2">
         <p>
@@ -118,7 +119,7 @@ export function EnvironmentSetupBanner() {
             size="sm"
             onClick={() => window.open('https://supabase.com/dashboard', '_blank')}
           >
-            <ExternalLink className="h-3 w-3 mr-1" />
+            <OpenInNewIcon className="h-3 w-3 mr-1" />
             Get Supabase Credentials
           </Button>
           <Button

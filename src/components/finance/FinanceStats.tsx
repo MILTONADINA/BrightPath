@@ -1,7 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
+import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import ErrorIcon from "@mui/icons-material/Error";
+import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { DollarSign, TrendingUp, AlertCircle, CheckCircle } from "lucide-react";
 
 export default function FinanceStats() {
   const { data: stats } = useQuery({
@@ -32,25 +35,25 @@ export default function FinanceStats() {
     {
       title: "Total Revenue",
       value: `$${stats?.totalRevenue.toLocaleString() || 0}`,
-      icon: DollarSign,
+      icon: AttachMoneyIcon,
       color: "text-green-500",
     },
     {
       title: "Outstanding",
       value: `$${stats?.totalOutstanding.toLocaleString() || 0}`,
-      icon: TrendingUp,
+      icon: TrendingUpIcon,
       color: "text-orange-500",
     },
     {
       title: "Paid Invoices",
       value: stats?.paidCount || 0,
-      icon: CheckCircle,
+      icon: CheckCircleIcon,
       color: "text-green-500",
     },
     {
       title: "Overdue",
       value: stats?.overdueCount || 0,
-      icon: AlertCircle,
+      icon: ErrorIcon,
       color: "text-red-500",
     },
   ];

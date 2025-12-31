@@ -1,5 +1,5 @@
-import { Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import CircularProgress from "@mui/material/CircularProgress";
 
 interface LoadingSpinnerProps {
   size?: "sm" | "md" | "lg";
@@ -23,7 +23,7 @@ export function LoadingSpinner({ size = "md", text, className }: LoadingSpinnerP
       aria-live="polite"
       aria-label={loadingText}
     >
-      <Loader2
+      <CircularProgress
         className={cn("animate-spin text-primary", sizeClasses[size])}
         aria-hidden="true"
       />

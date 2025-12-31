@@ -1,8 +1,12 @@
 import { useState, useEffect, useCallback } from "react";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import CircularProgress from "@mui/material/CircularProgress";
+import CreditCardIcon from "@mui/icons-material/CreditCard";
+import ErrorIcon from "@mui/icons-material/Error";
+import InfoIcon from "@mui/icons-material/Info";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Info, CheckCircle2, Loader2, AlertCircle, CreditCard } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Invoice } from "@/types/common";
 import { formatCurrency } from "@/lib/utils";
@@ -81,7 +85,7 @@ export function StripePaymentDialog({ open, onOpenChange, invoice, balance }: St
       <DialogContent className="sm:max-w-md" data-testid="stripe-payment-dialog">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <CreditCard className="h-5 w-5" />
+            <CreditCardIcon className="h-5 w-5" />
             Card Payment (Stripe)
           </DialogTitle>
           <DialogDescription>
@@ -95,7 +99,7 @@ export function StripePaymentDialog({ open, onOpenChange, invoice, balance }: St
 
         {errorMessage && (
           <Alert variant="destructive">
-            <AlertCircle className="h-4 w-4" />
+            <ErrorIcon className="h-4 w-4" />
             <AlertDescription>{errorMessage}</AlertDescription>
           </Alert>
         )}
@@ -105,22 +109,22 @@ export function StripePaymentDialog({ open, onOpenChange, invoice, balance }: St
             <Alert variant={paymentStatus?.status === "completed" ? "default" : paymentStatus?.status === "failed" ? "destructive" : "default"}>
               {isCheckingStatus ? (
                 <>
-                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <CircularProgress className="h-4 w-4 animate-spin" />
                   <AlertDescription>Processing payment...</AlertDescription>
                 </>
               ) : paymentStatus?.status === "completed" ? (
                 <>
-                  <CheckCircle2 className="h-4 w-4" />
+                  <CheckCircleIcon className="h-4 w-4" />
                   <AlertDescription>Payment successful! Your invoice has been updated.</AlertDescription>
                 </>
               ) : paymentStatus?.status === "failed" ? (
                 <>
-                  <AlertCircle className="h-4 w-4" />
+                  <ErrorIcon className="h-4 w-4" />
                   <AlertDescription>Payment failed. Please try again or contact support.</AlertDescription>
                 </>
               ) : (
                 <>
-                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <CircularProgress className="h-4 w-4 animate-spin" />
                   <AlertDescription>
                     Waiting for payment confirmation...
                   </AlertDescription>
@@ -157,7 +161,7 @@ export function StripePaymentDialog({ open, onOpenChange, invoice, balance }: St
         ) : (
           <>
             <Alert>
-              <Info className="h-4 w-4" />
+              <InfoIcon className="h-4 w-4" />
               <AlertDescription>
                 Your payment will be processed securely through Stripe. You can use any major credit or debit card.
               </AlertDescription>
@@ -184,7 +188,7 @@ export function StripePaymentDialog({ open, onOpenChange, invoice, balance }: St
               </Button>
               {paymentStatus?.status === "completed" && (
                 <Button onClick={handleClose}>
-                  <CheckCircle2 className="mr-2 h-4 w-4" />
+                  <CheckCircleIcon className="mr-2 h-4 w-4" />
                   Done
                 </Button>
               )}
@@ -200,12 +204,12 @@ export function StripePaymentDialog({ open, onOpenChange, invoice, balance }: St
               >
                 {initiateStripeMutation.isPending ? (
                   <>
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    <CircularProgress className="mr-2 h-4 w-4 animate-spin" />
                     Processing...
                   </>
                 ) : (
                   <>
-                    <CreditCard className="mr-2 h-4 w-4" />
+                    <CreditCardIcon className="mr-2 h-4 w-4" />
                     Pay with Card
                   </>
                 )}

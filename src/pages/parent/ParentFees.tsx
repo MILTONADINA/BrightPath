@@ -5,6 +5,14 @@
  */
 
 import { useState, useEffect } from "react";
+import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import CreditCardIcon from "@mui/icons-material/CreditCard";
+import DescriptionIcon from "@mui/icons-material/Description";
+import DownloadIcon from "@mui/icons-material/Download";
+import ErrorIcon from "@mui/icons-material/Error";
+import ReceiptIcon from "@mui/icons-material/Receipt";
+import SmartphoneIcon from "@mui/icons-material/Smartphone";
 import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -15,16 +23,6 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useChildrenForParent } from "@/hooks/useStudents";
 import { supabase } from "@/integrations/supabase/client";
 import { formatCurrency } from "@/lib/utils";
-import {
-  DollarSign,
-  CreditCard,
-  Download,
-  Smartphone,
-  Receipt,
-  CheckCircle,
-  AlertCircle,
-  FileText,
-} from "lucide-react";
 import { MpesaPaymentDialog } from "@/components/fees/MpesaPaymentDialog";
 import { AirtelMoneyPaymentDialog } from "@/components/fees/AirtelMoneyPaymentDialog";
 import { MTNMobileMoneyPaymentDialog } from "@/components/fees/MTNMobileMoneyPaymentDialog";
@@ -235,7 +233,7 @@ export default function ParentFees() {
             <CardTitle className="text-sm font-medium text-muted-foreground">
               Total Outstanding
             </CardTitle>
-            <AlertCircle className="h-5 w-5 text-warning" />
+            <ErrorIcon className="h-5 w-5 text-warning" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{formatCurrency(totalOutstanding, profile?.currency || "KES")}</div>
@@ -246,7 +244,7 @@ export default function ParentFees() {
             <CardTitle className="text-sm font-medium text-muted-foreground">
               Total Paid
             </CardTitle>
-            <CheckCircle className="h-5 w-5 text-success" />
+            <CheckCircleIcon className="h-5 w-5 text-success" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold text-success">{formatCurrency(totalPaid, profile?.currency || "KES")}</div>
@@ -257,7 +255,7 @@ export default function ParentFees() {
             <CardTitle className="text-sm font-medium text-muted-foreground">
               Total Invoices
             </CardTitle>
-            <Receipt className="h-5 w-5 text-muted-foreground" />
+            <ReceiptIcon className="h-5 w-5 text-muted-foreground" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{invoices?.length || 0}</div>
@@ -336,7 +334,7 @@ export default function ParentFees() {
                             className="min-h-[44px]"
                             size="lg"
                           >
-                            <CreditCard className="mr-2 h-4 w-4" />
+                            <CreditCardIcon className="mr-2 h-4 w-4" />
                             Pay Now
                           </Button>
                         )}
@@ -345,7 +343,7 @@ export default function ParentFees() {
                           onClick={() => handleDownloadReceipt(invoice.id)}
                           className="min-h-[44px]"
                         >
-                          <Download className="mr-2 h-4 w-4" />
+                          <DownloadIcon className="mr-2 h-4 w-4" />
                           Receipt
                         </Button>
                       </div>

@@ -1,42 +1,47 @@
 import { describe, it, expect } from 'vitest';
+import PeopleIcon from "@mui/icons-material/People";
 import { render } from '@testing-library/react';
-import { ChakraProvider } from '@chakra-ui/react';
+import { ThemeProvider as MuiThemeProvider } from '@mui/material/styles';
+import CssBaseline from '@mui/material/CssBaseline';
+import { lightTheme } from '@/theme/muiTheme';
 import { StatCard } from '@/components/shared/StatCard';
-import { Users } from 'lucide-react';
 
-// Wrapper for ChakraProvider (Chakra v2 compatible)
-const renderWithChakra = (component: React.ReactElement) => {
+// Wrapper for MUI ThemeProvider
+const renderWithTheme = (component: React.ReactElement) => {
   return render(
-    <ChakraProvider>{component}</ChakraProvider>
+    <MuiThemeProvider theme={lightTheme}>
+      <CssBaseline />
+      {component}
+    </MuiThemeProvider>
   );
 };
 
 describe('StatCard Component', () => {
   it('should render stat card with title and value', () => {
-    const { container } = renderWithChakra(
-      <StatCard title="Total Students" value="150" icon={Users} />
+    const { container } = renderWithTheme(
+      <StatCard title="Total Students" value="150" icon={PeopleIcon} />
     );
     expect(container.textContent).toContain('Total Students');
     expect(container.textContent).toContain('150');
   });
 
   it('should render stat card with icon', () => {
-    const { container } = renderWithChakra(
+    const { container } = renderWithTheme(
       <StatCard
         title="Total Students"
         value="150"
-        icon={Users}
+        icon={PeopleIcon}
       />
     );
     expect(container.querySelector('svg')).toBeDefined();
   });
 
   it('should render stat card with trend', () => {
-    const { container } = renderWithChakra(
+    const { container } = renderWithTheme(
       <StatCard
         title="Total Students"
         value="150"
-        icon={Users}
+        icon={PeopleIcon}
         trend={{ value: 12, isPositive: true }}
       />
     );
@@ -44,11 +49,11 @@ describe('StatCard Component', () => {
   });
 
   it('should render stat card with description', () => {
-    const { container } = renderWithChakra(
+    const { container } = renderWithTheme(
       <StatCard
         title="Total Students"
         value="150"
-        icon={Users}
+        icon={PeopleIcon}
         description="Active students this term"
       />
     );
@@ -56,11 +61,11 @@ describe('StatCard Component', () => {
   });
 
   it('should show positive trend indicator', () => {
-    const { container } = renderWithChakra(
+    const { container } = renderWithTheme(
       <StatCard
         title="Total Students"
         value="150"
-        icon={Users}
+        icon={PeopleIcon}
         trend={{ value: 12, isPositive: true }}
       />
     );
@@ -68,11 +73,11 @@ describe('StatCard Component', () => {
   });
 
   it('should show negative trend indicator', () => {
-    const { container } = renderWithChakra(
+    const { container } = renderWithTheme(
       <StatCard
         title="Total Students"
         value="150"
-        icon={Users}
+        icon={PeopleIcon}
         trend={{ value: 5, isPositive: false }}
       />
     );

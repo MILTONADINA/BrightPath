@@ -1,9 +1,13 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import BoltIcon from "@mui/icons-material/Bolt";
+import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
+import CreditCardIcon from "@mui/icons-material/CreditCard";
+import DescriptionIcon from "@mui/icons-material/Description";
+import MailIcon from "@mui/icons-material/Mail";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
-import { Zap, FileText, Mail, CreditCard, Calendar } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
@@ -33,7 +37,7 @@ export function AutomationSettingsCard() {
         <div className="flex items-center justify-between">
           <div className="space-y-0.5">
             <Label className="flex items-center gap-2">
-              <FileText className="h-4 w-4" />
+              <DescriptionIcon className="h-4 w-4" />
               Auto Invoice Generation
             </Label>
             <p className="text-sm text-muted-foreground">
@@ -53,7 +57,7 @@ export function AutomationSettingsCard() {
         <div className="flex items-center justify-between">
           <div className="space-y-0.5">
             <Label className="flex items-center gap-2">
-              <CreditCard className="h-4 w-4" />
+              <CreditCardIcon className="h-4 w-4" />
               Auto Payment Processing
             </Label>
             <p className="text-sm text-muted-foreground">
@@ -73,7 +77,7 @@ export function AutomationSettingsCard() {
         <div className="flex items-center justify-between">
           <div className="space-y-0.5">
             <Label className="flex items-center gap-2">
-              <Mail className="h-4 w-4" />
+              <MailIcon className="h-4 w-4" />
               Auto Receipt Sending
             </Label>
             <p className="text-sm text-muted-foreground">
@@ -93,7 +97,7 @@ export function AutomationSettingsCard() {
         <div className="flex items-center justify-between">
           <div className="space-y-0.5">
             <Label className="flex items-center gap-2">
-              <Calendar className="h-4 w-4" />
+              <CalendarTodayIcon className="h-4 w-4" />
               Auto Reminder Sending
             </Label>
             <p className="text-sm text-muted-foreground">
@@ -113,7 +117,7 @@ export function AutomationSettingsCard() {
         <div className="flex items-center justify-between">
           <div className="space-y-0.5">
             <Label className="flex items-center gap-2">
-              <Zap className="h-4 w-4" />
+              <BoltIcon className="h-4 w-4" />
               Auto Subscription Suspension
             </Label>
             <p className="text-sm text-muted-foreground">
@@ -133,7 +137,7 @@ export function AutomationSettingsCard() {
         <div className="flex items-center justify-between">
           <div className="space-y-0.5">
             <Label className="flex items-center gap-2">
-              <Zap className="h-4 w-4" />
+              <BoltIcon className="h-4 w-4" />
               Auto Subscription Reactivation
             </Label>
             <p className="text-sm text-muted-foreground">

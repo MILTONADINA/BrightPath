@@ -1,4 +1,10 @@
 import { useState } from "react";
+import AccessTimeIcon from "@mui/icons-material/AccessTime";
+import CancelIcon from "@mui/icons-material/Cancel";
+import ErrorIcon from "@mui/icons-material/Error";
+import PeopleIcon from "@mui/icons-material/People";
+import PersonIcon from "@mui/icons-material/Person";
+import SecurityIcon from "@mui/icons-material/Security";
 import {
   useImpersonationAudit,
   useImpersonationStats,
@@ -29,7 +35,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { AlertCircle, Clock, User, Users, Shield, XCircle } from "lucide-react";
 import { format, formatDistanceToNow } from "date-fns";
 
 export default function ImpersonationAuditPage() {
@@ -99,7 +104,7 @@ export default function ImpersonationAuditPage() {
             <CardTitle className="text-sm font-medium">
               Total Sessions
             </CardTitle>
-            <Users className="h-4 w-4 text-muted-foreground" />
+            <PeopleIcon className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">
@@ -111,7 +116,7 @@ export default function ImpersonationAuditPage() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <CardTitle className="text-sm font-medium">Active Now</CardTitle>
-            <AlertCircle className="h-4 w-4 text-orange-500" />
+            <ErrorIcon className="h-4 w-4 text-orange-500" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold text-orange-600">
@@ -123,7 +128,7 @@ export default function ImpersonationAuditPage() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <CardTitle className="text-sm font-medium">Unique Admins</CardTitle>
-            <Shield className="h-4 w-4 text-muted-foreground" />
+            <SecurityIcon className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">
@@ -135,7 +140,7 @@ export default function ImpersonationAuditPage() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <CardTitle className="text-sm font-medium">Avg Duration</CardTitle>
-            <Clock className="h-4 w-4 text-muted-foreground" />
+            <AccessTimeIcon className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">
@@ -208,7 +213,7 @@ export default function ImpersonationAuditPage() {
                     <TableRow key={log.id}>
                       <TableCell>
                         <div className="flex items-center gap-2">
-                          <User className="h-4 w-4" />
+                          <PersonIcon className="h-4 w-4" />
                           <div>
                             <div className="font-medium">
                               {log.impersonator?.first_name}{" "}
@@ -260,7 +265,7 @@ export default function ImpersonationAuditPage() {
                             onClick={() => handleEndSession(log.id)}
                             disabled={endImpersonation.isPending}
                           >
-                            <XCircle className="h-4 w-4 mr-1" />
+                            <CancelIcon className="h-4 w-4 mr-1" />
                             End
                           </Button>
                         )}

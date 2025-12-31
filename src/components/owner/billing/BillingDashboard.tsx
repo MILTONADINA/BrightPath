@@ -1,5 +1,8 @@
 import { Card, CardContent } from "@/components/ui/card";
-import { DollarSign, FileText, AlertCircle, TrendingUp } from "lucide-react";
+import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
+import DescriptionIcon from "@mui/icons-material/Description";
+import ErrorIcon from "@mui/icons-material/Error";
+import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import { useBillingDashboard } from "@/hooks/useBillingDashboard";
 import { InvoiceStatusTracker } from "./InvoiceStatusTracker";
 import { QuickActionsCard } from "./QuickActionsCard";
@@ -22,7 +25,7 @@ export function BillingDashboard() {
         currency: "KES",
         maximumFractionDigits: 0,
       }).format(Number(stats?.totalRevenue || 0)),
-      icon: DollarSign,
+      icon: AttachMoneyIcon,
       color: "text-green-600",
       bgColor: "bg-green-100",
     },
@@ -33,7 +36,7 @@ export function BillingDashboard() {
         currency: "KES",
         maximumFractionDigits: 0,
       }).format(Number(stats?.thisMonthRevenue || 0)),
-      icon: TrendingUp,
+      icon: TrendingUpIcon,
       color: "text-blue-600",
       bgColor: "bg-blue-100",
     },
@@ -44,14 +47,14 @@ export function BillingDashboard() {
         currency: "KES",
         maximumFractionDigits: 0,
       }).format(Number(stats?.pendingAmount || 0)),
-      icon: FileText,
+      icon: DescriptionIcon,
       color: "text-orange-600",
       bgColor: "bg-orange-100",
     },
     {
       label: "Overdue Invoices",
       value: stats?.overdueInvoices || 0,
-      icon: AlertCircle,
+      icon: ErrorIcon,
       color: "text-red-600",
       bgColor: "bg-red-100",
     },

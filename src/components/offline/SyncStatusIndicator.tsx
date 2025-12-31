@@ -4,6 +4,13 @@
  */
 
 import { useOfflineSync } from "@/hooks/useOfflineSync";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import CircularProgress from "@mui/material/CircularProgress";
+import CloseIcon from "@mui/icons-material/Close";
+import ErrorIcon from "@mui/icons-material/Error";
+import RefreshIcon from "@mui/icons-material/Refresh";
+import WifiIcon from "@mui/icons-material/Wifi";
+import WifiOffIcon from "@mui/icons-material/WifiOff";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
@@ -12,15 +19,6 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import {
-  Wifi,
-  WifiOff,
-  RefreshCw,
-  AlertCircle,
-  CheckCircle2,
-  X,
-  Loader2,
-} from "lucide-react";
 import { Separator } from "@/components/ui/separator";
 
 export function SyncStatusIndicator() {
@@ -52,12 +50,12 @@ export function SyncStatusIndicator() {
           disabled={isSyncing}
         >
           {isOnline ? (
-            <Wifi className="h-4 w-4 mr-2" />
+            <WifiIcon className="h-4 w-4 mr-2" />
           ) : (
-            <WifiOff className="h-4 w-4 mr-2" />
+            <WifiOffIcon className="h-4 w-4 mr-2" />
           )}
           {isSyncing ? (
-            <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+            <CircularProgress className="h-4 w-4 mr-2 animate-spin" />
           ) : (
             <span>{totalPending}</span>
           )}
@@ -76,9 +74,9 @@ export function SyncStatusIndicator() {
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               {isOnline ? (
-                <CheckCircle2 className="h-4 w-4 text-green-500" />
+                <CheckCircleIcon className="h-4 w-4 text-green-500" />
               ) : (
-                <AlertCircle className="h-4 w-4 text-yellow-500" />
+                <ErrorIcon className="h-4 w-4 text-yellow-500" />
               )}
               <span className="font-semibold">
                 {isOnline ? "Online" : "Offline"}
@@ -86,7 +84,7 @@ export function SyncStatusIndicator() {
             </div>
             {isSyncing && (
               <Badge variant="secondary" className="gap-1">
-                <Loader2 className="h-3 w-3 animate-spin" />
+                <CircularProgress className="h-3 w-3 animate-spin" />
                 Syncing...
               </Badge>
             )}
@@ -138,7 +136,7 @@ export function SyncStatusIndicator() {
                 onClick={syncQueue}
                 className="flex-1"
               >
-                <RefreshCw className="h-4 w-4 mr-2" />
+                <RefreshIcon className="h-4 w-4 mr-2" />
                 Sync Now
               </Button>
             )}
@@ -159,7 +157,7 @@ export function SyncStatusIndicator() {
                 onClick={clearQueue}
                 className="text-destructive hover:text-destructive"
               >
-                <X className="h-4 w-4" />
+                <CloseIcon className="h-4 w-4" />
               </Button>
             )}
           </div>
@@ -189,11 +187,11 @@ export function SyncStatusBadge() {
       className="gap-1"
     >
       {isSyncing ? (
-        <Loader2 className="h-3 w-3 animate-spin" />
+        <CircularProgress className="h-3 w-3 animate-spin" />
       ) : isOnline ? (
-        <Wifi className="h-3 w-3" />
+        <WifiIcon className="h-3 w-3" />
       ) : (
-        <WifiOff className="h-3 w-3" />
+        <WifiOffIcon className="h-3 w-3" />
       )}
       {pendingCount > 0 && <span>{pendingCount}</span>}
     </Badge>

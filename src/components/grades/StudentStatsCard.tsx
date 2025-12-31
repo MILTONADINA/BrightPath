@@ -1,11 +1,15 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import EmojiEventsIcon from "@mui/icons-material/EmojiEvents";
+import GpsFixedIcon from "@mui/icons-material/GpsFixed";
+import MenuBookIcon from "@mui/icons-material/MenuBook";
+import RemoveIcon from "@mui/icons-material/Remove";
+import TrendingDownIcon from "@mui/icons-material/TrendingDown";
+import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
-import { TrendingUp, TrendingDown, Minus, Trophy, Target, Award, BookOpen } from "lucide-react";
 import { useStudentStats } from "@/hooks/useStudentStats";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { AlertCircle } from "lucide-react";
 
 interface StudentStatsCardProps {
   studentId: string;
@@ -51,9 +55,9 @@ export function StudentStatsCard({
   }
 
   const getTrendIcon = () => {
-    if (stats.trend === "improving") return <TrendingUp className="h-4 w-4 text-success" />;
-    if (stats.trend === "declining") return <TrendingDown className="h-4 w-4 text-destructive" />;
-    return <Minus className="h-4 w-4 text-muted-foreground" />;
+    if (stats.trend === "improving") return <TrendingUpIcon className="h-4 w-4 text-success" />;
+    if (stats.trend === "declining") return <TrendingDownIcon className="h-4 w-4 text-destructive" />;
+    return <RemoveIcon className="h-4 w-4 text-muted-foreground" />;
   };
 
   const getTrendColor = () => {
@@ -69,7 +73,7 @@ export function StudentStatsCard({
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3 sm:pb-2">
             <CardTitle className="text-base sm:text-sm font-medium">Average Score</CardTitle>
-            <Target className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 text-muted-foreground shrink-0" />
+            <GpsFixedIcon className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 text-muted-foreground shrink-0" />
           </CardHeader>
           <CardContent>
             <div className="text-3xl sm:text-2xl md:text-xl lg:text-lg font-bold">{stats.averagePercentage.toFixed(1)}%</div>
@@ -80,7 +84,7 @@ export function StudentStatsCard({
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3 sm:pb-2">
             <CardTitle className="text-base sm:text-sm font-medium">Pass Rate</CardTitle>
-            <Award className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 text-muted-foreground shrink-0" />
+            <EmojiEventsIcon className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 text-muted-foreground shrink-0" />
           </CardHeader>
           <CardContent>
             <div className="text-3xl sm:text-2xl md:text-xl lg:text-lg font-bold">{stats.passRate.toFixed(1)}%</div>
@@ -109,7 +113,7 @@ export function StudentStatsCard({
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3 sm:pb-2">
               <CardTitle className="text-base sm:text-sm font-medium">Class Position</CardTitle>
-              <Trophy className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 text-muted-foreground shrink-0" />
+              <EmojiEventsIcon className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 text-muted-foreground shrink-0" />
             </CardHeader>
             <CardContent>
               <div className="text-3xl sm:text-2xl md:text-xl lg:text-lg font-bold">
@@ -127,7 +131,7 @@ export function StudentStatsCard({
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-3 sm:gap-2.5 md:gap-2 text-2xl sm:text-xl md:text-lg">
-            <BookOpen className="h-7 w-7 sm:h-6 sm:w-6 md:h-5 md:w-5" />
+            <MenuBookIcon className="h-7 w-7 sm:h-6 sm:w-6 md:h-5 md:w-5" />
             Subject Performance
           </CardTitle>
           <CardDescription className="text-base sm:text-sm">Average scores across different subjects</CardDescription>

@@ -1,9 +1,11 @@
 import { useState } from "react";
+import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import SkipNextIcon from "@mui/icons-material/SkipNext";
 import { useNavigate } from "react-router-dom";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { CheckCircle2, ArrowRight, SkipForward } from "lucide-react";
 import type { OnboardingStepProps } from "@/types/onboarding";
 
 const TOUR_STEPS = [
@@ -57,7 +59,7 @@ export function TourStep({ onSkip }: OnboardingStepProps) {
         <CardHeader className="text-center">
           <div className="flex justify-center mb-4">
             <div className="rounded-full bg-primary/10 p-6">
-              <CheckCircle2 className="h-12 w-12 text-primary" />
+              <CheckCircleIcon className="h-12 w-12 text-primary" />
             </div>
           </div>
           <CardTitle>You're All Set!</CardTitle>
@@ -68,7 +70,7 @@ export function TourStep({ onSkip }: OnboardingStepProps) {
         <CardContent className="space-y-4">
           <Button onClick={handleComplete} className="w-full" size="lg">
             Go to Dashboard
-            <ArrowRight className="ml-2 h-4 w-4" />
+            <ArrowForwardIcon className="ml-2 h-4 w-4" />
           </Button>
         </CardContent>
       </Card>
@@ -91,7 +93,7 @@ export function TourStep({ onSkip }: OnboardingStepProps) {
                 size="sm"
                 onClick={() => onSkip("Already familiar")}
               >
-                <SkipForward className="h-4 w-4 mr-2" />
+                <SkipNextIcon className="h-4 w-4 mr-2" />
                 Skip Tour
               </Button>
             )}
@@ -128,12 +130,12 @@ export function TourStep({ onSkip }: OnboardingStepProps) {
               {currentStep < TOUR_STEPS.length - 1 ? (
                 <>
                   Next
-                  <ArrowRight className="ml-2 h-4 w-4" />
+                  <ArrowForwardIcon className="ml-2 h-4 w-4" />
                 </>
               ) : (
                 <>
                   Finish Tour
-                  <CheckCircle2 className="ml-2 h-4 w-4" />
+                  <CheckCircleIcon className="ml-2 h-4 w-4" />
                 </>
               )}
             </Button>

@@ -4,6 +4,13 @@
  */
 
 import { useState, useEffect } from "react";
+import AccessTimeIcon from "@mui/icons-material/AccessTime";
+import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
+import CancelIcon from "@mui/icons-material/Cancel";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import ErrorIcon from "@mui/icons-material/Error";
+import PersonIcon from "@mui/icons-material/Person";
+import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -13,7 +20,6 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useAuth } from "@/contexts/AuthContext";
 import { useChildrenForParent } from "@/hooks/useStudents";
 import { supabase } from "@/integrations/supabase/client";
-import { Calendar, CheckCircle, XCircle, Clock, AlertCircle, User, TrendingUp } from "lucide-react";
 import { format, startOfMonth, endOfMonth, eachDayOfInterval, isSameDay, isWeekend } from "date-fns";
 import { cn } from "@/lib/utils";
 
@@ -152,13 +158,13 @@ const ChildAttendance = () => {
   const getStatusIcon = (status: AttendanceStatus) => {
     switch (status) {
       case "present":
-        return <CheckCircle className="h-4 w-4 text-green-600" />;
+        return <CheckCircleIcon className="h-4 w-4 text-green-600" />;
       case "absent":
-        return <XCircle className="h-4 w-4 text-red-600" />;
+        return <CancelIcon className="h-4 w-4 text-red-600" />;
       case "late":
-        return <Clock className="h-4 w-4 text-yellow-600" />;
+        return <AccessTimeIcon className="h-4 w-4 text-yellow-600" />;
       case "excused":
-        return <AlertCircle className="h-4 w-4 text-blue-600" />;
+        return <ErrorIcon className="h-4 w-4 text-blue-600" />;
       default:
         return null;
     }
@@ -194,7 +200,7 @@ const ChildAttendance = () => {
           </p>
         </div>
         <Alert>
-          <AlertCircle className="h-4 w-4" />
+          <ErrorIcon className="h-4 w-4" />
           <AlertDescription>
             No children found. Please contact the school administrator to link your child's account.
           </AlertDescription>
@@ -237,7 +243,7 @@ const ChildAttendance = () => {
 
       {!selectedChildId ? (
         <Alert>
-          <AlertCircle className="h-4 w-4" />
+          <ErrorIcon className="h-4 w-4" />
           <AlertDescription>
             Please select a child to view their attendance.
           </AlertDescription>
@@ -249,7 +255,7 @@ const ChildAttendance = () => {
             <Card className="w-full md:w-auto">
               <CardContent className="pt-6">
                 <div className="flex items-center gap-3">
-                  <User className="h-8 w-8 text-muted-foreground" />
+                  <PersonIcon className="h-8 w-8 text-muted-foreground" />
                   <div>
                     <p className="font-semibold">{selectedChild?.name}</p>
                     <p className="text-sm text-muted-foreground">
@@ -282,7 +288,7 @@ const ChildAttendance = () => {
             <Card>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                 <CardTitle className="text-sm font-medium">Attendance Rate</CardTitle>
-                <TrendingUp className="h-4 w-4 text-muted-foreground" />
+                <TrendingUpIcon className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
                 <div className="text-2xl font-bold">{stats.rate}%</div>
@@ -292,7 +298,7 @@ const ChildAttendance = () => {
             <Card>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                 <CardTitle className="text-sm font-medium">Present</CardTitle>
-                <CheckCircle className="h-4 w-4 text-green-600" />
+                <CheckCircleIcon className="h-4 w-4 text-green-600" />
               </CardHeader>
               <CardContent>
                 <div className="text-2xl font-bold text-green-600">{stats.present}</div>
@@ -302,7 +308,7 @@ const ChildAttendance = () => {
             <Card>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                 <CardTitle className="text-sm font-medium">Absent</CardTitle>
-                <XCircle className="h-4 w-4 text-red-600" />
+                <CancelIcon className="h-4 w-4 text-red-600" />
               </CardHeader>
               <CardContent>
                 <div className="text-2xl font-bold text-red-600">{stats.absent}</div>
@@ -312,7 +318,7 @@ const ChildAttendance = () => {
             <Card>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                 <CardTitle className="text-sm font-medium">Late</CardTitle>
-                <Clock className="h-4 w-4 text-yellow-600" />
+                <AccessTimeIcon className="h-4 w-4 text-yellow-600" />
               </CardHeader>
               <CardContent>
                 <div className="text-2xl font-bold text-yellow-600">{stats.late}</div>
@@ -322,7 +328,7 @@ const ChildAttendance = () => {
             <Card>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                 <CardTitle className="text-sm font-medium">Excused</CardTitle>
-                <AlertCircle className="h-4 w-4 text-blue-600" />
+                <ErrorIcon className="h-4 w-4 text-blue-600" />
               </CardHeader>
               <CardContent>
                 <div className="text-2xl font-bold text-blue-600">{stats.excused}</div>
@@ -334,7 +340,7 @@ const ChildAttendance = () => {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <Calendar className="h-5 w-5" />
+                <CalendarTodayIcon className="h-5 w-5" />
                 Attendance Calendar - {format(selectedMonth, "MMMM yyyy")}
               </CardTitle>
               <CardDescription>Daily attendance status with notes</CardDescription>
@@ -444,7 +450,7 @@ const ChildAttendance = () => {
                 </div>
               ) : !attendanceRecords || attendanceRecords.length === 0 ? (
                 <Alert>
-                  <AlertCircle className="h-4 w-4" />
+                  <ErrorIcon className="h-4 w-4" />
                   <AlertDescription>
                     No attendance records found for this month.
                   </AlertDescription>

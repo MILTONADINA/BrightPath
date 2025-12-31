@@ -15,7 +15,7 @@ export interface SyncAction {
     id: string;
     operation: 'create' | 'update' | 'delete';
     table: string;
-    data: Record<string, unknown>;
+    data: any;
     timestamp: number;
     retryCount: number;
     status: 'pending' | 'syncing' | 'failed' | 'completed';
@@ -131,7 +131,7 @@ export class DataSyncService {
      */
     private async preloadEntity(
         entityType: string,
-        options: { filter?: Record<string, unknown>; limit?: number } = {}
+        options: { filter?: any; limit?: number } = {}
     ): Promise<void> {
         try {
             let query = supabase.from(entityType).select('*');
@@ -139,10 +139,10 @@ export class DataSyncService {
             // Apply filters
             if (options.filter) {
                 Object.entries(options.filter).forEach(([key, value]) => {
-                    if (typeof value === 'object' && value !== null && 'gte' in (value as object)) {
-                        query = query.gte(key, (value as { gte: string }).gte);
+                    if (typeof value === 'object' && 'gte' in value) {
+                        query = query.gte(key, value.gte);
                     } else {
-                        query = query.eq(key, value as string);
+                        query = query.eq(key, value);
                     }
                 });
             }
@@ -158,7 +158,7 @@ export class DataSyncService {
 
             if (data && data.length > 0) {
                 // Save to IndexedDB
-                await OfflineCache.saveMany(entityType as 'students' | 'attendance' | 'grades' | 'invoices' | 'messages' | 'syncQueue' | 'metadata', data as Record<string, unknown>[]);
+                await OfflineCache.saveMany(entityType as any, data);
                 await MetadataStore.setLastSync(entityType);
                 // Preloaded data for offline use
             }
@@ -254,7 +254,7 @@ export class DataSyncService {
     /**
      * Execute a sync action
      */
-    private async executeAction(action: SyncAction): Promise<unknown> {
+    private async executeAction(action: SyncAction): Promise<any> {
         const { operation, table, data } = action;
 
         switch (operation) {
@@ -355,12 +355,9 @@ export class DataSyncService {
      * Resolve conflict between local and remote data
      * Strategy: Last write wins based on updated_at timestamp
      */
-    private resolveConflict(
-        local: { updated_at?: string; created_at?: string },
-        remote: { updated_at?: string; created_at?: string }
-    ): { updated_at?: string; created_at?: string } {
-        const localTime = new Date(local.updated_at || local.created_at || 0).getTime();
-        const remoteTime = new Date(remote.updated_at || remote.created_at || 0).getTime();
+    private resolveConflict(local: any, remote: any): any {
+        const localTime = new Date(local.updated_at || local.created_at).getTime();
+        const remoteTime = new Date(remote.updated_at || remote.created_at).getTime();
 
         // Last write wins - return whichever has the more recent timestamp
         if (remoteTime > localTime) {

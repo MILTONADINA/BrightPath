@@ -1,4 +1,8 @@
 import { useState } from "react";
+import CircularProgress from "@mui/material/CircularProgress";
+import DescriptionIcon from "@mui/icons-material/Description";
+import NotificationsIcon from "@mui/icons-material/Notifications";
+import SecurityIcon from "@mui/icons-material/Security";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -15,7 +19,6 @@ import {
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
-import { Loader2, FileText, Shield, Bell } from "lucide-react";
 import type { OnboardingStepProps } from "@/types/onboarding";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -152,7 +155,7 @@ export function ConsentStep({ onNext, correlationId }: OnboardingStepProps) {
                                     htmlFor="termsAccepted"
                                     className="flex items-center gap-2 cursor-pointer"
                                 >
-                                    <FileText className="h-4 w-4" />
+                                    <DescriptionIcon className="h-4 w-4" />
                                     <span>
                                         I accept the{" "}
                                         <a
@@ -188,7 +191,7 @@ export function ConsentStep({ onNext, correlationId }: OnboardingStepProps) {
                                     htmlFor="privacyAccepted"
                                     className="flex items-center gap-2 cursor-pointer"
                                 >
-                                    <Shield className="h-4 w-4" />
+                                    <SecurityIcon className="h-4 w-4" />
                                     <span>
                                         I accept the{" "}
                                         <a
@@ -224,7 +227,7 @@ export function ConsentStep({ onNext, correlationId }: OnboardingStepProps) {
                                     htmlFor="dataProcessingAccepted"
                                     className="flex items-center gap-2 cursor-pointer"
                                 >
-                                    <FileText className="h-4 w-4" />
+                                    <DescriptionIcon className="h-4 w-4" />
                                     <span>
                                         I consent to the processing of my personal data as described
                                         in the Privacy Policy *
@@ -252,7 +255,7 @@ export function ConsentStep({ onNext, correlationId }: OnboardingStepProps) {
                                     htmlFor="communicationsOptIn"
                                     className="flex items-center gap-2 cursor-pointer"
                                 >
-                                    <Bell className="h-4 w-4" />
+                                    <NotificationsIcon className="h-4 w-4" />
                                     <span>
                                         I would like to receive product updates, newsletters, and
                                         important announcements (optional)
@@ -264,7 +267,7 @@ export function ConsentStep({ onNext, correlationId }: OnboardingStepProps) {
 
                     {/* Info Alert */}
                     <Alert>
-                        <Shield className="h-4 w-4" />
+                        <SecurityIcon className="h-4 w-4" />
                         <AlertDescription>
                             <strong>Your Privacy Matters</strong>
                             <br />
@@ -285,7 +288,7 @@ export function ConsentStep({ onNext, correlationId }: OnboardingStepProps) {
                                 !dataProcessingAccepted
                             }
                         >
-                            {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                            {isSaving && <CircularProgress className="mr-2 h-4 w-4 animate-spin" />}
                             Accept & Continue
                         </Button>
                     </div>

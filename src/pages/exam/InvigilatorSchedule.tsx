@@ -5,6 +5,11 @@
  */
 
 import { useState } from 'react';
+import AccessTimeIcon from "@mui/icons-material/AccessTime";
+import AddIcon from "@mui/icons-material/Add";
+import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
+import HowToRegIcon from "@mui/icons-material/HowToReg";
+import PlaceIcon from "@mui/icons-material/Place";
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -28,14 +33,13 @@ import {
 } from '@/hooks/queries/useAdvancedFeatures';
 import { StaffSelector } from '@/components/shared/Selectors';
 import { useAuth } from '@/contexts/AuthContext';
-import { Calendar, UserCheck, Clock, MapPin, Plus } from 'lucide-react';
 import { format } from 'date-fns';
 import { toast } from 'sonner';
 
 export function InvigilatorSchedulePage() {
     const { user } = useAuth();
     const [assignDialogOpen, setAssignDialogOpen] = useState(false);
-    const [selectedEntry, setSelectedEntry] = useState<Record<string, unknown> | null>(null);
+    const [selectedEntry, setSelectedEntry] = useState<any>(null);
 
     const { data: examSessions } = useExamSessions();
     const currentSession = examSessions?.find(s => s.status === 'ongoing') || examSessions?.[0];
@@ -73,7 +77,7 @@ export function InvigilatorSchedulePage() {
                     <CardContent>
                         <div className="flex items-center gap-6 text-sm text-muted-foreground">
                             <div className="flex items-center gap-2">
-                                <Calendar className="h-4 w-4" />
+                                <CalendarTodayIcon className="h-4 w-4" />
                                 {format(new Date(currentSession.start_date), 'MMM dd')} -
                                 {format(new Date(currentSession.end_date), 'MMM dd, yyyy')}
                             </div>
@@ -115,7 +119,7 @@ export function InvigilatorSchedulePage() {
     );
 }
 
-function MyInvigilationSchedule({ schedule }: { schedule: Record<string, unknown>[] }) {
+function MyInvigilationSchedule({ schedule }: { schedule: any[] }) {
     if (schedule.length === 0) {
         return (
             <Card>
@@ -150,11 +154,11 @@ function MyInvigilationSchedule({ schedule }: { schedule: Record<string, unknown
                             </div>
                             <div className="flex items-center gap-4 text-sm text-muted-foreground">
                                 <div className="flex items-center gap-2">
-                                    <MapPin className="h-4 w-4" />
+                                    <PlaceIcon className="h-4 w-4" />
                                     {assignment.room}
                                 </div>
                                 <div className="flex items-center gap-2">
-                                    <Clock className="h-4 w-4" />
+                                    <AccessTimeIcon className="h-4 w-4" />
                                     {assignment.exam_timetable_entry?.duration_minutes} minutes
                                 </div>
                             </div>
@@ -169,7 +173,7 @@ function MyInvigilationSchedule({ schedule }: { schedule: Record<string, unknown
     );
 }
 
-function AllInvigilationAssignments({ timetable }: { timetable: Record<string, unknown>[] }) {
+function AllInvigilationAssignments({ timetable }: { timetable: any[] }) {
     return (
         <div className="space-y-3">
             {timetable.map((entry) => (
@@ -182,15 +186,15 @@ function AllInvigilationAssignments({ timetable }: { timetable: Record<string, u
                     <CardContent>
                         <div className="flex items-center gap-6 text-sm text-muted-foreground mb-4">
                             <div className="flex items-center gap-2">
-                                <Calendar className="h-4 w-4" />
+                                <CalendarTodayIcon className="h-4 w-4" />
                                 {format(new Date(entry.exam_date), 'MMM dd, yyyy')}
                             </div>
                             <div className="flex items-center gap-2">
-                                <Clock className="h-4 w-4" />
+                                <AccessTimeIcon className="h-4 w-4" />
                                 {entry.start_time} - {entry.end_time}
                             </div>
                             <div className="flex items-center gap-2">
-                                <MapPin className="h-4 w-4" />
+                                <PlaceIcon className="h-4 w-4" />
                                 {entry.venue}
                             </div>
                         </div>
@@ -213,7 +217,7 @@ function InvigilatorsList({ entryId }: { entryId: string }) {
         <div className="flex flex-wrap gap-2">
             {invigilators.map((inv) => (
                 <div key={inv.id} className="flex items-center gap-2 px-3 py-2 rounded-lg bg-muted">
-                    <UserCheck className="h-4 w-4" />
+                    <HowToRegIcon className="h-4 w-4" />
                     <span className="text-sm">{inv.staff?.users?.profiles?.full_name}</span>
                     <Badge variant={inv.role === 'chief_invigilator' ? 'default' : 'outline'} className="text-xs">
                         {inv.role}
@@ -225,7 +229,7 @@ function InvigilatorsList({ entryId }: { entryId: string }) {
     );
 }
 
-function UnassignedExams({ timetable, onAssign }: { timetable: Record<string, unknown>[]; onAssign: (entry: Record<string, unknown>) => void }) {
+function UnassignedExams({ timetable, onAssign }: { timetable: any[]; onAssign: (entry: any) => void }) {
     const unassigned = timetable.filter(entry =>
         !entry.invigilator_assignments || entry.invigilator_assignments.length === 0
     );
@@ -252,21 +256,21 @@ function UnassignedExams({ timetable, onAssign }: { timetable: Record<string, un
                                 <h4 className="font-semibold">{entry.subjects?.name} - {entry.grade_levels?.name}</h4>
                                 <div className="flex items-center gap-4 text-sm text-muted-foreground mt-2">
                                     <div className="flex items-center gap-2">
-                                        <Calendar className="h-4 w-4" />
+                                        <CalendarTodayIcon className="h-4 w-4" />
                                         {format(new Date(entry.exam_date), 'MMM dd, yyyy')}
                                     </div>
                                     <div className="flex items-center gap-2">
-                                        <Clock className="h-4 w-4" />
+                                        <AccessTimeIcon className="h-4 w-4" />
                                         {entry.start_time} - {entry.end_time}
                                     </div>
                                     <div className="flex items-center gap-2">
-                                        <MapPin className="h-4 w-4" />
+                                        <PlaceIcon className="h-4 w-4" />
                                         {entry.venue}
                                     </div>
                                 </div>
                             </div>
                             <Button size="sm" onClick={() => onAssign(entry)}>
-                                <Plus className="mr-2 h-4 w-4" />
+                                <AddIcon className="mr-2 h-4 w-4" />
                                 Assign Invigilator
                             </Button>
                         </div>
@@ -284,12 +288,12 @@ function AssignInvigilatorDialog({
 }: {
     open: boolean;
     onOpenChange: (open: boolean) => void;
-    examEntry: Record<string, unknown> | null;
+    examEntry: any;
 }) {
     const [formData, setFormData] = useState({
         staff_id: '',
         room: '',
-        role: 'invigilator' as 'invigilator' | 'chief_invigilator' | 'relief',
+        role: 'invigilator' as any,
         notes: '',
     });
 
@@ -334,7 +338,7 @@ function AssignInvigilatorDialog({
                         <select
                             className="w-full p-2 border rounded"
                             value={formData.role}
-                            onChange={(e) => setFormData({ ...formData, role: e.target.value as 'invigilator' | 'chief_invigilator' | 'relief' })}
+                            onChange={(e) => setFormData({ ...formData, role: e.target.value as any })}
                         >
                             <option value="invigilator">Invigilator</option>
                             <option value="chief_invigilator">Chief Invigilator</option>

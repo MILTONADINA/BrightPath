@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import ErrorIcon from "@mui/icons-material/Error";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -24,7 +25,6 @@ import {
 } from "@/hooks/useTimetable";
 import { DAYS_OF_WEEK, STANDARD_PERIODS } from "@/types/timetable";
 import { useClassSections, useCourses } from "@/hooks/useAcademicData";
-import { AlertCircle } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { prodConsole } from "@/lib/production-logger";
 
@@ -132,7 +132,7 @@ export function CreateSlotDialog({ open, onOpenChange, slot }: CreateSlotDialogP
         <form onSubmit={handleSubmit}>
           <div className="space-y-4 py-4">
             <Alert>
-              <AlertCircle className="h-4 w-4" />
+              <ErrorIcon className="h-4 w-4" />
               <AlertDescription className="text-xs">
                 The system will automatically detect conflicts with existing slots (same teacher, same time, or same room).
               </AlertDescription>

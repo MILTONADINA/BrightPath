@@ -1,6 +1,8 @@
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import ErrorIcon from "@mui/icons-material/Error";
+import InfoIcon from "@mui/icons-material/Info";
+import WarningIcon from "@mui/icons-material/Warning";
 import { Badge } from "@/components/ui/badge";
-import { AlertCircle, AlertTriangle, Info } from "lucide-react";
 
 interface Dependency {
   feature: string;
@@ -101,7 +103,7 @@ export function DependencyConflictChecker({
     <div className="space-y-3">
       {dependencies.length > 0 && (
         <Alert variant={hasBlockingIssues ? "destructive" : "default"}>
-          <AlertTriangle className="h-4 w-4" />
+          <WarningIcon className="h-4 w-4" />
           <AlertTitle>Missing Dependencies</AlertTitle>
           <AlertDescription>
             <div className="mt-2 space-y-2">
@@ -122,9 +124,9 @@ export function DependencyConflictChecker({
 
       {conflicts.map((conflict, index) => (
         <Alert key={index} variant={conflict.severity === "error" ? "destructive" : "default"}>
-          {conflict.severity === "error" && <AlertCircle className="h-4 w-4" />}
-          {conflict.severity === "warning" && <AlertTriangle className="h-4 w-4" />}
-          {conflict.severity === "info" && <Info className="h-4 w-4" />}
+          {conflict.severity === "error" && <ErrorIcon className="h-4 w-4" />}
+          {conflict.severity === "warning" && <WarningIcon className="h-4 w-4" />}
+          {conflict.severity === "info" && <InfoIcon className="h-4 w-4" />}
           <AlertTitle>
             {conflict.severity === "error" ? "Conflict" : "Warning"}
           </AlertTitle>
@@ -136,7 +138,7 @@ export function DependencyConflictChecker({
 
       {hasBlockingIssues && (
         <Alert variant="destructive">
-          <AlertCircle className="h-4 w-4" />
+          <ErrorIcon className="h-4 w-4" />
           <AlertDescription>
             Cannot save with unresolved blocking issues. Please resolve the errors above.
           </AlertDescription>

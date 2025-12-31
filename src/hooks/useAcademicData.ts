@@ -77,7 +77,7 @@ export function useCreateAcademicYear() {
       queryClient.invalidateQueries({ queryKey: ["academic_years"] });
       toast.success("Academic year created successfully");
     },
-    onError: (error: Error) => {
+    onError: (error: any) => {
       toast.error(`Failed to create academic year: ${error.message || "Unknown error"}`);
     },
   });
@@ -104,7 +104,7 @@ export function useUpdateAcademicYear() {
       queryClient.invalidateQueries({ queryKey: ["academic_years"] });
       toast.success("Academic year updated successfully");
     },
-    onError: (error: Error) => {
+    onError: (error: any) => {
       toast.error(`Failed to update academic year: ${error.message || "Unknown error"}`);
     },
   });
@@ -124,7 +124,7 @@ export function useDeleteAcademicYear() {
       queryClient.invalidateQueries({ queryKey: ["academic_years"] });
       toast.success("Academic year deleted successfully");
     },
-    onError: (error: Error) => {
+    onError: (error: any) => {
       toast.error(`Failed to delete academic year: ${error.message || "Unknown error"}`);
     },
   });
@@ -250,7 +250,7 @@ export function useCreateProgram() {
       queryClient.invalidateQueries({ queryKey: ["programs"] });
       toast.success("Program created successfully");
     },
-    onError: (error: Error) => {
+    onError: (error: any) => {
       toast.error(`Failed to create program: ${error.message || "Unknown error"}`);
     },
   });
@@ -277,7 +277,7 @@ export function useUpdateProgram() {
       queryClient.invalidateQueries({ queryKey: ["programs"] });
       toast.success("Program updated successfully");
     },
-    onError: (error: Error) => {
+    onError: (error: any) => {
       toast.error(`Failed to update program: ${error.message || "Unknown error"}`);
     },
   });
@@ -297,7 +297,7 @@ export function useDeleteProgram() {
       queryClient.invalidateQueries({ queryKey: ["programs"] });
       toast.success("Program deleted successfully");
     },
-    onError: (error: Error) => {
+    onError: (error: any) => {
       toast.error(`Failed to delete program: ${error.message || "Unknown error"}`);
     },
   });
@@ -342,7 +342,7 @@ export function useCreateClassSection() {
       queryClient.invalidateQueries({ queryKey: ["class_sections"] });
       toast.success("Class section created successfully");
     },
-    onError: (error: Error) => {
+    onError: (error: any) => {
       toast.error(`Failed to create class section: ${error.message || "Unknown error"}`);
     },
   });
@@ -369,7 +369,7 @@ export function useUpdateClassSection() {
       queryClient.invalidateQueries({ queryKey: ["class_sections"] });
       toast.success("Class section updated successfully");
     },
-    onError: (error: Error) => {
+    onError: (error: any) => {
       toast.error(`Failed to update class section: ${error.message || "Unknown error"}`);
     },
   });
@@ -389,7 +389,7 @@ export function useDeleteClassSection() {
       queryClient.invalidateQueries({ queryKey: ["class_sections"] });
       toast.success("Class section deleted successfully");
     },
-    onError: (error: Error) => {
+    onError: (error: any) => {
       toast.error(`Failed to delete class section: ${error.message || "Unknown error"}`);
     },
   });
@@ -432,7 +432,7 @@ export function useCreateCourse() {
       queryClient.invalidateQueries({ queryKey: ["courses"] });
       toast.success("Course created successfully");
     },
-    onError: (error: Error) => {
+    onError: (error: any) => {
       toast.error(`Failed to create course: ${error.message || "Unknown error"}`);
     },
   });
@@ -453,7 +453,7 @@ export function useUpdateCourse() {
       queryClient.invalidateQueries({ queryKey: ["courses"] });
       toast.success("Course updated successfully");
     },
-    onError: (error: Error) => {
+    onError: (error: any) => {
       toast.error(`Failed to update course: ${error.message || "Unknown error"}`);
     },
   });
@@ -473,7 +473,7 @@ export function useDeleteCourse() {
       queryClient.invalidateQueries({ queryKey: ["courses"] });
       toast.success("Course deleted successfully");
     },
-    onError: (error: Error) => {
+    onError: (error: any) => {
       toast.error(`Failed to delete course: ${error.message || "Unknown error"}`);
     },
   });

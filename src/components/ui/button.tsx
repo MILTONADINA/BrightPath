@@ -1,14 +1,13 @@
 /**
  * Button Component
- * Migrated from Radix UI to Chakra UI with asChild support
- * Blueprint Compliance: Chakra UI (Line 47)
+ * Migrated from Chakra UI to MUI
  */
 
-import { Button as ChakraButton, ButtonProps as ChakraButtonProps } from "@chakra-ui/react";
+import Button from "@mui/material/Button";
+import IconButton from "@mui/material/IconButton";
 import * as React from "react";
 
-// Map old Radix button variants to Chakra variants
-export interface ButtonProps extends Omit<ChakraButtonProps, "variant" | "colorScheme"> {
+export interface ButtonProps extends Omit<React.ComponentProps<typeof Button>, "variant" | "color"> {
   variant?: "default" | "destructive" | "outline" | "secondary" | "ghost" | "link" | "success" | "accent";
   size?: "default" | "sm" | "lg" | "icon";
   /**
@@ -18,72 +17,82 @@ export interface ButtonProps extends Omit<ChakraButtonProps, "variant" | "colorS
   asChild?: boolean;
 }
 
-const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
+const CustomButton = React.forwardRef<HTMLButtonElement, ButtonProps>(
   ({ variant = "default", size = "default", asChild = false, children, className, ...props }, ref) => {
-    // Map custom variants to Chakra props
-    const getVariantProps = () => {
+    // Map custom variants to MUI props
+    const getVariantProps = (): { variant?: "contained" | "outlined" | "text"; color?: "primary" | "secondary" | "error" | "success" | "info" | "warning" | "inherit" } => {
       switch (variant) {
         case "default":
-          return { colorScheme: "blue", variant: "solid" };
+          return { variant: "contained", color: "primary" };
         case "destructive":
-          return { colorScheme: "red", variant: "solid" };
+          return { variant: "contained", color: "error" };
         case "outline":
-          return { variant: "outline", colorScheme: "gray" };
+          return { variant: "outlined", color: "inherit" };
         case "secondary":
-          return { colorScheme: "gray", variant: "solid" };
+          return { variant: "contained", color: "secondary" };
         case "ghost":
-          return { variant: "ghost" };
+          return { variant: "text", color: "inherit" };
         case "link":
-          return { variant: "link" };
+          return { variant: "text", color: "primary" };
         case "success":
-          return { colorScheme: "green", variant: "solid" };
+          return { variant: "contained", color: "success" };
         case "accent":
-          return { colorScheme: "purple", variant: "solid" };
+          return { variant: "contained", color: "secondary" };
         default:
-          return { colorScheme: "blue", variant: "solid" };
+          return { variant: "contained", color: "primary" };
       }
     };
 
-    // Map sizes
-    const chakraSize = size === "default" ? "md" : size === "icon" ? "md" : size;
+    // Map sizes to MUI sizes
+    const muiSize = size === "default" ? "medium" : size === "lg" ? "large" : "small";
 
     const variantProps = getVariantProps();
 
     // asChild implementation: Clone the first child element and apply button styles
     if (asChild && React.isValidElement(children)) {
-      // Extract the child's existing props
       const childProps = children.props as Record<string, unknown>;
       
-      // Merge className if the child has one
       const mergedClassName = [childProps.className, className]
         .filter(Boolean)
         .join(" ");
 
-      // Clone the child with merged props
       return React.cloneElement(children, {
         ...childProps,
         className: mergedClassName || undefined,
-        // Pass through button-like props for styling
         "data-variant": variant,
         "data-size": size,
       } as React.HTMLAttributes<HTMLElement>);
     }
 
+    // Icon buttons use MUI's IconButton
+    if (size === "icon") {
+      return (
+        <IconButton
+          ref={ref}
+          color={variantProps.color}
+          className={className}
+          {...props}
+        >
+          {children}
+        </IconButton>
+      );
+    }
+
     return (
-      <ChakraButton
+      <Button
         ref={ref}
-        size={chakraSize}
+        size={muiSize}
         className={className}
         {...variantProps}
         {...props}
       >
         {children}
-      </ChakraButton>
+      </Button>
     );
   }
 );
 
-Button.displayName = "Button";
+CustomButton.displayName = "Button";
 
 // buttonVariants function for className generation (used by calendar, pagination, etc.)
 const buttonVariants = ({ variant = "default", size = "default" }: { variant?: ButtonProps["variant"]; size?: ButtonProps["size"] } = {}) => {
@@ -109,4 +118,4 @@ const buttonVariants = ({ variant = "default", size = "default" }: { variant?: B
 };
 
 // eslint-disable-next-line react-refresh/only-export-components
-export { Button, buttonVariants };
+export { CustomButton as Button, buttonVariants };

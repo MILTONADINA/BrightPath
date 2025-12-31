@@ -4,6 +4,11 @@
  */
 
 import { useState, useEffect } from "react";
+import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
+import ChatIcon from "@mui/icons-material/Chat";
+import PublicIcon from "@mui/icons-material/Public";
+import SchoolIcon from "@mui/icons-material/School";
+import SecurityIcon from "@mui/icons-material/Security";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -12,7 +17,6 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { PageHeader } from "@/components/shared/PageHeader";
-import { School, Calendar, MessageSquare, Shield, Globe } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
@@ -551,23 +555,23 @@ export default function SchoolSettings() {
       <Tabs defaultValue="profile" className="space-y-6">
         <TabsList>
           <TabsTrigger value="profile">
-            <School className="h-4 w-4 mr-2" />
+            <SchoolIcon className="h-4 w-4 mr-2" />
             Profile
           </TabsTrigger>
           <TabsTrigger value="terms">
-            <Calendar className="h-4 w-4 mr-2" />
+            <CalendarTodayIcon className="h-4 w-4 mr-2" />
             Academic Terms
           </TabsTrigger>
           <TabsTrigger value="channels">
-            <MessageSquare className="h-4 w-4 mr-2" />
+            <ChatIcon className="h-4 w-4 mr-2" />
             Communication
           </TabsTrigger>
           <TabsTrigger value="privacy">
-            <Shield className="h-4 w-4 mr-2" />
+            <SecurityIcon className="h-4 w-4 mr-2" />
             Privacy & Consent
           </TabsTrigger>
           <TabsTrigger value="localization">
-            <Globe className="h-4 w-4 mr-2" />
+            <PublicIcon className="h-4 w-4 mr-2" />
             Localization
           </TabsTrigger>
         </TabsList>

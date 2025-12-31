@@ -4,8 +4,9 @@
  */
 
 import { Progress } from "@/components/ui/progress";
+import CheckIcon from "@mui/icons-material/Check";
+import WarningIcon from "@mui/icons-material/Warning";
 import { Button } from "@/components/ui/button";
-import { AlertTriangle, Check } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useFeatureLimit } from "@/hooks/usePlanGating";
 
@@ -31,7 +32,7 @@ export function UsageMeter({
   if (isUnlimited) {
     return (
       <div className="flex items-center gap-2 text-sm text-muted-foreground">
-        <Check className="h-4 w-4 text-green-500" />
+        <CheckIcon className="h-4 w-4 text-green-500" />
         <span>{label || "Unlimited"}</span>
       </div>
     );
@@ -66,7 +67,7 @@ export function UsageMeter({
       />
       {isAtLimit && showUpgrade && (
         <div className="flex items-center gap-2 p-2 rounded-md bg-destructive/10 text-destructive">
-          <AlertTriangle className="h-4 w-4 flex-shrink-0" />
+          <WarningIcon className="h-4 w-4 flex-shrink-0" />
           <span className="text-xs flex-1">Limit reached</span>
           <Button
             size="sm"

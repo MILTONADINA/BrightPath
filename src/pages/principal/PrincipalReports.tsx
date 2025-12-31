@@ -1,6 +1,7 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import DescriptionIcon from "@mui/icons-material/Description";
+import DownloadIcon from "@mui/icons-material/Download";
 import { Button } from "@/components/ui/button";
-import { FileText, Download } from "lucide-react";
 
 const PrincipalReports = () => {
   return (
@@ -13,7 +14,7 @@ const PrincipalReports = () => {
           </p>
         </div>
         <Button>
-          <Download className="mr-2 h-4 w-4" />
+          <DownloadIcon className="mr-2 h-4 w-4" />
           Export Report
         </Button>
       </div>
@@ -22,7 +23,7 @@ const PrincipalReports = () => {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <FileText className="h-5 w-5" />
+              <DescriptionIcon className="h-5 w-5" />
               Academic Performance
             </CardTitle>
             <CardDescription>Grade distributions and trends</CardDescription>
@@ -37,7 +38,7 @@ const PrincipalReports = () => {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <FileText className="h-5 w-5" />
+              <DescriptionIcon className="h-5 w-5" />
               Attendance Reports
             </CardTitle>
             <CardDescription>Presence and absence analysis</CardDescription>

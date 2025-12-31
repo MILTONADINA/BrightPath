@@ -1,8 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
+import DescriptionIcon from "@mui/icons-material/Description";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { FileText } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import type { AuditLogEntry } from "@/types/database";
 
@@ -25,7 +25,7 @@ export default function AuditLogs() {
     <div className="container mx-auto p-6 space-y-6">
       <div>
         <h1 className="text-3xl font-bold flex items-center gap-2">
-          <FileText className="h-8 w-8" />
+          <DescriptionIcon className="h-8 w-8" />
           Audit Logs
         </h1>
         <p className="text-muted-foreground">Complete history of system actions and changes</p>

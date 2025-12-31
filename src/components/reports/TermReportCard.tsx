@@ -1,7 +1,8 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import DownloadIcon from "@mui/icons-material/Download";
+import PrintIcon from "@mui/icons-material/Print";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Download, Printer } from "lucide-react";
 import { useStudentReport } from "@/hooks/useStudentReport";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SubjectPerformance } from "@/types/common";
@@ -91,7 +92,7 @@ export function TermReportCard({ studentId, termId }: TermReportCardProps) {
             onClick={handlePrint}
             className="flex-1 sm:flex-initial min-h-[44px] sm:min-h-[36px] touch-manipulation"
           >
-            <Printer className="h-5 w-5 sm:h-4 sm:w-4 mr-2" />
+            <PrintIcon className="h-5 w-5 sm:h-4 sm:w-4 mr-2" />
             <span className="text-base sm:text-sm">Print</span>
           </Button>
           <Button
@@ -100,7 +101,7 @@ export function TermReportCard({ studentId, termId }: TermReportCardProps) {
             onClick={handleDownload}
             className="flex-1 sm:flex-initial min-h-[44px] sm:min-h-[36px] touch-manipulation"
           >
-            <Download className="h-5 w-5 sm:h-4 sm:w-4 mr-2" />
+            <DownloadIcon className="h-5 w-5 sm:h-4 sm:w-4 mr-2" />
             <span className="text-base sm:text-sm">Download</span>
           </Button>
         </div>

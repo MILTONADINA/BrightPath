@@ -4,12 +4,13 @@
  */
 
 import { useState, useEffect, useCallback } from "react";
+import CircularProgress from "@mui/material/CircularProgress";
+import SecurityIcon from "@mui/icons-material/Security";
 import { useAuth } from "@/contexts/AuthContext";
 import { otpService } from "@/lib/auth/otpService";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
-import { Loader2, Shield } from "lucide-react";
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
 
 interface StepUpVerificationProps {
@@ -137,7 +138,7 @@ export function StepUpVerification({
       <DialogContent>
         <DialogHeader>
           <div className="flex items-center space-x-2">
-            <Shield className="h-5 w-5 text-primary" />
+            <SecurityIcon className="h-5 w-5 text-primary" />
             <DialogTitle>Verify Your Identity</DialogTitle>
           </div>
           <DialogDescription>
@@ -147,7 +148,7 @@ export function StepUpVerification({
 
         {step === "check" && (
           <div className="flex justify-center py-8">
-            <Loader2 className="h-8 w-8 animate-spin text-primary" />
+            <CircularProgress className="h-8 w-8 animate-spin text-primary" />
           </div>
         )}
 
@@ -161,7 +162,7 @@ export function StepUpVerification({
             </p>
             <div className="flex space-x-2">
               <Button onClick={handleSendOTP} disabled={isLoading}>
-                {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                {isLoading && <CircularProgress className="mr-2 h-4 w-4 animate-spin" />}
                 Send Verification Code
               </Button>
               <Button variant="outline" onClick={onCancel} disabled={isLoading}>
@@ -193,7 +194,7 @@ export function StepUpVerification({
                 onClick={handleVerifyOTP}
                 disabled={isLoading || otpCode.length !== 6}
               >
-                {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                {isLoading && <CircularProgress className="mr-2 h-4 w-4 animate-spin" />}
                 Verify
               </Button>
               <Button variant="outline" onClick={onCancel} disabled={isLoading}>

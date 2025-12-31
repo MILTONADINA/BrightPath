@@ -5,6 +5,9 @@
  */
 
 import { useState } from "react";
+import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
+import InfoIcon from "@mui/icons-material/Info";
+import SchoolIcon from "@mui/icons-material/School";
 import { useNavigate } from "react-router-dom";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -15,7 +18,6 @@ import { TermsTab } from "@/components/academic/TermsTab";
 import { ProgramsTab } from "@/components/academic/ProgramsTab";
 import { ClassSectionsTab } from "@/components/academic/ClassSectionsTab";
 import { CoursesTab } from "@/components/academic/CoursesTab";
-import { Info, GraduationCap, ArrowRight } from "lucide-react";
 import type { OnboardingStepProps } from "@/types/onboarding";
 
 export function AcademicStructureStep({ onNext, onSkip, stepNumber, totalSteps }: OnboardingStepProps) {
@@ -43,7 +45,7 @@ export function AcademicStructureStep({ onNext, onSkip, stepNumber, totalSteps }
       <Card>
         <CardHeader>
           <div className="flex items-center gap-3 mb-2">
-            <GraduationCap className="h-8 w-8 sm:h-6 sm:w-6 text-primary" />
+            <SchoolIcon className="h-8 w-8 sm:h-6 sm:w-6 text-primary" />
             <div>
               <CardTitle className="text-3xl sm:text-2xl">Academic Structure Setup</CardTitle>
               <CardDescription className="text-lg sm:text-base mt-1">
@@ -54,7 +56,7 @@ export function AcademicStructureStep({ onNext, onSkip, stepNumber, totalSteps }
         </CardHeader>
         <CardContent className="space-y-6 sm:space-y-4">
           <Alert>
-            <Info className="h-5 w-5" />
+            <InfoIcon className="h-5 w-5" />
             <AlertDescription className="text-base sm:text-sm">
               Setting up your academic structure now will help you get started quickly. You can always configure this later from Settings → Academic Setup.
             </AlertDescription>
@@ -121,7 +123,7 @@ export function AcademicStructureStep({ onNext, onSkip, stepNumber, totalSteps }
               size="lg"
             >
               Continue
-              <ArrowRight className="ml-2 h-5 w-5" />
+              <ArrowForwardIcon className="ml-2 h-5 w-5" />
             </Button>
             {onSkip && (
               <Button

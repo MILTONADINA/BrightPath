@@ -1,4 +1,7 @@
 import { useState } from "react";
+import DescriptionIcon from "@mui/icons-material/Description";
+import DownloadIcon from "@mui/icons-material/Download";
+import UploadIcon from "@mui/icons-material/Upload";
 import {
   Dialog,
   DialogContent,
@@ -10,7 +13,6 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Upload, FileText, Download } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 
 interface ImportDialogProps {
@@ -60,7 +62,7 @@ export function ImportDialog({
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         <Button variant="outline">
-          <Upload className="h-4 w-4 mr-2" />
+          <UploadIcon className="h-4 w-4 mr-2" />
           Import
         </Button>
       </DialogTrigger>
@@ -72,7 +74,7 @@ export function ImportDialog({
 
         <div className="space-y-4 py-4">
           <Alert>
-            <FileText className="h-4 w-4" />
+            <DescriptionIcon className="h-4 w-4" />
             <AlertDescription>
               Upload a CSV file with the required columns. Download the template
               below to ensure correct formatting.
@@ -100,7 +102,7 @@ export function ImportDialog({
             onClick={downloadTemplate}
             className="w-full"
           >
-            <Download className="h-4 w-4 mr-2" />
+            <DownloadIcon className="h-4 w-4 mr-2" />
             Download Template
           </Button>
 

@@ -1,4 +1,9 @@
 import { useState } from "react";
+import AddIcon from "@mui/icons-material/Add";
+import DownloadIcon from "@mui/icons-material/Download";
+import FilterListIcon from "@mui/icons-material/FilterList";
+import MoreVertIcon from "@mui/icons-material/MoreVert";
+import SearchIcon from "@mui/icons-material/Search";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardDescription, CardHeader } from "@/components/ui/card";
@@ -11,7 +16,6 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { Search, Plus, Download, Filter, MoreVertical } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -100,7 +104,7 @@ const Students = () => {
                 disabled={!students?.length}
                 className="min-h-[56px] sm:min-h-[44px]"
               >
-                <Download className="mr-4 sm:mr-2 h-8 w-8 sm:h-4 sm:w-4" />
+                <DownloadIcon className="mr-4 sm:mr-2 h-8 w-8 sm:h-4 sm:w-4" />
                 <span className="text-lg sm:text-base">Export</span>
               </Button>
             </FeatureGate>
@@ -110,7 +114,7 @@ const Students = () => {
               onClick={() => setIsAddDialogOpen(true)}
               className="min-h-[56px] sm:min-h-[44px]"
             >
-              <Plus className="mr-4 sm:mr-2 h-8 w-8 sm:h-4 sm:w-4" />
+              <AddIcon className="mr-4 sm:mr-2 h-8 w-8 sm:h-4 sm:w-4" />
               <span className="text-lg sm:text-base">Add Student</span>
             </Button>
           </div>
@@ -135,7 +139,7 @@ const Students = () => {
           <CardHeader>
             <div className="flex flex-col gap-5 sm:gap-4 md:flex-row md:items-center md:justify-between">
               <div className="relative flex-1">
-                <Search className="absolute left-5 sm:left-3 top-1/2 h-8 w-8 sm:h-4 sm:w-4 -translate-y-1/2 text-muted-foreground" />
+                <SearchIcon className="absolute left-5 sm:left-3 top-1/2 h-8 w-8 sm:h-4 sm:w-4 -translate-y-1/2 text-muted-foreground" />
                 <Input
                   placeholder="Search students by name, ID, or guardian..."
                   className="pl-16 sm:pl-10 text-xl sm:text-sm min-h-[56px] sm:min-h-[44px]"
@@ -147,7 +151,7 @@ const Students = () => {
                 variant="outline"
                 className="w-full sm:w-auto min-h-[56px] sm:min-h-[44px] text-lg sm:text-base"
               >
-                <Filter className="mr-4 sm:mr-2 h-8 w-8 sm:h-4 sm:w-4" />
+                <FilterListIcon className="mr-4 sm:mr-2 h-8 w-8 sm:h-4 sm:w-4" />
                 Filters
               </Button>
             </div>
@@ -211,7 +215,7 @@ const Students = () => {
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
                             <Button variant="ghost" size="icon" aria-label="Student actions menu">
-                              <MoreVertical className="h-4 w-4" aria-hidden="true" />
+                              <MoreVertIcon className="h-4 w-4" aria-hidden="true" />
                             </Button>
                           </DropdownMenuTrigger>
                           <DropdownMenuContent align="end">

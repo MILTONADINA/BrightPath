@@ -1,4 +1,8 @@
 import { useState, useEffect } from "react";
+import CircularProgress from "@mui/material/CircularProgress";
+import LinkIcon from "@mui/icons-material/Link";
+import NotificationsIcon from "@mui/icons-material/Notifications";
+import PeopleIcon from "@mui/icons-material/People";
 import {
   Dialog,
   DialogContent,
@@ -35,7 +39,6 @@ import {
 } from "@/hooks/useCalendarEvents";
 import { useClassSections } from "@/hooks/useAcademicData";
 import { useDepartments } from "@/hooks/useDepartments";
-import { Loader2, CalendarIcon, Link2, Bell, Users } from "lucide-react";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
 
@@ -337,7 +340,7 @@ export function CalendarEventDialog({
           {/* Meeting Integration */}
           <div className="space-y-4 sm:space-y-4 p-4 sm:p-4 border rounded-lg bg-muted/30">
             <div className="flex items-center gap-2">
-              <Link2 className="h-5 w-5 sm:h-5 sm:w-5" />
+              <LinkIcon className="h-5 w-5 sm:h-5 sm:w-5" />
               <Label className="text-base sm:text-base font-medium">
                 Meeting Integration (Optional)
               </Label>
@@ -390,7 +393,7 @@ export function CalendarEventDialog({
           {/* Reminder Settings */}
           <div className="space-y-4 sm:space-y-4 p-4 sm:p-4 border rounded-lg bg-muted/30">
             <div className="flex items-center gap-2">
-              <Bell className="h-5 w-5 sm:h-5 sm:w-5" />
+              <NotificationsIcon className="h-5 w-5 sm:h-5 sm:w-5" />
               <Label className="text-base sm:text-base font-medium">
                 Reminder Settings
               </Label>
@@ -454,7 +457,7 @@ export function CalendarEventDialog({
           {!event && (
             <div className="space-y-4 sm:space-y-4 p-4 sm:p-4 border rounded-lg bg-muted/30">
               <div className="flex items-center gap-2">
-                <Users className="h-5 w-5 sm:h-5 sm:w-5" />
+                <PeopleIcon className="h-5 w-5 sm:h-5 sm:w-5" />
                 <Label className="text-base sm:text-base font-medium">
                   Who Should Receive Reminders?
                 </Label>
@@ -617,7 +620,7 @@ export function CalendarEventDialog({
               style={{ backgroundColor: selectedType?.color }}
               className="text-primary-foreground min-h-[44px] sm:min-h-[40px] w-full sm:w-auto"
             >
-              {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              {isLoading && <CircularProgress className="mr-2 h-4 w-4 animate-spin" />}
               {event ? "Update Event" : "Create Event"}
             </Button>
           </DialogFooter>

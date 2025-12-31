@@ -1,5 +1,5 @@
 import { format } from "date-fns";
-import { CalendarIcon } from "lucide-react";
+import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
@@ -41,7 +41,7 @@ export function DatePicker({
             className
           )}
         >
-          <CalendarIcon className="mr-3 sm:mr-2 h-6 w-6 sm:h-4 sm:w-4" />
+          <CalendarTodayIcon className="mr-3 sm:mr-2 h-6 w-6 sm:h-4 sm:w-4" />
           {date ? format(date, "PPP") : <span>{placeholder}</span>}
         </Button>
       </PopoverTrigger>
@@ -90,7 +90,7 @@ export function DateRangePicker({
             className
           )}
         >
-          <CalendarIcon className="mr-3 sm:mr-2 h-6 w-6 sm:h-4 sm:w-4" />
+          <CalendarTodayIcon className="mr-3 sm:mr-2 h-6 w-6 sm:h-4 sm:w-4" />
           {dateRange?.from ? (
             dateRange.to ? (
               <>

@@ -1,4 +1,9 @@
 import { useState } from "react";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import DescriptionIcon from "@mui/icons-material/Description";
+import DownloadIcon from "@mui/icons-material/Download";
+import ErrorIcon from "@mui/icons-material/Error";
+import UploadIcon from "@mui/icons-material/Upload";
 import { z } from "zod";
 import {
   Dialog,
@@ -8,13 +13,6 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import {
-  Upload,
-  Download,
-  CheckCircle,
-  AlertCircle,
-  FileText,
-} from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -670,7 +668,7 @@ export function BulkUserImportDialog({
               onClick={downloadTemplate}
               className="w-full"
             >
-              <Download className="mr-2 h-4 w-4" />
+              <DownloadIcon className="mr-2 h-4 w-4" />
               Download Template
             </Button>
           </div>
@@ -682,7 +680,7 @@ export function BulkUserImportDialog({
               Upload your file with user data (Excel or CSV)
             </p>
             <div className="border-2 border-dashed rounded-lg p-6 text-center">
-              <Upload className="mx-auto h-8 w-8 text-muted-foreground mb-2" />
+              <UploadIcon className="mx-auto h-8 w-8 text-muted-foreground mb-2" />
               <p className="text-sm text-muted-foreground mb-2">
                 {file ? file.name : "Click to upload or drag and drop"}
               </p>
@@ -719,7 +717,7 @@ export function BulkUserImportDialog({
           {/* Validation Errors */}
           {validationErrors.length > 0 && (
             <Alert variant="destructive">
-              <AlertCircle className="h-4 w-4" />
+              <ErrorIcon className="h-4 w-4" />
               <AlertDescription>
                 <p className="font-medium mb-2">
                   Found {validationErrors.length} validation errors:
@@ -768,7 +766,7 @@ export function BulkUserImportDialog({
                       : "default"
                   }
                 >
-                  <AlertCircle className="h-4 w-4" />
+                  <ErrorIcon className="h-4 w-4" />
                   <AlertDescription>
                     <p className="font-medium mb-2">
                       Found{" "}
@@ -812,7 +810,7 @@ export function BulkUserImportDialog({
 
               {previewData.principalExists && previewData.principalInImport && (
                 <Alert variant="destructive">
-                  <AlertCircle className="h-4 w-4" />
+                  <ErrorIcon className="h-4 w-4" />
                   <AlertDescription>
                     A principal already exists for this school. Users with
                     principal role will not be imported.
@@ -851,7 +849,7 @@ export function BulkUserImportDialog({
                     (i) => i.severity === "error"
                   )}
                 >
-                  <CheckCircle className="mr-2 h-4 w-4" />
+                  <CheckCircleIcon className="mr-2 h-4 w-4" />
                   Confirm & Import
                 </Button>
                 <Button variant="outline" onClick={() => setShowPreview(false)}>
@@ -866,7 +864,7 @@ export function BulkUserImportDialog({
             result?.credentials &&
             result.credentials.length > 0 && (
               <Alert>
-                <FileText className="h-4 w-4" />
+                <DescriptionIcon className="h-4 w-4" />
                 <AlertDescription>
                   <div className="flex items-center justify-between">
                     <div>
@@ -881,7 +879,7 @@ export function BulkUserImportDialog({
                       variant="outline"
                       size="sm"
                     >
-                      <Download className="mr-2 h-4 w-4" />
+                      <DownloadIcon className="mr-2 h-4 w-4" />
                       Download
                     </Button>
                   </div>
@@ -895,7 +893,7 @@ export function BulkUserImportDialog({
               <div className="grid grid-cols-2 gap-3">
                 <div className="border rounded-lg p-3 bg-green-50 dark:bg-green-950">
                   <div className="flex items-center gap-2 text-green-700 dark:text-green-300">
-                    <CheckCircle className="h-4 w-4" />
+                    <CheckCircleIcon className="h-4 w-4" />
                     <span className="font-medium">Success</span>
                   </div>
                   <p className="text-2xl font-bold text-green-900 dark:text-green-100 mt-1">
@@ -904,7 +902,7 @@ export function BulkUserImportDialog({
                 </div>
                 <div className="border rounded-lg p-3 bg-red-50 dark:bg-red-950">
                   <div className="flex items-center gap-2 text-red-700 dark:text-red-300">
-                    <AlertCircle className="h-4 w-4" />
+                    <ErrorIcon className="h-4 w-4" />
                     <span className="font-medium">Failed</span>
                   </div>
                   <p className="text-2xl font-bold text-red-900 dark:text-red-100 mt-1">
@@ -920,7 +918,7 @@ export function BulkUserImportDialog({
                     onClick={downloadErrors}
                     className="w-full"
                   >
-                    <Download className="mr-2 h-4 w-4" />
+                    <DownloadIcon className="mr-2 h-4 w-4" />
                     Download Error Report
                   </Button>
                 </div>

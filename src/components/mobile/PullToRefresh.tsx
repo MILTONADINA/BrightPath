@@ -1,7 +1,8 @@
 import { useState, TouchEvent } from 'react';
+import RefreshIcon from "@mui/icons-material/Refresh";
+import WifiOffIcon from "@mui/icons-material/WifiOff";
 import { useNetworkStatus } from '@/hooks/useOffline';
 import { cn } from '@/lib/utils';
-import { RefreshCw, WifiOff } from 'lucide-react';
 
 interface PullToRefreshProps {
     onRefresh: () => Promise<void>;
@@ -78,17 +79,17 @@ export function PullToRefresh({ onRefresh, children, threshold = 80 }: PullToRef
                 <div className="flex flex-col items-center gap-1">
                     {!isOnline ? (
                         <>
-                            <WifiOff className="h-6 w-6 text-muted-foreground" />
+                            <WifiOffIcon className="h-6 w-6 text-muted-foreground" />
                             <span className="text-xs text-muted-foreground">Offline</span>
                         </>
                     ) : refreshing ? (
                         <>
-                            <RefreshCw className="h-6 w-6 animate-spin text-primary" />
+                            <RefreshIcon className="h-6 w-6 animate-spin text-primary" />
                             <span className="text-xs text-primary">Refreshing...</span>
                         </>
                     ) : (
                         <>
-                            <RefreshCw
+                            <RefreshIcon
                                 className={cn(
                                     'h-6 w-6 transition-all',
                                     shouldTrigger ? 'text-primary rotate-180' : 'text-muted-foreground'

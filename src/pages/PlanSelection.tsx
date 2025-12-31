@@ -4,6 +4,9 @@
  */
 
 import { useState } from "react";
+import AutoAwesomeIcon from "@mui/icons-material/AutoAwesome";
+import CheckIcon from "@mui/icons-material/Check";
+import CircularProgress from "@mui/material/CircularProgress";
 import { useNavigate } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -12,7 +15,6 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
-import { Check, Loader2, Sparkles } from "lucide-react";
 import { useTenantPlan } from "@/hooks/usePlanGating";
 import { formatCurrency } from "@/lib/utils";
 
@@ -109,7 +111,7 @@ export default function PlanSelection() {
   if (isLoading) {
     return (
       <div className="flex items-center justify-center min-h-screen">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+        <CircularProgress className="h-8 w-8 animate-spin text-primary" />
       </div>
     );
   }
@@ -163,7 +165,7 @@ export default function PlanSelection() {
               {isRecommended && (
                 <div className="absolute -top-4 sm:-top-3 left-1/2 -translate-x-1/2">
                   <Badge className="px-4 sm:px-3 py-2 sm:py-1 text-base sm:text-sm">
-                    <Sparkles className="mr-2 sm:mr-1 h-5 w-5 sm:h-3 sm:w-3" />
+                    <AutoAwesomeIcon className="mr-2 sm:mr-1 h-5 w-5 sm:h-3 sm:w-3" />
                     Recommended
                   </Badge>
                 </div>
@@ -192,7 +194,7 @@ export default function PlanSelection() {
                     .slice(0, 6)
                     .map((entitlement: unknown) => (
                       <div key={entitlement.id} className="flex items-start gap-3 sm:gap-2 text-base sm:text-sm">
-                        <Check className="h-6 w-6 sm:h-4 sm:w-4 text-primary mt-1 sm:mt-0.5 flex-shrink-0" />
+                        <CheckIcon className="h-6 w-6 sm:h-4 sm:w-4 text-primary mt-1 sm:mt-0.5 flex-shrink-0" />
                         <span className="text-muted-foreground">
                           {entitlement.feature_key.replace(/_/g, " ")}
                           {entitlement.limit_value && ` (up to ${entitlement.limit_value})`}
@@ -208,7 +210,7 @@ export default function PlanSelection() {
                   onClick={() => upgradeMutation.mutate({ planTier: plan.tier })}
                 >
                   {upgradeMutation.isPending && (
-                    <Loader2 className="mr-3 sm:mr-2 h-6 w-6 sm:h-4 sm:w-4 animate-spin" />
+                    <CircularProgress className="mr-3 sm:mr-2 h-6 w-6 sm:h-4 sm:w-4 animate-spin" />
                   )}
                   {isCurrent ? "Current Plan" : plan.tier === "free" ? "Start Free" : "Upgrade"}
                 </Button>

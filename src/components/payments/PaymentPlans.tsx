@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import AddIcon from "@mui/icons-material/Add";
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
@@ -7,7 +8,6 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Calendar as CalendarIcon, Plus } from 'lucide-react';
 import { format } from 'date-fns';
 import { Calendar } from '@/components/ui/calendar';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -144,7 +144,7 @@ export function PaymentPlans({ studentId }: PaymentPlansProps) {
                         {/* Frequency */}
                         <div className="space-y-2">
                             <Label htmlFor="frequency">Payment Frequency</Label>
-                            <Select defaultValue="monthly" onValueChange={(value: 'weekly' | 'biweekly' | 'monthly' | 'termly' | 'quarterly') => setValue('frequency', value)}>
+                            <Select defaultValue="monthly" onValueChange={(value: any) => setValue('frequency', value)}>
                                 <SelectTrigger>
                                     <SelectValue />
                                 </SelectTrigger>
@@ -199,7 +199,7 @@ export function PaymentPlans({ studentId }: PaymentPlansProps) {
                     </div>
 
                     <Button type="submit" disabled={isCreating} className="w-full">
-                        <Plus className="mr-2 h-4 w-4" />
+                        <AddIcon className="mr-2 h-4 w-4" />
                         {isCreating ? 'Creating...' : 'Create Payment Plan'}
                     </Button>
                 </form>

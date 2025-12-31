@@ -4,6 +4,14 @@
  */
 
 import React, { useEffect, useState } from "react";
+import BarChartIcon from "@mui/icons-material/BarChart";
+import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
+import ChatIcon from "@mui/icons-material/Chat";
+import DescriptionIcon from "@mui/icons-material/Description";
+import MenuBookIcon from "@mui/icons-material/MenuBook";
+import PeopleIcon from "@mui/icons-material/People";
+import ReceiptIcon from "@mui/icons-material/Receipt";
+import SettingsIcon from "@mui/icons-material/Settings";
 import { useNavigate } from "react-router-dom";
 import {
   CommandDialog,
@@ -13,16 +21,6 @@ import {
   CommandItem,
   CommandList,
 } from "@/components/ui/command";
-import {
-  Users,
-  Receipt,
-  BookOpen,
-  Calendar,
-  Settings,
-  FileText,
-  BarChart3,
-  MessageSquare,
-} from "lucide-react";
 
 interface MenuCommand {
   label: string;
@@ -50,49 +48,49 @@ export function CommandMenu() {
   const commands: MenuCommand[] = [
     {
       label: "Students",
-      icon: Users,
+      icon: PeopleIcon,
       action: () => navigate("/students"),
       keywords: ["students", "learners", "pupils"],
     },
     {
       label: "Invoices",
-      icon: Receipt,
+      icon: ReceiptIcon,
       action: () => navigate("/fees/invoices"),
       keywords: ["fees", "payments", "billing"],
     },
     {
       label: "Classes",
-      icon: BookOpen,
+      icon: MenuBookIcon,
       action: () => navigate("/classes"),
       keywords: ["classes", "forms", "streams"],
     },
     {
       label: "Calendar",
-      icon: Calendar,
+      icon: CalendarTodayIcon,
       action: () => navigate("/calendar"),
       keywords: ["events", "schedule", "timetable"],
     },
     {
       label: "Reports",
-      icon: BarChart3,
+      icon: BarChartIcon,
       action: () => navigate("/analytics"),
       keywords: ["analytics", "reports", "statistics"],
     },
     {
       label: "Messages",
-      icon: MessageSquare,
+      icon: ChatIcon,
       action: () => navigate("/messaging"),
       keywords: ["messages", "communication", "notifications"],
     },
     {
       label: "Grades",
-      icon: FileText,
+      icon: DescriptionIcon,
       action: () => navigate("/grades"),
       keywords: ["grades", "marks", "scores", "assessments"],
     },
     {
       label: "Settings",
-      icon: Settings,
+      icon: SettingsIcon,
       action: () => navigate("/settings"),
       keywords: ["settings", "preferences", "configuration"],
     },

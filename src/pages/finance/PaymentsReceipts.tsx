@@ -1,4 +1,9 @@
 import { useState } from "react";
+import AddIcon from "@mui/icons-material/Add";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import ReceiptIcon from "@mui/icons-material/Receipt";
+import RefreshIcon from "@mui/icons-material/Refresh";
+import SmartphoneIcon from "@mui/icons-material/Smartphone";
 import { useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -21,7 +26,6 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { Plus, Receipt, Smartphone, CheckCircle, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { usePayments, useReconcilePayment } from "@/hooks/use-finance";
@@ -99,7 +103,7 @@ const PaymentsReceipts = () => {
           </p>
         </div>
         <Button onClick={handleRecordPayment}>
-          <Plus className="mr-2 h-4 w-4" />
+          <AddIcon className="mr-2 h-4 w-4" />
           Record Payment
         </Button>
       </div>
@@ -110,7 +114,7 @@ const PaymentsReceipts = () => {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <Receipt className="h-5 w-5" />
+                <ReceiptIcon className="h-5 w-5" />
                 Manual Payment
               </CardTitle>
               <CardDescription>Record cash or bank payment</CardDescription>
@@ -125,7 +129,7 @@ const PaymentsReceipts = () => {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <Smartphone className="h-5 w-5" />
+                <SmartphoneIcon className="h-5 w-5" />
                 M-Pesa Reconciliation
               </CardTitle>
               <CardDescription>Match mobile money transactions</CardDescription>
@@ -219,7 +223,7 @@ const PaymentsReceipts = () => {
                             <TableCell>
                               {transactionRef ? (
                                 <Badge variant="outline" className="text-success">
-                                  <CheckCircle className="h-3 w-3 mr-1" />
+                                  <CheckCircleIcon className="h-3 w-3 mr-1" />
                                   Reconciled
                                 </Badge>
                               ) : (
@@ -234,7 +238,7 @@ const PaymentsReceipts = () => {
                                 >
                                   {isReconciling || reconcileMutation.isPending ? (
                                     <>
-                                      <RefreshCw className="h-3 w-3 mr-1 animate-spin" />
+                                      <RefreshIcon className="h-3 w-3 mr-1 animate-spin" />
                                       Reconciling...
                                     </>
                                   ) : (
@@ -251,7 +255,7 @@ const PaymentsReceipts = () => {
                 </div>
               ) : (
                 <div className="text-center py-8 text-muted-foreground">
-                  <CheckCircle className="h-12 w-12 mx-auto mb-2 opacity-50" />
+                  <CheckCircleIcon className="h-12 w-12 mx-auto mb-2 opacity-50" />
                   <p>All M-Pesa payments are reconciled</p>
                 </div>
               )}
@@ -310,7 +314,7 @@ const PaymentsReceipts = () => {
             <Button
               onClick={handleRefresh}
             >
-              <RefreshCw className="mr-2 h-4 w-4" />
+              <RefreshIcon className="mr-2 h-4 w-4" />
               Refresh
             </Button>
           </DialogFooter>

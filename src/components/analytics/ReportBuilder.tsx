@@ -4,6 +4,10 @@
  */
 
 import React, { useState } from "react";
+import BarChartIcon from "@mui/icons-material/BarChart";
+import PieChartIcon from "@mui/icons-material/PieChart";
+import ShowChartIcon from "@mui/icons-material/ShowChart";
+import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -12,7 +16,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { useReportTemplates } from "@/hooks/useReportTemplates";
-import { BarChart3, PieChart, LineChart, TrendingUp } from "lucide-react";
 
 export function ReportBuilder() {
   const { createTemplate, isCreating } = useReportTemplates();
@@ -78,25 +81,25 @@ export function ReportBuilder() {
               <SelectContent>
                 <SelectItem value="finance">
                   <div className="flex items-center gap-2">
-                    <TrendingUp className="h-4 w-4" />
+                    <TrendingUpIcon className="h-4 w-4" />
                     <span>Finance</span>
                   </div>
                 </SelectItem>
                 <SelectItem value="academic">
                   <div className="flex items-center gap-2">
-                    <BarChart3 className="h-4 w-4" />
+                    <BarChartIcon className="h-4 w-4" />
                     <span>Academic</span>
                   </div>
                 </SelectItem>
                 <SelectItem value="attendance">
                   <div className="flex items-center gap-2">
-                    <PieChart className="h-4 w-4" />
+                    <PieChartIcon className="h-4 w-4" />
                     <span>Attendance</span>
                   </div>
                 </SelectItem>
                 <SelectItem value="enrollment">
                   <div className="flex items-center gap-2">
-                    <LineChart className="h-4 w-4" />
+                    <ShowChartIcon className="h-4 w-4" />
                     <span>Enrollment</span>
                   </div>
                 </SelectItem>

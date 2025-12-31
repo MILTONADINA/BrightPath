@@ -4,6 +4,16 @@
  */
 
 import { useState, useMemo } from "react";
+import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
+import DescriptionIcon from "@mui/icons-material/Description";
+import DownloadIcon from "@mui/icons-material/Download";
+import ErrorIcon from "@mui/icons-material/Error";
+import FolderOpenIcon from "@mui/icons-material/FolderOpen";
+import ImageIcon from "@mui/icons-material/Image";
+import InsertDriveFileIcon from "@mui/icons-material/InsertDriveFile";
+import MenuBookIcon from "@mui/icons-material/MenuBook";
+import SearchIcon from "@mui/icons-material/Search";
+import VideocamIcon from "@mui/icons-material/Videocam";
 import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -14,19 +24,6 @@ import { Input } from "@/components/ui/input";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
-import {
-  FolderOpen,
-  Download,
-  FileText,
-  File,
-  Image,
-  Video,
-  Music,
-  Search,
-  AlertCircle,
-  BookOpen,
-  Calendar,
-} from "lucide-react";
 import { format } from "date-fns";
 import {
   Select,
@@ -178,13 +175,13 @@ const StudentMaterials = () => {
   }, [materials, searchQuery, courseFilter]);
 
   const getFileIcon = (fileType: string) => {
-    if (fileType.includes("image")) return <Image className="h-5 w-5 text-green-600" />;
-    if (fileType.includes("video")) return <Video className="h-5 w-5 text-purple-600" />;
+    if (fileType.includes("image")) return <ImageIcon className="h-5 w-5 text-green-600" />;
+    if (fileType.includes("video")) return <VideocamIcon className="h-5 w-5 text-purple-600" />;
     if (fileType.includes("audio")) return <Music className="h-5 w-5 text-pink-600" />;
-    if (fileType.includes("pdf")) return <FileText className="h-5 w-5 text-red-600" />;
+    if (fileType.includes("pdf")) return <DescriptionIcon className="h-5 w-5 text-red-600" />;
     if (fileType.includes("document") || fileType.includes("word"))
-      return <FileText className="h-5 w-5 text-blue-600" />;
-    return <File className="h-5 w-5 text-muted-foreground" />;
+      return <DescriptionIcon className="h-5 w-5 text-blue-600" />;
+    return <InsertDriveFileIcon className="h-5 w-5 text-muted-foreground" />;
   };
 
   const formatFileSize = (bytes: number): string => {
@@ -237,7 +234,7 @@ const StudentMaterials = () => {
           description="View and download course resources"
         />
         <Alert>
-          <AlertCircle className="h-4 w-4" />
+          <ErrorIcon className="h-4 w-4" />
           <AlertDescription>
             Student profile not found. Please contact your administrator.
           </AlertDescription>
@@ -257,7 +254,7 @@ const StudentMaterials = () => {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <BookOpen className="h-5 w-5" />
+            <MenuBookIcon className="h-5 w-5" />
             My Courses
           </CardTitle>
           <CardDescription>Courses you are enrolled in</CardDescription>
@@ -282,7 +279,7 @@ const StudentMaterials = () => {
         <CardContent className="pt-6">
           <div className="flex flex-col md:flex-row gap-4">
             <div className="relative flex-1">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <SearchIcon className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input
                 placeholder="Search materials..."
                 value={searchQuery}
@@ -311,7 +308,7 @@ const StudentMaterials = () => {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <FolderOpen className="h-5 w-5" />
+            <FolderOpenIcon className="h-5 w-5" />
             Course Materials
           </CardTitle>
           <CardDescription>
@@ -345,7 +342,7 @@ const StudentMaterials = () => {
                         )}
                         <span>{formatFileSize(material.file_size)}</span>
                         <span className="flex items-center gap-1">
-                          <Calendar className="h-3 w-3" />
+                          <CalendarTodayIcon className="h-3 w-3" />
                           {format(new Date(material.created_at), "MMM d, yyyy")}
                         </span>
                       </div>
@@ -356,7 +353,7 @@ const StudentMaterials = () => {
                     variant="outline"
                     onClick={() => handleDownload(material)}
                   >
-                    <Download className="h-4 w-4 mr-2" />
+                    <DownloadIcon className="h-4 w-4 mr-2" />
                     Download
                   </Button>
                 </div>
@@ -364,7 +361,7 @@ const StudentMaterials = () => {
             </div>
           ) : (
             <div className="text-center py-12 text-muted-foreground">
-              <FolderOpen className="h-12 w-12 mx-auto mb-4 opacity-50" />
+              <FolderOpenIcon className="h-12 w-12 mx-auto mb-4 opacity-50" />
               <p>
                 {searchQuery || courseFilter !== "all"
                   ? "No materials match your search"

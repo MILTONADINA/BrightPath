@@ -1,5 +1,7 @@
 import { useState } from 'react';
-import { Plus, Search, Filter } from 'lucide-react';
+import AddIcon from "@mui/icons-material/Add";
+import FilterListIcon from "@mui/icons-material/FilterList";
+import SearchIcon from "@mui/icons-material/Search";
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -47,7 +49,7 @@ export default function AssetManagementPage() {
                 description="Manage school assets and inventory"
                 action={
                     <Button onClick={() => setIsCreateDialogOpen(true)}>
-                        <Plus className="h-4 w-4 mr-2" />
+                        <AddIcon className="h-4 w-4 mr-2" />
                         Add Asset
                     </Button>
                 }
@@ -57,7 +59,7 @@ export default function AssetManagementPage() {
                 <div className="flex flex-col md:flex-row gap-4 mb-6">
                     <div className="flex-1">
                         <div className="relative">
-                            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                            <SearchIcon className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                             <Input
                                 placeholder="Search assets by name or code..."
                                 value={searchTerm}
@@ -70,7 +72,7 @@ export default function AssetManagementPage() {
                     <div className="flex gap-2">
                         <Select value={categoryFilter} onValueChange={setCategoryFilter}>
                             <SelectTrigger className="w-[180px]">
-                                <Filter className="h-4 w-4 mr-2" />
+                                <FilterListIcon className="h-4 w-4 mr-2" />
                                 <SelectValue placeholder="Category" />
                             </SelectTrigger>
                             <SelectContent>

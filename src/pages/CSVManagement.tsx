@@ -1,9 +1,10 @@
 import { useState } from "react";
+import ErrorIcon from "@mui/icons-material/Error";
+import TableChartIcon from "@mui/icons-material/TableChart";
 import { CSVImportWizard } from "@/components/csv/CSVImportWizard";
 import { CSVExportButton } from "@/components/csv/CSVExportButton";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { FileSpreadsheet, AlertCircle } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { useQuery } from "@tanstack/react-query";
@@ -150,7 +151,7 @@ export default function CSVManagement() {
           </p>
         </div>
         <Alert variant="destructive">
-          <AlertCircle className="h-4 w-4" />
+          <ErrorIcon className="h-4 w-4" />
           <AlertTitle>School Context Required</AlertTitle>
           <AlertDescription>
             You must have a school assigned to import or export data. Please contact your administrator or select a school context.
@@ -183,7 +184,7 @@ export default function CSVManagement() {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-3 sm:gap-2">
-                <FileSpreadsheet className="h-8 w-8 sm:h-5 sm:w-5" />
+                <TableChartIcon className="h-8 w-8 sm:h-5 sm:w-5" />
                 Export Data
               </CardTitle>
               <CardDescription>
@@ -217,7 +218,7 @@ export default function CSVManagement() {
                 
                 {!isLoading && getExportData().length === 0 && (
                   <Alert>
-                    <AlertCircle className="h-4 w-4" />
+                    <ErrorIcon className="h-4 w-4" />
                     <AlertDescription>
                       No {exportType} data found to export.
                     </AlertDescription>

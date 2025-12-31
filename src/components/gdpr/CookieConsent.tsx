@@ -1,10 +1,10 @@
 /* eslint-disable react-refresh/only-export-components */
 import { useState, useEffect } from "react";
+import CloseIcon from "@mui/icons-material/Close";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
-import { X } from "lucide-react";
 
 interface CookiePreferences {
   necessary: boolean;
@@ -117,7 +117,7 @@ export function CookieConsent() {
               onClick={() => setIsVisible(false)}
               aria-label="Close cookie banner"
             >
-              <X className="h-4 w-4" />
+              <CloseIcon className="h-4 w-4" />
             </Button>
           </div>
         </CardHeader>

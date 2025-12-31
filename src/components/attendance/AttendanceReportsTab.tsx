@@ -1,4 +1,6 @@
 import { useState } from "react";
+import DescriptionIcon from "@mui/icons-material/Description";
+import DownloadIcon from "@mui/icons-material/Download";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -21,7 +23,6 @@ import { useClassSections } from "@/hooks/useAcademicData";
 import { useClassAttendanceStats, useStudentAttendanceStats } from "@/hooks/use-attendance-stats";
 import { useClassEnrollments } from "@/hooks/useEnrollments";
 import { Progress } from "@/components/ui/progress";
-import { FileText, Download } from "lucide-react";
 import type { ClassSectionWithProgram } from "@/types/database";
 
 export function AttendanceReportsTab() {
@@ -87,7 +88,7 @@ export function AttendanceReportsTab() {
           </div>
 
           <Button variant="outline" className="w-full sm:w-auto h-12 sm:h-11 md:h-10 lg:h-9 touch-manipulation text-lg sm:text-base md:text-sm">
-            <Download className="mr-2 h-5 w-5 sm:h-4 sm:w-4 md:h-3 md:w-3" />
+            <DownloadIcon className="mr-2 h-5 w-5 sm:h-4 sm:w-4 md:h-3 md:w-3" />
             Export to Excel
           </Button>
         </CardContent>
@@ -161,7 +162,7 @@ export function AttendanceReportsTab() {
       {!selectedClass && (
         <Card>
           <CardContent className="py-16 sm:py-14 md:py-12 lg:py-10 text-center">
-            <FileText className="h-16 w-16 sm:h-14 sm:w-14 md:h-12 md:w-12 lg:h-10 lg:w-10 text-muted-foreground mx-auto mb-6 sm:mb-5 md:mb-4" />
+            <DescriptionIcon className="h-16 w-16 sm:h-14 sm:w-14 md:h-12 md:w-12 lg:h-10 lg:w-10 text-muted-foreground mx-auto mb-6 sm:mb-5 md:mb-4" />
             <p className="text-base sm:text-sm md:text-xs text-muted-foreground">
               Select a class to view attendance reports
             </p>

@@ -5,6 +5,20 @@
  */
 
 import { useQuery } from "@tanstack/react-query";
+import AddIcon from "@mui/icons-material/Add";
+import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
+import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
+import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
+import ChatIcon from "@mui/icons-material/Chat";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import DescriptionIcon from "@mui/icons-material/Description";
+import ErrorIcon from "@mui/icons-material/Error";
+import NotificationsIcon from "@mui/icons-material/Notifications";
+import PeopleIcon from "@mui/icons-material/People";
+import PersonAddIcon from "@mui/icons-material/PersonAdd";
+import SchoolIcon from "@mui/icons-material/School";
+import SettingsIcon from "@mui/icons-material/Settings";
+import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import { useNavigate } from "react-router-dom";
 import {
   Card,
@@ -26,22 +40,6 @@ import { useSchoolAttendanceStats } from "@/hooks/use-attendance-stats";
 import { useFeeStats } from "@/hooks/useFees";
 import { useAssessments } from "@/hooks/useGrades";
 import { supabase } from "@/integrations/supabase/client";
-import {
-  Users,
-  GraduationCap,
-  DollarSign,
-  TrendingUp,
-  AlertCircle,
-  CheckCircle,
-  FileText,
-  MessageSquare,
-  Calendar,
-  Settings,
-  UserPlus,
-  Plus,
-  Bell,
-  ArrowRight,
-} from "lucide-react";
 import { formatCurrency } from "@/lib/utils";
 import { format } from "date-fns";
 
@@ -420,7 +418,7 @@ export default function PrincipalDashboard() {
             <CardTitle className="text-sm font-medium text-muted-foreground">
               Total Students
             </CardTitle>
-            <Users className="h-5 w-5 text-primary" />
+            <PeopleIcon className="h-5 w-5 text-primary" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{totalStudents}</div>
@@ -456,7 +454,7 @@ export default function PrincipalDashboard() {
             <CardTitle className="text-sm font-medium text-muted-foreground">
               Total Staff
             </CardTitle>
-            <GraduationCap className="h-5 w-5 text-primary" />
+            <SchoolIcon className="h-5 w-5 text-primary" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{totalStaff}</div>
@@ -474,7 +472,7 @@ export default function PrincipalDashboard() {
             <CardTitle className="text-sm font-medium text-muted-foreground">
               Fee Collection
             </CardTitle>
-            <DollarSign className="h-5 w-5 text-success" />
+            <AttachMoneyIcon className="h-5 w-5 text-success" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">
@@ -493,7 +491,7 @@ export default function PrincipalDashboard() {
             <CardTitle className="text-sm font-medium text-muted-foreground">
               Today's Attendance
             </CardTitle>
-            <TrendingUp className="h-5 w-5 text-success" />
+            <TrendingUpIcon className="h-5 w-5 text-success" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">
@@ -514,7 +512,7 @@ export default function PrincipalDashboard() {
             <CardTitle className="text-sm font-medium text-muted-foreground">
               Pending Actions
             </CardTitle>
-            <AlertCircle className="h-5 w-5 text-warning" />
+            <ErrorIcon className="h-5 w-5 text-warning" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{pendingCount}</div>
@@ -536,7 +534,7 @@ export default function PrincipalDashboard() {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <MessageSquare className="h-5 w-5" />
+              <ChatIcon className="h-5 w-5" />
               Recent Communications
             </CardTitle>
           </CardHeader>
@@ -582,7 +580,7 @@ export default function PrincipalDashboard() {
               className="w-full mt-2"
               onClick={() => navigate("/communication")}
             >
-              View All Messages <ArrowRight className="ml-2 h-4 w-4" />
+              View All Messages <ArrowForwardIcon className="ml-2 h-4 w-4" />
             </Button>
           </CardContent>
         </Card>
@@ -591,7 +589,7 @@ export default function PrincipalDashboard() {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <Calendar className="h-5 w-5" />
+              <CalendarTodayIcon className="h-5 w-5" />
               Upcoming Events
             </CardTitle>
           </CardHeader>
@@ -624,7 +622,7 @@ export default function PrincipalDashboard() {
               className="w-full mt-2"
               onClick={() => navigate("/calendar")}
             >
-              View Calendar <ArrowRight className="ml-2 h-4 w-4" />
+              View Calendar <ArrowForwardIcon className="ml-2 h-4 w-4" />
             </Button>
           </CardContent>
         </Card>
@@ -633,7 +631,7 @@ export default function PrincipalDashboard() {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <Bell className="h-5 w-5" />
+              <NotificationsIcon className="h-5 w-5" />
               Alerts & Warnings
             </CardTitle>
           </CardHeader>
@@ -642,7 +640,7 @@ export default function PrincipalDashboard() {
               <div className="space-y-2">
                 {systemAlerts.map((alert, idx) => (
                   <div key={idx} className="flex items-start gap-2 text-sm">
-                    <AlertCircle className="h-4 w-4 text-warning mt-0.5" />
+                    <ErrorIcon className="h-4 w-4 text-warning mt-0.5" />
                     <div className="flex-1">
                       <p>{alert.message}</p>
                       {alert.action && (
@@ -663,7 +661,7 @@ export default function PrincipalDashboard() {
 
             {overdueFees && overdueFees.count > 0 && (
               <div className="flex items-start gap-2 text-sm pt-2 border-t">
-                <DollarSign className="h-4 w-4 text-destructive mt-0.5" />
+                <AttachMoneyIcon className="h-4 w-4 text-destructive mt-0.5" />
                 <div className="flex-1">
                   <p className="font-medium">
                     {overdueFees.count} overdue invoice
@@ -687,7 +685,7 @@ export default function PrincipalDashboard() {
             {(!systemAlerts || systemAlerts.length === 0) &&
               (!overdueFees || overdueFees.count === 0) && (
                 <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                  <CheckCircle className="h-4 w-4 text-success" />
+                  <CheckCircleIcon className="h-4 w-4 text-success" />
                   <p>No alerts at this time</p>
                 </div>
               )}
@@ -708,7 +706,7 @@ export default function PrincipalDashboard() {
               className="h-20 flex flex-col gap-2"
               onClick={() => navigate("/staff?action=invite")}
             >
-              <UserPlus className="h-5 w-5" />
+              <PersonAddIcon className="h-5 w-5" />
               <span>Invite Staff</span>
             </Button>
             <Button
@@ -716,7 +714,7 @@ export default function PrincipalDashboard() {
               className="h-20 flex flex-col gap-2"
               onClick={() => navigate("/students?action=add")}
             >
-              <Plus className="h-5 w-5" />
+              <AddIcon className="h-5 w-5" />
               <span>Add Student</span>
             </Button>
             <Button
@@ -724,7 +722,7 @@ export default function PrincipalDashboard() {
               className="h-20 flex flex-col gap-2"
               onClick={() => navigate("/communication?action=compose")}
             >
-              <MessageSquare className="h-5 w-5" />
+              <ChatIcon className="h-5 w-5" />
               <span>Send Announcement</span>
             </Button>
             <Button
@@ -732,7 +730,7 @@ export default function PrincipalDashboard() {
               className="h-20 flex flex-col gap-2"
               onClick={() => navigate("/reports")}
             >
-              <FileText className="h-5 w-5" />
+              <DescriptionIcon className="h-5 w-5" />
               <span>View Reports</span>
             </Button>
             <Button
@@ -740,7 +738,7 @@ export default function PrincipalDashboard() {
               className="h-20 flex flex-col gap-2"
               onClick={() => navigate("/settings")}
             >
-              <Settings className="h-5 w-5" />
+              <SettingsIcon className="h-5 w-5" />
               <span>Settings</span>
             </Button>
           </div>

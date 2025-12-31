@@ -5,6 +5,15 @@
  */
 
 import { useQuery } from "@tanstack/react-query";
+import AddIcon from "@mui/icons-material/Add";
+import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
+import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import CreditCardIcon from "@mui/icons-material/CreditCard";
+import DescriptionIcon from "@mui/icons-material/Description";
+import DownloadIcon from "@mui/icons-material/Download";
+import ErrorIcon from "@mui/icons-material/Error";
+import SettingsIcon from "@mui/icons-material/Settings";
 import { useNavigate } from "react-router-dom";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -18,17 +27,6 @@ import { useRecentInvoices, useRecentPayments, useFinanceStats } from "@/hooks/u
 import { supabase } from "@/integrations/supabase/client";
 import { formatCurrency } from "@/lib/utils";
 import { format } from "date-fns";
-import {
-  DollarSign,
-  AlertCircle,
-  CheckCircle,
-  FileText,
-  Plus,
-  CreditCard,
-  Settings,
-  Download,
-  ArrowRight,
-} from "lucide-react";
 
 interface InvoiceRow {
   id: string;
@@ -195,7 +193,7 @@ export default function FinanceDashboard() {
             <CardTitle className="text-sm font-medium text-muted-foreground">
               Total Revenue
             </CardTitle>
-            <DollarSign className="h-5 w-5 text-success" />
+            <AttachMoneyIcon className="h-5 w-5 text-success" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">
@@ -212,7 +210,7 @@ export default function FinanceDashboard() {
             <CardTitle className="text-sm font-medium text-muted-foreground">
               Outstanding Balances
             </CardTitle>
-            <AlertCircle className="h-5 w-5 text-destructive" />
+            <ErrorIcon className="h-5 w-5 text-destructive" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">
@@ -229,7 +227,7 @@ export default function FinanceDashboard() {
             <CardTitle className="text-sm font-medium text-muted-foreground">
               Pending Invoices
             </CardTitle>
-            <FileText className="h-5 w-5 text-warning" />
+            <DescriptionIcon className="h-5 w-5 text-warning" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{feeStats?.pendingCount || 0}</div>
@@ -244,7 +242,7 @@ export default function FinanceDashboard() {
             <CardTitle className="text-sm font-medium text-muted-foreground">
               Collection Rate
             </CardTitle>
-            <CheckCircle className="h-5 w-5 text-primary" />
+            <CheckCircleIcon className="h-5 w-5 text-primary" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">
@@ -266,7 +264,7 @@ export default function FinanceDashboard() {
               <CardDescription>Latest invoices and their payment status</CardDescription>
             </div>
             <Button variant="outline" size="sm" onClick={() => navigate("/finance/invoices")}>
-              View All <ArrowRight className="ml-2 h-4 w-4" />
+              View All <ArrowForwardIcon className="ml-2 h-4 w-4" />
             </Button>
           </div>
         </CardHeader>
@@ -286,7 +284,7 @@ export default function FinanceDashboard() {
             />
           ) : (
             <div className="text-center py-8 text-muted-foreground">
-              <FileText className="h-12 w-12 mx-auto mb-4 opacity-50" />
+              <DescriptionIcon className="h-12 w-12 mx-auto mb-4 opacity-50" />
               <p>No invoices yet</p>
               <Button
                 variant="outline"
@@ -309,7 +307,7 @@ export default function FinanceDashboard() {
               <CardDescription>Latest payment transactions</CardDescription>
             </div>
             <Button variant="outline" size="sm" onClick={() => navigate("/finance/payments")}>
-              View All <ArrowRight className="ml-2 h-4 w-4" />
+              View All <ArrowForwardIcon className="ml-2 h-4 w-4" />
             </Button>
           </div>
         </CardHeader>
@@ -323,15 +321,13 @@ export default function FinanceDashboard() {
             />
           ) : recentPaymentsData && recentPaymentsData.length > 0 ? (
             <div className="space-y-3">
-              {recentPaymentsData.slice(0, 5).map((payment: Record<string, unknown>) => {
+              {recentPaymentsData.slice(0, 5).map((payment: any) => {
                 const paymentAmount = Number(payment.amount) || 0;
                 // Use students relation if available, or fall back
-                const studentsData = payment.students as { profiles?: { full_name?: string } } | undefined;
-                const invoicesData = payment.invoices as { invoice_number?: string } | undefined;
-                const studentName = studentsData?.profiles?.full_name || "Unknown Student";
-                const invoiceNumber = invoicesData?.invoice_number || "N/A";
-                const paymentMethod = (payment.method as string) || "unknown";
-                const createdAt = (payment.payment_date as string) || (payment.created_at as string) || new Date().toISOString();
+                const studentName = payment.students?.profiles?.full_name || "Unknown Student";
+                const invoiceNumber = payment.invoices?.invoice_number || "N/A";
+                const paymentMethod = payment.method || "unknown";
+                const createdAt = payment.payment_date || payment.created_at || new Date().toISOString();
 
                 return (
                   <div
@@ -360,7 +356,7 @@ export default function FinanceDashboard() {
             </div>
           ) : (
             <div className="text-center py-8 text-muted-foreground">
-              <CreditCard className="h-12 w-12 mx-auto mb-4 opacity-50" />
+              <CreditCardIcon className="h-12 w-12 mx-auto mb-4 opacity-50" />
               <p>No payments yet</p>
             </div>
           )}
@@ -380,7 +376,7 @@ export default function FinanceDashboard() {
               className="h-20 flex flex-col gap-2"
               onClick={() => navigate("/finance/invoices?action=create")}
             >
-              <Plus className="h-5 w-5" />
+              <AddIcon className="h-5 w-5" />
               <span>Create Invoice</span>
             </Button>
             <Button
@@ -388,7 +384,7 @@ export default function FinanceDashboard() {
               className="h-20 flex flex-col gap-2"
               onClick={() => navigate("/finance/payments?action=record")}
             >
-              <CreditCard className="h-5 w-5" />
+              <CreditCardIcon className="h-5 w-5" />
               <span>Record Payment</span>
             </Button>
             <Button
@@ -396,7 +392,7 @@ export default function FinanceDashboard() {
               className="h-20 flex flex-col gap-2"
               onClick={() => navigate("/finance/fee-profiles")}
             >
-              <Settings className="h-5 w-5" />
+              <SettingsIcon className="h-5 w-5" />
               <span>Fee Structure Setup</span>
             </Button>
             <Button
@@ -404,7 +400,7 @@ export default function FinanceDashboard() {
               className="h-20 flex flex-col gap-2"
               onClick={() => navigate("/finance/reports")}
             >
-              <Download className="h-5 w-5" />
+              <DownloadIcon className="h-5 w-5" />
               <span>Download Report</span>
             </Button>
           </div>

@@ -4,12 +4,13 @@
  */
 
 import { useState } from "react";
+import CircularProgress from "@mui/material/CircularProgress";
+import FlagIcon from "@mui/icons-material/Flag";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { featureFlags } from "@/lib/featureFlags";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
-import { Loader2, Flag } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { Badge } from "@/components/ui/badge";
 
@@ -55,7 +56,7 @@ export default function FeatureFlagsManager() {
   if (isLoading) {
     return (
       <div className="flex items-center justify-center min-h-[400px]">
-        <Loader2 className="h-8 w-8 animate-spin" />
+        <CircularProgress className="h-8 w-8 animate-spin" />
       </div>
     );
   }
@@ -113,7 +114,7 @@ export default function FeatureFlagsManager() {
       <Card>
         <CardHeader>
           <CardTitle>
-            <Flag className="inline h-5 w-5 mr-2" />
+            <FlagIcon className="inline h-5 w-5 mr-2" />
             About Feature Flags
           </CardTitle>
         </CardHeader>

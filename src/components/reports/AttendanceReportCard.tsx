@@ -1,4 +1,9 @@
 import { useState } from "react";
+import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
+import DownloadIcon from "@mui/icons-material/Download";
+import HowToRegIcon from "@mui/icons-material/HowToReg";
+import PersonOffIcon from "@mui/icons-material/PersonOff";
+import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import {
   Card,
   CardContent,
@@ -15,7 +20,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Calendar, Download, UserCheck, UserX, TrendingUp } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { query } from "@/lib/supabase-query";
 import { useAuth } from "@/contexts/AuthContext";
@@ -214,7 +218,7 @@ export function AttendanceReportCard() {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <Calendar className="h-5 w-5" />
+            <CalendarTodayIcon className="h-5 w-5" />
             Attendance Reports
           </CardTitle>
           <CardDescription>
@@ -265,7 +269,7 @@ export function AttendanceReportCard() {
               onClick={handleExport}
               disabled={isLoading || !attendanceData}
             >
-              <Download className="mr-2 h-4 w-4" />
+              <DownloadIcon className="mr-2 h-4 w-4" />
               Export Report
             </Button>
           )}
@@ -280,7 +284,7 @@ export function AttendanceReportCard() {
                 <CardTitle className="text-sm font-medium">
                   Attendance Rate
                 </CardTitle>
-                <TrendingUp className="h-4 w-4 text-muted-foreground" />
+                <TrendingUpIcon className="h-4 w-4 text-muted-foreground" />
               </div>
             </CardHeader>
             <CardContent>
@@ -297,7 +301,7 @@ export function AttendanceReportCard() {
             <CardHeader className="pb-3">
               <div className="flex items-center justify-between">
                 <CardTitle className="text-sm font-medium">Present</CardTitle>
-                <UserCheck className="h-4 w-4 text-success" />
+                <HowToRegIcon className="h-4 w-4 text-success" />
               </div>
             </CardHeader>
             <CardContent>
@@ -314,7 +318,7 @@ export function AttendanceReportCard() {
             <CardHeader className="pb-3">
               <div className="flex items-center justify-between">
                 <CardTitle className="text-sm font-medium">Absent</CardTitle>
-                <UserX className="h-4 w-4 text-destructive" />
+                <PersonOffIcon className="h-4 w-4 text-destructive" />
               </div>
             </CardHeader>
             <CardContent>
@@ -333,7 +337,7 @@ export function AttendanceReportCard() {
                 <CardTitle className="text-sm font-medium">
                   Late Arrivals
                 </CardTitle>
-                <Calendar className="h-4 w-4 text-warning" />
+                <CalendarTodayIcon className="h-4 w-4 text-warning" />
               </div>
             </CardHeader>
             <CardContent>

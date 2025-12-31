@@ -1,12 +1,20 @@
 import { useState } from 'react';
+import AccessTimeIcon from "@mui/icons-material/AccessTime";
+import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
+import CancelIcon from "@mui/icons-material/Cancel";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import { useQuery, useMutation } from '@tanstack/react-query';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
-import { DollarSign, CheckCircle, XCircle, Clock } from 'lucide-react';
 
 interface Refund {
     id: string;
@@ -20,7 +28,7 @@ interface Refund {
 }
 
 export function RefundsManager() {
-    const [_isCreating, _setIsCreating] = useState(false); // Reserved for future refund creation UI
+    const [isCreating, setIsCreating] = useState(false);
     const { toast } = useToast();
 
     const { data: refunds, isLoading, refetch } = useQuery({
@@ -36,7 +44,7 @@ export function RefundsManager() {
                 .order('created_at', { ascending: false });
 
             if (error) throw error;
-            return data as unknown as Refund[];
+            return data as Refund[];
         },
     });
 
@@ -74,12 +82,12 @@ export function RefundsManager() {
     });
 
     const getStatusBadge = (status: string) => {
-        const variants: Record<string, { variant: 'default' | 'secondary' | 'destructive' | 'outline'; icon: React.ComponentType<{ className?: string }>; label: string }> = {
-            pending: { variant: 'secondary', icon: Clock, label: 'Pending' },
-            approved: { variant: 'default', icon: CheckCircle, label: 'Approved' },
-            processing: { variant: 'default', icon: Clock, label: 'Processing' },
-            completed: { variant: 'default', icon: CheckCircle, label: 'Completed' },
-            rejected: { variant: 'destructive', icon: XCircle, label: 'Rejected' },
+        const variants: Record<string, { variant: any; icon: any; label: string }> = {
+            pending: { variant: 'secondary', icon: AccessTimeIcon, label: 'Pending' },
+            approved: { variant: 'default', icon: CheckCircleIcon, label: 'Approved' },
+            processing: { variant: 'default', icon: AccessTimeIcon, label: 'Processing' },
+            completed: { variant: 'default', icon: CheckCircleIcon, label: 'Completed' },
+            rejected: { variant: 'destructive', icon: CancelIcon, label: 'Rejected' },
         };
 
         const config = variants[status] || variants.pending;
@@ -140,7 +148,7 @@ export function RefundsManager() {
                                                             onClick={() => approveRefund.mutate(refund.id)}
                                                             disabled={approveRefund.isPending}
                                                         >
-                                                            <CheckCircle className="h-3 w-3 mr-1" />
+                                                            <CheckCircleIcon className="h-3 w-3 mr-1" />
                                                             Approve
                                                         </Button>
                                                         <Button
@@ -149,7 +157,7 @@ export function RefundsManager() {
                                                             onClick={() => rejectRefund.mutate(refund.id)}
                                                             disabled={rejectRefund.isPending}
                                                         >
-                                                            <XCircle className="h-3 w-3 mr-1" />
+                                                            <CancelIcon className="h-3 w-3 mr-1" />
                                                             Reject
                                                         </Button>
                                                     </div>
@@ -162,7 +170,7 @@ export function RefundsManager() {
                         </div>
                     ) : (
                         <div className="text-center py-8 text-muted-foreground">
-                            <DollarSign className="h-12 w-12 mx-auto opacity-50 mb-4" />
+                            <AttachMoneyIcon className="h-12 w-12 mx-auto opacity-50 mb-4" />
                             <p>No refund requests</p>
                         </div>
                     )}

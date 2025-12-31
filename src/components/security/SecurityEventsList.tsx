@@ -1,7 +1,9 @@
 import { Badge } from "@/components/ui/badge";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import InfoIcon from "@mui/icons-material/Info";
+import WarningIcon from "@mui/icons-material/Warning";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { AlertTriangle, CheckCircle2, Info } from "lucide-react";
 import { useSecurityEvents } from "@/hooks/useSecurityEvents";
 import { formatDistanceToNow } from "date-fns";
 
@@ -11,11 +13,11 @@ export function SecurityEventsList() {
   const getSeverityIcon = (severity: string) => {
     switch (severity) {
       case "critical":
-        return <AlertTriangle className="h-4 w-4 text-destructive" />;
+        return <WarningIcon className="h-4 w-4 text-destructive" />;
       case "warning":
-        return <AlertTriangle className="h-4 w-4 text-warning" />;
+        return <WarningIcon className="h-4 w-4 text-warning" />;
       default:
-        return <Info className="h-4 w-4 text-info" />;
+        return <InfoIcon className="h-4 w-4 text-info" />;
     }
   };
 
@@ -34,7 +36,7 @@ export function SecurityEventsList() {
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
-          <AlertTriangle className="h-5 w-5" />
+          <WarningIcon className="h-5 w-5" />
           Security Events
         </CardTitle>
         <CardDescription>
@@ -67,7 +69,7 @@ export function SecurityEventsList() {
                     variant="outline"
                     onClick={() => resolveEvent(event.id)}
                   >
-                    <CheckCircle2 className="h-4 w-4 mr-1" />
+                    <CheckCircleIcon className="h-4 w-4 mr-1" />
                     Resolve
                   </Button>
                 </div>
@@ -76,7 +78,7 @@ export function SecurityEventsList() {
           </div>
         ) : (
           <div className="text-center py-8 text-muted-foreground">
-            <CheckCircle2 className="h-12 w-12 mx-auto mb-2 text-green-500" />
+            <CheckCircleIcon className="h-12 w-12 mx-auto mb-2 text-green-500" />
             <p>No active security events</p>
           </div>
         )}

@@ -1,10 +1,13 @@
 import { useState } from "react";
+import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
+import AutoAwesomeIcon from "@mui/icons-material/AutoAwesome";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import PlayArrowIcon from "@mui/icons-material/PlayArrow";
 import { useNavigate } from "react-router-dom";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
-import { CheckCircle2, Sparkles, ArrowRight, Play } from "lucide-react";
 import { prodConsole } from "@/lib/production-logger";
 import { FeatureTour } from "@/components/onboarding/FeatureTour";
 import type { OnboardingStepProps } from "@/types/onboarding";
@@ -48,7 +51,7 @@ export function OnboardingSuccessStep({ onNext }: OnboardingStepProps): JSX.Elem
         <CardHeader className="text-center">
           <div className="flex justify-center mb-4">
             <div className="rounded-full bg-primary/10 p-6">
-              <CheckCircle2 className="h-16 w-16 text-primary" />
+              <CheckCircleIcon className="h-16 w-16 text-primary" />
             </div>
           </div>
           <CardTitle className="text-2xl">Setup Complete!</CardTitle>
@@ -78,7 +81,7 @@ export function OnboardingSuccessStep({ onNext }: OnboardingStepProps): JSX.Elem
           <Card>
             <CardHeader>
               <CardTitle className="text-base flex items-center gap-2">
-                <Sparkles className="h-4 w-4" />
+                <AutoAwesomeIcon className="h-4 w-4" />
                 Demo Data (Optional)
               </CardTitle>
               <CardDescription>
@@ -115,12 +118,12 @@ export function OnboardingSuccessStep({ onNext }: OnboardingStepProps): JSX.Elem
 
             <div className="flex flex-col gap-2">
               <Button onClick={handleStartTour} variant="outline" className="w-full" size="lg">
-                <Play className="mr-2 h-4 w-4" />
+                <PlayArrowIcon className="mr-2 h-4 w-4" />
                 Take Guided Tour
               </Button>
               <Button onClick={() => handleComplete(true)} className="w-full" size="lg">
                 Go to Dashboard
-                <ArrowRight className="ml-2 h-4 w-4" />
+                <ArrowForwardIcon className="ml-2 h-4 w-4" />
               </Button>
             </div>
           </div>

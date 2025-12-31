@@ -1,83 +1,90 @@
 /**
  * Card Component
- * Migrated from Radix UI to Chakra UI v2
- * Blueprint Compliance: Chakra UI (Line 47)
+ * Migrated from Chakra UI to MUI
  */
 
-import { Box, BoxProps } from "@chakra-ui/react";
+import MuiCard from "@mui/material/Card";
+import MuiCardHeader from "@mui/material/CardHeader";
+import MuiCardContent from "@mui/material/CardContent";
+import MuiCardActions from "@mui/material/CardActions";
+import Typography from "@mui/material/Typography";
+import Box from "@mui/material/Box";
 import * as React from "react";
 import { cn } from "@/lib/utils";
 
-const Card = React.forwardRef<HTMLDivElement, BoxProps>(
-  ({ className, ...props }, ref) => (
-    <Box
+export interface CardProps extends React.HTMLAttributes<HTMLDivElement> {
+  className?: string;
+  children?: React.ReactNode;
+}
+
+const Card = React.forwardRef<HTMLDivElement, CardProps>(
+  ({ className, children, ...props }, ref) => (
+    <MuiCard
       ref={ref}
-      borderRadius="lg"
-      borderWidth="1px"
-      bg="white"
-      _dark={{ bg: "gray.800" }}
-      className={cn("card shadow", className)}
+      className={cn("shadow", className)}
+      sx={{ borderRadius: 2 }}
       {...props}
-    />
+    >
+      {children}
+    </MuiCard>
   )
 );
 Card.displayName = "Card";
 
-const CardHeader = React.forwardRef<HTMLDivElement, BoxProps>(
-  ({ className, ...props }, ref) => (
-    <Box ref={ref} p={6} className={cn(className)} {...props} />
+const CardHeader = React.forwardRef<HTMLDivElement, CardProps>(
+  ({ className, children, ...props }, ref) => (
+    <Box ref={ref} p={3} className={cn(className)} {...props}>
+      {children}
+    </Box>
   )
 );
 CardHeader.displayName = "CardHeader";
 
-const CardTitle = React.forwardRef<HTMLHeadingElement, BoxProps>(
-  ({ className, ...props }, ref) => (
-    <Box
+const CardTitle = React.forwardRef<HTMLHeadingElement, CardProps>(
+  ({ className, children, ...props }, ref) => (
+    <Typography
       ref={ref}
-      as="h3"
-      fontSize="2xl"
+      variant="h5"
+      component="h3"
       fontWeight="semibold"
-      lineHeight="none"
       className={cn(className)}
       {...props}
-    />
+    >
+      {children}
+    </Typography>
   )
 );
 CardTitle.displayName = "CardTitle";
 
-const CardDescription = React.forwardRef<HTMLParagraphElement, BoxProps>(
-  ({ className, ...props }, ref) => (
-    <Box
+const CardDescription = React.forwardRef<HTMLParagraphElement, CardProps>(
+  ({ className, children, ...props }, ref) => (
+    <Typography
       ref={ref}
-      as="p"
-      fontSize="sm"
-      color="gray.500"
-      _dark={{ color: "gray.400" }}
+      variant="body2"
+      color="text.secondary"
       className={cn(className)}
       {...props}
-    />
+    >
+      {children}
+    </Typography>
   )
 );
 CardDescription.displayName = "CardDescription";
 
-const CardContent = React.forwardRef<HTMLDivElement, BoxProps>(
-  ({ className, ...props }, ref) => (
-    <Box ref={ref} p={6} pt={0} className={cn(className)} {...props} />
+const CardContent = React.forwardRef<HTMLDivElement, CardProps>(
+  ({ className, children, ...props }, ref) => (
+    <MuiCardContent ref={ref} className={cn(className)} {...props}>
+      {children}
+    </MuiCardContent>
   )
 );
 CardContent.displayName = "CardContent";
 
-const CardFooter = React.forwardRef<HTMLDivElement, BoxProps>(
-  ({ className, ...props }, ref) => (
-    <Box
-      ref={ref}
-      p={6}
-      pt={0}
-      display="flex"
-      alignItems="center"
-      className={cn(className)}
-      {...props}
-    />
+const CardFooter = React.forwardRef<HTMLDivElement, CardProps>(
+  ({ className, children, ...props }, ref) => (
+    <MuiCardActions ref={ref} className={cn(className)} {...props}>
+      {children}
+    </MuiCardActions>
   )
 );
 CardFooter.displayName = "CardFooter";

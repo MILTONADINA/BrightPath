@@ -1,4 +1,7 @@
 import { useState } from "react";
+import AddIcon from "@mui/icons-material/Add";
+import DownloadIcon from "@mui/icons-material/Download";
+import InventoryIcon from "@mui/icons-material/Inventory";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
@@ -9,7 +12,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Download, Package, Plus } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { Badge } from "@/components/ui/badge";
 
@@ -110,7 +112,7 @@ export default function OfflinePacksManagement() {
         <Dialog open={open} onOpenChange={setOpen}>
           <DialogTrigger asChild>
             <Button className="touch-manipulation min-h-[56px] sm:min-h-[44px] w-full sm:w-auto shrink-0">
-              <Plus className="mr-3 sm:mr-2 h-6 w-6 sm:h-4 sm:w-4" />
+              <AddIcon className="mr-3 sm:mr-2 h-6 w-6 sm:h-4 sm:w-4" />
               Create Pack
             </Button>
           </DialogTrigger>
@@ -202,7 +204,7 @@ export default function OfflinePacksManagement() {
           <Card key={pack.id}>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <Package className="h-5 w-5" />
+                <InventoryIcon className="h-5 w-5" />
                 {pack.name}
               </CardTitle>
             </CardHeader>
@@ -229,7 +231,7 @@ export default function OfflinePacksManagement() {
               </div>
 
               <Button className="w-full" variant="outline">
-                <Download className="mr-2 h-4 w-4" />
+                <DownloadIcon className="mr-2 h-4 w-4" />
                 Download
               </Button>
             </CardContent>
@@ -240,7 +242,7 @@ export default function OfflinePacksManagement() {
       {packs?.length === 0 && (
         <Card>
           <CardContent className="py-12 text-center">
-            <Package className="h-12 w-12 mx-auto mb-4 text-muted-foreground" />
+            <InventoryIcon className="h-12 w-12 mx-auto mb-4 text-muted-foreground" />
             <h3 className="text-lg font-semibold mb-2">No offline packs yet</h3>
             <p className="text-muted-foreground mb-4">
               Create your first offline pack to enable offline access to course

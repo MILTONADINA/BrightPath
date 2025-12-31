@@ -1,9 +1,9 @@
 /**
  * Toast Configuration
- * Standardized toast duration and placement
+ * Standardized toast duration and placement (Google-style)
  */
 
-import { getConfig } from "@/lib/config";
+// Get toast duration from config (default: 5000ms)
 
 // Get toast duration from config (default: 5000ms)
 export const TOAST_DURATION = 5000;
@@ -16,8 +16,9 @@ export const TOAST_DURATIONS = {
   persistent: Infinity, // For toasts that need user action
 } as const;
 
-// Toast placement (Sonner)
-export const TOAST_PLACEMENT = "bottom-right" as const;
+// Toast placement (Google-style: top-right on desktop)
+export const TOAST_PLACEMENT = "top-right" as const;
+export const TOAST_PLACEMENT_MOBILE = "bottom-center" as const;
 
 // Helper function to get standardized toast options
 export function getToastOptions(duration?: number) {

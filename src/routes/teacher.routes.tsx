@@ -22,6 +22,7 @@ const CreateAssignment = lazy(() => import("@/pages/teacher/CreateAssignment"));
 const AssignmentSubmissions = lazy(
   () => import("@/pages/teacher/AssignmentSubmissions")
 );
+const LMSDashboard = lazy(() => import("@/pages/teacher/LMSDashboard"));
 
 export const teacherRoutes = (
   <>
@@ -126,6 +127,14 @@ export const teacherRoutes = (
       element={
         <RBACRoute path="/teacher/assignments/:assignmentId/submissions">
           <AssignmentSubmissions />
+        </RBACRoute>
+      }
+    />
+    <Route
+      path="/teacher/lms"
+      element={
+        <RBACRoute path="/teacher/lms">
+          <LMSDashboard />
         </RBACRoute>
       }
     />

@@ -25,7 +25,7 @@ export class StripeGateway implements PaymentGateway {
 
         return {
             transactionId,
-            status: payment.status as 'pending' | 'completed' | 'failed' | 'cancelled',
+            status: payment.status as any,
             amount: payment.amount,
             currency: 'USD',
             providerReference: payment.payment_reference,

@@ -4,6 +4,17 @@
  */
 
 import { useState } from "react";
+import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
+import BarChartIcon from "@mui/icons-material/BarChart";
+import BusinessIcon from "@mui/icons-material/Business";
+import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
+import CircularProgress from "@mui/material/CircularProgress";
+import DescriptionIcon from "@mui/icons-material/Description";
+import DownloadIcon from "@mui/icons-material/Download";
+import PeopleIcon from "@mui/icons-material/People";
+import SchoolIcon from "@mui/icons-material/School";
+import ShareIcon from "@mui/icons-material/Share";
+import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
@@ -34,19 +45,6 @@ import {
 } from "@/components/ui/table";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-  BarChart3,
-  TrendingUp,
-  Users,
-  DollarSign,
-  GraduationCap,
-  FileText,
-  Download,
-  Calendar,
-  Building2,
-  Share2,
-  Loader2,
-} from "lucide-react";
 import { formatCurrency } from "@/lib/utils";
 import { format } from "date-fns";
 import { toast } from "sonner";
@@ -605,15 +603,15 @@ export default function NetworkAnalytics() {
       <Tabs defaultValue="comparison" className="space-y-4">
         <TabsList>
           <TabsTrigger value="comparison">
-            <BarChart3 className="mr-2 h-4 w-4" />
+            <BarChartIcon className="mr-2 h-4 w-4" />
             Inter-School Comparison
           </TabsTrigger>
           <TabsTrigger value="aggregated">
-            <TrendingUp className="mr-2 h-4 w-4" />
+            <TrendingUpIcon className="mr-2 h-4 w-4" />
             Aggregated Report
           </TabsTrigger>
           <TabsTrigger value="resources">
-            <Share2 className="mr-2 h-4 w-4" />
+            <ShareIcon className="mr-2 h-4 w-4" />
             Shared Resources
           </TabsTrigger>
         </TabsList>
@@ -633,7 +631,7 @@ export default function NetworkAnalytics() {
                   variant="outline"
                   onClick={() => handleExport("comparison")}
                 >
-                  <Download className="mr-2 h-4 w-4" />
+                  <DownloadIcon className="mr-2 h-4 w-4" />
                   Export
                 </Button>
               </div>
@@ -641,7 +639,7 @@ export default function NetworkAnalytics() {
             <CardContent>
               {isLoading ? (
                 <div className="flex items-center justify-center py-12">
-                  <Loader2 className="h-8 w-8 animate-spin" />
+                  <CircularProgress className="h-8 w-8 animate-spin" />
                 </div>
               ) : (
                 <div className="overflow-x-auto">
@@ -711,7 +709,7 @@ export default function NetworkAnalytics() {
         <TabsContent value="aggregated" className="space-y-4">
           {isLoading ? (
             <div className="flex items-center justify-center py-12">
-              <Loader2 className="h-8 w-8 animate-spin" />
+              <CircularProgress className="h-8 w-8 animate-spin" />
             </div>
           ) : (
             <>
@@ -721,7 +719,7 @@ export default function NetworkAnalytics() {
                     <CardTitle className="text-sm font-medium">
                       Total Schools
                     </CardTitle>
-                    <Building2 className="h-4 w-4 text-muted-foreground" />
+                    <BusinessIcon className="h-4 w-4 text-muted-foreground" />
                   </CardHeader>
                   <CardContent>
                     <div className="text-2xl font-bold">
@@ -735,7 +733,7 @@ export default function NetworkAnalytics() {
                     <CardTitle className="text-sm font-medium">
                       Total Students
                     </CardTitle>
-                    <Users className="h-4 w-4 text-muted-foreground" />
+                    <PeopleIcon className="h-4 w-4 text-muted-foreground" />
                   </CardHeader>
                   <CardContent>
                     <div className="text-2xl font-bold">
@@ -749,7 +747,7 @@ export default function NetworkAnalytics() {
                     <CardTitle className="text-sm font-medium">
                       Total Revenue
                     </CardTitle>
-                    <DollarSign className="h-4 w-4 text-muted-foreground" />
+                    <AttachMoneyIcon className="h-4 w-4 text-muted-foreground" />
                   </CardHeader>
                   <CardContent>
                     <div className="text-2xl font-bold">
@@ -766,7 +764,7 @@ export default function NetworkAnalytics() {
                     <CardTitle className="text-sm font-medium">
                       Avg Collection Rate
                     </CardTitle>
-                    <TrendingUp className="h-4 w-4 text-muted-foreground" />
+                    <TrendingUpIcon className="h-4 w-4 text-muted-foreground" />
                   </CardHeader>
                   <CardContent>
                     <div className="text-2xl font-bold">
@@ -867,7 +865,7 @@ export default function NetworkAnalytics() {
                       variant="outline"
                       onClick={() => handleExport("report")}
                     >
-                      <Download className="mr-2 h-4 w-4" />
+                      <DownloadIcon className="mr-2 h-4 w-4" />
                       Export Report
                     </Button>
                   </div>
@@ -926,7 +924,7 @@ export default function NetworkAnalytics() {
             <CardContent>
               {resourcesLoading ? (
                 <div className="flex items-center justify-center py-12">
-                  <Loader2 className="h-8 w-8 animate-spin" />
+                  <CircularProgress className="h-8 w-8 animate-spin" />
                 </div>
               ) : sharedResources && sharedResources.length > 0 ? (
                 <Table>
@@ -962,7 +960,7 @@ export default function NetworkAnalytics() {
                 </Table>
               ) : (
                 <div className="text-center py-12 text-muted-foreground">
-                  <Share2 className="h-12 w-12 mx-auto mb-4 opacity-50" />
+                  <ShareIcon className="h-12 w-12 mx-auto mb-4 opacity-50" />
                   <p>No shared resources found</p>
                 </div>
               )}

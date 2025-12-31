@@ -1,4 +1,9 @@
 import { useState } from "react";
+import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import DownloadIcon from "@mui/icons-material/Download";
+import ErrorIcon from "@mui/icons-material/Error";
+import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import {
   Card,
   CardContent,
@@ -15,13 +20,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  DollarSign,
-  Download,
-  TrendingUp,
-  AlertCircle,
-  CheckCircle,
-} from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
@@ -148,7 +146,7 @@ export function FinancialReportCard() {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <DollarSign className="h-5 w-5" />
+            <AttachMoneyIcon className="h-5 w-5" />
             Financial Reports
           </CardTitle>
           <CardDescription>
@@ -193,7 +191,7 @@ export function FinancialReportCard() {
               onClick={handleExport}
               disabled={isLoading || !financialData}
             >
-              <Download className="mr-2 h-4 w-4" />
+              <DownloadIcon className="mr-2 h-4 w-4" />
               Export Report
             </Button>
           )}
@@ -208,7 +206,7 @@ export function FinancialReportCard() {
                 <CardTitle className="text-sm font-medium">
                   Total Expected
                 </CardTitle>
-                <DollarSign className="h-4 w-4 text-muted-foreground" />
+                <AttachMoneyIcon className="h-4 w-4 text-muted-foreground" />
               </div>
             </CardHeader>
             <CardContent>
@@ -228,7 +226,7 @@ export function FinancialReportCard() {
             <CardHeader className="pb-3">
               <div className="flex items-center justify-between">
                 <CardTitle className="text-sm font-medium">Collected</CardTitle>
-                <CheckCircle className="h-4 w-4 text-success" />
+                <CheckCircleIcon className="h-4 w-4 text-success" />
               </div>
             </CardHeader>
             <CardContent>
@@ -250,7 +248,7 @@ export function FinancialReportCard() {
                 <CardTitle className="text-sm font-medium">
                   Outstanding
                 </CardTitle>
-                <AlertCircle className="h-4 w-4 text-warning" />
+                <ErrorIcon className="h-4 w-4 text-warning" />
               </div>
             </CardHeader>
             <CardContent>
@@ -270,7 +268,7 @@ export function FinancialReportCard() {
             <CardHeader className="pb-3">
               <div className="flex items-center justify-between">
                 <CardTitle className="text-sm font-medium">Overdue</CardTitle>
-                <TrendingUp className="h-4 w-4 text-destructive" />
+                <TrendingUpIcon className="h-4 w-4 text-destructive" />
               </div>
             </CardHeader>
             <CardContent>

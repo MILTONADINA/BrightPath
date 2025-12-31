@@ -1,4 +1,6 @@
 import { useState } from "react";
+import AddIcon from "@mui/icons-material/Add";
+import DeleteIcon from "@mui/icons-material/Delete";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -22,7 +24,6 @@ import { prodConsole } from "@/lib/production-logger";
 import { useStudents } from "@/hooks/useStudents";
 import { useTerms } from "@/hooks/useAcademicData";
 import { supabase } from "@/integrations/supabase/client";
-import { Plus, Trash2 } from "lucide-react";
 import type { InvoiceItemInput } from "@/hooks/use-finance";
 // Define FeeProfile locally or import if exported, use-finance defines FeeStructure but we aliased useFeeProfiles
 // Let's rely on inferred types from useFeeProfiles hook
@@ -211,7 +212,7 @@ export function CreateInvoiceDialog({ open, onOpenChange }: CreateInvoiceDialogP
               <div className="flex items-center justify-between">
                 <Label>Invoice Items *</Label>
                 <Button type="button" variant="outline" size="sm" onClick={addItem}>
-                  <Plus className="mr-2 h-4 w-4" />
+                  <AddIcon className="mr-2 h-4 w-4" />
                   Add Item
                 </Button>
               </div>
@@ -268,7 +269,7 @@ export function CreateInvoiceDialog({ open, onOpenChange }: CreateInvoiceDialogP
                       size="icon"
                       onClick={() => removeItem(index)}
                     >
-                      <Trash2 className="h-4 w-4" />
+                      <DeleteIcon className="h-4 w-4" />
                     </Button>
                   )}
                 </div>

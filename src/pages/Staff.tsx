@@ -1,4 +1,9 @@
 import { useState } from "react";
+import BusinessIcon from "@mui/icons-material/Business";
+import HowToRegIcon from "@mui/icons-material/HowToReg";
+import MenuBookIcon from "@mui/icons-material/MenuBook";
+import PeopleIcon from "@mui/icons-material/People";
+import PersonAddIcon from "@mui/icons-material/PersonAdd";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { useStaffStats } from "@/hooks/useStaff";
@@ -6,7 +11,6 @@ import { StaffDirectoryTab } from "@/components/staff/StaffDirectoryTab";
 import { DepartmentsTab } from "@/components/staff/DepartmentsTab";
 import { TeacherAssignmentsTab } from "@/components/staff/TeacherAssignmentsTab";
 import { InviteUserDialog } from "@/components/admin/InviteUserDialog";
-import { Users, UserCheck, Building2, BookOpen, UserPlus } from "lucide-react";
 import { useCapabilities } from "@/hooks/useCapabilities";
 
 const Staff = () => {
@@ -38,7 +42,7 @@ const Staff = () => {
           >
             <div className="w-full p-8 sm:p-6">
               <div className="flex items-center gap-3 sm:gap-2 pb-3 sm:pb-2">
-                <Users className="h-6 w-6 sm:h-4 sm:w-4 text-primary" aria-hidden="true" />
+                <PeopleIcon className="h-6 w-6 sm:h-4 sm:w-4 text-primary" aria-hidden="true" />
                 <span className="text-base sm:text-sm text-muted-foreground">Total Staff</span>
               </div>
               <span className="text-3xl sm:text-2xl font-bold">{stats?.totalStaff || 0}</span>
@@ -54,7 +58,7 @@ const Staff = () => {
           >
             <div className="w-full p-8 sm:p-6">
               <div className="flex items-center gap-3 sm:gap-2 pb-3 sm:pb-2">
-                <UserCheck className="h-6 w-6 sm:h-4 sm:w-4 text-success" aria-hidden="true" />
+                <HowToRegIcon className="h-6 w-6 sm:h-4 sm:w-4 text-success" aria-hidden="true" />
                 <span className="text-base sm:text-sm text-muted-foreground">Teachers</span>
               </div>
               <span className="text-3xl sm:text-2xl font-bold text-success">{stats?.teachers || 0}</span>
@@ -70,7 +74,7 @@ const Staff = () => {
           >
             <div className="w-full p-8 sm:p-6">
               <div className="flex items-center gap-3 sm:gap-2 pb-3 sm:pb-2">
-                <Building2 className="h-6 w-6 sm:h-4 sm:w-4 text-warning" aria-hidden="true" />
+                <BusinessIcon className="h-6 w-6 sm:h-4 sm:w-4 text-warning" aria-hidden="true" />
                 <span className="text-base sm:text-sm text-muted-foreground">Admin</span>
               </div>
               <span className="text-3xl sm:text-2xl font-bold text-warning">{stats?.admin || 0}</span>
@@ -86,7 +90,7 @@ const Staff = () => {
           >
             <div className="w-full p-8 sm:p-6">
               <div className="flex items-center gap-3 sm:gap-2 pb-3 sm:pb-2">
-                <BookOpen className="h-6 w-6 sm:h-4 sm:w-4 text-blue-500" aria-hidden="true" />
+                <MenuBookIcon className="h-6 w-6 sm:h-4 sm:w-4 text-blue-500" aria-hidden="true" />
                 <span className="text-base sm:text-sm text-muted-foreground">Support</span>
               </div>
               <span className="text-3xl sm:text-2xl font-bold text-blue-500">{stats?.support || 0}</span>
@@ -139,7 +143,7 @@ const Staff = () => {
                   </p>
                 </div>
                 <Button onClick={() => setInviteDialogOpen(true)}>
-                  <UserPlus className="h-4 w-4 mr-2" />
+                  <PersonAddIcon className="h-4 w-4 mr-2" />
                   Invite User
                 </Button>
               </div>

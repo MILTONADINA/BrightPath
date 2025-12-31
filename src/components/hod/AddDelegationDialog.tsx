@@ -1,4 +1,5 @@
 import { useState } from "react";
+import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
@@ -23,7 +24,6 @@ import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { CalendarIcon } from "lucide-react";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
 
@@ -209,7 +209,7 @@ export function AddDelegationDialog({
                     !expiresAt && "text-muted-foreground"
                   )}
                 >
-                  <CalendarIcon className="mr-2 h-4 w-4" />
+                  <CalendarTodayIcon className="mr-2 h-4 w-4" />
                   {expiresAt ? format(expiresAt, "PPP") : "No expiration"}
                 </Button>
               </PopoverTrigger>

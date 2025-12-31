@@ -4,6 +4,7 @@
  */
 
 import { useParams, useNavigate } from "react-router-dom";
+import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useMessage } from "@/hooks/use-messages";
@@ -15,7 +16,6 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft } from "lucide-react";
 import { MessageDeliveryStatus } from "./MessageDeliveryStatus";
 import { format } from "date-fns";
 import { DashboardLayout } from "@/components/DashboardLayout";
@@ -89,10 +89,10 @@ export function MessageDetailPage() {
 
   const creatorName = internalMessage
     ? (internalMessage.users ? `${internalMessage.users.first_name} ${internalMessage.users.last_name}`.trim() : "Unknown")
-    : (message as { profiles?: { full_name?: string } }).profiles?.full_name || "Unknown";
+    : (message as any).profiles?.full_name || "Unknown";
 
-  const messageBody = internalMessage ? internalMessage.body : (message as { message_preview?: string }).message_preview;
-  const recipientCount = internalMessage ? (internalMessage.message_recipients?.length || 0) : (message as { recipient_count?: number }).recipient_count;
+  const messageBody = internalMessage ? internalMessage.body : (message as any).message_preview;
+  const recipientCount = internalMessage ? (internalMessage.message_recipients?.length || 0) : (message as any).recipient_count;
 
   // Determine channel based on message properties
   let channel: "internal" | "sms" | "whatsapp" | "email" = "sms";
@@ -130,7 +130,7 @@ export function MessageDetailPage() {
               }
             }}
           >
-            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+            <ArrowBackIcon className="h-4 w-4" aria-hidden="true" />
           </Button>
           <div>
             <h1 className="text-3xl font-bold">Message Details</h1>

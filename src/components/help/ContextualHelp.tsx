@@ -5,12 +5,13 @@
  */
 
 import { useState } from "react";
+import HelpIcon from "@mui/icons-material/Help";
+import InfoIcon from "@mui/icons-material/Info";
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { Info, HelpCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface ContextualHelpProps {

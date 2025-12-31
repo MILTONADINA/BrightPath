@@ -1,7 +1,7 @@
 import { useState } from "react";
+import AddIcon from "@mui/icons-material/Add";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Calendar as CalendarIcon, Plus } from "lucide-react";
 import EventCalendar from "@/components/calendar/EventCalendar";
 import EventsList from "@/components/calendar/EventsList";
 import CreateEventDialog from "@/components/calendar/CreateEventDialog";

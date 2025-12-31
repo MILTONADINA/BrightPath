@@ -1,7 +1,8 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import LockIcon from "@mui/icons-material/Lock";
+import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Lock, TrendingUp } from "lucide-react";
 import { useState } from "react";
 import { UpgradeRequestDialog } from "../settings/UpgradeRequestDialog";
 
@@ -31,7 +32,7 @@ export function LockedFeatureCard({
               {icon ? (
                 <div className="text-muted-foreground">{icon}</div>
               ) : (
-                <Lock className="h-5 w-5 text-muted-foreground" />
+                <LockIcon className="h-5 w-5 text-muted-foreground" />
               )}
               <div>
                 <CardTitle className="flex items-center gap-2">
@@ -57,7 +58,7 @@ export function LockedFeatureCard({
               )}
               {requiredFeature && (
                 <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                  <Lock className="h-4 w-4" />
+                  <LockIcon className="h-4 w-4" />
                   <span>{requiredFeature} Feature</span>
                 </div>
               )}
@@ -66,7 +67,7 @@ export function LockedFeatureCard({
               onClick={() => setShowUpgradeDialog(true)}
               className="w-full"
             >
-              <TrendingUp className="h-4 w-4 mr-2" />
+              <TrendingUpIcon className="h-4 w-4 mr-2" />
               Request Upgrade
             </Button>
           </div>
@@ -83,4 +84,3 @@ export function LockedFeatureCard({
 }
 
 // Import missing icon
-import { Package } from "lucide-react";

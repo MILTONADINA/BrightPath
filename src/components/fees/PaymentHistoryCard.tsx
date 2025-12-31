@@ -1,8 +1,9 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import CircularProgress from "@mui/material/CircularProgress";
+import ReceiptIcon from "@mui/icons-material/Receipt";
 import { Badge } from "@/components/ui/badge";
 import { useInvoicePayments } from "@/hooks/useMpesa";
 import { format } from "date-fns";
-import { Receipt, Loader2 } from "lucide-react";
 import {
   Table,
   TableBody,
@@ -36,7 +37,7 @@ export function PaymentHistoryCard({ invoiceId }: PaymentHistoryCardProps) {
     return (
       <Card>
         <CardContent className="flex items-center justify-center py-8">
-          <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+          <CircularProgress className="h-6 w-6 animate-spin text-muted-foreground" />
         </CardContent>
       </Card>
     );
@@ -47,7 +48,7 @@ export function PaymentHistoryCard({ invoiceId }: PaymentHistoryCardProps) {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <Receipt className="h-5 w-5" />
+            <ReceiptIcon className="h-5 w-5" />
             Payment History
           </CardTitle>
         </CardHeader>
@@ -62,7 +63,7 @@ export function PaymentHistoryCard({ invoiceId }: PaymentHistoryCardProps) {
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
-          <Receipt className="h-5 w-5" />
+          <ReceiptIcon className="h-5 w-5" />
           Payment History
         </CardTitle>
       </CardHeader>

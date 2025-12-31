@@ -1,7 +1,10 @@
 import { useState } from "react";
+import AddIcon from "@mui/icons-material/Add";
+import DeleteIcon from "@mui/icons-material/Delete";
+import EditIcon from "@mui/icons-material/Edit";
+import MenuBookIcon from "@mui/icons-material/MenuBook";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Plus, Pencil, Trash2, BookOpen } from "lucide-react";
 import {
     Table,
     TableBody,
@@ -144,7 +147,7 @@ export function SubjectsTab() {
                             <CardTitle className="text-2xl sm:text-xl md:text-lg">Subjects (Basic Ed)</CardTitle>
                         </div>
                         <Button onClick={handleCreate} className="w-full sm:w-auto h-12 sm:h-10 md:h-9 touch-manipulation">
-                            <Plus className="mr-2 h-5 w-5 sm:h-4 sm:w-4" />
+                            <AddIcon className="mr-2 h-5 w-5 sm:h-4 sm:w-4" />
                             Add Subject
                         </Button>
                     </div>
@@ -152,13 +155,13 @@ export function SubjectsTab() {
                 <CardContent>
                     {!subjects || subjects.length === 0 ? (
                         <div className="flex flex-col items-center justify-center py-16 sm:py-12 text-center px-4">
-                            <BookOpen className="h-16 w-16 sm:h-12 sm:w-12 text-muted-foreground mb-6 sm:mb-4" />
+                            <MenuBookIcon className="h-16 w-16 sm:h-12 sm:w-12 text-muted-foreground mb-6 sm:mb-4" />
                             <h3 className="text-2xl sm:text-lg font-semibold mb-3 sm:mb-2">No Subjects</h3>
                             <p className="text-base sm:text-sm text-muted-foreground mb-6 sm:mb-4">
                                 Create your first subject (e.g., Mathematics, English, Science)
                             </p>
                             <Button onClick={handleCreate} className="h-12 sm:h-10 md:h-9 touch-manipulation">
-                                <Plus className="mr-2 h-5 w-5 sm:h-4 sm:w-4" />
+                                <AddIcon className="mr-2 h-5 w-5 sm:h-4 sm:w-4" />
                                 Add Subject
                             </Button>
                         </div>
@@ -190,7 +193,7 @@ export function SubjectsTab() {
                                                     onClick={() => handleEdit(subject)}
                                                     className="h-11 w-11 sm:h-10 sm:w-10 md:h-9 md:w-9 touch-manipulation"
                                                 >
-                                                    <Pencil className="h-5 w-5 sm:h-4 sm:w-4" />
+                                                    <EditIcon className="h-5 w-5 sm:h-4 sm:w-4" />
                                                 </Button>
                                                 <Button
                                                     variant="ghost"
@@ -198,7 +201,7 @@ export function SubjectsTab() {
                                                     onClick={() => handleDelete(subject.id)}
                                                     className="h-11 w-11 sm:h-10 sm:w-10 md:h-9 md:w-9 touch-manipulation"
                                                 >
-                                                    <Trash2 className="h-5 w-5 sm:h-4 sm:w-4" />
+                                                    <DeleteIcon className="h-5 w-5 sm:h-4 sm:w-4" />
                                                 </Button>
                                             </div>
                                         </TableCell>

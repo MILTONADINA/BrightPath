@@ -1,6 +1,8 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import QrCodeIcon from "@mui/icons-material/QrCode";
+import SecurityIcon from "@mui/icons-material/Security";
 import { Badge } from "@/components/ui/badge";
-import { Shield, CheckCircle, QrCode } from "lucide-react";
 
 interface PDFVerificationProps {
   documentId: string;
@@ -21,7 +23,7 @@ export function PDFVerification({
     <Card className="border-primary/20">
       <CardHeader>
         <div className="flex items-center gap-2">
-          <Shield className="h-5 w-5 text-primary" />
+          <SecurityIcon className="h-5 w-5 text-primary" />
           <CardTitle className="text-base">Document Verification</CardTitle>
         </div>
         <CardDescription>
@@ -52,7 +54,7 @@ export function PDFVerification({
 
         <div className="border-t pt-4">
           <div className="flex items-center gap-2 text-sm text-muted-foreground mb-3">
-            <QrCode className="h-4 w-4" />
+            <QrCodeIcon className="h-4 w-4" />
             <span>Scan QR code to verify authenticity:</span>
           </div>
           <div className="flex justify-center">
@@ -68,7 +70,7 @@ export function PDFVerification({
         </div>
 
         <div className="flex items-center gap-2 p-3 bg-primary/10 rounded-lg">
-          <CheckCircle className="h-4 w-4 text-primary" />
+          <CheckCircleIcon className="h-4 w-4 text-primary" />
           <p className="text-xs text-muted-foreground">
             This document is cryptographically signed and tamper-proof
           </p>

@@ -1,6 +1,8 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import AddIcon from "@mui/icons-material/Add";
+import EditIcon from "@mui/icons-material/Edit";
+import PublicIcon from "@mui/icons-material/Public";
 import { Button } from "@/components/ui/button";
-import { Globe, Plus, Edit } from "lucide-react";
 
 const CountryPresets = () => {
   return (
@@ -13,7 +15,7 @@ const CountryPresets = () => {
           </p>
         </div>
         <Button>
-          <Plus className="mr-2 h-4 w-4" />
+          <AddIcon className="mr-2 h-4 w-4" />
           Add Preset
         </Button>
       </div>
@@ -24,13 +26,13 @@ const CountryPresets = () => {
             <div className="flex items-center justify-between">
               <div>
                 <CardTitle className="flex items-center gap-2">
-                  <Globe className="h-5 w-5" />
+                  <PublicIcon className="h-5 w-5" />
                   Kenya
                 </CardTitle>
                 <CardDescription>KES • KCSE Grading • EAC Compliance</CardDescription>
               </div>
               <Button size="sm" variant="outline">
-                <Edit className="mr-2 h-4 w-4" />
+                <EditIcon className="mr-2 h-4 w-4" />
                 Edit
               </Button>
             </div>

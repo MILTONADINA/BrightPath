@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import CircularProgress from "@mui/material/CircularProgress";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import { OnboardingFlow } from "@/components/onboarding/OnboardingFlow";
@@ -24,7 +25,6 @@ import {
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
-import { Loader2 } from "lucide-react";
 import { prodConsole } from "@/lib/production-logger";
 import type { OnboardingStepProps } from "@/types/onboarding";
 
@@ -213,7 +213,7 @@ export default function OwnerOnboarding() {
     prodConsole.log('[OwnerOnboarding] Rendering loading spinner');
     return (
       <div className="flex items-center justify-center min-h-screen">
-        <Loader2 className="h-12 w-12 sm:h-8 sm:w-8 animate-spin text-primary" />
+        <CircularProgress className="h-12 w-12 sm:h-8 sm:w-8 animate-spin text-primary" />
       </div>
     );
   }

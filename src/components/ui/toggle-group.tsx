@@ -1,10 +1,10 @@
 /**
  * Toggle Group Component
- * Migrated from Radix UI to Chakra UI
- * Blueprint Compliance: Chakra UI (Line 47)
+ * Migrated from Chakra UI to MUI
  */
 
-import { Box } from "@chakra-ui/react";
+import MuiToggleButtonGroup from "@mui/material/ToggleButtonGroup";
+import MuiToggleButton from "@mui/material/ToggleButton";
 import * as React from "react";
 
 export interface ToggleGroupProps {
@@ -12,19 +12,52 @@ export interface ToggleGroupProps {
   value?: string | string[];
   onValueChange?: (value: string | string[]) => void;
   children: React.ReactNode;
+  className?: string;
 }
 
 interface ToggleGroupItemProps {
   children?: React.ReactNode;
-  value?: string;
-  onClick?: () => void;
+  value: string;
   className?: string;
+  disabled?: boolean;
 }
 
-export const ToggleGroup = ({ children, ...props }: ToggleGroupProps) => {
-  return <Box display="flex" gap={2} {...props}>{children}</Box>;
+export const ToggleGroup = ({ 
+  type = "single", 
+  value, 
+  onValueChange, 
+  children, 
+  className,
+  ...props 
+}: ToggleGroupProps) => {
+  const handleChange = (
+    _event: React.MouseEvent<HTMLElement>,
+    newValue: string | string[] | null
+  ) => {
+    if (type === "single") {
+      onValueChange?.(newValue as string);
+    } else {
+      onValueChange?.(newValue as string[]);
+    }
+  };
+
+  return (
+    <MuiToggleButtonGroup
+      value={value}
+      exclusive={type === "single"}
+      onChange={handleChange}
+      className={className}
+      {...props}
+    >
+      {children}
+    </MuiToggleButtonGroup>
+  );
 };
 
-export const ToggleGroupItem = ({ children, ...props }: ToggleGroupItemProps) => {
-  return <button {...props}>{children}</button>;
+export const ToggleGroupItem = ({ children, value, className, ...props }: ToggleGroupItemProps) => {
+  return (
+    <MuiToggleButton value={value} className={className} {...props}>
+      {children}
+    </MuiToggleButton>
+  );
 };

@@ -126,6 +126,14 @@ const Library = lazyWithRetry(
   () => import("@/pages/Library"),
   "Library"
 );
+const ProgramsManagement = lazyWithRetry(
+  () => import("@/pages/admin/ProgramsManagement"),
+  "ProgramsManagement"
+);
+const ResearchProjects = lazyWithRetry(
+  () => import("@/pages/admin/ResearchProjects"),
+  "ResearchProjects"
+);
 
 const AdminLayout = ({
   children,
@@ -274,6 +282,22 @@ export const adminRoutes: RouteObject[] = [
     element: (
       <AdminLayout path="/library">
         <Library />
+      </AdminLayout>
+    ),
+  },
+  {
+    path: "/admin/programs",
+    element: (
+      <AdminLayout path="/admin/programs">
+        <ProgramsManagement />
+      </AdminLayout>
+    ),
+  },
+  {
+    path: "/admin/research",
+    element: (
+      <AdminLayout path="/admin/research">
+        <ResearchProjects />
       </AdminLayout>
     ),
   },

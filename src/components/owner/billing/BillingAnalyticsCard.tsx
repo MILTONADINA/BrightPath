@@ -1,6 +1,10 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
+import DescriptionIcon from "@mui/icons-material/Description";
+import TrendingDownIcon from "@mui/icons-material/TrendingDown";
+import TrendingUpIcon from "@mui/icons-material/TrendingUp";
+import WarningIcon from "@mui/icons-material/Warning";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, Legend } from "recharts";
-import { TrendingUp, TrendingDown, DollarSign, FileText, AlertTriangle } from "lucide-react";
 import { getChartColor } from "@/lib/chart-colors";
 import { countByPredicates } from "@/lib/array-utils";
 import { BillingInvoice } from "@/types/common";
@@ -51,12 +55,12 @@ export function BillingAnalyticsCard({ invoices }: { invoices: BillingInvoice[] 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Total Revenue</CardTitle>
-            <DollarSign className="h-4 w-4 text-muted-foreground" />
+            <AttachMoneyIcon className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">KES {totalRevenue.toLocaleString()}</div>
             <p className="text-xs text-muted-foreground mt-1">
-              <TrendingUp className="inline h-3 w-3 text-green-600" /> From paid invoices
+              <TrendingUpIcon className="inline h-3 w-3 text-green-600" /> From paid invoices
             </p>
           </CardContent>
         </Card>
@@ -64,7 +68,7 @@ export function BillingAnalyticsCard({ invoices }: { invoices: BillingInvoice[] 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Outstanding</CardTitle>
-            <AlertTriangle className="h-4 w-4 text-orange-600" />
+            <WarningIcon className="h-4 w-4 text-orange-600" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">KES {totalOutstanding.toLocaleString()}</div>
@@ -75,7 +79,7 @@ export function BillingAnalyticsCard({ invoices }: { invoices: BillingInvoice[] 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Total Invoices</CardTitle>
-            <FileText className="h-4 w-4 text-muted-foreground" />
+            <DescriptionIcon className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{totalInvoices}</div>
@@ -86,7 +90,7 @@ export function BillingAnalyticsCard({ invoices }: { invoices: BillingInvoice[] 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Overdue</CardTitle>
-            <TrendingDown className="h-4 w-4 text-red-600" />
+            <TrendingDownIcon className="h-4 w-4 text-red-600" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold text-red-600">{statusCounts.overdue}</div>

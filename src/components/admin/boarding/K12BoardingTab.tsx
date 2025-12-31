@@ -4,9 +4,15 @@
  */
 
 import { useState } from 'react';
+import AddIcon from "@mui/icons-material/Add";
+import BusinessIcon from "@mui/icons-material/Business";
+import CheckIcon from "@mui/icons-material/Check";
+import CircularProgress from "@mui/material/CircularProgress";
+import CloseIcon from "@mui/icons-material/Close";
+import DescriptionIcon from "@mui/icons-material/Description";
+import PeopleIcon from "@mui/icons-material/People";
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Plus, Check, X, Loader2, Building2, Users, FileText } from 'lucide-react';
 import {
     useDormitories,
     useBedAllocations,
@@ -126,7 +132,7 @@ export function K12BoardingTab() {
                 <Card className="p-6">
                     <div className="flex items-center gap-4">
                         <div className="p-3 bg-primary/10 rounded-full">
-                            <Building2 className="h-6 w-6 text-primary" />
+                            <BusinessIcon className="h-6 w-6 text-primary" />
                         </div>
                         <div>
                             <h3 className="text-sm font-medium text-muted-foreground">Total Dormitories</h3>
@@ -137,7 +143,7 @@ export function K12BoardingTab() {
                 <Card className="p-6">
                     <div className="flex items-center gap-4">
                         <div className="p-3 bg-green-500/10 rounded-full">
-                            <Users className="h-6 w-6 text-green-600" />
+                            <PeopleIcon className="h-6 w-6 text-green-600" />
                         </div>
                         <div>
                             <h3 className="text-sm font-medium text-muted-foreground">Occupied Beds</h3>
@@ -148,7 +154,7 @@ export function K12BoardingTab() {
                 <Card className="p-6">
                     <div className="flex items-center gap-4">
                         <div className="p-3 bg-yellow-500/10 rounded-full">
-                            <FileText className="h-6 w-6 text-yellow-600" />
+                            <DescriptionIcon className="h-6 w-6 text-yellow-600" />
                         </div>
                         <div>
                             <h3 className="text-sm font-medium text-muted-foreground">Pending Exeat Requests</h3>
@@ -163,7 +169,7 @@ export function K12BoardingTab() {
                 <div className="flex justify-between items-center mb-4">
                     <h2 className="text-lg font-semibold">Dormitories</h2>
                     <Button onClick={() => setAddDormitoryOpen(true)}>
-                        <Plus className="h-4 w-4 mr-2" />
+                        <AddIcon className="h-4 w-4 mr-2" />
                         Add Dormitory
                     </Button>
                 </div>
@@ -172,10 +178,10 @@ export function K12BoardingTab() {
                     <LoadingSpinner />
                 ) : dormitories?.length === 0 ? (
                     <div className="text-center py-8 text-muted-foreground">
-                        <Building2 className="h-12 w-12 mx-auto mb-4 opacity-50" />
+                        <BusinessIcon className="h-12 w-12 mx-auto mb-4 opacity-50" />
                         <p className="mb-4">No dormitories created yet</p>
                         <Button variant="outline" onClick={() => setAddDormitoryOpen(true)}>
-                            <Plus className="h-4 w-4 mr-2" />
+                            <AddIcon className="h-4 w-4 mr-2" />
                             Create First Dormitory
                         </Button>
                     </div>
@@ -243,7 +249,7 @@ export function K12BoardingTab() {
                     <LoadingSpinner />
                 ) : exeatRequests?.length === 0 ? (
                     <div className="text-center py-8 text-muted-foreground">
-                        <FileText className="h-10 w-10 mx-auto mb-2 opacity-50" />
+                        <DescriptionIcon className="h-10 w-10 mx-auto mb-2 opacity-50" />
                         <p>No pending exeat requests</p>
                     </div>
                 ) : (
@@ -291,10 +297,10 @@ export function K12BoardingTab() {
                                                     disabled={approveMutation.isPending}
                                                 >
                                                     {approveMutation.isPending ? (
-                                                        <Loader2 className="h-4 w-4 animate-spin" />
+                                                        <CircularProgress className="h-4 w-4 animate-spin" />
                                                     ) : (
                                                         <>
-                                                            <Check className="h-4 w-4 mr-1" />
+                                                            <CheckIcon className="h-4 w-4 mr-1" />
                                                             Approve
                                                         </>
                                                     )}
@@ -305,7 +311,7 @@ export function K12BoardingTab() {
                                                     onClick={() => handleOpenRejectDialog(request)}
                                                     disabled={rejectMutation.isPending}
                                                 >
-                                                    <X className="h-4 w-4 mr-1" />
+                                                    <CloseIcon className="h-4 w-4 mr-1" />
                                                     Deny
                                                 </Button>
                                             </div>

@@ -1,8 +1,11 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import AccessTimeIcon from "@mui/icons-material/AccessTime";
+import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
+import PersonIcon from "@mui/icons-material/Person";
+import WarningIcon from "@mui/icons-material/Warning";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { AlertTriangle, Calendar, Clock, User } from "lucide-react";
 import type { TimetableConflict } from "@/types/timetable";
 
 export function ConflictDetector() {
@@ -55,13 +58,13 @@ export function ConflictDetector() {
   const getConflictIcon = (type: string) => {
     switch (type) {
       case "teacher_overlap":
-        return <User className="h-4 w-4" />;
+        return <PersonIcon className="h-4 w-4" />;
       case "room_overlap":
-        return <Calendar className="h-4 w-4" />;
+        return <CalendarTodayIcon className="h-4 w-4" />;
       case "class_no_break":
-        return <Clock className="h-4 w-4" />;
+        return <AccessTimeIcon className="h-4 w-4" />;
       default:
-        return <AlertTriangle className="h-4 w-4" />;
+        return <WarningIcon className="h-4 w-4" />;
     }
   };
 

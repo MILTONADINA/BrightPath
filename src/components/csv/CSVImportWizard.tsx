@@ -1,4 +1,8 @@
 import { useState } from "react";
+import CancelIcon from "@mui/icons-material/Cancel";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import DownloadIcon from "@mui/icons-material/Download";
+import UploadIcon from "@mui/icons-material/Upload";
 import {
   Card,
   CardContent,
@@ -16,7 +20,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Upload, Download, CheckCircle, XCircle } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { Progress } from "@/components/ui/progress";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -282,7 +285,7 @@ export function CSVImportWizard() {
             <AlertDescription>
               <div className="space-y-1.5">
                 <div className="flex items-center gap-2">
-                  <CheckCircle className="h-3.5 w-3.5 text-success" />
+                  <CheckCircleIcon className="h-3.5 w-3.5 text-success" />
                   <span className="text-sm font-medium">
                     {result.success} imported
                   </span>
@@ -290,7 +293,7 @@ export function CSVImportWizard() {
                 {result.failed > 0 && (
                   <>
                     <div className="flex items-center gap-2">
-                      <XCircle className="h-3.5 w-3.5 text-destructive" />
+                      <CancelIcon className="h-3.5 w-3.5 text-destructive" />
                       <span className="text-sm font-medium">
                         {result.failed} failed
                       </span>
@@ -340,11 +343,11 @@ export function CSVImportWizard() {
             disabled={!file || importing}
             size="sm"
           >
-            <Upload className="mr-2 h-4 w-4" />
+            <UploadIcon className="mr-2 h-4 w-4" />
             Import
           </Button>
           <Button variant="outline" onClick={downloadTemplate} size="sm">
-            <Download className="mr-2 h-4 w-4" />
+            <DownloadIcon className="mr-2 h-4 w-4" />
             Template
           </Button>
         </div>

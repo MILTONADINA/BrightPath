@@ -1,4 +1,6 @@
 import { useMessages, type Message } from "@/hooks/use-messages";
+import DeleteIcon from "@mui/icons-material/Delete";
+import VisibilityIcon from "@mui/icons-material/Visibility";
 import {
   Table,
   TableBody,
@@ -9,7 +11,6 @@ import {
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Eye, Trash2 } from "lucide-react";
 import { format } from "date-fns";
 import { useAuth } from "@/contexts/AuthContext";
 import { useNavigate } from "react-router-dom";
@@ -131,7 +132,7 @@ export default function MessagesTable({
                         aria-label="View message"
                         onClick={() => handleViewMessage(message.id)}
                       >
-                        <Eye className="h-4 w-4" aria-hidden="true" />
+                        <VisibilityIcon className="h-4 w-4" aria-hidden="true" />
                       </Button>
                       <Button
                         variant="ghost"
@@ -139,7 +140,7 @@ export default function MessagesTable({
                         aria-label="Delete message"
                         onClick={() => handleDeleteMessage(message.id)}
                       >
-                        <Trash2 className="h-4 w-4" aria-hidden="true" />
+                        <DeleteIcon className="h-4 w-4" aria-hidden="true" />
                       </Button>
                     </div>
                   </TableCell>

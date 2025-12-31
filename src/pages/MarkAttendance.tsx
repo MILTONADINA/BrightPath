@@ -1,4 +1,12 @@
 import { useState, useEffect } from "react";
+import AccessTimeIcon from "@mui/icons-material/AccessTime";
+import ArrowBackIcon from "@mui/icons-material/ArrowBack";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import CloudIcon from "@mui/icons-material/Cloud";
+import HowToRegIcon from "@mui/icons-material/HowToReg";
+import PersonOffIcon from "@mui/icons-material/PersonOff";
+import SaveIcon from "@mui/icons-material/Save";
+import WifiOffIcon from "@mui/icons-material/WifiOff";
 import { useParams, useSearchParams, useNavigate } from "react-router-dom";
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -15,7 +23,6 @@ import {
 } from "@/components/ui/table";
 import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { ArrowLeft, Save, UserCheck, UserX, Clock, CheckCircle2, WifiOff, Cloud } from "lucide-react";
 import {
   useAttendance,
 } from "@/hooks/use-attendance";
@@ -311,7 +318,7 @@ const MarkAttendance = () => {
       <DashboardLayout>
         <div className="space-y-4">
           <Button variant="outline" onClick={() => navigate("/attendance")}>
-            <ArrowLeft className="mr-2 h-4 w-4" />
+            <ArrowBackIcon className="mr-2 h-4 w-4" />
             Back
           </Button>
           <Card>
@@ -340,7 +347,7 @@ const MarkAttendance = () => {
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-4">
             <Button variant="outline" size="icon" onClick={() => navigate("/attendance")} aria-label="Go back to attendance">
-              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+              <ArrowBackIcon className="h-4 w-4" aria-hidden="true" />
             </Button>
             <div>
               <h1 className="text-3xl font-bold">Mark Attendance</h1>
@@ -352,13 +359,13 @@ const MarkAttendance = () => {
           <div className="flex items-center gap-2">
             {!isOnline && (
               <Badge variant="destructive" className="flex items-center gap-1">
-                <WifiOff className="h-3 w-3" />
+                <WifiOffIcon className="h-3 w-3" />
                 Offline
               </Badge>
             )}
             {pendingCount > 0 && isOnline && (
               <Badge variant="secondary" className="flex items-center gap-1">
-                <Cloud className="h-3 w-3" />
+                <CloudIcon className="h-3 w-3" />
                 {pendingCount} pending
               </Badge>
             )}
@@ -367,7 +374,7 @@ const MarkAttendance = () => {
               disabled={isCreating}
               className="min-h-[44px] touch-manipulation"
             >
-              <Save className="mr-2 h-4 w-4" />
+              <SaveIcon className="mr-2 h-4 w-4" />
               {isCreating ? "Saving..." : "Save Attendance"} {/* Check if isUpserting is available, otherwise use generic loading */}
             </Button>
           </div>
@@ -376,7 +383,7 @@ const MarkAttendance = () => {
         {/* Offline Warning */}
         {!isOnline && (
           <Alert>
-            <WifiOff className="h-4 w-4" />
+            <WifiOffIcon className="h-4 w-4" />
             <AlertDescription>
               You're currently offline. Your changes will be saved locally and synced automatically when you're back online.
             </AlertDescription>
@@ -396,7 +403,7 @@ const MarkAttendance = () => {
           <Card>
             <CardHeader className="pb-2">
               <div className="flex items-center gap-2">
-                <UserCheck className="h-4 w-4 text-success" />
+                <HowToRegIcon className="h-4 w-4 text-success" />
                 <p className="text-sm text-muted-foreground">Present</p>
               </div>
             </CardHeader>
@@ -407,7 +414,7 @@ const MarkAttendance = () => {
           <Card>
             <CardHeader className="pb-2">
               <div className="flex items-center gap-2">
-                <UserX className="h-4 w-4 text-destructive" />
+                <PersonOffIcon className="h-4 w-4 text-destructive" />
                 <p className="text-sm text-muted-foreground">Absent</p>
               </div>
             </CardHeader>
@@ -418,7 +425,7 @@ const MarkAttendance = () => {
           <Card>
             <CardHeader className="pb-2">
               <div className="flex items-center gap-2">
-                <Clock className="h-4 w-4 text-warning" />
+                <AccessTimeIcon className="h-4 w-4 text-warning" />
                 <p className="text-sm text-muted-foreground">Late</p>
               </div>
             </CardHeader>
@@ -438,7 +445,7 @@ const MarkAttendance = () => {
                 onClick={() => handleMarkAll("present")}
                 className="min-h-[44px] touch-manipulation"
               >
-                <CheckCircle2 className="mr-2 h-4 w-4 text-success" />
+                <CheckCircleIcon className="mr-2 h-4 w-4 text-success" />
                 Mark All Present
               </Button>
               <Button
@@ -447,7 +454,7 @@ const MarkAttendance = () => {
                 onClick={() => handleMarkAll("absent")}
                 className="min-h-[44px] touch-manipulation"
               >
-                <UserX className="mr-2 h-4 w-4 text-destructive" />
+                <PersonOffIcon className="mr-2 h-4 w-4 text-destructive" />
                 Mark All Absent
               </Button>
             </div>
@@ -500,25 +507,25 @@ const MarkAttendance = () => {
                             <SelectContent>
                               <SelectItem value="present">
                                 <div className="flex items-center gap-2">
-                                  <UserCheck className="h-4 w-4 text-success" />
+                                  <HowToRegIcon className="h-4 w-4 text-success" />
                                   Present
                                 </div>
                               </SelectItem>
                               <SelectItem value="absent">
                                 <div className="flex items-center gap-2">
-                                  <UserX className="h-4 w-4 text-destructive" />
+                                  <PersonOffIcon className="h-4 w-4 text-destructive" />
                                   Absent
                                 </div>
                               </SelectItem>
                               <SelectItem value="late">
                                 <div className="flex items-center gap-2">
-                                  <Clock className="h-4 w-4 text-warning" />
+                                  <AccessTimeIcon className="h-4 w-4 text-warning" />
                                   Late
                                 </div>
                               </SelectItem>
                               <SelectItem value="excused">
                                 <div className="flex items-center gap-2">
-                                  <CheckCircle2 className="h-4 w-4 text-blue-500" />
+                                  <CheckCircleIcon className="h-4 w-4 text-blue-500" />
                                   Excused
                                 </div>
                               </SelectItem>
@@ -579,25 +586,25 @@ const MarkAttendance = () => {
                           <SelectContent>
                             <SelectItem value="present">
                               <div className="flex items-center gap-2">
-                                <UserCheck className="h-4 w-4 text-success" />
+                                <HowToRegIcon className="h-4 w-4 text-success" />
                                 Present
                               </div>
                             </SelectItem>
                             <SelectItem value="absent">
                               <div className="flex items-center gap-2">
-                                <UserX className="h-4 w-4 text-destructive" />
+                                <PersonOffIcon className="h-4 w-4 text-destructive" />
                                 Absent
                               </div>
                             </SelectItem>
                             <SelectItem value="late">
                               <div className="flex items-center gap-2">
-                                <Clock className="h-4 w-4 text-warning" />
+                                <AccessTimeIcon className="h-4 w-4 text-warning" />
                                 Late
                               </div>
                             </SelectItem>
                             <SelectItem value="excused">
                               <div className="flex items-center gap-2">
-                                <CheckCircle2 className="h-4 w-4 text-blue-500" />
+                                <CheckCircleIcon className="h-4 w-4 text-blue-500" />
                                 Excused
                               </div>
                             </SelectItem>

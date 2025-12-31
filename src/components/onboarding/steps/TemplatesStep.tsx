@@ -1,4 +1,7 @@
 import { useState } from "react";
+import CircularProgress from "@mui/material/CircularProgress";
+import InfoIcon from "@mui/icons-material/Info";
+import SendIcon from "@mui/icons-material/Send";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -8,7 +11,6 @@ import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Loader2, Send, Info } from "lucide-react";
 import type { OnboardingStepProps } from "@/types/onboarding";
 
 const DEFAULT_TEMPLATES = {
@@ -311,7 +313,7 @@ export function TemplatesStep({ onNext, onSkip }: OnboardingStepProps) {
       </CardHeader>
       <CardContent className="space-y-6">
         <Alert>
-          <Info className="h-4 w-4" />
+          <InfoIcon className="h-4 w-4" />
           <AlertDescription>
             Use variables like <Badge variant="outline">{"{{student_name}}"}</Badge>,{" "}
             <Badge variant="outline">{"{{guardian_name}}"}</Badge>,{" "}
@@ -356,9 +358,9 @@ export function TemplatesStep({ onNext, onSkip }: OnboardingStepProps) {
                     disabled={testingSms}
                   >
                     {testingSms ? (
-                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      <CircularProgress className="mr-2 h-4 w-4 animate-spin" />
                     ) : (
-                      <Send className="mr-2 h-4 w-4" />
+                      <SendIcon className="mr-2 h-4 w-4" />
                     )}
                     Test SMS
                   </Button>
@@ -411,9 +413,9 @@ export function TemplatesStep({ onNext, onSkip }: OnboardingStepProps) {
                     disabled={testingEmail}
                   >
                     {testingEmail ? (
-                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      <CircularProgress className="mr-2 h-4 w-4 animate-spin" />
                     ) : (
-                      <Send className="mr-2 h-4 w-4" />
+                      <SendIcon className="mr-2 h-4 w-4" />
                     )}
                     Test Email
                   </Button>
@@ -450,9 +452,9 @@ export function TemplatesStep({ onNext, onSkip }: OnboardingStepProps) {
                     disabled={testingSms}
                   >
                     {testingSms ? (
-                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      <CircularProgress className="mr-2 h-4 w-4 animate-spin" />
                     ) : (
-                      <Send className="mr-2 h-4 w-4" />
+                      <SendIcon className="mr-2 h-4 w-4" />
                     )}
                     Test SMS
                   </Button>
@@ -505,9 +507,9 @@ export function TemplatesStep({ onNext, onSkip }: OnboardingStepProps) {
                     disabled={testingEmail}
                   >
                     {testingEmail ? (
-                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      <CircularProgress className="mr-2 h-4 w-4 animate-spin" />
                     ) : (
-                      <Send className="mr-2 h-4 w-4" />
+                      <SendIcon className="mr-2 h-4 w-4" />
                     )}
                     Test Email
                   </Button>
@@ -544,9 +546,9 @@ export function TemplatesStep({ onNext, onSkip }: OnboardingStepProps) {
                     disabled={testingSms}
                   >
                     {testingSms ? (
-                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      <CircularProgress className="mr-2 h-4 w-4 animate-spin" />
                     ) : (
-                      <Send className="mr-2 h-4 w-4" />
+                      <SendIcon className="mr-2 h-4 w-4" />
                     )}
                     Test SMS
                   </Button>
@@ -599,9 +601,9 @@ export function TemplatesStep({ onNext, onSkip }: OnboardingStepProps) {
                     disabled={testingEmail}
                   >
                     {testingEmail ? (
-                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      <CircularProgress className="mr-2 h-4 w-4 animate-spin" />
                     ) : (
-                      <Send className="mr-2 h-4 w-4" />
+                      <SendIcon className="mr-2 h-4 w-4" />
                     )}
                     Test Email
                   </Button>
@@ -618,7 +620,7 @@ export function TemplatesStep({ onNext, onSkip }: OnboardingStepProps) {
             </Button>
           )}
           <Button onClick={handleSave} disabled={isSaving}>
-            {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+            {isSaving && <CircularProgress className="mr-2 h-4 w-4 animate-spin" />}
             Save & Continue
           </Button>
         </div>

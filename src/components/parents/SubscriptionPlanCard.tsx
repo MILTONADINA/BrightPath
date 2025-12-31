@@ -1,7 +1,10 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import CreditCardIcon from "@mui/icons-material/CreditCard";
+import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { CheckCircle2, Calendar, CreditCard, TrendingUp } from "lucide-react";
 import { format } from "date-fns";
 
 type PlanInstance = {
@@ -62,19 +65,19 @@ export function SubscriptionPlanCard({ plan }: { plan: PlanInstance }) {
         {/* Billing Info */}
         <div className="space-y-2">
           <div className="flex items-center gap-2 text-sm">
-            <Calendar className="h-4 w-4 text-muted-foreground" />
+            <CalendarTodayIcon className="h-4 w-4 text-muted-foreground" />
             <span className="text-muted-foreground">Started:</span>
             <span className="font-medium">{format(new Date(plan.effective_date), "MMM dd, yyyy")}</span>
           </div>
           {plan.end_date && (
             <div className="flex items-center gap-2 text-sm">
-              <Calendar className="h-4 w-4 text-muted-foreground" />
+              <CalendarTodayIcon className="h-4 w-4 text-muted-foreground" />
               <span className="text-muted-foreground">Ends:</span>
               <span className="font-medium">{format(new Date(plan.end_date), "MMM dd, yyyy")}</span>
             </div>
           )}
           <div className="flex items-center gap-2 text-sm">
-            <CreditCard className="h-4 w-4 text-muted-foreground" />
+            <CreditCardIcon className="h-4 w-4 text-muted-foreground" />
             <span className="text-muted-foreground">Billing:</span>
             <span className="font-medium capitalize">{plan.cadence}</span>
           </div>
@@ -86,7 +89,7 @@ export function SubscriptionPlanCard({ plan }: { plan: PlanInstance }) {
           <div className="space-y-2">
             {Object.entries(features).map(([key, value]) => (
               <div key={key} className="flex items-center gap-2 text-sm">
-                <CheckCircle2 className="h-4 w-4 text-green-600" />
+                <CheckCircleIcon className="h-4 w-4 text-green-600" />
                 <span>{key.replace(/_/g, " ")}</span>
                 {typeof value === "boolean" && value ? (
                   <Badge variant="outline" className="ml-auto">Enabled</Badge>
@@ -105,7 +108,7 @@ export function SubscriptionPlanCard({ plan }: { plan: PlanInstance }) {
             <div className="space-y-2">
               {Object.entries(parameters).map(([key, value]) => (
                 <div key={key} className="flex items-center gap-2 text-sm">
-                  <TrendingUp className="h-4 w-4 text-muted-foreground" />
+                  <TrendingUpIcon className="h-4 w-4 text-muted-foreground" />
                   <span>{key.replace(/_/g, " ")}</span>
                   <Badge variant="secondary" className="ml-auto">
                     {typeof value === "object" && value !== null && 'limit' in value 

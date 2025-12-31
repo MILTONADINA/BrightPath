@@ -1,7 +1,11 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import AccessTimeIcon from "@mui/icons-material/AccessTime";
+import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import DescriptionIcon from "@mui/icons-material/Description";
+import ErrorIcon from "@mui/icons-material/Error";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Badge } from "@/components/ui/badge";
-import { Clock, FileText, DollarSign, AlertCircle, CheckCircle } from "lucide-react";
 import { format } from "date-fns";
 import { BillingHistoryItem } from "@/types/common";
 
@@ -9,17 +13,17 @@ export function BillingHistoryCard({ history }: { history: BillingHistoryItem[] 
   const getEventIcon = (eventType: string) => {
     switch (eventType) {
       case "invoice_generated":
-        return <FileText className="h-4 w-4 text-muted-foreground" />;
+        return <DescriptionIcon className="h-4 w-4 text-muted-foreground" />;
       case "payment_received":
-        return <DollarSign className="h-4 w-4 text-muted-foreground" />;
+        return <AttachMoneyIcon className="h-4 w-4 text-muted-foreground" />;
       case "reminder_sent":
-        return <AlertCircle className="h-4 w-4 text-muted-foreground" />;
+        return <ErrorIcon className="h-4 w-4 text-muted-foreground" />;
       case "invoice_paid":
-        return <CheckCircle className="h-4 w-4 text-muted-foreground" />;
+        return <CheckCircleIcon className="h-4 w-4 text-muted-foreground" />;
       case "invoice_overdue":
-        return <AlertCircle className="h-4 w-4 text-muted-foreground" />;
+        return <ErrorIcon className="h-4 w-4 text-muted-foreground" />;
       default:
-        return <Clock className="h-4 w-4 text-muted-foreground" />;
+        return <AccessTimeIcon className="h-4 w-4 text-muted-foreground" />;
     }
   };
 
@@ -45,7 +49,7 @@ export function BillingHistoryCard({ history }: { history: BillingHistoryItem[] 
             <CardTitle>Billing Activity</CardTitle>
             <CardDescription>Recent billing events and actions</CardDescription>
           </div>
-          <Clock className="h-5 w-5 text-muted-foreground" />
+          <AccessTimeIcon className="h-5 w-5 text-muted-foreground" />
         </div>
       </CardHeader>
 

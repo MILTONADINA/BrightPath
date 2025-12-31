@@ -11,10 +11,11 @@ import { toHaveNoViolations } from 'jest-axe';
 import { axe } from './axe-helper';
 import { BrowserRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { ChakraProvider } from '@chakra-ui/react';
 import { Provider as ReduxProvider } from 'react-redux';
 import { store } from '@/store';
-import theme from '@/theme/chakra-theme';
+import { ThemeProvider as MuiThemeProvider } from '@mui/material/styles';
+import CssBaseline from '@mui/material/CssBaseline';
+import { lightTheme } from '@/theme/muiTheme';
 import { AuthProvider } from '@/contexts/AuthContext';
 import { ThemeProvider } from '@/components/theme-provider';
 import React from 'react';
@@ -36,7 +37,8 @@ const renderWithProviders = (component: React.ReactElement) => {
   });
 
   return render(
-    <ChakraProvider theme={theme}>
+    <MuiThemeProvider theme={lightTheme}>
+      <CssBaseline />
       <ReduxProvider store={store}>
         <QueryClientProvider client={queryClient}>
           <ThemeProvider defaultTheme="system" storageKey="test-theme">
@@ -48,7 +50,7 @@ const renderWithProviders = (component: React.ReactElement) => {
           </ThemeProvider>
         </QueryClientProvider>
       </ReduxProvider>
-    </ChakraProvider>
+    </MuiThemeProvider>
   );
 };
 
@@ -100,7 +102,7 @@ describe('Table Components Accessibility Tests', () => {
     }, 60000); // Increased timeout for axe-core analysis
   });
 
-  // PaymentsTable with mocked Chakra UI
+  // PaymentsTable with mocked MUI components
   describe('PaymentsTable component', () => {
     it('should have accessible table structure', async () => {
       const PaymentsTable = (await import('@/components/finance/PaymentsTable')).default;

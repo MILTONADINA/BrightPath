@@ -1,4 +1,8 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import AccessTimeIcon from "@mui/icons-material/AccessTime";
+import CancelIcon from "@mui/icons-material/Cancel";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import PersonIcon from "@mui/icons-material/Person";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
@@ -17,7 +21,6 @@ import {
   useMessageApprovals,
   useApproveMessage,
 } from "@/hooks/useCommunicationPermissions";
-import { CheckCircle, XCircle, Clock, User } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import { useState } from "react";
 
@@ -74,7 +77,7 @@ export function MessageApprovalCard() {
         <div className="flex items-center justify-between">
           <CardTitle>Pending Approvals</CardTitle>
           <Badge variant="secondary">
-            <Clock className="h-3 w-3 mr-1" />
+            <AccessTimeIcon className="h-3 w-3 mr-1" />
             {pendingApprovals.length} pending
           </Badge>
         </div>
@@ -85,7 +88,7 @@ export function MessageApprovalCard() {
             <div className="flex items-start justify-between">
               <div className="space-y-1">
                 <div className="flex items-center gap-2">
-                  <User className="h-4 w-4 text-muted-foreground" />
+                  <PersonIcon className="h-4 w-4 text-muted-foreground" />
                   <p className="font-medium">
                     {approval.requested_by_profile?.full_name || "Unknown"}
                   </p>
@@ -111,7 +114,7 @@ export function MessageApprovalCard() {
                 onClick={() => handleApprove(approval.id)}
                 disabled={approveMutation.isPending}
               >
-                <CheckCircle className="h-4 w-4 mr-1" />
+                <CheckCircleIcon className="h-4 w-4 mr-1" />
                 Approve
               </Button>
 
@@ -123,7 +126,7 @@ export function MessageApprovalCard() {
                     onClick={() => setSelectedApproval(approval)}
                     disabled={approveMutation.isPending}
                   >
-                    <XCircle className="h-4 w-4 mr-1" />
+                    <CancelIcon className="h-4 w-4 mr-1" />
                     Reject
                   </Button>
                 </DialogTrigger>

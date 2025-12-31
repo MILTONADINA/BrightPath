@@ -1,4 +1,8 @@
 import { useState, useEffect, useRef } from "react";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import CircularProgress from "@mui/material/CircularProgress";
+import ErrorIcon from "@mui/icons-material/Error";
+import MailIcon from "@mui/icons-material/Mail";
 import { useNavigate } from "react-router-dom";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
@@ -12,7 +16,6 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Loader2, Mail, CheckCircle2, AlertCircle } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 
 interface EmailVerificationStepProps {
@@ -332,7 +335,7 @@ export function EmailVerificationStep({
             <CardHeader className="text-center space-y-2">
                 <div className="flex justify-center mb-4">
                     <div className="p-3 rounded-full bg-primary/10">
-                        <Mail className="h-8 w-8 text-primary" />
+                        <MailIcon className="h-8 w-8 text-primary" />
                     </div>
                 </div>
                 <CardTitle className="text-2xl">Verify Your Email</CardTitle>
@@ -347,7 +350,7 @@ export function EmailVerificationStep({
                 {/* Error Alert */}
                 {error && (
                     <Alert variant="destructive">
-                        <AlertCircle className="h-4 w-4" />
+                        <ErrorIcon className="h-4 w-4" />
                         <AlertDescription>{error}</AlertDescription>
                     </Alert>
                 )}
@@ -398,7 +401,7 @@ export function EmailVerificationStep({
                     disabled={code.some((d) => !d) || isVerifying}
                     className="w-full"
                 >
-                    {isVerifying && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                    {isVerifying && <CircularProgress className="mr-2 h-4 w-4 animate-spin" />}
                     {isVerifying ? "Verifying..." : "Verify Email"}
                 </Button>
 
@@ -415,7 +418,7 @@ export function EmailVerificationStep({
                     >
                         {isResending ? (
                             <>
-                                <Loader2 className="mr-2 h-3 w-3 animate-spin" />
+                                <CircularProgress className="mr-2 h-3 w-3 animate-spin" />
                                 Resending...
                             </>
                         ) : resendCooldown > 0 ? (

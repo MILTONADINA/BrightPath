@@ -1,4 +1,6 @@
 import { useState } from "react";
+import CircularProgress from "@mui/material/CircularProgress";
+import DescriptionIcon from "@mui/icons-material/Description";
 import {
   Card,
   CardContent,
@@ -15,7 +17,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
-import { FileText, Loader2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { backendApi } from "@/lib/backend-api";
@@ -176,7 +177,7 @@ export default function ReportCardGenerator() {
       </div>
 
       <Alert>
-        <FileText className="h-4 w-4" />
+        <DescriptionIcon className="h-4 w-4" />
         <AlertDescription>
           Report cards include grades, attendance, conduct, teacher comments,
           and principal signature
@@ -228,12 +229,12 @@ export default function ReportCardGenerator() {
           >
             {generating ? (
               <>
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                <CircularProgress className="mr-2 h-4 w-4 animate-spin" />
                 Generating Report Cards...
               </>
             ) : (
               <>
-                <FileText className="mr-2 h-4 w-4" />
+                <DescriptionIcon className="mr-2 h-4 w-4" />
                 Generate Report Cards
               </>
             )}

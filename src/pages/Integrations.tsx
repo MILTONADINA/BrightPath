@@ -1,9 +1,10 @@
 import { DashboardLayout } from "@/components/DashboardLayout";
+import CreditCardIcon from "@mui/icons-material/CreditCard";
+import SettingsIcon from "@mui/icons-material/Settings";
 import { MpesaIntegrationCard } from "@/components/integrations/MpesaIntegrationCard";
 import { SMSIntegrationCard } from "@/components/integrations/SMSIntegrationCard";
 import { WhatsAppIntegrationCard } from "@/components/integrations/WhatsAppIntegrationCard";
 import { PaymentGatewayCard } from "@/components/integrations/PaymentGatewayCard";
-import { Settings, CreditCard } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
@@ -55,7 +56,7 @@ const Integrations = () => {
       <div className="space-y-6">
         <div>
           <h1 className="text-3xl font-bold flex items-center gap-2">
-            <Settings className="h-8 w-8" />
+            <SettingsIcon className="h-8 w-8" />
             Integrations
           </h1>
           <p className="text-muted-foreground">
@@ -68,7 +69,7 @@ const Integrations = () => {
           <div className="space-y-4">
             <div>
               <h2 className="text-2xl font-semibold flex items-center gap-2">
-                <CreditCard className="h-6 w-6" />
+                <CreditCardIcon className="h-6 w-6" />
                 Payment Gateways
               </h2>
               <p className="text-sm text-muted-foreground">

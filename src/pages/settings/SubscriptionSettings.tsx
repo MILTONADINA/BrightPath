@@ -4,13 +4,17 @@
  */
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
+import CreditCardIcon from "@mui/icons-material/CreditCard";
+import ErrorIcon from "@mui/icons-material/Error";
+import InventoryIcon from "@mui/icons-material/Inventory";
+import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { useEntitlements } from "@/hooks/useEntitlements";
 import { useAuth } from "@/contexts/AuthContext";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
-import { TrendingUp, Calendar, CreditCard, Package, AlertCircle } from "lucide-react";
 import { format } from "date-fns";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
@@ -44,7 +48,7 @@ export default function SubscriptionSettings() {
 
       {subscription?.status === "trial" && subscription.trial_ends_at && (
         <Alert>
-          <AlertCircle className="h-4 w-4" />
+          <ErrorIcon className="h-4 w-4" />
           <AlertTitle>Trial Period</AlertTitle>
           <AlertDescription>
             Your trial ends on {format(new Date(subscription.trial_ends_at), "PPP")}. 
@@ -71,7 +75,7 @@ export default function SubscriptionSettings() {
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
-                      <Calendar className="h-4 w-4 text-muted-foreground" />
+                      <CalendarTodayIcon className="h-4 w-4 text-muted-foreground" />
                       <span className="text-sm">Current Period</span>
                     </div>
                   </div>
@@ -83,7 +87,7 @@ export default function SubscriptionSettings() {
 
                 {subscription.cancel_at_period_end && (
                   <Alert variant="destructive">
-                    <AlertCircle className="h-4 w-4" />
+                    <ErrorIcon className="h-4 w-4" />
                     <AlertTitle>Cancellation Scheduled</AlertTitle>
                     <AlertDescription>
                       Your subscription will end on {format(new Date(subscription.current_period_end), "PPP")}
@@ -93,24 +97,24 @@ export default function SubscriptionSettings() {
 
                 <div className="flex gap-2 pt-4 border-t">
                   <Button className="flex-1">
-                    <TrendingUp className="h-4 w-4 mr-2" />
+                    <TrendingUpIcon className="h-4 w-4 mr-2" />
                     Upgrade Plan
                   </Button>
                   <Button variant="outline">
-                    <CreditCard className="h-4 w-4 mr-2" />
+                    <CreditCardIcon className="h-4 w-4 mr-2" />
                     Billing
                   </Button>
                 </div>
               </>
             ) : (
               <div className="text-center py-8">
-                <Package className="h-12 w-12 mx-auto mb-4 text-muted-foreground" />
+                <InventoryIcon className="h-12 w-12 mx-auto mb-4 text-muted-foreground" />
                 <h3 className="font-semibold mb-2">No Active Subscription</h3>
                 <p className="text-sm text-muted-foreground mb-4">
                   Choose a plan to get started
                 </p>
                 <Button>
-                  <TrendingUp className="h-4 w-4 mr-2" />
+                  <TrendingUpIcon className="h-4 w-4 mr-2" />
                   View Plans
                 </Button>
               </div>

@@ -1,4 +1,8 @@
 import { useAuth } from "@/contexts/AuthContext";
+import LogoutIcon from "@mui/icons-material/Logout";
+import PersonIcon from "@mui/icons-material/Person";
+import SecurityIcon from "@mui/icons-material/Security";
+import SettingsIcon from "@mui/icons-material/Settings";
 import { useNavigate } from "react-router-dom";
 import {
   DropdownMenu,
@@ -10,11 +14,10 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import { User, Settings, LogOut, Shield } from "lucide-react";
 import { RoleSwitcher } from "@/components/shared/RoleSwitcher";
 
 export function UserMenu() {
-  const { user, profile, signOut } = useAuth();
+  const { PersonIcon, profile, signOut } = useAuth();
   const navigate = useNavigate();
 
   const getInitials = (name?: string) => {
@@ -60,24 +63,24 @@ export function UserMenu() {
           <DropdownMenuSeparator />
           
           <DropdownMenuItem onClick={() => navigate("/profile")}>
-            <User className="mr-2 h-4 w-4" />
+            <PersonIcon className="mr-2 h-4 w-4" />
             <span>Profile</span>
           </DropdownMenuItem>
           
           <DropdownMenuItem onClick={() => navigate("/settings")}>
-            <Settings className="mr-2 h-4 w-4" />
+            <SettingsIcon className="mr-2 h-4 w-4" />
             <span>Settings</span>
           </DropdownMenuItem>
           
           <DropdownMenuItem onClick={() => navigate("/security")}>
-            <Shield className="mr-2 h-4 w-4" />
+            <SecurityIcon className="mr-2 h-4 w-4" />
             <span>Security</span>
           </DropdownMenuItem>
           
           <DropdownMenuSeparator />
           
           <DropdownMenuItem onClick={handleSignOut}>
-            <LogOut className="mr-2 h-4 w-4" />
+            <LogoutIcon className="mr-2 h-4 w-4" />
             <span>Log out</span>
           </DropdownMenuItem>
         </DropdownMenuContent>

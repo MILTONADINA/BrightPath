@@ -4,13 +4,18 @@
  */
 
 import { useState } from "react";
+import AddIcon from "@mui/icons-material/Add";
+import CircularProgress from "@mui/material/CircularProgress";
+import MailIcon from "@mui/icons-material/Mail";
+import PeopleIcon from "@mui/icons-material/People";
+import PhoneIcon from "@mui/icons-material/Phone";
+import PlaceIcon from "@mui/icons-material/Place";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { useHouseholds } from "@/hooks/useHouseholds";
-import { Users, Plus, Mail, Phone, MapPin, Loader2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 
 export function HouseholdManagement() {
@@ -57,7 +62,7 @@ export function HouseholdManagement() {
         <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
           <DialogTrigger asChild>
             <Button className="w-full sm:w-auto shrink-0 min-h-[56px] sm:min-h-[52px] md:min-h-[44px] text-xl sm:text-lg md:text-base touch-manipulation">
-              <Plus className="mr-3 sm:mr-2 h-7 w-7 sm:h-6 sm:w-6 md:h-4 md:w-4" />
+              <AddIcon className="mr-3 sm:mr-2 h-7 w-7 sm:h-6 sm:w-6 md:h-4 md:w-4" />
               New Household
             </Button>
           </DialogTrigger>
@@ -86,7 +91,7 @@ export function HouseholdManagement() {
               <div className="space-y-3 sm:space-y-2">
                 <Label htmlFor="phone" className="text-lg sm:text-base md:text-sm">Phone Number</Label>
                 <div className="relative">
-                  <Phone className="absolute left-4 sm:left-3 top-5 sm:top-4 md:top-3 h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 text-muted-foreground" />
+                  <PhoneIcon className="absolute left-4 sm:left-3 top-5 sm:top-4 md:top-3 h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 text-muted-foreground" />
                   <Input
                     id="phone"
                     type="tel"
@@ -101,7 +106,7 @@ export function HouseholdManagement() {
               <div className="space-y-3 sm:space-y-2">
                 <Label htmlFor="email" className="text-lg sm:text-base md:text-sm">Email</Label>
                 <div className="relative">
-                  <Mail className="absolute left-4 sm:left-3 top-5 sm:top-4 md:top-3 h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 text-muted-foreground" />
+                  <MailIcon className="absolute left-4 sm:left-3 top-5 sm:top-4 md:top-3 h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 text-muted-foreground" />
                   <Input
                     id="email"
                     type="email"
@@ -116,7 +121,7 @@ export function HouseholdManagement() {
               <div className="space-y-3 sm:space-y-2">
                 <Label htmlFor="address" className="text-lg sm:text-base md:text-sm">Address</Label>
                 <div className="relative">
-                  <MapPin className="absolute left-4 sm:left-3 top-5 sm:top-4 md:top-3 h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 text-muted-foreground" />
+                  <PlaceIcon className="absolute left-4 sm:left-3 top-5 sm:top-4 md:top-3 h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 text-muted-foreground" />
                   <Input
                     id="address"
                     className="pl-14 sm:pl-12 md:pl-9 min-h-[56px] sm:min-h-[52px] md:min-h-[44px] text-xl sm:text-lg md:text-base"
@@ -128,7 +133,7 @@ export function HouseholdManagement() {
               </div>
 
               <Button type="submit" disabled={isCreating} className="w-full min-h-[56px] sm:min-h-[52px] md:min-h-[44px] text-xl sm:text-lg md:text-base touch-manipulation">
-                {isCreating && <Loader2 className="mr-3 sm:mr-2 h-7 w-7 sm:h-6 sm:w-6 md:h-4 md:w-4 animate-spin" />}
+                {isCreating && <CircularProgress className="mr-3 sm:mr-2 h-7 w-7 sm:h-6 sm:w-6 md:h-4 md:w-4 animate-spin" />}
                 Create Household
               </Button>
             </form>
@@ -142,7 +147,7 @@ export function HouseholdManagement() {
             <CardHeader className="pb-4 sm:pb-3">
               <div className="flex items-start justify-between gap-3 sm:gap-2">
                 <div className="flex items-center gap-3 sm:gap-2 min-w-0 flex-1">
-                  <Users className="h-8 w-8 sm:h-6 sm:w-6 md:h-5 md:w-5 text-primary shrink-0" />
+                  <PeopleIcon className="h-8 w-8 sm:h-6 sm:w-6 md:h-5 md:w-5 text-primary shrink-0" />
                   <CardTitle className="text-2xl sm:text-xl md:text-lg truncate">{household.household_name}</CardTitle>
                 </div>
                 <Badge variant="secondary" className="text-base sm:text-sm md:text-xs shrink-0">Active</Badge>
@@ -151,19 +156,19 @@ export function HouseholdManagement() {
             <CardContent className="space-y-3 sm:space-y-2">
               {household.phone && (
                 <div className="flex items-center gap-3 sm:gap-2 text-lg sm:text-base md:text-sm">
-                  <Phone className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 text-muted-foreground shrink-0" />
+                  <PhoneIcon className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 text-muted-foreground shrink-0" />
                   <span>{household.phone}</span>
                 </div>
               )}
               {household.email && (
                 <div className="flex items-center gap-3 sm:gap-2 text-lg sm:text-base md:text-sm">
-                  <Mail className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 text-muted-foreground shrink-0" />
+                  <MailIcon className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 text-muted-foreground shrink-0" />
                   <span className="truncate">{household.email}</span>
                 </div>
               )}
               {household.address && (
                 <div className="flex items-center gap-3 sm:gap-2 text-lg sm:text-base md:text-sm">
-                  <MapPin className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 text-muted-foreground shrink-0" />
+                  <PlaceIcon className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 text-muted-foreground shrink-0" />
                   <span className="text-muted-foreground">{household.address}</span>
                 </div>
               )}

@@ -4,6 +4,9 @@
  */
 
 import { useState } from "react";
+import CancelIcon from "@mui/icons-material/Cancel";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import WarningIcon from "@mui/icons-material/Warning";
 import {
   Dialog,
   DialogContent,
@@ -15,7 +18,6 @@ import {
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { AlertTriangle, CheckCircle2, XCircle } from "lucide-react";
 import type { QueuedOperation } from "@/lib/offlineQueue";
 
 interface ConflictResolutionDialogProps {
@@ -50,7 +52,7 @@ export function ConflictResolutionDialog({
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <AlertTriangle className="h-5 w-5 text-warning" />
+            <WarningIcon className="h-5 w-5 text-warning" />
             Data Conflict Detected
           </DialogTitle>
           <DialogDescription>
@@ -61,7 +63,7 @@ export function ConflictResolutionDialog({
 
         <div className="space-y-4">
           <Alert>
-            <AlertTriangle className="h-4 w-4" />
+            <WarningIcon className="h-4 w-4" />
             <AlertDescription>
               <strong>Operation:</strong> {operationType} {entityType}
               <br />
@@ -73,7 +75,7 @@ export function ConflictResolutionDialog({
             <Card>
               <CardHeader>
                 <CardTitle className="text-sm flex items-center gap-2">
-                  <XCircle className="h-4 w-4 text-muted-foreground" />
+                  <CancelIcon className="h-4 w-4 text-muted-foreground" />
                   Your Version (Offline)
                 </CardTitle>
                 <CardDescription>Changes you made while offline</CardDescription>
@@ -88,7 +90,7 @@ export function ConflictResolutionDialog({
             <Card>
               <CardHeader>
                 <CardTitle className="text-sm flex items-center gap-2">
-                  <CheckCircle2 className="h-4 w-4 text-primary" />
+                  <CheckCircleIcon className="h-4 w-4 text-primary" />
                   Server Version (Current)
                 </CardTitle>
                 <CardDescription>Current data on the server</CardDescription>

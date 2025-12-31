@@ -1,8 +1,10 @@
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import CreditCardIcon from "@mui/icons-material/CreditCard";
+import DownloadIcon from "@mui/icons-material/Download";
+import MailIcon from "@mui/icons-material/Mail";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
-import { Download, Mail, CreditCard } from "lucide-react";
 import { format } from "date-fns";
 import { usePDFInvoiceGeneration } from "@/hooks/usePDFInvoiceGeneration";
 import { toast } from "sonner";
@@ -212,16 +214,16 @@ export function InvoiceDetailDialog({
               onClick={handleDownloadPDF}
               disabled={generatePDF.isPending}
             >
-              <Download className="mr-2 h-4 w-4" />
+              <DownloadIcon className="mr-2 h-4 w-4" />
               Download PDF
             </Button>
             <Button variant="outline" onClick={handleSendEmail}>
-              <Mail className="mr-2 h-4 w-4" />
+              <MailIcon className="mr-2 h-4 w-4" />
               Send Email
             </Button>
             {balance > 0 && onRecordPayment && (
               <Button onClick={() => onRecordPayment(invoice)}>
-                <CreditCard className="mr-2 h-4 w-4" />
+                <CreditCardIcon className="mr-2 h-4 w-4" />
                 Record Payment
               </Button>
             )}

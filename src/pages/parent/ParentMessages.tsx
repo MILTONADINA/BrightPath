@@ -5,6 +5,15 @@
  */
 
 import { useState, useEffect } from "react";
+import AccessTimeIcon from "@mui/icons-material/AccessTime";
+import ChatIcon from "@mui/icons-material/Chat";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import ErrorIcon from "@mui/icons-material/Error";
+import MailIcon from "@mui/icons-material/Mail";
+import PeopleIcon from "@mui/icons-material/People";
+import PersonIcon from "@mui/icons-material/Person";
+import SchoolIcon from "@mui/icons-material/School";
+import SendIcon from "@mui/icons-material/Send";
 import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -15,17 +24,6 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useChildrenForParent } from "@/hooks/useStudents";
 import { useMessages } from "@/hooks/use-messages";
 import { supabase } from "@/integrations/supabase/client";
-import {
-  MessageSquare,
-  Send,
-  User,
-  Users,
-  GraduationCap,
-  AlertCircle,
-  CheckCircle,
-  Clock,
-  Mail,
-} from "lucide-react";
 import {
   Select,
   SelectContent,
@@ -208,7 +206,7 @@ export default function ParentMessages() {
   // Map messages to threads format
   // Note: Backend might need to filtering adjustments if we only want "threads" relevant to child
   // For now we use the flat messages structure from hook
-  const mappedThreads: MessageThread[] = (messageThreads as Array<{ id: string; subject: string; body: string; priority?: string; created_at: string; sender_id: string; status?: string; users?: { first_name?: string; last_name?: string }; message_recipients?: Array<{ recipient_id?: string; users?: { first_name?: string; last_name?: string } }> }>)?.map(msg => ({
+  const mappedThreads = (messageThreads as any[])?.map(msg => ({
     id: msg.id,
     subject: msg.subject,
     body: msg.body,
@@ -355,19 +353,19 @@ export default function ParentMessages() {
                 <SelectContent>
                   <SelectItem value="principal">
                     <div className="flex items-center gap-2">
-                      <User className="h-4 w-4" />
+                      <PersonIcon className="h-4 w-4" />
                       Principal
                     </div>
                   </SelectItem>
                   <SelectItem value="class_teacher">
                     <div className="flex items-center gap-2">
-                      <Users className="h-4 w-4" />
+                      <PeopleIcon className="h-4 w-4" />
                       Class Teacher
                     </div>
                   </SelectItem>
                   <SelectItem value="subject_teacher">
                     <div className="flex items-center gap-2">
-                      <GraduationCap className="h-4 w-4" />
+                      <SchoolIcon className="h-4 w-4" />
                       Subject Teacher
                     </div>
                   </SelectItem>
@@ -451,12 +449,12 @@ export default function ParentMessages() {
             >
               {isSending ? (
                 <>
-                  <Clock className="mr-2 h-4 w-4 animate-spin" />
+                  <AccessTimeIcon className="mr-2 h-4 w-4 animate-spin" />
                   Sending...
                 </>
               ) : (
                 <>
-                  <Send className="mr-2 h-4 w-4" />
+                  <SendIcon className="mr-2 h-4 w-4" />
                   Send Message
                 </>
               )}
@@ -473,7 +471,7 @@ export default function ParentMessages() {
           <CardContent>
             {!mappedThreads || mappedThreads.length === 0 ? (
               <div className="text-center py-12 text-muted-foreground">
-                <MessageSquare className="h-12 w-12 mx-auto mb-4 opacity-50" />
+                <ChatIcon className="h-12 w-12 mx-auto mb-4 opacity-50" />
                 <p>No messages yet</p>
                 <p className="text-sm mt-2">Start a conversation by sending a message</p>
               </div>
@@ -484,7 +482,7 @@ export default function ParentMessages() {
                     key={thread.id}
                     className="cursor-pointer hover:bg-accent/50 transition-colors"
                     onClick={() => {
-                      setSelectedThread(thread);
+                      setSelectedThread(thread as any);
                       setViewThreadDialogOpen(true);
                     }}
                   >
@@ -504,12 +502,12 @@ export default function ParentMessages() {
                             <span className="flex items-center gap-1">
                               {thread.sender_id === profile?.id ? (
                                 <>
-                                  <Send className="h-3 w-3" />
+                                  <SendIcon className="h-3 w-3" />
                                   To: {thread.recipient_name}
                                 </>
                               ) : (
                                 <>
-                                  <Mail className="h-3 w-3" />
+                                  <MailIcon className="h-3 w-3" />
                                   From: {thread.sender_name}
                                 </>
                               )}

@@ -1,4 +1,10 @@
 import { useState } from "react";
+import CircularProgress from "@mui/material/CircularProgress";
+import InfoIcon from "@mui/icons-material/Info";
+import SecurityIcon from "@mui/icons-material/Security";
+import VisibilityIcon from "@mui/icons-material/Visibility";
+import VisibilityOffIcon from "@mui/icons-material/VisibilityOff";
+import VpnKeyIcon from "@mui/icons-material/VpnKey";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -12,7 +18,6 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Loader2, Key, Shield, Eye, EyeOff, Info } from "lucide-react";
 import type { OnboardingStepProps } from "@/types/onboarding";
 import { registerPasskey, isWebAuthnSupported } from "@/lib/auth/passkey";
 
@@ -147,7 +152,7 @@ export function IdentityStep({ onNext }: OnboardingStepProps) {
           <TabsContent value="password" className="space-y-4">
             <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
               <Alert>
-                <Info className="h-4 w-4" />
+                <InfoIcon className="h-4 w-4" />
                 <AlertDescription className="text-xs">
                   Password must be at least 8 characters with uppercase, lowercase, and numbers
                 </AlertDescription>
@@ -171,9 +176,9 @@ export function IdentityStep({ onNext }: OnboardingStepProps) {
                     aria-label={showPassword ? "Hide password" : "Show password"}
                   >
                     {showPassword ? (
-                      <EyeOff className="h-4 w-4" aria-hidden="true" />
+                      <VisibilityOffIcon className="h-4 w-4" aria-hidden="true" />
                     ) : (
-                      <Eye className="h-4 w-4" aria-hidden="true" />
+                      <VisibilityIcon className="h-4 w-4" aria-hidden="true" />
                     )}
                   </Button>
                 </div>
@@ -216,7 +221,7 @@ export function IdentityStep({ onNext }: OnboardingStepProps) {
                   <div className="flex items-center justify-between">
                     <div className="space-y-0.5">
                       <div className="flex items-center gap-2">
-                        <Shield className="h-4 w-4" />
+                        <SecurityIcon className="h-4 w-4" />
                         <Label htmlFor="mfa">Multi-Factor Authentication</Label>
                       </div>
                       <p className="text-sm text-muted-foreground">
@@ -234,7 +239,7 @@ export function IdentityStep({ onNext }: OnboardingStepProps) {
 
               {enableMFA && (
                 <Alert>
-                  <Shield className="h-4 w-4" />
+                  <SecurityIcon className="h-4 w-4" />
                   <AlertDescription className="text-xs">
                     You'll be prompted to set up MFA after completing this step
                   </AlertDescription>
@@ -242,7 +247,7 @@ export function IdentityStep({ onNext }: OnboardingStepProps) {
               )}
 
               <Button type="submit" disabled={isSaving} className="w-full">
-                {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                {isSaving && <CircularProgress className="mr-2 h-4 w-4 animate-spin" />}
                 Set Password & Continue
               </Button>
             </form>
@@ -250,7 +255,7 @@ export function IdentityStep({ onNext }: OnboardingStepProps) {
 
           <TabsContent value="passkey" className="space-y-4">
             <Alert>
-              <Key className="h-4 w-4" />
+              <VpnKeyIcon className="h-4 w-4" />
               <AlertDescription>
                 Passkeys use biometric authentication (fingerprint, face recognition) for secure,
                 password-free access.
@@ -264,12 +269,12 @@ export function IdentityStep({ onNext }: OnboardingStepProps) {
             >
               {isSettingUpPasskey ? (
                 <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  <CircularProgress className="mr-2 h-4 w-4 animate-spin" />
                   Setting Up...
                 </>
               ) : (
                 <>
-                  <Key className="mr-2 h-4 w-4" />
+                  <VpnKeyIcon className="mr-2 h-4 w-4" />
                   Set Up Passkey
                 </>
               )}

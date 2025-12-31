@@ -1,10 +1,14 @@
 import { useState, useEffect } from "react";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import CircularProgress from "@mui/material/CircularProgress";
+import ErrorIcon from "@mui/icons-material/Error";
+import InfoIcon from "@mui/icons-material/Info";
+import RefreshIcon from "@mui/icons-material/Refresh";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Info, CheckCircle2, Loader2, AlertCircle, RefreshCw } from "lucide-react";
 import { useInitiateMpesaPayment, usePaymentStatus } from "@/hooks/useMpesa";
 import { Badge } from "@/components/ui/badge";
 import { Invoice } from "@/types/common";
@@ -188,7 +192,7 @@ export function MpesaPaymentDialog({ open, onOpenChange, invoice, balance }: Mpe
               {paymentStatus?.status === "completed" ? (
                 <div className="flex flex-col items-center space-y-3">
                   <div className="w-20 h-20 rounded-full bg-green-100 flex items-center justify-center">
-                    <CheckCircle2 className="h-12 w-12 text-green-600" />
+                    <CheckCircleIcon className="h-12 w-12 text-green-600" />
                   </div>
                   <h3 className="text-xl font-semibold text-green-700">Payment Successful!</h3>
                   <p className="text-muted-foreground">Your invoice has been updated.</p>
@@ -196,7 +200,7 @@ export function MpesaPaymentDialog({ open, onOpenChange, invoice, balance }: Mpe
               ) : paymentStatus?.status === "failed" ? (
                 <div className="flex flex-col items-center space-y-3">
                   <div className="w-20 h-20 rounded-full bg-red-100 flex items-center justify-center">
-                    <AlertCircle className="h-12 w-12 text-red-600" />
+                    <ErrorIcon className="h-12 w-12 text-red-600" />
                   </div>
                   <h3 className="text-xl font-semibold text-red-700">Payment Failed</h3>
                   <p className="text-muted-foreground">Please check your phone and try again.</p>
@@ -228,7 +232,7 @@ export function MpesaPaymentDialog({ open, onOpenChange, invoice, balance }: Mpe
             {/* Status indicator */}
             {paymentStatus?.status !== "completed" && paymentStatus?.status !== "failed" && (
               <Alert className="bg-amber-50 border-amber-200">
-                <Loader2 className="h-4 w-4 animate-spin text-amber-600" />
+                <CircularProgress className="h-4 w-4 animate-spin text-amber-600" />
                 <AlertDescription className="text-amber-800">
                   {isCheckingStatus ? 
                     "Checking payment status..." : 
@@ -268,7 +272,7 @@ export function MpesaPaymentDialog({ open, onOpenChange, invoice, balance }: Mpe
         ) : (
           <>
             <Alert>
-              <Info className="h-4 w-4" />
+              <InfoIcon className="h-4 w-4" />
               <AlertDescription>
                 Make sure your phone number is registered with M-Pesa. You will receive a prompt to enter your M-Pesa PIN.
               </AlertDescription>
@@ -315,7 +319,7 @@ export function MpesaPaymentDialog({ open, onOpenChange, invoice, balance }: Mpe
               </Button>
               {paymentStatus?.status === "completed" && (
                 <Button onClick={handleClose}>
-                  <CheckCircle2 className="mr-2 h-4 w-4" />
+                  <CheckCircleIcon className="mr-2 h-4 w-4" />
                   Done
                 </Button>
               )}
@@ -327,7 +331,7 @@ export function MpesaPaymentDialog({ open, onOpenChange, invoice, balance }: Mpe
                   }}
                   className="flex items-center gap-2"
                 >
-                  <RefreshCw className="h-4 w-4" />
+                  <RefreshIcon className="h-4 w-4" />
                   Try Again
                 </Button>
               )}
@@ -345,7 +349,7 @@ export function MpesaPaymentDialog({ open, onOpenChange, invoice, balance }: Mpe
               >
                 {initiateMpesaMutation.isPending ? (
                   <>
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    <CircularProgress className="mr-2 h-4 w-4 animate-spin" />
                     Sending...
                   </>
                 ) : (

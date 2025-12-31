@@ -1,11 +1,14 @@
 import { useState, useEffect } from "react";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import ErrorIcon from "@mui/icons-material/Error";
+import OpenInNewIcon from "@mui/icons-material/OpenInNew";
+import RefreshIcon from "@mui/icons-material/Refresh";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
-import { CheckCircle, AlertCircle, RefreshCw, ExternalLink } from "lucide-react";
 import { toast } from "sonner";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useAuth } from "@/contexts/AuthContext";
@@ -119,7 +122,7 @@ export function PaymentGatewayCard({ gateway, countryCode: _countryCode }: Payme
       return (
         <div className="space-y-4">
           <Alert>
-            <AlertCircle className="h-4 w-4" />
+            <ErrorIcon className="h-4 w-4" />
             <AlertDescription>
               Bank transfer payments are manually verified. Staff will need to verify bank receipts uploaded by payers.
             </AlertDescription>
@@ -139,13 +142,13 @@ export function PaymentGatewayCard({ gateway, countryCode: _countryCode }: Payme
     return (
       <div className="space-y-4">
         <Alert>
-          <AlertCircle className="h-4 w-4" />
+          <ErrorIcon className="h-4 w-4" />
           <AlertDescription>
             Configuration for {gateway.name}. {gateway.setup_url && (
               <>
                 Get credentials from{" "}
                 <a href={gateway.setup_url} target="_blank" rel="noopener noreferrer" className="underline inline-flex items-center gap-1">
-                  their dashboard <ExternalLink className="h-3 w-3" />
+                  their dashboard <OpenInNewIcon className="h-3 w-3" />
                 </a>
               </>
             )}
@@ -194,12 +197,12 @@ export function PaymentGatewayCard({ gateway, countryCode: _countryCode }: Payme
           <div className="flex items-center gap-2">
             {isConfigured ? (
               <Badge variant="default" className="gap-1">
-                <CheckCircle className="h-3 w-3" />
+                <CheckCircleIcon className="h-3 w-3" />
                 Configured
               </Badge>
             ) : (
               <Badge variant="secondary" className="gap-1">
-                <AlertCircle className="h-3 w-3" />
+                <ErrorIcon className="h-3 w-3" />
                 Not Configured
               </Badge>
             )}
@@ -216,7 +219,7 @@ export function PaymentGatewayCard({ gateway, countryCode: _countryCode }: Payme
       <CardContent className="space-y-4">
         {settings === undefined ? (
           <div className="text-center py-8">
-            <RefreshCw className="h-6 w-6 animate-spin mx-auto text-muted-foreground" />
+            <RefreshIcon className="h-6 w-6 animate-spin mx-auto text-muted-foreground" />
           </div>
         ) : (
           <>

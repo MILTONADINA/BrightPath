@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import CircularProgress from "@mui/material/CircularProgress";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -20,7 +21,6 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { useCreateTeacherAssignment, useStaff } from "@/hooks/useStaff";
 import { useCourses } from "@/hooks/useAcademicData";
 import { useClassSections } from "@/hooks/useAcademicData";
-import { Loader2 } from "lucide-react";
 import { prodConsole } from "@/lib/production-logger";
 
 interface CreateAssignmentDialogProps {
@@ -176,7 +176,7 @@ export function CreateAssignmentDialog({
             </Button>
             <Button type="submit" disabled={createMutation.isPending}>
               {createMutation.isPending && (
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                <CircularProgress className="mr-2 h-4 w-4 animate-spin" />
               )}
               {assignment ? "Update" : "Create"}
             </Button>

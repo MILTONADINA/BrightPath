@@ -1,7 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
+import AccessTimeIcon from "@mui/icons-material/AccessTime";
+import CancelIcon from "@mui/icons-material/Cancel";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import PeopleIcon from "@mui/icons-material/People";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Users, CheckCircle, XCircle, Clock } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { startOfWeek, endOfWeek } from "date-fns";
 import { ATTENDANCE_STATUS_VALUES } from "@/lib/constants/attendance";
@@ -76,25 +79,25 @@ export function AttendanceSummaryCards() {
     {
       title: "Attendance Rate",
       value: `${summary?.attendanceRate || 0}%`,
-      icon: Users,
+      icon: PeopleIcon,
       description: "This week",
     },
     {
       title: "Present",
       value: summary?.totalPresent || 0,
-      icon: CheckCircle,
+      icon: CheckCircleIcon,
       description: "Students present",
     },
     {
       title: "Absent",
       value: summary?.totalAbsent || 0,
-      icon: XCircle,
+      icon: CancelIcon,
       description: "Students absent",
     },
     {
       title: "Late",
       value: summary?.totalLate || 0,
-      icon: Clock,
+      icon: AccessTimeIcon,
       description: "Late arrivals",
     },
   ];

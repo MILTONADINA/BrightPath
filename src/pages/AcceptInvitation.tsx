@@ -1,4 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import CircularProgress from "@mui/material/CircularProgress";
+import ErrorIcon from "@mui/icons-material/Error";
 import { useSearchParams, useNavigate } from "react-router-dom";
 import { z } from "zod";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -6,7 +9,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { AlertCircle, CheckCircle, Loader2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
@@ -175,17 +177,17 @@ export default function AcceptInvitation() {
     } catch (err: unknown) {
       const { prodConsole } = await import("@/lib/production-logger");
       prodConsole.error("Unexpected error during invitation acceptance:", err);
-      setError(err instanceof Error ? err.message : "Failed to accept invitation");
+      setError((err as any).message || "Failed to accept invitation");
       setSubmitting(false);
     }
   };
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-linear-to-br from-primary/10 to-primary/5">
+      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-primary/10 to-primary/5">
         <Card className="w-full max-w-md">
           <CardContent className="flex items-center justify-center py-12">
-            <Loader2 className="h-8 w-8 animate-spin text-primary" />
+            <CircularProgress className="h-8 w-8 animate-spin text-primary" />
           </CardContent>
         </Card>
       </div>
@@ -194,11 +196,11 @@ export default function AcceptInvitation() {
 
   if (error) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-linear-to-br from-primary/10 to-primary/5 p-4">
+      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-primary/10 to-primary/5 p-4">
         <Card className="w-full max-w-md">
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-destructive">
-              <AlertCircle className="h-5 w-5" />
+              <ErrorIcon className="h-5 w-5" />
               Invalid Invitation
             </CardTitle>
           </CardHeader>
@@ -219,11 +221,11 @@ export default function AcceptInvitation() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-linear-to-br from-primary/10 to-primary/5 p-4">
+    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-primary/10 to-primary/5 p-4">
       <Card className="w-full max-w-md">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <CheckCircle className="h-5 w-5 text-green-600" />
+            <CheckCircleIcon className="h-5 w-5 text-green-600" />
             Complete Your Account Setup
           </CardTitle>
           <CardDescription>
@@ -314,7 +316,7 @@ export default function AcceptInvitation() {
             >
               {submitting ? (
                 <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  <CircularProgress className="mr-2 h-4 w-4 animate-spin" />
                   Creating Account...
                 </>
               ) : (

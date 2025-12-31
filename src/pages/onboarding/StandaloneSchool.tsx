@@ -1,6 +1,7 @@
 import { useState } from "react";
+import ArrowBackIcon from "@mui/icons-material/ArrowBack";
+import SchoolIcon from "@mui/icons-material/School";
 import { useNavigate } from "react-router-dom";
-import { ArrowLeft, School } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -94,7 +95,7 @@ export default function StandaloneSchool() {
     <div className="min-h-screen bg-background p-4 md:p-8">
       <div className="max-w-3xl mx-auto">
         <Button variant="ghost" onClick={() => navigate("/onboarding/welcome")} className="mb-6">
-          <ArrowLeft className="h-4 w-4 mr-2" />
+          <ArrowBackIcon className="h-4 w-4 mr-2" />
           Back
         </Button>
 
@@ -102,7 +103,7 @@ export default function StandaloneSchool() {
           <CardHeader>
             <div className="flex items-center gap-3 mb-2">
               <div className="p-2 rounded-lg bg-primary/10">
-                <School className="h-6 w-6 text-primary" />
+                <SchoolIcon className="h-6 w-6 text-primary" />
               </div>
               <CardTitle className="text-2xl">Set up your school</CardTitle>
             </div>

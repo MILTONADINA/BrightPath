@@ -1,8 +1,14 @@
 import { useState, useRef } from "react";
+import AddIcon from "@mui/icons-material/Add";
+import CloseIcon from "@mui/icons-material/Close";
+import DeleteIcon from "@mui/icons-material/Delete";
+import DownloadIcon from "@mui/icons-material/Download";
+import FilterListIcon from "@mui/icons-material/FilterList";
+import SearchIcon from "@mui/icons-material/Search";
+import UploadIcon from "@mui/icons-material/Upload";
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Plus, Search, Filter, Upload, Download, Trash2, X } from "lucide-react";
 import { StudentsTable } from "@/components/students/StudentsTable";
 import { AddStudentDialog } from "@/components/students/AddStudentDialog";
 import { StudentsEmptyState } from "@/components/students/StudentsEmptyState";
@@ -22,6 +28,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
+import { useStudents } from "@/hooks/useStudents";
 
 const Students = () => {
   const { hasRole } = useAuth();
@@ -117,14 +124,14 @@ const Students = () => {
                 onClick={() => navigate("/csv-management")}
                 className="min-h-[44px]"
               >
-                <Upload className="mr-2 h-4 w-4" />
+                <UploadIcon className="mr-2 h-4 w-4" />
                 Import
               </Button>
               <Button
                 onClick={() => setIsAddDialogOpen(true)}
                 className="min-h-[44px]"
               >
-                <Plus className="mr-2 h-4 w-4" />
+                <AddIcon className="mr-2 h-4 w-4" />
                 Add Student
               </Button>
             </div>
@@ -138,14 +145,14 @@ const Students = () => {
             className="fixed bottom-20 right-4 h-14 w-14 rounded-full shadow-lg z-40 p-0"
             size="icon"
           >
-            <Plus className="h-6 w-6" />
+            <AddIcon className="h-6 w-6" />
           </Button>
         )}
 
         {/* Search and Filters */}
         <div className="flex flex-col sm:flex-row gap-3">
           <div className="relative flex-1">
-            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <SearchIcon className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input
               ref={searchInputRef}
               placeholder="Search students... (Ctrl+K)"
@@ -160,7 +167,7 @@ const Students = () => {
             onClick={() => setShowFilters(!showFilters)}
             className="min-h-[44px] w-full sm:w-auto"
           >
-            <Filter className="mr-2 h-4 w-4" />
+            <FilterListIcon className="mr-2 h-4 w-4" />
             Filters
             {(classFilter !== "all" || statusFilter !== "all") && (
               <Badge variant="secondary" className="ml-2">
@@ -206,7 +213,7 @@ const Students = () => {
                 }}
                 className="min-h-[44px]"
               >
-                <X className="mr-2 h-4 w-4" />
+                <CloseIcon className="mr-2 h-4 w-4" />
                 Clear
               </Button>
             )}
@@ -221,11 +228,11 @@ const Students = () => {
             </span>
             <div className="flex gap-2 ml-auto">
               <Button variant="outline" size="sm" className="min-h-[40px]">
-                <Download className="mr-2 h-4 w-4" />
+                <DownloadIcon className="mr-2 h-4 w-4" />
                 Export
               </Button>
               <Button variant="outline" size="sm" className="min-h-[40px]">
-                <Trash2 className="mr-2 h-4 w-4" />
+                <DeleteIcon className="mr-2 h-4 w-4" />
                 Delete
               </Button>
               <Button

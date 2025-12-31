@@ -5,10 +5,10 @@
  */
 
 import { Navigate, Outlet } from "react-router-dom";
+import CircularProgress from "@mui/material/CircularProgress";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
-import { Loader2 } from "lucide-react";
 
 export default function PlatformLayout() {
   const { user } = useAuth();
@@ -34,7 +34,7 @@ export default function PlatformLayout() {
   if (isLoading) {
     return (
       <div className="flex items-center justify-center min-h-screen">
-        <Loader2 className="h-8 w-8 animate-spin" />
+        <CircularProgress className="h-8 w-8 animate-spin" />
       </div>
     );
   }

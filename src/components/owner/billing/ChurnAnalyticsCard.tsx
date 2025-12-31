@@ -1,6 +1,8 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import PeopleIcon from "@mui/icons-material/People";
+import TrendingDownIcon from "@mui/icons-material/TrendingDown";
+import WarningIcon from "@mui/icons-material/Warning";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from "recharts";
-import { TrendingDown, Users, AlertTriangle } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { getChartColor } from "@/lib/chart-colors";
 import { PlanInstance } from "@/types/common";
@@ -70,7 +72,7 @@ export function ChurnAnalyticsCard({ planInstances = [] }: ChurnAnalyticsCardPro
         <div className="grid grid-cols-3 gap-4">
           <div className="space-y-2">
             <div className="flex items-center gap-2 text-sm text-muted-foreground">
-              <TrendingDown className="h-4 w-4" />
+              <TrendingDownIcon className="h-4 w-4" />
               Churn Rate
             </div>
             <div className="text-2xl font-bold">{churnRate}%</div>
@@ -81,7 +83,7 @@ export function ChurnAnalyticsCard({ planInstances = [] }: ChurnAnalyticsCardPro
 
           <div className="space-y-2">
             <div className="flex items-center gap-2 text-sm text-muted-foreground">
-              <Users className="h-4 w-4" />
+              <PeopleIcon className="h-4 w-4" />
               Active Subscriptions
             </div>
             <div className="text-2xl font-bold">
@@ -94,7 +96,7 @@ export function ChurnAnalyticsCard({ planInstances = [] }: ChurnAnalyticsCardPro
 
           <div className="space-y-2">
             <div className="flex items-center gap-2 text-sm text-muted-foreground">
-              <AlertTriangle className="h-4 w-4" />
+              <WarningIcon className="h-4 w-4" />
               At Risk
             </div>
             <div className="text-2xl font-bold">

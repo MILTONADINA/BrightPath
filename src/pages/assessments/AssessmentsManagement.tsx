@@ -1,8 +1,10 @@
 import { useState } from "react";
+import AssignmentIcon from "@mui/icons-material/Assignment";
+import SchoolIcon from "@mui/icons-material/School";
+import SearchIcon from "@mui/icons-material/Search";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Input } from "@/components/ui/input";
-import { Search, ClipboardList, GraduationCap } from "lucide-react";
 import AssessmentsTable from "@/components/assessments/AssessmentsTable";
 import GradesTable from "@/components/assessments/GradesTable";
 import CreateAssessmentDialog from "@/components/assessments/CreateAssessmentDialog";
@@ -28,11 +30,11 @@ export default function AssessmentsManagement() {
       <Tabs defaultValue="assessments" className="space-y-4">
         <TabsList>
           <TabsTrigger value="assessments" className="gap-2">
-            <ClipboardList className="h-4 w-4" />
+            <AssignmentIcon className="h-4 w-4" />
             Assessments
           </TabsTrigger>
           <TabsTrigger value="grades" className="gap-2">
-            <GraduationCap className="h-4 w-4" />
+            <SchoolIcon className="h-4 w-4" />
             Grades
           </TabsTrigger>
         </TabsList>
@@ -41,7 +43,7 @@ export default function AssessmentsManagement() {
           <CardHeader>
             <CardTitle>Search</CardTitle>
             <div className="relative">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <SearchIcon className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input
                 placeholder="Search by name, class, or subject..."
                 value={searchQuery}

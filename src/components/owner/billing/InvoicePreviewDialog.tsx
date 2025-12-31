@@ -1,8 +1,10 @@
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import BusinessIcon from "@mui/icons-material/Business";
+import MailIcon from "@mui/icons-material/Mail";
+import PhoneIcon from "@mui/icons-material/Phone";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { format } from "date-fns";
-import { Building2, Mail, Phone } from "lucide-react";
 import { BillingInvoice, Organization } from "@/types/common";
 
 interface InvoicePreviewDialogProps {
@@ -41,20 +43,20 @@ export function InvoicePreviewDialog({
             </div>
             <div className="text-right">
               <div className="flex items-center gap-2 mb-2">
-                <Building2 className="h-5 w-5" />
+                <BusinessIcon className="h-5 w-5" />
                 <h2 className="text-lg font-semibold">
                   {organization?.name || "Your Organization"}
                 </h2>
               </div>
               {organization?.billing_contact_email && (
                 <div className="flex items-center gap-2 text-sm text-gray-600">
-                  <Mail className="h-4 w-4" />
+                  <MailIcon className="h-4 w-4" />
                   {organization.billing_contact_email}
                 </div>
               )}
               {organization?.billing_contact_phone && (
                 <div className="flex items-center gap-2 text-sm text-gray-600">
-                  <Phone className="h-4 w-4" />
+                  <PhoneIcon className="h-4 w-4" />
                   {organization.billing_contact_phone}
                 </div>
               )}

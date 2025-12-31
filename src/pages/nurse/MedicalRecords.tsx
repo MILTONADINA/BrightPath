@@ -1,4 +1,10 @@
 import { useState } from "react";
+import AddIcon from "@mui/icons-material/Add";
+import DeleteIcon from "@mui/icons-material/Delete";
+import DescriptionIcon from "@mui/icons-material/Description";
+import EditIcon from "@mui/icons-material/Edit";
+import SearchIcon from "@mui/icons-material/Search";
+import WarningIcon from "@mui/icons-material/Warning";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -8,7 +14,6 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
-import { Search, Plus, FileText, AlertTriangle, Edit, Trash2 } from "lucide-react";
 import { useMedicalRecords, useCreateMedicalRecord, useUpdateMedicalRecord, useDeleteMedicalRecord } from "@/hooks/use-medical-records";
 import { useStudents } from "@/hooks/useStudents";
 import { useToast } from "@/hooks/use-toast";
@@ -19,7 +24,7 @@ export default function MedicalRecords() {
     const [searchTerm, setSearchTerm] = useState("");
     const [isDialogOpen, setIsDialogOpen] = useState(false);
     const [selectedStudentId, setSelectedStudentId] = useState<string>("");
-    const [editingRecord, setEditingRecord] = useState<{ id: string; student_id: string; blood_group?: string; genotype?: string; known_allergies?: string; current_medications?: string; medical_conditions?: string; emergency_medical_contact?: string } | null>(null);
+    const [editingRecord, setEditingRecord] = useState<any>(null);
 
     // Form State
     const [formData, setFormData] = useState({
@@ -58,7 +63,7 @@ export default function MedicalRecords() {
             createMutation.mutate({
                 student_id: selectedStudentId,
                 ...formData
-            } as Parameters<typeof createMutation.mutate>[0], {
+            } as any, {
                 onSuccess: () => {
                     setIsDialogOpen(false);
                     resetForm();
@@ -114,7 +119,7 @@ export default function MedicalRecords() {
                     }}>
                         <DialogTrigger asChild>
                             <Button>
-                                <Plus className="h-4 w-4 mr-2" />
+                                <AddIcon className="h-4 w-4 mr-2" />
                                 Add Record
                             </Button>
                         </DialogTrigger>
@@ -197,7 +202,7 @@ export default function MedicalRecords() {
                 </CardHeader>
                 <CardContent>
                     <div className="mb-4 relative">
-                        <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                        <SearchIcon className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
                         <Input
                             placeholder="Search records..."
                             className="pl-10"
@@ -241,7 +246,7 @@ export default function MedicalRecords() {
                                             <TableCell>
                                                 {record.medical_conditions ? (
                                                     <span className="text-destructive font-medium flex items-center gap-1">
-                                                        <AlertTriangle className="h-3 w-3" />
+                                                        <WarningIcon className="h-3 w-3" />
                                                         {record.medical_conditions}
                                                     </span>
                                                 ) : (
@@ -268,14 +273,14 @@ export default function MedicalRecords() {
                                                             setIsDialogOpen(true);
                                                         }}
                                                     >
-                                                        <Edit className="h-4 w-4" />
+                                                        <EditIcon className="h-4 w-4" />
                                                     </Button>
                                                     <Button
                                                         variant="ghost"
                                                         size="icon"
                                                         onClick={() => handleDelete(record.student_id)}
                                                     >
-                                                        <Trash2 className="h-4 w-4" />
+                                                        <DeleteIcon className="h-4 w-4" />
                                                     </Button>
                                                 </div>
                                             </TableCell>

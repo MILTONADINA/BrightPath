@@ -4,6 +4,12 @@
  */
 
 import { useState, useMemo } from "react";
+import AddIcon from "@mui/icons-material/Add";
+import CircularProgress from "@mui/material/CircularProgress";
+import DeleteIcon from "@mui/icons-material/Delete";
+import EditIcon from "@mui/icons-material/Edit";
+import LayersIcon from "@mui/icons-material/Layers";
+import MenuBookIcon from "@mui/icons-material/MenuBook";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -56,7 +62,6 @@ import {
 } from "@/hooks/useSubjectCatalog";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { PageHeader } from "@/components/shared/PageHeader";
-import { Plus, BookOpen, Pencil, Trash2, Loader2, Layers } from "lucide-react";
 
 const CATEGORIES = [
     { value: 'core', label: 'Core Subject' },
@@ -144,7 +149,7 @@ export default function SubjectCatalog() {
                 description="Institution-level subject definitions"
                 action={
                     <Button onClick={() => handleOpenSubjectDialog()}>
-                        <Plus className="h-4 w-4 mr-2" />
+                        <AddIcon className="h-4 w-4 mr-2" />
                         Add Subject
                     </Button>
                 }
@@ -199,7 +204,7 @@ export default function SubjectCatalog() {
                         <CardContent>
                             {optionGroups?.length === 0 ? (
                                 <div className="text-center py-8 text-muted-foreground">
-                                    <Layers className="h-12 w-12 mx-auto mb-4 opacity-50" />
+                                    <LayersIcon className="h-12 w-12 mx-auto mb-4 opacity-50" />
                                     <p>No subjects created yet</p>
                                 </div>
                             ) : (
@@ -294,7 +299,7 @@ export default function SubjectCatalog() {
                                 Cancel
                             </Button>
                             <Button type="submit" disabled={isSubmittingSubject}>
-                                {isSubmittingSubject && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                                {isSubmittingSubject && <CircularProgress className="mr-2 h-4 w-4 animate-spin" />}
                                 {editingSubject ? 'Update' : 'Create'}
                             </Button>
                         </DialogFooter>
@@ -341,7 +346,7 @@ function SubjectsTable({
         return (
             <Card>
                 <CardContent className="py-12 text-center">
-                    <BookOpen className="h-12 w-12 mx-auto mb-4 text-muted-foreground" />
+                    <MenuBookIcon className="h-12 w-12 mx-auto mb-4 text-muted-foreground" />
                     <h3 className="text-lg font-semibold mb-2">No subjects found</h3>
                     <p className="text-muted-foreground">
                         Create subjects to define your institution's curriculum
@@ -384,14 +389,14 @@ function SubjectsTable({
                                             size="icon"
                                             onClick={() => onEdit(subject)}
                                         >
-                                            <Pencil className="h-4 w-4" />
+                                            <EditIcon className="h-4 w-4" />
                                         </Button>
                                         <Button
                                             variant="ghost"
                                             size="icon"
                                             onClick={() => onDelete(subject.id)}
                                         >
-                                            <Trash2 className="h-4 w-4 text-destructive" />
+                                            <DeleteIcon className="h-4 w-4 text-destructive" />
                                         </Button>
                                     </div>
                                 </TableCell>

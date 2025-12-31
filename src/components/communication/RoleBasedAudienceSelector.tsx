@@ -1,4 +1,7 @@
 import { useState, useEffect } from "react";
+import InfoIcon from "@mui/icons-material/Info";
+import PeopleIcon from "@mui/icons-material/People";
+import SecurityIcon from "@mui/icons-material/Security";
 import { Label } from "@/components/ui/label";
 import {
   Select,
@@ -14,7 +17,6 @@ import { useAllowedRecipients } from "@/hooks/useCommunicationPermissions";
 import { useClassSections } from "@/hooks/useAcademicData";
 import { useDepartments } from "@/hooks/useStaff";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Info, Users, Shield } from "lucide-react";
 
 interface RoleBasedAudienceSelectorProps {
   onAudienceChange: (audience: {
@@ -126,7 +128,7 @@ export function RoleBasedAudienceSelector({
               availableRecipientRoles.map((role) => (
                 <SelectItem key={role} value={role}>
                   <div className="flex items-center gap-2">
-                    <Users className="h-4 w-4" />
+                    <PeopleIcon className="h-4 w-4" />
                     {roleLabels[role] || role}
                   </div>
                 </SelectItem>
@@ -174,7 +176,7 @@ export function RoleBasedAudienceSelector({
           {(selectedPermission.scope_restriction === "own_students" ||
             selectedPermission.scope_restriction === "own_class") && (
             <Alert>
-              <Info className="h-4 w-4" />
+              <InfoIcon className="h-4 w-4" />
               <AlertDescription>
                 Messages will only be sent to{" "}
                 {selectedPermission.scope_restriction === "own_students"
@@ -189,7 +191,7 @@ export function RoleBasedAudienceSelector({
       {/* Permission info */}
       {selectedPermission && (
         <div className="flex items-center gap-2 text-sm text-muted-foreground">
-          <Shield className="h-4 w-4" />
+          <SecurityIcon className="h-4 w-4" />
           <span>
             Permission:{" "}
             {selectedPermission.can_send_bulk

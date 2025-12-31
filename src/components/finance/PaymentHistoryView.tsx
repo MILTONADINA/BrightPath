@@ -1,4 +1,10 @@
 import { useState, useEffect, useCallback } from 'react';
+import BusinessIcon from "@mui/icons-material/Business";
+import CircularProgress from "@mui/material/CircularProgress";
+import CreditCardIcon from "@mui/icons-material/CreditCard";
+import DownloadIcon from "@mui/icons-material/Download";
+import SearchIcon from "@mui/icons-material/Search";
+import SmartphoneIcon from "@mui/icons-material/Smartphone";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
@@ -19,7 +25,6 @@ import {
 } from '@/components/ui/table';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
-import { Loader2, CreditCard, Smartphone, Building2, Search, Download } from 'lucide-react';
 import { formatCurrency } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 
@@ -141,7 +146,7 @@ export function PaymentHistoryView() {
             <CardDescription>View all payment transactions and their statuses</CardDescription>
           </div>
           <Button onClick={exportToCSV} variant="outline" size="sm">
-            <Download className="h-4 w-4 mr-2" />
+            <DownloadIcon className="h-4 w-4 mr-2" />
             Export CSV
           </Button>
         </div>
@@ -150,7 +155,7 @@ export function PaymentHistoryView() {
         <div className="flex gap-4">
           <div className="flex-1">
             <div className="relative">
-              <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
+              <SearchIcon className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
               <Input
                 placeholder="Search by transaction ID or description..."
                 value={searchTerm}
@@ -188,7 +193,7 @@ export function PaymentHistoryView() {
 
         {isLoading ? (
           <div className="flex justify-center p-8">
-            <Loader2 className="h-6 w-6 animate-spin" />
+            <CircularProgress className="h-6 w-6 animate-spin" />
           </div>
         ) : (
           <div className="rounded-md border">

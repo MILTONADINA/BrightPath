@@ -1,4 +1,6 @@
 import { useState } from "react";
+import AccessTimeIcon from "@mui/icons-material/AccessTime";
+import SendIcon from "@mui/icons-material/Send";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -13,7 +15,6 @@ import {
 } from "@/components/ui/select";
 import { Calendar } from "@/components/ui/calendar";
 import { useToast } from "@/hooks/use-toast";
-import { Clock, Send } from "lucide-react";
 import { format } from "date-fns";
 
 type MessageChannel = "email" | "sms" | "whatsapp";
@@ -54,7 +55,7 @@ export function MessageScheduler() {
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
-          <Clock className="h-5 w-5" />
+          <AccessTimeIcon className="h-5 w-5" />
           Schedule Message
         </CardTitle>
         <CardDescription>
@@ -147,7 +148,7 @@ export function MessageScheduler() {
         </div>
 
         <Button onClick={handleSchedule} className="w-full" size="lg">
-          <Send className="mr-2 h-4 w-4" />
+          <SendIcon className="mr-2 h-4 w-4" />
           Schedule Message
         </Button>
       </CardContent>

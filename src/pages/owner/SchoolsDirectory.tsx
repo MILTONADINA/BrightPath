@@ -1,4 +1,5 @@
 import { useState } from "react";
+import BlockIcon from "@mui/icons-material/Block";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
@@ -11,11 +12,15 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { Ban } from "lucide-react";
-import { Plus, School, Users, GraduationCap, MapPin, Edit, Ban, CheckCircle, Search, AlertCircle } from "lucide-react";
 import { toast } from "sonner";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { DataTable } from "@/components/shared/DataTable";
+import AddIcon from "@mui/icons-material/Add";
+import SearchIcon from "@mui/icons-material/Search";
+import SchoolIcon from "@mui/icons-material/School";
+import EditIcon from "@mui/icons-material/Edit";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import ErrorIcon from "@mui/icons-material/Error";
 
 interface SchoolWithStats {
   id: string;
@@ -338,12 +343,12 @@ const SchoolsDirectory = () => {
           >
             {status === "active" ? (
               <>
-                <CheckCircle className="h-3 w-3 mr-1" />
+                <CheckCircleIcon className="h-3 w-3 mr-1" />
                 Active
               </>
             ) : status === "suspended" ? (
               <>
-                <AlertCircle className="h-3 w-3 mr-1" />
+                <ErrorIcon className="h-3 w-3 mr-1" />
                 Suspended
               </>
             ) : (
@@ -363,7 +368,7 @@ const SchoolsDirectory = () => {
             size="sm"
             onClick={() => openEditDialog(row.original)}
           >
-            <Edit className="h-4 w-4" />
+            <EditIcon className="h-4 w-4" />
           </Button>
           {row.original.status === "active" ? (
             <Button
@@ -372,7 +377,7 @@ const SchoolsDirectory = () => {
               onClick={() => openSuspendDialog(row.original)}
               className="text-destructive hover:text-destructive"
             >
-              <Ban className="h-4 w-4" />
+              <BlockIcon className="h-4 w-4" />
             </Button>
           ) : (
             <Button
@@ -381,7 +386,7 @@ const SchoolsDirectory = () => {
               onClick={() => openSuspendDialog(row.original)}
               className="text-green-600 hover:text-green-700"
             >
-              <CheckCircle className="h-4 w-4" />
+              <CheckCircleIcon className="h-4 w-4" />
             </Button>
           )}
         </div>
@@ -407,14 +412,14 @@ const SchoolsDirectory = () => {
           </p>
         </div>
         <Button onClick={() => setIsAddDialogOpen(true)}>
-          <Plus className="mr-2 h-4 w-4" />
+          <AddIcon className="mr-2 h-4 w-4" />
           Add School
         </Button>
       </div>
 
       {/* Search */}
       <div className="relative">
-        <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+        <SearchIcon className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
         <Input
           placeholder="Search schools..."
           value={searchQuery}
@@ -437,14 +442,14 @@ const SchoolsDirectory = () => {
       ) : (
         <Card>
           <CardContent className="py-12 text-center text-muted-foreground">
-            <School className="h-12 w-12 mx-auto mb-4 opacity-50" />
+            <SchoolIcon className="h-12 w-12 mx-auto mb-4 opacity-50" />
             <p>No schools in your network yet</p>
             <Button
               variant="outline"
               className="mt-4"
               onClick={() => setIsAddDialogOpen(true)}
             >
-              <Plus className="h-4 w-4 mr-2" />
+              <AddIcon className="h-4 w-4 mr-2" />
               Add Your First School
             </Button>
           </CardContent>

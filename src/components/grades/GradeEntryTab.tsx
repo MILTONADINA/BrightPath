@@ -6,7 +6,7 @@ import {
   CardDescription,
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { FileSpreadsheet } from "lucide-react";
+import TableChartIcon from "@mui/icons-material/TableChart";
 import {
   Select,
   SelectContent,
@@ -73,14 +73,14 @@ export function GradeEntryTab() {
               disabled={!selectedAssessment}
               className="w-full sm:w-auto min-h-[56px] sm:min-h-[48px] md:min-h-[40px] text-lg sm:text-base md:text-sm touch-manipulation"
             >
-              <FileSpreadsheet className="mr-3 sm:mr-2 h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4" />
+              <TableChartIcon className="mr-3 sm:mr-2 h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4" />
               Enter Grades
             </Button>
           </div>
 
           {!assessments || assessments.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-16 sm:py-14 md:py-12 text-center border-2 border-dashed rounded-lg">
-              <FileSpreadsheet className="h-20 w-20 sm:h-16 sm:w-16 md:h-12 md:w-12 text-muted-foreground mb-6 sm:mb-5 md:mb-4" />
+              <TableChartIcon className="h-20 w-20 sm:h-16 sm:w-16 md:h-12 md:w-12 text-muted-foreground mb-6 sm:mb-5 md:mb-4" />
               <h3 className="text-2xl sm:text-xl md:text-lg font-semibold mb-3 sm:mb-2">
                 No Assessments Available
               </h3>

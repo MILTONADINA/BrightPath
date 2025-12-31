@@ -4,6 +4,9 @@
  */
 
 import { useState, useMemo } from 'react';
+import CircularProgress from "@mui/material/CircularProgress";
+import PeopleIcon from "@mui/icons-material/People";
+import SearchIcon from "@mui/icons-material/Search";
 import {
     Dialog,
     DialogContent,
@@ -26,9 +29,8 @@ import {
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Badge } from '@/components/ui/badge';
-import { useEnrollInActivity, useActivityParticipation } from '@/hooks/use-extra-curricular';
+import { useEnrollInActivity, useActivityParticipation } from '@/hooks/useActivities';
 import { useStudents } from '@/hooks/useStudents';
-import { Loader2, Search, Users } from 'lucide-react';
 import { toast } from 'sonner';
 
 interface EnrollStudentDialogProps {
@@ -51,7 +53,7 @@ export function EnrollStudentDialog({
 
     const enrollMutation = useEnrollInActivity();
     const { data: students, isLoading: studentsLoading } = useStudents();
-    const { data: existingParticipation } = useActivityParticipation({ activityId });
+    const { data: existingParticipation } = useActivityParticipation(activityId);
 
     // Get IDs of students already enrolled
     const enrolledStudentIds = useMemo(() => {
@@ -105,9 +107,10 @@ export function EnrollStudentDialog({
             await Promise.all(
                 selectedStudents.map((studentId) =>
                     enrollMutation.mutateAsync({
-                        activityId: activityId,
-                        studentId: studentId,
+                        activity_id: activityId,
+                        student_id: studentId,
                         role: role || undefined,
+                        notes: notes || undefined,
                     })
                 )
             );
@@ -132,7 +135,7 @@ export function EnrollStudentDialog({
             <DialogContent className="sm:max-w-lg max-h-[90vh]">
                 <DialogHeader>
                     <DialogTitle className="flex items-center gap-2">
-                        <Users className="h-5 w-5" />
+                        <PeopleIcon className="h-5 w-5" />
                         Enroll Students
                     </DialogTitle>
                     <DialogDescription>
@@ -143,7 +146,7 @@ export function EnrollStudentDialog({
                 <div className="space-y-4">
                     {/* Search */}
                     <div className="relative">
-                        <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                        <SearchIcon className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                         <Input
                             placeholder="Search by name or admission number..."
                             value={searchQuery}
@@ -173,11 +176,11 @@ export function EnrollStudentDialog({
                         <ScrollArea className="h-[200px] border rounded-md p-2">
                             {studentsLoading ? (
                                 <div className="flex items-center justify-center h-full">
-                                    <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+                                    <CircularProgress className="h-6 w-6 animate-spin text-muted-foreground" />
                                 </div>
                             ) : filteredStudents.length === 0 ? (
                                 <div className="flex flex-col items-center justify-center h-full text-muted-foreground">
-                                    <Users className="h-8 w-8 mb-2" />
+                                    <PeopleIcon className="h-8 w-8 mb-2" />
                                     <p className="text-sm">
                                         {searchQuery
                                             ? 'No students found'
@@ -263,7 +266,7 @@ export function EnrollStudentDialog({
                         disabled={enrollMutation.isPending || selectedStudents.length === 0}
                     >
                         {enrollMutation.isPending && (
-                            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                            <CircularProgress className="mr-2 h-4 w-4 animate-spin" />
                         )}
                         Enroll {selectedStudents.length > 0 ? `(${selectedStudents.length})` : ''}
                     </Button>

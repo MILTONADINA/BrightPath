@@ -1,4 +1,6 @@
 import { useState } from "react";
+import ChatIcon from "@mui/icons-material/Chat";
+import SaveIcon from "@mui/icons-material/Save";
 import {
   Dialog,
   DialogContent,
@@ -18,7 +20,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
-import { MessageSquare, Save } from "lucide-react";
 
 interface GradeCommentDialogProps {
   open: boolean;
@@ -70,7 +71,7 @@ export function GradeCommentDialog({
       <DialogContent className="max-w-2xl">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <MessageSquare className="h-5 w-5" />
+            <ChatIcon className="h-5 w-5" />
             Add Teacher Comment
           </DialogTitle>
           <DialogDescription>
@@ -133,7 +134,7 @@ export function GradeCommentDialog({
             Cancel
           </Button>
           <Button onClick={handleSave}>
-            <Save className="mr-2 h-4 w-4" />
+            <SaveIcon className="mr-2 h-4 w-4" />
             Save Comment
           </Button>
         </DialogFooter>

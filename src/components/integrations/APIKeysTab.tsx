@@ -1,11 +1,14 @@
 import { useState } from "react";
+import AddIcon from "@mui/icons-material/Add";
+import ContentCopyIcon from "@mui/icons-material/ContentCopy";
+import DeleteIcon from "@mui/icons-material/Delete";
+import VpnKeyIcon from "@mui/icons-material/VpnKey";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Key, Plus, Copy, Trash2 } from "lucide-react";
 import { useAPIKeys } from "@/hooks/useAPIKeys";
 import { formatDistanceToNow } from "date-fns";
 import { useToast } from "@/hooks/use-toast";
@@ -51,7 +54,7 @@ export function APIKeysTab() {
             <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
               <DialogTrigger asChild>
                 <Button>
-                  <Plus className="h-4 w-4 mr-2" />
+                  <AddIcon className="h-4 w-4 mr-2" />
                   Create API Key
                 </Button>
               </DialogTrigger>
@@ -88,7 +91,7 @@ export function APIKeysTab() {
               {apiKeys.map((key) => (
                 <div key={key.id} className="flex items-center justify-between p-4 border rounded-lg">
                   <div className="flex items-center gap-3">
-                    <Key className="h-5 w-5 text-muted-foreground" />
+                    <VpnKeyIcon className="h-5 w-5 text-muted-foreground" />
                     <div>
                       <div className="flex items-center gap-2">
                         <p className="font-medium">{key.name}</p>
@@ -113,7 +116,7 @@ export function APIKeysTab() {
                       variant="outline"
                       onClick={() => copyToClipboard(key.key_prefix)}
                     >
-                      <Copy className="h-4 w-4" />
+                      <ContentCopyIcon className="h-4 w-4" />
                     </Button>
                     <Button
                       size="sm"
@@ -121,7 +124,7 @@ export function APIKeysTab() {
                       onClick={() => revokeAPIKey(key.id)}
                       disabled={!key.is_active}
                     >
-                      <Trash2 className="h-4 w-4" />
+                      <DeleteIcon className="h-4 w-4" />
                     </Button>
                   </div>
                 </div>
@@ -129,7 +132,7 @@ export function APIKeysTab() {
             </div>
           ) : (
             <div className="text-center py-8 text-muted-foreground">
-              <Key className="h-12 w-12 mx-auto mb-2 opacity-50" />
+              <VpnKeyIcon className="h-12 w-12 mx-auto mb-2 opacity-50" />
               <p>No API keys created yet</p>
               <p className="text-sm">Create your first API key to get started</p>
             </div>

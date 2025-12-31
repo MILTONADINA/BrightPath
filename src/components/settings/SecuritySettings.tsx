@@ -1,4 +1,11 @@
 import { useState, useEffect } from "react";
+import CircularProgress from "@mui/material/CircularProgress";
+import SaveIcon from "@mui/icons-material/Save";
+import SmartphoneIcon from "@mui/icons-material/Smartphone";
+import VisibilityIcon from "@mui/icons-material/Visibility";
+import VisibilityOffIcon from "@mui/icons-material/VisibilityOff";
+import VpnKeyIcon from "@mui/icons-material/VpnKey";
+import WarningIcon from "@mui/icons-material/Warning";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -6,7 +13,6 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Separator } from "@/components/ui/separator";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Key, Smartphone, Eye, EyeOff, Save, AlertTriangle, Loader2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
@@ -117,7 +123,7 @@ export function SecuritySettings() {
   if (isLoading) {
     return (
       <div className="flex items-center justify-center py-8 sm:py-6">
-        <Loader2 className="h-8 w-8 sm:h-6 sm:w-6 animate-spin text-primary" />
+        <CircularProgress className="h-8 w-8 sm:h-6 sm:w-6 animate-spin text-primary" />
       </div>
     );
   }
@@ -128,7 +134,7 @@ export function SecuritySettings() {
       <Card>
         <CardHeader className="p-4 sm:p-5 md:p-6">
           <CardTitle className="flex items-center gap-2 sm:gap-1.5 text-lg sm:text-base md:text-xl">
-            <Key className="h-4 w-4 sm:h-3 sm:w-3 md:h-5 md:w-5" />
+            <VpnKeyIcon className="h-4 w-4 sm:h-3 sm:w-3 md:h-5 md:w-5" />
             Password Settings
           </CardTitle>
         </CardHeader>
@@ -151,7 +157,7 @@ export function SecuritySettings() {
                   className="absolute right-0 top-0 h-full px-3 py-2 hover:bg-transparent touch-manipulation"
                   onClick={() => setShowPasswords({ ...showPasswords, current: !showPasswords.current })}
                 >
-                  {showPasswords.current ? <EyeOff className="h-4 w-4 sm:h-3 sm:w-3" /> : <Eye className="h-4 w-4 sm:h-3 sm:w-3" />}
+                  {showPasswords.current ? <VisibilityOffIcon className="h-4 w-4 sm:h-3 sm:w-3" /> : <VisibilityIcon className="h-4 w-4 sm:h-3 sm:w-3" />}
                 </Button>
               </div>
             </div>
@@ -173,7 +179,7 @@ export function SecuritySettings() {
                   className="absolute right-0 top-0 h-full px-3 py-2 hover:bg-transparent touch-manipulation"
                   onClick={() => setShowPasswords({ ...showPasswords, new: !showPasswords.new })}
                 >
-                  {showPasswords.new ? <EyeOff className="h-4 w-4 sm:h-3 sm:w-3" /> : <Eye className="h-4 w-4 sm:h-3 sm:w-3" />}
+                  {showPasswords.new ? <VisibilityOffIcon className="h-4 w-4 sm:h-3 sm:w-3" /> : <VisibilityIcon className="h-4 w-4 sm:h-3 sm:w-3" />}
                 </Button>
               </div>
             </div>
@@ -195,13 +201,13 @@ export function SecuritySettings() {
                   className="absolute right-0 top-0 h-full px-3 py-2 hover:bg-transparent touch-manipulation"
                   onClick={() => setShowPasswords({ ...showPasswords, confirm: !showPasswords.confirm })}
                 >
-                  {showPasswords.confirm ? <EyeOff className="h-4 w-4 sm:h-3 sm:w-3" /> : <Eye className="h-4 w-4 sm:h-3 sm:w-3" />}
+                  {showPasswords.confirm ? <VisibilityOffIcon className="h-4 w-4 sm:h-3 sm:w-3" /> : <VisibilityIcon className="h-4 w-4 sm:h-3 sm:w-3" />}
                 </Button>
               </div>
             </div>
             
             <Button onClick={handlePasswordChange} className="w-full h-11 sm:h-10 md:h-10 min-h-[52px] sm:min-h-[44px] touch-manipulation">
-              <Key className="h-4 w-4 sm:h-3 sm:w-3 mr-2" />
+              <VpnKeyIcon className="h-4 w-4 sm:h-3 sm:w-3 mr-2" />
               Change Password
             </Button>
           </div>
@@ -212,7 +218,7 @@ export function SecuritySettings() {
       <Card>
         <CardHeader className="p-4 sm:p-5 md:p-6">
           <CardTitle className="flex items-center gap-2 sm:gap-1.5 text-lg sm:text-base md:text-xl">
-            <Smartphone className="h-5 w-5 sm:h-4 sm:w-4 md:h-5 md:w-5" />
+            <SmartphoneIcon className="h-5 w-5 sm:h-4 sm:w-4 md:h-5 md:w-5" />
             Two-Factor Authentication
           </CardTitle>
         </CardHeader>
@@ -367,7 +373,7 @@ export function SecuritySettings() {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <AlertTriangle className="h-5 w-5" />
+            <WarningIcon className="h-5 w-5" />
             Security Alerts
           </CardTitle>
         </CardHeader>
@@ -422,7 +428,7 @@ export function SecuritySettings() {
       {/* Save Button */}
       <div className="flex justify-end sticky bottom-0 py-4 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
         <Button onClick={handleSave} className="w-full sm:w-auto h-11 md:h-10">
-          <Save className="h-4 w-4 mr-2" />
+          <SaveIcon className="h-4 w-4 mr-2" />
           Save Security Settings
         </Button>
       </div>

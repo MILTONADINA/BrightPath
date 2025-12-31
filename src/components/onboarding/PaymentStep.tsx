@@ -1,11 +1,14 @@
 import { useState, useEffect, useCallback } from "react";
+import CircularProgress from "@mui/material/CircularProgress";
+import CreditCardIcon from "@mui/icons-material/CreditCard";
+import ErrorIcon from "@mui/icons-material/Error";
+import SmartphoneIcon from "@mui/icons-material/Smartphone";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Loader2, CreditCard, Smartphone, AlertCircle } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
@@ -348,21 +351,21 @@ export function PaymentStep({ onNext, onBack, planId, planDetails }: PaymentStep
             <div className="flex items-center space-x-2">
               <RadioGroupItem value="card" id="card" />
               <Label htmlFor="card" className="flex items-center gap-2 cursor-pointer">
-                <CreditCard className="h-4 w-4" />
+                <CreditCardIcon className="h-4 w-4" />
                 Credit/Debit Card
               </Label>
             </div>
             <div className="flex items-center space-x-2">
               <RadioGroupItem value="mpesa" id="mpesa" />
               <Label htmlFor="mpesa" className="flex items-center gap-2 cursor-pointer">
-                <Smartphone className="h-4 w-4" />
+                <SmartphoneIcon className="h-4 w-4" />
                 M-Pesa
               </Label>
             </div>
             <div className="flex items-center space-x-2">
               <RadioGroupItem value="bank" id="bank" />
               <Label htmlFor="bank" className="flex items-center gap-2 cursor-pointer">
-                <CreditCard className="h-4 w-4" />
+                <CreditCardIcon className="h-4 w-4" />
                 Bank Transfer
               </Label>
             </div>
@@ -392,12 +395,12 @@ export function PaymentStep({ onNext, onBack, planId, planDetails }: PaymentStep
                 </StripeProvider>
               ) : stripeInitializing ? (
                 <div className="flex items-center justify-center p-8">
-                  <Loader2 className="h-6 w-6 animate-spin mr-2" />
+                  <CircularProgress className="h-6 w-6 animate-spin mr-2" />
                   <span className="text-muted-foreground">Initializing payment...</span>
                 </div>
               ) : (
                 <Alert variant="destructive">
-                  <AlertCircle className="h-4 w-4" />
+                  <ErrorIcon className="h-4 w-4" />
                   <AlertDescription>
                     {stripeError || "Card payment is not available. Please choose another payment method or try again later."}
                   </AlertDescription>
@@ -473,7 +476,7 @@ export function PaymentStep({ onNext, onBack, planId, planDetails }: PaymentStep
         <Button onClick={handlePayment} disabled={isProcessing}>
           {isProcessing ? (
             <>
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              <CircularProgress className="mr-2 h-4 w-4 animate-spin" />
               Processing...
             </>
           ) : (

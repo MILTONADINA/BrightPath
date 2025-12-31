@@ -4,12 +4,15 @@
  */
 
 import { useState } from "react";
+import AddIcon from "@mui/icons-material/Add";
+import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
+import BusinessIcon from "@mui/icons-material/Business";
+import PeopleIcon from "@mui/icons-material/People";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useNavigate } from "react-router-dom";
-import { Plus, Building2, Users, DollarSign } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 
 export default function NetworkManagement() {
@@ -39,7 +42,7 @@ export default function NetworkManagement() {
           <p className="text-muted-foreground">Manage group networks and institutions</p>
         </div>
         <Button onClick={() => navigate("/platform/networks/create")}>
-          <Plus className="mr-2 h-4 w-4" />
+          <AddIcon className="mr-2 h-4 w-4" />
           Create Network
         </Button>
       </div>
@@ -50,7 +53,7 @@ export default function NetworkManagement() {
           <Card key={network.id} className="cursor-pointer hover:border-primary transition-colors">
             <CardHeader>
               <div className="flex items-center justify-between">
-                <Building2 className="h-8 w-8 text-primary" />
+                <BusinessIcon className="h-8 w-8 text-primary" />
                 <Badge variant="outline">Active</Badge>
               </div>
               <CardTitle className="mt-4">{network.name}</CardTitle>
@@ -60,14 +63,14 @@ export default function NetworkManagement() {
               <div className="space-y-2">
                 <div className="flex items-center justify-between text-sm">
                   <span className="text-muted-foreground flex items-center">
-                    <Users className="mr-2 h-4 w-4" />
+                    <PeopleIcon className="mr-2 h-4 w-4" />
                     Institutions
                   </span>
                   <span className="font-medium">0</span>
                 </div>
                 <div className="flex items-center justify-between text-sm">
                   <span className="text-muted-foreground flex items-center">
-                    <DollarSign className="mr-2 h-4 w-4" />
+                    <AttachMoneyIcon className="mr-2 h-4 w-4" />
                     Total Revenue
                   </span>
                   <span className="font-medium">$0</span>
@@ -89,11 +92,11 @@ export default function NetworkManagement() {
       {!isLoading && networks?.length === 0 && (
         <Card>
           <CardContent className="flex flex-col items-center justify-center py-12">
-            <Building2 className="h-12 w-12 text-muted-foreground mb-4" />
+            <BusinessIcon className="h-12 w-12 text-muted-foreground mb-4" />
             <h3 className="text-lg font-semibold mb-2">No networks yet</h3>
             <p className="text-muted-foreground mb-4">Create your first network to get started</p>
             <Button onClick={() => navigate("/platform/networks/create")}>
-              <Plus className="mr-2 h-4 w-4" />
+              <AddIcon className="mr-2 h-4 w-4" />
               Create Network
             </Button>
           </CardContent>

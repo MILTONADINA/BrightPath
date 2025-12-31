@@ -1,4 +1,5 @@
 import { useState } from "react";
+import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -11,7 +12,6 @@ import {
 } from "@/components/ui/select";
 import { useClassSections } from "@/hooks/useAcademicData";
 import { useNavigate } from "react-router-dom";
-import { Calendar } from "lucide-react";
 import type { ClassSectionWithProgram } from "@/types/database";
 import { toast } from "sonner";
 
@@ -92,7 +92,7 @@ export function MarkAttendanceTab() {
         </div>
 
         <Button onClick={handleStartAttendance} size="lg" className="w-full md:w-auto">
-          <Calendar className="mr-2 h-4 w-4" />
+          <CalendarTodayIcon className="mr-2 h-4 w-4" />
           Start Attendance
         </Button>
 

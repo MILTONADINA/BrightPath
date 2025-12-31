@@ -4,6 +4,9 @@
  */
 
 import { useHODDepartment } from "@/hooks/useHODDepartment";
+import HowToRegIcon from "@mui/icons-material/HowToReg";
+import MailIcon from "@mui/icons-material/Mail";
+import PhoneIcon from "@mui/icons-material/Phone";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { PageHeader } from "@/components/shared/PageHeader";
@@ -11,7 +14,6 @@ import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
-import { Mail, Phone, UserCheck } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 
 export default function DepartmentStaff() {
@@ -86,7 +88,7 @@ export default function DepartmentStaff() {
                 </div>
                 {member.is_primary && (
                   <Badge variant="secondary" className="text-xs">
-                    <UserCheck className="h-3 w-3 mr-1" />
+                    <HowToRegIcon className="h-3 w-3 mr-1" />
                     Primary
                   </Badge>
                 )}
@@ -95,13 +97,13 @@ export default function DepartmentStaff() {
             <CardContent className="space-y-2 text-sm">
               {member.staff.profile.email && (
                 <div className="flex items-center gap-2 text-muted-foreground">
-                  <Mail className="h-4 w-4" />
+                  <MailIcon className="h-4 w-4" />
                   <span className="truncate">{member.staff.profile.email}</span>
                 </div>
               )}
               {member.staff.profile.phone && (
                 <div className="flex items-center gap-2 text-muted-foreground">
-                  <Phone className="h-4 w-4" />
+                  <PhoneIcon className="h-4 w-4" />
                   <span>{member.staff.profile.phone}</span>
                 </div>
               )}

@@ -23,10 +23,10 @@ import {
 // Query Keys
 export const lmsKeys = {
     all: ['lms'] as const,
-    materials: (params: Record<string, unknown>) => [...lmsKeys.all, 'materials', params] as const,
-    assignments: (params: Record<string, unknown>) => [...lmsKeys.all, 'assignments', params] as const,
+    materials: (params: any) => [...lmsKeys.all, 'materials', params] as const,
+    assignments: (params: any) => [...lmsKeys.all, 'assignments', params] as const,
     submissions: (assignmentId: string) => [...lmsKeys.all, 'submissions', assignmentId] as const,
-    forums: (params: Record<string, unknown>) => [...lmsKeys.all, 'forums', params] as const,
+    forums: (params: any) => [...lmsKeys.all, 'forums', params] as const,
     posts: (forumId: string) => [...lmsKeys.all, 'posts', forumId] as const,
 };
 
@@ -53,7 +53,7 @@ export function useUploadCourseMaterial() {
     const { user } = useAuth();
 
     return useMutation({
-        mutationFn: (input: Record<string, unknown>) => uploadCourseMaterial(input, user?.id || ''),
+        mutationFn: (input: any) => uploadCourseMaterial(input, user?.id || ''),
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: lmsKeys.all });
         },
@@ -82,7 +82,7 @@ export function useCreateLMSAssignment() {
     const { user } = useAuth();
 
     return useMutation({
-        mutationFn: (input: Record<string, unknown>) => createLMSAssignment(input, user?.id || ''),
+        mutationFn: (input: any) => createLMSAssignment(input, user?.id || ''),
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: lmsKeys.all });
         },
@@ -97,7 +97,7 @@ export function useSubmitAssignment() {
     const { user } = useAuth();
 
     return useMutation({
-        mutationFn: ({ assignmentId, input }: { assignmentId: string; input: Record<string, unknown> }) =>
+        mutationFn: ({ assignmentId, input }: { assignmentId: string; input: any }) =>
             submitAssignment(assignmentId, user?.id || '', input),
         onSuccess: (_, variables) => {
             queryClient.invalidateQueries({ queryKey: lmsKeys.submissions(variables.assignmentId) });
@@ -124,7 +124,7 @@ export function useGradeSubmission() {
     const { user } = useAuth();
 
     return useMutation({
-        mutationFn: ({ submissionId, input }: { submissionId: string; input: Record<string, unknown> }) =>
+        mutationFn: ({ submissionId, input }: { submissionId: string; input: any }) =>
             gradeAssignmentSubmission(submissionId, user?.id || '', input),
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: lmsKeys.all });
@@ -153,7 +153,7 @@ export function useCreateForum() {
     const { user } = useAuth();
 
     return useMutation({
-        mutationFn: (input: Record<string, unknown>) => createDiscussionForum(input, user?.id || ''),
+        mutationFn: (input: any) => createDiscussionForum(input, user?.id || ''),
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: lmsKeys.all });
         },
@@ -179,7 +179,7 @@ export function useCreateForumPost() {
     const { user } = useAuth();
 
     return useMutation({
-        mutationFn: ({ forumId, input }: { forumId: string; input: Record<string, unknown> }) =>
+        mutationFn: ({ forumId, input }: { forumId: string; input: any }) =>
             createForumPost(forumId, user?.id || '', input),
         onSuccess: (_, variables) => {
             queryClient.invalidateQueries({ queryKey: lmsKeys.posts(variables.forumId) });

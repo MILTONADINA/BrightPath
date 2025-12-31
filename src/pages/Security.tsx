@@ -1,7 +1,13 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import ArrowBackIcon from "@mui/icons-material/ArrowBack";
+import LockIcon from "@mui/icons-material/Lock";
+import SecurityIcon from "@mui/icons-material/Security";
+import StorageIcon from "@mui/icons-material/Storage";
+import VisibilityIcon from "@mui/icons-material/Visibility";
+import VpnKeyIcon from "@mui/icons-material/VpnKey";
+import WarningIcon from "@mui/icons-material/Warning";
 import { Button } from "@/components/ui/button";
 import { Link } from "react-router-dom";
-import { ArrowLeft, Shield, Lock, Key, Database, Eye, AlertTriangle } from "lucide-react";
 
 export default function Security() {
   return (
@@ -13,7 +19,7 @@ export default function Security() {
           asChild
         >
           <Link to="/">
-            <ArrowLeft className="mr-3 sm:mr-2 h-6 w-6 sm:h-4 sm:w-4" />
+            <ArrowBackIcon className="mr-3 sm:mr-2 h-6 w-6 sm:h-4 sm:w-4" />
             <span className="text-lg sm:text-base">Back to Home</span>
           </Link>
         </Button>
@@ -29,7 +35,7 @@ export default function Security() {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <Shield className="h-5 w-5" />
+                <SecurityIcon className="h-5 w-5" />
                 Our Security Commitment
               </CardTitle>
             </CardHeader>
@@ -44,7 +50,7 @@ export default function Security() {
           <div className="grid md:grid-cols-2 gap-6">
             <Card>
               <CardHeader>
-                <Lock className="h-8 w-8 mb-2 text-primary" />
+                <LockIcon className="h-8 w-8 mb-2 text-primary" />
                 <CardTitle>Data Encryption</CardTitle>
               </CardHeader>
               <CardContent className="space-y-2">
@@ -57,7 +63,7 @@ export default function Security() {
 
             <Card>
               <CardHeader>
-                <Key className="h-8 w-8 mb-2 text-primary" />
+                <VpnKeyIcon className="h-8 w-8 mb-2 text-primary" />
                 <CardTitle>Access Control</CardTitle>
               </CardHeader>
               <CardContent className="space-y-2">
@@ -70,7 +76,7 @@ export default function Security() {
 
             <Card>
               <CardHeader>
-                <Database className="h-8 w-8 mb-2 text-primary" />
+                <StorageIcon className="h-8 w-8 mb-2 text-primary" />
                 <CardTitle>Multi-Tenant Isolation</CardTitle>
               </CardHeader>
               <CardContent className="space-y-2">
@@ -83,7 +89,7 @@ export default function Security() {
 
             <Card>
               <CardHeader>
-                <Eye className="h-8 w-8 mb-2 text-primary" />
+                <VisibilityIcon className="h-8 w-8 mb-2 text-primary" />
                 <CardTitle>Audit Logging</CardTitle>
               </CardHeader>
               <CardContent className="space-y-2">
@@ -214,7 +220,7 @@ export default function Security() {
           <Card className="border-destructive/50">
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-destructive">
-                <AlertTriangle className="h-5 w-5" />
+                <WarningIcon className="h-5 w-5" />
                 Report a Security Issue
               </CardTitle>
             </CardHeader>

@@ -1,4 +1,8 @@
 import { useState } from "react";
+import CancelIcon from "@mui/icons-material/Cancel";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import ErrorIcon from "@mui/icons-material/Error";
+import UploadIcon from "@mui/icons-material/Upload";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -14,7 +18,6 @@ import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
-import { AlertCircle, Upload, CheckCircle, XCircle } from "lucide-react";
 import type { PaymentMethod } from "@/types/supabase-helpers";
 import { usePayments } from "@/hooks/use-finance";
 
@@ -120,7 +123,7 @@ export function ManualPaymentDialog({
         </DialogHeader>
 
         <Alert>
-          <AlertCircle className="h-4 w-4" />
+          <ErrorIcon className="h-4 w-4" />
           <AlertDescription>
             Recording payment for Invoice <strong>{invoiceNumber}</strong>. Outstanding amount: <strong>KES {outstandingAmount.toLocaleString()}</strong>
           </AlertDescription>
@@ -175,13 +178,13 @@ export function ManualPaymentDialog({
               )}
               {verificationStatus === 'valid' && (
                 <Badge variant="default" className="gap-1">
-                  <CheckCircle className="h-3 w-3" />
+                  <CheckCircleIcon className="h-3 w-3" />
                   Valid
                 </Badge>
               )}
               {verificationStatus === 'duplicate' && (
                 <Badge variant="destructive" className="gap-1">
-                  <XCircle className="h-3 w-3" />
+                  <CancelIcon className="h-3 w-3" />
                   Duplicate
                 </Badge>
               )}
@@ -253,7 +256,7 @@ export function ManualPaymentDialog({
                 className="hidden"
               />
               <label htmlFor="receipt_image" className="cursor-pointer">
-                <Upload className="h-8 w-8 mx-auto mb-2 text-muted-foreground" />
+                <UploadIcon className="h-8 w-8 mx-auto mb-2 text-muted-foreground" />
                 <p className="text-sm text-muted-foreground">
                   {receiptImage ? receiptImage.name : "Click to upload receipt image or PDF"}
                 </p>
@@ -262,7 +265,7 @@ export function ManualPaymentDialog({
           </div>
 
           <Alert>
-            <AlertCircle className="h-4 w-4" />
+            <ErrorIcon className="h-4 w-4" />
             <AlertDescription>
               This payment will be recorded immediately and the invoice status will be updated.
             </AlertDescription>

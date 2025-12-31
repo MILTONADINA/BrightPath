@@ -5,6 +5,10 @@
  */
 
 import { useState, useEffect } from "react";
+import ArrowBackIcon from "@mui/icons-material/ArrowBack";
+import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import CloseIcon from "@mui/icons-material/Close";
 import {
   Dialog,
   DialogContent,
@@ -16,7 +20,6 @@ import {
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
-import { ArrowRight, ArrowLeft, X, CheckCircle2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface TourStep {
@@ -132,7 +135,7 @@ export function GuidedTour({
               )}
             >
               {completedSteps.has(index) || index < currentStep ? (
-                <CheckCircle2 className="h-4 w-4 text-success" />
+                <CheckCircleIcon className="h-4 w-4 text-success" />
               ) : (
                 <div className="h-4 w-4 rounded-full border-2 border-muted-foreground" />
               )}
@@ -148,7 +151,7 @@ export function GuidedTour({
           <div className="flex gap-2">
             {currentStep > 0 && (
               <Button variant="outline" onClick={handlePrevious}>
-                <ArrowLeft className="h-4 w-4 mr-2" />
+                <ArrowBackIcon className="h-4 w-4 mr-2" />
                 Previous
               </Button>
             )}
@@ -156,7 +159,7 @@ export function GuidedTour({
               {currentStep < steps.length - 1 ? (
                 <>
                   Next
-                  <ArrowRight className="h-4 w-4 ml-2" />
+                  <ArrowForwardIcon className="h-4 w-4 ml-2" />
                 </>
               ) : (
                 "Complete"

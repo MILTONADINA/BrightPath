@@ -1,4 +1,6 @@
 import { useState } from "react";
+import AddIcon from "@mui/icons-material/Add";
+import DeleteIcon from "@mui/icons-material/Delete";
 import {
   Dialog,
   DialogContent,
@@ -19,7 +21,6 @@ import {
 } from "@/components/ui/select";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { CalendarIcon, Plus, Trash2 } from "lucide-react";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
 
@@ -90,7 +91,7 @@ export function CreatePaymentPlanDialog({
                 size="sm"
                 onClick={addInstallment}
               >
-                <Plus className="h-4 w-4 mr-2" />
+                <AddIcon className="h-4 w-4 mr-2" />
                 Add Installment
               </Button>
             </div>
@@ -148,7 +149,7 @@ export function CreatePaymentPlanDialog({
                     size="icon"
                     onClick={() => removeInstallment(index)}
                   >
-                    <Trash2 className="h-4 w-4" />
+                    <DeleteIcon className="h-4 w-4" />
                   </Button>
                 )}
               </div>

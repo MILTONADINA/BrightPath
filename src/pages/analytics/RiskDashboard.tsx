@@ -6,6 +6,18 @@
  */
 
 import { useState } from "react";
+import AssignmentIcon from "@mui/icons-material/Assignment";
+import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
+import CancelIcon from "@mui/icons-material/Cancel";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import NotificationsIcon from "@mui/icons-material/Notifications";
+import PeopleIcon from "@mui/icons-material/People";
+import RefreshIcon from "@mui/icons-material/Refresh";
+import SchoolIcon from "@mui/icons-material/School";
+import TrendingDownIcon from "@mui/icons-material/TrendingDown";
+import TrendingUpIcon from "@mui/icons-material/TrendingUp";
+import VisibilityIcon from "@mui/icons-material/Visibility";
+import WarningIcon from "@mui/icons-material/Warning";
 import { PageHeader } from "@/components/layout/PageHeader";
 import {
   Card,
@@ -38,20 +50,6 @@ import {
 } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { Skeleton } from "@/components/ui/skeleton";
-import {
-  AlertTriangle,
-  TrendingDown,
-  TrendingUp,
-  Users,
-  Bell,
-  CheckCircle,
-  XCircle,
-  RefreshCw,
-  Eye,
-  Calendar,
-  GraduationCap,
-  ClipboardList,
-} from "lucide-react";
 import {
   useRiskDashboardStats,
   useStudentRiskScores,
@@ -132,7 +130,7 @@ export default function RiskDashboard() {
             onClick={() => bulkCalculate.mutate(undefined)}
             disabled={bulkCalculate.isPending}
           >
-            <RefreshCw
+            <RefreshIcon
               className={cn(
                 "h-4 w-4 mr-2",
                 bulkCalculate.isPending && "animate-spin"
@@ -150,7 +148,7 @@ export default function RiskDashboard() {
             <CardTitle className="text-sm font-medium">
               Total Students
             </CardTitle>
-            <Users className="h-4 w-4 text-muted-foreground" />
+            <PeopleIcon className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
             {statsLoading ? (
@@ -168,7 +166,7 @@ export default function RiskDashboard() {
             <CardTitle className="text-sm font-medium text-red-700 dark:text-red-400">
               Critical Risk
             </CardTitle>
-            <AlertTriangle className="h-4 w-4 text-red-500" />
+            <WarningIcon className="h-4 w-4 text-red-500" />
           </CardHeader>
           <CardContent>
             {statsLoading ? (
@@ -186,7 +184,7 @@ export default function RiskDashboard() {
             <CardTitle className="text-sm font-medium text-orange-700 dark:text-orange-400">
               High Risk
             </CardTitle>
-            <TrendingDown className="h-4 w-4 text-orange-500" />
+            <TrendingDownIcon className="h-4 w-4 text-orange-500" />
           </CardHeader>
           <CardContent>
             {statsLoading ? (
@@ -204,7 +202,7 @@ export default function RiskDashboard() {
             <CardTitle className="text-sm font-medium text-yellow-700 dark:text-yellow-400">
               Moderate Risk
             </CardTitle>
-            <TrendingUp className="h-4 w-4 text-yellow-500" />
+            <TrendingUpIcon className="h-4 w-4 text-yellow-500" />
           </CardHeader>
           <CardContent>
             {statsLoading ? (
@@ -220,7 +218,7 @@ export default function RiskDashboard() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Active Alerts</CardTitle>
-            <Bell className="h-4 w-4 text-muted-foreground" />
+            <NotificationsIcon className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
             {statsLoading ? (
@@ -282,7 +280,7 @@ export default function RiskDashboard() {
             </div>
           ) : riskScores?.length === 0 ? (
             <Alert>
-              <CheckCircle className="h-4 w-4" />
+              <CheckCircleIcon className="h-4 w-4" />
               <AlertTitle>No At-Risk Students</AlertTitle>
               <AlertDescription>
                 {selectedRiskLevel === "all"
@@ -308,7 +306,7 @@ export default function RiskDashboard() {
             </div>
           ) : alerts?.length === 0 ? (
             <Alert>
-              <CheckCircle className="h-4 w-4" />
+              <CheckCircleIcon className="h-4 w-4" />
               <AlertTitle>No Active Alerts</AlertTitle>
               <AlertDescription>
                 All alerts have been resolved or dismissed.
@@ -322,7 +320,7 @@ export default function RiskDashboard() {
                     <CardHeader className="pb-2">
                       <div className="flex items-start justify-between">
                         <div className="flex items-center gap-2">
-                          <AlertTriangle
+                          <WarningIcon
                             className={cn(
                               "h-5 w-5",
                               alert.severity === "critical" && "text-red-500",
@@ -371,7 +369,7 @@ export default function RiskDashboard() {
                               onClick={() => acknowledgeAlert.mutate(alert.id)}
                               disabled={acknowledgeAlert.isPending}
                             >
-                              <Eye className="h-4 w-4 mr-1" />
+                              <VisibilityIcon className="h-4 w-4 mr-1" />
                               Acknowledge
                             </Button>
                           )}
@@ -387,7 +385,7 @@ export default function RiskDashboard() {
                           >
                             <DialogTrigger asChild>
                               <Button size="sm" variant="secondary">
-                                <CheckCircle className="h-4 w-4 mr-1" />
+                                <CheckCircleIcon className="h-4 w-4 mr-1" />
                                 Resolve
                               </Button>
                             </DialogTrigger>
@@ -428,7 +426,7 @@ export default function RiskDashboard() {
                             onClick={() => dismissAlert.mutate(alert.id)}
                             disabled={dismissAlert.isPending}
                           >
-                            <XCircle className="h-4 w-4" />
+                            <CancelIcon className="h-4 w-4" />
                           </Button>
                         </div>
                       </div>
@@ -520,19 +518,19 @@ function StudentRiskCard({ score }: { score: StudentRiskScore }) {
         {/* Individual Risk Factors */}
         <div className="grid grid-cols-3 gap-2 text-xs">
           <div className="text-center">
-            <Calendar className="h-4 w-4 mx-auto mb-1 text-muted-foreground" />
+            <CalendarTodayIcon className="h-4 w-4 mx-auto mb-1 text-muted-foreground" />
             <div className="font-medium">
               {Math.round(score.attendance_risk)}%
             </div>
             <div className="text-muted-foreground">Attendance</div>
           </div>
           <div className="text-center">
-            <GraduationCap className="h-4 w-4 mx-auto mb-1 text-muted-foreground" />
+            <SchoolIcon className="h-4 w-4 mx-auto mb-1 text-muted-foreground" />
             <div className="font-medium">{Math.round(score.grade_risk)}%</div>
             <div className="text-muted-foreground">Grades</div>
           </div>
           <div className="text-center">
-            <ClipboardList className="h-4 w-4 mx-auto mb-1 text-muted-foreground" />
+            <AssignmentIcon className="h-4 w-4 mx-auto mb-1 text-muted-foreground" />
             <div className="font-medium">
               {Math.round(score.assignment_risk)}%
             </div>
@@ -557,7 +555,7 @@ function StudentRiskCard({ score }: { score: StudentRiskScore }) {
         </div>
 
         <Button variant="outline" size="sm" className="w-full">
-          <Eye className="h-4 w-4 mr-2" />
+          <VisibilityIcon className="h-4 w-4 mr-2" />
           View Student Profile
         </Button>
       </CardContent>

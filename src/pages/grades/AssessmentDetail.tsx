@@ -4,6 +4,11 @@
  */
 
 import { useParams, useNavigate } from "react-router-dom";
+import ArrowBackIcon from "@mui/icons-material/ArrowBack";
+import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
+import DescriptionIcon from "@mui/icons-material/Description";
+import MenuBookIcon from "@mui/icons-material/MenuBook";
+import PeopleIcon from "@mui/icons-material/People";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { DashboardLayout } from "@/components/DashboardLayout";
@@ -18,7 +23,6 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { GradeWorkflowActions } from "@/components/grades/GradeWorkflowActions";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
-import { ArrowLeft, Calendar, BookOpen, Users, FileText } from "lucide-react";
 import { format } from "date-fns";
 
 type GradeStatus =
@@ -121,7 +125,7 @@ export default function AssessmentDetail() {
             The assessment you're looking for doesn't exist.
           </p>
           <Button onClick={() => navigate("/grades")}>
-            <ArrowLeft className="mr-2 h-4 w-4" />
+            <ArrowBackIcon className="mr-2 h-4 w-4" />
             Back to Grades
           </Button>
         </div>
@@ -141,7 +145,7 @@ export default function AssessmentDetail() {
             size="sm"
             onClick={() => navigate("/grades")}
           >
-            <ArrowLeft className="h-4 w-4 mr-2" />
+            <ArrowBackIcon className="h-4 w-4 mr-2" />
             Back
           </Button>
           <div className="flex-1">
@@ -174,7 +178,7 @@ export default function AssessmentDetail() {
                 <div className="space-y-1">
                   <p className="text-sm text-muted-foreground">Date</p>
                   <div className="flex items-center gap-2">
-                    <Calendar className="h-4 w-4 text-muted-foreground" />
+                    <CalendarTodayIcon className="h-4 w-4 text-muted-foreground" />
                     <p className="font-medium">
                       {assessment.date
                         ? format(new Date(assessment.date), "MMM d, yyyy")
@@ -186,7 +190,7 @@ export default function AssessmentDetail() {
                 <div className="space-y-1">
                   <p className="text-sm text-muted-foreground">Course</p>
                   <div className="flex items-center gap-2">
-                    <BookOpen className="h-4 w-4 text-muted-foreground" />
+                    <MenuBookIcon className="h-4 w-4 text-muted-foreground" />
                     <p className="font-medium">
                       {assessment.courses?.name} ({assessment.courses?.code})
                     </p>
@@ -196,7 +200,7 @@ export default function AssessmentDetail() {
                 <div className="space-y-1">
                   <p className="text-sm text-muted-foreground">Class</p>
                   <div className="flex items-center gap-2">
-                    <Users className="h-4 w-4 text-muted-foreground" />
+                    <PeopleIcon className="h-4 w-4 text-muted-foreground" />
                     <p className="font-medium">{assessment.class_sections?.name}</p>
                   </div>
                 </div>
@@ -219,7 +223,7 @@ export default function AssessmentDetail() {
                 <div className="space-y-1">
                   <p className="text-sm text-muted-foreground">Grades Entered</p>
                   <div className="flex items-center gap-2">
-                    <FileText className="h-4 w-4 text-muted-foreground" />
+                    <DescriptionIcon className="h-4 w-4 text-muted-foreground" />
                     <p className="font-medium">{gradeCount} students</p>
                   </div>
                 </div>

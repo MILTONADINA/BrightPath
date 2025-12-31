@@ -5,6 +5,13 @@
  */
 
 import { useState } from "react";
+import AccessTimeIcon from "@mui/icons-material/AccessTime";
+import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
+import CalendarMonthIcon from "@mui/icons-material/CalendarMonth";
+import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import HowToRegIcon from "@mui/icons-material/HowToReg";
+import PersonOffIcon from "@mui/icons-material/PersonOff";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -16,15 +23,6 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useTeacherTimetable } from "@/hooks/useTimetable";
 import { useAttendance } from "@/hooks/use-attendance";
 import { format } from "date-fns";
-import {
-  Calendar,
-  CheckCircle,
-  Clock,
-  UserCheck,
-  UserX,
-  ArrowRight,
-  CalendarDays,
-} from "lucide-react";
 import {
   Select,
   SelectContent,
@@ -133,7 +131,7 @@ const TeacherAttendance = () => {
               className="w-full"
               onClick={() => navigate(`/attendance/mark/${selectedClassId}?date=${selectedDate}`)}
             >
-              <CheckCircle className="mr-2 h-4 w-4" />
+              <CheckCircleIcon className="mr-2 h-4 w-4" />
               Mark Attendance for Selected Class
             </Button>
           )}
@@ -144,7 +142,7 @@ const TeacherAttendance = () => {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <Calendar className="h-5 w-5" />
+            <CalendarTodayIcon className="h-5 w-5" />
             Classes for {format(selectedDateObj, "EEEE, MMMM d, yyyy")}
           </CardTitle>
           <CardDescription>
@@ -177,14 +175,14 @@ const TeacherAttendance = () => {
                             <h3 className="font-semibold">{classItem.name}</h3>
                             {isMarked && (
                               <Badge variant="default" className="bg-success">
-                                <CheckCircle className="h-3 w-3 mr-1" />
+                                <CheckCircleIcon className="h-3 w-3 mr-1" />
                                 Marked
                               </Badge>
                             )}
                           </div>
                           <p className="text-sm text-muted-foreground">{classItem.course}</p>
                           <p className="text-xs text-muted-foreground mt-1">
-                            <Clock className="h-3 w-3 inline mr-1" />
+                            <AccessTimeIcon className="h-3 w-3 inline mr-1" />
                             {classItem.time}
                           </p>
                         </div>
@@ -197,7 +195,7 @@ const TeacherAttendance = () => {
                           }}
                         >
                           {isMarked ? "View/Edit" : "Mark Attendance"}
-                          <ArrowRight className="ml-2 h-4 w-4" />
+                          <ArrowForwardIcon className="ml-2 h-4 w-4" />
                         </Button>
                       </div>
                     </CardContent>
@@ -207,7 +205,7 @@ const TeacherAttendance = () => {
             </div>
           ) : (
             <div className="text-center py-8 text-muted-foreground">
-              <CalendarDays className="h-12 w-12 mx-auto mb-4 opacity-50" />
+              <CalendarMonthIcon className="h-12 w-12 mx-auto mb-4 opacity-50" />
               <p>No classes scheduled for {format(selectedDateObj, "MMMM d, yyyy")}</p>
               <p className="text-sm mt-2">Select a different date or contact your administrator</p>
             </div>
@@ -225,7 +223,7 @@ const TeacherAttendance = () => {
             <div className="grid gap-4 md:grid-cols-2">
               <div className="flex items-center gap-3">
                 <div className="p-3 bg-success/10 rounded-lg">
-                  <UserCheck className="h-5 w-5 text-success" />
+                  <HowToRegIcon className="h-5 w-5 text-success" />
                 </div>
                 <div>
                   <p className="text-sm text-muted-foreground">Sessions Marked</p>
@@ -234,7 +232,7 @@ const TeacherAttendance = () => {
               </div>
               <div className="flex items-center gap-3">
                 <div className="p-3 bg-primary/10 rounded-lg">
-                  <Calendar className="h-5 w-5 text-primary" />
+                  <CalendarTodayIcon className="h-5 w-5 text-primary" />
                 </div>
                 <div>
                   <p className="text-sm text-muted-foreground">Total Classes</p>

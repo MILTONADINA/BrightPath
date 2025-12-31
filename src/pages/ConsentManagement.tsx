@@ -4,6 +4,10 @@
  */
 
 import { useState } from "react";
+import ChatBubbleIcon from "@mui/icons-material/ChatBubble";
+import ChatIcon from "@mui/icons-material/Chat";
+import MailIcon from "@mui/icons-material/Mail";
+import PhoneIcon from "@mui/icons-material/Phone";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/contexts/AuthContext";
 import { consentService, MessageChannel } from "@/lib/consents/consentService";
@@ -11,7 +15,6 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
-import { MessageSquare, Mail, Phone, MessageCircle } from "lucide-react";
 
 const channelConfig: Record<
   MessageChannel,
@@ -20,22 +23,22 @@ const channelConfig: Record<
   in_app: {
     label: "In-App Notifications",
     description: "Receive notifications within the application",
-    icon: MessageSquare,
+    icon: ChatIcon,
   },
   email: {
     label: "Email",
     description: "Receive messages via email",
-    icon: Mail,
+    icon: MailIcon,
   },
   sms: {
     label: "SMS",
     description: "Receive text messages on your phone",
-    icon: Phone,
+    icon: PhoneIcon,
   },
   whatsapp: {
     label: "WhatsApp",
     description: "Receive messages on WhatsApp",
-    icon: MessageCircle,
+    icon: ChatBubbleIcon,
   },
 };
 

@@ -1,4 +1,10 @@
 import { useState, useEffect, useCallback } from 'react';
+import AccessTimeIcon from "@mui/icons-material/AccessTime";
+import CancelIcon from "@mui/icons-material/Cancel";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import CircularProgress from "@mui/material/CircularProgress";
+import DescriptionIcon from "@mui/icons-material/Description";
+import SearchIcon from "@mui/icons-material/Search";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -22,7 +28,6 @@ import {
 import { Textarea } from '@/components/ui/textarea';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
-import { CheckCircle, XCircle, Clock, FileText, Loader2, Search } from 'lucide-react';
 import { formatCurrency } from '@/lib/utils';
 
 interface BankTransferRequest {
@@ -137,10 +142,10 @@ export function BankTransferVerification() {
 
   const getStatusBadge = (status: string) => {
     const variants: Record<string, { variant: 'default' | 'secondary' | 'destructive'; icon: typeof CheckCircle }> = {
-      pending: { variant: 'secondary', icon: Clock },
-      instructions_sent: { variant: 'default', icon: Clock },
-      verified: { variant: 'default', icon: CheckCircle },
-      rejected: { variant: 'destructive', icon: XCircle },
+      pending: { variant: 'secondary', icon: AccessTimeIcon },
+      instructions_sent: { variant: 'default', icon: AccessTimeIcon },
+      verified: { variant: 'default', icon: CheckCircleIcon },
+      rejected: { variant: 'destructive', icon: CancelIcon },
     };
 
     const config = variants[status] || variants.pending;
@@ -171,7 +176,7 @@ export function BankTransferVerification() {
           <div className="flex gap-4">
             <div className="flex-1">
               <div className="relative">
-                <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
+                <SearchIcon className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
                 <Input
                   placeholder="Search by reference or account name..."
                   value={searchTerm}
@@ -197,7 +202,7 @@ export function BankTransferVerification() {
 
           {isLoading ? (
             <div className="flex justify-center p-8">
-              <Loader2 className="h-6 w-6 animate-spin" />
+              <CircularProgress className="h-6 w-6 animate-spin" />
             </div>
           ) : (
             <div className="rounded-md border">
@@ -238,7 +243,7 @@ export function BankTransferVerification() {
                               setVerificationNotes(request.verification_notes || '');
                             }}
                           >
-                            <FileText className="h-4 w-4 mr-1" />
+                            <DescriptionIcon className="h-4 w-4 mr-1" />
                             Review
                           </Button>
                         </TableCell>
@@ -317,14 +322,14 @@ export function BankTransferVerification() {
                 onClick={() => handleVerify(selectedRequest.id, 'reject')}
                 disabled={isVerifying}
               >
-                {isVerifying ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <XCircle className="h-4 w-4 mr-2" />}
+                {isVerifying ? <CircularProgress className="h-4 w-4 animate-spin mr-2" /> : <CancelIcon className="h-4 w-4 mr-2" />}
                 Reject
               </Button>
               <Button onClick={() => handleVerify(selectedRequest.id, 'verify')} disabled={isVerifying}>
                 {isVerifying ? (
-                  <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                  <CircularProgress className="h-4 w-4 animate-spin mr-2" />
                 ) : (
-                  <CheckCircle className="h-4 w-4 mr-2" />
+                  <CheckCircleIcon className="h-4 w-4 mr-2" />
                 )}
                 Approve & Activate
               </Button>

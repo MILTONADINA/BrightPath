@@ -1,8 +1,10 @@
 import { Card, CardContent } from "@/components/ui/card";
+import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
+import InventoryIcon from "@mui/icons-material/Inventory";
+import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
-import { Package, Calendar, TrendingUp } from "lucide-react";
 import { useState } from "react";
 import { UpgradeRequestDialog } from "./UpgradeRequestDialog";
 
@@ -37,17 +39,17 @@ export function PlanBar({ planName, renewalDate, metrics }: PlanBarProps) {
             {/* Header */}
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
-                <Package className="h-5 w-5 text-primary" />
+                <InventoryIcon className="h-5 w-5 text-primary" />
                 <div>
                   <h3 className="font-semibold">{planName}</h3>
                   <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                    <Calendar className="h-3 w-3" />
+                    <CalendarTodayIcon className="h-3 w-3" />
                     <span>Renews {renewalDate}</span>
                   </div>
                 </div>
               </div>
               <Button onClick={() => setShowUpgradeDialog(true)} size="sm">
-                <TrendingUp className="h-4 w-4 mr-2" />
+                <TrendingUpIcon className="h-4 w-4 mr-2" />
                 Request Upgrade
               </Button>
             </div>

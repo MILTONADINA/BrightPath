@@ -4,19 +4,17 @@
  */
 
 import { useState } from "react";
+import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import DownloadIcon from "@mui/icons-material/Download";
+import EditIcon from "@mui/icons-material/Edit";
+import ErrorIcon from "@mui/icons-material/Error";
+import TableChartIcon from "@mui/icons-material/TableChart";
+import UploadIcon from "@mui/icons-material/Upload";
 import { readExcelFile, exportToExcel } from "@/lib/excel-utils";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
-import {
-  Upload,
-  ArrowRight,
-  CheckCircle,
-  AlertCircle,
-  Download,
-  FileSpreadsheet,
-  Edit2,
-} from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { Input } from "@/components/ui/input";
 import {
@@ -319,7 +317,7 @@ export function ImportWizard({
                 if (file) handleFileUpload(file);
               }}
             >
-              <Upload className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
+              <UploadIcon className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
               <p className="text-sm text-muted-foreground mb-2">
                 Drag and drop your file here, or
               </p>
@@ -346,7 +344,7 @@ export function ImportWizard({
 
             <div className="border rounded-lg p-6 bg-muted/30">
               <div className="flex items-start gap-4">
-                <FileSpreadsheet className="h-8 w-8 text-primary mt-1" />
+                <TableChartIcon className="h-8 w-8 text-primary mt-1" />
                 <div className="flex-1">
                   <h3 className="font-medium mb-2">Need a template?</h3>
                   <p className="text-sm text-muted-foreground mb-4">
@@ -358,7 +356,7 @@ export function ImportWizard({
                     size="sm"
                     onClick={downloadTemplate}
                   >
-                    <Download className="h-4 w-4 mr-2" />
+                    <DownloadIcon className="h-4 w-4 mr-2" />
                     Download Template
                   </Button>
                 </div>
@@ -381,7 +379,7 @@ export function ImportWizard({
             {requiredFields.map((field) => (
               <div key={field} className="flex items-center gap-4">
                 <span className="text-sm font-medium w-32">{field} *</span>
-                <ArrowRight className="h-4 w-4 text-muted-foreground" />
+                <ArrowForwardIcon className="h-4 w-4 text-muted-foreground" />
                 <select
                   value={mapping[field] || ""}
                   onChange={(e) =>
@@ -407,7 +405,7 @@ export function ImportWizard({
                 {optionalFields.map((field) => (
                   <div key={field} className="flex items-center gap-4 mb-3">
                     <span className="text-sm w-32">{field}</span>
-                    <ArrowRight className="h-4 w-4 text-muted-foreground" />
+                    <ArrowForwardIcon className="h-4 w-4 text-muted-foreground" />
                     <select
                       value={mapping[field] || ""}
                       onChange={(e) =>
@@ -441,7 +439,7 @@ export function ImportWizard({
             <div className="flex items-center justify-between">
               <div>
                 <p className="font-medium flex items-center gap-2">
-                  <Edit2 className="h-4 w-4" />
+                  <EditIcon className="h-4 w-4" />
                   Preview and Edit Data
                 </p>
                 <p className="text-sm text-muted-foreground">
@@ -516,7 +514,7 @@ export function ImportWizard({
               </div>
               {validationErrors.length > 0 && (
                 <Button variant="outline" size="sm" onClick={downloadErrors}>
-                  <Download className="h-4 w-4 mr-2" />
+                  <DownloadIcon className="h-4 w-4 mr-2" />
                   Download errors
                 </Button>
               )}
@@ -524,7 +522,7 @@ export function ImportWizard({
 
             {validationErrors.length === 0 ? (
               <div className="flex items-center gap-3 p-4 bg-success/10 rounded-lg">
-                <CheckCircle className="h-5 w-5 text-success" />
+                <CheckCircleIcon className="h-5 w-5 text-success" />
                 <span className="text-sm">
                   All rows valid. Ready to import.
                 </span>
@@ -536,7 +534,7 @@ export function ImportWizard({
                     key={error.row}
                     className="flex items-start gap-3 py-2 border-b last:border-0"
                   >
-                    <AlertCircle className="h-4 w-4 text-destructive mt-0.5" />
+                    <ErrorIcon className="h-4 w-4 text-destructive mt-0.5" />
                     <div className="flex-1 text-sm">
                       <span className="font-medium">Row {error.row}:</span>{" "}
                       {error.errors.join(", ")}
@@ -567,7 +565,7 @@ export function ImportWizard({
 
         {step === "complete" && importResult && (
           <div className="text-center space-y-4">
-            <CheckCircle className="mx-auto h-16 w-16 text-success" />
+            <CheckCircleIcon className="mx-auto h-16 w-16 text-success" />
             <div>
               <p className="font-semibold text-lg">Import complete</p>
               <p className="text-sm text-muted-foreground mt-1">

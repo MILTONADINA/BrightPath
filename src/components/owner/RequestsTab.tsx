@@ -1,9 +1,11 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import CancelIcon from "@mui/icons-material/Cancel";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import PeopleIcon from "@mui/icons-material/People";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Users, CheckCircle, XCircle } from "lucide-react";
 import { toast } from "sonner";
 import {
   Table,
@@ -87,7 +89,7 @@ export function RequestsTab() {
             <CardTitle>Upgrade Requests</CardTitle>
             <CardDescription>Review and approve customer plan change requests</CardDescription>
           </div>
-          <Users className="h-5 w-5 text-muted-foreground" />
+          <PeopleIcon className="h-5 w-5 text-muted-foreground" />
         </div>
       </CardHeader>
 
@@ -128,7 +130,7 @@ export function RequestsTab() {
                           onClick={() => handleRequestMutation.mutate({ requestId: request.id, action: 'approve' })}
                           disabled={handleRequestMutation.isPending}
                         >
-                          <CheckCircle className="h-4 w-4" />
+                          <CheckCircleIcon className="h-4 w-4" />
                         </Button>
                         <Button 
                           variant="ghost" 
@@ -137,7 +139,7 @@ export function RequestsTab() {
                           onClick={() => handleRequestMutation.mutate({ requestId: request.id, action: 'reject' })}
                           disabled={handleRequestMutation.isPending}
                         >
-                          <XCircle className="h-4 w-4" />
+                          <CancelIcon className="h-4 w-4" />
                         </Button>
                       </div>
                     )}
@@ -148,7 +150,7 @@ export function RequestsTab() {
           </Table>
         ) : (
           <div className="text-center py-12 text-muted-foreground">
-            <Users className="h-12 w-12 mx-auto mb-4 opacity-50" />
+            <PeopleIcon className="h-12 w-12 mx-auto mb-4 opacity-50" />
             <p className="text-lg mb-2">No pending requests</p>
             <p className="text-sm">Upgrade requests will appear here</p>
           </div>

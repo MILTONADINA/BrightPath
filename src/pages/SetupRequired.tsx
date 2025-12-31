@@ -1,7 +1,9 @@
 import { useNavigate } from "react-router-dom";
+import ErrorIcon from "@mui/icons-material/Error";
+import MailIcon from "@mui/icons-material/Mail";
+import RefreshIcon from "@mui/icons-material/Refresh";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
-import { AlertCircle, Mail, RefreshCw } from "lucide-react";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -89,7 +91,7 @@ export default function SetupRequired() {
         <div className="max-w-md w-full bg-white rounded-lg shadow-xl p-8">
           <div className="flex flex-col items-center text-center">
             <div className="h-16 w-16 bg-blue-100 rounded-full flex items-center justify-center mb-6">
-              <RefreshCw className="h-8 w-8 text-blue-600 animate-spin" />
+              <RefreshIcon className="h-8 w-8 text-blue-600 animate-spin" />
             </div>
             <h1 className="text-2xl font-bold text-gray-900 mb-3">
               {hasOnboardingState ? "Resuming Onboarding..." : "Checking Account Status..."}
@@ -112,7 +114,7 @@ export default function SetupRequired() {
         <div className="flex flex-col items-center text-center">
           {/* Icon */}
           <div className="h-16 w-16 bg-amber-100 rounded-full flex items-center justify-center mb-6">
-            <AlertCircle className="h-8 w-8 text-amber-600" />
+            <ErrorIcon className="h-8 w-8 text-amber-600" />
           </div>
 
           {/* Heading */}
@@ -135,7 +137,7 @@ export default function SetupRequired() {
               className="w-full"
               size="lg"
             >
-              <Mail className="mr-2 h-5 w-5" />
+              <MailIcon className="mr-2 h-5 w-5" />
               Contact Support
             </Button>
 

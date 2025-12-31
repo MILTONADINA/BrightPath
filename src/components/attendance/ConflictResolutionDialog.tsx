@@ -5,6 +5,14 @@
  */
 
 import { useState, useMemo } from "react";
+import AccessTimeIcon from "@mui/icons-material/AccessTime";
+import CancelIcon from "@mui/icons-material/Cancel";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import DownloadIcon from "@mui/icons-material/Download";
+import ErrorIcon from "@mui/icons-material/Error";
+import PeopleIcon from "@mui/icons-material/People";
+import RefreshIcon from "@mui/icons-material/Refresh";
+import UploadIcon from "@mui/icons-material/Upload";
 import {
   ATTENDANCE_STATUSES,
   ATTENDANCE_STATUS_VALUES,
@@ -23,16 +31,6 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Badge } from "@/components/ui/badge";
-import {
-  AlertCircle,
-  RefreshCw,
-  Download,
-  Upload,
-  Users,
-  CheckCircle2,
-  XCircle,
-  Clock,
-} from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface AttendanceRecord {
@@ -194,11 +192,11 @@ export function ConflictResolutionDialog({
   const getStatusIcon = (status: string) => {
     switch (status) {
       case ATTENDANCE_STATUS_VALUES.PRESENT:
-        return <CheckCircle2 className="h-4 w-4 text-success" />;
+        return <CheckCircleIcon className="h-4 w-4 text-success" />;
       case ATTENDANCE_STATUS_VALUES.ABSENT:
-        return <XCircle className="h-4 w-4 text-destructive" />;
+        return <CancelIcon className="h-4 w-4 text-destructive" />;
       case ATTENDANCE_STATUS_VALUES.LATE:
-        return <Clock className="h-4 w-4 text-warning" />;
+        return <AccessTimeIcon className="h-4 w-4 text-warning" />;
       default:
         return null;
     }
@@ -228,7 +226,7 @@ export function ConflictResolutionDialog({
       <DialogContent className="sm:max-w-[800px] max-h-[90vh] flex flex-col">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <AlertCircle className="h-5 w-5 text-warning" />
+            <ErrorIcon className="h-5 w-5 text-warning" />
             Data Conflict Detected
           </DialogTitle>
           <DialogDescription>
@@ -245,7 +243,7 @@ export function ConflictResolutionDialog({
         </DialogHeader>
 
         <Alert>
-          <AlertCircle className="h-4 w-4" />
+          <ErrorIcon className="h-4 w-4" />
           <AlertDescription>
             We found {conflicts.length} conflicting record
             {conflicts.length !== 1 ? "s" : ""} where both your offline changes
@@ -285,7 +283,7 @@ export function ConflictResolutionDialog({
                         {/* Local (Your Changes) */}
                         <div className="space-y-2">
                           <div className="flex items-center gap-2 text-sm font-medium text-primary">
-                            <Upload className="h-4 w-4" />
+                            <UploadIcon className="h-4 w-4" />
                             Your Offline Changes
                           </div>
                           <div className="space-y-2 text-sm">
@@ -304,7 +302,7 @@ export function ConflictResolutionDialog({
                         {/* Server */}
                         <div className="space-y-2">
                           <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
-                            <Download className="h-4 w-4" />
+                            <DownloadIcon className="h-4 w-4" />
                             Server Data
                           </div>
                           <div className="space-y-2 text-sm">
@@ -352,7 +350,7 @@ export function ConflictResolutionDialog({
                   ))
                 ) : (
                   <div className="text-center py-8 text-muted-foreground">
-                    <Users className="h-12 w-12 mx-auto mb-4 opacity-50" />
+                    <PeopleIcon className="h-12 w-12 mx-auto mb-4 opacity-50" />
                     <p>No conflicts found. Records can be safely merged.</p>
                   </div>
                 )}
@@ -417,7 +415,7 @@ export function ConflictResolutionDialog({
             onClick={() => onResolve("keep-server")}
             className="flex items-center gap-2"
           >
-            <Download className="h-4 w-4" />
+            <DownloadIcon className="h-4 w-4" />
             Keep Server
           </Button>
           <Button
@@ -425,11 +423,11 @@ export function ConflictResolutionDialog({
             onClick={() => onResolve("keep-mine")}
             className="flex items-center gap-2"
           >
-            <Upload className="h-4 w-4" />
+            <UploadIcon className="h-4 w-4" />
             Keep Mine
           </Button>
           <Button onClick={handleMerge} className="flex items-center gap-2">
-            <RefreshCw className="h-4 w-4" />
+            <RefreshIcon className="h-4 w-4" />
             Merge ({mergedRecords.length} records)
           </Button>
         </DialogFooter>

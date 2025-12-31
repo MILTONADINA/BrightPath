@@ -4,13 +4,15 @@
  */
 
 import { useState } from "react";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import DescriptionIcon from "@mui/icons-material/Description";
+import MailIcon from "@mui/icons-material/Mail";
 import { useCommunicationTemplates } from "@/hooks/useCommunicationTemplates";
 import { CommunicationTemplateForm } from "@/components/communication/CommunicationTemplateForm";
 import { ApprovalQueue } from "@/components/communication/ApprovalQueue";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Mail, CheckCircle2, FileText } from "lucide-react";
 
 export default function CommunicationHub() {
   const { templates, pendingApprovals, isLoading } = useCommunicationTemplates();
@@ -33,7 +35,7 @@ export default function CommunicationHub() {
           </CardHeader>
           <CardContent>
             <div className="flex items-center gap-3 sm:gap-2 text-lg sm:text-sm text-muted-foreground">
-              <FileText className="h-6 w-6 sm:h-4 sm:w-4" />
+              <DescriptionIcon className="h-6 w-6 sm:h-4 sm:w-4" />
               <span>Ready to use</span>
             </div>
           </CardContent>
@@ -46,7 +48,7 @@ export default function CommunicationHub() {
           </CardHeader>
           <CardContent>
             <div className="flex items-center gap-3 sm:gap-2 text-lg sm:text-sm text-muted-foreground">
-              <CheckCircle2 className="h-6 w-6 sm:h-4 sm:w-4" />
+              <CheckCircleIcon className="h-6 w-6 sm:h-4 sm:w-4" />
               <span>Awaiting review</span>
             </div>
           </CardContent>
@@ -59,7 +61,7 @@ export default function CommunicationHub() {
           </CardHeader>
           <CardContent>
             <div className="flex items-center gap-3 sm:gap-2 text-lg sm:text-sm text-muted-foreground">
-              <Mail className="h-6 w-6 sm:h-4 sm:w-4" />
+              <MailIcon className="h-6 w-6 sm:h-4 sm:w-4" />
               <span>Across all channels</span>
             </div>
           </CardContent>
@@ -69,15 +71,15 @@ export default function CommunicationHub() {
       <Tabs value={selectedTab} onValueChange={setSelectedTab}>
         <TabsList>
           <TabsTrigger value="templates" className="touch-manipulation">
-            <FileText className="h-6 w-6 sm:h-4 sm:w-4 mr-3 sm:mr-2" />
+            <DescriptionIcon className="h-6 w-6 sm:h-4 sm:w-4 mr-3 sm:mr-2" />
             Templates ({templates.length})
           </TabsTrigger>
           <TabsTrigger value="approvals" className="touch-manipulation">
-            <CheckCircle2 className="h-6 w-6 sm:h-4 sm:w-4 mr-3 sm:mr-2" />
+            <CheckCircleIcon className="h-6 w-6 sm:h-4 sm:w-4 mr-3 sm:mr-2" />
             Approvals ({pendingApprovals.length})
           </TabsTrigger>
           <TabsTrigger value="create" className="touch-manipulation">
-            <Mail className="h-6 w-6 sm:h-4 sm:w-4 mr-3 sm:mr-2" />
+            <MailIcon className="h-6 w-6 sm:h-4 sm:w-4 mr-3 sm:mr-2" />
             Create Template
           </TabsTrigger>
         </TabsList>
@@ -88,7 +90,7 @@ export default function CommunicationHub() {
           ) : templates.length === 0 ? (
             <Card>
               <CardContent className="text-center py-16 sm:py-12">
-                <FileText className="h-16 w-16 sm:h-12 sm:w-12 text-muted-foreground mx-auto mb-6 sm:mb-4" />
+                <DescriptionIcon className="h-16 w-16 sm:h-12 sm:w-12 text-muted-foreground mx-auto mb-6 sm:mb-4" />
                 <h3 className="text-2xl sm:text-lg font-semibold mb-3 sm:mb-2">No templates yet</h3>
                 <p className="text-lg sm:text-base text-muted-foreground">
                   Create your first communication template

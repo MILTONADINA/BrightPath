@@ -1,11 +1,12 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import CalculateIcon from "@mui/icons-material/Calculate";
+import SaveIcon from "@mui/icons-material/Save";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { useState } from "react";
-import { Calculator, Save } from "lucide-react";
 import { toast } from "sonner";
 
 export function TaxConfigurationCard() {
@@ -31,7 +32,7 @@ export function TaxConfigurationCard() {
             <CardTitle>Tax Configuration</CardTitle>
             <CardDescription>Configure tax settings for subscription invoices</CardDescription>
           </div>
-          <Calculator className="h-5 w-5 text-muted-foreground" />
+          <CalculateIcon className="h-5 w-5 text-muted-foreground" />
         </div>
       </CardHeader>
 
@@ -153,7 +154,7 @@ export function TaxConfigurationCard() {
         )}
 
         <Button onClick={handleSave} className="w-full">
-          <Save className="mr-2 h-4 w-4" />
+          <SaveIcon className="mr-2 h-4 w-4" />
           Save Tax Configuration
         </Button>
       </CardContent>

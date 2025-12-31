@@ -1,4 +1,8 @@
 import { useState } from "react";
+import AccessTimeIcon from "@mui/icons-material/AccessTime";
+import CancelIcon from "@mui/icons-material/Cancel";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import PersonIcon from "@mui/icons-material/Person";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { backendApi } from "@/lib/backend-api";
 import { supabase } from "@/integrations/supabase/client";
@@ -21,7 +25,6 @@ import {
 } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
-import { CheckCircle2, XCircle, Clock, User } from "lucide-react";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 
 interface TransferRequest {
@@ -217,12 +220,12 @@ export function PrincipalTransferRequests() {
                     <div className="flex items-start justify-between gap-4">
                       <div className="space-y-2 flex-1">
                         <div className="flex items-center gap-2">
-                          <User className="h-4 w-4 text-muted-foreground" />
+                          <PersonIcon className="h-4 w-4 text-muted-foreground" />
                           <span className="font-medium">
                             {request.schools.name}
                           </span>
                           <Badge variant="outline">
-                            <Clock className="h-3 w-3 mr-1" />
+                            <AccessTimeIcon className="h-3 w-3 mr-1" />
                             Pending
                           </Badge>
                         </div>
@@ -266,7 +269,7 @@ export function PrincipalTransferRequests() {
                           onClick={() => openDialog(request, "approve")}
                           disabled={reviewMutation.isPending}
                         >
-                          <CheckCircle2 className="h-4 w-4 mr-1" />
+                          <CheckCircleIcon className="h-4 w-4 mr-1" />
                           Approve
                         </Button>
                         <Button
@@ -275,7 +278,7 @@ export function PrincipalTransferRequests() {
                           onClick={() => openDialog(request, "reject")}
                           disabled={reviewMutation.isPending}
                         >
-                          <XCircle className="h-4 w-4 mr-1" />
+                          <CancelIcon className="h-4 w-4 mr-1" />
                           Reject
                         </Button>
                       </div>

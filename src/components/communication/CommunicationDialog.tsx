@@ -1,4 +1,11 @@
 import { useState, useEffect } from "react";
+import ChatIcon from "@mui/icons-material/Chat";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import CircularProgress from "@mui/material/CircularProgress";
+import MailIcon from "@mui/icons-material/Mail";
+import PeopleIcon from "@mui/icons-material/People";
+import SearchIcon from "@mui/icons-material/Search";
+import SendIcon from "@mui/icons-material/Send";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -23,7 +30,6 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useCreateCommunication, useStudentsForCommunication, useParentsForCommunication, useStaffForCommunication, useAddCommunicationRecipients, CommunicationWithDetails } from "@/hooks/useCommunication";
-import { Loader2, Send, Users, Mail, MessageSquare, Search, CheckCircle } from "lucide-react";
 import { useClassSections } from "@/hooks/useAcademicData";
 import { useDepartments } from "@/hooks/useStaff";
 import { supabase } from "@/integrations/supabase/client";
@@ -474,7 +480,7 @@ export function CreateCommunicationDialog({
                                 size="sm"
                                 onClick={() => handleSelectAll("students")}
                               >
-                                <CheckCircle className="h-3 w-3 mr-1" />
+                                <CheckCircleIcon className="h-3 w-3 mr-1" />
                                 All Students
                               </Button>
                               <Button
@@ -483,7 +489,7 @@ export function CreateCommunicationDialog({
                                 size="sm"
                                 onClick={() => handleSelectAll("parents")}
                               >
-                                <CheckCircle className="h-3 w-3 mr-1" />
+                                <CheckCircleIcon className="h-3 w-3 mr-1" />
                                 All Parents
                               </Button>
                               <Button
@@ -492,7 +498,7 @@ export function CreateCommunicationDialog({
                                 size="sm"
                                 onClick={() => handleSelectAll("staff")}
                               >
-                                <CheckCircle className="h-3 w-3 mr-1" />
+                                <CheckCircleIcon className="h-3 w-3 mr-1" />
                                 All Staff
                               </Button>
                             </div>
@@ -561,7 +567,7 @@ export function CreateCommunicationDialog({
                       <TabsContent value="individuals" className="space-y-4 mt-4">
                         {/* Search */}
                         <div className="relative">
-                          <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                          <SearchIcon className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
                           <Input
                             placeholder="Search by name, email, or phone..."
                             value={searchQuery}
@@ -574,7 +580,7 @@ export function CreateCommunicationDialog({
                         <div className="space-y-2">
                           <div className="flex items-center justify-between">
                             <Label className="flex items-center gap-2">
-                              <Users className="h-4 w-4" />
+                              <PeopleIcon className="h-4 w-4" />
                               Students ({formData.recipients.students.length} selected)
                             </Label>
                           </div>
@@ -603,7 +609,7 @@ export function CreateCommunicationDialog({
                         <div className="space-y-2">
                           <div className="flex items-center justify-between">
                             <Label className="flex items-center gap-2">
-                              <Mail className="h-4 w-4" />
+                              <MailIcon className="h-4 w-4" />
                               Parents ({formData.recipients.parents.length} selected)
                             </Label>
                           </div>
@@ -632,7 +638,7 @@ export function CreateCommunicationDialog({
                         <div className="space-y-2">
                           <div className="flex items-center justify-between">
                             <Label className="flex items-center gap-2">
-                              <MessageSquare className="h-4 w-4" />
+                              <ChatIcon className="h-4 w-4" />
                               Staff ({formData.recipients.staff.length} selected)
                             </Label>
                           </div>
@@ -731,19 +737,19 @@ export function CreateCommunicationDialog({
                       <div className="grid grid-cols-3 gap-2 text-sm">
                         {formData.recipients.students.length > 0 && (
                           <div className="flex items-center gap-1">
-                            <Users className="h-4 w-4 text-blue-500" />
+                            <PeopleIcon className="h-4 w-4 text-blue-500" />
                             <span>{formData.recipients.students.length} Students</span>
                           </div>
                         )}
                         {formData.recipients.parents.length > 0 && (
                           <div className="flex items-center gap-1">
-                            <Mail className="h-4 w-4 text-green-500" />
+                            <MailIcon className="h-4 w-4 text-green-500" />
                             <span>{formData.recipients.parents.length} Parents</span>
                           </div>
                         )}
                         {formData.recipients.staff.length > 0 && (
                           <div className="flex items-center gap-1">
-                            <MessageSquare className="h-4 w-4 text-purple-500" />
+                            <ChatIcon className="h-4 w-4 text-purple-500" />
                             <span>{formData.recipients.staff.length} Staff</span>
                           </div>
                         )}
@@ -824,9 +830,9 @@ export function CreateCommunicationDialog({
                     disabled={createMutation.isPending || addRecipientsMutation.isPending || getTotalRecipients() === 0}
                   >
                     {(createMutation.isPending || addRecipientsMutation.isPending) && (
-                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      <CircularProgress className="mr-2 h-4 w-4 animate-spin" />
                     )}
-                    <Send className="mr-2 h-4 w-4" />
+                    <SendIcon className="mr-2 h-4 w-4" />
                     Send Communication
                   </Button>
                 </>

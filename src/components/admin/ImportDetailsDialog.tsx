@@ -1,4 +1,11 @@
 import { useState } from "react";
+import AccessTimeIcon from "@mui/icons-material/AccessTime";
+import CancelIcon from "@mui/icons-material/Cancel";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import DescriptionIcon from "@mui/icons-material/Description";
+import DownloadIcon from "@mui/icons-material/Download";
+import ErrorIcon from "@mui/icons-material/Error";
+import RefreshIcon from "@mui/icons-material/Refresh";
 import { useQuery } from "@tanstack/react-query";
 import {
   Dialog,
@@ -20,15 +27,6 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
-import {
-  CheckCircle,
-  XCircle,
-  AlertCircle,
-  FileText,
-  Clock,
-  Download,
-  RefreshCw,
-} from "lucide-react";
 import { format } from "date-fns";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
@@ -94,12 +92,12 @@ export function ImportDetailsDialog({
 
   const getStatusIcon = (status: string) => {
     if (status === "completed") {
-      return <CheckCircle className="h-4 w-4 text-success" />;
+      return <CheckCircleIcon className="h-4 w-4 text-success" />;
     }
     if (status === "failed") {
-      return <XCircle className="h-4 w-4 text-destructive" />;
+      return <CancelIcon className="h-4 w-4 text-destructive" />;
     }
-    return <AlertCircle className="h-4 w-4 text-warning" />;
+    return <ErrorIcon className="h-4 w-4 text-warning" />;
   };
 
   // Download failed rows as CSV for re-import
@@ -156,7 +154,7 @@ export function ImportDetailsDialog({
       <DialogContent className="sm:max-w-[800px] max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <FileText className="h-5 w-5" />
+            <DescriptionIcon className="h-5 w-5" />
             Import Details
           </DialogTitle>
           <DialogDescription>
@@ -178,7 +176,7 @@ export function ImportDetailsDialog({
             <div className="grid gap-4 md:grid-cols-2">
               <div className="space-y-2">
                 <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                  <FileText className="h-4 w-4" />
+                  <DescriptionIcon className="h-4 w-4" />
                   <span>File Name</span>
                 </div>
                 <p className="font-medium">{importDetails.file_name}</p>
@@ -195,7 +193,7 @@ export function ImportDetailsDialog({
 
               <div className="space-y-2">
                 <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                  <CheckCircle className="h-4 w-4" />
+                  <CheckCircleIcon className="h-4 w-4" />
                   <span>Status</span>
                 </div>
                 <div className="flex items-center gap-2">
@@ -212,7 +210,7 @@ export function ImportDetailsDialog({
 
               <div className="space-y-2">
                 <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                  <Clock className="h-4 w-4" />
+                  <AccessTimeIcon className="h-4 w-4" />
                   <span>Started</span>
                 </div>
                 <p className="text-sm">
@@ -224,7 +222,7 @@ export function ImportDetailsDialog({
                 {importDetails.completed_at && (
                   <>
                     <div className="flex items-center gap-2 text-sm text-muted-foreground mt-2">
-                      <Clock className="h-4 w-4" />
+                      <AccessTimeIcon className="h-4 w-4" />
                       <span>Completed</span>
                     </div>
                     <p className="text-sm">
@@ -409,7 +407,7 @@ export function ImportDetailsDialog({
                   onClick={handleDownloadFailedRows}
                   disabled={isDownloading}
                 >
-                  <Download
+                  <DownloadIcon
                     className={`mr-2 h-4 w-4 ${
                       isDownloading ? "animate-spin" : ""
                     }`}
@@ -417,7 +415,7 @@ export function ImportDetailsDialog({
                   {isDownloading ? "Downloading..." : "Download Failed Rows"}
                 </Button>
                 <Button onClick={handleReimportFailed} disabled={isDownloading}>
-                  <RefreshCw
+                  <RefreshIcon
                     className={`mr-2 h-4 w-4 ${
                       isDownloading ? "animate-spin" : ""
                     }`}

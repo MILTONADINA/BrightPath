@@ -4,6 +4,13 @@
  */
 
 import { useState } from "react";
+import { SvgIconComponent } from "@mui/icons-material";
+import AccessTimeIcon from "@mui/icons-material/AccessTime";
+import CancelIcon from "@mui/icons-material/Cancel";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import ErrorIcon from "@mui/icons-material/Error";
+import SendIcon from "@mui/icons-material/Send";
+import VerifiedUserIcon from "@mui/icons-material/VerifiedUser";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useRoleHierarchy } from "@/hooks/useRoleHierarchy";
@@ -19,14 +26,6 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { Badge } from "@/components/ui/badge";
-import {
-  CheckCircle2,
-  ShieldCheck,
-  Send,
-  AlertCircle,
-  Clock,
-  XCircle,
-} from "lucide-react";
 import { GradeRejectionDialog } from "./GradeRejectionDialog";
 
 type GradeStatus =
@@ -44,45 +43,44 @@ interface GradeWorkflowActionsProps {
   onStatusChange?: () => void;
 }
 
-import { LucideIcon } from "lucide-react";
 
 const STATUS_CONFIG: Record<
   GradeStatus,
   {
     label: string;
     color: string;
-    icon: LucideIcon;
+    icon: SvgIconComponent;
     description: string;
   }
 > = {
   draft: {
     label: "Draft",
     color: "bg-gray-500",
-    icon: Clock,
+    icon: AccessTimeIcon,
     description: "Grades being entered",
   },
   submitted: {
     label: "Submitted",
     color: "bg-blue-500",
-    icon: Send,
+    icon: SendIcon,
     description: "Awaiting HOD verification",
   },
   hod_verified: {
     label: "HOD Verified",
     color: "bg-purple-500",
-    icon: CheckCircle2,
+    icon: CheckCircleIcon,
     description: "Awaiting Exam Officer verification",
   },
   exam_verified: {
     label: "Exam Verified",
     color: "bg-orange-500",
-    icon: ShieldCheck,
+    icon: VerifiedUserIcon,
     description: "Awaiting Principal release",
   },
   released: {
     label: "Released",
     color: "bg-green-500",
-    icon: CheckCircle2,
+    icon: CheckCircleIcon,
     description: "Visible to students",
   },
 };
@@ -201,7 +199,7 @@ export function GradeWorkflowActions({
       label: string;
       description: string;
       variant: "default" | "destructive" | "outline" | "secondary" | "ghost" | "link";
-      icon: LucideIcon;
+      icon: SvgIconComponent;
       canPerform: boolean;
     }> = [];
 
@@ -211,7 +209,7 @@ export function GradeWorkflowActions({
         label: "Submit for Review",
         description: "Submit to HOD for verification",
         variant: "default",
-        icon: Send,
+        icon: SendIcon,
         canPerform: true,
       });
     }
@@ -222,7 +220,7 @@ export function GradeWorkflowActions({
         label: "HOD Verify",
         description: "Verify as Head of Department",
         variant: "default",
-        icon: CheckCircle2,
+        icon: CheckCircleIcon,
         canPerform: isHODOfDepartment(departmentId),
       });
       actions.push({
@@ -230,7 +228,7 @@ export function GradeWorkflowActions({
         label: "Reject",
         description: "Reject and return to teacher",
         variant: "destructive",
-        icon: XCircle,
+        icon: CancelIcon,
         canPerform: isHODOfDepartment(departmentId),
       });
     }
@@ -241,7 +239,7 @@ export function GradeWorkflowActions({
         label: "Exam Verify",
         description: "Verify as Exam Officer",
         variant: "default",
-        icon: ShieldCheck,
+        icon: VerifiedUserIcon,
         canPerform: hasRole("exam_officer") || canVerifyGrades(),
       });
       actions.push({
@@ -249,7 +247,7 @@ export function GradeWorkflowActions({
         label: "Reject",
         description: "Reject and return to teacher",
         variant: "destructive",
-        icon: XCircle,
+        icon: CancelIcon,
         canPerform: hasRole("exam_officer") || canVerifyGrades(),
       });
     }
@@ -260,7 +258,7 @@ export function GradeWorkflowActions({
         label: "Release Grades",
         description: "Make visible to students",
         variant: "default",
-        icon: CheckCircle2,
+        icon: CheckCircleIcon,
         canPerform: hasRole("principal") || canReleaseGrades(),
       });
     }
@@ -313,7 +311,7 @@ export function GradeWorkflowActions({
 
       {availableActions.some((a) => !a.canPerform) && (
         <div className="flex items-start gap-2 p-3 bg-muted rounded-md">
-          <AlertCircle className="h-4 w-4 text-muted-foreground mt-0.5" />
+          <ErrorIcon className="h-4 w-4 text-muted-foreground mt-0.5" />
           <div className="text-sm text-muted-foreground">
             <p className="font-medium">Permissions Required</p>
             <p>

@@ -1,4 +1,10 @@
 import { useState } from "react";
+import AutoAwesomeIcon from "@mui/icons-material/AutoAwesome";
+import CancelIcon from "@mui/icons-material/Cancel";
+import CheckIcon from "@mui/icons-material/Check";
+import CircularProgress from "@mui/material/CircularProgress";
+import CloseIcon from "@mui/icons-material/Close";
+import SendIcon from "@mui/icons-material/Send";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
@@ -12,7 +18,6 @@ import {
 } from "@/components/ui/select";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { X, Send, Loader2, Sparkles, Check, XCircle } from "lucide-react";
 import { backendApi } from "@/lib/backend-api";
 import { toast } from "sonner";
 import {
@@ -152,7 +157,7 @@ export function MessageComposer({ onSent }: MessageComposerProps) {
         // Use backend API for getting all profiles
         try {
           const response = await backendApi.get("/users/profiles");
-          recipientIds = response.data?.map((p: Record<string, unknown>) => p.id as string) || [];
+          recipientIds = response.data?.map((p: any) => p.id) || [];
         } catch (error) {
           console.error('Failed to fetch all profiles:', error);
           recipientIds = [];
@@ -441,7 +446,7 @@ export function MessageComposer({ onSent }: MessageComposerProps) {
                     setRecipients(recipients.filter((_, i) => i !== index))
                   }
                 >
-                  <X className="h-3 w-3" />
+                  <CloseIcon className="h-3 w-3" />
                 </button>
               </Badge>
             ))}
@@ -471,12 +476,12 @@ export function MessageComposer({ onSent }: MessageComposerProps) {
             >
               {isGeneratingAI ? (
                 <>
-                  <Loader2 className="mr-1 h-3 w-3 animate-spin" />
+                  <CircularProgress className="mr-1 h-3 w-3 animate-spin" />
                   Generating...
                 </>
               ) : (
                 <>
-                  <Sparkles className="mr-1 h-3 w-3" />
+                  <AutoAwesomeIcon className="mr-1 h-3 w-3" />
                   Suggest Message
                 </>
               )}
@@ -489,7 +494,7 @@ export function MessageComposer({ onSent }: MessageComposerProps) {
               <CardContent className="p-3 space-y-2">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-1 text-xs font-medium text-primary">
-                    <Sparkles className="h-3 w-3" />
+                    <AutoAwesomeIcon className="h-3 w-3" />
                     AI Suggestion
                   </div>
                   <Button
@@ -499,7 +504,7 @@ export function MessageComposer({ onSent }: MessageComposerProps) {
                     onClick={handleDismissAiSuggestion}
                     className="h-6 w-6 p-0"
                   >
-                    <XCircle className="h-4 w-4" />
+                    <CancelIcon className="h-4 w-4" />
                   </Button>
                 </div>
                 <p className="text-sm text-muted-foreground whitespace-pre-wrap">
@@ -512,7 +517,7 @@ export function MessageComposer({ onSent }: MessageComposerProps) {
                     onClick={handleUseAiSuggestion}
                     className="text-xs"
                   >
-                    <Check className="mr-1 h-3 w-3" />
+                    <CheckIcon className="mr-1 h-3 w-3" />
                     Use This
                   </Button>
                   <Button
@@ -545,12 +550,12 @@ export function MessageComposer({ onSent }: MessageComposerProps) {
         >
           {isSending ? (
             <>
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              <CircularProgress className="mr-2 h-4 w-4 animate-spin" />
               Sending...
             </>
           ) : (
             <>
-              <Send className="mr-2 h-4 w-4" />
+              <SendIcon className="mr-2 h-4 w-4" />
               Send Message
             </>
           )}

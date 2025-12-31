@@ -44,7 +44,7 @@
 - **Web App:** React 18+ with TypeScript
 - **Mobile:** Progressive Web App (PWA) with Workbox for offline support
 - **State Management:** Redux Toolkit + RTK Query for API caching
-- **UI Framework:** Material-UI or Chakra UI (accessible, mobile-first)
+- **UI Framework:** Material You (Material Design 3) via Material-UI (MUI) or equivalent, accessible, mobile-first
 - **Forms:** React Hook Form + Zod validation
 - **Charts:** Recharts or Chart.js
 - **PDF Generation:** react-pdf or jsPDF
@@ -13594,6 +13594,9 @@ _This section defines the user interface and user experience design principles, 
 ---
 
 ## 13.2 Design System & Component Library
+
+### Design Language
+**Material You (Material Design 3)** is the chosen design language for BrightPath. It emphasizes personalization, accessibility, and adaptability across devices. The implementation should leverage dynamic color schemes and modern Material Design components.
 
 ### Design Tokens
 

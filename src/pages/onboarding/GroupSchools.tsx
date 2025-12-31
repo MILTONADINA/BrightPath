@@ -1,4 +1,8 @@
 import { useState } from "react";
+import AddIcon from "@mui/icons-material/Add";
+import BusinessIcon from "@mui/icons-material/Business";
+import CircularProgress from "@mui/material/CircularProgress";
+import DeleteIcon from "@mui/icons-material/Delete";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -6,7 +10,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
-import { Loader2, Plus, Trash2, Building2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 
 const COUNTRIES = [
@@ -141,7 +144,7 @@ export default function GroupSchools() {
       <Card className="w-full max-w-4xl">
         <CardHeader>
           <div className="mx-auto w-12 h-12 bg-primary/10 rounded-full flex items-center justify-center mb-2">
-            <Building2 className="h-6 w-6 text-primary" />
+            <BusinessIcon className="h-6 w-6 text-primary" />
           </div>
           <CardTitle className="text-center text-2xl">Add Schools to Your Organization</CardTitle>
           <CardDescription className="text-center">
@@ -163,7 +166,7 @@ export default function GroupSchools() {
                         size="sm"
                         onClick={() => removeSchool(index)}
                       >
-                        <Trash2 className="h-4 w-4 text-destructive" />
+                        <DeleteIcon className="h-4 w-4 text-destructive" />
                       </Button>
                     )}
                   </div>
@@ -255,7 +258,7 @@ export default function GroupSchools() {
               className="w-full"
               onClick={addSchool}
             >
-              <Plus className="mr-2 h-4 w-4" />
+              <AddIcon className="mr-2 h-4 w-4" />
               Add Another School
             </Button>
 
@@ -269,7 +272,7 @@ export default function GroupSchools() {
                 Skip for Now
               </Button>
               <Button type="submit" className="flex-1" disabled={isLoading}>
-                {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                {isLoading && <CircularProgress className="mr-2 h-4 w-4 animate-spin" />}
                 Send Invitations & Complete
               </Button>
             </div>

@@ -1,10 +1,14 @@
 import { useState, useEffect } from "react";
+import CancelIcon from "@mui/icons-material/Cancel";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import CircularProgress from "@mui/material/CircularProgress";
+import ErrorIcon from "@mui/icons-material/Error";
+import InfoIcon from "@mui/icons-material/Info";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Info, CheckCircle2, Loader2, AlertCircle, XCircle } from "lucide-react";
 import { useInitiateAirtelPayment, useAirtelPaymentStatus } from "@/hooks/useAirtelMoney";
 import { Badge } from "@/components/ui/badge";
 import { Invoice } from "@/types/common";
@@ -139,7 +143,7 @@ export function AirtelMoneyPaymentDialog({ open, onOpenChange, invoice, balance 
 
         {errorMessage && (
           <Alert variant="destructive">
-            <AlertCircle className="h-4 w-4" />
+            <ErrorIcon className="h-4 w-4" />
             <AlertDescription>{errorMessage}</AlertDescription>
           </Alert>
         )}
@@ -149,22 +153,22 @@ export function AirtelMoneyPaymentDialog({ open, onOpenChange, invoice, balance 
             <Alert variant={paymentStatus?.status === "completed" ? "default" : paymentStatus?.status === "failed" ? "destructive" : "default"}>
               {isCheckingStatus ? (
                 <>
-                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <CircularProgress className="h-4 w-4 animate-spin" />
                   <AlertDescription>Checking payment status...</AlertDescription>
                 </>
               ) : paymentStatus?.status === "completed" ? (
                 <>
-                  <CheckCircle2 className="h-4 w-4" />
+                  <CheckCircleIcon className="h-4 w-4" />
                   <AlertDescription>Payment successful! Your invoice has been updated.</AlertDescription>
                 </>
               ) : paymentStatus?.status === "failed" ? (
                 <>
-                  <XCircle className="h-4 w-4" />
+                  <CancelIcon className="h-4 w-4" />
                   <AlertDescription>Payment failed. Please try again or contact support.</AlertDescription>
                 </>
               ) : (
                 <>
-                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <CircularProgress className="h-4 w-4 animate-spin" />
                   <AlertDescription>
                     Waiting for Airtel Money confirmation. Please complete the payment on your phone.
                   </AlertDescription>
@@ -201,7 +205,7 @@ export function AirtelMoneyPaymentDialog({ open, onOpenChange, invoice, balance 
         ) : (
           <>
             <Alert>
-              <Info className="h-4 w-4" />
+              <InfoIcon className="h-4 w-4" />
               <AlertDescription>
                 Make sure your phone number is registered with Airtel Money. You will receive a prompt to enter your PIN.
               </AlertDescription>
@@ -247,7 +251,7 @@ export function AirtelMoneyPaymentDialog({ open, onOpenChange, invoice, balance 
               </Button>
               {paymentStatus?.status === "completed" && (
                 <Button onClick={handleClose}>
-                  <CheckCircle2 className="mr-2 h-4 w-4" />
+                  <CheckCircleIcon className="mr-2 h-4 w-4" />
                   Done
                 </Button>
               )}
@@ -268,7 +272,7 @@ export function AirtelMoneyPaymentDialog({ open, onOpenChange, invoice, balance 
               >
                 {initiateAirtelMutation.isPending ? (
                   <>
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    <CircularProgress className="mr-2 h-4 w-4 animate-spin" />
                     Sending...
                   </>
                 ) : (

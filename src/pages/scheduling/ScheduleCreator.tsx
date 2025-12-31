@@ -1,4 +1,7 @@
 import { useState } from "react";
+import AddIcon from "@mui/icons-material/Add";
+import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
+import ErrorIcon from "@mui/icons-material/Error";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -10,7 +13,6 @@ import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useAuth } from "@/contexts/AuthContext";
-import { Calendar, Plus, AlertCircle } from "lucide-react";
 import { toast } from "sonner";
 
 const DAYS_OF_WEEK = [
@@ -203,7 +205,7 @@ const ScheduleCreator = () => {
           </p>
         </div>
         <Alert>
-          <AlertCircle className="h-4 w-4" />
+          <ErrorIcon className="h-4 w-4" />
           <AlertDescription>
             No active timetable found. Please create and activate a timetable first.
           </AlertDescription>
@@ -224,7 +226,7 @@ const ScheduleCreator = () => {
         <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
           <DialogTrigger asChild>
             <Button>
-              <Plus className="mr-2 h-4 w-4" />
+              <AddIcon className="mr-2 h-4 w-4" />
               Add Entry
             </Button>
           </DialogTrigger>
@@ -362,7 +364,7 @@ const ScheduleCreator = () => {
         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
           <div>
             <CardTitle className="flex items-center gap-2">
-              <Calendar className="h-5 w-5" />
+              <CalendarTodayIcon className="h-5 w-5" />
               Schedule Overview
             </CardTitle>
             <CardDescription>{activeTimetable.name}</CardDescription>
@@ -380,7 +382,7 @@ const ScheduleCreator = () => {
         </div>
       ) : !entries || entries.length === 0 ? (
         <Alert>
-          <AlertCircle className="h-4 w-4" />
+          <ErrorIcon className="h-4 w-4" />
           <AlertDescription>
             No schedule entries created yet. Click "Add Entry" to create your first entry.
           </AlertDescription>

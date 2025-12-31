@@ -29,7 +29,7 @@ export const communicationKeys = {
     all: ['communication'] as const,
     inbox: (userId: string) => [...communicationKeys.all, 'inbox', userId] as const,
     sent: (userId: string) => [...communicationKeys.all, 'sent', userId] as const,
-    announcements: (params?: Record<string, unknown>) => [...communicationKeys.all, 'announcements', params] as const,
+    announcements: (params?: any) => [...communicationKeys.all, 'announcements', params] as const,
     notifications: (userId: string) => [...communicationKeys.all, 'notifications', userId] as const,
     unreadCount: (userId: string) => [...communicationKeys.all, 'unread', userId] as const,
 };

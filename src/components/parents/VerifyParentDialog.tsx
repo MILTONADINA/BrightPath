@@ -1,11 +1,11 @@
 import { useState } from "react";
+import CircularProgress from "@mui/material/CircularProgress";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
-import { Loader2 } from "lucide-react";
 
 interface VerifyParentDialogProps {
   open: boolean;
@@ -173,7 +173,7 @@ export function VerifyParentDialog({ open, onOpenChange, onVerified, studentId }
             </div>
 
             <Button onClick={requestOTP} disabled={loading} className="w-full">
-              {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              {loading && <CircularProgress className="mr-2 h-4 w-4 animate-spin" />}
               Send Verification Code
             </Button>
           </div>
@@ -195,7 +195,7 @@ export function VerifyParentDialog({ open, onOpenChange, onVerified, studentId }
                 Back
               </Button>
               <Button onClick={verifyOTP} disabled={loading} className="flex-1">
-                {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                {loading && <CircularProgress className="mr-2 h-4 w-4 animate-spin" />}
                 Verify
               </Button>
             </div>

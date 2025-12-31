@@ -1,4 +1,5 @@
 import { useState } from "react";
+import SaveIcon from "@mui/icons-material/Save";
 import {
   Dialog,
   DialogContent,
@@ -19,7 +20,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
-import { HandCoins, Save } from "lucide-react";
 
 type WaiverType = "partial" | "full";
 
@@ -162,7 +162,7 @@ export function FeeWaiverDialog({
             Cancel
           </Button>
           <Button onClick={handleSubmit}>
-            <Save className="mr-2 h-4 w-4" />
+            <SaveIcon className="mr-2 h-4 w-4" />
             Apply Waiver
           </Button>
         </DialogFooter>

@@ -1,11 +1,12 @@
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import CircularProgress from "@mui/material/CircularProgress";
+import DescriptionIcon from "@mui/icons-material/Description";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { Loader2, FileText } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { ScrollArea } from "@/components/ui/scroll-area";
 
@@ -117,7 +118,7 @@ export function BulkInvoiceGenerationDialog({
       <DialogContent className="max-w-2xl">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <FileText className="h-5 w-5" />
+            <DescriptionIcon className="h-5 w-5" />
             Bulk Invoice Generation
           </DialogTitle>
         </DialogHeader>
@@ -145,7 +146,7 @@ export function BulkInvoiceGenerationDialog({
 
             {isLoading ? (
               <div className="flex items-center justify-center p-8">
-                <Loader2 className="h-6 w-6 animate-spin" />
+                <CircularProgress className="h-6 w-6 animate-spin" />
               </div>
             ) : (
               <ScrollArea className="h-[300px] border rounded-md p-4">
@@ -184,7 +185,7 @@ export function BulkInvoiceGenerationDialog({
               disabled={generateBulkInvoices.isPending || selectedInstances.length === 0}
               className="flex-1"
             >
-              {generateBulkInvoices.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              {generateBulkInvoices.isPending && <CircularProgress className="mr-2 h-4 w-4 animate-spin" />}
               {generateBulkInvoices.isPending 
                 ? `Generating ${selectedInstances.length} Invoices...` 
                 : `Generate ${selectedInstances.length} Invoices`}

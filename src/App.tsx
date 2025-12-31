@@ -1,11 +1,12 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Provider as ReduxProvider } from "react-redux";
 import { BrowserRouter } from "react-router-dom";
-import { ChakraProvider } from "@chakra-ui/react";
+import { ThemeProvider as MuiThemeProvider, CssBaseline } from "@mui/material";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { ErrorBoundary } from "@/components/shared/ErrorBoundary";
 import { AppRoutes } from "@/routes";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { Toaster } from "@/components/ui/toaster";
 import { SkipToContent } from "@/components/accessibility/SkipToContent";
 import { ThemeProvider } from "@/components/theme-provider";
 import { PWAInstallPrompt } from "@/components/pwa/PWAInstallPrompt";
@@ -14,7 +15,7 @@ import { SplashScreen } from "@/components/pwa/SplashScreen";
 import { OfflineIndicator } from "@/components/offline/OfflineIndicator";
 import { AppWrapper } from "@/components/AppWrapper";
 import { store } from "@/store";
-import theme from "@/theme/chakra-theme";
+import { muiTheme } from "@/theme/muiTheme";
 import "@/i18n/config";
 
 const queryClient = new QueryClient({
@@ -52,7 +53,8 @@ const queryClient = new QueryClient({
 
 const App = () => {
   return (
-    <ChakraProvider theme={theme}>
+    <MuiThemeProvider theme={muiTheme}>
+      <CssBaseline />
       <ReduxProvider store={store}>
         <QueryClientProvider client={queryClient}>
           <ThemeProvider defaultTheme="system" storageKey="school-hub-theme">
@@ -67,6 +69,7 @@ const App = () => {
                       <PWAInstallPrompt />
                       <UpdateNotification />
                       <OfflineIndicator />
+                      <Toaster />
                     </AppWrapper>
                   </AuthProvider>
                 </ErrorBoundary>
@@ -75,8 +78,9 @@ const App = () => {
           </ThemeProvider>
         </QueryClientProvider>
       </ReduxProvider>
-    </ChakraProvider>
+    </MuiThemeProvider>
   );
 };
 
 export default App;
+

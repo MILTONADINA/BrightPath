@@ -1,4 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
+import EditIcon from "@mui/icons-material/Edit";
+import VisibilityIcon from "@mui/icons-material/Visibility";
 import { supabase } from "@/integrations/supabase/client";
 import {
   Table,
@@ -10,7 +12,6 @@ import {
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Edit, Eye } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { Skeleton } from "@/components/ui/skeleton";
 import { format } from "date-fns";
@@ -132,14 +133,14 @@ export function AttendanceSessionsList() {
                         navigate(`/attendance/session/${session.id}`)
                       }
                     >
-                      <Eye className="h-4 w-4" />
+                      <VisibilityIcon className="h-4 w-4" />
                     </Button>
                     <Button
                       size="sm"
                       variant="ghost"
                       onClick={() => navigate(`/attendance/mark/${session.id}`)}
                     >
-                      <Edit className="h-4 w-4" />
+                      <EditIcon className="h-4 w-4" />
                     </Button>
                   </div>
                 </TableCell>

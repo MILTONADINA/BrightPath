@@ -1,4 +1,6 @@
 import { useState } from "react";
+import CreditCardIcon from "@mui/icons-material/CreditCard";
+import DownloadIcon from "@mui/icons-material/Download";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Table,
@@ -12,7 +14,6 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { usePayments } from "@/hooks/useFees";
 import { format } from "date-fns";
-import { CreditCard, Download } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { PaymentExportDialog } from "./PaymentExportDialog";
 
@@ -64,7 +65,7 @@ export function PaymentsTab() {
               onClick={() => setExportDialogOpen(true)}
               className="w-full sm:w-auto h-12 sm:h-10 md:h-9 touch-manipulation"
             >
-              <Download className="mr-2 h-5 w-5 sm:h-4 sm:w-4" />
+              <DownloadIcon className="mr-2 h-5 w-5 sm:h-4 sm:w-4" />
               Export
             </Button>
           </div>
@@ -74,7 +75,7 @@ export function PaymentsTab() {
           <div>Loading...</div>
         ) : !payments || payments.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-16 sm:py-12 text-center px-4">
-            <CreditCard className="h-16 w-16 sm:h-12 sm:w-12 text-muted-foreground mb-6 sm:mb-4" />
+            <CreditCardIcon className="h-16 w-16 sm:h-12 sm:w-12 text-muted-foreground mb-6 sm:mb-4" />
             <h3 className="text-2xl sm:text-lg font-semibold mb-3 sm:mb-2">No Payments</h3>
             <p className="text-base sm:text-sm text-muted-foreground">
               Payments will appear here once students make payments

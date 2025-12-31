@@ -4,9 +4,10 @@
  */
 
 import { ReactNode } from "react";
+import ArrowBackIcon from "@mui/icons-material/ArrowBack";
+import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
-import { ArrowLeft, ArrowRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { COPY } from "@/lib/constants/copy";
 
@@ -63,7 +64,7 @@ export function Wizard({
                 aria-label={COPY.actions.back}
                 className="shrink-0 min-h-[44px] min-w-[44px] touch-manipulation"
               >
-                <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                <ArrowBackIcon className="h-4 w-4" aria-hidden="true" />
               </Button>
             )}
             <div className="min-w-0">
@@ -111,7 +112,7 @@ export function Wizard({
                   onClick={onBack}
                   className="min-h-[44px] touch-manipulation"
                 >
-                  <ArrowLeft className="mr-2 h-4 w-4" />
+                  <ArrowBackIcon className="mr-2 h-4 w-4" />
                   {COPY.actions.back}
                 </Button>
               )}
@@ -121,7 +122,7 @@ export function Wizard({
                   className="min-h-[44px] touch-manipulation"
                 >
                   {COPY.actions.next}
-                  <ArrowRight className="ml-2 h-4 w-4" />
+                  <ArrowForwardIcon className="ml-2 h-4 w-4" />
                 </Button>
               )}
             </div>

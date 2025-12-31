@@ -4,6 +4,8 @@
  */
 
 import { useState } from "react";
+import ErrorIcon from "@mui/icons-material/Error";
+import LockIcon from "@mui/icons-material/Lock";
 import {
   Dialog,
   DialogContent,
@@ -14,7 +16,6 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { AlertCircle, Lock } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 
 interface ReauthDialogProps {
@@ -60,7 +61,7 @@ export function ReauthDialog({
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <div className="flex items-center gap-2">
-            <Lock className="h-5 w-5 text-warning" />
+            <LockIcon className="h-5 w-5 text-warning" />
             <DialogTitle>Verify Your Identity</DialogTitle>
           </div>
           <DialogDescription>
@@ -76,7 +77,7 @@ export function ReauthDialog({
         <form onSubmit={handleSubmit} className="space-y-4 mt-4">
           {error && (
             <Alert variant="destructive">
-              <AlertCircle className="h-4 w-4" />
+              <ErrorIcon className="h-4 w-4" />
               <AlertDescription>{error}</AlertDescription>
             </Alert>
           )}
@@ -112,7 +113,7 @@ export function ReauthDialog({
 
         <div className="text-xs text-muted-foreground mt-4 p-3 bg-muted rounded-md">
           <p className="flex items-center gap-2">
-            <Lock className="h-3 w-3" />
+            <LockIcon className="h-3 w-3" />
             Your session will remain verified for 15 minutes
           </p>
         </div>

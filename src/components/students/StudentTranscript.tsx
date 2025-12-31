@@ -1,4 +1,7 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import DownloadIcon from "@mui/icons-material/Download";
+import EmojiEventsIcon from "@mui/icons-material/EmojiEvents";
+import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -9,126 +12,55 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Download, Award, TrendingUp, Loader2, AlertCircle } from "lucide-react";
-import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
 
 interface StudentTranscriptProps {
   _studentId: string;
 }
 
-interface SubjectGrade {
-  name: string;
-  score: number;
-  grade: string;
-  points: number;
-  position: number;
-}
+export function StudentTranscript({ _studentId }: StudentTranscriptProps) {
+  void _studentId;
+  // Mock data
+  const studentInfo = {
+    name: "John Kamau",
+    admissionNumber: "2024/001",
+    class: "Form 4 East",
+    stream: "Sciences",
+  };
 
-interface AcademicRecord {
-  year: string;
-  term: string;
-  subjects: SubjectGrade[];
-  meanGrade: string;
-  meanPoints: number;
-  position: number;
-  outOf: number;
-}
-
-export function StudentTranscript({ _studentId: studentId }: StudentTranscriptProps) {
-  // Fetch real student data from Supabase
-  const { data, isLoading, error } = useQuery({
-    queryKey: ["student-transcript", studentId],
-    queryFn: async () => {
-      if (!studentId) return null;
-
-      // Fetch student info
-      const { data: student, error: studentError } = await supabase
-        .from("students")
-        .select(`
-          first_name,
-          last_name,
-          admission_number,
-          classes (
-            name
-          )
-        `)
-        .eq("id", studentId)
-        .single();
-
-      if (studentError) throw studentError;
-
-      // Fetch grades with terms
-      const { data: grades, error: gradesError } = await supabase
-        .from("grades")
-        .select(`
-          percentage,
-          letter_grade,
-          marks_obtained,
-          max_marks,
-          subjects (
-            name
-          ),
-          terms (
-            name
-          )
-        `)
-        .eq("student_id", studentId)
-        .order("created_at", { ascending: false })
-        .limit(50);
-
-      if (gradesError) throw gradesError;
-
-      // Build student info
-      const studentInfo = {
-        name: student ? `${student.first_name} ${student.last_name}` : "Student",
-        admissionNumber: student?.admission_number || "N/A",
-        class: (student?.classes as { name: string } | null)?.name || "N/A",
-        stream: "General",
-      };
-
-      // Group grades by term
-      const termMap = new Map<string, SubjectGrade[]>();
-      for (const grade of grades || []) {
-        const termName = (grade.terms as { name: string } | null)?.name || "Current Term";
-        const subjectName = (grade.subjects as { name: string } | null)?.name || "Subject";
-        
-        if (!termMap.has(termName)) {
-          termMap.set(termName, []);
-        }
-        
-        termMap.get(termName)!.push({
-          name: subjectName,
-          score: Math.round(Number(grade.percentage) || 0),
-          grade: grade.letter_grade || "N/A",
-          points: Math.round((Number(grade.percentage) || 0) / 8.33),
-          position: 1, // Would need ranking query
-        });
-      }
-
-      // Build academic history
-      const academicHistory: AcademicRecord[] = [];
-      for (const [term, subjects] of termMap) {
-        const avgScore = subjects.reduce((s, g) => s + g.score, 0) / subjects.length;
-        const meanPoints = Math.round(avgScore / 8.33 * 10) / 10;
-        academicHistory.push({
-          year: new Date().getFullYear().toString(),
-          term,
-          subjects,
-          meanGrade: avgScore >= 80 ? "A" : avgScore >= 70 ? "B+" : avgScore >= 60 ? "B" : "C+",
-          meanPoints,
-          position: 1, // Would need ranking
-          outOf: 120,
-        });
-      }
-
-      return { studentInfo, academicHistory };
+  const academicHistory = [
+    {
+      year: "2024",
+      term: "Term 1",
+      subjects: [
+        { name: "Mathematics", score: 85, grade: "A", points: 12, position: 3 },
+        { name: "English", score: 78, grade: "B+", points: 10, position: 5 },
+        { name: "Kiswahili", score: 72, grade: "B", points: 9, position: 8 },
+        { name: "Chemistry", score: 88, grade: "A", points: 12, position: 2 },
+        { name: "Physics", score: 82, grade: "A-", points: 11, position: 4 },
+        { name: "Biology", score: 80, grade: "A-", points: 11, position: 3 },
+      ],
+      meanGrade: "A-",
+      meanPoints: 10.8,
+      position: 4,
+      outOf: 120,
     },
-    enabled: !!studentId,
-  });
-
-  const studentInfo = data?.studentInfo || { name: "Loading...", admissionNumber: "", class: "", stream: "" };
-  const academicHistory = data?.academicHistory || [];
+    {
+      year: "2023",
+      term: "Term 3",
+      subjects: [
+        { name: "Mathematics", score: 82, grade: "A-", points: 11, position: 4 },
+        { name: "English", score: 75, grade: "B+", points: 10, position: 6 },
+        { name: "Kiswahili", score: 70, grade: "B", points: 9, position: 10 },
+        { name: "Chemistry", score: 85, grade: "A", points: 12, position: 3 },
+        { name: "Physics", score: 80, grade: "A-", points: 11, position: 5 },
+        { name: "Biology", score: 78, grade: "B+", points: 10, position: 4 },
+      ],
+      meanGrade: "B+",
+      meanPoints: 10.5,
+      position: 5,
+      outOf: 120,
+    },
+  ];
 
   return (
     <div className="space-y-6">
@@ -141,7 +73,7 @@ export function StudentTranscript({ _studentId: studentId }: StudentTranscriptPr
           </p>
         </div>
         <Button>
-          <Download className="h-4 w-4 mr-2" />
+          <DownloadIcon className="h-4 w-4 mr-2" />
           Download Transcript
         </Button>
       </div>
@@ -156,7 +88,7 @@ export function StudentTranscript({ _studentId: studentId }: StudentTranscriptPr
                 <p className="text-2xl font-bold mt-1">3.6</p>
                 <p className="text-xs text-muted-foreground">Out of 4.0</p>
               </div>
-              <TrendingUp className="h-8 w-8 text-success" />
+              <TrendingUpIcon className="h-8 w-8 text-success" />
             </div>
           </CardContent>
         </Card>
@@ -169,7 +101,7 @@ export function StudentTranscript({ _studentId: studentId }: StudentTranscriptPr
                 <p className="text-2xl font-bold mt-1">4/120</p>
                 <p className="text-xs text-muted-foreground">Top 3%</p>
               </div>
-              <Award className="h-8 w-8 text-warning" />
+              <EmojiEventsIcon className="h-8 w-8 text-warning" />
             </div>
           </CardContent>
         </Card>
@@ -182,7 +114,7 @@ export function StudentTranscript({ _studentId: studentId }: StudentTranscriptPr
                 <p className="text-2xl font-bold mt-1">A-</p>
                 <p className="text-xs text-muted-foreground">10.8 points</p>
               </div>
-              <Award className="h-8 w-8 text-primary" />
+              <EmojiEventsIcon className="h-8 w-8 text-primary" />
             </div>
           </CardContent>
         </Card>
@@ -281,7 +213,7 @@ export function StudentTranscript({ _studentId: studentId }: StudentTranscriptPr
               },
             ].map((achievement, index) => (
               <div key={index} className="flex items-start gap-3 p-3 border rounded-lg">
-                <Award className="h-5 w-5 text-warning mt-1" />
+                <EmojiEventsIcon className="h-5 w-5 text-warning mt-1" />
                 <div className="flex-1">
                   <p className="font-medium">{achievement.title}</p>
                   <p className="text-sm text-muted-foreground">

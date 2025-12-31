@@ -1,6 +1,8 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import AccessTimeIcon from "@mui/icons-material/AccessTime";
+import AddIcon from "@mui/icons-material/Add";
+import SwapHorizIcon from "@mui/icons-material/SwapHoriz";
 import { Button } from "@/components/ui/button";
-import { Plus, ArrowRightLeft, Clock } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 
 const TransferRequests = () => {
@@ -14,7 +16,7 @@ const TransferRequests = () => {
           </p>
         </div>
         <Button>
-          <Plus className="mr-2 h-4 w-4" />
+          <AddIcon className="mr-2 h-4 w-4" />
           Create Request
         </Button>
       </div>
@@ -22,7 +24,7 @@ const TransferRequests = () => {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <ArrowRightLeft className="h-5 w-5" />
+            <SwapHorizIcon className="h-5 w-5" />
             Active Transfer Requests
           </CardTitle>
           <CardDescription>Requests awaiting platform approval</CardDescription>
@@ -34,7 +36,7 @@ const TransferRequests = () => {
               <p className="text-sm text-muted-foreground">Nairobi Campus → Mombasa Branch</p>
             </div>
             <Badge variant="outline" className="gap-1">
-              <Clock className="h-3 w-3" />
+              <AccessTimeIcon className="h-3 w-3" />
               Pending
             </Badge>
           </div>

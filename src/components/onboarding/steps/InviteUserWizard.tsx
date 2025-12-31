@@ -1,4 +1,8 @@
 import { useState } from "react";
+import ArrowBackIcon from "@mui/icons-material/ArrowBack";
+import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
+import CalendarMonthIcon from "@mui/icons-material/CalendarMonth";
+import CheckIcon from "@mui/icons-material/Check";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -25,7 +29,6 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { CalendarIcon, ArrowLeft, ArrowRight, Check } from "lucide-react";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
 import { USER_ROLES } from "@/lib/constants/roles";
@@ -211,7 +214,7 @@ export function InviteUserWizard({
                         !selectedDob && "text-muted-foreground"
                       )}
                     >
-                      <CalendarIcon className="mr-2 h-4 w-4" />
+                      <CalendarMonthIcon className="mr-2 h-4 w-4" />
                       {selectedDob ? format(selectedDob, "PPP") : "Pick a date"}
                     </Button>
                   </PopoverTrigger>
@@ -270,7 +273,7 @@ export function InviteUserWizard({
                         !selectedHireDate && "text-muted-foreground"
                       )}
                     >
-                      <CalendarIcon className="mr-2 h-4 w-4" />
+                      <CalendarMonthIcon className="mr-2 h-4 w-4" />
                       {selectedHireDate ? format(selectedHireDate, "PPP") : "Pick a date"}
                     </Button>
                   </PopoverTrigger>
@@ -432,18 +435,18 @@ export function InviteUserWizard({
               onClick={handleBack}
               disabled={step === 1}
             >
-              <ArrowLeft className="h-4 w-4 mr-2" />
+              <ArrowBackIcon className="h-4 w-4 mr-2" />
               Back
             </Button>
 
             {step < (isTeacher ? totalSteps : totalSteps - 1) ? (
               <Button type="button" onClick={handleNext}>
                 Next
-                <ArrowRight className="h-4 w-4 ml-2" />
+                <ArrowForwardIcon className="h-4 w-4 ml-2" />
               </Button>
             ) : (
               <Button type="submit">
-                <Check className="h-4 w-4 mr-2" />
+                <CheckIcon className="h-4 w-4 mr-2" />
                 Add to Invite List
               </Button>
             )}

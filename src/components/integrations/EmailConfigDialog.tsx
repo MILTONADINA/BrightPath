@@ -1,4 +1,9 @@
 import { useState, useEffect } from "react";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import CircularProgress from "@mui/material/CircularProgress";
+import ErrorIcon from "@mui/icons-material/Error";
+import InfoIcon from "@mui/icons-material/Info";
+import MailIcon from "@mui/icons-material/Mail";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   Dialog,
@@ -17,7 +22,6 @@ import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
-import { AlertCircle, CheckCircle, Loader2, Mail, Info } from "lucide-react";
 
 interface EmailConfigDialogProps {
   open: boolean;
@@ -178,7 +182,7 @@ export function EmailConfigDialog({ open, onOpenChange }: EmailConfigDialogProps
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <Mail className="h-5 w-5" />
+            <MailIcon className="h-5 w-5" />
             Email Service Configuration
           </DialogTitle>
           <DialogDescription>
@@ -193,7 +197,7 @@ export function EmailConfigDialog({ open, onOpenChange }: EmailConfigDialogProps
         ) : (
           <div className="space-y-4">
             <Alert>
-              <Info className="h-4 w-4" />
+              <InfoIcon className="h-4 w-4" />
               <AlertDescription>
                 Use a transactional email service like SendGrid, Mailgun, Amazon SES, or Gmail SMTP for best deliverability.
               </AlertDescription>
@@ -311,12 +315,12 @@ export function EmailConfigDialog({ open, onOpenChange }: EmailConfigDialogProps
           >
             {isTesting ? (
               <>
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                <CircularProgress className="mr-2 h-4 w-4 animate-spin" />
                 Testing...
               </>
             ) : (
               <>
-                <CheckCircle className="mr-2 h-4 w-4" />
+                <CheckCircleIcon className="mr-2 h-4 w-4" />
                 Test Connection
               </>
             )}
@@ -327,7 +331,7 @@ export function EmailConfigDialog({ open, onOpenChange }: EmailConfigDialogProps
           >
             {saveMutation.isPending ? (
               <>
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                <CircularProgress className="mr-2 h-4 w-4 animate-spin" />
                 Saving...
               </>
             ) : (

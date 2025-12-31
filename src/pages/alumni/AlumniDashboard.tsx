@@ -5,6 +5,13 @@
  */
 
 import { useState } from 'react';
+import AddIcon from "@mui/icons-material/Add";
+import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
+import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
+import FavoriteIcon from "@mui/icons-material/Favorite";
+import PeopleIcon from "@mui/icons-material/People";
+import TrendingUpIcon from "@mui/icons-material/TrendingUp";
+import WorkIcon from "@mui/icons-material/Work";
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -36,7 +43,6 @@ import {
     useRecordAlumniDonation,
     useCreateAlumniEvent,
 } from '@/hooks/queries/useDocumentsAlumni';
-import { Users, DollarSign, Briefcase, Calendar, TrendingUp, Heart, Plus } from 'lucide-react';
 import { format } from 'date-fns';
 import { toast } from 'sonner';
 
@@ -59,11 +65,11 @@ export function AlumniDashboardPage() {
                 </div>
                 <div className="space-x-2">
                     <Button variant="outline" onClick={() => setEventDialogOpen(true)}>
-                        <Calendar className="mr-2 h-4 w-4" />
+                        <CalendarTodayIcon className="mr-2 h-4 w-4" />
                         Create Event
                     </Button>
                     <Button onClick={() => setDonationDialogOpen(true)}>
-                        <Heart className="mr-2 h-4 w-4" />
+                        <FavoriteIcon className="mr-2 h-4 w-4" />
                         Record Donation
                     </Button>
                 </div>
@@ -74,7 +80,7 @@ export function AlumniDashboardPage() {
                 <Card>
                     <CardHeader className="pb-3">
                         <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
-                            <Users className="h-4 w-4" />
+                            <PeopleIcon className="h-4 w-4" />
                             Total Alumni
                         </CardTitle>
                     </CardHeader>
@@ -89,7 +95,7 @@ export function AlumniDashboardPage() {
                 <Card>
                     <CardHeader className="pb-3">
                         <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
-                            <DollarSign className="h-4 w-4" />
+                            <AttachMoneyIcon className="h-4 w-4" />
                             Total Donations
                         </CardTitle>
                     </CardHeader>
@@ -106,7 +112,7 @@ export function AlumniDashboardPage() {
                 <Card>
                     <CardHeader className="pb-3">
                         <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
-                            <Briefcase className="h-4 w-4" />
+                            <WorkIcon className="h-4 w-4" />
                             Mentors Available
                         </CardTitle>
                     </CardHeader>
@@ -121,7 +127,7 @@ export function AlumniDashboardPage() {
                 <Card>
                     <CardHeader className="pb-3">
                         <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
-                            <TrendingUp className="h-4 w-4" />
+                            <TrendingUpIcon className="h-4 w-4" />
                             Recent Graduates
                         </CardTitle>
                     </CardHeader>
@@ -166,7 +172,7 @@ export function AlumniDashboardPage() {
     );
 }
 
-function AlumniDirectory({ alumni }: { alumni: Record<string, unknown>[] }) {
+function AlumniDirectory({ alumni }: { alumni: any[] }) {
     return (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {alumni.map((alumnus) => (
@@ -205,7 +211,7 @@ function AlumniDirectory({ alumni }: { alumni: Record<string, unknown>[] }) {
     );
 }
 
-function DonationsTable({ donations }: { donations: Record<string, unknown>[] }) {
+function DonationsTable({ donations }: { donations: any[] }) {
     return (
         <Card>
             <CardContent className="pt-6">
@@ -240,7 +246,7 @@ function DonationsTable({ donations }: { donations: Record<string, unknown>[] })
     );
 }
 
-function AlumniEvents({ events }: { events: Record<string, unknown>[] }) {
+function AlumniEvents({ events }: { events: any[] }) {
     return (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {events.map((event) => (
@@ -255,7 +261,7 @@ function AlumniEvents({ events }: { events: Record<string, unknown>[] }) {
                         <p className="text-sm text-muted-foreground mb-4">{event.description}</p>
                         <div className="flex items-center gap-4 text-sm">
                             <div className="flex items-center gap-2">
-                                <Calendar className="h-4 w-4" />
+                                <CalendarTodayIcon className="h-4 w-4" />
                                 {format(new Date(event.event_date), 'MMM dd, yyyy')}
                             </div>
                             {event.location && (
@@ -272,7 +278,7 @@ function AlumniEvents({ events }: { events: Record<string, unknown>[] }) {
     );
 }
 
-function MentorsList({ alumni }: { alumni: Record<string, unknown>[] }) {
+function MentorsList({ alumni }: { alumni: any[] }) {
     return (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {alumni.map((alumnus) => (
@@ -307,7 +313,7 @@ function RecordDonationDialog({ open, onOpenChange }: { open: boolean; onOpenCha
         alumni_id: '',
         amount: 0,
         currency: 'KES',
-        donation_type: 'monetary' as 'monetary' | 'in_kind' | 'scholarship' | 'infrastructure',
+        donation_type: 'monetary' as any,
         purpose: '',
         payment_method: '',
         payment_reference: '',
@@ -347,7 +353,7 @@ function RecordDonationDialog({ open, onOpenChange }: { open: boolean; onOpenCha
                     </div>
                     <div className="space-y-2">
                         <Label>Donation Type *</Label>
-                        <Select value={formData.donation_type} onValueChange={(v) => setFormData({ ...formData, donation_type: v as 'monetary' | 'in_kind' | 'scholarship' | 'infrastructure' })}>
+                        <Select value={formData.donation_type} onValueChange={(v) => setFormData({ ...formData, donation_type: v as any })}>
                             <SelectTrigger><SelectValue /></SelectTrigger>
                             <SelectContent>
                                 <SelectItem value="monetary">Monetary</SelectItem>
@@ -381,7 +387,7 @@ function CreateAlumniEventDialog({ open, onOpenChange }: { open: boolean; onOpen
         description: '',
         event_date: '',
         location: '',
-        event_type: 'reunion' as 'reunion' | 'networking' | 'fundraising' | 'mentorship' | 'social' | 'other',
+        event_type: 'reunion' as any,
     });
 
     const createMutation = useCreateAlumniEvent();
@@ -406,7 +412,7 @@ function CreateAlumniEventDialog({ open, onOpenChange }: { open: boolean; onOpen
                     </div>
                     <div className="space-y-2">
                         <Label>Event Type</Label>
-                        <Select value={formData.event_type} onValueChange={(v) => setFormData({ ...formData, event_type: v as 'reunion' | 'networking' | 'fundraising' | 'mentorship' | 'social' | 'other' })}>
+                        <Select value={formData.event_type} onValueChange={(v) => setFormData({ ...formData, event_type: v as any })}>
                             <SelectTrigger><SelectValue /></SelectTrigger>
                             <SelectContent>
                                 <SelectItem value="reunion">Reunion</SelectItem>

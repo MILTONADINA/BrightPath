@@ -1,11 +1,14 @@
 import { useState, useEffect } from "react";
+import ChatIcon from "@mui/icons-material/Chat";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import ErrorIcon from "@mui/icons-material/Error";
+import RefreshIcon from "@mui/icons-material/Refresh";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
-import { MessageSquare, CheckCircle, AlertCircle, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useAuth } from "@/contexts/AuthContext";
@@ -123,7 +126,7 @@ export function SMSIntegrationCard() {
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div className="h-12 w-12 rounded-lg bg-primary/10 flex items-center justify-center">
-              <MessageSquare className="h-6 w-6 text-primary" />
+              <ChatIcon className="h-6 w-6 text-primary" />
             </div>
             <div>
               <CardTitle>SMS Integration</CardTitle>
@@ -135,12 +138,12 @@ export function SMSIntegrationCard() {
           <div className="flex items-center gap-2">
             {isConfigured ? (
               <Badge variant="default" className="gap-1">
-                <CheckCircle className="h-3 w-3" />
+                <CheckCircleIcon className="h-3 w-3" />
                 Configured
               </Badge>
             ) : (
               <Badge variant="secondary" className="gap-1">
-                <AlertCircle className="h-3 w-3" />
+                <ErrorIcon className="h-3 w-3" />
                 Not Configured
               </Badge>
             )}
@@ -155,12 +158,12 @@ export function SMSIntegrationCard() {
       <CardContent className="space-y-4">
         {isLoading ? (
           <div className="text-center py-8">
-            <RefreshCw className="h-6 w-6 animate-spin mx-auto text-muted-foreground" />
+            <RefreshIcon className="h-6 w-6 animate-spin mx-auto text-muted-foreground" />
           </div>
         ) : (
           <>
             <Alert>
-              <AlertCircle className="h-4 w-4" />
+              <ErrorIcon className="h-4 w-4" />
               <AlertDescription>
                 Configure your Africa's Talking SMS credentials. Get them from{" "}
                 <a
@@ -223,7 +226,7 @@ export function SMSIntegrationCard() {
             >
               {saveMutation.isPending ? (
                 <>
-                  <RefreshCw className="h-4 w-4 mr-2 animate-spin" />
+                  <RefreshIcon className="h-4 w-4 mr-2 animate-spin" />
                   Saving...
                 </>
               ) : (

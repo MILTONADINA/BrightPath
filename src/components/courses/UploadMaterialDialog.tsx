@@ -1,4 +1,6 @@
 import { useState } from "react";
+import UploadIcon from "@mui/icons-material/Upload";
+import WarningIcon from "@mui/icons-material/Warning";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
@@ -31,7 +33,6 @@ import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { toast } from "sonner";
-import { Upload, AlertTriangle } from "lucide-react";
 import { useQuotaCheck, QUOTA_KEYS } from "@/hooks/useQuotaCheck";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 
@@ -265,7 +266,7 @@ export function UploadMaterialDialog({
                     document.getElementById("file-upload")?.click()
                   }
                 >
-                  <Upload className="mr-2 h-4 w-4" />
+                  <UploadIcon className="mr-2 h-4 w-4" />
                   {selectedFile ? "Change File" : "Choose File"}
                 </Button>
                 {selectedFile && (

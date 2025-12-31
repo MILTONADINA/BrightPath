@@ -1,4 +1,8 @@
 import { useState } from "react";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import CircularProgress from "@mui/material/CircularProgress";
+import ErrorIcon from "@mui/icons-material/Error";
+import WarningIcon from "@mui/icons-material/Warning";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -20,7 +24,6 @@ import {
 import { Checkbox } from "@/components/ui/checkbox";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useToast } from "@/hooks/use-toast";
-import { Loader2, AlertCircle, CheckCircle, AlertTriangle } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useAuth } from "@/contexts/AuthContext";
 import { useTerms } from "@/hooks/useAcademicData";
@@ -301,7 +304,7 @@ export function TimetableGeneratorDialog({
 
                 {generationResult.success ? (
                   <Alert>
-                    <CheckCircle className="h-4 w-4" />
+                    <CheckCircleIcon className="h-4 w-4" />
                     <AlertDescription>
                       Successfully generated timetable with {generationResult.assignments.length} assignments.
                       Utilization: {generationResult.statistics.utilizationRate.toFixed(1)}%
@@ -309,7 +312,7 @@ export function TimetableGeneratorDialog({
                   </Alert>
                 ) : (
                   <Alert variant="destructive">
-                    <AlertCircle className="h-4 w-4" />
+                    <ErrorIcon className="h-4 w-4" />
                     <AlertDescription>
                       Generation completed with {generationResult.conflicts.length} conflicts
                     </AlertDescription>
@@ -322,7 +325,7 @@ export function TimetableGeneratorDialog({
                     <ScrollArea className="h-32 border rounded-md p-3">
                       {generationResult.conflicts.map((conflict, index) => (
                         <div key={index} className="text-sm text-destructive mb-2 flex items-start gap-2">
-                          <AlertCircle className="h-4 w-4 mt-0.5 flex-shrink-0" />
+                          <ErrorIcon className="h-4 w-4 mt-0.5 flex-shrink-0" />
                           {conflict}
                         </div>
                       ))}
@@ -336,7 +339,7 @@ export function TimetableGeneratorDialog({
                     <ScrollArea className="h-32 border rounded-md p-3">
                       {generationResult.warnings.map((warning: string, index: number) => (
                         <div key={index} className="text-sm text-muted-foreground mb-2 flex items-start gap-2">
-                          <AlertTriangle className="h-4 w-4 mt-0.5 flex-shrink-0" />
+                          <WarningIcon className="h-4 w-4 mt-0.5 flex-shrink-0" />
                           {warning}
                         </div>
                       ))}
@@ -366,7 +369,7 @@ export function TimetableGeneratorDialog({
           </Button>
           {!generationResult ? (
             <Button onClick={handleGenerate} disabled={isGenerating || !config.termId}>
-              {isGenerating && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              {isGenerating && <CircularProgress className="mr-2 h-4 w-4 animate-spin" />}
               Generate Timetable
             </Button>
           ) : (

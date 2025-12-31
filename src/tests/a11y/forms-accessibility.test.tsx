@@ -9,20 +9,24 @@ import { describe, it, expect, vi } from 'vitest';
 import { render } from '@testing-library/react';
 import { toHaveNoViolations } from 'jest-axe';
 import { axe } from './axe-helper';
-import { ChakraProvider } from '@chakra-ui/react';
-import theme from '@/theme/chakra-theme';
+import { ThemeProvider as MuiThemeProvider } from '@mui/material/styles';
+import CssBaseline from '@mui/material/CssBaseline';
+import { lightTheme } from '@/theme/muiTheme';
 import React from 'react';
 
 expect.extend(toHaveNoViolations);
 
-// Wrapper component to provide ChakraProvider context (Chakra v2 with theme)
-const ChakraWrapper = ({ children }: { children: React.ReactNode }) => (
-  <ChakraProvider theme={theme}>{children}</ChakraProvider>
+// Wrapper component to provide MUI ThemeProvider context
+const ThemeWrapper = ({ children }: { children: React.ReactNode }) => (
+  <MuiThemeProvider theme={lightTheme}>
+    <CssBaseline />
+    {children}
+  </MuiThemeProvider>
 );
 
-// Custom render function with Chakra context
-const renderWithChakra = (component: React.ReactElement) => {
-  return render(<ChakraWrapper>{component}</ChakraWrapper>);
+// Custom render function with MUI theme context
+const renderWithTheme = (component: React.ReactElement) => {
+  return render(<ThemeWrapper>{component}</ThemeWrapper>);
 };
 
 // Run sequentially to avoid axe concurrency issues
@@ -30,7 +34,7 @@ describe('Form Components Accessibility Tests', () => {
   describe('TextField component', () => {
     it('should have proper label association', async () => {
       const { TextField } = await import('@/components/forms/TextField');
-      const { container } = renderWithChakra(
+      const { container } = renderWithTheme(
         <TextField
           id="test-field"
           label="Test Field"
@@ -49,7 +53,7 @@ describe('Form Components Accessibility Tests', () => {
 
     it('should announce errors with aria attributes', async () => {
       const { TextField } = await import('@/components/forms/TextField');
-      const { container } = renderWithChakra(
+      const { container } = renderWithTheme(
         <TextField
           id="test-field-error"
           label="Test Field"
@@ -69,7 +73,7 @@ describe('Form Components Accessibility Tests', () => {
 
     it('should have accessible required field indicators', async () => {
       const { TextField } = await import('@/components/forms/TextField');
-      const { container } = renderWithChakra(
+      const { container } = renderWithTheme(
         <TextField
           id="test-field-required"
           label="Required Field"
@@ -87,7 +91,7 @@ describe('Form Components Accessibility Tests', () => {
   describe('DateField component', () => {
     it('should have accessible date picker', async () => {
       const { DateField } = await import('@/components/forms/DateField');
-      const { container } = renderWithChakra(
+      const { container } = renderWithTheme(
         <DateField
           id="test-date"
           label="Select Date"
@@ -121,7 +125,7 @@ describe('Form Components Accessibility Tests', () => {
       const { FormMessage, FormItem } = await import('@/components/ui/form');
 
       // Test 1: Direct rendering with children
-      const { container: container1, unmount: unmount1 } = renderWithChakra(
+      const { container: container1, unmount: unmount1 } = renderWithTheme(
         <FormItem isInvalid={true}>
           <FormMessage>Error Message</FormMessage>
         </FormItem>
@@ -134,7 +138,7 @@ describe('Form Components Accessibility Tests', () => {
       unmount1();
 
       // Test 2: No children = no render
-      const { container: container2 } = renderWithChakra(
+      const { container: container2 } = renderWithTheme(
         <FormItem isInvalid={true}>
           <FormMessage></FormMessage>
         </FormItem>
@@ -148,7 +152,7 @@ describe('Form Components Accessibility Tests', () => {
     it('should have accessible form structure', async () => {
       const { StudentFormValidated } = await import('@/components/students/StudentFormValidated');
       const mockOnSubmit = vi.fn();
-      const { container } = renderWithChakra(
+      const { container } = renderWithTheme(
         <StudentFormValidated onSubmit={mockOnSubmit} />
       );
 
@@ -171,7 +175,7 @@ describe('Form Components Accessibility Tests', () => {
       const { StaffFormValidated } = await import('@/components/staff/StaffFormValidated');
       const mockOnSubmit = vi.fn();
       const mockDepartments = [{ id: '1', name: 'Math' }];
-      const { container } = renderWithChakra(
+      const { container } = renderWithTheme(
         <StaffFormValidated
           onSubmit={mockOnSubmit}
           departments={mockDepartments}

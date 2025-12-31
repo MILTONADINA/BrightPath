@@ -1,4 +1,9 @@
 import { useState } from "react";
+import AddIcon from "@mui/icons-material/Add";
+import CancelIcon from "@mui/icons-material/Cancel";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import CircularProgress from "@mui/material/CircularProgress";
+import DeleteIcon from "@mui/icons-material/Delete";
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -11,7 +16,6 @@ import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Loader2, Plus, Trash2, CheckCircle, XCircle } from "lucide-react";
 
 interface EmailWhitelist {
   id: string;
@@ -162,7 +166,7 @@ export default function EmailWhitelistManagement() {
           <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
             <DialogTrigger asChild>
               <Button className="touch-manipulation min-h-[56px] sm:min-h-[44px] w-full sm:w-auto shrink-0">
-                <Plus className="mr-3 sm:mr-2 h-6 w-6 sm:h-4 sm:w-4" />
+                <AddIcon className="mr-3 sm:mr-2 h-6 w-6 sm:h-4 sm:w-4" />
                 Add Email
               </Button>
             </DialogTrigger>
@@ -256,7 +260,7 @@ export default function EmailWhitelistManagement() {
                     disabled={addEmailMutation.isPending}
                     className="touch-manipulation min-h-[56px] sm:min-h-[44px] flex-1 sm:flex-initial"
                   >
-                    {addEmailMutation.isPending && <Loader2 className="mr-3 sm:mr-2 h-6 w-6 sm:h-4 sm:w-4 animate-spin" />}
+                    {addEmailMutation.isPending && <CircularProgress className="mr-3 sm:mr-2 h-6 w-6 sm:h-4 sm:w-4 animate-spin" />}
                     Add Email
                   </Button>
                 </DialogFooter>
@@ -275,7 +279,7 @@ export default function EmailWhitelistManagement() {
           <CardContent>
             {isLoading ? (
               <div className="flex justify-center py-12 sm:py-8">
-                <Loader2 className="h-12 w-12 sm:h-8 sm:w-8 animate-spin" />
+                <CircularProgress className="h-12 w-12 sm:h-8 sm:w-8 animate-spin" />
               </div>
             ) : whitelistedEmails && whitelistedEmails.length > 0 ? (
               <div className="overflow-x-auto -mx-8 sm:-mx-6">
@@ -301,12 +305,12 @@ export default function EmailWhitelistManagement() {
                         <TableCell>
                           {email.used ? (
                             <span className="flex items-center gap-2 sm:gap-1 text-green-600 text-base sm:text-sm">
-                              <CheckCircle className="h-6 w-6 sm:h-4 sm:w-4" />
+                              <CheckCircleIcon className="h-6 w-6 sm:h-4 sm:w-4" />
                               Used
                             </span>
                           ) : (
                             <span className="flex items-center gap-2 sm:gap-1 text-blue-600 text-base sm:text-sm">
-                              <XCircle className="h-6 w-6 sm:h-4 sm:w-4" />
+                              <CancelIcon className="h-6 w-6 sm:h-4 sm:w-4" />
                               Available
                             </span>
                           )}
@@ -324,7 +328,7 @@ export default function EmailWhitelistManagement() {
                             disabled={deleteEmailMutation.isPending}
                             className="touch-manipulation min-h-[48px] min-w-[48px] sm:min-h-[36px] sm:min-w-[36px]"
                           >
-                            <Trash2 className="h-6 w-6 sm:h-4 sm:w-4" />
+                            <DeleteIcon className="h-6 w-6 sm:h-4 sm:w-4" />
                           </Button>
                         </TableCell>
                       </TableRow>

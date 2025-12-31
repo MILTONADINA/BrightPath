@@ -1,7 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
+import AccessTimeIcon from "@mui/icons-material/AccessTime";
+import AssignmentIcon from "@mui/icons-material/Assignment";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import ErrorIcon from "@mui/icons-material/Error";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { ClipboardList, CheckCircle, Clock, AlertCircle } from "lucide-react";
 
 export default function AssessmentStats() {
   const { data: stats } = useQuery({
@@ -26,25 +29,25 @@ export default function AssessmentStats() {
     {
       title: "Total Assessments",
       value: stats?.total || 0,
-      icon: ClipboardList,
+      icon: AssignmentIcon,
       color: "text-blue-500",
     },
     {
       title: "Completed",
       value: stats?.completed || 0,
-      icon: CheckCircle,
+      icon: CheckCircleIcon,
       color: "text-green-500",
     },
     {
       title: "Pending",
       value: stats?.pending || 0,
-      icon: Clock,
+      icon: AccessTimeIcon,
       color: "text-yellow-500",
     },
     {
       title: "In Review",
       value: stats?.inReview || 0,
-      icon: AlertCircle,
+      icon: ErrorIcon,
       color: "text-orange-500",
     },
   ];

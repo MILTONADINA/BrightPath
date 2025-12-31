@@ -4,6 +4,9 @@
  */
 
 import { useState } from "react";
+import CircularProgress from "@mui/material/CircularProgress";
+import MailIcon from "@mui/icons-material/Mail";
+import PhoneIcon from "@mui/icons-material/Phone";
 import { useNavigate } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -15,7 +18,6 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { useToast } from "@/hooks/use-toast";
 import { otpService } from "@/lib/auth/otpService";
 import { supabase } from "@/integrations/supabase/client";
-import { Loader2, Phone, Mail } from "lucide-react";
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
 
 const phoneSchema = z.object({
@@ -155,7 +157,7 @@ export function PhoneOTPSignup() {
             onClick={onVerifyOTP}
             disabled={isLoading || otpCode.length !== 6}
           >
-            {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+            {isLoading && <CircularProgress className="mr-2 h-4 w-4 animate-spin" />}
             Verify Code
           </Button>
           <Button
@@ -180,7 +182,7 @@ export function PhoneOTPSignup() {
         </CardHeader>
         <CardContent>
           <div className="flex justify-center">
-            <Loader2 className="h-8 w-8 animate-spin text-primary" />
+            <CircularProgress className="h-8 w-8 animate-spin text-primary" />
           </div>
         </CardContent>
       </Card>
@@ -217,7 +219,7 @@ export function PhoneOTPSignup() {
                   <FormLabel>Phone Number *</FormLabel>
                   <FormControl>
                     <div className="relative">
-                      <Phone className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                      <PhoneIcon className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
                       <Input
                         placeholder="+254712345678"
                         className="pl-10"
@@ -237,7 +239,7 @@ export function PhoneOTPSignup() {
                   <FormLabel>Email (Optional)</FormLabel>
                   <FormControl>
                     <div className="relative">
-                      <Mail className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                      <MailIcon className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
                       <Input
                         type="email"
                         placeholder="john@example.com"
@@ -251,7 +253,7 @@ export function PhoneOTPSignup() {
               )}
             />
             <Button type="submit" className="w-full" disabled={isLoading}>
-              {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              {isLoading && <CircularProgress className="mr-2 h-4 w-4 animate-spin" />}
               Send Verification Code
             </Button>
             <div className="text-center text-sm text-muted-foreground">

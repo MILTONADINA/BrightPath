@@ -13,9 +13,12 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import MailIcon from "@mui/icons-material/Mail";
+import PhoneIcon from "@mui/icons-material/Phone";
+import TrendingUpIcon from "@mui/icons-material/TrendingUp";
+import WarningIcon from "@mui/icons-material/Warning";
   import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Progress } from "@/components/ui/progress";
-import { AlertTriangle, TrendingUp, Mail, Phone } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { format } from "date-fns";
 
@@ -63,7 +66,7 @@ export function QuotaBlockDialog({
       <DialogContent className="sm:max-w-[500px]">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <AlertTriangle className="h-5 w-5 text-destructive" />
+            <WarningIcon className="h-5 w-5 text-destructive" />
             Quota Limit Reached
           </DialogTitle>
           <DialogDescription>
@@ -72,7 +75,7 @@ export function QuotaBlockDialog({
         </DialogHeader>
 
         <Alert variant="destructive">
-          <AlertTriangle className="h-4 w-4" />
+          <WarningIcon className="h-4 w-4" />
           <AlertDescription>
             You've used all {limit}{unit} of your {featureName} quota. To continue using this feature, please upgrade your plan or wait until your quota resets.
           </AlertDescription>
@@ -137,14 +140,14 @@ export function QuotaBlockDialog({
             onClick={handleContactSales}
             className="w-full sm:w-auto"
           >
-            <Phone className="h-4 w-4 mr-2" />
+            <PhoneIcon className="h-4 w-4 mr-2" />
             Contact Sales
           </Button>
           <Button
             onClick={handleUpgrade}
             className="w-full sm:w-auto flex items-center gap-2"
           >
-            <TrendingUp className="h-4 w-4" />
+            <TrendingUpIcon className="h-4 w-4" />
             Upgrade Plan
           </Button>
         </DialogFooter>

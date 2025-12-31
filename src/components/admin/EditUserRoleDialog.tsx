@@ -1,4 +1,6 @@
 import { useState, useEffect } from "react";
+import ErrorIcon from "@mui/icons-material/Error";
+import ManageAccountsIcon from "@mui/icons-material/ManageAccounts";
 import { z } from "zod";
 import {
   Dialog,
@@ -12,7 +14,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
-import { UserCog, AlertCircle } from "lucide-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { backendApi } from "@/lib/backend-api";
 import { useAuth } from "@/contexts/AuthContext";
@@ -162,7 +163,7 @@ export function EditUserRoleDialog({
       <DialogContent className="sm:max-w-[500px]">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <UserCog className="h-5 w-5" />
+            <ManageAccountsIcon className="h-5 w-5" />
             Edit User
           </DialogTitle>
           <DialogDescription>
@@ -173,7 +174,7 @@ export function EditUserRoleDialog({
           <div className="py-4 space-y-4">
             {Object.keys(validationErrors).length > 0 && (
               <Alert variant="destructive">
-                <AlertCircle className="h-4 w-4" />
+                <ErrorIcon className="h-4 w-4" />
                 <AlertDescription>
                   Please fix the errors below before submitting
                 </AlertDescription>

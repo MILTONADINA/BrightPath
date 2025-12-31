@@ -4,6 +4,9 @@
  */
 
 import { useCallback, useMemo } from "react";
+import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
+import ErrorIcon from "@mui/icons-material/Error";
+import SettingsIcon from "@mui/icons-material/Settings";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -18,7 +21,6 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { AlertCircle, Settings, ArrowRight } from "lucide-react";
 import { useState } from "react";
 
 interface SkippedStep {
@@ -135,14 +137,14 @@ export function useOnboardingPrompts() {
         <DialogContent>
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <Settings className="h-5 w-5" />
+              <SettingsIcon className="h-5 w-5" />
               {currentPrompt.featureName} Not Configured
             </DialogTitle>
             <DialogDescription>{currentPrompt.description}</DialogDescription>
           </DialogHeader>
 
           <Alert>
-            <AlertCircle className="h-4 w-4" />
+            <ErrorIcon className="h-4 w-4" />
             <AlertDescription>
               This feature requires setup that was skipped during onboarding. You can configure it now or continue using the system with default settings.
             </AlertDescription>
@@ -154,7 +156,7 @@ export function useOnboardingPrompts() {
             </Button>
             <Button onClick={handleSetup} className="flex items-center gap-2">
               {currentPrompt.setupButtonLabel}
-              <ArrowRight className="h-4 w-4" />
+              <ArrowForwardIcon className="h-4 w-4" />
             </Button>
           </DialogFooter>
         </DialogContent>

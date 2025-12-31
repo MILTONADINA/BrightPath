@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
+import CircularProgress from "@mui/material/CircularProgress";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
-import { Loader2 } from "lucide-react";
 import { useOnboardingState } from "@/hooks/useOnboardingState";
 import { OnboardingLayout } from "./OnboardingLayout";
 import { useTrackOnboardingEvent } from "@/hooks/useOnboardingAnalytics";
@@ -83,7 +83,7 @@ export function OnboardingFlow({
   if (isLoading) {
     return (
       <div className="flex items-center justify-center min-h-screen">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+        <CircularProgress className="h-8 w-8 animate-spin text-primary" />
       </div>
     );
   }
@@ -96,7 +96,7 @@ export function OnboardingFlow({
     if (!firstStep) {
       return (
         <div className="flex items-center justify-center min-h-screen">
-          <Loader2 className="h-8 w-8 animate-spin text-primary" />
+          <CircularProgress className="h-8 w-8 animate-spin text-primary" />
         </div>
       );
     }

@@ -97,7 +97,7 @@ export class MtnMomoGateway implements PaymentGateway {
 
         return {
             transactionId,
-            status: payment.status as 'pending' | 'completed' | 'failed' | 'cancelled',
+            status: payment.status as any,
             amount: payment.amount,
             currency: 'NGN',
             providerReference: payment.payment_reference,

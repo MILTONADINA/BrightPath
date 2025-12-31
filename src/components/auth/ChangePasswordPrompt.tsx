@@ -1,4 +1,6 @@
 import { useState } from "react";
+import CircularProgress from "@mui/material/CircularProgress";
+import GppMaybeIcon from "@mui/icons-material/GppMaybe";
 import { useNavigate } from "react-router-dom";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -6,7 +8,6 @@ import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { PasswordInput } from "@/components/auth/PasswordInput";
 import { supabase } from "@/integrations/supabase/client";
-import { Loader2, ShieldAlert } from "lucide-react";
 
 export function ChangePasswordPrompt() {
   const navigate = useNavigate();
@@ -100,7 +101,7 @@ export function ChangePasswordPrompt() {
       <Card className="w-full max-w-md">
         <CardHeader className="space-y-1 text-center">
           <div className="flex justify-center mb-4">
-            <ShieldAlert className="h-12 w-12 text-warning" />
+            <GppMaybeIcon className="h-12 w-12 text-warning" />
           </div>
           <CardTitle className="text-2xl font-bold">Change Your Password</CardTitle>
           <CardDescription>
@@ -140,7 +141,7 @@ export function ChangePasswordPrompt() {
               disabled={isChanging}
             >
               {isChanging && (
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                <CircularProgress className="mr-2 h-4 w-4 animate-spin" />
               )}
               Change Password
             </Button>

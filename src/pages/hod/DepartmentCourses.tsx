@@ -1,4 +1,8 @@
 import { useState } from "react";
+import ErrorIcon from "@mui/icons-material/Error";
+import MenuBookIcon from "@mui/icons-material/MenuBook";
+import PeopleIcon from "@mui/icons-material/People";
+import PersonIcon from "@mui/icons-material/Person";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -9,7 +13,6 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useAuth } from "@/contexts/AuthContext";
 import { useHODDepartment } from "@/hooks/useHODDepartment";
-import { BookOpen, Users, AlertCircle, User } from "lucide-react";
 import { toast } from "sonner";
 
 const DepartmentCourses = () => {
@@ -131,7 +134,7 @@ const DepartmentCourses = () => {
           </p>
         </div>
         <Alert>
-          <AlertCircle className="h-4 w-4" />
+          <ErrorIcon className="h-4 w-4" />
           <AlertDescription>
             No department assigned. Please contact the administrator to assign you to a department.
           </AlertDescription>
@@ -154,7 +157,7 @@ const DepartmentCourses = () => {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Department</CardTitle>
-            <BookOpen className="h-4 w-4 text-muted-foreground" />
+            <MenuBookIcon className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{department.name}</div>
@@ -167,7 +170,7 @@ const DepartmentCourses = () => {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Total Courses</CardTitle>
-            <BookOpen className="h-4 w-4 text-muted-foreground" />
+            <MenuBookIcon className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{courses?.length || 0}</div>
@@ -179,7 +182,7 @@ const DepartmentCourses = () => {
 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2"> <CardTitle className="text-sm font-medium">Staff Members</CardTitle>
-            <Users className="h-4 w-4 text-muted-foreground" />
+            <PeopleIcon className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{staff?.length || 0}</div>
@@ -194,7 +197,7 @@ const DepartmentCourses = () => {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <BookOpen className="h-5 w-5" />
+            <MenuBookIcon className="h-5 w-5" />
             Department Courses
           </CardTitle>
           <CardDescription>All courses in {department.name}</CardDescription>
@@ -208,7 +211,7 @@ const DepartmentCourses = () => {
             </div>
           ) : !courses || courses.length === 0 ? (
             <Alert>
-              <AlertCircle className="h-4 w-4" />
+              <ErrorIcon className="h-4 w-4" />
               <AlertDescription>
                 No courses found for this department.
               </AlertDescription>
@@ -257,7 +260,7 @@ const DepartmentCourses = () => {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <Users className="h-5 w-5" />
+            <PeopleIcon className="h-5 w-5" />
             Staff Assignments
           </CardTitle>
           <CardDescription>Teachers assigned to department courses</CardDescription>
@@ -270,7 +273,7 @@ const DepartmentCourses = () => {
             </div>
           ) : !staff || staff.length === 0 ? (
             <Alert>
-              <AlertCircle className="h-4 w-4" />
+              <ErrorIcon className="h-4 w-4" />
               <AlertDescription>
                 No staff assignments found. Staff will appear here once they are assigned courses in the timetable.
               </AlertDescription>
@@ -291,7 +294,7 @@ const DepartmentCourses = () => {
                     <TableCell>
                       <div className="flex items-center gap-2">
                         <div className="h-8 w-8 rounded-full bg-primary/10 flex items-center justify-center">
-                          <User className="h-4 w-4" />
+                          <PersonIcon className="h-4 w-4" />
                         </div>
                         <div className="font-medium">{teacher.name}</div>
                       </div>

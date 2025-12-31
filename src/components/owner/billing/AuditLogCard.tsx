@@ -1,7 +1,8 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import DescriptionIcon from "@mui/icons-material/Description";
+import FilterListIcon from "@mui/icons-material/FilterList";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { FileText, Filter } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useState } from "react";
@@ -52,7 +53,7 @@ export function AuditLogCard({ logs }: { logs: AuditLog[] }) {
             <CardTitle>Audit Log</CardTitle>
             <CardDescription>Track all billing-related activities</CardDescription>
           </div>
-          <FileText className="h-5 w-5 text-muted-foreground" />
+          <DescriptionIcon className="h-5 w-5 text-muted-foreground" />
         </div>
       </CardHeader>
 
@@ -61,7 +62,7 @@ export function AuditLogCard({ logs }: { logs: AuditLog[] }) {
           <div className="flex-1">
             <Select value={eventFilter} onValueChange={setEventFilter}>
               <SelectTrigger>
-                <Filter className="mr-2 h-4 w-4" />
+                <FilterListIcon className="mr-2 h-4 w-4" />
                 <SelectValue placeholder="Event Type" />
               </SelectTrigger>
               <SelectContent>
@@ -78,7 +79,7 @@ export function AuditLogCard({ logs }: { logs: AuditLog[] }) {
           <div className="flex-1">
             <Select value={entityFilter} onValueChange={setEntityFilter}>
               <SelectTrigger>
-                <Filter className="mr-2 h-4 w-4" />
+                <FilterListIcon className="mr-2 h-4 w-4" />
                 <SelectValue placeholder="Entity Type" />
               </SelectTrigger>
               <SelectContent>

@@ -1,4 +1,6 @@
 import { useState } from "react";
+import AddIcon from "@mui/icons-material/Add";
+import DirectionsBusIcon from "@mui/icons-material/DirectionsBus";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
@@ -8,7 +10,6 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
-import { Bus, Plus } from "lucide-react";
 
 export default function TransportManagement() {
   const { toast } = useToast();
@@ -85,7 +86,7 @@ export default function TransportManagement() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-3xl font-bold flex items-center gap-2">
-            <Bus className="h-8 w-8" />
+            <DirectionsBusIcon className="h-8 w-8" />
             Transport Management
           </h1>
           <p className="text-muted-foreground">Manage school transport routes and assignments</p>
@@ -93,7 +94,7 @@ export default function TransportManagement() {
         <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
           <DialogTrigger asChild>
             <Button>
-              <Plus className="h-4 w-4 mr-2" />
+              <AddIcon className="h-4 w-4 mr-2" />
               Add Route
             </Button>
           </DialogTrigger>

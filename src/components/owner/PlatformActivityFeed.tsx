@@ -1,4 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
+import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
+import BusinessIcon from "@mui/icons-material/Business";
+import PeopleIcon from "@mui/icons-material/People";
+import SchoolIcon from "@mui/icons-material/School";
+import SettingsIcon from "@mui/icons-material/Settings";
+import TimelineIcon from "@mui/icons-material/Timeline";
 import { query } from "@/lib/supabase-query";
 import { ActivityLogWithUser } from "@/types/database";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -6,7 +12,6 @@ import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
 import { formatDistanceToNow } from "date-fns";
-import { Activity, Users, Building2, DollarSign, GraduationCap, Settings } from "lucide-react";
 
 export function PlatformActivityFeed() {
   const { data: activities, isLoading } = useQuery({
@@ -34,21 +39,21 @@ export function PlatformActivityFeed() {
 
   const getActivityIcon = (entityType: string, action: string) => {
     if (entityType === "organization" || entityType === "tenant") {
-      return <Building2 className="h-4 w-4" />;
+      return <BusinessIcon className="h-4 w-4" />;
     }
     if (entityType === "user" || entityType === "profile") {
-      return <Users className="h-4 w-4" />;
+      return <PeopleIcon className="h-4 w-4" />;
     }
     if (entityType === "school") {
-      return <GraduationCap className="h-4 w-4" />;
+      return <SchoolIcon className="h-4 w-4" />;
     }
     if (entityType === "subscription" || entityType === "payment") {
-      return <DollarSign className="h-4 w-4" />;
+      return <AttachMoneyIcon className="h-4 w-4" />;
     }
     if (action.includes("config") || action.includes("setting")) {
-      return <Settings className="h-4 w-4" />;
+      return <SettingsIcon className="h-4 w-4" />;
     }
-    return <Activity className="h-4 w-4" />;
+    return <TimelineIcon className="h-4 w-4" />;
   };
 
   const getActivityColor = (action: string) => {
@@ -87,7 +92,7 @@ export function PlatformActivityFeed() {
             </div>
           ) : !activities || activities.length === 0 ? (
             <div className="text-center py-8">
-              <Activity className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+              <TimelineIcon className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
               <p className="text-sm text-muted-foreground">No recent activity</p>
             </div>
           ) : (

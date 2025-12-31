@@ -92,7 +92,7 @@ export function AddGradeDialog({
                         <Label htmlFor="assessment_type">Assessment Type *</Label>
                         <Select
                             value={form.watch('assessment_type')}
-                            onValueChange={(value) => form.setValue('assessment_type', value as 'homework' | 'quiz' | 'test' | 'exam' | 'project' | 'participation' | 'midterm' | 'final')}
+                            onValueChange={(value) => form.setValue('assessment_type', value as any)}
                         >
                             <SelectTrigger>
                                 <SelectValue placeholder="Select type" />

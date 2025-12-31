@@ -1,4 +1,9 @@
 import { useState } from "react";
+import AddIcon from "@mui/icons-material/Add";
+import ApartmentIcon from "@mui/icons-material/Apartment";
+import CircularProgress from "@mui/material/CircularProgress";
+import DeleteIcon from "@mui/icons-material/Delete";
+import EditIcon from "@mui/icons-material/Edit";
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -8,7 +13,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { Loader2, Plus, Pencil, Trash2, Building } from "lucide-react";
 import { useTenants, type Tenant } from "@/hooks/useTenants";
 import { Switch } from "@/components/ui/switch";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
@@ -125,7 +129,7 @@ export default function TenantManagement() {
           <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
             <DialogTrigger asChild>
               <Button onClick={() => setIsCreateDialogOpen(true)} className="touch-manipulation min-h-[56px] sm:min-h-[44px] shrink-0">
-                <Plus className="mr-3 sm:mr-2 h-6 w-6 sm:h-4 sm:w-4" />
+                <AddIcon className="mr-3 sm:mr-2 h-6 w-6 sm:h-4 sm:w-4" />
                 Create Tenant
               </Button>
             </DialogTrigger>
@@ -212,7 +216,7 @@ export default function TenantManagement() {
                   Cancel
                 </Button>
                 <Button onClick={handleCreate} disabled={createTenant.isPending} className="touch-manipulation min-h-[56px] sm:min-h-[44px]">
-                  {createTenant.isPending && <Loader2 className="mr-3 sm:mr-2 h-6 w-6 sm:h-4 sm:w-4 animate-spin" />}
+                  {createTenant.isPending && <CircularProgress className="mr-3 sm:mr-2 h-6 w-6 sm:h-4 sm:w-4 animate-spin" />}
                   Create
                 </Button>
               </DialogFooter>
@@ -228,7 +232,7 @@ export default function TenantManagement() {
           <CardContent>
             {isLoading ? (
               <div className="flex justify-center py-16 sm:py-12">
-                <Loader2 className="h-12 w-12 sm:h-8 sm:w-8 animate-spin text-muted-foreground" />
+                <CircularProgress className="h-12 w-12 sm:h-8 sm:w-8 animate-spin text-muted-foreground" />
               </div>
             ) : (
               <Table>
@@ -248,7 +252,7 @@ export default function TenantManagement() {
                     <TableRow key={tenant.id}>
                       <TableCell className="font-medium">
                         <div className="flex items-center gap-2">
-                          <Building className="h-4 w-4 text-muted-foreground" />
+                          <ApartmentIcon className="h-4 w-4 text-muted-foreground" />
                           {tenant.name}
                         </div>
                       </TableCell>
@@ -273,7 +277,7 @@ export default function TenantManagement() {
                             onClick={() => openEditDialog(tenant)}
                             className="touch-manipulation min-h-[48px] min-w-[48px] sm:min-h-[36px] sm:min-w-[36px]"
                           >
-                            <Pencil className="h-6 w-6 sm:h-4 sm:w-4" />
+                            <EditIcon className="h-6 w-6 sm:h-4 sm:w-4" />
                           </Button>
                           <Button
                             variant="ghost"
@@ -281,7 +285,7 @@ export default function TenantManagement() {
                             onClick={() => openDeleteDialog(tenant)}
                             className="touch-manipulation min-h-[48px] min-w-[48px] sm:min-h-[36px] sm:min-w-[36px]"
                           >
-                            <Trash2 className="h-6 w-6 sm:h-4 sm:w-4 text-destructive" />
+                            <DeleteIcon className="h-6 w-6 sm:h-4 sm:w-4 text-destructive" />
                           </Button>
                         </div>
                       </TableCell>
@@ -376,7 +380,7 @@ export default function TenantManagement() {
                 Cancel
               </Button>
               <Button onClick={handleEdit} disabled={updateTenant.isPending} className="touch-manipulation min-h-[56px] sm:min-h-[44px]">
-                {updateTenant.isPending && <Loader2 className="mr-3 sm:mr-2 h-6 w-6 sm:h-4 sm:w-4 animate-spin" />}
+                {updateTenant.isPending && <CircularProgress className="mr-3 sm:mr-2 h-6 w-6 sm:h-4 sm:w-4 animate-spin" />}
                 Save Changes
               </Button>
             </DialogFooter>
@@ -397,7 +401,7 @@ export default function TenantManagement() {
                 Cancel
               </AlertDialogCancel>
               <AlertDialogAction onClick={handleDelete} className="bg-destructive text-destructive-foreground hover:bg-destructive/90 touch-manipulation min-h-[56px] sm:min-h-[44px]">
-                {deleteTenant.isPending && <Loader2 className="mr-3 sm:mr-2 h-6 w-6 sm:h-4 sm:w-4 animate-spin" />}
+                {deleteTenant.isPending && <CircularProgress className="mr-3 sm:mr-2 h-6 w-6 sm:h-4 sm:w-4 animate-spin" />}
                 Delete
               </AlertDialogAction>
             </AlertDialogFooter>

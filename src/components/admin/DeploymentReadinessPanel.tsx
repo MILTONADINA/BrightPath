@@ -1,4 +1,10 @@
 import { useState } from "react";
+import CancelIcon from "@mui/icons-material/Cancel";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import CircularProgress from "@mui/material/CircularProgress";
+import DownloadIcon from "@mui/icons-material/Download";
+import PlayArrowIcon from "@mui/icons-material/PlayArrow";
+import WarningIcon from "@mui/icons-material/Warning";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -10,14 +16,6 @@ import {
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import {
-  Loader2,
-  Play,
-  CheckCircle,
-  AlertTriangle,
-  XCircle,
-  Download,
-} from "lucide-react";
 import { validator, ValidationResult } from "@/lib/productionValidation";
 import { toast } from "sonner";
 import { downloadBlob } from "@/lib/utils/download";
@@ -66,11 +64,11 @@ export function DeploymentReadinessPanel() {
   const getStatusIcon = (status: string) => {
     switch (status) {
       case "pass":
-        return <CheckCircle className="h-5 w-5 text-green-500" />;
+        return <CheckCircleIcon className="h-5 w-5 text-green-500" />;
       case "warning":
-        return <AlertTriangle className="h-5 w-5 text-yellow-500" />;
+        return <WarningIcon className="h-5 w-5 text-yellow-500" />;
       case "fail":
-        return <XCircle className="h-5 w-5 text-red-500" />;
+        return <CancelIcon className="h-5 w-5 text-red-500" />;
       default:
         return null;
     }
@@ -116,12 +114,12 @@ export function DeploymentReadinessPanel() {
             >
               {isRunning ? (
                 <>
-                  <Loader2 className="mr-2.5 sm:mr-2 h-5 w-5 sm:h-4 sm:w-4 animate-spin" />
+                  <CircularProgress className="mr-2.5 sm:mr-2 h-5 w-5 sm:h-4 sm:w-4 animate-spin" />
                   Running Tests...
                 </>
               ) : (
                 <>
-                  <Play className="mr-2.5 sm:mr-2 h-5 w-5 sm:h-4 sm:w-4" />
+                  <PlayArrowIcon className="mr-2.5 sm:mr-2 h-5 w-5 sm:h-4 sm:w-4" />
                   Run Deployment Tests
                 </>
               )}
@@ -133,7 +131,7 @@ export function DeploymentReadinessPanel() {
                 variant="outline"
                 className="w-full sm:w-auto min-h-[48px] sm:min-h-[44px] text-base sm:text-sm touch-manipulation"
               >
-                <Download className="mr-2.5 sm:mr-2 h-5 w-5 sm:h-4 sm:w-4" />
+                <DownloadIcon className="mr-2.5 sm:mr-2 h-5 w-5 sm:h-4 sm:w-4" />
                 Download Report
               </Button>
             )}
@@ -182,7 +180,7 @@ export function DeploymentReadinessPanel() {
 
           {failedCount === 0 && results.length > 0 && (
             <Alert>
-              <CheckCircle className="h-4 w-4" />
+              <CheckCircleIcon className="h-4 w-4" />
               <AlertDescription>
                 {warningCount === 0
                   ? "✅ Your application is ready for production deployment!"
@@ -193,7 +191,7 @@ export function DeploymentReadinessPanel() {
 
           {failedCount > 0 && (
             <Alert variant="destructive">
-              <XCircle className="h-4 w-4" />
+              <CancelIcon className="h-4 w-4" />
               <AlertDescription>
                 ❌ {failedCount} critical issue(s) must be resolved before
                 deployment

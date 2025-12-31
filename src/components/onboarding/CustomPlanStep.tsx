@@ -1,10 +1,10 @@
 import { useState } from "react";
+import InfoIcon from "@mui/icons-material/Info";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
-import { Info } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
 interface CustomPlanStepProps {
@@ -161,7 +161,7 @@ export function CustomPlanStep({ onNext, onBack }: CustomPlanStepProps) {
           Select the features and capacity you need. Pay only for what you use.
         </p>
         <div className="mt-4 sm:mt-3 inline-flex items-center gap-2 sm:gap-1.5 px-4 sm:px-3 py-2 sm:py-1.5 bg-primary/10 rounded-full">
-          <Info className="h-4 w-4 sm:h-3 sm:w-3 text-primary" />
+          <InfoIcon className="h-4 w-4 sm:h-3 sm:w-3 text-primary" />
           <span className="text-sm sm:text-xs font-medium">Base platform fee: 2,000 KES/month</span>
         </div>
       </div>
@@ -287,7 +287,7 @@ export function CustomPlanStep({ onNext, onBack }: CustomPlanStepProps) {
                 <div>
                   <h3 className="text-2xl font-bold">Total Monthly Cost</h3>
                   <p className="text-xs text-muted-foreground mt-1 flex items-center gap-1">
-                    <Info className="h-3 w-3" />
+                    <InfoIcon className="h-3 w-3" />
                     Subject to approval and final negotiation
                   </p>
                 </div>

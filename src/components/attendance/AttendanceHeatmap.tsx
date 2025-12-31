@@ -5,8 +5,9 @@ import {
   CardTitle,
   CardDescription,
 } from "@/components/ui/card";
-import { Calendar, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
+import CircularProgress from "@mui/material/CircularProgress";
 import {
   ATTENDANCE_STATUS_VALUES,
   AttendanceStatus,
@@ -116,7 +117,7 @@ export function AttendanceHeatmap({ studentId, classId }: AttendanceHeatmapProps
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
-          <Calendar className="h-5 w-5" />
+          <CalendarTodayIcon className="h-5 w-5" />
           Attendance Heatmap
         </CardTitle>
         <CardDescription>
@@ -126,7 +127,7 @@ export function AttendanceHeatmap({ studentId, classId }: AttendanceHeatmapProps
       <CardContent>
         {isLoading ? (
           <div className="flex items-center justify-center py-8">
-            <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+            <CircularProgress className="h-6 w-6 animate-spin text-muted-foreground" />
           </div>
         ) : (
           <div className="space-y-4">

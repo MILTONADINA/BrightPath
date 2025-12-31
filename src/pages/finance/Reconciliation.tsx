@@ -10,6 +10,13 @@
  */
 
 import { useState } from "react";
+import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
+import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import LinkIcon from "@mui/icons-material/Link";
+import ReceiptIcon from "@mui/icons-material/Receipt";
+import RefreshIcon from "@mui/icons-material/Refresh";
+import WarningIcon from "@mui/icons-material/Warning";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -38,15 +45,6 @@ import { supabase } from "@/integrations/supabase/client";
 import { formatCurrency } from "@/lib/utils";
 import { toast } from "sonner";
 import { format } from "date-fns";
-import {
-  CheckCircle,
-  AlertTriangle,
-  Link2,
-  DollarSign,
-  Receipt,
-  ArrowRight,
-  RefreshCw,
-} from "lucide-react";
 
 interface UnmatchedPayment {
   id: string;
@@ -307,7 +305,7 @@ const Reconciliation = () => {
           onClick={() => autoMatchMutation.mutate()}
           disabled={autoMatchMutation.isPending || unmatchedCount === 0}
         >
-          <CheckCircle className="mr-2 h-4 w-4" />
+          <CheckCircleIcon className="mr-2 h-4 w-4" />
           {autoMatchMutation.isPending ? "Matching..." : "Auto-Match"}
         </Button>
       </div>
@@ -317,14 +315,14 @@ const Reconciliation = () => {
         <CardContent className="py-4">
           <div className="flex items-center gap-6">
             <div className="flex items-center gap-2">
-              <AlertTriangle className="h-5 w-5 text-warning" />
+              <WarningIcon className="h-5 w-5 text-warning" />
               <div>
                 <p className="text-sm font-medium">{unmatchedCount} Unmatched Payments</p>
                 <p className="text-xs text-muted-foreground">Require matching to invoices</p>
               </div>
             </div>
             <div className="flex items-center gap-2">
-              <Receipt className="h-5 w-5 text-destructive" />
+              <ReceiptIcon className="h-5 w-5 text-destructive" />
               <div>
                 <p className="text-sm font-medium">{unpaidCount} Unpaid Invoices</p>
                 <p className="text-xs text-muted-foreground">Outstanding balances</p>
@@ -332,7 +330,7 @@ const Reconciliation = () => {
             </div>
             {unmatchedCount === 0 && unpaidCount === 0 && (
               <Badge variant="default" className="bg-green-500">
-                <CheckCircle className="h-3 w-3 mr-1" />
+                <CheckCircleIcon className="h-3 w-3 mr-1" />
                 All Reconciled
               </Badge>
             )}
@@ -344,14 +342,14 @@ const Reconciliation = () => {
       <Tabs value={activeTab} onValueChange={setActiveTab}>
         <TabsList>
           <TabsTrigger value="unmatched" className="gap-2">
-            <AlertTriangle className="h-4 w-4" />
+            <WarningIcon className="h-4 w-4" />
             Unmatched Payments
             {unmatchedCount > 0 && (
               <Badge variant="secondary" className="ml-1">{unmatchedCount}</Badge>
             )}
           </TabsTrigger>
           <TabsTrigger value="unpaid" className="gap-2">
-            <Receipt className="h-4 w-4" />
+            <ReceiptIcon className="h-4 w-4" />
             Unpaid Invoices
             {unpaidCount > 0 && (
               <Badge variant="secondary" className="ml-1">{unpaidCount}</Badge>
@@ -364,7 +362,7 @@ const Reconciliation = () => {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <DollarSign className="h-5 w-5" />
+                <AttachMoneyIcon className="h-5 w-5" />
                 Unmatched Payments
               </CardTitle>
               <CardDescription>
@@ -374,7 +372,7 @@ const Reconciliation = () => {
             <CardContent>
               {unmatchedCount === 0 ? (
                 <Alert>
-                  <CheckCircle className="h-4 w-4 text-green-600" />
+                  <CheckCircleIcon className="h-4 w-4 text-green-600" />
                   <AlertDescription>
                     All payments have been matched to invoices.
                   </AlertDescription>
@@ -401,7 +399,7 @@ const Reconciliation = () => {
                       <div className="flex items-center gap-3">
                         <p className="font-semibold text-lg">{formatCurrency(payment.amount)}</p>
                         <Button size="sm" onClick={() => openMatchDialog(payment)}>
-                          <Link2 className="mr-2 h-4 w-4" />
+                          <LinkIcon className="mr-2 h-4 w-4" />
                           Match
                         </Button>
                       </div>
@@ -418,7 +416,7 @@ const Reconciliation = () => {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <Receipt className="h-5 w-5" />
+                <ReceiptIcon className="h-5 w-5" />
                 Unpaid Invoices
               </CardTitle>
               <CardDescription>
@@ -428,7 +426,7 @@ const Reconciliation = () => {
             <CardContent>
               {unpaidCount === 0 ? (
                 <Alert>
-                  <CheckCircle className="h-4 w-4 text-green-600" />
+                  <CheckCircleIcon className="h-4 w-4 text-green-600" />
                   <AlertDescription>
                     All invoices have been fully paid.
                   </AlertDescription>
@@ -497,7 +495,7 @@ const Reconciliation = () => {
                 </div>
               </div>
 
-              <ArrowRight className="mx-auto h-6 w-6 text-muted-foreground" />
+              <ArrowForwardIcon className="mx-auto h-6 w-6 text-muted-foreground" />
 
               <div className="space-y-2">
                 <label className="text-sm font-medium">Select Invoice</label>

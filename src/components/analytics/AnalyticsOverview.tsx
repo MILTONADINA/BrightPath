@@ -1,4 +1,9 @@
 import { useState } from "react";
+import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
+import BarChartIcon from "@mui/icons-material/BarChart";
+import DownloadIcon from "@mui/icons-material/Download";
+import MenuBookIcon from "@mui/icons-material/MenuBook";
+import PeopleIcon from "@mui/icons-material/People";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
@@ -10,7 +15,6 @@ import { AttendanceAnalytics } from "./AttendanceAnalytics";
 import { FinancialAnalytics } from "./FinancialAnalytics";
 import { StudentAnalytics } from "./StudentAnalytics";
 import { AnalyticsExportDialog } from "./AnalyticsExportDialog";
-import { BarChart3, Users, DollarSign, BookOpen, Download } from "lucide-react";
 import { useDashboardOverview } from "@/hooks/useDashboardData";
 
 export function AnalyticsOverview() {
@@ -119,7 +123,7 @@ export function AnalyticsOverview() {
           </p>
         </div>
         <Button onClick={() => setExportDialogOpen(true)}>
-          <Download className="mr-2 h-4 w-4" />
+          <DownloadIcon className="mr-2 h-4 w-4" />
           Export Report
         </Button>
       </div>
@@ -127,23 +131,23 @@ export function AnalyticsOverview() {
       <Tabs defaultValue="overview" className="space-y-6">
         <TabsList>
           <TabsTrigger value="overview">
-            <BarChart3 className="mr-2 h-4 w-4" />
+            <BarChartIcon className="mr-2 h-4 w-4" />
             Overview
           </TabsTrigger>
           <TabsTrigger value="academic">
-            <BookOpen className="mr-2 h-4 w-4" />
+            <MenuBookIcon className="mr-2 h-4 w-4" />
             Academic
           </TabsTrigger>
           <TabsTrigger value="attendance">
-            <Users className="mr-2 h-4 w-4" />
+            <PeopleIcon className="mr-2 h-4 w-4" />
             Attendance
           </TabsTrigger>
           <TabsTrigger value="financial">
-            <DollarSign className="mr-2 h-4 w-4" />
+            <AttachMoneyIcon className="mr-2 h-4 w-4" />
             Financial
           </TabsTrigger>
           <TabsTrigger value="students">
-            <Users className="mr-2 h-4 w-4" />
+            <PeopleIcon className="mr-2 h-4 w-4" />
             Students
           </TabsTrigger>
         </TabsList>

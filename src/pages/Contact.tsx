@@ -1,10 +1,14 @@
 import { useSearchParams, Link } from "react-router-dom";
+import ArrowBackIcon from "@mui/icons-material/ArrowBack";
+import MailIcon from "@mui/icons-material/Mail";
+import PhoneIcon from "@mui/icons-material/Phone";
+import PlaceIcon from "@mui/icons-material/Place";
+import SendIcon from "@mui/icons-material/Send";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Mail, Phone, MapPin, Send, ArrowLeft } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
@@ -53,7 +57,7 @@ export default function Contact() {
           asChild
         >
           <Link to="/">
-            <ArrowLeft className="mr-3 sm:mr-2 h-6 w-6 sm:h-4 sm:w-4" />
+            <ArrowBackIcon className="mr-3 sm:mr-2 h-6 w-6 sm:h-4 sm:w-4" />
             <span className="text-lg sm:text-base">Back to Home</span>
           </Link>
         </Button>
@@ -77,7 +81,7 @@ export default function Contact() {
             <CardContent>
               <div className="space-y-4">
                 <div className="flex items-start gap-3">
-                  <Mail className="h-5 w-5 text-primary mt-0.5" />
+                  <MailIcon className="h-5 w-5 text-primary mt-0.5" />
                   <div>
                     <p className="font-semibold">Email</p>
                     <a href="mailto:support@schoolhub.africa" className="text-muted-foreground hover:text-foreground">
@@ -86,14 +90,14 @@ export default function Contact() {
                   </div>
                 </div>
                 <div className="flex items-start gap-3">
-                  <Phone className="h-5 w-5 text-primary mt-0.5" />
+                  <PhoneIcon className="h-5 w-5 text-primary mt-0.5" />
                   <div>
                     <p className="font-semibold">Phone</p>
                     <p className="text-muted-foreground">+254 700 000 000</p>
                   </div>
                 </div>
                 <div className="flex items-start gap-3">
-                  <MapPin className="h-5 w-5 text-primary mt-0.5" />
+                  <PlaceIcon className="h-5 w-5 text-primary mt-0.5" />
                   <div>
                     <p className="font-semibold">Address</p>
                     <p className="text-muted-foreground">Nairobi, Kenya</p>
@@ -161,7 +165,7 @@ export default function Contact() {
                     <>Sending...</>
                   ) : (
                     <>
-                      <Send className="mr-2 h-4 w-4" />
+                      <SendIcon className="mr-2 h-4 w-4" />
                       Send Message
                     </>
                   )}

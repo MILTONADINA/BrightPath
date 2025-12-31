@@ -1,5 +1,7 @@
 import { Card, CardContent } from "@/components/ui/card";
-import { Smartphone, Building2, CreditCard, Wallet } from "lucide-react";
+import BusinessIcon from "@mui/icons-material/Business";
+import CreditCardIcon from "@mui/icons-material/CreditCard";
+import SmartphoneIcon from "@mui/icons-material/Smartphone";
 
 interface PaymentMethodSelectorProps {
   onSelect: (method: string) => void;
@@ -15,7 +17,7 @@ export function PaymentMethodSelector({
       id: "mpesa",
       name: "M-Pesa",
       description: "Pay with mobile money",
-      icon: Smartphone,
+      icon: SmartphoneIcon,
       color: "text-green-600",
       available: true,
     },
@@ -23,7 +25,7 @@ export function PaymentMethodSelector({
       id: "bank_transfer",
       name: "Bank Transfer",
       description: "Direct bank transfer",
-      icon: Building2,
+      icon: BusinessIcon,
       color: "text-blue-600",
       available: true,
     },
@@ -31,7 +33,7 @@ export function PaymentMethodSelector({
       id: "card",
       name: "Card Payment",
       description: "Credit or debit card",
-      icon: CreditCard,
+      icon: CreditCardIcon,
       color: "text-purple-600",
       available: true,
     },

@@ -1,11 +1,12 @@
 import { useState } from "react";
+import OpenInNewIcon from "@mui/icons-material/OpenInNew";
+import TimelineIcon from "@mui/icons-material/Timeline";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
-import { Activity, ExternalLink } from "lucide-react";
 import { toast } from "sonner";
 import { MONITORING_PROVIDERS, type MonitoringProvider } from "@/lib/monitoring";
 
@@ -42,7 +43,7 @@ export function MonitoringSettings() {
     <Card>
       <CardHeader>
         <div className="flex items-center gap-2">
-          <Activity className="h-5 w-5" />
+          <TimelineIcon className="h-5 w-5" />
           <CardTitle>Error Tracking & Monitoring</CardTitle>
         </div>
         <CardDescription>
@@ -71,7 +72,7 @@ export function MonitoringSettings() {
               rel="noopener noreferrer"
               className="text-sm text-muted-foreground hover:text-foreground inline-flex items-center gap-1"
             >
-              Visit {selectedProvider.label} <ExternalLink className="h-3 w-3" />
+              Visit {selectedProvider.label} <OpenInNewIcon className="h-3 w-3" />
             </a>
           )}
         </div>

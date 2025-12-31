@@ -1,4 +1,12 @@
 import { useState } from "react";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import CloseIcon from "@mui/icons-material/Close";
+import MailIcon from "@mui/icons-material/Mail";
+import PeopleIcon from "@mui/icons-material/People";
+import PersonAddIcon from "@mui/icons-material/PersonAdd";
+import PhoneIcon from "@mui/icons-material/Phone";
+import SchoolIcon from "@mui/icons-material/School";
+import SearchIcon from "@mui/icons-material/Search";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
@@ -10,7 +18,6 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { UserPlus, Users, School, Mail, Phone, Search, CheckCircle, X } from "lucide-react";
 import { toast } from "sonner";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { DataTable } from "@/components/shared/DataTable";
@@ -277,7 +284,7 @@ const AssignPrincipals = () => {
       header: "School Name",
       cell: ({ row }: { row: { original: SchoolWithPrincipal } }) => (
         <div className="flex items-center gap-2">
-          <School className="h-4 w-4 text-muted-foreground" />
+          <SchoolIcon className="h-4 w-4 text-muted-foreground" />
           <span className="font-medium">{row.original.name}</span>
         </div>
       ),
@@ -308,12 +315,12 @@ const AssignPrincipals = () => {
         >
           {row.original.principal_id ? (
             <>
-              <UserPlus className="h-4 w-4 mr-2" />
+              <PersonAddIcon className="h-4 w-4 mr-2" />
               Change Principal
             </>
           ) : (
             <>
-              <UserPlus className="h-4 w-4 mr-2" />
+              <PersonAddIcon className="h-4 w-4 mr-2" />
               Assign Principal
             </>
           )}
@@ -346,7 +353,7 @@ const AssignPrincipals = () => {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <Users className="h-5 w-5" />
+              <PeopleIcon className="h-5 w-5" />
               School Leadership
             </CardTitle>
             <CardDescription>Manage principal assignments across your network</CardDescription>
@@ -362,7 +369,7 @@ const AssignPrincipals = () => {
       ) : (
         <Card>
           <CardContent className="py-12 text-center text-muted-foreground">
-            <School className="h-12 w-12 mx-auto mb-4 opacity-50" />
+            <SchoolIcon className="h-12 w-12 mx-auto mb-4 opacity-50" />
             <p>No schools in your network</p>
           </CardContent>
         </Card>

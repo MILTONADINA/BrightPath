@@ -4,9 +4,10 @@
  */
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import TrendingUpIcon from "@mui/icons-material/TrendingUp";
+import WarningIcon from "@mui/icons-material/Warning";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
-import { AlertTriangle, TrendingUp } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import type { QuotaStatus } from "@/lib/entitlements/quotaService";
 
@@ -35,7 +36,7 @@ export function QuotaWarning({ status, counterKey, actionLabel }: QuotaWarningPr
 
   return (
     <Alert variant={isAtLimit ? "destructive" : "default"}>
-      <AlertTriangle className="h-4 w-4" />
+      <WarningIcon className="h-4 w-4" />
       <AlertTitle>
         {isAtLimit ? "Quota Limit Reached" : "Approaching Quota Limit"}
       </AlertTitle>
@@ -58,7 +59,7 @@ export function QuotaWarning({ status, counterKey, actionLabel }: QuotaWarningPr
           variant="outline"
           size="sm"
         >
-          <TrendingUp className="mr-2 h-4 w-4" />
+          <TrendingUpIcon className="mr-2 h-4 w-4" />
           Upgrade Plan
         </Button>
       </AlertDescription>

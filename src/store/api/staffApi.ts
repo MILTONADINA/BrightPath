@@ -5,13 +5,7 @@
 import { createApi } from '@reduxjs/toolkit/query/react';
 import { supabase } from '@/integrations/supabase/client';
 
-interface SupabaseQueryArgs {
-    url: string;
-    method: 'GET' | 'POST' | 'PUT' | 'DELETE' | 'PATCH';
-    body?: Record<string, unknown>;
-}
-
-const supabaseBaseQuery = async ({ url, method, body }: SupabaseQueryArgs) => {
+const supabaseBaseQuery = async ({ url, method, body }: any) => {
     try {
         const path = url.split('/').filter(Boolean);
         const table = path[0];

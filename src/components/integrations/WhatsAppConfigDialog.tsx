@@ -1,4 +1,8 @@
 import { useState, useEffect } from "react";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import CircularProgress from "@mui/material/CircularProgress";
+import ErrorIcon from "@mui/icons-material/Error";
+import OpenInNewIcon from "@mui/icons-material/OpenInNew";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   Dialog,
@@ -17,7 +21,6 @@ import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
-import { AlertCircle, CheckCircle, Loader2, ExternalLink } from "lucide-react";
 
 interface WhatsAppConfigDialogProps {
   open: boolean;
@@ -165,7 +168,7 @@ export function WhatsAppConfigDialog({ open, onOpenChange }: WhatsAppConfigDialo
         ) : (
           <div className="space-y-6 py-4">
             <Alert>
-              <AlertCircle className="h-4 w-4" />
+              <ErrorIcon className="h-4 w-4" />
               <AlertDescription>
                 <p className="mb-2">
                   To get started with WhatsApp Business API, you need to:
@@ -182,7 +185,7 @@ export function WhatsAppConfigDialog({ open, onOpenChange }: WhatsAppConfigDialo
                   rel="noopener noreferrer"
                   className="text-primary hover:underline text-sm mt-2 inline-flex items-center gap-1"
                 >
-                  View Meta Documentation <ExternalLink className="h-3 w-3" />
+                  View Meta Documentation <OpenInNewIcon className="h-3 w-3" />
                 </a>
               </AlertDescription>
             </Alert>
@@ -266,7 +269,7 @@ export function WhatsAppConfigDialog({ open, onOpenChange }: WhatsAppConfigDialo
 
             {formData.is_enabled && (
               <Alert>
-                <AlertCircle className="h-4 w-4" />
+                <ErrorIcon className="h-4 w-4" />
                 <AlertDescription>
                   WhatsApp is enabled. Make sure to configure the webhook URL in Meta Business Manager and test the connection.
                 </AlertDescription>
@@ -286,12 +289,12 @@ export function WhatsAppConfigDialog({ open, onOpenChange }: WhatsAppConfigDialo
           >
             {isTesting ? (
               <>
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                <CircularProgress className="mr-2 h-4 w-4 animate-spin" />
                 Testing...
               </>
             ) : (
               <>
-                <CheckCircle className="mr-2 h-4 w-4" />
+                <CheckCircleIcon className="mr-2 h-4 w-4" />
                 Test Connection
               </>
             )}
@@ -302,7 +305,7 @@ export function WhatsAppConfigDialog({ open, onOpenChange }: WhatsAppConfigDialo
           >
             {saveMutation.isPending ? (
               <>
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                <CircularProgress className="mr-2 h-4 w-4 animate-spin" />
                 Saving...
               </>
             ) : (

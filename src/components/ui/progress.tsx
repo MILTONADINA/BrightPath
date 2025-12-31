@@ -1,10 +1,9 @@
 /**
  * Progress Component
- * Migrated to Chakra UI v2
- * Blueprint Compliance: Chakra UI (Line 47)
+ * Migrated from Chakra UI to MUI
  */
 
-import { Progress as ChakraProgress } from "@chakra-ui/react";
+import LinearProgress from "@mui/material/LinearProgress";
 import * as React from "react";
 
 export interface ProgressProps {
@@ -14,12 +13,15 @@ export interface ProgressProps {
 }
 
 export const Progress = React.forwardRef<HTMLDivElement, ProgressProps>(
-  ({ value, max = 100, ...props }, ref) => {
+  ({ value = 0, max = 100, className, ...props }, ref) => {
+    const normalizedValue = (value / max) * 100;
+    
     return (
-      <ChakraProgress
+      <LinearProgress
         ref={ref}
-        value={value}
-        max={max}
+        variant="determinate"
+        value={normalizedValue}
+        className={className}
         {...props}
       />
     );

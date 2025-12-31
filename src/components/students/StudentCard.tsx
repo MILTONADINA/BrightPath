@@ -1,7 +1,12 @@
 import { Card } from "@/components/ui/card";
+import DeleteIcon from "@mui/icons-material/Delete";
+import EditIcon from "@mui/icons-material/Edit";
+import MailIcon from "@mui/icons-material/Mail";
+import PhoneIcon from "@mui/icons-material/Phone";
+import SchoolIcon from "@mui/icons-material/School";
+import VisibilityIcon from "@mui/icons-material/Visibility";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Eye, Edit, Trash2, Phone, Mail, GraduationCap } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Student } from "@/hooks/use-students";
@@ -59,7 +64,7 @@ export function StudentCard({ student, isSelected, onSelect, onDelete }: Student
           {/* Details */}
           <div className="space-y-3 sm:space-y-2 mb-5 sm:mb-4">
             <div className="flex items-center gap-3 sm:gap-2 text-lg sm:text-base md:text-sm">
-              <GraduationCap className="h-7 w-7 sm:h-6 sm:w-6 md:h-5 md:w-5 lg:h-4 lg:w-4 text-muted-foreground shrink-0" />
+              <SchoolIcon className="h-7 w-7 sm:h-6 sm:w-6 md:h-5 md:w-5 lg:h-4 lg:w-4 text-muted-foreground shrink-0" />
               <span className="text-muted-foreground">Class:</span>
               <span className="font-medium truncate">
                 {student.student_enrollments?.[0]?.classes?.name || "Not assigned"}
@@ -68,7 +73,7 @@ export function StudentCard({ student, isSelected, onSelect, onDelete }: Student
 
             {student.email && (
               <div className="flex items-center gap-3 sm:gap-2 text-lg sm:text-base md:text-sm">
-                <Mail className="h-7 w-7 sm:h-6 sm:w-6 md:h-5 md:w-5 lg:h-4 lg:w-4 text-muted-foreground shrink-0" />
+                <MailIcon className="h-7 w-7 sm:h-6 sm:w-6 md:h-5 md:w-5 lg:h-4 lg:w-4 text-muted-foreground shrink-0" />
                 <a
                   href={`mailto:${student.email}`}
                   className="text-primary hover:underline truncate touch-manipulation min-h-[44px] sm:min-h-0 flex items-center"
@@ -81,7 +86,7 @@ export function StudentCard({ student, isSelected, onSelect, onDelete }: Student
 
             {student.phone && (
               <div className="flex items-center gap-3 sm:gap-2 text-lg sm:text-base md:text-sm">
-                <Phone className="h-7 w-7 sm:h-6 sm:w-6 md:h-5 md:w-5 lg:h-4 lg:w-4 text-muted-foreground shrink-0" />
+                <PhoneIcon className="h-7 w-7 sm:h-6 sm:w-6 md:h-5 md:w-5 lg:h-4 lg:w-4 text-muted-foreground shrink-0" />
                 <a
                   href={`tel:${student.phone}`}
                   className="text-primary hover:underline touch-manipulation min-h-[44px] sm:min-h-0 flex items-center"
@@ -101,7 +106,7 @@ export function StudentCard({ student, isSelected, onSelect, onDelete }: Student
               className="flex-1 min-h-[56px] sm:min-h-[52px] md:min-h-[48px] lg:min-h-[40px] touch-manipulation text-lg sm:text-base md:text-sm"
               onClick={() => navigate(`/students/${student.id}`)}
             >
-              <Eye className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 sm:mr-2 md:mr-2" />
+              <VisibilityIcon className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 sm:mr-2 md:mr-2" />
               <span className="hidden sm:inline">View</span>
             </Button>
             <Button
@@ -110,7 +115,7 @@ export function StudentCard({ student, isSelected, onSelect, onDelete }: Student
               className="flex-1 min-h-[56px] sm:min-h-[52px] md:min-h-[48px] lg:min-h-[40px] touch-manipulation text-lg sm:text-base md:text-sm"
               onClick={() => navigate(`/students/${student.id}/edit`)}
             >
-              <Edit className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 sm:mr-2 md:mr-2" />
+              <EditIcon className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 sm:mr-2 md:mr-2" />
               <span className="hidden sm:inline">Edit</span>
             </Button>
             {onDelete && (
@@ -120,7 +125,7 @@ export function StudentCard({ student, isSelected, onSelect, onDelete }: Student
                 className="min-h-[56px] sm:min-h-[52px] md:min-h-[48px] lg:min-h-[40px] min-w-[56px] sm:min-w-[52px] md:min-w-[48px] lg:min-w-[40px] touch-manipulation"
                 onClick={() => onDelete(student.id)}
               >
-                <Trash2 className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4" />
+                <DeleteIcon className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4" />
               </Button>
             )}
           </div>

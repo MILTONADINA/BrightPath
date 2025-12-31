@@ -42,11 +42,17 @@ class AnalyticsService {
         data: { user },
       } = await supabase.auth.getUser();
 
-      const { data: profile } = await supabase
-        .from("profiles")
-        .select("tenant_id")
-        .eq("id", user?.id || "")
-        .maybeSingle();
+      // Skip profile lookup and edge function if no user is authenticated
+      if (!user?.id) {
+        // For non-authenticated events, just log in development
+        if (import.meta.env.DEV) {
+          prodConsole.info(`[Analytics] ${eventName} (unauthenticated)`, properties);
+        }
+        return;
+      }
+
+      // Note: tenantId can be passed via options if needed for analytics context
+      // Profile lookup removed - use options.tenantId if tenant context is required
 
       // Use RPC for onboarding events to ensure SECURITY DEFINER bypasses RLS
       if (eventName.startsWith("onboarding")) {
@@ -74,12 +80,9 @@ class AnalyticsService {
         // Don't throw - analytics failures shouldn't break user experience
       }
 
-      // Only log in development, and ignore 500 errors (table may not exist in remote DB)
+      // Only log in development
       if (import.meta.env.DEV) {
         prodConsole.info(`[Analytics] ${eventName}`, properties);
-        if (error && !error.message?.includes("500")) {
-          // Silent - analytics is non-critical
-        }
       }
     } catch {
       // Silently fail - analytics should never break the app

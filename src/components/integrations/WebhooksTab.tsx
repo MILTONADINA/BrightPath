@@ -1,7 +1,9 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import AddIcon from "@mui/icons-material/Add";
+import DeleteIcon from "@mui/icons-material/Delete";
+import SettingsIcon from "@mui/icons-material/Settings";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Webhook, Plus, Settings, Trash2 } from "lucide-react";
 import { useWebhooks } from "@/hooks/useWebhooks";
 import { formatDistanceToNow } from "date-fns";
 
@@ -20,7 +22,7 @@ export function WebhooksTab() {
               </CardDescription>
             </div>
             <Button>
-              <Plus className="h-4 w-4 mr-2" />
+              <AddIcon className="h-4 w-4 mr-2" />
               Add Webhook
             </Button>
           </div>
@@ -60,10 +62,10 @@ export function WebhooksTab() {
                   </div>
                   <div className="flex gap-2">
                     <Button size="sm" variant="outline">
-                      <Settings className="h-4 w-4" />
+                      <SettingsIcon className="h-4 w-4" />
                     </Button>
                     <Button size="sm" variant="destructive">
-                      <Trash2 className="h-4 w-4" />
+                      <DeleteIcon className="h-4 w-4" />
                     </Button>
                   </div>
                 </div>

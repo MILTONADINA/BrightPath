@@ -4,6 +4,9 @@
  */
 
 import { useState, useEffect } from "react";
+import CheckIcon from "@mui/icons-material/Check";
+import CircularProgress from "@mui/material/CircularProgress";
+import ContentCopyIcon from "@mui/icons-material/ContentCopy";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
@@ -28,7 +31,6 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { createInvitation } from "@/lib/auth/invitations";
-import { Loader2, Copy, Check } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 
 const inviteSchema = z.object({
@@ -186,7 +188,7 @@ export function InviteUserDialog({ open, onOpenChange, onSuccess }: InviteUserDi
                     variant="outline"
                     onClick={() => handleCopy(inviteLink)}
                   >
-                    {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+                    {copied ? <CheckIcon className="h-4 w-4" /> : <ContentCopyIcon className="h-4 w-4" />}
                   </Button>
                 </div>
               </div>
@@ -200,7 +202,7 @@ export function InviteUserDialog({ open, onOpenChange, onSuccess }: InviteUserDi
                     variant="outline"
                     onClick={() => handleCopy(tempPassword)}
                   >
-                    <Copy className="h-4 w-4" />
+                    <ContentCopyIcon className="h-4 w-4" />
                   </Button>
                 </div>
                 <p className="text-xs text-muted-foreground mt-1">
@@ -346,7 +348,7 @@ export function InviteUserDialog({ open, onOpenChange, onSuccess }: InviteUserDi
                 Cancel
               </Button>
               <Button type="submit" disabled={isSubmitting}>
-                {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                {isSubmitting && <CircularProgress className="mr-2 h-4 w-4 animate-spin" />}
                 Create Invitation
               </Button>
             </div>

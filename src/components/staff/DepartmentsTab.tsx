@@ -1,16 +1,14 @@
 import { useDepartments } from "@/hooks/useDepartments";
+import AddIcon from "@mui/icons-material/Add";
+import DeleteIcon from "@mui/icons-material/Delete";
+import EditIcon from "@mui/icons-material/Edit";
+import MenuBookIcon from "@mui/icons-material/MenuBook";
+import PeopleIcon from "@mui/icons-material/People";
+import PersonAddIcon from "@mui/icons-material/PersonAdd";
+import WarningIcon from "@mui/icons-material/Warning";
 import type { Department } from "@/hooks/useDepartments";
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
-import {
-  Plus,
-  Pencil,
-  Trash2,
-  UserPlus,
-  Users,
-  BookOpen,
-  AlertTriangle,
-} from "lucide-react";
 import { useMutation, useQueryClient, useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
@@ -167,13 +165,13 @@ export function DepartmentsTab() {
               onClick={() => navigate("/principal/hod-audit")}
               className="border-warning text-warning hover:bg-warning/10"
             >
-              <AlertTriangle className="h-4 w-4 mr-2" />
+              <WarningIcon className="h-4 w-4 mr-2" />
               Fix {orphanedHODsCount} Orphaned HOD
               {orphanedHODsCount > 1 ? "s" : ""}
             </Button>
           )}
           <Button onClick={() => setShowCreateDialog(true)}>
-            <Plus className="h-4 w-4 mr-2" />
+            <AddIcon className="h-4 w-4 mr-2" />
             New Department
           </Button>
         </div>
@@ -221,25 +219,25 @@ export function DepartmentsTab() {
                   <TableCell>
                     {dept.head_id ? (
                       <span className="text-sm text-muted-foreground flex items-center gap-1">
-                        <Users className="h-3 w-3" />
+                        <PeopleIcon className="h-3 w-3" />
                         Assigned
                       </span>
                     ) : (
                       <span className="text-sm text-warning flex items-center gap-1">
-                        <AlertTriangle className="h-3 w-3" />
+                        <WarningIcon className="h-3 w-3" />
                         Not assigned
                       </span>
                     )}
                   </TableCell>
                   <TableCell>
                     <div className="flex items-center gap-1 text-sm">
-                      <Users className="h-3 w-3 text-muted-foreground" />
+                      <PeopleIcon className="h-3 w-3 text-muted-foreground" />
                       {stats.staffCount}
                     </div>
                   </TableCell>
                   <TableCell>
                     <div className="flex items-center gap-1 text-sm">
-                      <BookOpen className="h-3 w-3 text-muted-foreground" />
+                      <MenuBookIcon className="h-3 w-3 text-muted-foreground" />
                       {stats.coursesCount}
                     </div>
                   </TableCell>
@@ -255,7 +253,7 @@ export function DepartmentsTab() {
                         aria-label="Assign or change Head of Department"
                         title="Assign/Change HOD"
                       >
-                        <UserPlus className="h-4 w-4" />
+                        <PersonAddIcon className="h-4 w-4" />
                       </Button>
                       <Button
                         variant="ghost"
@@ -267,7 +265,7 @@ export function DepartmentsTab() {
                         aria-label={`Edit ${dept.name} department`}
                         title="Edit department"
                       >
-                        <Pencil className="h-4 w-4" />
+                        <EditIcon className="h-4 w-4" />
                       </Button>
                       <Button
                         variant="ghost"
@@ -276,7 +274,7 @@ export function DepartmentsTab() {
                         aria-label={`Delete ${dept.name} department`}
                         title="Delete department"
                       >
-                        <Trash2 className="h-4 w-4" />
+                        <DeleteIcon className="h-4 w-4" />
                       </Button>
                     </div>
                   </TableCell>

@@ -6,11 +6,12 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import FilterListIcon from "@mui/icons-material/FilterList";
+import SearchIcon from "@mui/icons-material/Search";
 import { Badge } from "@/components/ui/badge";
 import { useActivities } from "@/hooks/useActivityFeed";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatDistanceToNow } from "date-fns";
-import { Filter, Search } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { useState } from "react";
@@ -39,7 +40,7 @@ export function AuditLog() {
         </CardDescription>
         <div className="flex gap-2 pt-4">
           <div className="relative flex-1">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
               placeholder="Search activities..."
               value={searchTerm}
@@ -48,7 +49,7 @@ export function AuditLog() {
             />
           </div>
           <Button variant="outline" size="icon" aria-label="Filter activities">
-            <Filter className="h-4 w-4" aria-hidden="true" />
+            <FilterListIcon className="h-4 w-4" aria-hidden="true" />
           </Button>
         </div>
       </CardHeader>

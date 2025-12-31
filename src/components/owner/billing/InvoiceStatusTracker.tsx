@@ -1,7 +1,10 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import AccessTimeIcon from "@mui/icons-material/AccessTime";
+import CancelIcon from "@mui/icons-material/Cancel";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import DescriptionIcon from "@mui/icons-material/Description";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
-import { FileText, Clock, CheckCircle, XCircle } from "lucide-react";
 import { BillingInvoice } from "@/types/common";
 
 interface InvoiceStatusTrackerProps {
@@ -23,7 +26,7 @@ export function InvoiceStatusTracker({ invoices = [] }: InvoiceStatusTrackerProp
       status: "draft",
       label: "Draft",
       count: stats.draft,
-      icon: FileText,
+      icon: DescriptionIcon,
       color: "text-gray-600",
       bgColor: "bg-gray-100",
     },
@@ -31,7 +34,7 @@ export function InvoiceStatusTracker({ invoices = [] }: InvoiceStatusTrackerProp
       status: "pending",
       label: "Pending",
       count: stats.pending,
-      icon: Clock,
+      icon: AccessTimeIcon,
       color: "text-orange-600",
       bgColor: "bg-orange-100",
     },
@@ -39,7 +42,7 @@ export function InvoiceStatusTracker({ invoices = [] }: InvoiceStatusTrackerProp
       status: "paid",
       label: "Paid",
       count: stats.paid,
-      icon: CheckCircle,
+      icon: CheckCircleIcon,
       color: "text-green-600",
       bgColor: "bg-green-100",
     },
@@ -47,7 +50,7 @@ export function InvoiceStatusTracker({ invoices = [] }: InvoiceStatusTrackerProp
       status: "overdue",
       label: "Overdue",
       count: stats.overdue,
-      icon: XCircle,
+      icon: CancelIcon,
       color: "text-red-600",
       bgColor: "bg-red-100",
     },

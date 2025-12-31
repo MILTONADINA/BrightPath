@@ -1,8 +1,10 @@
 import { DataImportStep } from "@/components/onboarding/steps/DataImportStep";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import TableChartIcon from "@mui/icons-material/TableChart";
+import UploadIcon from "@mui/icons-material/Upload";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { useToast } from "@/hooks/use-toast";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { CheckCircle2, Upload, FileSpreadsheet } from "lucide-react";
 
 export default function DataImportPage() {
   const { toast } = useToast();
@@ -16,17 +18,17 @@ export default function DataImportPage() {
 
   const features = [
     {
-      icon: FileSpreadsheet,
+      icon: TableChartIcon,
       title: "Excel Templates with Dropdowns",
       description: "Download templates with built-in dropdown validation for easier data entry"
     },
     {
-      icon: CheckCircle2,
+      icon: CheckCircleIcon,
       title: "Smart Input Normalization",
       description: "Automatically handles variations like 'M'/'Male'/'MALE' → 'male'"
     },
     {
-      icon: Upload,
+      icon: UploadIcon,
       title: "Advanced Features",
       description: "Class assignments, role management, and reference data exports"
     }

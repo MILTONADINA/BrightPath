@@ -4,6 +4,12 @@
  */
 
 import { useState } from "react";
+import CircularProgress from "@mui/material/CircularProgress";
+import CloseIcon from "@mui/icons-material/Close";
+import DescriptionIcon from "@mui/icons-material/Description";
+import DownloadIcon from "@mui/icons-material/Download";
+import FilterListIcon from "@mui/icons-material/FilterList";
+import SearchIcon from "@mui/icons-material/Search";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import {
@@ -32,7 +38,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
-import { FileText, Download, Search, Filter, X, Loader2 } from "lucide-react";
 import { format } from "date-fns";
 import { toast } from "sonner";
 import {
@@ -225,7 +230,7 @@ export default function PlatformAuditLogs() {
             variant="outline"
             onClick={() => setShowFilters(!showFilters)}
           >
-            <Filter className="mr-2 h-4 w-4" />
+            <FilterListIcon className="mr-2 h-4 w-4" />
             Filters
             {hasActiveFilters && (
               <Badge variant="destructive" className="ml-2">
@@ -234,7 +239,7 @@ export default function PlatformAuditLogs() {
             )}
           </Button>
           <Button onClick={handleExport} disabled={!logs || logs.length === 0}>
-            <Download className="mr-2 h-4 w-4" />
+            <DownloadIcon className="mr-2 h-4 w-4" />
             Export
           </Button>
         </div>
@@ -254,7 +259,7 @@ export default function PlatformAuditLogs() {
               <div className="space-y-2">
                 <Label>Search</Label>
                 <div className="relative">
-                  <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
+                  <SearchIcon className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
                   <Input
                     placeholder="Search actions, entities..."
                     value={filters.search}
@@ -357,7 +362,7 @@ export default function PlatformAuditLogs() {
             {hasActiveFilters && (
               <div className="mt-4">
                 <Button variant="outline" size="sm" onClick={clearFilters}>
-                  <X className="mr-2 h-4 w-4" />
+                  <CloseIcon className="mr-2 h-4 w-4" />
                   Clear Filters
                 </Button>
               </div>
@@ -370,7 +375,7 @@ export default function PlatformAuditLogs() {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <FileText className="h-5 w-5" />
+            <DescriptionIcon className="h-5 w-5" />
             Recent Activity ({logs?.length || 0})
           </CardTitle>
           <CardDescription>
@@ -380,7 +385,7 @@ export default function PlatformAuditLogs() {
         <CardContent>
           {isLoading ? (
             <div className="flex items-center justify-center py-12">
-              <Loader2 className="h-8 w-8 animate-spin" />
+              <CircularProgress className="h-8 w-8 animate-spin" />
             </div>
           ) : (
             <div className="overflow-x-auto">

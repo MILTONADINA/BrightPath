@@ -1,11 +1,15 @@
 import { useState } from "react";
+import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
+import CreditCardIcon from "@mui/icons-material/CreditCard";
+import ErrorIcon from "@mui/icons-material/Error";
+import ReceiptIcon from "@mui/icons-material/Receipt";
+import SmartphoneIcon from "@mui/icons-material/Smartphone";
 import { useAuth } from "@/contexts/AuthContext";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { AlertCircle, DollarSign, Receipt, CreditCard, Smartphone } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { formatCurrency } from "@/lib/formatters";
@@ -88,7 +92,7 @@ export default function StudentFees() {
   if (!studentData) {
     return (
       <Alert variant="destructive">
-        <AlertCircle className="h-4 w-4" />
+        <ErrorIcon className="h-4 w-4" />
         <AlertDescription>Student profile not found</AlertDescription>
       </Alert>
     );
@@ -118,7 +122,7 @@ export default function StudentFees() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4 sm:pb-2">
             <CardTitle className="text-lg sm:text-sm font-medium">Total Paid</CardTitle>
-            <DollarSign className="h-8 w-8 sm:h-4 sm:w-4 text-success" />
+            <AttachMoneyIcon className="h-8 w-8 sm:h-4 sm:w-4 text-success" />
           </CardHeader>
           <CardContent>
             <div className="text-4xl sm:text-2xl font-bold text-success">
@@ -129,7 +133,7 @@ export default function StudentFees() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4 sm:pb-2">
             <CardTitle className="text-lg sm:text-sm font-medium">Balance</CardTitle>
-            <AlertCircle className="h-8 w-8 sm:h-4 sm:w-4 text-warning" />
+            <ErrorIcon className="h-8 w-8 sm:h-4 sm:w-4 text-warning" />
           </CardHeader>
           <CardContent>
             <div className="text-4xl sm:text-2xl font-bold text-warning">
@@ -140,7 +144,7 @@ export default function StudentFees() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4 sm:pb-2">
             <CardTitle className="text-lg sm:text-sm font-medium">Total Invoices</CardTitle>
-            <Receipt className="h-8 w-8 sm:h-4 sm:w-4 text-muted-foreground" />
+            <ReceiptIcon className="h-8 w-8 sm:h-4 sm:w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
             <div className="text-4xl sm:text-2xl font-bold">{invoices?.length || 0}</div>
@@ -216,7 +220,7 @@ export default function StudentFees() {
                     {invoice.payments && invoice.payments.length > 0 && (
                       <div className="border-t pt-5 sm:pt-3 space-y-3 sm:space-y-2">
                         <p className="text-base sm:text-sm font-medium flex items-center gap-2">
-                          <CreditCard className="h-6 w-6 sm:h-4 sm:w-4" />
+                          <CreditCardIcon className="h-6 w-6 sm:h-4 sm:w-4" />
                           Payment History:
                         </p>
                         {invoice.payments.map((payment) => (
@@ -247,7 +251,7 @@ export default function StudentFees() {
                             setMpesaDialogOpen(true);
                           }}
                         >
-                          <Smartphone className="mr-3 sm:mr-2 h-6 w-6 sm:h-4 sm:w-4" />
+                          <SmartphoneIcon className="mr-3 sm:mr-2 h-6 w-6 sm:h-4 sm:w-4" />
                           Pay with M-Pesa
                         </Button>
                       </div>

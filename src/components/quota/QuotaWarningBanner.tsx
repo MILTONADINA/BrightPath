@@ -5,9 +5,11 @@
  */
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import CloseIcon from "@mui/icons-material/Close";
+import TrendingUpIcon from "@mui/icons-material/TrendingUp";
+import WarningIcon from "@mui/icons-material/Warning";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
-import { AlertTriangle, TrendingUp, X } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { cn } from "@/lib/utils";
 import { useQuotaWarning } from "@/hooks/useQuotaWarning";
@@ -92,10 +94,10 @@ export function QuotaWarningBanner({
           onClick={onDismiss}
           aria-label="Dismiss"
         >
-          <X className="h-4 w-4" />
+          <CloseIcon className="h-4 w-4" />
         </Button>
       )}
-      <AlertTriangle className="h-4 w-4" />
+      <WarningIcon className="h-4 w-4" />
       <AlertTitle>{getTitle()}</AlertTitle>
       <AlertDescription className="space-y-3">
         <p>{getMessage()}</p>
@@ -138,7 +140,7 @@ export function QuotaWarningBanner({
                 isAtWarning95 && "border-yellow-500 text-yellow-700 hover:bg-yellow-50"
               )}
             >
-              <TrendingUp className="h-4 w-4 mr-2" />
+              <TrendingUpIcon className="h-4 w-4 mr-2" />
               {isAtLimit ? "Upgrade Now" : "Upgrade Plan"}
             </Button>
             {!isAtLimit && (

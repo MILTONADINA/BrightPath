@@ -4,6 +4,15 @@
  */
 
 import { useState, useMemo } from "react";
+import AssignmentTurnedInIcon from "@mui/icons-material/AssignmentTurnedIn";
+import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
+import ChevronRightIcon from "@mui/icons-material/ChevronRight";
+import DescriptionIcon from "@mui/icons-material/Description";
+import ErrorIcon from "@mui/icons-material/Error";
+import MenuBookIcon from "@mui/icons-material/MenuBook";
+import PeopleIcon from "@mui/icons-material/People";
+import SchoolIcon from "@mui/icons-material/School";
+import SearchIcon from "@mui/icons-material/Search";
 import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -15,17 +24,6 @@ import { Input } from "@/components/ui/input";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
-import {
-  Users,
-  Calendar,
-  ClipboardCheck,
-  BookOpen,
-  Search,
-  AlertCircle,
-  ChevronRight,
-  GraduationCap,
-  FileText,
-} from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -240,7 +238,7 @@ const MyClasses = () => {
           description="View rosters and student summaries for your classes"
         />
         <Alert>
-          <AlertCircle className="h-4 w-4" />
+          <ErrorIcon className="h-4 w-4" />
           <AlertDescription>
             No classes assigned. Classes will appear here once you are assigned to teach them.
           </AlertDescription>
@@ -260,7 +258,7 @@ const MyClasses = () => {
       <Card>
         <CardContent className="pt-6">
           <div className="relative">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <SearchIcon className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
               placeholder="Search classes or courses..."
               value={searchQuery}
@@ -279,7 +277,7 @@ const MyClasses = () => {
               <div className="flex items-start justify-between">
                 <div>
                   <CardTitle className="flex items-center gap-2">
-                    <GraduationCap className="h-5 w-5" />
+                    <SchoolIcon className="h-5 w-5" />
                     {classData.name}
                   </CardTitle>
                   <CardDescription>
@@ -309,36 +307,36 @@ const MyClasses = () => {
                   className="w-full justify-start"
                   onClick={() => openRoster(classData)}
                 >
-                  <Users className="mr-2 h-4 w-4" />
+                  <PeopleIcon className="mr-2 h-4 w-4" />
                   View Roster
-                  <ChevronRight className="ml-auto h-4 w-4" />
+                  <ChevronRightIcon className="ml-auto h-4 w-4" />
                 </Button>
                 <Button
                   variant="outline"
                   className="w-full justify-start"
                   onClick={() => navigate(`/teacher/attendance?class=${classData.id}`)}
                 >
-                  <Calendar className="mr-2 h-4 w-4" />
+                  <CalendarTodayIcon className="mr-2 h-4 w-4" />
                   Mark Attendance
-                  <ChevronRight className="ml-auto h-4 w-4" />
+                  <ChevronRightIcon className="ml-auto h-4 w-4" />
                 </Button>
                 <Button
                   variant="outline"
                   className="w-full justify-start"
                   onClick={() => navigate(`/teacher/grade-entry?class=${classData.id}`)}
                 >
-                  <ClipboardCheck className="mr-2 h-4 w-4" />
+                  <AssignmentTurnedInIcon className="mr-2 h-4 w-4" />
                   Grade Entry
-                  <ChevronRight className="ml-auto h-4 w-4" />
+                  <ChevronRightIcon className="ml-auto h-4 w-4" />
                 </Button>
                 <Button
                   variant="outline"
                   className="w-full justify-start"
                   onClick={() => navigate(`/teacher/assignments?class=${classData.id}`)}
                 >
-                  <FileText className="mr-2 h-4 w-4" />
+                  <DescriptionIcon className="mr-2 h-4 w-4" />
                   Assignments
-                  <ChevronRight className="ml-auto h-4 w-4" />
+                  <ChevronRightIcon className="ml-auto h-4 w-4" />
                 </Button>
               </div>
             </CardContent>
@@ -351,7 +349,7 @@ const MyClasses = () => {
         <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <Users className="h-5 w-5" />
+              <PeopleIcon className="h-5 w-5" />
               Class Roster - {selectedClass?.name}
             </DialogTitle>
             <DialogDescription>
@@ -395,7 +393,7 @@ const MyClasses = () => {
               </Table>
             ) : (
               <Alert>
-                <AlertCircle className="h-4 w-4" />
+                <ErrorIcon className="h-4 w-4" />
                 <AlertDescription>No students enrolled in this class.</AlertDescription>
               </Alert>
             )}

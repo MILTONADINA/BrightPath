@@ -1,4 +1,9 @@
 import { useState, useEffect } from "react";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import CircularProgress from "@mui/material/CircularProgress";
+import ErrorIcon from "@mui/icons-material/Error";
+import InfoIcon from "@mui/icons-material/Info";
+import OpenInNewIcon from "@mui/icons-material/OpenInNew";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   Dialog,
@@ -25,7 +30,6 @@ import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
-import { AlertCircle, CheckCircle, Loader2, ExternalLink, Info } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 interface SSOConfigDialogProps {
@@ -257,7 +261,7 @@ export function SSOConfigDialog({ open, onOpenChange }: SSOConfigDialogProps) {
 
             <TabsContent value="oauth" className="space-y-6 py-4">
               <Alert>
-                <Info className="h-4 w-4" />
+                <InfoIcon className="h-4 w-4" />
                 <AlertDescription>
                   <p className="mb-2">
                     For Google and Microsoft, Supabase handles OAuth automatically. Configure in Supabase Dashboard
@@ -337,7 +341,7 @@ export function SSOConfigDialog({ open, onOpenChange }: SSOConfigDialogProps) {
 
               {oauthFormData.is_enabled && (
                 <Alert>
-                  <AlertCircle className="h-4 w-4" />
+                  <ErrorIcon className="h-4 w-4" />
                   <AlertDescription>
                     OAuth SSO is enabled. Users will see OAuth login options on the login page.
                   </AlertDescription>
@@ -347,7 +351,7 @@ export function SSOConfigDialog({ open, onOpenChange }: SSOConfigDialogProps) {
 
             <TabsContent value="saml" className="space-y-6 py-4">
               <Alert>
-                <Info className="h-4 w-4" />
+                <InfoIcon className="h-4 w-4" />
                 <AlertDescription>
                   <p className="mb-2">
                     Configure SAML 2.0 authentication. You'll need your Identity Provider's metadata or configuration
@@ -359,7 +363,7 @@ export function SSOConfigDialog({ open, onOpenChange }: SSOConfigDialogProps) {
                     rel="noopener noreferrer"
                     className="text-primary hover:underline text-sm inline-flex items-center gap-1"
                   >
-                    View SAML Documentation <ExternalLink className="h-3 w-3" />
+                    View SAML Documentation <OpenInNewIcon className="h-3 w-3" />
                   </a>
                 </AlertDescription>
               </Alert>
@@ -427,7 +431,7 @@ export function SSOConfigDialog({ open, onOpenChange }: SSOConfigDialogProps) {
 
               {samlFormData.is_enabled && (
                 <Alert>
-                  <AlertCircle className="h-4 w-4" />
+                  <ErrorIcon className="h-4 w-4" />
                   <AlertDescription>
                     SAML SSO is enabled. Users will see SAML login option on the login page.
                   </AlertDescription>
@@ -447,12 +451,12 @@ export function SSOConfigDialog({ open, onOpenChange }: SSOConfigDialogProps) {
                 <Button variant="outline" onClick={handleTestOAuth} disabled={isTesting}>
                   {isTesting ? (
                     <>
-                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      <CircularProgress className="mr-2 h-4 w-4 animate-spin" />
                       Testing...
                     </>
                   ) : (
                     <>
-                      <CheckCircle className="mr-2 h-4 w-4" />
+                      <CheckCircleIcon className="mr-2 h-4 w-4" />
                       Test Connection
                     </>
                   )}
@@ -464,7 +468,7 @@ export function SSOConfigDialog({ open, onOpenChange }: SSOConfigDialogProps) {
               >
                 {saveOAuthMutation.isPending ? (
                   <>
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    <CircularProgress className="mr-2 h-4 w-4 animate-spin" />
                     Saving...
                   </>
                 ) : (
@@ -480,7 +484,7 @@ export function SSOConfigDialog({ open, onOpenChange }: SSOConfigDialogProps) {
             >
               {saveSAMLMutation.isPending ? (
                 <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  <CircularProgress className="mr-2 h-4 w-4 animate-spin" />
                   Saving...
                 </>
               ) : (

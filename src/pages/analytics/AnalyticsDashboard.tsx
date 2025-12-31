@@ -1,6 +1,9 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import BarChartIcon from "@mui/icons-material/BarChart";
+import PeopleIcon from "@mui/icons-material/People";
+import SchoolIcon from "@mui/icons-material/School";
+import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { BarChart3, TrendingUp, Users, GraduationCap } from "lucide-react";
 import StudentPerformanceChart from "@/components/analytics/StudentPerformanceChart";
 import AttendanceChart from "@/components/analytics/AttendanceChart";
 import FinancialChart from "@/components/analytics/FinancialChart";
@@ -24,19 +27,19 @@ export default function AnalyticsDashboard() {
       <Tabs defaultValue="performance" className="space-y-4">
         <TabsList>
           <TabsTrigger value="performance" className="gap-2">
-            <BarChart3 className="h-4 w-4" />
+            <BarChartIcon className="h-4 w-4" />
             Performance
           </TabsTrigger>
           <TabsTrigger value="attendance" className="gap-2">
-            <Users className="h-4 w-4" />
+            <PeopleIcon className="h-4 w-4" />
             Attendance
           </TabsTrigger>
           <TabsTrigger value="financial" className="gap-2">
-            <TrendingUp className="h-4 w-4" />
+            <TrendingUpIcon className="h-4 w-4" />
             Financial
           </TabsTrigger>
           <TabsTrigger value="enrollment" className="gap-2">
-            <GraduationCap className="h-4 w-4" />
+            <SchoolIcon className="h-4 w-4" />
             Enrollment
           </TabsTrigger>
         </TabsList>

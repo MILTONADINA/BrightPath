@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Bell } from "lucide-react";
+import NotificationsIcon from "@mui/icons-material/Notifications";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -70,14 +70,14 @@ export function NotificationBadge() {
   };
 
   const getTypeIcon = () => {
-    return <Bell className="h-4 w-4" />;
+    return <NotificationsIcon className="h-4 w-4" />;
   };
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <Button variant="ghost" size="icon" className="relative" aria-label={`Notifications${unreadCount > 0 ? ` (${unreadCount} unread)` : ''}`}>
-          <Bell className="h-5 w-5" aria-hidden="true" />
+          <NotificationsIcon className="h-5 w-5" aria-hidden="true" />
           {unreadCount > 0 && (
             <Badge
               variant="destructive"

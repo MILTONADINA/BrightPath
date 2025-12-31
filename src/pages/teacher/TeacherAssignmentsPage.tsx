@@ -4,6 +4,19 @@
  */
 
 import { useState } from "react";
+import AccessTimeIcon from "@mui/icons-material/AccessTime";
+import AddIcon from "@mui/icons-material/Add";
+import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import DeleteIcon from "@mui/icons-material/Delete";
+import DescriptionIcon from "@mui/icons-material/Description";
+import EditIcon from "@mui/icons-material/Edit";
+import LockIcon from "@mui/icons-material/Lock";
+import MenuBookIcon from "@mui/icons-material/MenuBook";
+import MoreVertIcon from "@mui/icons-material/MoreVert";
+import PeopleIcon from "@mui/icons-material/People";
+import SendIcon from "@mui/icons-material/Send";
+import VisibilityIcon from "@mui/icons-material/Visibility";
 import { useNavigate } from "react-router-dom";
 import { format } from "date-fns";
 import { useAuth } from "@/contexts/AuthContext";
@@ -43,21 +56,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import {
-  Plus,
-  FileText,
-  Calendar,
-  Users,
-  MoreVertical,
-  Eye,
-  Edit,
-  Send,
-  Lock,
-  Trash2,
-  BookOpen,
-  CheckCircle,
-  Clock,
-} from "lucide-react";
 import type { AssignmentStatus } from "@/types/database";
 
 export default function TeacherAssignments() {
@@ -144,7 +142,7 @@ export default function TeacherAssignments() {
         description="Create and manage homework assignments for your classes"
         action={
           <Button onClick={() => navigate("/teacher/assignments/new")}>
-            <Plus className="h-4 w-4 mr-2" />
+            <AddIcon className="h-4 w-4 mr-2" />
             Create Assignment
           </Button>
         }
@@ -239,7 +237,7 @@ export default function TeacherAssignments() {
                 <div className="flex items-start justify-between gap-4">
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 mb-1">
-                      <FileText className="h-4 w-4 text-primary shrink-0" />
+                      <DescriptionIcon className="h-4 w-4 text-primary shrink-0" />
                       <h3 className="font-semibold truncate">
                         {assignment.title}
                       </h3>
@@ -248,12 +246,12 @@ export default function TeacherAssignments() {
 
                     <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
                       <span className="flex items-center gap-1">
-                        <BookOpen className="h-3 w-3" />
+                        <MenuBookIcon className="h-3 w-3" />
                         {assignment.course?.name}
                       </span>
                       <span>{assignment.class_section?.name}</span>
                       <span className="flex items-center gap-1">
-                        <Calendar className="h-3 w-3" />
+                        <CalendarTodayIcon className="h-3 w-3" />
                         Due:{" "}
                         {format(new Date(assignment.due_date), "MMM d, yyyy")}
                       </span>
@@ -263,11 +261,11 @@ export default function TeacherAssignments() {
                     {assignment.submission_count !== undefined && (
                       <div className="mt-2 flex items-center gap-4 text-sm">
                         <span className="flex items-center gap-1">
-                          <Users className="h-3 w-3" />
+                          <PeopleIcon className="h-3 w-3" />
                           {assignment.submission_count} submissions
                         </span>
                         <span className="flex items-center gap-1">
-                          <CheckCircle className="h-3 w-3 text-green-500" />
+                          <CheckCircleIcon className="h-3 w-3 text-green-500" />
                           {assignment.graded_count} graded
                         </span>
                       </div>
@@ -284,14 +282,14 @@ export default function TeacherAssignments() {
                         )
                       }
                     >
-                      <Users className="h-4 w-4 mr-1" />
+                      <PeopleIcon className="h-4 w-4 mr-1" />
                       Submissions
                     </Button>
 
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
                         <Button size="sm" variant="ghost">
-                          <MoreVertical className="h-4 w-4" />
+                          <MoreVertIcon className="h-4 w-4" />
                         </Button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
@@ -300,7 +298,7 @@ export default function TeacherAssignments() {
                             navigate(`/teacher/assignments/${assignment.id}`)
                           }
                         >
-                          <Eye className="h-4 w-4 mr-2" />
+                          <VisibilityIcon className="h-4 w-4 mr-2" />
                           View Details
                         </DropdownMenuItem>
                         {assignment.status === "draft" && (
@@ -312,13 +310,13 @@ export default function TeacherAssignments() {
                                 )
                               }
                             >
-                              <Edit className="h-4 w-4 mr-2" />
+                              <EditIcon className="h-4 w-4 mr-2" />
                               Edit
                             </DropdownMenuItem>
                             <DropdownMenuItem
                               onClick={() => handlePublish(assignment.id)}
                             >
-                              <Send className="h-4 w-4 mr-2" />
+                              <SendIcon className="h-4 w-4 mr-2" />
                               Publish
                             </DropdownMenuItem>
                           </>
@@ -327,7 +325,7 @@ export default function TeacherAssignments() {
                           <DropdownMenuItem
                             onClick={() => handleClose(assignment.id)}
                           >
-                            <Lock className="h-4 w-4 mr-2" />
+                            <LockIcon className="h-4 w-4 mr-2" />
                             Close
                           </DropdownMenuItem>
                         )}
@@ -336,7 +334,7 @@ export default function TeacherAssignments() {
                           className="text-destructive"
                           onClick={() => setDeleteId(assignment.id)}
                         >
-                          <Trash2 className="h-4 w-4 mr-2" />
+                          <DeleteIcon className="h-4 w-4 mr-2" />
                           Delete
                         </DropdownMenuItem>
                       </DropdownMenuContent>
@@ -350,10 +348,10 @@ export default function TeacherAssignments() {
       ) : (
         <Card>
           <CardContent className="py-12 text-center">
-            <FileText className="h-12 w-12 mx-auto mb-4 opacity-50" />
+            <DescriptionIcon className="h-12 w-12 mx-auto mb-4 opacity-50" />
             <p className="text-muted-foreground mb-4">No assignments found</p>
             <Button onClick={() => navigate("/teacher/assignments/new")}>
-              <Plus className="h-4 w-4 mr-2" />
+              <AddIcon className="h-4 w-4 mr-2" />
               Create Your First Assignment
             </Button>
           </CardContent>

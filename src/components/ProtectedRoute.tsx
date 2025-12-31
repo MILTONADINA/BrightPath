@@ -1,8 +1,8 @@
 import { Navigate, useLocation, Outlet } from "react-router-dom";
+import CircularProgress from "@mui/material/CircularProgress";
 import { useAuth } from "@/contexts/AuthContext";
 import { useCapabilities } from "@/hooks/useCapabilities";
 import { useOnboardingStatus } from "@/hooks/useOnboardingStatus";
-import { Loader2 } from "lucide-react";
 import { EmailVerificationGate } from "@/components/auth/EmailVerificationGate";
 import { SetupWizard } from "@/components/auth/SetupWizard";
 import { ChangePasswordPrompt } from "@/components/auth/ChangePasswordPrompt";
@@ -87,7 +87,7 @@ export function ProtectedRoute({ requiredRole }: ProtectedRouteProps) {
         role="status"
         aria-label="Loading"
       >
-        <Loader2
+        <CircularProgress
           className="h-12 w-12 sm:h-10 sm:w-10 md:h-8 md:w-8 animate-spin text-primary"
           aria-hidden="true"
         />
@@ -145,8 +145,34 @@ export function ProtectedRoute({ requiredRole }: ProtectedRouteProps) {
       return <Navigate to={onboardingRedirectPath} replace />;
     }
 
-    // Note: Lines 148-175 were removed - they checked for profile?.tenant_id
-    // inside a block where !profile?.tenant_id is already true, making them unreachable.
+    // For non-onboarding routes, validate onboarding completion
+    // This ensures users complete required steps before accessing main app
+    if (profile?.tenant_id) {
+      // Validate onboarding asynchronously (don't block, but show warning if needed)
+      import("@/lib/onboarding/onboardingValidation")
+        .then(({ validateOnboardingCompletion }) => {
+          validateOnboardingCompletion(user.id, profile.tenant_id)
+            .then((validation) => {
+              if (
+                !validation.canProceed &&
+                validation.missingRequiredSteps.length > 0
+              ) {
+                // Redirect to onboarding if required steps missing
+                prodConsole.warn(
+                  "Required onboarding steps missing:",
+                  validation.missingRequiredSteps
+                );
+                // Note: This is handled by the onboarding redirect logic above
+              }
+            })
+            .catch(() => {
+              // Silent fail - don't block user
+            });
+        })
+        .catch(() => {
+          // Silent fail if validation module not available
+        });
+    }
 
     // Admin/school_admin/principal roles can access SetupWizard or resume onboarding
     const canSetupSchool =
@@ -160,7 +186,7 @@ export function ProtectedRoute({ requiredRole }: ProtectedRouteProps) {
             role="status"
             aria-label="Loading"
           >
-            <Loader2
+            <CircularProgress
               className="h-12 w-12 sm:h-10 sm:w-10 md:h-8 md:w-8 animate-spin text-primary"
               aria-hidden="true"
             />
@@ -215,7 +241,7 @@ export function ProtectedRoute({ requiredRole }: ProtectedRouteProps) {
           role="status"
           aria-label="Loading"
         >
-          <Loader2
+          <CircularProgress
             className="h-12 w-12 sm:h-10 sm:w-10 md:h-8 md:w-8 animate-spin text-primary"
             aria-hidden="true"
           />

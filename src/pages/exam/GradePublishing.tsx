@@ -4,6 +4,10 @@
  */
 
 import { useState, useMemo } from "react";
+import AccessTimeIcon from "@mui/icons-material/AccessTime";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import ErrorIcon from "@mui/icons-material/Error";
+import SendIcon from "@mui/icons-material/Send";
 import { useAuth } from "@/contexts/AuthContext";
 import { useAssessments, useUpdateAssessmentStatus } from "@/hooks/useGrades";
 import { useSendGradeReleaseNotification } from "@/hooks/useNotifications";
@@ -43,7 +47,6 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Progress } from "@/components/ui/progress";
-import { Send, CheckCircle, Clock, AlertCircle, FileCheck } from "lucide-react";
 import { format, parseISO } from "date-fns";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -194,7 +197,7 @@ export default function GradePublishing() {
     if (releasedAt || status === "released") {
       return (
         <Badge variant="default" className="bg-green-600">
-          <CheckCircle className="h-3 w-3 mr-1" />
+          <CheckCircleIcon className="h-3 w-3 mr-1" />
           Released
         </Badge>
       );
@@ -209,7 +212,7 @@ export default function GradePublishing() {
     }
     return (
       <Badge variant="outline">
-        <Clock className="h-3 w-3 mr-1" />
+        <AccessTimeIcon className="h-3 w-3 mr-1" />
         {status || "draft"}
       </Badge>
     );
@@ -231,7 +234,7 @@ export default function GradePublishing() {
         actions={
           selectedIds.size > 0 ? (
             <Button onClick={() => setPublishDialogOpen(true)}>
-              <Send className="mr-2 h-4 w-4" />
+              <SendIcon className="mr-2 h-4 w-4" />
               Publish Selected ({selectedIds.size})
             </Button>
           ) : undefined
@@ -399,7 +402,7 @@ export default function GradePublishing() {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <CheckCircle className="h-5 w-5 text-green-600" />
+              <CheckCircleIcon className="h-5 w-5 text-green-600" />
               Recently Published
             </CardTitle>
           </CardHeader>
@@ -439,7 +442,7 @@ export default function GradePublishing() {
           </DialogHeader>
           <div className="py-4">
             <div className="flex items-center gap-4 p-4 bg-yellow-50 rounded-lg border border-yellow-200">
-              <AlertCircle className="h-6 w-6 text-yellow-600" />
+              <ErrorIcon className="h-6 w-6 text-yellow-600" />
               <div>
                 <p className="font-medium text-yellow-800">This action will:</p>
                 <ul className="text-sm text-yellow-700 list-disc list-inside mt-1">

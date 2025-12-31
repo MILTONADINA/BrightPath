@@ -1,11 +1,14 @@
 import { useQuery } from "@tanstack/react-query";
+import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
+import ErrorIcon from "@mui/icons-material/Error";
+import PeopleIcon from "@mui/icons-material/People";
+import SchoolIcon from "@mui/icons-material/School";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
-import { Users, GraduationCap, DollarSign, AlertCircle } from "lucide-react";
 
 interface UsageData {
   school_id: string;
@@ -59,7 +62,7 @@ export function UsageMonitoringTab() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Total Students</CardTitle>
-            <GraduationCap className="h-4 w-4 text-muted-foreground" />
+            <SchoolIcon className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{totalStudents}</div>
@@ -73,7 +76,7 @@ export function UsageMonitoringTab() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Total Staff</CardTitle>
-            <Users className="h-4 w-4 text-muted-foreground" />
+            <PeopleIcon className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{totalStaff}</div>
@@ -87,7 +90,7 @@ export function UsageMonitoringTab() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Active Schools</CardTitle>
-            <DollarSign className="h-4 w-4 text-muted-foreground" />
+            <AttachMoneyIcon className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{usageData?.length || 0}</div>
@@ -127,7 +130,7 @@ export function UsageMonitoringTab() {
                       </Badge>
                     </div>
                     {isNearLimit && (
-                      <AlertCircle className="h-5 w-5 text-destructive" />
+                      <ErrorIcon className="h-5 w-5 text-destructive" />
                     )}
                   </div>
 

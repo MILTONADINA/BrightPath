@@ -1,4 +1,6 @@
 import { useState, useEffect } from "react";
+import CircularProgress from "@mui/material/CircularProgress";
+import SchoolIcon from "@mui/icons-material/School";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -6,7 +8,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
-import { Loader2, GraduationCap } from "lucide-react";
 import { PasswordInput } from "@/components/auth/PasswordInput";
 
 export default function ResetPassword() {
@@ -116,7 +117,7 @@ export default function ResetPassword() {
       <Card className="w-full max-w-md">
         <CardHeader className="space-y-3 sm:space-y-2 text-center">
           <div className="mx-auto w-16 h-16 sm:w-12 sm:h-12 bg-primary/10 rounded-full flex items-center justify-center mb-3 sm:mb-2">
-            <GraduationCap className="h-8 w-8 sm:h-6 sm:w-6 text-primary" />
+            <SchoolIcon className="h-8 w-8 sm:h-6 sm:w-6 text-primary" />
           </div>
           <CardTitle className="text-4xl sm:text-2xl">Reset Your Password</CardTitle>
           <CardDescription className="text-lg sm:text-base">
@@ -167,7 +168,7 @@ export default function ResetPassword() {
             </div>
 
             <Button type="submit" className="w-full touch-manipulation min-h-[56px] sm:min-h-[44px] text-lg sm:text-base" disabled={isLoading}>
-              {isLoading && <Loader2 className="mr-3 sm:mr-2 h-6 w-6 sm:h-4 sm:w-4 animate-spin" />}
+              {isLoading && <CircularProgress className="mr-3 sm:mr-2 h-6 w-6 sm:h-4 sm:w-4 animate-spin" />}
               Reset Password
             </Button>
 

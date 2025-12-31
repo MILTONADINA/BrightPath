@@ -1,6 +1,6 @@
 import { useEffect } from "react";
+import CircularProgress from "@mui/material/CircularProgress";
 import { useIntersectionObserver } from "@/hooks/useIntersectionObserver";
-import { Loader2 } from "lucide-react";
 
 interface InfiniteScrollProps {
   loadMore: () => void;
@@ -37,7 +37,7 @@ export function InfiniteScroll({
         <div ref={targetRef} className="flex justify-center py-4">
           {isLoading && (
             <div className="flex items-center gap-2 text-muted-foreground">
-              <Loader2 className="h-4 w-4 animate-spin" />
+              <CircularProgress className="h-4 w-4 animate-spin" />
               Loading more...
             </div>
           )}

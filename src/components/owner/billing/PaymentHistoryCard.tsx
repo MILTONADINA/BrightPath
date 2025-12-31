@@ -1,7 +1,10 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import AccessTimeIcon from "@mui/icons-material/AccessTime";
+import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
+import CheckIcon from "@mui/icons-material/Check";
+import CloseIcon from "@mui/icons-material/Close";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { DollarSign, Check, X, Clock } from "lucide-react";
 import { format } from "date-fns";
 import { Payment, PaymentWithInvoice } from "@/types/common";
 
@@ -9,11 +12,11 @@ export function PaymentHistoryCard({ payments }: { payments: Payment[] }) {
   const getStatusIcon = (status: string) => {
     switch (status) {
       case "completed":
-        return <Check className="h-4 w-4 text-green-600" />;
+        return <CheckIcon className="h-4 w-4 text-green-600" />;
       case "failed":
-        return <X className="h-4 w-4 text-red-600" />;
+        return <CloseIcon className="h-4 w-4 text-red-600" />;
       case "pending":
-        return <Clock className="h-4 w-4 text-orange-600" />;
+        return <AccessTimeIcon className="h-4 w-4 text-orange-600" />;
       default:
         return null;
     }
@@ -38,7 +41,7 @@ export function PaymentHistoryCard({ payments }: { payments: Payment[] }) {
             <CardTitle>Payment History</CardTitle>
             <CardDescription>All subscription payments</CardDescription>
           </div>
-          <DollarSign className="h-7 w-7 sm:h-6 sm:w-6 md:h-5 md:w-5 text-muted-foreground" />
+          <AttachMoneyIcon className="h-7 w-7 sm:h-6 sm:w-6 md:h-5 md:w-5 text-muted-foreground" />
         </div>
       </CardHeader>
 

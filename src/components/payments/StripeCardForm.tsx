@@ -1,8 +1,10 @@
 import { useState } from 'react';
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import CircularProgress from "@mui/material/CircularProgress";
+import ErrorIcon from "@mui/icons-material/Error";
 import { PaymentElement, useStripe, useElements } from '@stripe/react-stripe-js';
 import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Loader2, AlertCircle, CheckCircle2 } from 'lucide-react';
 
 interface StripeCardFormProps {
   amount: number;
@@ -65,7 +67,7 @@ export function StripeCardForm({ amount, onSuccess, onError }: StripeCardFormPro
   if (paymentComplete) {
     return (
       <Alert className="border-green-200 bg-green-50">
-        <CheckCircle2 className="h-4 w-4 text-green-600" />
+        <CheckCircleIcon className="h-4 w-4 text-green-600" />
         <AlertDescription className="text-green-900">
           Payment successful! Redirecting...
         </AlertDescription>
@@ -77,7 +79,7 @@ export function StripeCardForm({ amount, onSuccess, onError }: StripeCardFormPro
     <form onSubmit={handleSubmit} className="space-y-4">
       {errorMessage && (
         <Alert variant="destructive">
-          <AlertCircle className="h-4 w-4" />
+          <ErrorIcon className="h-4 w-4" />
           <AlertDescription>{errorMessage}</AlertDescription>
         </Alert>
       )}
@@ -98,7 +100,7 @@ export function StripeCardForm({ amount, onSuccess, onError }: StripeCardFormPro
       >
         {isProcessing ? (
           <>
-            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            <CircularProgress className="mr-2 h-4 w-4 animate-spin" />
             Processing Payment...
           </>
         ) : (

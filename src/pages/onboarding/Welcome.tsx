@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
+import BusinessIcon from "@mui/icons-material/Business";
+import SchoolIcon from "@mui/icons-material/School";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { Building2, School } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { supabase } from "@/integrations/supabase/client";
@@ -62,7 +63,7 @@ export default function OnboardingWelcome() {
               <CardHeader>
                 <div className="flex items-center gap-4">
                   <div className="p-3 rounded-lg bg-primary/10">
-                    <School className="h-8 w-8 text-primary" />
+                    <SchoolIcon className="h-8 w-8 text-primary" />
                   </div>
                   <div>
                     <CardTitle>Set up your school</CardTitle>
@@ -83,7 +84,7 @@ export default function OnboardingWelcome() {
               <CardHeader>
                 <div className="flex items-center gap-4">
                   <div className="p-3 rounded-lg bg-primary/10">
-                    <Building2 className="h-8 w-8 text-primary" />
+                    <BusinessIcon className="h-8 w-8 text-primary" />
                   </div>
                   <div>
                     <CardTitle>Create your organization</CardTitle>

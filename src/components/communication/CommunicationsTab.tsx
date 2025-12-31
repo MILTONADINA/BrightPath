@@ -1,8 +1,12 @@
 import { useState } from "react";
+import AddIcon from "@mui/icons-material/Add";
+import ChatIcon from "@mui/icons-material/Chat";
+import DeleteIcon from "@mui/icons-material/Delete";
+import SendIcon from "@mui/icons-material/Send";
+import VisibilityIcon from "@mui/icons-material/Visibility";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Plus, Send, Eye, Trash2, MessageSquare } from "lucide-react";
 import {
   Table,
   TableBody,
@@ -76,7 +80,7 @@ export function CommunicationsTab() {
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 sm:gap-3">
             <CardTitle className="text-2xl sm:text-xl md:text-lg">Communications</CardTitle>
             <Button onClick={() => setIsCreateDialogOpen(true)} className="w-full sm:w-auto min-h-[56px] sm:min-h-[48px] md:min-h-[40px] text-lg sm:text-base md:text-sm touch-manipulation">
-              <Plus className="mr-3 sm:mr-2 h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4" />
+              <AddIcon className="mr-3 sm:mr-2 h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4" />
               New Communication
             </Button>
           </div>
@@ -86,12 +90,12 @@ export function CommunicationsTab() {
             <div>Loading communications...</div>
           ) : !communications || communications.length === 0 ? (
             <div className="text-center py-12 border-2 border-dashed rounded-lg">
-              <MessageSquare className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+              <ChatIcon className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
               <p className="text-muted-foreground mb-4">
                 No communications found. Create your first communication to get started.
               </p>
               <Button onClick={() => setIsCreateDialogOpen(true)}>
-                <Plus className="mr-2 h-4 w-4" />
+                <AddIcon className="mr-2 h-4 w-4" />
                 Create Communication
               </Button>
             </div>
@@ -158,7 +162,7 @@ export function CommunicationsTab() {
                           size="icon"
                           onClick={() => setViewingCommunication(communication)}
                         >
-                          <Eye className="h-4 w-4" />
+                          <VisibilityIcon className="h-4 w-4" />
                         </Button>
                         {communication.status === "draft" && (
                           <Button
@@ -167,7 +171,7 @@ export function CommunicationsTab() {
                             onClick={() => handleSend(communication.id)}
                             disabled={sendMutation.isPending}
                           >
-                            <Send className="h-4 w-4" />
+                            <SendIcon className="h-4 w-4" />
                           </Button>
                         )}
                         <Button
@@ -176,7 +180,7 @@ export function CommunicationsTab() {
                           onClick={() => handleDeleteClick(communication.id)}
                           aria-label={`Delete communication ${communication.id}`}
                         >
-                          <Trash2 className="h-4 w-4" />
+                          <DeleteIcon className="h-4 w-4" />
                         </Button>
                       </div>
                     </TableCell>

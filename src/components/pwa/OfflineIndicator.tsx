@@ -3,8 +3,10 @@
  * Shows sync status and offline mode indicator
  */
 
-import { Cloud, CloudOff, AlertCircle } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import CloudIcon from "@mui/icons-material/Cloud";
+import CloudOffIcon from "@mui/icons-material/CloudOff";
+import ErrorIcon from "@mui/icons-material/Error";
 import { useOfflineSync } from "@/hooks/useOfflineSync";
 
 export function OfflineIndicator() {
@@ -33,18 +35,18 @@ export function OfflineIndicator() {
       {isOnline ? (
         isSyncing ? (
           <>
-            <Cloud className="h-3 w-3 animate-pulse" />
+            <CloudIcon className="h-3 w-3 animate-pulse" />
             <span>Syncing...</span>
           </>
         ) : (
           <>
-            <AlertCircle className="h-3 w-3" />
+            <ErrorIcon className="h-3 w-3" />
             <span>{pendingCount} pending</span>
           </>
         )
       ) : (
         <>
-          <CloudOff className="h-3 w-3" />
+          <CloudOffIcon className="h-3 w-3" />
           <span>Offline</span>
         </>
       )}

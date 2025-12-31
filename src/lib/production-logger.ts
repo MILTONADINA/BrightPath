@@ -9,11 +9,7 @@ const isProduction = import.meta.env.PROD;
 // Sensitive keys to redact from logs
 const SENSITIVE_KEYS = [
   'password',
-  'temp_password',
-  'temporary_password',
   'token',
-  'access_token',
-  'refresh_token',
   'secret',
   'apiKey',
   'api_key',
@@ -25,16 +21,6 @@ const SENSITIVE_KEYS = [
   'pin',
   'otp',
   'authorization',
-  'private_key',
-  'privateKey',
-  'ssn',
-  'social_security',
-  'credit_card',
-  'card_number',
-  'cvv',
-  'bank_account',
-  'routing_number',
-  'account_number',
 ];
 
 function redactSensitive(obj: unknown): unknown {

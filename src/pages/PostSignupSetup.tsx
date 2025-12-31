@@ -1,9 +1,11 @@
 import { useState } from "react";
+import CircularProgress from "@mui/material/CircularProgress";
+import PublicIcon from "@mui/icons-material/Public";
+import SchoolIcon from "@mui/icons-material/School";
 import { useNavigate } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import { Loader2, School, Globe, Wallet } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
@@ -54,15 +56,12 @@ export default function PostSignupSetup() {
   // Auto-set currency based on country
   const handleCountryChange = (value: string) => {
     form.setValue("country", value);
-    if (value === "KE") {
-      form.setValue("currency", "KES");
-    } else if (value === "US") {
-      form.setValue("currency", "USD");
-    } else if (value === "GB") {
-      form.setValue("currency", "GBP");
-    } else {
-      form.setValue("currency", "USD"); // Default
-    }
+    // African country currency mappings
+    const currencyMap: Record<string, string> = {
+      KE: "KES", UG: "UGX", TZ: "TZS", RW: "RWF",
+      NG: "NGN", ZA: "ZAR", GH: "GHS", EG: "EGP"
+    };
+    form.setValue("currency", currencyMap[value] || "KES");
   };
 
   const onSubmit = async (values: z.infer<typeof setupSchema>) => {
@@ -126,7 +125,7 @@ export default function PostSignupSetup() {
       <Card className="w-full max-w-lg">
         <CardHeader>
           <div className="flex items-center gap-2 mb-2">
-            <School className="h-6 w-6 text-primary" />
+            <SchoolIcon className="h-6 w-6 text-primary" />
             <CardTitle className="text-2xl">Complete Your School Setup</CardTitle>
           </div>
           <CardDescription>
@@ -202,9 +201,7 @@ export default function PostSignupSetup() {
                           <SelectItem value="NG">Nigeria</SelectItem>
                           <SelectItem value="ZA">South Africa</SelectItem>
                           <SelectItem value="GH">Ghana</SelectItem>
-                          <SelectItem value="US">United States</SelectItem>
-                          <SelectItem value="GB">United Kingdom</SelectItem>
-                          <SelectItem value="IN">India</SelectItem>
+                          <SelectItem value="EG">Egypt</SelectItem>
                         </SelectContent>
                       </Select>
                       <FormMessage />
@@ -233,9 +230,7 @@ export default function PostSignupSetup() {
                         <SelectItem value="NGN">Nigerian Naira (NGN)</SelectItem>
                         <SelectItem value="ZAR">South African Rand (ZAR)</SelectItem>
                         <SelectItem value="GHS">Ghanaian Cedi (GHS)</SelectItem>
-                        <SelectItem value="USD">US Dollar (USD)</SelectItem>
-                        <SelectItem value="GBP">British Pound (GBP)</SelectItem>
-                        <SelectItem value="INR">Indian Rupee (INR)</SelectItem>
+                        <SelectItem value="EGP">Egyptian Pound (EGP)</SelectItem>
                       </SelectContent>
                     </Select>
                     <FormMessage />
@@ -246,7 +241,7 @@ export default function PostSignupSetup() {
               <Button type="submit" className="w-full" disabled={isLoading}>
                 {isLoading ? (
                   <>
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    <CircularProgress className="mr-2 h-4 w-4 animate-spin" />
                     Setting up your school...
                   </>
                 ) : (

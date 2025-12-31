@@ -1,4 +1,10 @@
 import { useState, useEffect } from "react";
+import AccessTimeIcon from "@mui/icons-material/AccessTime";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import CircularProgress from "@mui/material/CircularProgress";
+import ErrorIcon from "@mui/icons-material/Error";
+import MailIcon from "@mui/icons-material/Mail";
+import SchoolIcon from "@mui/icons-material/School";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -6,7 +12,6 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Progress } from "@/components/ui/progress";
-import { Loader2, GraduationCap, Mail, CheckCircle2, AlertCircle, Clock } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { prodConsole } from "@/lib/production-logger";
@@ -262,7 +267,7 @@ export default function ResumeSignup() {
         <Card className="w-full max-w-2xl shadow-lg">
           <CardHeader className="text-center space-y-3">
             <div className="flex justify-center mb-4">
-              <GraduationCap className="h-14 w-14 text-primary" />
+              <SchoolIcon className="h-14 w-14 text-primary" />
             </div>
             <CardTitle className="text-2xl font-bold">Resume Your Signup</CardTitle>
             <CardDescription className="text-base">
@@ -282,17 +287,17 @@ export default function ResumeSignup() {
             {/* Signup Details */}
             <div className="border rounded-lg p-4 space-y-2 bg-muted/50">
               <div className="flex items-center gap-2">
-                <Mail className="h-4 w-4 text-muted-foreground" />
+                <MailIcon className="h-4 w-4 text-muted-foreground" />
                 <span className="text-sm font-medium">Email:</span>
                 <span className="text-sm">{signupIntent.email}</span>
               </div>
               <div className="flex items-center gap-2">
-                <CheckCircle2 className="h-4 w-4 text-muted-foreground" />
+                <CheckCircleIcon className="h-4 w-4 text-muted-foreground" />
                 <span className="text-sm font-medium">Plan Type:</span>
                 <span className="text-sm capitalize">{signupIntent.choice}</span>
               </div>
               <div className="flex items-center gap-2">
-                <Clock className="h-4 w-4 text-muted-foreground" />
+                <AccessTimeIcon className="h-4 w-4 text-muted-foreground" />
                 <span className="text-sm font-medium">Expires:</span>
                 <span className="text-sm">
                   {new Date(signupIntent.expires_at).toLocaleDateString()}
@@ -307,7 +312,7 @@ export default function ResumeSignup() {
                 <ul className="space-y-1">
                   {SIGNUP_STEPS.slice(0, currentStep).map((step, idx) => (
                     <li key={step.id} className="flex items-center gap-2 text-sm">
-                      <CheckCircle2 className="h-4 w-4 text-success" />
+                      <CheckCircleIcon className="h-4 w-4 text-success" />
                       {step.name}
                     </li>
                   ))}
@@ -350,7 +355,7 @@ export default function ResumeSignup() {
       <Card className="w-full max-w-md shadow-lg">
         <CardHeader className="space-y-3 text-center">
           <div className="flex justify-center mb-4">
-            <GraduationCap className="h-14 w-14 text-primary" />
+            <SchoolIcon className="h-14 w-14 text-primary" />
           </div>
           <CardTitle className="text-2xl font-bold">Resume Your Signup</CardTitle>
           <CardDescription className="text-base">
@@ -360,7 +365,7 @@ export default function ResumeSignup() {
         <CardContent className="space-y-5">
           {error && (
             <Alert variant="destructive">
-              <AlertCircle className="h-4 w-4" />
+              <ErrorIcon className="h-4 w-4" />
               <AlertDescription>{error}</AlertDescription>
             </Alert>
           )}
@@ -412,7 +417,7 @@ export default function ResumeSignup() {
               className="w-full touch-manipulation min-h-[52px]"
               disabled={isLoading || (!token.trim() && !email.trim())}
             >
-              {isLoading && <Loader2 className="mr-2 h-5 w-5 animate-spin" />}
+              {isLoading && <CircularProgress className="mr-2 h-5 w-5 animate-spin" />}
               Resume Signup
             </Button>
 
@@ -423,7 +428,7 @@ export default function ResumeSignup() {
                 className="w-full touch-manipulation min-h-[52px]"
                 disabled={isResuming}
               >
-                {isResuming && <Loader2 className="mr-2 h-5 w-5 animate-spin" />}
+                {isResuming && <CircularProgress className="mr-2 h-5 w-5 animate-spin" />}
                 Send Resume Email
               </Button>
             )}

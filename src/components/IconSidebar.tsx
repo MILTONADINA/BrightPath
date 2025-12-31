@@ -1,21 +1,19 @@
 import { useLocation, NavLink } from "react-router-dom";
+import ApartmentIcon from "@mui/icons-material/Apartment";
+import BarChartIcon from "@mui/icons-material/BarChart";
+import BusinessIcon from "@mui/icons-material/Business";
+import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
+import CreditCardIcon from "@mui/icons-material/CreditCard";
+import HomeIcon from "@mui/icons-material/Home";
+import HowToRegIcon from "@mui/icons-material/HowToReg";
+import LocalLibraryIcon from "@mui/icons-material/LocalLibrary";
+import LogoutIcon from "@mui/icons-material/Logout";
+import ManageAccountsIcon from "@mui/icons-material/ManageAccounts";
+import MenuBookIcon from "@mui/icons-material/MenuBook";
+import PeopleIcon from "@mui/icons-material/People";
+import SchoolIcon from "@mui/icons-material/School";
 import { useAuth } from "@/contexts/AuthContext";
 import { useCapabilities } from "@/hooks/useCapabilities";
-import {
-  Home,
-  Users,
-  BookOpen,
-  CreditCard,
-  UserCog,
-  Calendar,
-  Building,
-  Building2,
-  BarChart3,
-  GraduationCap,
-  UserCheck,
-  Library,
-  LogOut,
-} from "lucide-react";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
 const getMenuItems = (): Array<{
@@ -26,50 +24,50 @@ const getMenuItems = (): Array<{
 }> => {
   return [
     // Platform Admin
-    { title: "Platform Dashboard", url: "/platform-admin/dashboard", icon: Home },
-    { title: "Tenant Directory", url: "/platform-admin/tenants", icon: Building },
+    { title: "Platform Dashboard", url: "/platform-admin/dashboard", icon: HomeIcon },
+    { title: "Tenant Directory", url: "/platform-admin/tenants", icon: ApartmentIcon },
 
     // Owner
 
     // Admin
-    { title: "Dashboard", url: "/dashboard", icon: Home },
-    { title: "Users & Roles", url: "/user-management", icon: Users },
-    { title: "School Settings", url: "/settings", icon: UserCog },
-    { title: "Academic Setup", url: "/academic-setup", icon: GraduationCap },
-    { title: "Students", url: "/students", icon: Users },
-    { title: "Staff", url: "/staff", icon: UserCog },
+    { title: "Dashboard", url: "/dashboard", icon: HomeIcon },
+    { title: "Users & Roles", url: "/user-management", icon: PeopleIcon },
+    { title: "School Settings", url: "/settings", icon: ManageAccountsIcon },
+    { title: "Academic Setup", url: "/academic-setup", icon: SchoolIcon },
+    { title: "Students", url: "/students", icon: PeopleIcon },
+    { title: "Staff", url: "/staff", icon: ManageAccountsIcon },
 
     // Principal
-    { title: "Analytics", url: "/analytics", icon: BarChart3 },
-    { title: "Grade Release", url: "/grades/release", icon: BookOpen },
+    { title: "Analytics", url: "/analytics", icon: BarChartIcon },
+    { title: "Grade Release", url: "/grades/release", icon: MenuBookIcon },
 
     // Finance
-    { title: "Fees", url: "/fees", icon: CreditCard },
-    { title: "Invoices", url: "/invoices", icon: BookOpen },
-    { title: "Payments", url: "/payments", icon: CreditCard },
+    { title: "Fees", url: "/fees", icon: CreditCardIcon },
+    { title: "Invoices", url: "/invoices", icon: MenuBookIcon },
+    { title: "Payments", url: "/payments", icon: CreditCardIcon },
 
     // Teacher
-    { title: "My Classes", url: "/my-classes", icon: Users },
-    { title: "Attendance", url: "/attendance", icon: UserCheck },
-    { title: "Grades", url: "/grades", icon: BookOpen },
-    { title: "Materials", url: "/materials", icon: Library },
+    { title: "My Classes", url: "/my-classes", icon: PeopleIcon },
+    { title: "Attendance", url: "/attendance", icon: HowToRegIcon },
+    { title: "Grades", url: "/grades", icon: MenuBookIcon },
+    { title: "Materials", url: "/materials", icon: LocalLibraryIcon },
 
     // Parent
-    { title: "Parent Home", url: "/parent-dashboard", icon: Home },
-    { title: "Child Grades", url: "/child/grades", icon: BookOpen },
-    { title: "Fees & Payment", url: "/fees", icon: CreditCard },
+    { title: "Parent Home", url: "/parent-dashboard", icon: HomeIcon },
+    { title: "Child Grades", url: "/child/grades", icon: MenuBookIcon },
+    { title: "Fees & Payment", url: "/fees", icon: CreditCardIcon },
 
     // Student
-    { title: "My Grades", url: "/grades", icon: BookOpen },
-    { title: "My Attendance", url: "/attendance", icon: UserCheck },
-    { title: "My Schedule", url: "/calendar", icon: Calendar },
-    { title: "Materials", url: "/courses/materials", icon: Library },
+    { title: "My Grades", url: "/grades", icon: MenuBookIcon },
+    { title: "My Attendance", url: "/attendance", icon: HowToRegIcon },
+    { title: "My Schedule", url: "/calendar", icon: CalendarTodayIcon },
+    { title: "Materials", url: "/courses/materials", icon: LocalLibraryIcon },
 
     // School Admin
-    { title: "School Network", url: "/school-admin/institutions", icon: Building2 },
+    { title: "School Network", url: "/school-admin/institutions", icon: BusinessIcon },
 
     // Logout (all roles)
-    { title: "Logout", url: "#", icon: LogOut, isLogout: true },
+    { title: "Logout", url: "#", icon: LogoutIcon, isLogout: true },
   ];
 };
 

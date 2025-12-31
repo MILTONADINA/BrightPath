@@ -4,6 +4,10 @@
  */
 
 import { useState } from "react";
+import MailIcon from "@mui/icons-material/Mail";
+import PersonAddIcon from "@mui/icons-material/PersonAdd";
+import SearchIcon from "@mui/icons-material/Search";
+import UploadIcon from "@mui/icons-material/Upload";
 import { SendInvitationDialog } from "@/components/admin/SendInvitationDialog";
 import { EditUserRoleDialog } from "@/components/admin/EditUserRoleDialog";
 import { BulkUserImportDialog } from "@/components/admin/BulkUserImportDialog";
@@ -15,7 +19,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { PageHeader } from "@/components/shared/PageHeader";
-import { UserPlus, Search, Mail, Upload } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
@@ -86,7 +89,7 @@ export default function UsersRoles() {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <UserPlus className="h-5 w-5" />
+            <PersonAddIcon className="h-5 w-5" />
             Add Users
           </CardTitle>
           <CardDescription>
@@ -96,11 +99,11 @@ export default function UsersRoles() {
         <CardContent>
           <div className="flex gap-3">
             <Button onClick={() => setInviteDialogOpen(true)} className="flex-1">
-              <Mail className="mr-2 h-4 w-4" />
+              <MailIcon className="mr-2 h-4 w-4" />
               Invite Single User
             </Button>
             <Button onClick={() => setBulkImportOpen(true)} variant="outline" className="flex-1">
-              <Upload className="mr-2 h-4 w-4" />
+              <UploadIcon className="mr-2 h-4 w-4" />
               Bulk Import Users
             </Button>
           </div>
@@ -118,7 +121,7 @@ export default function UsersRoles() {
         <CardContent>
           <div className="mb-4">
             <div className="relative">
-              <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
+              <SearchIcon className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
               <Input
                 placeholder="Search users..."
                 value={searchTerm}

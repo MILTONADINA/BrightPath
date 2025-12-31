@@ -1,4 +1,8 @@
 import { useState } from "react";
+import AddIcon from "@mui/icons-material/Add";
+import DeleteIcon from "@mui/icons-material/Delete";
+import EditIcon from "@mui/icons-material/Edit";
+import PublicIcon from "@mui/icons-material/Public";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -7,7 +11,6 @@ import { CalendarEventDialog } from "@/components/calendar/CalendarEventDialog";
 import { useCalendarEvents, useCalendarSettings, useDeleteCalendarEvent, CalendarEvent } from "@/hooks/useCalendarEvents";
 import { useAuth } from "@/contexts/AuthContext";
 import { format, startOfMonth, endOfMonth, isSameDay, isWeekend } from "date-fns";
-import { Plus, Calendar as CalendarIcon, Trash2, Edit, Globe } from "lucide-react";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { ErrorState } from "@/components/shared/ErrorState";
 
@@ -105,7 +108,7 @@ const Calendar = () => {
               onClick={handleCreateEvent}
               className="w-full sm:w-auto text-xl sm:text-lg md:text-sm min-h-[56px] sm:min-h-[48px] md:min-h-[40px] touch-manipulation"
             >
-              <Plus className="mr-3 sm:mr-2 h-7 w-7 sm:h-6 sm:w-6 md:h-4 md:w-4" />
+              <AddIcon className="mr-3 sm:mr-2 h-7 w-7 sm:h-6 sm:w-6 md:h-4 md:w-4" />
               Add Event
             </Button>
           )}
@@ -119,7 +122,7 @@ const Calendar = () => {
               <CardDescription className="text-lg sm:text-base md:text-sm">
                 Select a date to view events. {calendarSettings?.weekend_days && calendarSettings.weekend_days.length > 0 && (
                   <span className="flex items-center gap-2 sm:gap-1 mt-2 sm:mt-1">
-                    <Globe className="h-4 w-4 sm:h-3 sm:w-3" />
+                    <PublicIcon className="h-4 w-4 sm:h-3 sm:w-3" />
                     Weekends: {calendarSettings.weekend_days.map(d => 
                       ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][d]
                     ).join(", ")}
@@ -210,7 +213,7 @@ const Calendar = () => {
                             className="touch-manipulation"
                             onClick={() => handleEditEvent(event)}
                           >
-                            <Edit className="h-5 w-5 sm:h-4 sm:w-4" />
+                            <EditIcon className="h-5 w-5 sm:h-4 sm:w-4" />
                           </Button>
                           <Button
                             size="sm"
@@ -218,7 +221,7 @@ const Calendar = () => {
                             className="touch-manipulation"
                             onClick={() => setDeleteConfirm(event.id)}
                           >
-                            <Trash2 className="h-5 w-5 sm:h-4 sm:w-4" />
+                            <DeleteIcon className="h-5 w-5 sm:h-4 sm:w-4" />
                           </Button>
                         </div>
                       )}

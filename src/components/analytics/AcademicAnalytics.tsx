@@ -1,4 +1,8 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import EmojiEventsIcon from "@mui/icons-material/EmojiEvents";
+import MenuBookIcon from "@mui/icons-material/MenuBook";
+import PeopleIcon from "@mui/icons-material/People";
+import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import { GradeDistributionChart } from "./GradeDistributionChart";
 import { TrendChart } from "./TrendChart";
 import { StudentRankingCard } from "./StudentRankingCard";
@@ -10,7 +14,6 @@ import {
 } from "@/hooks/useAdvancedAnalytics";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { BookOpen, TrendingUp, Users, Award } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 
 export function AcademicAnalytics() {
@@ -45,7 +48,7 @@ export function AcademicAnalytics() {
             <CardTitle className="text-base sm:text-sm md:text-sm font-medium">
               Average GPA
             </CardTitle>
-            <BookOpen className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 text-muted-foreground" />
+            <MenuBookIcon className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent className="p-5 sm:p-4 md:p-6">
             <div className="text-3xl sm:text-2xl md:text-2xl font-bold">
@@ -61,7 +64,7 @@ export function AcademicAnalytics() {
             <CardTitle className="text-base sm:text-sm md:text-sm font-medium">
               Pass Rate
             </CardTitle>
-            <TrendingUp className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 text-muted-foreground" />
+            <TrendingUpIcon className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent className="p-5 sm:p-4 md:p-6">
             <div className="text-3xl sm:text-2xl md:text-2xl font-bold">
@@ -77,7 +80,7 @@ export function AcademicAnalytics() {
             <CardTitle className="text-base sm:text-sm md:text-sm font-medium">
               Top Performers
             </CardTitle>
-            <Award className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 text-muted-foreground" />
+            <EmojiEventsIcon className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent className="p-5 sm:p-4 md:p-6">
             <div className="text-3xl sm:text-2xl md:text-2xl font-bold">
@@ -93,7 +96,7 @@ export function AcademicAnalytics() {
             <CardTitle className="text-base sm:text-sm md:text-sm font-medium">
               At Risk
             </CardTitle>
-            <Users className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 text-muted-foreground" />
+            <PeopleIcon className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent className="p-5 sm:p-4 md:p-6">
             <div className="text-3xl sm:text-2xl md:text-2xl font-bold">

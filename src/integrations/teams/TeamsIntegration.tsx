@@ -1,11 +1,14 @@
 import { useState } from 'react';
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import OpenInNewIcon from "@mui/icons-material/OpenInNew";
+import PeopleIcon from "@mui/icons-material/People";
+import RefreshIcon from "@mui/icons-material/Refresh";
 import { useQuery, useMutation } from '@tanstack/react-query';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
-import { Users, ExternalLink, RefreshCw, CheckCircle } from 'lucide-react';
 
 interface Team {
     id: string;
@@ -105,12 +108,12 @@ export function TeamsIntegration() {
                 </CardHeader>
                 <CardContent>
                     <div className="text-center py-8">
-                        <Users className="h-16 w-16 mx-auto mb-4 text-[#6264A7]" />
+                        <PeopleIcon className="h-16 w-16 mx-auto mb-4 text-[#6264A7]" />
                         <p className="text-muted-foreground mb-4">
                             Connect Microsoft Teams to create class groups and sync members
                         </p>
                         <Button onClick={connectTeams} className="gap-2">
-                            <ExternalLink className="h-4 w-4" />
+                            <OpenInNewIcon className="h-4 w-4" />
                             Connect Microsoft Teams
                         </Button>
                     </div>
@@ -129,7 +132,7 @@ export function TeamsIntegration() {
                             <CardDescription>Connected and active</CardDescription>
                         </div>
                         <Badge variant="default" className="gap-1">
-                            <CheckCircle className="h-3 w-3" />
+                            <CheckCircleIcon className="h-3 w-3" />
                             Connected
                         </Badge>
                     </div>
@@ -153,7 +156,7 @@ export function TeamsIntegration() {
                             className="gap-2"
                             disabled={syncing}
                         >
-                            <RefreshCw className={`h-4 w-4 ${syncing ? 'animate-spin' : ''}`} />
+                            <RefreshIcon className={`h-4 w-4 ${syncing ? 'animate-spin' : ''}`} />
                             Sync Teams & Members
                         </Button>
                     </div>

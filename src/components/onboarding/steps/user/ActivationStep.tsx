@@ -1,4 +1,8 @@
 import { useState } from "react";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import CircularProgress from "@mui/material/CircularProgress";
+import MailIcon from "@mui/icons-material/Mail";
+import PhoneIcon from "@mui/icons-material/Phone";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -11,7 +15,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Loader2, Mail, Phone, CheckCircle2 } from "lucide-react";
 import type { OnboardingStepProps } from "@/types/onboarding";
 
 const activationSchema = z.object({
@@ -170,13 +173,13 @@ export function ActivationStep({ onNext, correlationId }: OnboardingStepProps) {
               <div className="flex items-center gap-2 text-sm text-muted-foreground">
                 {isEmail && (
                   <>
-                    <Mail className="h-4 w-4" />
+                    <MailIcon className="h-4 w-4" />
                     <span>Will send via email</span>
                   </>
                 )}
                 {isPhone && (
                   <>
-                    <Phone className="h-4 w-4" />
+                    <PhoneIcon className="h-4 w-4" />
                     <span>Will send via SMS</span>
                   </>
                 )}
@@ -191,7 +194,7 @@ export function ActivationStep({ onNext, correlationId }: OnboardingStepProps) {
               disabled={isSendingOTP || !identifier}
               className="w-full"
             >
-              {isSendingOTP && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              {isSendingOTP && <CircularProgress className="mr-2 h-4 w-4 animate-spin" />}
               Send Verification Code
             </Button>
           )}
@@ -199,7 +202,7 @@ export function ActivationStep({ onNext, correlationId }: OnboardingStepProps) {
           {otpSent && (
             <>
               <Alert>
-                <CheckCircle2 className="h-4 w-4" />
+                <CheckCircleIcon className="h-4 w-4" />
                 <AlertDescription>
                   Verification code sent to {identifier}. Enter the 6-digit code below.
                 </AlertDescription>
@@ -230,7 +233,7 @@ export function ActivationStep({ onNext, correlationId }: OnboardingStepProps) {
 
               <div className="space-y-2">
                 <Button type="submit" disabled={isVerifying || otp.length !== 6} className="w-full">
-                  {isVerifying && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                  {isVerifying && <CircularProgress className="mr-2 h-4 w-4 animate-spin" />}
                   Verify & Continue
                 </Button>
                 <Button

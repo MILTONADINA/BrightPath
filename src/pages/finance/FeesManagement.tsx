@@ -1,8 +1,10 @@
 import { useState } from "react";
+import AddIcon from "@mui/icons-material/Add";
+import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
+import SearchIcon from "@mui/icons-material/Search";
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Plus, Search, DollarSign } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import InvoicesTable from "@/components/finance/InvoicesTable";
 import PaymentsTable from "@/components/finance/PaymentsTable";
@@ -36,7 +38,7 @@ const FeesManagement = () => {
                 variant="outline"
                 onClick={() => setIsFeeStructureDialogOpen(true)}
               >
-                <DollarSign className="mr-2 h-4 w-4" />
+                <AttachMoneyIcon className="mr-2 h-4 w-4" />
                 Fee Structure
               </Button>
               <CreateInvoiceDialog />
@@ -55,7 +57,7 @@ const FeesManagement = () => {
             </TabsList>
 
             <div className="relative w-64">
-              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              <SearchIcon className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <Input
                 placeholder="Search..."
                 value={searchQuery}

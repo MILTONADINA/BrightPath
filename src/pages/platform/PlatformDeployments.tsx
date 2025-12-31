@@ -1,6 +1,6 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import DescriptionIcon from "@mui/icons-material/Description";
 import { Button } from "@/components/ui/button";
-import { Rocket, GitBranch, FileText } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 
 const PlatformDeployments = () => {
@@ -46,7 +46,7 @@ const PlatformDeployments = () => {
             <Badge variant="outline">Scheduled</Badge>
           </div>
           <Button variant="outline" className="w-full">
-            <FileText className="mr-2 h-4 w-4" />
+            <DescriptionIcon className="mr-2 h-4 w-4" />
             View Release Notes
           </Button>
         </CardContent>

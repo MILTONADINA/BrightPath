@@ -1,8 +1,10 @@
 /* eslint-disable react-refresh/only-export-components */
 import { useState, useEffect } from "react";
+import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
+import ChevronRightIcon from "@mui/icons-material/ChevronRight";
+import CloseIcon from "@mui/icons-material/Close";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
-import { X, ChevronLeft, ChevronRight } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
 interface TourStep {
@@ -115,7 +117,7 @@ export function FeatureTour({ steps, onComplete, storageKey = "feature-tour-comp
               onClick={handleSkip}
               aria-label="Close tour"
             >
-              <X className="h-4 w-4" />
+              <CloseIcon className="h-4 w-4" />
             </Button>
           </div>
         </CardHeader>
@@ -145,7 +147,7 @@ export function FeatureTour({ steps, onComplete, storageKey = "feature-tour-comp
               disabled={currentStep === 0}
               aria-label="Previous step"
             >
-              <ChevronLeft className="h-4 w-4 mr-1" />
+              <ChevronLeftIcon className="h-4 w-4 mr-1" />
               Back
             </Button>
             <Button
@@ -154,7 +156,7 @@ export function FeatureTour({ steps, onComplete, storageKey = "feature-tour-comp
               aria-label={currentStep === steps.length - 1 ? "Finish tour" : "Next step"}
             >
               {currentStep === steps.length - 1 ? "Finish" : "Next"}
-              {currentStep < steps.length - 1 && <ChevronRight className="h-4 w-4 ml-1" />}
+              {currentStep < steps.length - 1 && <ChevronRightIcon className="h-4 w-4 ml-1" />}
             </Button>
           </div>
 

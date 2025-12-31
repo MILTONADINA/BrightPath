@@ -9,6 +9,11 @@
  */
 
 import { useState, useEffect } from "react";
+import ArrowBackIcon from "@mui/icons-material/ArrowBack";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import ErrorIcon from "@mui/icons-material/Error";
+import PeopleIcon from "@mui/icons-material/People";
+import SaveIcon from "@mui/icons-material/Save";
 import { useParams, useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { PageHeader } from "@/components/shared/PageHeader";
@@ -21,7 +26,6 @@ import { toast } from "sonner";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { useAuth } from "@/contexts/AuthContext";
 import { backendApi } from "@/lib/backend-api";
-import { ArrowLeft, Save, AlertCircle, CheckCircle, Users } from "lucide-react";
 
 interface GradeEntry {
     student_id: string;
@@ -267,13 +271,13 @@ export default function GradeEntryDetail() {
         return (
             <div className="space-y-6">
                 <Alert variant="destructive">
-                    <AlertCircle className="h-4 w-4" />
+                    <ErrorIcon className="h-4 w-4" />
                     <AlertDescription>
                         Missing required parameters. Please go back and select class and subject.
                     </AlertDescription>
                 </Alert>
                 <Button onClick={() => navigate("/teacher/grade-entry")}>
-                    <ArrowLeft className="mr-2 h-4 w-4" /> Back to Grade Entry
+                    <ArrowBackIcon className="mr-2 h-4 w-4" /> Back to Grade Entry
                 </Button>
             </div>
         );
@@ -293,13 +297,13 @@ export default function GradeEntryDetail() {
         return (
             <div className="space-y-6 p-6">
                 <Alert variant="destructive">
-                    <AlertCircle className="h-4 w-4" />
+                    <ErrorIcon className="h-4 w-4" />
                     <AlertDescription>
                         {(assessmentError as Error)?.message || (rosterError as Error)?.message || "Error loading data"}
                     </AlertDescription>
                 </Alert>
                 <Button onClick={() => navigate("/teacher/grade-entry")}>
-                    <ArrowLeft className="mr-2 h-4 w-4" /> Back to Grade Entry
+                    <ArrowBackIcon className="mr-2 h-4 w-4" /> Back to Grade Entry
                 </Button>
             </div>
         );
@@ -309,11 +313,11 @@ export default function GradeEntryDetail() {
         return (
             <div className="space-y-6 p-6">
                 <Alert>
-                    <AlertCircle className="h-4 w-4" />
+                    <ErrorIcon className="h-4 w-4" />
                     <AlertDescription>Assessment not found</AlertDescription>
                 </Alert>
                 <Button onClick={() => navigate("/teacher/grade-entry")}>
-                    <ArrowLeft className="mr-2 h-4 w-4" /> Back to Grade Entry
+                    <ArrowBackIcon className="mr-2 h-4 w-4" /> Back to Grade Entry
                 </Button>
             </div>
         );
@@ -328,7 +332,7 @@ export default function GradeEntryDetail() {
             {/* Header */}
             <div className="flex items-center gap-4">
                 <Button variant="ghost" size="icon" onClick={() => navigate("/teacher/grade-entry")}>
-                    <ArrowLeft className="h-5 w-5" />
+                    <ArrowBackIcon className="h-5 w-5" />
                 </Button>
                 <div className="flex-1">
                     <PageHeader
@@ -341,7 +345,7 @@ export default function GradeEntryDetail() {
                     disabled={modifiedCount === 0 || saveMutation.isPending}
                     className="gap-2"
                 >
-                    <Save className="h-4 w-4" />
+                    <SaveIcon className="h-4 w-4" />
                     {saveMutation.isPending ? "Saving..." : `Save ${modifiedCount > 0 ? `(${modifiedCount})` : ""}`}
                 </Button>
             </div>
@@ -352,12 +356,12 @@ export default function GradeEntryDetail() {
                     <div className="flex items-center justify-between">
                         <div className="flex items-center gap-4">
                             <div className="flex items-center gap-2">
-                                <Users className="h-4 w-4 text-muted-foreground" />
+                                <PeopleIcon className="h-4 w-4 text-muted-foreground" />
                                 <span className="text-sm">{totalStudents} students</span>
                             </div>
                             <Badge variant={enteredCount === totalStudents ? "default" : "secondary"}>
                                 {enteredCount === totalStudents ? (
-                                    <><CheckCircle className="h-3 w-3 mr-1" /> Complete</>
+                                    <><CheckCircleIcon className="h-3 w-3 mr-1" /> Complete</>
                                 ) : (
                                     <>{enteredCount}/{totalStudents} entered</>
                                 )}

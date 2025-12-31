@@ -4,6 +4,18 @@
  */
 
 import { useState, useMemo } from "react";
+import AccessTimeIcon from "@mui/icons-material/AccessTime";
+import AddIcon from "@mui/icons-material/Add";
+import BarChartIcon from "@mui/icons-material/BarChart";
+import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import DeleteIcon from "@mui/icons-material/Delete";
+import DescriptionIcon from "@mui/icons-material/Description";
+import EditIcon from "@mui/icons-material/Edit";
+import ErrorIcon from "@mui/icons-material/Error";
+import MenuBookIcon from "@mui/icons-material/MenuBook";
+import PeopleIcon from "@mui/icons-material/People";
+import SearchIcon from "@mui/icons-material/Search";
 import { useNavigate } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -17,20 +29,6 @@ import { Textarea } from "@/components/ui/textarea";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { useAuth } from "@/contexts/AuthContext";
 import { backendApi } from "@/lib/backend-api";
-import {
-  Plus,
-  FileText,
-  Search,
-  Calendar,
-  Users,
-  Clock,
-  Edit,
-  Trash2,
-  AlertCircle,
-  CheckCircle,
-  BookOpen,
-  BarChart3,
-} from "lucide-react";
 import { format } from "date-fns";
 import {
   Select,
@@ -292,7 +290,7 @@ const TeacherAssessments = () => {
   const getStatusBadge = (status: string) => {
     switch (status) {
       case "released":
-        return <Badge variant="default"><CheckCircle className="h-3 w-3 mr-1" />Released</Badge>;
+        return <Badge variant="default"><CheckCircleIcon className="h-3 w-3 mr-1" />Released</Badge>;
       case "draft":
         return <Badge variant="secondary">Draft</Badge>;
       case "published":
@@ -324,7 +322,7 @@ const TeacherAssessments = () => {
           description="Create and manage assessments for your courses"
         />
         <Button onClick={() => setCreateDialogOpen(true)}>
-          <Plus className="mr-2 h-4 w-4" />
+          <AddIcon className="mr-2 h-4 w-4" />
           Create Assessment
         </Button>
       </div>
@@ -384,7 +382,7 @@ const TeacherAssessments = () => {
         <CardContent className="pt-6">
           <div className="flex flex-col md:flex-row gap-4">
             <div className="relative flex-1">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <SearchIcon className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input
                 placeholder="Search assessments..."
                 value={searchQuery}
@@ -411,7 +409,7 @@ const TeacherAssessments = () => {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <FileText className="h-5 w-5" />
+            <DescriptionIcon className="h-5 w-5" />
             My Assessments
           </CardTitle>
           <CardDescription>
@@ -436,15 +434,15 @@ const TeacherAssessments = () => {
                     </div>
                     <div className="flex items-center gap-4 text-sm text-muted-foreground">
                       <span className="flex items-center gap-1">
-                        <BookOpen className="h-3 w-3" />
+                        <MenuBookIcon className="h-3 w-3" />
                         {assessment.courses?.name} ({assessment.courses?.code})
                       </span>
                       <span className="flex items-center gap-1">
-                        <Users className="h-3 w-3" />
+                        <PeopleIcon className="h-3 w-3" />
                         {assessment.classes?.name}
                       </span>
                       <span className="flex items-center gap-1">
-                        <Calendar className="h-3 w-3" />
+                        <CalendarTodayIcon className="h-3 w-3" />
                         {format(new Date(assessment.date), "MMM d, yyyy")}
                       </span>
                       <span>Max: {assessment.total_marks} marks</span>
@@ -456,7 +454,7 @@ const TeacherAssessments = () => {
                       variant="outline"
                       onClick={() => navigate(`/grade-entry?assessment=${assessment.id}`)}
                     >
-                      <BarChart3 className="h-4 w-4 mr-1" />
+                      <BarChartIcon className="h-4 w-4 mr-1" />
                       Grade
                     </Button>
                     {assessment.status === "draft" && (
@@ -466,7 +464,7 @@ const TeacherAssessments = () => {
                         className="text-destructive hover:text-destructive"
                         onClick={() => deleteAssessment.mutate(assessment.id)}
                       >
-                        <Trash2 className="h-4 w-4" />
+                        <DeleteIcon className="h-4 w-4" />
                       </Button>
                     )}
                   </div>
@@ -475,7 +473,7 @@ const TeacherAssessments = () => {
             </div>
           ) : (
             <div className="text-center py-12 text-muted-foreground">
-              <FileText className="h-12 w-12 mx-auto mb-4 opacity-50" />
+              <DescriptionIcon className="h-12 w-12 mx-auto mb-4 opacity-50" />
               <p>
                 {searchQuery || statusFilter !== "all"
                   ? "No assessments match your search"
@@ -486,7 +484,7 @@ const TeacherAssessments = () => {
                 className="mt-4"
                 onClick={() => setCreateDialogOpen(true)}
               >
-                <Plus className="mr-2 h-4 w-4" />
+                <AddIcon className="mr-2 h-4 w-4" />
                 Create Your First Assessment
               </Button>
             </div>

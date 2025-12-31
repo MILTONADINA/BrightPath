@@ -1,6 +1,8 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import CreditCardIcon from "@mui/icons-material/CreditCard";
+import DescriptionIcon from "@mui/icons-material/Description";
+import DownloadIcon from "@mui/icons-material/Download";
 import { Button } from "@/components/ui/button";
-import { CreditCard, FileText, Download } from "lucide-react";
 
 const OrganizationBilling = () => {
   return (
@@ -13,7 +15,7 @@ const OrganizationBilling = () => {
           </p>
         </div>
         <Button>
-          <Download className="mr-2 h-4 w-4" />
+          <DownloadIcon className="mr-2 h-4 w-4" />
           Download Invoice
         </Button>
       </div>
@@ -22,7 +24,7 @@ const OrganizationBilling = () => {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <CreditCard className="h-5 w-5" />
+              <CreditCardIcon className="h-5 w-5" />
               Active Plans
             </CardTitle>
             <CardDescription>Current subscriptions across schools</CardDescription>
@@ -37,7 +39,7 @@ const OrganizationBilling = () => {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <FileText className="h-5 w-5" />
+              <DescriptionIcon className="h-5 w-5" />
               Invoices
             </CardTitle>
             <CardDescription>Payment history and upcoming renewals</CardDescription>

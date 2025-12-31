@@ -1,4 +1,8 @@
 import { Progress } from "@/components/ui/progress";
+import ArrowBackIcon from "@mui/icons-material/ArrowBack";
+import LogoutIcon from "@mui/icons-material/Logout";
+import MoreVertIcon from "@mui/icons-material/MoreVert";
+import SaveIcon from "@mui/icons-material/Save";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -6,7 +10,6 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { ArrowLeft, MoreVertical, Save, LogOut } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useNavigate } from "react-router-dom";
 import { useToast } from "@/hooks/use-toast";
@@ -77,7 +80,7 @@ export function OnboardingLayout({
                 onClick={onBack}
                 aria-label="Go back"
               >
-                <ArrowLeft className="h-4 w-4" />
+                <ArrowBackIcon className="h-4 w-4" />
               </Button>
             )}
             <div>
@@ -95,16 +98,16 @@ export function OnboardingLayout({
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button variant="ghost" size="icon" aria-label="More options">
-                    <MoreVertical className="h-4 w-4" />
+                    <MoreVertIcon className="h-4 w-4" />
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
                   <DropdownMenuItem onClick={handleSaveAndContinueLater}>
-                    <Save className="h-4 w-4 mr-2" />
+                    <SaveIcon className="h-4 w-4 mr-2" />
                     Save and Continue Later
                   </DropdownMenuItem>
                   <DropdownMenuItem onClick={() => navigate("/dashboard")}>
-                    <LogOut className="h-4 w-4 mr-2" />
+                    <LogoutIcon className="h-4 w-4 mr-2" />
                     Exit to Dashboard
                   </DropdownMenuItem>
                 </DropdownMenuContent>
@@ -133,7 +136,7 @@ export function OnboardingLayout({
                 onClick={handleSaveAndContinueLater}
                 className="text-xs"
               >
-                <Save className="h-3 w-3 mr-1" />
+                <SaveIcon className="h-3 w-3 mr-1" />
                 Save & Continue Later
               </Button>
             )}

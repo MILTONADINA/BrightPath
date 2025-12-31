@@ -1,4 +1,7 @@
 import { useState } from "react";
+import CameraAltIcon from "@mui/icons-material/CameraAlt";
+import PersonIcon from "@mui/icons-material/Person";
+import SaveIcon from "@mui/icons-material/Save";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -15,7 +18,6 @@ import {
 } from "@/components/ui/select";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useAuth } from "@/contexts/AuthContext";
-import { User, Save, Camera } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import {
@@ -25,7 +27,7 @@ import {
 } from "@/lib/constants/countries";
 
 export function UserSettings() {
-  const { user, profile } = useAuth();
+  const { PersonIcon, profile } = useAuth();
   const [settings, setSettings] = useState({
     // Personal Information
     fullName: profile?.full_name || "",
@@ -82,14 +84,14 @@ export function UserSettings() {
       <Card>
         <CardHeader className="p-4 sm:p-5 md:p-6">
           <CardTitle className="flex items-center gap-2 sm:gap-1.5 text-lg sm:text-base md:text-xl">
-            <User className="h-4 w-4 sm:h-3 sm:w-3 md:h-5 md:w-5" />
+            <PersonIcon className="h-4 w-4 sm:h-3 sm:w-3 md:h-5 md:w-5" />
             Profile Information
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4 sm:space-y-3 p-4 sm:p-5 md:p-6">
           <div className="flex flex-col sm:flex-row items-center sm:items-start gap-4 sm:gap-3">
             <div className="h-16 w-16 sm:h-14 sm:w-14 md:h-20 md:w-20 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
-              <User className="h-8 w-8 sm:h-7 sm:w-7 md:h-10 md:w-10 text-primary" />
+              <PersonIcon className="h-8 w-8 sm:h-7 sm:w-7 md:h-10 md:w-10 text-primary" />
             </div>
             <div className="text-center sm:text-left">
               <Button
@@ -97,7 +99,7 @@ export function UserSettings() {
                 size="sm"
                 className="h-9 sm:h-8 md:h-10 min-h-[44px] sm:min-h-[40px] touch-manipulation"
               >
-                <Camera className="h-4 w-4 sm:h-3 sm:w-3 mr-2" />
+                <CameraAltIcon className="h-4 w-4 sm:h-3 sm:w-3 mr-2" />
                 Change Photo
               </Button>
               <p className="text-xs sm:text-[10px] md:text-sm text-muted-foreground mt-1">
@@ -411,7 +413,7 @@ export function UserSettings() {
       {/* Save Button */}
       <div className="flex justify-end sticky bottom-0 py-4 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
         <Button onClick={handleSave} className="w-full sm:w-auto h-11 md:h-10">
-          <Save className="h-4 w-4 mr-2" />
+          <SaveIcon className="h-4 w-4 mr-2" />
           Save Settings
         </Button>
       </div>

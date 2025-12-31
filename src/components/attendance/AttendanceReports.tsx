@@ -1,4 +1,5 @@
 import { useState } from "react";
+import DownloadIcon from "@mui/icons-material/Download";
 import { useQuery } from "@tanstack/react-query";
 import { backendApi } from "@/lib/backend-api";
 import {
@@ -16,7 +17,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
-import { Download } from "lucide-react";
 import {
   Table,
   TableBody,
@@ -132,7 +132,7 @@ export function AttendanceReports() {
             variant="outline"
             className="w-full sm:w-auto sm:ml-auto text-base sm:text-sm min-h-[48px] sm:min-h-[44px] touch-manipulation"
           >
-            <Download className="mr-2.5 sm:mr-2 h-5 w-5 sm:h-4 sm:w-4" />
+            <DownloadIcon className="mr-2.5 sm:mr-2 h-5 w-5 sm:h-4 sm:w-4" />
             Export
           </Button>
         </div>

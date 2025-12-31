@@ -31,7 +31,7 @@ export function useGenerateReportCard() {
             link.remove();
             toast.success('Report card generated successfully');
         },
-        onError: (error: Error) => {
+        onError: (error: any) => {
             toast.error(error.response?.data?.message || 'Failed to generate report card');
         },
     });
@@ -46,7 +46,7 @@ export function useGenerateBulkReportCards() {
         onSuccess: (data) => {
             toast.success(`Generated ${data.generated} report cards`);
         },
-        onError: (error: Error) => {
+        onError: (error: any) => {
             toast.error(error.response?.data?.message || 'Failed to generate report cards');
         },
     });

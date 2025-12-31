@@ -1,4 +1,20 @@
 import { useState, useCallback } from "react";
+import ArrowBackIcon from "@mui/icons-material/ArrowBack";
+import AttachFileIcon from "@mui/icons-material/AttachFile";
+import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
+import ChatIcon from "@mui/icons-material/Chat";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import CloseIcon from "@mui/icons-material/Close";
+import DeleteIcon from "@mui/icons-material/Delete";
+import DownloadIcon from "@mui/icons-material/Download";
+import EmojiEventsIcon from "@mui/icons-material/EmojiEvents";
+import ErrorIcon from "@mui/icons-material/Error";
+import InsertDriveFileIcon from "@mui/icons-material/InsertDriveFile";
+import MenuBookIcon from "@mui/icons-material/MenuBook";
+import PersonIcon from "@mui/icons-material/Person";
+import SaveIcon from "@mui/icons-material/Save";
+import SendIcon from "@mui/icons-material/Send";
+import UploadIcon from "@mui/icons-material/Upload";
 import { useParams, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { format, formatDistanceToNow, isPast } from "date-fns";
@@ -34,24 +50,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import {
-  CheckCircle,
-  AlertCircle,
-  Calendar,
-  ArrowLeft,
-  Upload,
-  Download,
-  Trash2,
-  Save,
-  Send,
-  BookOpen,
-  User,
-  Award,
-  MessageSquare,
-  Paperclip,
-  File,
-  X,
-} from "lucide-react";
 import { useDropzone } from "react-dropzone";
 import { toast } from "sonner";
 
@@ -272,12 +270,12 @@ export default function StudentAssignmentDetail() {
           variant="ghost"
           onClick={() => navigate("/student/assignments")}
         >
-          <ArrowLeft className="h-4 w-4 mr-2" />
+          <ArrowBackIcon className="h-4 w-4 mr-2" />
           Back to Assignments
         </Button>
         <Card>
           <CardContent className="py-12 text-center">
-            <AlertCircle className="h-12 w-12 mx-auto mb-4 opacity-50" />
+            <ErrorIcon className="h-12 w-12 mx-auto mb-4 opacity-50" />
             <p className="text-muted-foreground">Assignment not found</p>
           </CardContent>
         </Card>
@@ -292,7 +290,7 @@ export default function StudentAssignmentDetail() {
   return (
     <div className="space-y-6">
       <Button variant="ghost" onClick={() => navigate("/student/assignments")}>
-        <ArrowLeft className="h-4 w-4 mr-2" />
+        <ArrowBackIcon className="h-4 w-4 mr-2" />
         Back to Assignments
       </Button>
 
@@ -307,7 +305,7 @@ export default function StudentAssignmentDetail() {
                   <CardTitle className="text-xl">{assignment.title}</CardTitle>
                   <CardDescription className="mt-1">
                     <span className="flex items-center gap-2">
-                      <BookOpen className="h-4 w-4" />
+                      <MenuBookIcon className="h-4 w-4" />
                       {assignment.course?.name} •{" "}
                       {assignment.class_section?.name}
                     </span>
@@ -362,7 +360,7 @@ export default function StudentAssignmentDetail() {
                         className="flex items-center justify-between p-3 border rounded-lg"
                       >
                         <div className="flex items-center gap-2">
-                          <File className="h-4 w-4 text-muted-foreground" />
+                          <InsertDriveFileIcon className="h-4 w-4 text-muted-foreground" />
                           <span className="text-sm">{file.file_name}</span>
                           <span className="text-xs text-muted-foreground">
                             ({(file.file_size / 1024).toFixed(1)} KB)
@@ -375,7 +373,7 @@ export default function StudentAssignmentDetail() {
                             window.open(file.file_url || "", "_blank")
                           }
                         >
-                          <Download className="h-4 w-4" />
+                          <DownloadIcon className="h-4 w-4" />
                         </Button>
                       </div>
                     ))}
@@ -442,7 +440,7 @@ export default function StudentAssignmentDetail() {
                           className="flex items-center justify-between p-3 border rounded-lg bg-muted/50"
                         >
                           <div className="flex items-center gap-2">
-                            <Paperclip className="h-4 w-4 text-muted-foreground" />
+                            <AttachFileIcon className="h-4 w-4 text-muted-foreground" />
                             <span className="text-sm">{file.file_name}</span>
                           </div>
                           <div className="flex items-center gap-2">
@@ -453,7 +451,7 @@ export default function StudentAssignmentDetail() {
                                 window.open(file.file_url || "", "_blank")
                               }
                             >
-                              <Download className="h-4 w-4" />
+                              <DownloadIcon className="h-4 w-4" />
                             </Button>
                             <Button
                               size="sm"
@@ -466,7 +464,7 @@ export default function StudentAssignmentDetail() {
                                 )
                               }
                             >
-                              <Trash2 className="h-4 w-4" />
+                              <DeleteIcon className="h-4 w-4" />
                             </Button>
                           </div>
                         </div>
@@ -483,7 +481,7 @@ export default function StudentAssignmentDetail() {
                           className="flex items-center justify-between p-3 border rounded-lg border-primary/50"
                         >
                           <div className="flex items-center gap-2">
-                            <Upload className="h-4 w-4 text-primary" />
+                            <UploadIcon className="h-4 w-4 text-primary" />
                             <span className="text-sm">{file.name}</span>
                             <span className="text-xs text-muted-foreground">
                               ({(file.size / 1024).toFixed(1)} KB)
@@ -495,7 +493,7 @@ export default function StudentAssignmentDetail() {
                             className="text-destructive"
                             onClick={() => removeUploadedFile(index)}
                           >
-                            <X className="h-4 w-4" />
+                            <CloseIcon className="h-4 w-4" />
                           </Button>
                         </div>
                       ))}
@@ -512,7 +510,7 @@ export default function StudentAssignmentDetail() {
                     }`}
                   >
                     <input {...getInputProps()} />
-                    <Upload className="h-8 w-8 mx-auto mb-2 text-muted-foreground" />
+                    <UploadIcon className="h-8 w-8 mx-auto mb-2 text-muted-foreground" />
                     {isDragActive ? (
                       <p className="text-primary">Drop files here...</p>
                     ) : (
@@ -543,11 +541,11 @@ export default function StudentAssignmentDetail() {
                     onClick={handleSaveDraft}
                     disabled={saveDraft.isPending}
                   >
-                    <Save className="h-4 w-4 mr-2" />
+                    <SaveIcon className="h-4 w-4 mr-2" />
                     {saveDraft.isPending ? "Saving..." : "Save Draft"}
                   </Button>
                   <Button onClick={() => setShowSubmitDialog(true)}>
-                    <Send className="h-4 w-4 mr-2" />
+                    <SendIcon className="h-4 w-4 mr-2" />
                     Submit Assignment
                   </Button>
                 </div>
@@ -562,7 +560,7 @@ export default function StudentAssignmentDetail() {
               <Card>
                 <CardHeader>
                   <CardTitle className="text-lg flex items-center gap-2">
-                    <CheckCircle className="h-5 w-5 text-green-500" />
+                    <CheckCircleIcon className="h-5 w-5 text-green-500" />
                     Submitted Successfully
                   </CardTitle>
                   <CardDescription>
@@ -595,7 +593,7 @@ export default function StudentAssignmentDetail() {
                             className="flex items-center justify-between p-3 border rounded-lg"
                           >
                             <div className="flex items-center gap-2">
-                              <File className="h-4 w-4 text-muted-foreground" />
+                              <InsertDriveFileIcon className="h-4 w-4 text-muted-foreground" />
                               <span className="text-sm">{file.file_name}</span>
                             </div>
                             <Button
@@ -605,7 +603,7 @@ export default function StudentAssignmentDetail() {
                                 window.open(file.file_url || "", "_blank")
                               }
                             >
-                              <Download className="h-4 w-4" />
+                              <DownloadIcon className="h-4 w-4" />
                             </Button>
                           </div>
                         ))}
@@ -623,7 +621,7 @@ export default function StudentAssignmentDetail() {
               <Card className="border-green-200">
                 <CardHeader className="bg-green-50 rounded-t-lg">
                   <CardTitle className="text-lg flex items-center gap-2">
-                    <Award className="h-5 w-5 text-green-600" />
+                    <EmojiEventsIcon className="h-5 w-5 text-green-600" />
                     {submission.status === "graded"
                       ? "Graded"
                       : "Returned for Revision"}
@@ -645,7 +643,7 @@ export default function StudentAssignmentDetail() {
                   {submission.feedback && (
                     <div>
                       <h4 className="font-medium mb-2 flex items-center gap-2">
-                        <MessageSquare className="h-4 w-4" />
+                        <ChatIcon className="h-4 w-4" />
                         Teacher Feedback
                       </h4>
                       <div className="bg-muted p-4 rounded-lg whitespace-pre-wrap">
@@ -656,7 +654,7 @@ export default function StudentAssignmentDetail() {
                   {submission.status === "returned" &&
                     assignment.allow_resubmission && (
                       <Alert>
-                        <AlertCircle className="h-4 w-4" />
+                        <ErrorIcon className="h-4 w-4" />
                         <AlertTitle>Revision Required</AlertTitle>
                         <AlertDescription>
                           Your teacher has returned this assignment. Please
@@ -671,7 +669,7 @@ export default function StudentAssignmentDetail() {
           {/* Cannot Submit Message */}
           {!canSubmit() && !submission && (
             <Alert variant="destructive">
-              <AlertCircle className="h-4 w-4" />
+              <ErrorIcon className="h-4 w-4" />
               <AlertTitle>Submissions Closed</AlertTitle>
               <AlertDescription>
                 {isClosed
@@ -690,7 +688,7 @@ export default function StudentAssignmentDetail() {
           <Card>
             <CardHeader className="pb-2">
               <CardTitle className="text-sm font-medium flex items-center gap-2">
-                <Calendar className="h-4 w-4" />
+                <CalendarTodayIcon className="h-4 w-4" />
                 Due Date
               </CardTitle>
             </CardHeader>
@@ -718,7 +716,7 @@ export default function StudentAssignmentDetail() {
           <Card>
             <CardHeader className="pb-2">
               <CardTitle className="text-sm font-medium flex items-center gap-2">
-                <Award className="h-4 w-4" />
+                <EmojiEventsIcon className="h-4 w-4" />
                 Points
               </CardTitle>
             </CardHeader>
@@ -774,7 +772,7 @@ export default function StudentAssignmentDetail() {
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">Assigned By</span>
                     <span className="flex items-center gap-1">
-                      <User className="h-3 w-3" />
+                      <PersonIcon className="h-3 w-3" />
                       {assignment.created_by_profile.full_name}
                     </span>
                   </div>
@@ -801,7 +799,7 @@ export default function StudentAssignmentDetail() {
           </DialogHeader>
           {isOverdue && (
             <Alert variant="destructive">
-              <AlertCircle className="h-4 w-4" />
+              <ErrorIcon className="h-4 w-4" />
               <AlertTitle>Late Submission</AlertTitle>
               <AlertDescription>
                 This submission is past the due date.

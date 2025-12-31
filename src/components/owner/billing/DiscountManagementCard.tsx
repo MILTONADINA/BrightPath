@@ -1,8 +1,11 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import AddIcon from "@mui/icons-material/Add";
+import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
+import LabelIcon from "@mui/icons-material/Label";
+import PercentIcon from "@mui/icons-material/Percent";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Plus, Percent, Calendar, Tag } from "lucide-react";
 import { useState } from "react";
 
 const DISCOUNTS = [
@@ -44,7 +47,7 @@ export function DiscountManagementCard() {
             <CardDescription>Manage promotional and discount codes</CardDescription>
           </div>
           <Button>
-            <Plus className="mr-2 h-4 w-4" />
+            <AddIcon className="mr-2 h-4 w-4" />
             Create Discount
           </Button>
         </div>
@@ -69,7 +72,7 @@ export function DiscountManagementCard() {
                 <TableRow key={discount.id}>
                   <TableCell>
                     <div className="flex items-center gap-2">
-                      <Tag className="h-4 w-4 text-muted-foreground" />
+                      <LabelIcon className="h-4 w-4 text-muted-foreground" />
                       <span className="font-mono font-medium">{discount.code}</span>
                     </div>
                     <div className="text-sm text-muted-foreground mt-1">
@@ -79,7 +82,7 @@ export function DiscountManagementCard() {
                   <TableCell>
                     <div className="flex items-center gap-1">
                       {discount.type === "percentage" ? (
-                        <Percent className="h-4 w-4" />
+                        <PercentIcon className="h-4 w-4" />
                       ) : (
                         <span>KES</span>
                       )}
@@ -108,7 +111,7 @@ export function DiscountManagementCard() {
                   </TableCell>
                   <TableCell>
                     <div className="flex items-center gap-1 text-sm">
-                      <Calendar className="h-3 w-3" />
+                      <CalendarTodayIcon className="h-3 w-3" />
                       <span>
                         {new Date(discount.validFrom).toLocaleDateString()}
                         {discount.validTo && ` - ${new Date(discount.validTo).toLocaleDateString()}`}

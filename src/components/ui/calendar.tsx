@@ -1,5 +1,6 @@
 import * as React from "react";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
+import ChevronRightIcon from "@mui/icons-material/ChevronRight";
 import { DayPicker } from "react-day-picker";
 
 import { cn } from "@/lib/utils";
@@ -42,8 +43,8 @@ function Calendar({ className, classNames, showOutsideDays = true, ...props }: C
         ...classNames,
       }}
       components={{
-        IconLeft: () => <ChevronLeft className="h-5 w-5 sm:h-4 sm:w-4" />,
-        IconRight: () => <ChevronRight className="h-5 w-5 sm:h-4 sm:w-4" />,
+        IconLeft: () => <ChevronLeftIcon className="h-5 w-5 sm:h-4 sm:w-4" />,
+        IconRight: () => <ChevronRightIcon className="h-5 w-5 sm:h-4 sm:w-4" />,
       }}
       {...props}
     />

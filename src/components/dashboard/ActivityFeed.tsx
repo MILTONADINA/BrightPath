@@ -1,4 +1,6 @@
 import { useState } from "react";
+import RefreshIcon from "@mui/icons-material/Refresh";
+import TimelineIcon from "@mui/icons-material/Timeline";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -7,7 +9,6 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
 import { useActivities, getActivityIcon, getActivityColor, formatActivityDescription } from "@/hooks/useActivityFeed";
 import { formatDistanceToNow } from "date-fns";
-import { RefreshCw, Activity } from "lucide-react";
 import {
   Select,
   SelectContent,
@@ -49,7 +50,7 @@ export function ActivityFeed() {
       <CardHeader>
         <div className="flex items-center justify-between gap-3 sm:gap-3 flex-wrap">
           <CardTitle className="flex items-center gap-3 sm:gap-2 text-xl sm:text-lg">
-            <Activity className="h-7 w-7 sm:h-5 sm:w-5" />
+            <TimelineIcon className="h-7 w-7 sm:h-5 sm:w-5" />
             Recent Activity
           </CardTitle>
           <div className="flex items-center gap-3 sm:gap-2">
@@ -72,7 +73,7 @@ export function ActivityFeed() {
               disabled={isLoading}
               className="h-11 w-11 sm:h-10 sm:w-10 min-h-[44px] sm:min-h-[40px] min-w-[44px] sm:min-w-[40px] touch-manipulation"
             >
-              <RefreshCw className={`h-6 w-6 sm:h-4 sm:w-4 ${isLoading ? "animate-spin" : ""}`} />
+              <RefreshIcon className={`h-6 w-6 sm:h-4 sm:w-4 ${isLoading ? "animate-spin" : ""}`} />
             </Button>
           </div>
         </div>
@@ -85,7 +86,7 @@ export function ActivityFeed() {
             </div>
           ) : filteredActivities.length === 0 ? (
             <div className="text-center py-12 sm:py-8">
-              <Activity className="h-16 w-16 sm:h-12 sm:w-12 text-muted-foreground mx-auto mb-4" />
+              <TimelineIcon className="h-16 w-16 sm:h-12 sm:w-12 text-muted-foreground mx-auto mb-4" />
               <p className="text-base sm:text-sm text-muted-foreground">No recent activity</p>
             </div>
           ) : (

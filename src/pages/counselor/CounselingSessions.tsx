@@ -1,4 +1,8 @@
 import { useState } from "react";
+import AddIcon from "@mui/icons-material/Add";
+import CancelIcon from "@mui/icons-material/Cancel";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import SearchIcon from "@mui/icons-material/Search";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -7,7 +11,6 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Label } from "@/components/ui/label";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { Plus, Search, CheckCircle, XCircle } from "lucide-react";
 import { useCounselingSessions, useCreateSession, useUpdateSessionStatus } from "@/hooks/useCounseling";
 import { format } from "date-fns";
 import { useStudents } from "@/hooks/useStudents";
@@ -49,10 +52,9 @@ export default function CounselingSessions() {
         });
     };
 
-    const getStudentName = (s: Record<string, unknown>) => {
-        const studentData = s.student as { first_name?: string; last_name?: string } | null;
-        if (!studentData) return "Unknown Student";
-        return `${studentData.first_name} ${studentData.last_name}`;
+    const getStudentName = (s: any) => {
+        if (!s.student) return "Unknown Student";
+        return `${s.student.first_name} ${s.student.last_name}`;
     }
 
     const filteredSessions = sessions.filter(s => {
@@ -74,7 +76,7 @@ export default function CounselingSessions() {
                     <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
                         <DialogTrigger asChild>
                             <Button>
-                                <Plus className="h-4 w-4 mr-2" />
+                                <AddIcon className="h-4 w-4 mr-2" />
                                 Schedule Session
                             </Button>
                         </DialogTrigger>
@@ -110,7 +112,7 @@ export default function CounselingSessions() {
                                     <Label>Type</Label>
                                     <select
                                         className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
-                                        onChange={(e) => setNewSession({ ...newSession, type: e.target.value as 'academic' | 'behavioral' | 'career' | 'personal' })}
+                                        onChange={(e) => setNewSession({ ...newSession, type: e.target.value as any })}
                                         value={newSession.type}
                                     >
                                         <option value="academic">Academic Guidance</option>
@@ -134,7 +136,7 @@ export default function CounselingSessions() {
                 </CardHeader>
                 <CardContent>
                     <div className="mb-4 relative">
-                        <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                        <SearchIcon className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
                         <Input
                             placeholder="Search sessions..."
                             className="pl-10"
@@ -173,10 +175,10 @@ export default function CounselingSessions() {
                                         {session.status === "scheduled" && (
                                             <div className="flex gap-2">
                                                 <Button variant="ghost" size="icon" title="Complete" onClick={() => updateStatus({ id: session.id, status: "completed" })}>
-                                                    <CheckCircle className="h-4 w-4 text-success" />
+                                                    <CheckCircleIcon className="h-4 w-4 text-success" />
                                                 </Button>
                                                 <Button variant="ghost" size="icon" title="Cancel" onClick={() => updateStatus({ id: session.id, status: "cancelled" })}>
-                                                    <XCircle className="h-4 w-4 text-destructive" />
+                                                    <CancelIcon className="h-4 w-4 text-destructive" />
                                                 </Button>
                                             </div>
                                         )}

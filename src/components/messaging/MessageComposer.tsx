@@ -1,4 +1,7 @@
 import { useState } from "react";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import CircularProgress from "@mui/material/CircularProgress";
+import ErrorIcon from "@mui/icons-material/Error";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -9,7 +12,6 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { useToast } from "@/hooks/use-toast";
 import { consentService, MessageChannel } from "@/lib/consents/consentService";
 import { useAuth } from "@/contexts/AuthContext";
-import { Loader2, AlertCircle, CheckCircle2 } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { backendApi } from "@/lib/backend-api";
 import { supabase } from "@/integrations/supabase/client";
@@ -241,7 +243,7 @@ export function MessageComposer({
 
         {isChecking && (
           <Alert>
-            <Loader2 className="h-4 w-4 animate-spin" />
+            <CircularProgress className="h-4 w-4 animate-spin" />
             <AlertDescription>Checking consent status...</AlertDescription>
           </Alert>
         )}
@@ -249,9 +251,9 @@ export function MessageComposer({
         {consentStatus && !isChecking && (
           <Alert variant={consentStatus.canSend ? "default" : "destructive"}>
             {consentStatus.canSend ? (
-              <CheckCircle2 className="h-4 w-4" />
+              <CheckCircleIcon className="h-4 w-4" />
             ) : (
-              <AlertCircle className="h-4 w-4" />
+              <ErrorIcon className="h-4 w-4" />
             )}
             <AlertDescription>
               {consentStatus.canSend ? (
@@ -290,7 +292,7 @@ export function MessageComposer({
           type="submit"
           disabled={isSending || !consentStatus?.canSend}
         >
-          {isSending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+          {isSending && <CircularProgress className="mr-2 h-4 w-4 animate-spin" />}
           Send Message
         </Button>
       </form>

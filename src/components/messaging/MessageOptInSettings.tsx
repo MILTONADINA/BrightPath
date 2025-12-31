@@ -4,27 +4,30 @@
  */
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import ChatBubbleIcon from "@mui/icons-material/ChatBubble";
+import ChatIcon from "@mui/icons-material/Chat";
+import NotificationsIcon from "@mui/icons-material/Notifications";
+import SmartphoneIcon from "@mui/icons-material/Smartphone";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { useMessaging } from "@/hooks/useMessaging";
-import { MessageSquare, Smartphone, MessageCircle, Bell } from "lucide-react";
 
 export function MessageOptInSettings() {
   const { optIns, updateOptIn, isUpdating } = useMessaging();
 
   const channelConfig = {
     sms: {
-      icon: Smartphone,
+      icon: SmartphoneIcon,
       label: "SMS Messages",
       description: "Receive text messages for important updates",
     },
     whatsapp: {
-      icon: MessageCircle,
+      icon: ChatBubbleIcon,
       label: "WhatsApp",
       description: "Get notifications via WhatsApp",
     },
     push: {
-      icon: Bell,
+      icon: NotificationsIcon,
       label: "Push Notifications",
       description: "Receive push notifications on your device",
     },
@@ -43,7 +46,7 @@ export function MessageOptInSettings() {
     <Card>
       <CardHeader>
         <div className="flex items-center gap-3">
-          <MessageSquare className="h-6 w-6 text-primary" />
+          <ChatIcon className="h-6 w-6 text-primary" />
           <div>
             <CardTitle>Messaging Preferences</CardTitle>
             <CardDescription>

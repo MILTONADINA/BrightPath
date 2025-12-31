@@ -12,7 +12,7 @@ export interface SyncQueueItem {
     id: string;
     operation: 'create' | 'update' | 'delete';
     table: string;
-    data: Record<string, unknown>;
+    data: any;
     timestamp: number;
     retryCount: number;
     status: 'pending' | 'syncing' | 'failed' | 'completed';
@@ -25,7 +25,7 @@ export interface SyncQueueItem {
 export async function queueOperation(
     operation: 'create' | 'update' | 'delete',
     table: string,
-    data: Record<string, unknown>
+    data: any
 ): Promise<string> {
     const db = await getDB();
 

@@ -1,8 +1,9 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import CloseIcon from "@mui/icons-material/Close";
+import StorageIcon from "@mui/icons-material/Storage";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
-import { Database, X } from "lucide-react";
 import { useBatchOperations } from "@/hooks/useBatchOperations";
 import { formatDistanceToNow } from "date-fns";
 
@@ -28,7 +29,7 @@ export default function BatchOperations() {
     <div className="container mx-auto px-6 sm:px-4 py-10 sm:py-8 max-w-6xl">
       <div className="mb-8 sm:mb-6">
         <h1 className="text-5xl sm:text-3xl font-bold flex items-center gap-4 sm:gap-2">
-          <Database className="h-12 w-12 sm:h-8 sm:w-8" />
+          <StorageIcon className="h-12 w-12 sm:h-8 sm:w-8" />
           Batch Operations
         </h1>
         <p className="text-xl sm:text-base text-muted-foreground mt-3 sm:mt-2">
@@ -76,7 +77,7 @@ export default function BatchOperations() {
                           onClick={() => cancelBatchOperation(op.id)}
                           className="touch-manipulation min-h-[48px] sm:min-h-[36px]"
                         >
-                          <X className="h-6 w-6 sm:h-4 sm:w-4 mr-2 sm:mr-1" />
+                          <CloseIcon className="h-6 w-6 sm:h-4 sm:w-4 mr-2 sm:mr-1" />
                           Cancel
                         </Button>
                       )}
@@ -91,7 +92,7 @@ export default function BatchOperations() {
             </div>
           ) : (
             <div className="text-center py-12 sm:py-8 text-muted-foreground">
-              <Database className="h-16 w-16 sm:h-12 sm:w-12 mx-auto mb-3 sm:mb-2 opacity-50" />
+              <StorageIcon className="h-16 w-16 sm:h-12 sm:w-12 mx-auto mb-3 sm:mb-2 opacity-50" />
               <p className="text-lg sm:text-base">No batch operations</p>
               <p className="text-base sm:text-sm">Batch operations will appear here</p>
             </div>

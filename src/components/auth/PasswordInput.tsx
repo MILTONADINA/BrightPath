@@ -1,7 +1,10 @@
 import { useState, useRef, useEffect } from "react";
+import CheckIcon from "@mui/icons-material/Check";
+import CloseIcon from "@mui/icons-material/Close";
+import VisibilityIcon from "@mui/icons-material/Visibility";
+import VisibilityOffIcon from "@mui/icons-material/VisibilityOff";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Eye, EyeOff, Check, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface PasswordInputProps {
@@ -89,9 +92,9 @@ export function PasswordInput({
           tabIndex={-1}
         >
           {showPassword ? (
-            <EyeOff className="h-4 w-4" />
+            <VisibilityOffIcon className="h-4 w-4" />
           ) : (
-            <Eye className="h-4 w-4" />
+            <VisibilityIcon className="h-4 w-4" />
           )}
         </button>
       </div>
@@ -101,12 +104,12 @@ export function PasswordInput({
         <div className="flex items-center gap-2 text-sm">
           {passwordsMatch ? (
             <>
-              <Check className="h-4 w-4 text-success" />
+              <CheckIcon className="h-4 w-4 text-success" />
               <span className="text-success font-medium">Passwords match</span>
             </>
           ) : (
             <>
-              <X className="h-4 w-4 text-destructive" />
+              <CloseIcon className="h-4 w-4 text-destructive" />
               <span className="text-destructive">Passwords do not match</span>
             </>
           )}
@@ -121,9 +124,9 @@ export function PasswordInput({
             hasMinLength ? "text-success" : "text-muted-foreground"
           )}>
             {hasMinLength ? (
-              <Check className="h-3 w-3" />
+              <CheckIcon className="h-3 w-3" />
             ) : (
-              <X className="h-3 w-3" />
+              <CloseIcon className="h-3 w-3" />
             )}
             <span>At least 8 characters</span>
           </div>
@@ -133,9 +136,9 @@ export function PasswordInput({
             hasUpperCase ? "text-success" : "text-muted-foreground"
           )}>
             {hasUpperCase ? (
-              <Check className="h-3 w-3" />
+              <CheckIcon className="h-3 w-3" />
             ) : (
-              <X className="h-3 w-3" />
+              <CloseIcon className="h-3 w-3" />
             )}
             <span>One uppercase letter</span>
           </div>
@@ -145,9 +148,9 @@ export function PasswordInput({
             hasLowerCase ? "text-success" : "text-muted-foreground"
           )}>
             {hasLowerCase ? (
-              <Check className="h-3 w-3" />
+              <CheckIcon className="h-3 w-3" />
             ) : (
-              <X className="h-3 w-3" />
+              <CloseIcon className="h-3 w-3" />
             )}
             <span>One lowercase letter</span>
           </div>
@@ -157,9 +160,9 @@ export function PasswordInput({
             hasNumber ? "text-success" : "text-muted-foreground"
           )}>
             {hasNumber ? (
-              <Check className="h-3 w-3" />
+              <CheckIcon className="h-3 w-3" />
             ) : (
-              <X className="h-3 w-3" />
+              <CloseIcon className="h-3 w-3" />
             )}
             <span>One number</span>
           </div>
@@ -169,9 +172,9 @@ export function PasswordInput({
             hasSpecialChar ? "text-success" : "text-muted-foreground"
           )}>
             {hasSpecialChar ? (
-              <Check className="h-3 w-3" />
+              <CheckIcon className="h-3 w-3" />
             ) : (
-              <X className="h-3 w-3" />
+              <CloseIcon className="h-3 w-3" />
             )}
             <span>One special character (!@#$%^&*)</span>
           </div>

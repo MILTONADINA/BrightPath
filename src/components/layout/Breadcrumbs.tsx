@@ -3,8 +3,9 @@
  * Shows hierarchical path: Home / Finance / Invoices / INV-1234
  */
 
-import { ChevronRight, Home } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
+import ChevronRightIcon from "@mui/icons-material/ChevronRight";
+import HomeIcon from "@mui/icons-material/Home";
 import { Fragment } from "react";
 
 interface BreadcrumbItem {
@@ -50,12 +51,12 @@ export function Breadcrumbs({ items }: BreadcrumbsProps) {
         className="flex items-center hover:text-foreground transition-colors touch-manipulation min-h-[44px] sm:min-h-0"
         aria-label="Home"
       >
-        <Home className="h-5 w-5 sm:h-4 sm:w-4" />
+        <HomeIcon className="h-5 w-5 sm:h-4 sm:w-4" />
       </Link>
 
       {breadcrumbs.slice(1).map((item) => (
         <Fragment key={item.label}>
-          <ChevronRight className="h-5 w-5 sm:h-4 sm:w-4" />
+          <ChevronRightIcon className="h-5 w-5 sm:h-4 sm:w-4" />
           {item.href ? (
             <Link
               to={item.href}

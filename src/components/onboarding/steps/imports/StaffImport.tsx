@@ -1,4 +1,12 @@
 import { useState, useRef } from "react";
+import CancelIcon from "@mui/icons-material/Cancel";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import CircularProgress from "@mui/material/CircularProgress";
+import DescriptionIcon from "@mui/icons-material/Description";
+import DownloadIcon from "@mui/icons-material/Download";
+import ErrorIcon from "@mui/icons-material/Error";
+import TableChartIcon from "@mui/icons-material/TableChart";
+import UploadIcon from "@mui/icons-material/Upload";
 import { supabase } from "@/integrations/supabase/client";
 import { backendApi } from "@/lib/backend-api";
 import { useToast } from "@/hooks/use-toast";
@@ -13,16 +21,6 @@ import {
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Progress } from "@/components/ui/progress";
-import {
-  Loader2,
-  Upload,
-  Download,
-  CheckCircle2,
-  XCircle,
-  AlertCircle,
-  FileText,
-  FileSpreadsheet,
-} from "lucide-react";
 import {
   Table,
   TableBody,
@@ -849,23 +847,23 @@ export function StaffImport({
       <CardContent className="space-y-4">
         <div className="flex gap-2 flex-wrap">
           <Button variant="outline" onClick={() => downloadTemplate("csv")}>
-            <Download className="h-4 w-4 mr-2" />
+            <DownloadIcon className="h-4 w-4 mr-2" />
             Download CSV Template
           </Button>
           <Button variant="outline" onClick={() => downloadTemplate("xlsx")}>
-            <FileSpreadsheet className="h-4 w-4 mr-2" />
+            <TableChartIcon className="h-4 w-4 mr-2" />
             Download Excel Template
           </Button>
           <Button variant="outline" onClick={downloadDepartments}>
-            <Download className="h-4 w-4 mr-2" />
+            <DownloadIcon className="h-4 w-4 mr-2" />
             Download Departments
           </Button>
           <Button variant="outline" onClick={downloadRolesList}>
-            <Download className="h-4 w-4 mr-2" />
+            <DownloadIcon className="h-4 w-4 mr-2" />
             Download Roles List
           </Button>
           <Button variant="outline" onClick={downloadAvailableClasses}>
-            <Download className="h-4 w-4 mr-2" />
+            <DownloadIcon className="h-4 w-4 mr-2" />
             Download Available Classes
           </Button>
           <Button
@@ -873,7 +871,7 @@ export function StaffImport({
             onClick={() => fileInputRef.current?.click()}
             disabled={isValidating || isImporting}
           >
-            <Upload className="h-4 w-4 mr-2" />
+            <UploadIcon className="h-4 w-4 mr-2" />
             Upload File
           </Button>
           <input
@@ -888,14 +886,14 @@ export function StaffImport({
 
         {isValidating && (
           <Alert>
-            <Loader2 className="h-4 w-4 animate-spin" />
+            <CircularProgress className="h-4 w-4 animate-spin" />
             <AlertDescription>Validating file...</AlertDescription>
           </Alert>
         )}
 
         {parsedData.length > 0 && !importResult && (
           <Alert>
-            <FileText className="h-4 w-4" />
+            <DescriptionIcon className="h-4 w-4" />
             <AlertDescription>
               Parsed {parsedData.length} rows from file
             </AlertDescription>
@@ -904,7 +902,7 @@ export function StaffImport({
 
         {validationErrors.length > 0 && (
           <Alert variant="destructive">
-            <AlertCircle className="h-4 w-4" />
+            <ErrorIcon className="h-4 w-4" />
             <AlertDescription>
               Found {validationErrors.length} validation errors. Please fix them
               before importing.
@@ -1009,9 +1007,9 @@ export function StaffImport({
             variant={importResult.failed === 0 ? "success" : "destructive"}
           >
             {importResult.failed === 0 ? (
-              <CheckCircle2 className="h-4 w-4" />
+              <CheckCircleIcon className="h-4 w-4" />
             ) : (
-              <XCircle className="h-4 w-4" />
+              <CancelIcon className="h-4 w-4" />
             )}
             <AlertDescription>
               Import complete: {importResult.successful} successful,{" "}
@@ -1040,7 +1038,7 @@ export function StaffImport({
             <div className="flex justify-end">
               <Button onClick={handleImport} disabled={isImporting}>
                 {isImporting && (
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  <CircularProgress className="mr-2 h-4 w-4 animate-spin" />
                 )}
                 Import {parsedData.length} Staff Members
               </Button>

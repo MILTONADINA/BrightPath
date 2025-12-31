@@ -1,4 +1,6 @@
 import { useState } from "react";
+import CircularProgress from "@mui/material/CircularProgress";
+import PeopleIcon from "@mui/icons-material/People";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -8,7 +10,6 @@ import { useBulkEnrollStudents } from "@/hooks/useBulkOperations";
 import { useAcademicYears, useClassSections } from "@/hooks/useAcademicData";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Badge } from "@/components/ui/badge";
-import { Users, Loader2 } from "lucide-react";
 import { StudentWithFullProfile } from "@/types/database";
 
 interface BulkEnrollDialogProps {
@@ -64,7 +65,7 @@ export function BulkEnrollDialog({ open, onOpenChange, students }: BulkEnrollDia
       <DialogContent className="max-w-2xl">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <Users className="h-5 w-5" />
+            <PeopleIcon className="h-5 w-5" />
             Bulk Enroll Students
           </DialogTitle>
         </DialogHeader>
@@ -151,7 +152,7 @@ export function BulkEnrollDialog({ open, onOpenChange, students }: BulkEnrollDia
           >
             {bulkEnrollMutation.isPending ? (
               <>
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                <CircularProgress className="mr-2 h-4 w-4 animate-spin" />
                 Enrolling...
               </>
             ) : (

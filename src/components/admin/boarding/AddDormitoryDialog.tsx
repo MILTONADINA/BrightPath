@@ -4,6 +4,8 @@
  */
 
 import { useState, useEffect } from 'react';
+import BusinessIcon from "@mui/icons-material/Business";
+import CircularProgress from "@mui/material/CircularProgress";
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -29,7 +31,6 @@ import {
 import { Switch } from '@/components/ui/switch';
 import { useCreateDormitory, useUpdateDormitory, Dormitory } from '@/hooks/useBoarding';
 import { useStaff } from '@/hooks/queries/useStaff';
-import { Loader2, Building2 } from 'lucide-react';
 
 const dormitorySchema = z.object({
     name: z.string().min(2, 'Name must be at least 2 characters'),
@@ -124,7 +125,7 @@ export function AddDormitoryDialog({ open, onOpenChange, dormitory }: AddDormito
             <DialogContent className="sm:max-w-md">
                 <DialogHeader>
                     <DialogTitle className="flex items-center gap-2">
-                        <Building2 className="h-5 w-5" />
+                        <BusinessIcon className="h-5 w-5" />
                         {isEditMode ? 'Edit Dormitory' : 'Add Dormitory'}
                     </DialogTitle>
                     <DialogDescription>
@@ -245,7 +246,7 @@ export function AddDormitoryDialog({ open, onOpenChange, dormitory }: AddDormito
                             Cancel
                         </Button>
                         <Button type="submit" disabled={isSubmitting}>
-                            {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                            {isSubmitting && <CircularProgress className="mr-2 h-4 w-4 animate-spin" />}
                             {isEditMode ? 'Update' : 'Create'}
                         </Button>
                     </DialogFooter>

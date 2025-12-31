@@ -1,7 +1,11 @@
 import { Card } from "@/components/ui/card";
+import EditIcon from "@mui/icons-material/Edit";
+import MailIcon from "@mui/icons-material/Mail";
+import PhoneIcon from "@mui/icons-material/Phone";
+import SecurityIcon from "@mui/icons-material/Security";
+import VisibilityIcon from "@mui/icons-material/Visibility";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Eye, Edit, Shield, Mail, Phone } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
 interface StaffCardProps {
@@ -49,7 +53,7 @@ export function StaffCard({ member, onManageRoles }: StaffCardProps) {
         <div className="space-y-2">
           {member.email && (
             <div className="flex items-center gap-2 text-sm">
-              <Mail className="h-4 w-4 text-muted-foreground shrink-0" />
+              <MailIcon className="h-4 w-4 text-muted-foreground shrink-0" />
               <a
                 href={`mailto:${member.email}`}
                 className="text-primary hover:underline truncate touch-manipulation min-h-[44px] flex items-center"
@@ -61,7 +65,7 @@ export function StaffCard({ member, onManageRoles }: StaffCardProps) {
           )}
           {member.phone && (
             <div className="flex items-center gap-2 text-sm">
-              <Phone className="h-4 w-4 text-muted-foreground shrink-0" />
+              <PhoneIcon className="h-4 w-4 text-muted-foreground shrink-0" />
               <a
                 href={`tel:${member.phone}`}
                 className="text-primary hover:underline touch-manipulation min-h-[44px] flex items-center"
@@ -82,20 +86,20 @@ export function StaffCard({ member, onManageRoles }: StaffCardProps) {
           ))}
         </div>
 
-        {/* Temp Password - masked for security */}
+        {/* Temp Password */}
         {member.isPending && member.temp_password && (
           <div className="flex items-center gap-2 p-2 bg-muted rounded text-xs">
-            <span className="flex-1 font-mono text-muted-foreground">••••••••</span>
+            <code className="flex-1 font-mono">{member.temp_password}</code>
             <Button
               size="sm"
               variant="ghost"
-              className="h-6 px-2 text-xs"
+              className="h-6 w-6 p-0"
               onClick={() => {
                 navigator.clipboard.writeText(member.temp_password as string);
               }}
               aria-label="Copy password"
             >
-              📋 Copy
+              📋
             </Button>
           </div>
         )}
@@ -109,7 +113,7 @@ export function StaffCard({ member, onManageRoles }: StaffCardProps) {
               className="flex-1 min-h-[44px] touch-manipulation"
               onClick={() => onManageRoles(member.id)}
             >
-              <Shield className="h-4 w-4 sm:mr-2" />
+              <SecurityIcon className="h-4 w-4 sm:mr-2" />
               <span className="hidden sm:inline">Roles</span>
             </Button>
           )}
@@ -120,7 +124,7 @@ export function StaffCard({ member, onManageRoles }: StaffCardProps) {
             onClick={() => navigate(`/staff/${member.id}`)}
             disabled={member.isPending}
           >
-            <Eye className="h-4 w-4 sm:mr-2" />
+            <VisibilityIcon className="h-4 w-4 sm:mr-2" />
             <span className="hidden sm:inline">View</span>
           </Button>
           <Button
@@ -130,7 +134,7 @@ export function StaffCard({ member, onManageRoles }: StaffCardProps) {
             onClick={() => navigate(`/staff/${member.id}/edit`)}
             disabled={member.isPending}
           >
-            <Edit className="h-4 w-4 sm:mr-2" />
+            <EditIcon className="h-4 w-4 sm:mr-2" />
             <span className="hidden sm:inline">Edit</span>
           </Button>
         </div>

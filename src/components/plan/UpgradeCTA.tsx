@@ -4,8 +4,9 @@
  */
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import AutoAwesomeIcon from "@mui/icons-material/AutoAwesome";
+import LockIcon from "@mui/icons-material/Lock";
 import { Button } from "@/components/ui/button";
-import { Lock, Sparkles } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { getFeature } from "@/lib/features/featureRegistry";
 import { getPlan } from "@/lib/features/planMatrix";
@@ -50,7 +51,7 @@ export function UpgradeCTA({ featureKey, compact = false }: UpgradeCTAProps) {
   if (compact) {
     return (
       <div className="flex items-center gap-3 p-3 border border-dashed rounded-lg bg-muted/50">
-        <Lock className="h-5 w-5 text-muted-foreground" />
+        <LockIcon className="h-5 w-5 text-muted-foreground" />
         <div className="flex-1">
           <p className="text-sm font-medium">{featureInfo.name}</p>
           <p className="text-xs text-muted-foreground">Requires {featureInfo.plan} plan</p>
@@ -67,12 +68,12 @@ export function UpgradeCTA({ featureKey, compact = false }: UpgradeCTAProps) {
       <CardHeader>
         <div className="flex items-center gap-3">
           <div className="p-3 rounded-full bg-primary/10">
-            <Lock className="h-6 w-6 text-primary" />
+            <LockIcon className="h-6 w-6 text-primary" />
           </div>
           <div>
             <CardTitle className="flex items-center gap-2">
               {featureInfo.name}
-              <Sparkles className="h-4 w-4 text-primary" />
+              <AutoAwesomeIcon className="h-4 w-4 text-primary" />
             </CardTitle>
             <CardDescription>Available on {featureInfo.plan} plan and higher</CardDescription>
           </div>
@@ -81,7 +82,7 @@ export function UpgradeCTA({ featureKey, compact = false }: UpgradeCTAProps) {
       <CardContent className="space-y-4">
         <p className="text-sm text-muted-foreground">{featureInfo.description}</p>
         <Button onClick={() => navigate("/settings/subscription")} className="w-full">
-          <Sparkles className="mr-2 h-4 w-4" />
+          <AutoAwesomeIcon className="mr-2 h-4 w-4" />
           Upgrade Now
         </Button>
       </CardContent>

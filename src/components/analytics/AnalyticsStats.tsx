@@ -1,7 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
+import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
+import PeopleIcon from "@mui/icons-material/People";
+import SchoolIcon from "@mui/icons-material/School";
+import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import { backendApi } from "@/lib/backend-api";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Users, GraduationCap, DollarSign, TrendingUp } from "lucide-react";
 
 export default function AnalyticsStats() {
   const { data: stats } = useQuery({
@@ -22,25 +25,25 @@ export default function AnalyticsStats() {
     {
       title: "Total Students",
       value: stats?.totalStudents || 0,
-      icon: Users,
+      icon: PeopleIcon,
       color: "text-blue-500",
     },
     {
       title: "Pass Rate",
       value: `${stats?.passRate || 0}%`,
-      icon: GraduationCap,
+      icon: SchoolIcon,
       color: "text-green-500",
     },
     {
       title: "Revenue",
       value: `$${stats?.revenue.toLocaleString() || 0}`,
-      icon: DollarSign,
+      icon: AttachMoneyIcon,
       color: "text-yellow-500",
     },
     {
       title: "Attendance Rate",
       value: `${stats?.attendanceRate || 0}%`,
-      icon: TrendingUp,
+      icon: TrendingUpIcon,
       color: "text-purple-500",
     },
   ];

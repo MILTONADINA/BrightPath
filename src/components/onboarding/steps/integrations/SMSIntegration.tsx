@@ -1,4 +1,8 @@
 import { useState } from "react";
+import CancelIcon from "@mui/icons-material/Cancel";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import CircularProgress from "@mui/material/CircularProgress";
+import InfoIcon from "@mui/icons-material/Info";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -11,7 +15,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Loader2, CheckCircle2, XCircle, Info } from "lucide-react";
 
 const smsSchema = z.object({
   apiKey: z.string().min(10, "API key is required"),
@@ -153,7 +156,7 @@ export function SMSIntegration({
       <CardContent>
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
           <Alert>
-            <Info className="h-4 w-4" />
+            <InfoIcon className="h-4 w-4" />
             <AlertDescription>
               We support popular SMS providers like Africa's Talking, Twilio, and Infobip
             </AlertDescription>
@@ -224,9 +227,9 @@ export function SMSIntegration({
           {testResult && (
             <Alert variant={testResult.success ? "default" : "destructive"}>
               {testResult.success ? (
-                <CheckCircle2 className="h-4 w-4" />
+                <CheckCircleIcon className="h-4 w-4" />
               ) : (
-                <XCircle className="h-4 w-4" />
+                <CancelIcon className="h-4 w-4" />
               )}
               <AlertDescription>
                 {testResult.message}
@@ -244,11 +247,11 @@ export function SMSIntegration({
               onClick={handleSubmit(onTest)}
               disabled={isTesting}
             >
-              {isTesting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              {isTesting && <CircularProgress className="mr-2 h-4 w-4 animate-spin" />}
               Send Test SMS
             </Button>
             <Button type="submit" disabled={isSaving}>
-              {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              {isSaving && <CircularProgress className="mr-2 h-4 w-4 animate-spin" />}
               Save Settings
             </Button>
           </div>

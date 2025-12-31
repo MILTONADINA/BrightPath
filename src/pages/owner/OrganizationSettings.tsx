@@ -1,6 +1,9 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import ApartmentIcon from "@mui/icons-material/Apartment";
+import SaveIcon from "@mui/icons-material/Save";
+import SecurityIcon from "@mui/icons-material/Security";
+import SettingsIcon from "@mui/icons-material/Settings";
 import { Button } from "@/components/ui/button";
-import { Settings, Building, Shield, Save } from "lucide-react";
 
 const OrganizationSettings = () => {
   return (
@@ -13,7 +16,7 @@ const OrganizationSettings = () => {
           </p>
         </div>
         <Button>
-          <Save className="mr-2 h-4 w-4" />
+          <SaveIcon className="mr-2 h-4 w-4" />
           Save Changes
         </Button>
       </div>
@@ -22,7 +25,7 @@ const OrganizationSettings = () => {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <Building className="h-5 w-5" />
+              <ApartmentIcon className="h-5 w-5" />
               Organization Profile
             </CardTitle>
             <CardDescription>Branding and contact information</CardDescription>
@@ -37,7 +40,7 @@ const OrganizationSettings = () => {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <Shield className="h-5 w-5" />
+              <SecurityIcon className="h-5 w-5" />
               Regulatory Information
             </CardTitle>
             <CardDescription>Compliance and legal details</CardDescription>

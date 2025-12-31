@@ -1,6 +1,7 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import TrendingDownIcon from "@mui/icons-material/TrendingDown";
+import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import { Progress } from "@/components/ui/progress";
-import { TrendingUp, TrendingDown } from "lucide-react";
 
 export function CoursePerformanceCard() {
   const courses = [
@@ -22,9 +23,9 @@ export function CoursePerformanceCard() {
               <span className="font-medium text-lg sm:text-base">{course.name}</span>
               <div className="flex items-center gap-3 sm:gap-2">
                 {course.trend === "up" ? (
-                  <TrendingUp className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 text-green-500 shrink-0" />
+                  <TrendingUpIcon className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 text-green-500 shrink-0" />
                 ) : (
-                  <TrendingDown className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 text-red-500 shrink-0" />
+                  <TrendingDownIcon className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 text-red-500 shrink-0" />
                 )}
                 <span className="font-bold text-lg sm:text-base">{course.average}%</span>
               </div>

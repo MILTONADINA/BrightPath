@@ -1,8 +1,9 @@
 import { Button } from "@/components/ui/button";
+import CloseIcon from "@mui/icons-material/Close";
+import SearchIcon from "@mui/icons-material/Search";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
-import { X, Search } from "lucide-react";
 import { useState } from "react";
 import { FilterState } from "@/types/common";
 
@@ -54,7 +55,7 @@ export function InvoiceFilters({ onFilterChange }: InvoiceFiltersProps) {
             size="sm"
             onClick={handleClearFilters}
           >
-            <X className="mr-2 h-4 w-4" />
+            <CloseIcon className="mr-2 h-4 w-4" />
             Clear All
           </Button>
         )}
@@ -65,7 +66,7 @@ export function InvoiceFilters({ onFilterChange }: InvoiceFiltersProps) {
         <div className="col-span-2 space-y-2">
           <Label htmlFor="search">Search</Label>
           <div className="relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
               id="search"
               placeholder="Invoice number, customer..."

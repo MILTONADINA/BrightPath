@@ -1,7 +1,9 @@
 import { useState } from "react";
+import CircularProgress from "@mui/material/CircularProgress";
+import DownloadIcon from "@mui/icons-material/Download";
+import MenuBookIcon from "@mui/icons-material/MenuBook";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { BookOpen, Download, Loader2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -54,7 +56,7 @@ export function UserGuideSection() {
     <Card>
       <CardHeader>
         <div className="flex items-center gap-2">
-          <BookOpen className="h-5 w-5 text-primary" />
+          <MenuBookIcon className="h-5 w-5 text-primary" />
           <CardTitle>User Guide</CardTitle>
         </div>
         <CardDescription>
@@ -77,7 +79,7 @@ export function UserGuideSection() {
         </div>
 
         <div className="flex items-center gap-3 p-4 bg-blue-50 dark:bg-blue-950 rounded-lg border border-blue-200 dark:border-blue-800">
-          <BookOpen className="h-8 w-8 text-blue-600 dark:text-blue-400" />
+          <MenuBookIcon className="h-8 w-8 text-blue-600 dark:text-blue-400" />
           <div className="flex-1">
             <p className="text-sm font-medium text-blue-900 dark:text-blue-100">
               Personalized for Your School
@@ -96,12 +98,12 @@ export function UserGuideSection() {
         >
           {isGenerating ? (
             <>
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              <CircularProgress className="mr-2 h-4 w-4 animate-spin" />
               Generating Guide...
             </>
           ) : (
             <>
-              <Download className="mr-2 h-4 w-4" />
+              <DownloadIcon className="mr-2 h-4 w-4" />
               Download PDF User Guide
             </>
           )}

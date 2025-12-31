@@ -1,8 +1,9 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import CreditCardIcon from "@mui/icons-material/CreditCard";
+import VisibilityIcon from "@mui/icons-material/Visibility";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Eye, CreditCard } from "lucide-react";
 import { format } from "date-fns";
 import { useState } from "react";
 import { InvoiceDetailDialog } from "../owner/billing/InvoiceDetailDialog";
@@ -96,7 +97,7 @@ export function SubscriptionInvoiceList({ invoices }: { invoices: BillingInvoice
                           variant="outline"
                           onClick={() => handleViewInvoice(invoice)}
                         >
-                          <Eye className="h-4 w-4 mr-1" />
+                          <VisibilityIcon className="h-4 w-4 mr-1" />
                           View
                         </Button>
                         {invoice.status !== "paid" && invoice.status !== "cancelled" && (
@@ -104,7 +105,7 @@ export function SubscriptionInvoiceList({ invoices }: { invoices: BillingInvoice
                             size="sm"
                             onClick={() => handlePayInvoice(invoice)}
                           >
-                            <CreditCard className="h-4 w-4 mr-1" />
+                            <CreditCardIcon className="h-4 w-4 mr-1" />
                             Pay
                           </Button>
                         )}

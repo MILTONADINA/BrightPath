@@ -3,8 +3,9 @@
  * Allows users to switch between supported languages
  */
 
-import { Check, Globe } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import CheckIcon from "@mui/icons-material/Check";
+import PublicIcon from "@mui/icons-material/Public";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -36,7 +37,7 @@ export function LanguageSelector() {
           aria-label={`Change language. Current language: ${currentLocaleName}`}
           className="min-h-[44px] min-w-[44px] touch-manipulation"
         >
-          <Globe className="h-4 w-4 mr-2" aria-hidden="true" />
+          <PublicIcon className="h-4 w-4 mr-2" aria-hidden="true" />
           <span className="sr-only md:not-sr-only">{currentLocaleName}</span>
         </Button>
       </DropdownMenuTrigger>
@@ -50,7 +51,7 @@ export function LanguageSelector() {
           >
             <span>{locale.locale_name}</span>
             {locale.locale_code === currentLocale && (
-              <Check className="h-4 w-4 ml-2" aria-hidden="true" />
+              <CheckIcon className="h-4 w-4 ml-2" aria-hidden="true" />
             )}
           </DropdownMenuItem>
         ))}

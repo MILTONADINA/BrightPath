@@ -1,5 +1,11 @@
 
 import { useState, useEffect } from "react";
+import AddIcon from "@mui/icons-material/Add";
+import CircularProgress from "@mui/material/CircularProgress";
+import DeleteIcon from "@mui/icons-material/Delete";
+import EditIcon from "@mui/icons-material/Edit";
+import LabelIcon from "@mui/icons-material/Label";
+import SearchIcon from "@mui/icons-material/Search";
 import {
   useFeeStructures,
   useCreateFeeStructure,
@@ -12,7 +18,6 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Plus, Tag, Pencil, Trash2, Search, Loader2 } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -171,7 +176,7 @@ export default function FeeProfiles() {
           </p>
         </div>
         <Button onClick={handleOpenCreate}>
-          <Plus className="mr-2 h-4 w-4" />
+          <AddIcon className="mr-2 h-4 w-4" />
           Create Structure
         </Button>
       </div>
@@ -181,13 +186,13 @@ export default function FeeProfiles() {
           <div className="flex justify-between items-center">
             <div>
               <CardTitle className="flex items-center gap-2">
-                <Tag className="h-5 w-5" />
+                <LabelIcon className="h-5 w-5" />
                 Fee Structures
               </CardTitle>
               <CardDescription>Manage tuition, boarding, and other fees</CardDescription>
             </div>
             <div className="relative w-64">
-              <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
+              <SearchIcon className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
               <Input
                 placeholder="Search fees..."
                 className="pl-8"
@@ -199,7 +204,7 @@ export default function FeeProfiles() {
         </CardHeader>
         <CardContent>
           {isLoading ? (
-            <div className="flex justify-center py-8"><Loader2 className="animate-spin h-8 w-8" /></div>
+            <div className="flex justify-center py-8"><CircularProgress className="animate-spin h-8 w-8" /></div>
           ) : (
             <Table>
               <TableHeader>
@@ -236,10 +241,10 @@ export default function FeeProfiles() {
                       </TableCell>
                       <TableCell className="text-right">
                         <Button variant="ghost" size="icon" onClick={() => handleEdit(structure)}>
-                          <Pencil className="h-4 w-4" />
+                          <EditIcon className="h-4 w-4" />
                         </Button>
                         <Button variant="ghost" size="icon" className="text-destructive" onClick={() => setDeleteId(structure.id)}>
-                          <Trash2 className="h-4 w-4" />
+                          <DeleteIcon className="h-4 w-4" />
                         </Button>
                       </TableCell>
                     </TableRow>
@@ -366,7 +371,7 @@ export default function FeeProfiles() {
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setIsDialogOpen(false)}>Cancel</Button>
               <Button type="submit" disabled={isBusy}>
-                {isBusy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                {isBusy && <CircularProgress className="mr-2 h-4 w-4 animate-spin" />}
                 {editingId ? "Update" : "Create"}
               </Button>
             </DialogFooter>

@@ -1,4 +1,8 @@
 import { useState } from "react";
+import AccessTimeIcon from "@mui/icons-material/AccessTime";
+import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
+import DescriptionIcon from "@mui/icons-material/Description";
+import TableChartIcon from "@mui/icons-material/TableChart";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import {
@@ -10,7 +14,6 @@ import {
 } from "@/components/ui/select";
 import { useClassSections } from "@/hooks/useAcademicData";
 import { useClassTimetable } from "@/hooks/useTimetable";
-import { Calendar, Clock, FileSpreadsheet, Wand2, FileText } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { printTimetable, exportTimetableToExcel } from "@/lib/timetable-export";
@@ -161,7 +164,7 @@ export function ClassTimetableTab() {
                 onClick={handlePrint}
                 disabled={!selectedClass || !timetable || timetable.length === 0}
               >
-                <Clock className="mr-2 h-4 w-4" />
+                <AccessTimeIcon className="mr-2 h-4 w-4" />
                 Print Timetable
               </Button>
               <Button
@@ -169,7 +172,7 @@ export function ClassTimetableTab() {
                 onClick={handleExportExcel}
                 disabled={!selectedClass || !timetable || timetable.length === 0}
               >
-                <FileSpreadsheet className="mr-2 h-4 w-4" />
+                <TableChartIcon className="mr-2 h-4 w-4" />
                 Export Excel
               </Button>
               <Button
@@ -177,7 +180,7 @@ export function ClassTimetableTab() {
                 onClick={handleExportCSV}
                 disabled={!selectedClass || !timetable || timetable.length === 0}
               >
-                <FileText className="mr-2 h-4 w-4" />
+                <DescriptionIcon className="mr-2 h-4 w-4" />
                 Export CSV
               </Button>
             </div>
@@ -198,7 +201,7 @@ export function ClassTimetableTab() {
               <div>Loading timetable...</div>
             ) : !timetable || timetable.length === 0 ? (
               <div className="text-center py-12 border-2 border-dashed rounded-lg">
-                <Calendar className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+                <CalendarTodayIcon className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
                 <p className="text-muted-foreground">
                   No timetable set for this class. Add slots in the "Manage Slots" tab.
                 </p>
@@ -269,7 +272,7 @@ export function ClassTimetableTab() {
       {!selectedClass && (
         <Card>
           <CardContent className="py-12 text-center">
-            <Calendar className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+            <CalendarTodayIcon className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
             <p className="text-muted-foreground">
               Select a class to view its weekly timetable
             </p>

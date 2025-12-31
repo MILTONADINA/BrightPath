@@ -1,21 +1,62 @@
 /**
  * Breadcrumb Component
- * Migrated to Chakra UI v2
- * Blueprint Compliance: Chakra UI (Line 47)
+ * Migrated from Chakra UI to MUI
  */
 
-import {
-    Breadcrumb as ChakraBreadcrumb,
-    BreadcrumbItem,
-    BreadcrumbLink
-} from "@chakra-ui/react";
+import MuiBreadcrumbs from "@mui/material/Breadcrumbs";
+import MuiLink from "@mui/material/Link";
+import Typography from "@mui/material/Typography";
 import * as React from "react";
 
-export const Breadcrumb = ChakraBreadcrumb;
-export { BreadcrumbItem, BreadcrumbLink };
+export interface BreadcrumbProps {
+  children: React.ReactNode;
+  className?: string;
+  separator?: React.ReactNode;
+}
 
-// Aliases for compatibility
-export const BreadcrumbList = ChakraBreadcrumb;
-export const BreadcrumbPage = BreadcrumbLink;
-export const BreadcrumbCurrentLink = BreadcrumbLink;
-export const BreadcrumbSeparator = ({ children }: { children?: React.ReactNode }) => <span>{children || "/"}</span>;
+export const Breadcrumb = ({ children, className, separator = "/", ...props }: BreadcrumbProps) => (
+  <MuiBreadcrumbs separator={separator} className={className} {...props}>
+    {children}
+  </MuiBreadcrumbs>
+);
+
+export const BreadcrumbList = Breadcrumb;
+
+export const BreadcrumbItem = ({ children, className }: { children: React.ReactNode; className?: string }) => (
+  <span className={className}>{children}</span>
+);
+
+export const BreadcrumbLink = ({ 
+  children, 
+  href, 
+  className,
+  asChild,
+  ...props 
+}: { 
+  children: React.ReactNode; 
+  href?: string;
+  className?: string;
+  asChild?: boolean;
+}) => {
+  if (asChild && React.isValidElement(children)) {
+    return children;
+  }
+  
+  return (
+    <MuiLink href={href} underline="hover" color="inherit" className={className} {...props}>
+      {children}
+    </MuiLink>
+  );
+};
+
+export const BreadcrumbPage = ({ children, className }: { children: React.ReactNode; className?: string }) => (
+  <Typography color="text.primary" className={className}>
+    {children}
+  </Typography>
+);
+
+export const BreadcrumbCurrentLink = BreadcrumbPage;
+
+export const BreadcrumbSeparator = ({ children }: { children?: React.ReactNode }) => (
+  <span>{children || "/"}</span>
+);

@@ -4,6 +4,13 @@
  */
 
 import { useState, useEffect } from "react";
+import AccessTimeIcon from "@mui/icons-material/AccessTime";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import CreditCardIcon from "@mui/icons-material/CreditCard";
+import DescriptionIcon from "@mui/icons-material/Description";
+import DownloadIcon from "@mui/icons-material/Download";
+import ErrorIcon from "@mui/icons-material/Error";
+import ReceiptIcon from "@mui/icons-material/Receipt";
 import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -15,7 +22,6 @@ import { PageHeader } from "@/components/shared/PageHeader";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { formatCurrency } from "@/lib/utils";
-import { FileText, CreditCard, CheckCircle, Clock, AlertCircle, Download, Receipt } from "lucide-react";
 import { format } from "date-fns";
 
 interface Invoice {
@@ -130,15 +136,15 @@ const StudentFees = () => {
   const getStatusIcon = (status: string) => {
     switch (status) {
       case "paid":
-        return <CheckCircle className="h-4 w-4 text-green-600" />;
+        return <CheckCircleIcon className="h-4 w-4 text-green-600" />;
       case "partial":
-        return <Clock className="h-4 w-4 text-yellow-600" />;
+        return <AccessTimeIcon className="h-4 w-4 text-yellow-600" />;
       case "pending":
-        return <Clock className="h-4 w-4 text-orange-600" />;
+        return <AccessTimeIcon className="h-4 w-4 text-orange-600" />;
       case "overdue":
-        return <AlertCircle className="h-4 w-4 text-red-600" />;
+        return <ErrorIcon className="h-4 w-4 text-red-600" />;
       default:
-        return <FileText className="h-4 w-4" />;
+        return <DescriptionIcon className="h-4 w-4" />;
     }
   };
 
@@ -178,7 +184,7 @@ const StudentFees = () => {
           description="View statements and payment history"
         />
         <Alert>
-          <AlertCircle className="h-4 w-4" />
+          <ErrorIcon className="h-4 w-4" />
           <AlertDescription>
             Student profile not found. Please contact your administrator.
           </AlertDescription>
@@ -199,7 +205,7 @@ const StudentFees = () => {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Total Invoiced</CardTitle>
-            <FileText className="h-4 w-4 text-muted-foreground" />
+            <DescriptionIcon className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">
@@ -211,7 +217,7 @@ const StudentFees = () => {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Total Paid</CardTitle>
-            <CheckCircle className="h-4 w-4 text-green-600" />
+            <CheckCircleIcon className="h-4 w-4 text-green-600" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold text-green-600">
@@ -223,7 +229,7 @@ const StudentFees = () => {
         <Card className={totalOutstanding > 0 ? "border-destructive" : ""}>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Outstanding Balance</CardTitle>
-            <CreditCard className="h-4 w-4 text-muted-foreground" />
+            <CreditCardIcon className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
             <div className={`text-2xl font-bold ${totalOutstanding > 0 ? "text-destructive" : "text-green-600"}`}>
@@ -240,7 +246,7 @@ const StudentFees = () => {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <FileText className="h-5 w-5" />
+            <DescriptionIcon className="h-5 w-5" />
             Fee Statements
           </CardTitle>
           <CardDescription>All invoices for your account</CardDescription>
@@ -248,7 +254,7 @@ const StudentFees = () => {
         <CardContent>
           {!invoices || invoices.length === 0 ? (
             <Alert>
-              <AlertCircle className="h-4 w-4" />
+              <ErrorIcon className="h-4 w-4" />
               <AlertDescription>No invoices found.</AlertDescription>
             </Alert>
           ) : (
@@ -315,7 +321,7 @@ const StudentFees = () => {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <Receipt className="h-5 w-5" />
+            <ReceiptIcon className="h-5 w-5" />
             Payment History
           </CardTitle>
           <CardDescription>Completed payments</CardDescription>
@@ -323,7 +329,7 @@ const StudentFees = () => {
         <CardContent>
           {!payments || payments.length === 0 ? (
             <Alert>
-              <AlertCircle className="h-4 w-4" />
+              <ErrorIcon className="h-4 w-4" />
               <AlertDescription>No payment history found.</AlertDescription>
             </Alert>
           ) : (
@@ -376,7 +382,7 @@ const StudentFees = () => {
 
       {/* Info Notice */}
       <Alert>
-        <AlertCircle className="h-4 w-4" />
+        <ErrorIcon className="h-4 w-4" />
         <AlertDescription>
           For payments or any fee-related inquiries, please contact your parent/guardian or the school finance office.
         </AlertDescription>

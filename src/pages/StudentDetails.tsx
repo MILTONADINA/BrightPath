@@ -1,9 +1,13 @@
 import { useParams, useNavigate } from "react-router-dom";
+import ArrowBackIcon from "@mui/icons-material/ArrowBack";
+import CreditCardIcon from "@mui/icons-material/CreditCard";
+import DescriptionIcon from "@mui/icons-material/Description";
+import PersonIcon from "@mui/icons-material/Person";
+import SchoolIcon from "@mui/icons-material/School";
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { ArrowLeft, User, GraduationCap, CreditCard, FileText } from "lucide-react";
 
 export default function StudentDetails() {
   const { id } = useParams<{ id: string }>();
@@ -14,7 +18,7 @@ export default function StudentDetails() {
       <div className="space-y-6">
         <div className="flex items-center gap-4">
           <Button variant="ghost" size="icon" onClick={() => navigate(-1)}>
-            <ArrowLeft className="h-4 w-4" />
+            <ArrowBackIcon className="h-4 w-4" />
           </Button>
           <div>
             <h1 className="text-3xl font-bold">Student Details</h1>
@@ -25,19 +29,19 @@ export default function StudentDetails() {
         <Tabs defaultValue="overview" className="space-y-4">
           <TabsList>
             <TabsTrigger value="overview">
-              <User className="mr-2 h-4 w-4" />
+              <PersonIcon className="mr-2 h-4 w-4" />
               Overview
             </TabsTrigger>
             <TabsTrigger value="academics">
-              <GraduationCap className="mr-2 h-4 w-4" />
+              <SchoolIcon className="mr-2 h-4 w-4" />
               Academics
             </TabsTrigger>
             <TabsTrigger value="finance">
-              <CreditCard className="mr-2 h-4 w-4" />
+              <CreditCardIcon className="mr-2 h-4 w-4" />
               Finance
             </TabsTrigger>
             <TabsTrigger value="documents">
-              <FileText className="mr-2 h-4 w-4" />
+              <DescriptionIcon className="mr-2 h-4 w-4" />
               Documents
             </TabsTrigger>
           </TabsList>

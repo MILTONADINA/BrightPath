@@ -1,10 +1,13 @@
 import { useQuery } from "@tanstack/react-query";
+import CreditCardIcon from "@mui/icons-material/CreditCard";
+import HowToRegIcon from "@mui/icons-material/HowToReg";
+import MenuBookIcon from "@mui/icons-material/MenuBook";
+import TimelineIcon from "@mui/icons-material/Timeline";
 import { supabase } from "@/integrations/supabase/client";
 import { prodConsole } from "@/lib/production-logger";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Activity, BookOpen, CreditCard, UserCheck } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import { Skeleton } from "@/components/ui/skeleton";
 
@@ -100,7 +103,7 @@ export function StudentActivityLog({ studentId }: StudentActivityLogProps) {
           description: `Grade posted for ${grade.assessments?.courses?.name || grade.assessments?.name || "Assessment"}`,
           score: `${grade.score}/${grade.assessments?.total_marks || 100}`,
           timestamp: grade.submitted_at || new Date().toISOString(),
-          icon: BookOpen,
+          icon: MenuBookIcon,
           color: "text-blue-500",
         });
       });
@@ -113,7 +116,7 @@ export function StudentActivityLog({ studentId }: StudentActivityLogProps) {
           description: "Fee payment received",
           amount: `KES ${Number(payment.amount).toLocaleString()}`,
           timestamp: payment.paid_at || new Date().toISOString(),
-          icon: CreditCard,
+          icon: CreditCardIcon,
           color: "text-green-500",
         });
       });
@@ -125,7 +128,7 @@ export function StudentActivityLog({ studentId }: StudentActivityLogProps) {
           type: "attendance",
           description: `Marked ${record.status}`,
           timestamp: record.created_at || new Date().toISOString(),
-          icon: UserCheck,
+          icon: HowToRegIcon,
           color: "text-purple-500",
         });
       });
@@ -133,7 +136,7 @@ export function StudentActivityLog({ studentId }: StudentActivityLogProps) {
       // Convert activities table entries
       if (activitiesData) {
         activitiesData.forEach(activity => {
-          const icon = Activity;
+          const icon = TimelineIcon;
           const color = "text-gray-500";
           let description = activity.action;
 
@@ -166,7 +169,7 @@ export function StudentActivityLog({ studentId }: StudentActivityLogProps) {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <Activity className="h-5 w-5" />
+            <TimelineIcon className="h-5 w-5" />
             Recent Activity
           </CardTitle>
         </CardHeader>
@@ -195,7 +198,7 @@ export function StudentActivityLog({ studentId }: StudentActivityLogProps) {
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
-          <Activity className="h-5 w-5" />
+          <TimelineIcon className="h-5 w-5" />
           Recent Activity
         </CardTitle>
       </CardHeader>
@@ -203,7 +206,7 @@ export function StudentActivityLog({ studentId }: StudentActivityLogProps) {
         <ScrollArea className="h-[400px] pr-4">
           {activitiesList.length === 0 ? (
             <div className="text-center py-8 text-muted-foreground">
-              <Activity className="h-8 w-8 mx-auto mb-2 opacity-50" />
+              <TimelineIcon className="h-8 w-8 mx-auto mb-2 opacity-50" />
               <p>No recent activity found</p>
             </div>
           ) : (

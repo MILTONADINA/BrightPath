@@ -1,4 +1,5 @@
 import { useState } from "react";
+import DownloadIcon from "@mui/icons-material/Download";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -11,7 +12,6 @@ import {
 } from "@/components/ui/select";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { CalendarIcon, Download } from "lucide-react";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
 import { useQuery } from "@tanstack/react-query";
@@ -334,7 +334,7 @@ export function InvoiceExportDialog({ open, onOpenChange }: InvoiceExportDialogP
             Cancel
           </Button>
           <Button onClick={handleExport} disabled={isExporting}>
-            <Download className="mr-2 h-4 w-4" />
+            <DownloadIcon className="mr-2 h-4 w-4" />
             {isExporting ? "Exporting..." : "Export"}
           </Button>
         </div>

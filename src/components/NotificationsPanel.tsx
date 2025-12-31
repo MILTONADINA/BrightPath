@@ -1,9 +1,13 @@
 import { useState } from "react";
+import ChatIcon from "@mui/icons-material/Chat";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import MailIcon from "@mui/icons-material/Mail";
+import NotificationsIcon from "@mui/icons-material/Notifications";
+import SendIcon from "@mui/icons-material/Send";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
-import { Bell, Mail, MessageSquare, CheckCircle2, Send } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -52,13 +56,13 @@ export function NotificationsPanel() {
   const getIcon = (notificationType: string | null) => {
     switch (notificationType) {
       case "sms":
-        return <MessageSquare className="h-4 w-4" />;
+        return <ChatIcon className="h-4 w-4" />;
       case "email":
-        return <Mail className="h-4 w-4" />;
+        return <MailIcon className="h-4 w-4" />;
       case "whatsapp":
-        return <MessageSquare className="h-4 w-4" />;
+        return <ChatIcon className="h-4 w-4" />;
       default:
-        return <Bell className="h-4 w-4" />;
+        return <NotificationsIcon className="h-4 w-4" />;
     }
   };
 
@@ -87,7 +91,7 @@ export function NotificationsPanel() {
     return (
       <div className="space-y-8 sm:space-y-7 md:space-y-6 lg:space-y-5">
         <div className="flex flex-col items-center justify-center py-20 sm:py-16 md:py-14 lg:py-10 text-center">
-          <Bell className="h-28 w-28 sm:h-24 sm:w-24 md:h-20 md:w-20 lg:h-16 lg:w-16 text-muted-foreground mb-7 sm:mb-6 md:mb-5 lg:mb-4" />
+          <NotificationsIcon className="h-28 w-28 sm:h-24 sm:w-24 md:h-20 md:w-20 lg:h-16 lg:w-16 text-muted-foreground mb-7 sm:mb-6 md:mb-5 lg:mb-4" />
           <p className="text-2xl sm:text-xl md:text-lg lg:text-base text-muted-foreground mb-4 sm:mb-3 md:mb-2.5 lg:mb-2">
             No notifications yet
           </p>
@@ -101,7 +105,7 @@ export function NotificationsPanel() {
           className="w-full text-2xl sm:text-xl md:text-lg lg:text-base min-h-[68px] sm:min-h-[60px] md:min-h-[52px] lg:min-h-[44px] touch-manipulation"
           onClick={handleViewAll}
         >
-          <Send className="mr-4 sm:mr-3 md:mr-2.5 lg:mr-2 h-8 w-8 sm:h-7 sm:w-7 md:h-6 md:w-6 lg:h-5 lg:w-5" />
+          <SendIcon className="mr-4 sm:mr-3 md:mr-2.5 lg:mr-2 h-8 w-8 sm:h-7 sm:w-7 md:h-6 md:w-6 lg:h-5 lg:w-5" />
           Send New Communication
         </Button>
       </div>
@@ -168,7 +172,7 @@ export function NotificationsPanel() {
                               )}
                           </span>
                           {notification.is_read && (
-                            <CheckCircle2 className="h-7 w-7 sm:h-6 sm:w-6 md:h-5 md:w-5 lg:h-4 lg:w-4 text-success" />
+                            <CheckCircleIcon className="h-7 w-7 sm:h-6 sm:w-6 md:h-5 md:w-5 lg:h-4 lg:w-4 text-success" />
                           )}
                           {!notification.is_read && (
                             <Badge variant="secondary" className="text-xs">
@@ -186,7 +190,7 @@ export function NotificationsPanel() {
                       className="w-full text-2xl sm:text-xl md:text-lg lg:text-base min-h-[64px] sm:min-h-[56px] md:min-h-[48px] lg:min-h-[40px] touch-manipulation"
                       onClick={() => handleReply(notification)}
                     >
-                      <Send className="mr-4 sm:mr-3 md:mr-2.5 lg:mr-2 h-8 w-8 sm:h-7 sm:w-7 md:h-6 md:w-6 lg:h-5 lg:w-5" />
+                      <SendIcon className="mr-4 sm:mr-3 md:mr-2.5 lg:mr-2 h-8 w-8 sm:h-7 sm:w-7 md:h-6 md:w-6 lg:h-5 lg:w-5" />
                       Reply
                     </Button>
                   )}
@@ -207,7 +211,7 @@ export function NotificationsPanel() {
             className="flex-1 text-2xl sm:text-xl md:text-lg lg:text-base min-h-[68px] sm:min-h-[60px] md:min-h-[52px] lg:min-h-[44px] touch-manipulation"
             onClick={handleViewAll}
           >
-            <MessageSquare className="mr-4 sm:mr-3 md:mr-2.5 lg:mr-2 h-8 w-8 sm:h-7 sm:w-7 md:h-6 md:w-6 lg:h-5 lg:w-5" />
+            <ChatIcon className="mr-4 sm:mr-3 md:mr-2.5 lg:mr-2 h-8 w-8 sm:h-7 sm:w-7 md:h-6 md:w-6 lg:h-5 lg:w-5" />
             <span className="hidden md:inline">View All Messages</span>
             <span className="md:hidden">All</span>
           </Button>
@@ -215,7 +219,7 @@ export function NotificationsPanel() {
             className="flex-1 text-2xl sm:text-xl md:text-lg lg:text-base min-h-[68px] sm:min-h-[60px] md:min-h-[52px] lg:min-h-[44px] touch-manipulation"
             onClick={() => setShowReplyDialog(true)}
           >
-            <Send className="mr-4 sm:mr-3 md:mr-2.5 lg:mr-2 h-8 w-8 sm:h-7 sm:w-7 md:h-6 md:w-6 lg:h-5 lg:w-5" />
+            <SendIcon className="mr-4 sm:mr-3 md:mr-2.5 lg:mr-2 h-8 w-8 sm:h-7 sm:w-7 md:h-6 md:w-6 lg:h-5 lg:w-5" />
             <span className="hidden md:inline">Send New</span>
             <span className="md:hidden">New</span>
           </Button>

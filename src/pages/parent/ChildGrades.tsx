@@ -1,4 +1,8 @@
 import { useState } from "react";
+import DescriptionIcon from "@mui/icons-material/Description";
+import EmojiEventsIcon from "@mui/icons-material/EmojiEvents";
+import ErrorIcon from "@mui/icons-material/Error";
+import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -8,7 +12,6 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useAuth } from "@/contexts/AuthContext";
 import { useChildrenForParent } from "@/hooks/useStudents";
 import { useStudentGrades } from "@/hooks/useGrades";
-import { FileText, TrendingUp, Award, AlertCircle } from "lucide-react";
 import { format } from "date-fns";
 
 const ChildGrades = () => {
@@ -93,7 +96,7 @@ const ChildGrades = () => {
           </p>
         </div>
         <Alert>
-          <AlertCircle className="h-4 w-4" />
+          <ErrorIcon className="h-4 w-4" />
           <AlertDescription>
             No children found. Please contact the school administrator to link your child's account.
           </AlertDescription>
@@ -136,7 +139,7 @@ const ChildGrades = () => {
 
       {!selectedChildId ? (
         <Alert>
-          <AlertCircle className="h-4 w-4" />
+          <ErrorIcon className="h-4 w-4" />
           <AlertDescription>
             Please select a child to view their grades.
           </AlertDescription>
@@ -148,7 +151,7 @@ const ChildGrades = () => {
             <Card>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                 <CardTitle className="text-sm font-medium">Student</CardTitle>
-                <Award className="h-4 w-4 text-muted-foreground" />
+                <EmojiEventsIcon className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
                 <div className="text-2xl font-bold">{selectedChild?.name}</div>
@@ -161,7 +164,7 @@ const ChildGrades = () => {
             <Card>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                 <CardTitle className="text-sm font-medium">Average Score</CardTitle>
-                <TrendingUp className="h-4 w-4 text-muted-foreground" />
+                <TrendingUpIcon className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
                 <div className="text-2xl font-bold">{averageScore}%</div>
@@ -174,7 +177,7 @@ const ChildGrades = () => {
             <Card>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                 <CardTitle className="text-sm font-medium">Total Assessments</CardTitle>
-                <FileText className="h-4 w-4 text-muted-foreground" />
+                <DescriptionIcon className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
                 <div className="text-2xl font-bold">{totalGrades}</div>
@@ -193,7 +196,7 @@ const ChildGrades = () => {
             </div>
           ) : totalGrades === 0 ? (
             <Alert>
-              <AlertCircle className="h-4 w-4" />
+              <ErrorIcon className="h-4 w-4" />
               <AlertDescription>
                 No grades have been released yet. Check back after the next assessment period.
               </AlertDescription>
@@ -204,7 +207,7 @@ const ChildGrades = () => {
                 <Card key={termName}>
                   <CardHeader>
                     <CardTitle className="flex items-center gap-2">
-                      <FileText className="h-5 w-5" />
+                      <DescriptionIcon className="h-5 w-5" />
                       {termName}
                     </CardTitle>
                     <CardDescription>{termGrades.length} assessments</CardDescription>

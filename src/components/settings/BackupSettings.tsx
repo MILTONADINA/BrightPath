@@ -1,4 +1,9 @@
 import { useState } from "react";
+import AccessTimeIcon from "@mui/icons-material/AccessTime";
+import CircularProgress from "@mui/material/CircularProgress";
+import DownloadIcon from "@mui/icons-material/Download";
+import StorageIcon from "@mui/icons-material/Storage";
+import UploadIcon from "@mui/icons-material/Upload";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -9,7 +14,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Download, Upload, Database, Clock, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { toJson } from "@/types/supabase-helpers";
@@ -125,7 +129,7 @@ export function BackupSettings() {
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="flex items-center gap-4">
-            <Database className="h-8 w-8 text-muted-foreground" />
+            <StorageIcon className="h-8 w-8 text-muted-foreground" />
             <div className="flex-1">
               <h4 className="font-semibold">Manual Backup</h4>
               <p className="text-sm text-muted-foreground">
@@ -139,12 +143,12 @@ export function BackupSettings() {
             >
               {isExporting ? (
                 <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  <CircularProgress className="mr-2 h-4 w-4 animate-spin" />
                   Exporting...
                 </>
               ) : (
                 <>
-                  <Download className="mr-2 h-4 w-4" />
+                  <DownloadIcon className="mr-2 h-4 w-4" />
                   Export Data
                 </>
               )}
@@ -176,7 +180,7 @@ export function BackupSettings() {
           </div>
 
           <div className="flex items-center gap-2 p-4 bg-muted rounded-lg">
-            <Clock className="h-5 w-5 text-muted-foreground" />
+            <AccessTimeIcon className="h-5 w-5 text-muted-foreground" />
             <div className="flex-1">
               <p className="text-sm font-medium">Last Backup</p>
               <p className="text-xs text-muted-foreground">Never</p>
@@ -196,7 +200,7 @@ export function BackupSettings() {
         </CardHeader>
         <CardContent>
           <div className="flex items-center gap-4">
-            <Upload className="h-8 w-8 text-muted-foreground" />
+            <UploadIcon className="h-8 w-8 text-muted-foreground" />
             <div className="flex-1">
               <h4 className="font-semibold">Import Backup</h4>
               <p className="text-sm text-muted-foreground">
@@ -204,7 +208,7 @@ export function BackupSettings() {
               </p>
             </div>
             <Button variant="outline" disabled>
-              <Upload className="mr-2 h-4 w-4" />
+              <UploadIcon className="mr-2 h-4 w-4" />
               Import Data
             </Button>
           </div>

@@ -4,6 +4,12 @@
  */
 
 import { useState, useMemo } from "react";
+import AccessTimeIcon from "@mui/icons-material/AccessTime";
+import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
+import ErrorIcon from "@mui/icons-material/Error";
+import MenuBookIcon from "@mui/icons-material/MenuBook";
+import PeopleIcon from "@mui/icons-material/People";
+import PlaceIcon from "@mui/icons-material/Place";
 import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -13,7 +19,6 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { useAuth } from "@/contexts/AuthContext";
 import { useTeacherTimetable } from "@/hooks/useTimetable";
-import { Calendar, Clock, MapPin, Users, AlertCircle, BookOpen } from "lucide-react";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
 
@@ -142,7 +147,7 @@ const TeacherTimetable = () => {
           description="Your day and week schedule with room assignments"
         />
         <Alert>
-          <AlertCircle className="h-4 w-4" />
+          <ErrorIcon className="h-4 w-4" />
           <AlertDescription>
             No timetable assigned. Your schedule will appear here once it's configured by the administrator.
           </AlertDescription>
@@ -198,7 +203,7 @@ const TeacherTimetable = () => {
           <Card className="border-2 border-primary bg-primary/5">
             <CardHeader className="pb-2">
               <CardTitle className="text-sm font-medium flex items-center gap-2">
-                <Clock className="h-4 w-4 text-primary" />
+                <AccessTimeIcon className="h-4 w-4 text-primary" />
                 Teaching Now
               </CardTitle>
             </CardHeader>
@@ -207,12 +212,12 @@ const TeacherTimetable = () => {
               <p className="text-sm text-muted-foreground">{currentPeriod.class_sections?.name}</p>
               <div className="flex items-center gap-4 mt-2 text-sm text-muted-foreground">
                 <span className="flex items-center gap-1">
-                  <Clock className="h-3 w-3" />
+                  <AccessTimeIcon className="h-3 w-3" />
                   {currentPeriod.start_time} - {currentPeriod.end_time}
                 </span>
                 {currentPeriod.room_number && (
                   <span className="flex items-center gap-1">
-                    <MapPin className="h-3 w-3" />
+                    <PlaceIcon className="h-3 w-3" />
                     Room {currentPeriod.room_number}
                   </span>
                 )}
@@ -225,7 +230,7 @@ const TeacherTimetable = () => {
           <Card>
             <CardHeader className="pb-2">
               <CardTitle className="text-sm font-medium flex items-center gap-2">
-                <Clock className="h-4 w-4" />
+                <AccessTimeIcon className="h-4 w-4" />
                 Next Class
               </CardTitle>
             </CardHeader>
@@ -234,12 +239,12 @@ const TeacherTimetable = () => {
               <p className="text-sm text-muted-foreground">{nextPeriod.class_sections?.name}</p>
               <div className="flex items-center gap-4 mt-2 text-sm text-muted-foreground">
                 <span className="flex items-center gap-1">
-                  <Clock className="h-3 w-3" />
+                  <AccessTimeIcon className="h-3 w-3" />
                   {nextPeriod.start_time} - {nextPeriod.end_time}
                 </span>
                 {nextPeriod.room_number && (
                   <span className="flex items-center gap-1">
-                    <MapPin className="h-3 w-3" />
+                    <PlaceIcon className="h-3 w-3" />
                     Room {nextPeriod.room_number}
                   </span>
                 )}
@@ -253,7 +258,7 @@ const TeacherTimetable = () => {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <Calendar className="h-5 w-5" />
+            <CalendarTodayIcon className="h-5 w-5" />
             Weekly Schedule
           </CardTitle>
           <CardDescription>Your teaching schedule and room assignments</CardDescription>
@@ -302,7 +307,7 @@ const TeacherTimetable = () => {
                           </div>
                           <div>
                             <p className="font-semibold flex items-center gap-2">
-                              <BookOpen className="h-4 w-4 text-primary" />
+                              <MenuBookIcon className="h-4 w-4 text-primary" />
                               {slot.courses?.name || "Class"}
                               {slot.courses?.code && (
                                 <Badge variant="outline" className="text-xs">
@@ -312,12 +317,12 @@ const TeacherTimetable = () => {
                             </p>
                             <div className="flex items-center gap-4 mt-1 text-sm text-muted-foreground">
                               <span className="flex items-center gap-1">
-                                <Users className="h-3 w-3" />
+                                <PeopleIcon className="h-3 w-3" />
                                 {slot.class_sections?.name || "Class"}
                               </span>
                               {slot.room_number && (
                                 <span className="flex items-center gap-1">
-                                  <MapPin className="h-3 w-3" />
+                                  <PlaceIcon className="h-3 w-3" />
                                   Room {slot.room_number}
                                 </span>
                               )}
@@ -332,7 +337,7 @@ const TeacherTimetable = () => {
                   })
                 ) : (
                   <div className="text-center py-8 text-muted-foreground">
-                    <Calendar className="h-12 w-12 mx-auto mb-4 opacity-50" />
+                    <CalendarTodayIcon className="h-12 w-12 mx-auto mb-4 opacity-50" />
                     <p>No classes scheduled for {day.label}</p>
                   </div>
                 )}

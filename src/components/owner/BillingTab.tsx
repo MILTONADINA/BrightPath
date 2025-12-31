@@ -1,6 +1,7 @@
 import { Button } from "@/components/ui/button";
+import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
+import DownloadIcon from "@mui/icons-material/Download";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { DollarSign, FileStack, Download } from "lucide-react";
 import { useState } from "react";
 import { useSubscriptionBilling } from "@/hooks/useSubscriptionBilling";
 import { BillingAnalyticsCard } from "./billing/BillingAnalyticsCard";
@@ -73,7 +74,7 @@ export function BillingTab() {
         </div>
         <div className="flex gap-2">
           <Button onClick={() => setShowGenerateDialog(true)}>
-            <DollarSign className="mr-2 h-4 w-4" />
+            <AttachMoneyIcon className="mr-2 h-4 w-4" />
             Generate Invoice
           </Button>
           <Button variant="outline" onClick={() => setShowBulkDialog(true)}>
@@ -90,7 +91,7 @@ export function BillingTab() {
               }))
             )}
           >
-            <Download className="mr-2 h-4 w-4" />
+            <DownloadIcon className="mr-2 h-4 w-4" />
             Export
           </Button>
         </div>

@@ -1,4 +1,7 @@
 import { useState } from "react";
+import CloseIcon from "@mui/icons-material/Close";
+import FilterListIcon from "@mui/icons-material/FilterList";
+import SearchIcon from "@mui/icons-material/Search";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -10,7 +13,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Search, Filter, X } from "lucide-react";
 import {
   Collapsible,
   CollapsibleContent,
@@ -65,7 +67,7 @@ export function AdvancedSearch({
       <CardContent className="space-y-4">
         <div className="flex gap-2">
           <div className="relative flex-1">
-            <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+            <SearchIcon className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
             <Input
               placeholder={placeholder}
               className="pl-10"
@@ -75,7 +77,7 @@ export function AdvancedSearch({
             />
           </div>
           <Button onClick={handleSearch}>
-            <Search className="h-4 w-4 mr-2" />
+            <SearchIcon className="h-4 w-4 mr-2" />
             Search
           </Button>
         </div>
@@ -84,7 +86,7 @@ export function AdvancedSearch({
           <div className="flex items-center justify-between">
             <CollapsibleTrigger asChild>
               <Button variant="outline" size="sm">
-                <Filter className="h-4 w-4 mr-2" />
+                <FilterListIcon className="h-4 w-4 mr-2" />
                 Filters
                 {activeFiltersCount > 0 && (
                   <Badge variant="secondary" className="ml-2">
@@ -99,7 +101,7 @@ export function AdvancedSearch({
                 size="sm"
                 onClick={handleClearFilters}
               >
-                <X className="h-4 w-4 mr-2" />
+                <CloseIcon className="h-4 w-4 mr-2" />
                 Clear All
               </Button>
             )}
@@ -186,7 +188,7 @@ export function AdvancedSearch({
                           })
                         }
                       >
-                        <X className="h-3 w-3" />
+                        <CloseIcon className="h-3 w-3" />
                       </button>
                     </Badge>
                   )

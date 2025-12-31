@@ -1,7 +1,8 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import SecurityIcon from "@mui/icons-material/Security";
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Shield, CheckCircle2 } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -40,7 +41,7 @@ export function RolePermissionsReference() {
   return (
     <div className="space-y-4">
       <div className="flex items-center gap-2 mb-4">
-        <Shield className="h-5 w-5" />
+        <SecurityIcon className="h-5 w-5" />
         <h2 className="text-2xl font-bold">Role Definitions & Permissions</h2>
       </div>
       <p className="text-muted-foreground mb-6">
@@ -70,7 +71,7 @@ export function RolePermissionsReference() {
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
                       {role.permissions.map((permission, idx) => (
                         <div key={idx} className="flex items-center gap-2 text-sm">
-                          <CheckCircle2 className="h-4 w-4 text-green-600" />
+                          <CheckCircleIcon className="h-4 w-4 text-green-600" />
                           <span className="text-muted-foreground">
                             {permission.replace(/_/g, " ").replace(/\b\w/g, (l) => l.toUpperCase())}
                           </span>

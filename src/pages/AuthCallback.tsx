@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
+import CircularProgress from "@mui/material/CircularProgress";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
-import { Loader2 } from "lucide-react";
 import { prodConsole } from "@/lib/logging/prod-console";
 
 /**
@@ -152,7 +152,7 @@ export default function AuthCallback() {
       <div className="text-center p-8 bg-white rounded-lg shadow-lg max-w-md">
         {status === "processing" && (
           <>
-            <Loader2 className="h-12 w-12 animate-spin text-blue-600 mx-auto mb-4" />
+            <CircularProgress className="h-12 w-12 animate-spin text-blue-600 mx-auto mb-4" />
             <h2 className="text-xl font-semibold mb-2">Completing Sign In...</h2>
             <p className="text-gray-600">Please wait while we set up your account</p>
           </>

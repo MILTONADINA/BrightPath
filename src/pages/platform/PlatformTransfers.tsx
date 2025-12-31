@@ -1,6 +1,8 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import AccessTimeIcon from "@mui/icons-material/AccessTime";
+import CancelIcon from "@mui/icons-material/Cancel";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import { Button } from "@/components/ui/button";
-import { CheckCircle, XCircle, Clock } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 
 const PlatformTransfers = () => {
@@ -24,7 +26,7 @@ const PlatformTransfers = () => {
               <div className="flex items-center gap-2 mb-2">
                 <h3 className="font-semibold">Dr. Wanjiku Kamau</h3>
                 <Badge variant="outline" className="gap-1">
-                  <Clock className="h-3 w-3" />
+                  <AccessTimeIcon className="h-3 w-3" />
                   Pending
                 </Badge>
               </div>
@@ -37,11 +39,11 @@ const PlatformTransfers = () => {
             </div>
             <div className="flex gap-2">
               <Button size="sm" variant="outline">
-                <XCircle className="mr-2 h-4 w-4" />
+                <CancelIcon className="mr-2 h-4 w-4" />
                 Deny
               </Button>
               <Button size="sm">
-                <CheckCircle className="mr-2 h-4 w-4" />
+                <CheckCircleIcon className="mr-2 h-4 w-4" />
                 Approve
               </Button>
             </div>

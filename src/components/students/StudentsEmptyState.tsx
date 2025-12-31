@@ -1,5 +1,7 @@
-import { Users, Plus, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import AddIcon from "@mui/icons-material/Add";
+import PeopleIcon from "@mui/icons-material/People";
+import UploadIcon from "@mui/icons-material/Upload";
 import { Card } from "@/components/ui/card";
 
 interface StudentsEmptyStateProps {
@@ -17,7 +19,7 @@ export function StudentsEmptyState({
     <Card className="p-12 text-center animate-fade-in">
       <div className="flex flex-col items-center max-w-md mx-auto">
         <div className="h-20 w-20 rounded-full bg-primary/10 flex items-center justify-center mb-6">
-          <Users className="h-10 w-10 text-primary" />
+          <PeopleIcon className="h-10 w-10 text-primary" />
         </div>
         
         <h3 className="text-2xl font-semibold mb-2">No students yet</h3>
@@ -33,7 +35,7 @@ export function StudentsEmptyState({
               onClick={onAddStudent}
               className="min-h-[44px] w-full sm:w-auto"
             >
-              <Plus className="mr-2 h-4 w-4" />
+              <AddIcon className="mr-2 h-4 w-4" />
               Add First Student
             </Button>
             
@@ -43,7 +45,7 @@ export function StudentsEmptyState({
                 onClick={onBulkImport}
                 className="min-h-[44px] w-full sm:w-auto"
               >
-                <Upload className="mr-2 h-4 w-4" />
+                <UploadIcon className="mr-2 h-4 w-4" />
                 Bulk Import
               </Button>
             )}

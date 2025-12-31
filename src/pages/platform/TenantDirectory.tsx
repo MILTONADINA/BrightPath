@@ -5,6 +5,19 @@
  */
 
 import { useState } from "react";
+import BlockIcon from "@mui/icons-material/Block";
+import BusinessIcon from "@mui/icons-material/Business";
+import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import CircularProgress from "@mui/material/CircularProgress";
+import CreditCardIcon from "@mui/icons-material/CreditCard";
+import DeleteIcon from "@mui/icons-material/Delete";
+import EditIcon from "@mui/icons-material/Edit";
+import ManageAccountsIcon from "@mui/icons-material/ManageAccounts";
+import MoreHorizIcon from "@mui/icons-material/MoreHoriz";
+import PeopleIcon from "@mui/icons-material/People";
+import SettingsIcon from "@mui/icons-material/Settings";
+import VisibilityIcon from "@mui/icons-material/Visibility";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -30,21 +43,6 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import {
-  Loader2,
-  Building2,
-  Users,
-  Calendar,
-  MoreHorizontal,
-  Edit,
-  Ban,
-  CheckCircle,
-  Trash2,
-  CreditCard,
-  Settings,
-  Eye,
-  UserCog
-} from "lucide-react";
 import { ImpersonateUserDialog } from "@/components/platform/ImpersonateUserDialog";
 import { formatDistanceToNow } from "date-fns";
 import { DashboardLayout } from "@/components/DashboardLayout";
@@ -206,7 +204,7 @@ export default function TenantDirectory() {
     return (
       <DashboardLayout>
         <div className="flex items-center justify-center min-h-[400px]">
-          <Loader2 className="h-8 w-8 animate-spin" />
+          <CircularProgress className="h-8 w-8 animate-spin" />
         </div>
       </DashboardLayout>
     );
@@ -224,7 +222,7 @@ export default function TenantDirectory() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Total Tenants</CardTitle>
-            <Building2 className="h-4 w-4 text-muted-foreground" />
+            <BusinessIcon className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{tenants?.length || 0}</div>
@@ -234,7 +232,7 @@ export default function TenantDirectory() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Active Tenants</CardTitle>
-            <Users className="h-4 w-4 text-muted-foreground" />
+            <PeopleIcon className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{tenants?.length || 0}</div>
@@ -244,7 +242,7 @@ export default function TenantDirectory() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">This Month</CardTitle>
-            <Calendar className="h-4 w-4 text-muted-foreground" />
+            <CalendarTodayIcon className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">
@@ -297,18 +295,18 @@ export default function TenantDirectory() {
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
                         <Button variant="ghost" size="sm">
-                          <MoreHorizontal className="h-4 w-4" />
+                          <MoreHorizIcon className="h-4 w-4" />
                         </Button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
                         <DropdownMenuLabel>Actions</DropdownMenuLabel>
                         <DropdownMenuSeparator />
                         <DropdownMenuItem onClick={() => handleViewDetails(tenant)}>
-                          <Eye className="mr-2 h-4 w-4" />
+                          <VisibilityIcon className="mr-2 h-4 w-4" />
                           View Details
                         </DropdownMenuItem>
                         <DropdownMenuItem onClick={() => handleManageSubscription(tenant)}>
-                          <CreditCard className="mr-2 h-4 w-4" />
+                          <CreditCardIcon className="mr-2 h-4 w-4" />
                           Manage Subscription
                         </DropdownMenuItem>
                         <DropdownMenuSeparator />
@@ -339,18 +337,18 @@ export default function TenantDirectory() {
                             }
                           }}
                         >
-                          <UserCog className="mr-2 h-4 w-4" />
+                          <ManageAccountsIcon className="mr-2 h-4 w-4" />
                           Impersonate User
                         </DropdownMenuItem>
                         <DropdownMenuSeparator />
                         {tenant.active !== false ? (
                           <DropdownMenuItem onClick={() => handleSuspend(tenant)}>
-                            <Ban className="mr-2 h-4 w-4" />
+                            <BlockIcon className="mr-2 h-4 w-4" />
                             Suspend Tenant
                           </DropdownMenuItem>
                         ) : (
                           <DropdownMenuItem onClick={() => activateTenant.mutate(tenant.id)}>
-                            <CheckCircle className="mr-2 h-4 w-4" />
+                            <CheckCircleIcon className="mr-2 h-4 w-4" />
                             Activate Tenant
                           </DropdownMenuItem>
                         )}
@@ -445,7 +443,7 @@ export default function TenantDirectory() {
               onClick={() => selectedTenant && suspendTenant.mutate(selectedTenant.id)}
               disabled={suspendTenant.isPending}
             >
-              {suspendTenant.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              {suspendTenant.isPending && <CircularProgress className="mr-2 h-4 w-4 animate-spin" />}
               Suspend
             </Button>
           </DialogFooter>

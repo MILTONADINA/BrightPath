@@ -5,6 +5,8 @@
  */
 
 import { useState, ReactNode } from "react";
+import TrendingUpIcon from "@mui/icons-material/TrendingUp";
+import WarningIcon from "@mui/icons-material/Warning";
 import {
   Card,
   CardContent,
@@ -13,7 +15,6 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { AlertTriangle, TrendingUp } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { QuotaBlockDialog } from "./QuotaBlockDialog";
 
@@ -92,7 +93,7 @@ export function QuotaGate({
         <CardHeader>
           <div className="flex items-center gap-3">
             <div className="p-2 rounded-full bg-destructive/10">
-              <AlertTriangle className="h-5 w-5 text-destructive" />
+              <WarningIcon className="h-5 w-5 text-destructive" />
             </div>
             <div className="flex-1">
               <CardTitle className="text-lg">Limit Reached</CardTitle>
@@ -138,7 +139,7 @@ export function QuotaGate({
               }}
               className="flex-1"
             >
-              <TrendingUp className="h-4 w-4 mr-2" />
+              <TrendingUpIcon className="h-4 w-4 mr-2" />
               Upgrade Plan
             </Button>
             <Button

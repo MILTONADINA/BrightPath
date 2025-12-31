@@ -10,6 +10,12 @@
  */
 
 import { useState, useMemo } from "react";
+import CancelIcon from "@mui/icons-material/Cancel";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import DescriptionIcon from "@mui/icons-material/Description";
+import PeopleIcon from "@mui/icons-material/People";
+import VisibilityIcon from "@mui/icons-material/Visibility";
+import WarningIcon from "@mui/icons-material/Warning";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -43,14 +49,6 @@ import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import {
-  CheckCircle,
-  AlertTriangle,
-  XCircle,
-  Users,
-  FileText,
-  Eye,
-} from "lucide-react";
 
 interface AssessmentCompletion {
   assessment_id: string;
@@ -368,7 +366,7 @@ const CompletenessCheck = () => {
           </CardHeader>
           <CardContent>
             <div className="flex items-center gap-2">
-              <FileText className="h-5 w-5 text-muted-foreground" />
+              <DescriptionIcon className="h-5 w-5 text-muted-foreground" />
               <span className="text-2xl font-bold">{stats.total}</span>
             </div>
           </CardContent>
@@ -379,7 +377,7 @@ const CompletenessCheck = () => {
           </CardHeader>
           <CardContent>
             <div className="flex items-center gap-2">
-              <CheckCircle className="h-5 w-5 text-green-600" />
+              <CheckCircleIcon className="h-5 w-5 text-green-600" />
               <span className="text-2xl font-bold text-green-600">{stats.complete}</span>
             </div>
           </CardContent>
@@ -390,7 +388,7 @@ const CompletenessCheck = () => {
           </CardHeader>
           <CardContent>
             <div className="flex items-center gap-2">
-              <AlertTriangle className="h-5 w-5 text-orange-600" />
+              <WarningIcon className="h-5 w-5 text-orange-600" />
               <span className="text-2xl font-bold text-orange-600">{stats.incomplete}</span>
             </div>
           </CardContent>
@@ -412,7 +410,7 @@ const CompletenessCheck = () => {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <Users className="h-5 w-5" />
+            <PeopleIcon className="h-5 w-5" />
             Grade Entry Status
           </CardTitle>
           <CardDescription>
@@ -422,7 +420,7 @@ const CompletenessCheck = () => {
         <CardContent>
           {filteredData.length === 0 ? (
             <Alert>
-              <AlertTriangle className="h-4 w-4" />
+              <WarningIcon className="h-4 w-4" />
               <AlertDescription>
                 No grade data found for the selected filters. Make sure assessments have been created and grades entered.
               </AlertDescription>
@@ -463,17 +461,17 @@ const CompletenessCheck = () => {
                     <TableCell>
                       {item.is_complete ? (
                         <Badge variant="default" className="bg-green-600">
-                          <CheckCircle className="h-3 w-3 mr-1" />
+                          <CheckCircleIcon className="h-3 w-3 mr-1" />
                           Complete
                         </Badge>
                       ) : item.completion_rate >= 50 ? (
                         <Badge variant="secondary">
-                          <AlertTriangle className="h-3 w-3 mr-1" />
+                          <WarningIcon className="h-3 w-3 mr-1" />
                           Partial
                         </Badge>
                       ) : (
                         <Badge variant="destructive">
-                          <XCircle className="h-3 w-3 mr-1" />
+                          <CancelIcon className="h-3 w-3 mr-1" />
                           Missing
                         </Badge>
                       )}
@@ -485,7 +483,7 @@ const CompletenessCheck = () => {
                           variant="outline"
                           onClick={() => handleViewMissing(item)}
                         >
-                          <Eye className="mr-2 h-4 w-4" />
+                          <VisibilityIcon className="mr-2 h-4 w-4" />
                           View Missing
                         </Button>
                       )}

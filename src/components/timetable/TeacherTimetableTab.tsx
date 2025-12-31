@@ -1,4 +1,8 @@
 import { useState, useEffect } from "react";
+import AccessTimeIcon from "@mui/icons-material/AccessTime";
+import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
+import DownloadIcon from "@mui/icons-material/Download";
+import PersonIcon from "@mui/icons-material/Person";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
@@ -10,7 +14,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useTeacherTimetable, DAYS_OF_WEEK } from "@/hooks/useTimetable";
-import { Calendar, Clock, User, Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
@@ -92,7 +95,7 @@ export function TeacherTimetableTab() {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <User className="h-5 w-5" />
+            <PersonIcon className="h-5 w-5" />
             {isAdmin ? 'Teacher Schedule' : 'My Teaching Schedule'}
           </CardTitle>
         </CardHeader>
@@ -123,11 +126,11 @@ export function TeacherTimetableTab() {
 
             <div className="flex gap-2">
               <Button variant="outline" onClick={handlePrint}>
-                <Clock className="mr-2 h-4 w-4" />
+                <AccessTimeIcon className="mr-2 h-4 w-4" />
                 Print Schedule
               </Button>
               <Button variant="outline" onClick={handleExport}>
-                <Download className="mr-2 h-4 w-4" />
+                <DownloadIcon className="mr-2 h-4 w-4" />
                 Export PDF
               </Button>
             </div>
@@ -145,7 +148,7 @@ export function TeacherTimetableTab() {
             <div>Loading schedule...</div>
           ) : !timetable || timetable.length === 0 ? (
             <div className="text-center py-12 border-2 border-dashed rounded-lg">
-              <Calendar className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+              <CalendarTodayIcon className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
               <p className="text-muted-foreground">
                 No teaching schedule assigned yet.
               </p>

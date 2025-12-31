@@ -1,12 +1,17 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render } from '@testing-library/react';
-import { ChakraProvider } from '@chakra-ui/react';
+import { ThemeProvider as MuiThemeProvider } from '@mui/material/styles';
+import CssBaseline from '@mui/material/CssBaseline';
+import { lightTheme } from '@/theme/muiTheme';
 import { ErrorBoundary } from '@/components/shared/ErrorBoundary';
 
-// Wrapper for ChakraProvider (Chakra v2 compatible)
-const renderWithChakra = (component: React.ReactElement) => {
+// Wrapper for MUI ThemeProvider
+const renderWithTheme = (component: React.ReactElement) => {
   return render(
-    <ChakraProvider>{component}</ChakraProvider>
+    <MuiThemeProvider theme={lightTheme}>
+      <CssBaseline />
+      {component}
+    </MuiThemeProvider>
   );
 };
 
@@ -19,7 +24,7 @@ const ThrowError = ({ error }: { error?: Error }) => {
 
 describe('ErrorBoundary', () => {
   it('should render children when no error', () => {
-    const { container } = renderWithChakra(
+    const { container } = renderWithTheme(
       <ErrorBoundary>
         <div>Test content</div>
       </ErrorBoundary>
@@ -31,7 +36,7 @@ describe('ErrorBoundary', () => {
   it('should catch errors and display fallback', () => {
     const consoleError = vi.spyOn(console, 'error').mockImplementation(() => { });
 
-    const { container } = renderWithChakra(
+    const { container } = renderWithTheme(
       <ErrorBoundary>
         <ThrowError error={new Error('Test error')} />
       </ErrorBoundary>
@@ -46,21 +51,23 @@ describe('ErrorBoundary', () => {
     const consoleError = vi.spyOn(console, 'error').mockImplementation(() => { });
 
     const { container, rerender } = render(
-      <ChakraProvider>
+      <MuiThemeProvider theme={lightTheme}>
+        <CssBaseline />
         <ErrorBoundary>
           <ThrowError error={new Error('Test error')} />
         </ErrorBoundary>
-      </ChakraProvider>
+      </MuiThemeProvider>
     );
 
     expect(container.textContent).toMatch(/Something went wrong/i);
 
     rerender(
-      <ChakraProvider>
+      <MuiThemeProvider theme={lightTheme}>
+        <CssBaseline />
         <ErrorBoundary>
           <ThrowError />
         </ErrorBoundary>
-      </ChakraProvider>
+      </MuiThemeProvider>
     );
 
     consoleError.mockRestore();

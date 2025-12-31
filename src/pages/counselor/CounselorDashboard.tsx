@@ -1,8 +1,13 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import AddIcon from "@mui/icons-material/Add";
+import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
+import DescriptionIcon from "@mui/icons-material/Description";
+import FavoriteIcon from "@mui/icons-material/Favorite";
+import PeopleIcon from "@mui/icons-material/People";
+import SecurityIcon from "@mui/icons-material/Security";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { useNavigate } from "react-router-dom";
-import { Users, Calendar, Heart, Shield, FileText, Plus } from "lucide-react";
 
 export default function CounselorDashboard() {
   const navigate = useNavigate();
@@ -26,7 +31,7 @@ export default function CounselorDashboard() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Total Sessions</CardTitle>
-            <Calendar className="h-4 w-4 text-muted-foreground" />
+            <CalendarTodayIcon className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{stats.totalSessions}</div>
@@ -37,7 +42,7 @@ export default function CounselorDashboard() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Active Students</CardTitle>
-            <Users className="h-4 w-4 text-muted-foreground" />
+            <PeopleIcon className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{stats.activeStudents}</div>
@@ -48,7 +53,7 @@ export default function CounselorDashboard() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Upcoming Sessions</CardTitle>
-            <Calendar className="h-4 w-4 text-muted-foreground" />
+            <CalendarTodayIcon className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{stats.upcomingSessions}</div>
@@ -59,7 +64,7 @@ export default function CounselorDashboard() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Welfare Reports</CardTitle>
-            <Shield className="h-4 w-4 text-muted-foreground" />
+            <SecurityIcon className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{stats.welfareReports}</div>
@@ -80,7 +85,7 @@ export default function CounselorDashboard() {
               variant="outline"
               onClick={() => navigate("/counselor/sessions")}
             >
-              <Plus className="mr-2 h-4 w-4" />
+              <AddIcon className="mr-2 h-4 w-4" />
               Schedule Session
             </Button>
             <Button
@@ -88,14 +93,14 @@ export default function CounselorDashboard() {
               variant="outline"
               onClick={() => navigate("/counselor/welfare")}
             >
-              <FileText className="mr-2 h-4 w-4" />
+              <DescriptionIcon className="mr-2 h-4 w-4" />
               Create Welfare Report
             </Button>
             <Button
               className="w-full justify-start"
               variant="outline"
             >
-              <Heart className="mr-2 h-4 w-4" />
+              <FavoriteIcon className="mr-2 h-4 w-4" />
               Student Check-in
             </Button>
           </CardContent>

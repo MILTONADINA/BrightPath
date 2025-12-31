@@ -1,10 +1,10 @@
 import { useState } from "react";
+import EmojiEventsIcon from "@mui/icons-material/EmojiEvents";
 import { useQuery } from "@tanstack/react-query";
 import { backendApi } from "@/lib/backend-api";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
-import { Trophy, Medal, Award } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 
 export default function StudentRankings() {
@@ -170,10 +170,10 @@ export default function StudentRankings() {
   });
 
   const getRankIcon = (rank: number) => {
-    if (rank === 1) return <Trophy className="h-5 w-5 text-yellow-500" />;
+    if (rank === 1) return <EmojiEventsIcon className="h-5 w-5 text-yellow-500" />;
     if (rank === 2) return <Medal className="h-5 w-5 text-gray-400" />;
     if (rank === 3) return <Medal className="h-5 w-5 text-amber-600" />;
-    return <Award className="h-5 w-5 text-muted-foreground" />;
+    return <EmojiEventsIcon className="h-5 w-5 text-muted-foreground" />;
   };
 
   if (isLoading) {

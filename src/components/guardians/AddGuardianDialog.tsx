@@ -90,7 +90,7 @@ export function AddGuardianDialog({ open, onOpenChange, guardian }: AddGuardianD
                             <Label htmlFor="title">Title</Label>
                             <Select
                                 value={form.watch('title')}
-                                onValueChange={(value) => form.setValue('title', value as 'Mr' | 'Mrs' | 'Ms' | 'Dr' | 'Prof' | 'Rev')}
+                                onValueChange={(value) => form.setValue('title', value as any)}
                             >
                                 <SelectTrigger>
                                     <SelectValue placeholder="Select title" />
@@ -207,7 +207,7 @@ export function AddGuardianDialog({ open, onOpenChange, guardian }: AddGuardianD
                             <Label htmlFor="preferred_contact_method">Preferred Contact Method</Label>
                             <Select
                                 value={form.watch('preferred_contact_method')}
-                                onValueChange={(value) => form.setValue('preferred_contact_method', value as 'sms' | 'email' | 'phone_call' | 'whatsapp' | 'in_app')}
+                                onValueChange={(value) => form.setValue('preferred_contact_method', value as any)}
                             >
                                 <SelectTrigger>
                                     <SelectValue />

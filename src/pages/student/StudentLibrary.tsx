@@ -4,6 +4,20 @@
  */
 
 import { useState, useMemo } from "react";
+import AccessTimeIcon from "@mui/icons-material/AccessTime";
+import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
+import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import DescriptionIcon from "@mui/icons-material/Description";
+import ErrorIcon from "@mui/icons-material/Error";
+import InsertDriveFileIcon from "@mui/icons-material/InsertDriveFile";
+import MenuBookIcon from "@mui/icons-material/MenuBook";
+import OpenInNewIcon from "@mui/icons-material/OpenInNew";
+import PersonIcon from "@mui/icons-material/Person";
+import PlaceIcon from "@mui/icons-material/Place";
+import SearchIcon from "@mui/icons-material/Search";
+import VideocamIcon from "@mui/icons-material/Videocam";
+import WarningIcon from "@mui/icons-material/Warning";
 import { useAuth } from "@/contexts/AuthContext";
 import { useLibraryBooks } from "@/hooks/useLibrary";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -36,23 +50,6 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import {
-  Book,
-  Search,
-  BookOpen,
-  Calendar,
-  MapPin,
-  User,
-  AlertCircle,
-  Clock,
-  CheckCircle,
-  FileText,
-  Video,
-  File,
-  ExternalLink,
-  AlertTriangle,
-  DollarSign,
-} from "lucide-react";
 import { format, isPast, differenceInDays, parseISO } from "date-fns";
 import { toast } from "sonner";
 
@@ -314,11 +311,11 @@ export default function StudentLibrary() {
     switch (resourceType) {
       case "pdf":
       case "ebook":
-        return <FileText className="h-4 w-4" />;
+        return <DescriptionIcon className="h-4 w-4" />;
       case "video":
-        return <Video className="h-4 w-4" />;
+        return <VideocamIcon className="h-4 w-4" />;
       default:
-        return <File className="h-4 w-4" />;
+        return <InsertDriveFileIcon className="h-4 w-4" />;
     }
   };
 
@@ -360,11 +357,11 @@ export default function StudentLibrary() {
       >
         <TabsList>
           <TabsTrigger value="browse" className="flex items-center gap-2">
-            <Book className="h-4 w-4" />
+            <MenuBookIcon className="h-4 w-4" />
             Physical Books
           </TabsTrigger>
           <TabsTrigger value="digital" className="flex items-center gap-2">
-            <FileText className="h-4 w-4" />
+            <DescriptionIcon className="h-4 w-4" />
             Digital Resources
             {digitalResources.length > 0 && (
               <Badge variant="secondary" className="ml-1">
@@ -373,7 +370,7 @@ export default function StudentLibrary() {
             )}
           </TabsTrigger>
           <TabsTrigger value="borrowed" className="flex items-center gap-2">
-            <BookOpen className="h-4 w-4" />
+            <MenuBookIcon className="h-4 w-4" />
             My Borrowed
             {borrowedBooks && borrowedBooks.length > 0 && (
               <Badge
@@ -395,7 +392,7 @@ export default function StudentLibrary() {
             <CardContent className="pt-6">
               <div className="flex flex-col md:flex-row gap-4">
                 <div className="relative flex-1">
-                  <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                  <SearchIcon className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                   <Input
                     placeholder="Search by title, author, or ISBN..."
                     value={searchQuery}
@@ -449,7 +446,7 @@ export default function StudentLibrary() {
                       </div>
                     ) : (
                       <div className="aspect-[3/4] w-full bg-gradient-to-br from-primary/20 to-primary/5 rounded-md flex items-center justify-center mb-3">
-                        <Book className="h-12 w-12 text-primary/40" />
+                        <MenuBookIcon className="h-12 w-12 text-primary/40" />
                       </div>
                     )}
                     <CardTitle className="text-base line-clamp-2">
@@ -481,7 +478,7 @@ export default function StudentLibrary() {
           ) : (
             <Card>
               <CardContent className="py-12 text-center">
-                <Book className="h-12 w-12 mx-auto mb-4 opacity-50" />
+                <MenuBookIcon className="h-12 w-12 mx-auto mb-4 opacity-50" />
                 <p className="text-muted-foreground">
                   {searchQuery || categoryFilter !== "all"
                     ? "No books match your search"
@@ -499,7 +496,7 @@ export default function StudentLibrary() {
             <CardContent className="pt-6">
               <div className="flex flex-col md:flex-row gap-4">
                 <div className="relative flex-1">
-                  <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                  <SearchIcon className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                   <Input
                     placeholder="Search digital resources..."
                     value={searchQuery}
@@ -556,7 +553,7 @@ export default function StudentLibrary() {
                         {resource.resource_type?.toUpperCase() || "DOCUMENT"}
                       </Badge>
                       <Button size="sm" onClick={() => openResource(resource)}>
-                        <ExternalLink className="h-4 w-4 mr-1" />
+                        <OpenInNewIcon className="h-4 w-4 mr-1" />
                         Open
                       </Button>
                     </div>
@@ -567,7 +564,7 @@ export default function StudentLibrary() {
           ) : (
             <Card>
               <CardContent className="py-12 text-center">
-                <FileText className="h-12 w-12 mx-auto mb-4 opacity-50" />
+                <DescriptionIcon className="h-12 w-12 mx-auto mb-4 opacity-50" />
                 <p className="text-muted-foreground">
                   No digital resources available
                 </p>
@@ -603,7 +600,7 @@ export default function StudentLibrary() {
               >
                 <CardHeader className="pb-2">
                   <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-1">
-                    <AlertTriangle className="h-4 w-4" />
+                    <WarningIcon className="h-4 w-4" />
                     Overdue Items
                   </CardTitle>
                 </CardHeader>
@@ -624,7 +621,7 @@ export default function StudentLibrary() {
               >
                 <CardHeader className="pb-2">
                   <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-1">
-                    <DollarSign className="h-4 w-4" />
+                    <AttachMoneyIcon className="h-4 w-4" />
                     Outstanding Fines
                   </CardTitle>
                 </CardHeader>
@@ -665,7 +662,7 @@ export default function StudentLibrary() {
                           </div>
                         ) : (
                           <div className="w-20 h-28 bg-gradient-to-br from-primary/20 to-primary/5 rounded flex items-center justify-center flex-shrink-0">
-                            <Book className="h-8 w-8 text-primary/40" />
+                            <MenuBookIcon className="h-8 w-8 text-primary/40" />
                           </div>
                         )}
                         <div className="flex-1 min-w-0">
@@ -679,7 +676,7 @@ export default function StudentLibrary() {
                           </p>
                           <div className="flex flex-wrap gap-3 text-sm">
                             <div className="flex items-center gap-1 text-muted-foreground">
-                              <Calendar className="h-4 w-4" />
+                              <CalendarTodayIcon className="h-4 w-4" />
                               <span>
                                 Issued:{" "}
                                 {format(
@@ -689,7 +686,7 @@ export default function StudentLibrary() {
                               </span>
                             </div>
                             <div className="flex items-center gap-1">
-                              <Clock className="h-4 w-4" />
+                              <AccessTimeIcon className="h-4 w-4" />
                               <Badge variant={dueStatus.variant}>
                                 {dueStatus.text}
                               </Badge>
@@ -698,7 +695,7 @@ export default function StudentLibrary() {
                           {transaction.fine_amount &&
                             transaction.fine_amount > 0 && (
                               <div className="mt-2 flex items-center gap-1 text-destructive text-sm">
-                                <AlertCircle className="h-4 w-4" />
+                                <ErrorIcon className="h-4 w-4" />
                                 <span>
                                   Fine: ${transaction.fine_amount.toFixed(2)}
                                 </span>
@@ -706,7 +703,7 @@ export default function StudentLibrary() {
                             )}
                           {isOverdue && (
                             <div className="mt-2 p-2 bg-destructive/10 rounded-md text-destructive text-sm">
-                              <AlertTriangle className="h-4 w-4 inline mr-1" />
+                              <WarningIcon className="h-4 w-4 inline mr-1" />
                               Please return this book to the library immediately
                               to avoid additional fines.
                             </div>
@@ -721,7 +718,7 @@ export default function StudentLibrary() {
           ) : (
             <Card>
               <CardContent className="py-12 text-center">
-                <BookOpen className="h-12 w-12 mx-auto mb-4 opacity-50" />
+                <MenuBookIcon className="h-12 w-12 mx-auto mb-4 opacity-50" />
                 <p className="text-muted-foreground">
                   You haven't borrowed any books
                 </p>
@@ -761,7 +758,7 @@ export default function StudentLibrary() {
                     </div>
                   ) : (
                     <div className="aspect-[3/4] w-full bg-gradient-to-br from-primary/20 to-primary/5 rounded-lg flex items-center justify-center">
-                      <Book className="h-16 w-16 text-primary/40" />
+                      <MenuBookIcon className="h-16 w-16 text-primary/40" />
                     </div>
                   )}
                 </div>
@@ -796,7 +793,7 @@ export default function StudentLibrary() {
                   <div className="grid gap-2 text-sm">
                     {selectedBook.publisher && (
                       <div className="flex items-center gap-2">
-                        <User className="h-4 w-4 text-muted-foreground" />
+                        <PersonIcon className="h-4 w-4 text-muted-foreground" />
                         <span className="text-muted-foreground">
                           Publisher:
                         </span>
@@ -805,21 +802,21 @@ export default function StudentLibrary() {
                     )}
                     {selectedBook.publication_year && (
                       <div className="flex items-center gap-2">
-                        <Calendar className="h-4 w-4 text-muted-foreground" />
+                        <CalendarTodayIcon className="h-4 w-4 text-muted-foreground" />
                         <span className="text-muted-foreground">Year:</span>
                         <span>{selectedBook.publication_year}</span>
                       </div>
                     )}
                     {selectedBook.isbn && (
                       <div className="flex items-center gap-2">
-                        <FileText className="h-4 w-4 text-muted-foreground" />
+                        <DescriptionIcon className="h-4 w-4 text-muted-foreground" />
                         <span className="text-muted-foreground">ISBN:</span>
                         <span>{selectedBook.isbn}</span>
                       </div>
                     )}
                     {selectedBook.location && (
                       <div className="flex items-center gap-2">
-                        <MapPin className="h-4 w-4 text-muted-foreground" />
+                        <PlaceIcon className="h-4 w-4 text-muted-foreground" />
                         <span className="text-muted-foreground">Location:</span>
                         <span>{selectedBook.location}</span>
                       </div>
@@ -834,7 +831,7 @@ export default function StudentLibrary() {
 
                   <div className="pt-4 border-t">
                     <p className="text-sm text-muted-foreground">
-                      <CheckCircle className="h-4 w-4 inline mr-1" />
+                      <CheckCircleIcon className="h-4 w-4 inline mr-1" />
                       Visit the library to borrow this book
                     </p>
                   </div>
@@ -868,7 +865,7 @@ export default function StudentLibrary() {
                   ) : (
                     <div className="flex items-center justify-center h-[60vh] bg-muted rounded-lg">
                       <div className="text-center">
-                        <FileText className="h-12 w-12 mx-auto mb-4 opacity-50" />
+                        <DescriptionIcon className="h-12 w-12 mx-auto mb-4 opacity-50" />
                         <p className="text-muted-foreground">
                           PDF viewer placeholder
                         </p>
@@ -880,7 +877,7 @@ export default function StudentLibrary() {
                   )
                 ) : viewingResource.resource_type === "video" ? (
                   viewingResource.resource_url ? (
-                    <video
+                    <VideocamIcon
                       src={viewingResource.resource_url}
                       controls
                       aria-label={viewingResource.title || "Video resource"}
@@ -889,7 +886,7 @@ export default function StudentLibrary() {
                   ) : (
                     <div className="flex items-center justify-center h-[60vh] bg-muted rounded-lg">
                       <div className="text-center">
-                        <Video className="h-12 w-12 mx-auto mb-4 opacity-50" />
+                        <VideocamIcon className="h-12 w-12 mx-auto mb-4 opacity-50" />
                         <p className="text-muted-foreground">
                           Video player placeholder
                         </p>
@@ -902,7 +899,7 @@ export default function StudentLibrary() {
                 ) : (
                   <div className="flex items-center justify-center h-[60vh] bg-muted rounded-lg">
                     <div className="text-center">
-                      <File className="h-12 w-12 mx-auto mb-4 opacity-50" />
+                      <InsertDriveFileIcon className="h-12 w-12 mx-auto mb-4 opacity-50" />
                       <p className="text-muted-foreground">
                         Unknown resource type
                       </p>
@@ -913,7 +910,7 @@ export default function StudentLibrary() {
                             window.open(viewingResource.resource_url!, "_blank")
                           }
                         >
-                          <ExternalLink className="h-4 w-4 mr-2" />
+                          <OpenInNewIcon className="h-4 w-4 mr-2" />
                           Open in New Tab
                         </Button>
                       )}

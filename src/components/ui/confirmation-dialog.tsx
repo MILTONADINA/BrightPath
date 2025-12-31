@@ -4,6 +4,7 @@
  */
 
 import { Button } from "@/components/ui/button";
+import WarningIcon from "@mui/icons-material/Warning";
 import {
   Dialog,
   DialogContent,
@@ -12,7 +13,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { AlertTriangle } from "lucide-react";
 
 interface ConfirmationDialogProps {
   open: boolean;
@@ -49,7 +49,7 @@ export function ConfirmationDialog({
         <DialogHeader>
           <DialogTitle id="confirmation-title" className="flex items-center gap-2">
             {variant === "destructive" && (
-              <AlertTriangle className="h-5 w-5 text-destructive" aria-hidden="true" />
+              <WarningIcon className="h-5 w-5 text-destructive" aria-hidden="true" />
             )}
             {title}
           </DialogTitle>

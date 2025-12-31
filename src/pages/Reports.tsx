@@ -1,4 +1,7 @@
 import { useState } from "react";
+import DescriptionIcon from "@mui/icons-material/Description";
+import DownloadIcon from "@mui/icons-material/Download";
+import FilterListIcon from "@mui/icons-material/FilterList";
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -17,7 +20,6 @@ import { BulkReportGenerator } from "@/components/reports/BulkReportGenerator";
 import { ClassReportCard } from "@/components/reports/ClassReportCard";
 import { FinancialReportCard } from "@/components/reports/FinancialReportCard";
 import { AttendanceReportCard } from "@/components/reports/AttendanceReportCard";
-import { FileText, Download, Filter } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
@@ -148,7 +150,7 @@ const Reports = () => {
                 </div>
 
                 <Button disabled={!selectedStudent}>
-                  <FileText className="mr-2 h-4 w-4" />
+                  <DescriptionIcon className="mr-2 h-4 w-4" />
                   Generate Report
                 </Button>
               </CardContent>

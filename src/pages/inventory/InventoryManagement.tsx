@@ -1,4 +1,7 @@
 import { useState } from "react";
+import AddIcon from "@mui/icons-material/Add";
+import ErrorIcon from "@mui/icons-material/Error";
+import InventoryIcon from "@mui/icons-material/Inventory";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
@@ -9,7 +12,6 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
-import { Package, Plus, AlertCircle } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { PageHeader } from "@/components/shared/PageHeader";
@@ -102,7 +104,7 @@ export default function InventoryManagement() {
         <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
           <DialogTrigger asChild>
             <Button>
-              <Plus className="h-4 w-4 mr-2" />
+              <AddIcon className="h-4 w-4 mr-2" />
               Add Item
             </Button>
           </DialogTrigger>
@@ -192,18 +194,18 @@ export default function InventoryManagement() {
                   <TableCell colSpan={5} className="text-center">No items found</TableCell>
                 </TableRow>
               ) : (
-                items?.map((item: Record<string, unknown>) => (
-                  <TableRow key={item.id as string}>
-                    <TableCell className="font-medium">{item.item_name as string}</TableCell>
-                    <TableCell>{(item.category as string) || '-'}</TableCell>
+                items?.map((item: any) => (
+                  <TableRow key={item.id}>
+                    <TableCell className="font-medium">{item.item_name}</TableCell>
+                    <TableCell>{item.category || '-'}</TableCell>
                     <TableCell>
-                      {item.quantity as number} {(item.unit as string) || ''}
+                      {item.quantity} {item.unit || ''}
                     </TableCell>
-                    <TableCell>{(item.unit_price as number) || 0}</TableCell>
+                    <TableCell>{item.unit_price || 0}</TableCell>
                     <TableCell>
-                      {(item.quantity as number) <= ((item.reorder_level as number) || 0) ? (
+                      {item.quantity <= (item.reorder_level || 0) ? (
                         <Badge variant="destructive" className="flex items-center gap-1 w-fit">
-                          <AlertCircle className="h-3 w-3" />
+                          <ErrorIcon className="h-3 w-3" />
                           Low Stock
                         </Badge>
                       ) : (

@@ -318,7 +318,7 @@ export function StudentFormValidated({
             <Label htmlFor="guardian_relationship">Relationship *</Label>
             <Select
               value={form.values.guardian_relationship || ""}
-              onValueChange={(value) => form.handleChange("guardian_relationship", value as typeof GUARDIAN_RELATIONSHIPS[number])}
+              onValueChange={(value) => form.handleChange("guardian_relationship", value as any)}
             >
               <SelectTrigger id="guardian_relationship" aria-invalid={form.hasError("guardian_relationship")}>
                 <SelectValue placeholder="Select relationship" />
@@ -385,7 +385,7 @@ export function StudentFormValidated({
             <Label htmlFor="blood_group">Blood Group</Label>
             <Select
               value={form.values.blood_group || ""}
-              onValueChange={(value) => form.handleChange("blood_group", value as typeof BLOOD_GROUPS[number])}
+              onValueChange={(value) => form.handleChange("blood_group", value as any)}
             >
               <SelectTrigger id="blood_group">
                 <SelectValue placeholder="Select" />
@@ -405,7 +405,7 @@ export function StudentFormValidated({
             <Label htmlFor="genotype">Genotype</Label>
             <Select
               value={form.values.genotype || ""}
-              onValueChange={(value) => form.handleChange("genotype", value as typeof GENOTYPES[number])}
+              onValueChange={(value) => form.handleChange("genotype", value as any)}
             >
               <SelectTrigger id="genotype">
                 <SelectValue placeholder="Select" />

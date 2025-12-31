@@ -1,4 +1,5 @@
 import { useState } from "react";
+import CircularProgress from "@mui/material/CircularProgress";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
@@ -6,7 +7,6 @@ import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
 import { useValidationRules, useUpdateValidationRules } from "@/hooks/useValidation";
 import { toast } from "sonner";
-import { Loader2 } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 
 export function ValidationSettings() {
@@ -33,7 +33,7 @@ export function ValidationSettings() {
   if (isLoading) {
     return (
       <div className="flex items-center justify-center p-8">
-        <Loader2 className="h-6 w-6 animate-spin" />
+        <CircularProgress className="h-6 w-6 animate-spin" />
       </div>
     );
   }
@@ -241,7 +241,7 @@ export function ValidationSettings() {
       <Button onClick={handleSave} disabled={isSaving}>
         {isSaving ? (
           <>
-            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            <CircularProgress className="mr-2 h-4 w-4 animate-spin" />
             Saving...
           </>
         ) : (

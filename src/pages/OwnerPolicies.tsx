@@ -4,6 +4,10 @@
  */
 
 import { useState } from "react";
+import AddIcon from "@mui/icons-material/Add";
+import CircularProgress from "@mui/material/CircularProgress";
+import DescriptionIcon from "@mui/icons-material/Description";
+import SendIcon from "@mui/icons-material/Send";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
@@ -29,7 +33,6 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
-import { Loader2, Plus, FileText, Send } from "lucide-react";
 import { useOrganizations, useOrganizationTenants } from "@/hooks/useNetworkAnalytics";
 
 type TemplateType = "grading_scale" | "attendance_rules" | "fee_structure";
@@ -176,7 +179,7 @@ export default function OwnerPolicies() {
   if (isLoading) {
     return (
       <div className="flex items-center justify-center min-h-screen">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+        <CircularProgress className="h-8 w-8 animate-spin text-primary" />
       </div>
     );
   }
@@ -193,7 +196,7 @@ export default function OwnerPolicies() {
         <Dialog open={createOpen} onOpenChange={setCreateOpen}>
           <DialogTrigger asChild>
             <Button className="touch-manipulation min-h-[56px] sm:min-h-[44px] w-full sm:w-auto shrink-0">
-              <Plus className="mr-3 sm:mr-2 h-6 w-6 sm:h-4 sm:w-4" />
+              <AddIcon className="mr-3 sm:mr-2 h-6 w-6 sm:h-4 sm:w-4" />
               Create Template
             </Button>
           </DialogTrigger>
@@ -274,7 +277,7 @@ export default function OwnerPolicies() {
                 className="touch-manipulation min-h-[56px] sm:min-h-[44px] flex-1 sm:flex-initial"
               >
                 {createMutation.isPending && (
-                  <Loader2 className="mr-3 sm:mr-2 h-6 w-6 sm:h-4 sm:w-4 animate-spin" />
+                  <CircularProgress className="mr-3 sm:mr-2 h-6 w-6 sm:h-4 sm:w-4 animate-spin" />
                 )}
                 Create Template
               </Button>
@@ -289,7 +292,7 @@ export default function OwnerPolicies() {
             <Card key={template.id}>
               <CardHeader>
                 <div className="flex items-start justify-between">
-                  <FileText className="h-10 w-10 sm:h-8 sm:w-8 text-primary" />
+                  <DescriptionIcon className="h-10 w-10 sm:h-8 sm:w-8 text-primary" />
                   <Button
                     variant="ghost"
                     size="sm"
@@ -299,7 +302,7 @@ export default function OwnerPolicies() {
                     }}
                     className="touch-manipulation min-h-[48px] min-w-[48px] sm:min-h-[36px] sm:min-w-[36px]"
                   >
-                    <Send className="h-6 w-6 sm:h-4 sm:w-4" />
+                    <SendIcon className="h-6 w-6 sm:h-4 sm:w-4" />
                   </Button>
                 </div>
                 <CardTitle className="text-2xl sm:text-lg">{template.name}</CardTitle>
@@ -318,13 +321,13 @@ export default function OwnerPolicies() {
       ) : (
         <Card>
           <CardContent className="flex flex-col items-center justify-center py-16 sm:py-12">
-            <FileText className="h-16 w-16 sm:h-12 sm:w-12 text-muted-foreground mb-6 sm:mb-4" />
+            <DescriptionIcon className="h-16 w-16 sm:h-12 sm:w-12 text-muted-foreground mb-6 sm:mb-4" />
             <p className="text-lg sm:text-base text-muted-foreground mb-6 sm:mb-4">No policy templates yet</p>
             <Button
               onClick={() => setCreateOpen(true)}
               className="touch-manipulation min-h-[56px] sm:min-h-[44px]"
             >
-              <Plus className="mr-3 sm:mr-2 h-6 w-6 sm:h-4 sm:w-4" />
+              <AddIcon className="mr-3 sm:mr-2 h-6 w-6 sm:h-4 sm:w-4" />
               Create Your First Template
             </Button>
           </CardContent>
@@ -377,7 +380,7 @@ export default function OwnerPolicies() {
               disabled={distributeMutation.isPending}
             >
               {distributeMutation.isPending && (
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                <CircularProgress className="mr-2 h-4 w-4 animate-spin" />
               )}
               Distribute
             </Button>

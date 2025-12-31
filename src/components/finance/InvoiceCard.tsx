@@ -1,7 +1,12 @@
 import { Card } from "@/components/ui/card";
+import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
+import CreditCardIcon from "@mui/icons-material/CreditCard";
+import DeleteIcon from "@mui/icons-material/Delete";
+import DownloadIcon from "@mui/icons-material/Download";
+import SmartphoneIcon from "@mui/icons-material/Smartphone";
+import VisibilityIcon from "@mui/icons-material/Visibility";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Eye, Trash2, Download, Calendar, Smartphone, CreditCard } from "lucide-react";
 import { format } from "date-fns";
 import { INVOICE_STATUS } from "@/lib/constants/finance";
 
@@ -104,7 +109,7 @@ export function InvoiceCard({
         {/* Due Date */}
         {invoice.due_date && (
           <div className="flex items-center gap-2 text-sm text-muted-foreground">
-            <Calendar className="h-4 w-4 shrink-0" />
+            <CalendarTodayIcon className="h-4 w-4 shrink-0" />
             <span>Due: {format(new Date(invoice.due_date), "PP")}</span>
           </div>
         )}
@@ -118,7 +123,7 @@ export function InvoiceCard({
                 className="flex-1 min-h-[44px] touch-manipulation"
                 onClick={onMpesaPayment}
               >
-                <Smartphone className="h-4 w-4 sm:mr-2" />
+                <SmartphoneIcon className="h-4 w-4 sm:mr-2" />
                 <span className="hidden sm:inline">Pay with M-Pesa</span>
                 <span className="sm:hidden">M-Pesa</span>
               </Button>
@@ -130,7 +135,7 @@ export function InvoiceCard({
                 className="flex-1 min-h-[44px] touch-manipulation"
                 onClick={onStripePayment}
               >
-                <CreditCard className="h-4 w-4 sm:mr-2" />
+                <CreditCardIcon className="h-4 w-4 sm:mr-2" />
                 <span className="hidden sm:inline">Pay with Card</span>
                 <span className="sm:hidden">Card</span>
               </Button>
@@ -147,7 +152,7 @@ export function InvoiceCard({
               className="flex-1 min-h-[44px] touch-manipulation"
               onClick={() => onView(invoice.id)}
             >
-              <Eye className="h-4 w-4 sm:mr-2" />
+              <VisibilityIcon className="h-4 w-4 sm:mr-2" />
               <span className="hidden sm:inline">View</span>
             </Button>
           )}
@@ -158,7 +163,7 @@ export function InvoiceCard({
               className="flex-1 min-h-[44px] touch-manipulation"
               onClick={() => onDownload(invoice.id)}
             >
-              <Download className="h-4 w-4 sm:mr-2" />
+              <DownloadIcon className="h-4 w-4 sm:mr-2" />
               <span className="hidden sm:inline">Download</span>
             </Button>
           )}
@@ -169,7 +174,7 @@ export function InvoiceCard({
               className="min-h-[44px] touch-manipulation"
               onClick={() => onDelete(invoice.id)}
             >
-              <Trash2 className="h-4 w-4" />
+              <DeleteIcon className="h-4 w-4" />
             </Button>
           )}
         </div>

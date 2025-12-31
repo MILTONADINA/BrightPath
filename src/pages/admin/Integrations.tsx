@@ -4,6 +4,13 @@
  */
 
 import { useState, useEffect } from "react";
+import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
+import CancelIcon from "@mui/icons-material/Cancel";
+import ChatIcon from "@mui/icons-material/Chat";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import MailIcon from "@mui/icons-material/Mail";
+import SmartphoneIcon from "@mui/icons-material/Smartphone";
+import VpnKeyIcon from "@mui/icons-material/VpnKey";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -13,7 +20,6 @@ import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { FeatureGate } from "@/components/ui/FeatureGate";
-import { Smartphone, MessageSquare, Mail, Key, DollarSign, CheckCircle, XCircle } from "lucide-react";
 import { toast } from "sonner";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "@/contexts/AuthContext";
@@ -211,7 +217,7 @@ export default function Integrations() {
       id: 'mpesa',
       name: 'M-Pesa',
       description: 'Accept fee payments via M-Pesa',
-      icon: Smartphone,
+      icon: SmartphoneIcon,
       status: 'inactive',
       color: 'text-green-600',
     },
@@ -219,7 +225,7 @@ export default function Integrations() {
       id: 'whatsapp',
       name: 'WhatsApp Business',
       description: 'Send messages via WhatsApp',
-      icon: MessageSquare,
+      icon: ChatIcon,
       status: 'inactive',
       color: 'text-green-600',
     },
@@ -227,7 +233,7 @@ export default function Integrations() {
       id: 'sms',
       name: 'SMS Gateway',
       description: 'Send SMS notifications',
-      icon: Smartphone,
+      icon: SmartphoneIcon,
       status: 'inactive',
       color: 'text-blue-600',
     },
@@ -235,7 +241,7 @@ export default function Integrations() {
       id: 'email',
       name: 'Email Service',
       description: 'Send email notifications',
-      icon: Mail,
+      icon: MailIcon,
       status: 'active',
       color: 'text-purple-600',
     },
@@ -243,7 +249,7 @@ export default function Integrations() {
       id: 'sso',
       name: 'Single Sign-On',
       description: 'Enable SSO authentication',
-      icon: Key,
+      icon: VpnKeyIcon,
       status: 'inactive',
       color: 'text-orange-600',
     },
@@ -278,12 +284,12 @@ export default function Integrations() {
                   <Badge variant={isActive ? 'default' : 'outline'}>
                     {isActive ? (
                       <>
-                        <CheckCircle className="h-3 w-3 mr-1" />
+                        <CheckCircleIcon className="h-3 w-3 mr-1" />
                         Active
                       </>
                     ) : (
                       <>
-                        <XCircle className="h-3 w-3 mr-1" />
+                        <CancelIcon className="h-3 w-3 mr-1" />
                         Inactive
                       </>
                     )}
@@ -323,7 +329,7 @@ export default function Integrations() {
       <Card id="mpesa-config">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <DollarSign className="h-5 w-5" />
+            <AttachMoneyIcon className="h-5 w-5" />
             M-Pesa Configuration
           </CardTitle>
           <CardDescription>
@@ -421,7 +427,7 @@ export default function Integrations() {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <Key className="h-5 w-5" />
+              <VpnKeyIcon className="h-5 w-5" />
               API Keys
             </CardTitle>
             <CardDescription>

@@ -1,4 +1,5 @@
 import { Button } from "@/components/ui/button";
+import CloseIcon from "@mui/icons-material/Close";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -10,7 +11,6 @@ import {
 } from "@/components/ui/select";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { CalendarIcon, X } from "lucide-react";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
 
@@ -40,7 +40,7 @@ export function FilterPanel({
       <div className="flex items-center justify-between">
         <h3 className="font-semibold">Filters</h3>
         <Button variant="ghost" size="sm" onClick={onReset}>
-          <X className="h-4 w-4 mr-1" />
+          <CloseIcon className="h-4 w-4 mr-1" />
           Clear All
         </Button>
       </div>

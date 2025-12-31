@@ -1,10 +1,12 @@
 import { useState } from "react";
+import CancelIcon from "@mui/icons-material/Cancel";
+import PersonAddIcon from "@mui/icons-material/PersonAdd";
+import SecurityIcon from "@mui/icons-material/Security";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { UserPlus, Shield, XCircle } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { AddDelegationDialog } from "@/components/hod/AddDelegationDialog";
 import { Badge } from "@/components/ui/badge";
@@ -148,7 +150,7 @@ const DepartmentDelegations = () => {
           </p>
         </div>
         <Button onClick={() => setIsAddDialogOpen(true)}>
-          <UserPlus className="mr-2 h-4 w-4" />
+          <PersonAddIcon className="mr-2 h-4 w-4" />
           Add Delegation
         </Button>
       </div>
@@ -156,7 +158,7 @@ const DepartmentDelegations = () => {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <Shield className="h-5 w-5" />
+            <SecurityIcon className="h-5 w-5" />
             Active Delegations
           </CardTitle>
           <CardDescription>
@@ -211,7 +213,7 @@ const DepartmentDelegations = () => {
                     onClick={() => revokeMutation.mutate(delegation.id)}
                     disabled={revokeMutation.isPending}
                   >
-                    <XCircle className="mr-2 h-4 w-4" />
+                    <CancelIcon className="mr-2 h-4 w-4" />
                     Revoke
                   </Button>
                 </div>

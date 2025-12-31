@@ -1,5 +1,11 @@
 import { ReactNode, useState } from "react";
-import { Bell, Settings, GraduationCap } from "lucide-react";
+import NotificationsIcon from "@mui/icons-material/Notifications";
+import SchoolIcon from "@mui/icons-material/School";
+import SettingsIcon from "@mui/icons-material/Settings";
+import MenuOpenIcon from "@mui/icons-material/MenuOpen";
+import MenuIcon from "@mui/icons-material/Menu";
+import DarkModeIcon from "@mui/icons-material/DarkMode";
+import LightModeIcon from "@mui/icons-material/LightMode";
 import { Button } from "@/components/ui/button";
 import { NavLink, useNavigate } from "react-router-dom";
 import {
@@ -21,8 +27,12 @@ import { FloatingMenu } from "./FloatingMenu";
 import { IconSidebar } from "./IconSidebar";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { BottomNav } from "@/components/mobile/BottomNav";
-import { PanelLeftOpen, PanelLeftClose } from "lucide-react";
 import { SkipToContent } from "@/components/accessibility/SkipToContent";
+import { useColorModeSafe } from "@/contexts/ColorModeContext";
+
+// Aliases for sidebar toggle icons
+const PanelLeftClose = MenuOpenIcon;
+const PanelLeftOpen = MenuIcon;
 
 interface DashboardLayoutProps {
   children: ReactNode;
@@ -34,6 +44,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
   const { profile } = useAuth();
   const navigate = useNavigate();
   const isMobile = useIsMobile();
+  const colorMode = useColorModeSafe();
 
   // Count unread notifications
   const { data: unreadCount } = useQuery({
@@ -86,7 +97,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
 
               <div className="flex items-center gap-3 sm:gap-3 hover-scale-sm cursor-pointer" onClick={() => navigate("/dashboard")}>
                 <div className="flex h-10 w-10 sm:h-8 sm:w-8 items-center justify-center rounded-md bg-foreground shrink-0 transition-all duration-200">
-                  <GraduationCap className="h-6 w-6 sm:h-5 sm:w-5 text-background" />
+                  <SchoolIcon className="h-6 w-6 sm:h-5 sm:w-5 text-background" />
                 </div>
                 <div className="hidden sm:block">
                   <span className="text-lg sm:text-base font-semibold">SchoolHub</span>
@@ -97,6 +108,22 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
             <div className="flex items-center gap-3 sm:gap-3">
               <OfflineIndicator />
               <LanguageSelector />
+              {/* Dark Mode Toggle */}
+              {colorMode && (
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-12 w-12 sm:h-10 sm:w-10 touch-manipulation btn-interactive"
+                  onClick={colorMode.toggleColorMode}
+                  aria-label={colorMode.isDark ? "Switch to light mode" : "Switch to dark mode"}
+                >
+                  {colorMode.isDark ? (
+                    <LightModeIcon className="h-6 w-6 sm:h-5 sm:w-5" />
+                  ) : (
+                    <DarkModeIcon className="h-6 w-6 sm:h-5 sm:w-5" />
+                  )}
+                </Button>
+              )}
               <AccessibilityMenu />
               <Button
                 variant="ghost"
@@ -105,7 +132,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
                 onClick={() => setNotificationsOpen(true)}
                 aria-label={unreadCount && unreadCount > 0 ? `Notifications (${unreadCount} unread)` : "Notifications"}
               >
-                <Bell className="h-6 w-6 sm:h-5 sm:w-5 icon-pulse" aria-hidden="true" />
+                <NotificationsIcon className="h-6 w-6 sm:h-5 sm:w-5 icon-pulse" aria-hidden="true" />
                 {unreadCount && unreadCount > 0 && (
                   <span className="absolute -right-1 -top-1 flex h-6 w-6 sm:h-5 sm:w-5 items-center justify-center rounded-full bg-destructive text-xs sm:text-[10px] font-bold text-destructive-foreground animate-bounce-subtle" aria-hidden="true">
                     {unreadCount > 9 ? "9+" : unreadCount}
@@ -119,7 +146,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
                 asChild
               >
                 <NavLink to="/settings" aria-label="Settings">
-                  <Settings className="h-6 w-6 sm:h-5 sm:w-5 icon-pulse" />
+                  <SettingsIcon className="h-6 w-6 sm:h-5 sm:w-5 icon-pulse" />
                 </NavLink>
               </Button>
             </div>

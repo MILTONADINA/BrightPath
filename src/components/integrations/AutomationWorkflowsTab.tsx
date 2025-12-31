@@ -1,8 +1,11 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import AddIcon from "@mui/icons-material/Add";
+import BoltIcon from "@mui/icons-material/Bolt";
+import DeleteIcon from "@mui/icons-material/Delete";
+import SettingsIcon from "@mui/icons-material/Settings";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
-import { Zap, Plus, Settings, Trash2 } from "lucide-react";
 import { useAutomationWorkflows } from "@/hooks/useAutomationWorkflows";
 import { formatDistanceToNow } from "date-fns";
 
@@ -21,7 +24,7 @@ export function AutomationWorkflowsTab() {
               </CardDescription>
             </div>
             <Button>
-              <Plus className="h-4 w-4 mr-2" />
+              <AddIcon className="h-4 w-4 mr-2" />
               Create Workflow
             </Button>
           </div>
@@ -34,7 +37,7 @@ export function AutomationWorkflowsTab() {
               {workflows.map((workflow) => (
                 <div key={workflow.id} className="flex items-start justify-between p-4 border rounded-lg">
                   <div className="flex gap-3 flex-1">
-                    <Zap className="h-5 w-5 text-muted-foreground mt-1" />
+                    <BoltIcon className="h-5 w-5 text-muted-foreground mt-1" />
                     <div className="flex-1">
                       <div className="flex items-center gap-2 mb-1">
                         <p className="font-medium">{workflow.name}</p>
@@ -72,10 +75,10 @@ export function AutomationWorkflowsTab() {
                       }
                     />
                     <Button size="sm" variant="outline">
-                      <Settings className="h-4 w-4" />
+                      <SettingsIcon className="h-4 w-4" />
                     </Button>
                     <Button size="sm" variant="destructive">
-                      <Trash2 className="h-4 w-4" />
+                      <DeleteIcon className="h-4 w-4" />
                     </Button>
                   </div>
                 </div>
@@ -83,7 +86,7 @@ export function AutomationWorkflowsTab() {
             </div>
           ) : (
             <div className="text-center py-8 text-muted-foreground">
-              <Zap className="h-12 w-12 mx-auto mb-2 opacity-50" />
+              <BoltIcon className="h-12 w-12 mx-auto mb-2 opacity-50" />
               <p>No automation workflows</p>
               <p className="text-sm">Create workflows to automate repetitive tasks</p>
             </div>

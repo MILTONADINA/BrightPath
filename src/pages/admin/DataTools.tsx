@@ -4,10 +4,13 @@
  */
 
 import React, { useState, useRef } from "react";
+import DownloadIcon from "@mui/icons-material/Download";
+import RefreshIcon from "@mui/icons-material/Refresh";
+import StorageIcon from "@mui/icons-material/Storage";
+import UploadIcon from "@mui/icons-material/Upload";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/shared/PageHeader";
-import { Download, Upload, FileCheck, Database, RefreshCw } from "lucide-react";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { useImportHistory, useDataHealthChecks, useStaffImport, useStudentsImport } from "@/hooks/useDataTools";
@@ -109,7 +112,7 @@ export default function DataTools() {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <Download className="h-5 w-5" />
+            <DownloadIcon className="h-5 w-5" />
             CSV Templates
           </CardTitle>
           <CardDescription>
@@ -134,7 +137,7 @@ export default function DataTools() {
                     onClick={() => handleTemplateDownload(template)}
                     className="ml-2 shrink-0"
                   >
-                    <Download className="h-4 w-4" />
+                    <DownloadIcon className="h-4 w-4" />
                   </Button>
                 </div>
               </div>
@@ -147,7 +150,7 @@ export default function DataTools() {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <Upload className="h-5 w-5" />
+            <UploadIcon className="h-5 w-5" />
             Bulk Import
           </CardTitle>
           <CardDescription>
@@ -163,7 +166,7 @@ export default function DataTools() {
                 className="h-auto p-4 flex flex-col items-start gap-2"
                 onClick={() => openImportDialog(template.type)}
               >
-                <Upload className="h-5 w-5 text-primary" />
+                <UploadIcon className="h-5 w-5 text-primary" />
                 <div className="text-left">
                   <p className="font-medium">Import {template.name.replace(" Import", "")}</p>
                   <p className="text-xs text-muted-foreground mt-1">
@@ -257,7 +260,7 @@ export default function DataTools() {
           <div className="flex items-center justify-between">
             <div>
               <CardTitle className="flex items-center gap-2">
-                <Database className="h-5 w-5" />
+                <StorageIcon className="h-5 w-5" />
                 Data Health Check
               </CardTitle>
               <CardDescription>
@@ -270,7 +273,7 @@ export default function DataTools() {
               onClick={() => refetchHealth()}
               disabled={healthLoading}
             >
-              <RefreshCw className={`h-4 w-4 mr-2 ${healthLoading ? 'animate-spin' : ''}`} />
+              <RefreshIcon className={`h-4 w-4 mr-2 ${healthLoading ? 'animate-spin' : ''}`} />
               Refresh
             </Button>
           </div>

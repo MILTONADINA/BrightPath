@@ -1,4 +1,7 @@
 import { useState } from "react";
+import CalculateIcon from "@mui/icons-material/Calculate";
+import InventoryIcon from "@mui/icons-material/Inventory";
+import SaveIcon from "@mui/icons-material/Save";
 import { useQuery } from "@tanstack/react-query";
 import { backendApi } from "@/lib/backend-api";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -9,7 +12,6 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
 import { Badge } from "@/components/ui/badge";
-import { Calculator, Package, Save } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
 type PlanConfig = {
@@ -209,7 +211,7 @@ export function CustomPlanBuilder() {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2 sm:gap-1.5 text-xl sm:text-lg md:text-base">
-              <Package className="h-5 w-5 sm:h-4 sm:w-4" />
+              <InventoryIcon className="h-5 w-5 sm:h-4 sm:w-4" />
               Features
             </CardTitle>
             <CardDescription className="text-sm sm:text-xs">Select capabilities for this plan</CardDescription>
@@ -388,7 +390,7 @@ export function CustomPlanBuilder() {
         <Card className="sticky top-4">
           <CardHeader>
             <CardTitle className="flex items-center gap-2 sm:gap-1.5 text-xl sm:text-lg md:text-base">
-              <Calculator className="h-5 w-5 sm:h-4 sm:w-4" />
+              <CalculateIcon className="h-5 w-5 sm:h-4 sm:w-4" />
               Live Pricing
             </CardTitle>
             <CardDescription className="text-sm sm:text-xs">Calculated in real-time</CardDescription>
@@ -434,7 +436,7 @@ export function CustomPlanBuilder() {
                 disabled={!planName}
                 className="w-full"
               >
-                <Save className="mr-2 h-4 w-4" />
+                <SaveIcon className="mr-2 h-4 w-4" />
                 Save as Template
               </Button>
             </div>

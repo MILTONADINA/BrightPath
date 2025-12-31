@@ -1,10 +1,13 @@
 import { useState } from "react";
+import ChatIcon from "@mui/icons-material/Chat";
+import MailIcon from "@mui/icons-material/Mail";
+import SaveIcon from "@mui/icons-material/Save";
+import SmartphoneIcon from "@mui/icons-material/Smartphone";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
-import { Mail, MessageSquare, Smartphone, Save } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
@@ -89,7 +92,7 @@ export function NotificationSettings() {
       <Card>
         <CardHeader className="p-5 sm:p-4 md:p-6">
           <CardTitle className="flex items-center gap-3 sm:gap-2 text-xl sm:text-lg md:text-xl">
-            <Mail className="h-6 w-6 sm:h-5 sm:w-5 md:h-5 md:w-5" />
+            <MailIcon className="h-6 w-6 sm:h-5 sm:w-5 md:h-5 md:w-5" />
             Email Notifications
           </CardTitle>
         </CardHeader>
@@ -180,7 +183,7 @@ export function NotificationSettings() {
       <Card>
         <CardHeader className="p-5 sm:p-4 md:p-6">
           <CardTitle className="flex items-center gap-3 sm:gap-2 text-xl sm:text-lg md:text-xl">
-            <MessageSquare className="h-6 w-6 sm:h-5 sm:w-5 md:h-5 md:w-5" />
+            <ChatIcon className="h-6 w-6 sm:h-5 sm:w-5 md:h-5 md:w-5" />
             SMS Notifications
           </CardTitle>
         </CardHeader>
@@ -266,7 +269,7 @@ export function NotificationSettings() {
       <Card>
         <CardHeader className="p-5 sm:p-4 md:p-6">
           <CardTitle className="flex items-center gap-3 sm:gap-2 text-xl sm:text-lg md:text-xl">
-            <Smartphone className="h-6 w-6 sm:h-5 sm:w-5 md:h-5 md:w-5" />
+            <SmartphoneIcon className="h-6 w-6 sm:h-5 sm:w-5 md:h-5 md:w-5" />
             Push Notifications
           </CardTitle>
         </CardHeader>
@@ -352,7 +355,7 @@ export function NotificationSettings() {
       <Card>
         <CardHeader className="p-5 sm:p-4 md:p-6">
           <CardTitle className="flex items-center gap-3 sm:gap-2 text-xl sm:text-lg md:text-xl">
-            <MessageSquare className="h-6 w-6 sm:h-5 sm:w-5 md:h-5 md:w-5" />
+            <ChatIcon className="h-6 w-6 sm:h-5 sm:w-5 md:h-5 md:w-5" />
             WhatsApp Notifications
           </CardTitle>
         </CardHeader>
@@ -437,7 +440,7 @@ export function NotificationSettings() {
       {/* Save Button */}
       <div className="flex justify-end sticky bottom-0 py-5 sm:py-4 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
         <Button onClick={handleSave} className="w-full sm:w-auto h-14 sm:h-11 md:h-10 touch-manipulation text-lg sm:text-base">
-          <Save className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 mr-3 sm:mr-2" />
+          <SaveIcon className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 mr-3 sm:mr-2" />
           Save Notification Settings
         </Button>
       </div>

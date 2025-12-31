@@ -1,5 +1,7 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Users, BookOpen, UserPlus } from "lucide-react";
+import MenuBookIcon from "@mui/icons-material/MenuBook";
+import PeopleIcon from "@mui/icons-material/People";
+import PersonAddIcon from "@mui/icons-material/PersonAdd";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { useSchoolStats } from "@/hooks/use-school-stats";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
@@ -24,25 +26,25 @@ export default function AdminDashboard() {
     {
       label: "Total Students",
       value: displayStats.totalStudents.toString(),
-      icon: Users,
+      icon: PeopleIcon,
       color: "text-primary",
     },
     {
       label: "Staff Members",
       value: displayStats.totalStaff.toString(),
-      icon: Users,
+      icon: PeopleIcon,
       color: "text-accent",
     },
     {
       label: "Active Terms",
       value: displayStats.activeTerms.toString(),
-      icon: BookOpen,
+      icon: MenuBookIcon,
       color: "text-success",
     },
     {
       label: "Pending Invites",
       value: displayStats.pendingInvites.toString(),
-      icon: UserPlus,
+      icon: PersonAddIcon,
       color: "text-warning",
     },
   ];
@@ -100,13 +102,13 @@ export default function AdminDashboard() {
             </p>
             <div className="grid grid-cols-2 gap-2">
               <Button variant="outline" onClick={() => navigate('/students?action=new')}>
-                <UserPlus className="mr-2 h-4 w-4" /> Add Student
+                <PersonAddIcon className="mr-2 h-4 w-4" /> Add Student
               </Button>
               <Button variant="outline" onClick={() => navigate('/staff?action=invite')}>
-                <Users className="mr-2 h-4 w-4" /> Invite Staff
+                <PeopleIcon className="mr-2 h-4 w-4" /> Invite Staff
               </Button>
               <Button variant="outline" onClick={() => navigate('/settings')}>
-                <BookOpen className="mr-2 h-4 w-4" /> School Settings
+                <MenuBookIcon className="mr-2 h-4 w-4" /> School Settings
               </Button>
             </div>
           </CardContent>

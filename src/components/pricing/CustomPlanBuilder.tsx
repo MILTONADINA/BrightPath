@@ -1,4 +1,6 @@
 import { useState } from "react";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import ErrorIcon from "@mui/icons-material/Error";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -6,7 +8,6 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { CheckCircle2, AlertCircle } from "lucide-react";
 import { toast } from "sonner";
 import {
   STANDALONE_FEATURE_PRICING,
@@ -359,7 +360,7 @@ export function CustomPlanBuilder() {
       {/* Price Validation Warnings */}
       {!priceValidation.valid && (
         <Alert variant="destructive">
-          <AlertCircle className="h-4 w-4" />
+          <ErrorIcon className="h-4 w-4" />
           <AlertDescription>
             <p className="font-medium mb-1">Pricing Validation Issues:</p>
             <ul className="list-disc list-inside text-sm space-y-1">
@@ -429,7 +430,7 @@ export function CustomPlanBuilder() {
                     const featurePricing = getFeaturePricing();
                     return (
                       <li key={key} className="flex items-center gap-2 text-sm">
-                        <CheckCircle2 className="h-3 w-3 text-success" />
+                        <CheckCircleIcon className="h-3 w-3 text-success" />
                         {featurePricing[key as keyof typeof featurePricing].name}
                       </li>
                     );

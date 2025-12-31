@@ -1,7 +1,9 @@
 import { useState } from "react";
+import AddIcon from "@mui/icons-material/Add";
+import DescriptionIcon from "@mui/icons-material/Description";
+import DownloadIcon from "@mui/icons-material/Download";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
-import { Download, FileText, Plus } from "lucide-react";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { useSubscriptionBilling } from "@/hooks/useSubscriptionBilling";
 import { useQuery } from "@tanstack/react-query";
@@ -101,15 +103,15 @@ export function SubscriptionBillingTab() {
         actions={
           <div className="flex gap-2">
             <Button onClick={() => setGenerateDialogOpen(true)}>
-              <Plus className="mr-2 h-4 w-4" />
+              <AddIcon className="mr-2 h-4 w-4" />
               Generate Invoice
             </Button>
             <Button variant="outline" onClick={() => setBulkGenerateDialogOpen(true)}>
-              <FileText className="mr-2 h-4 w-4" />
+              <DescriptionIcon className="mr-2 h-4 w-4" />
               Bulk Generate
             </Button>
             <Button variant="outline" onClick={handleExport}>
-              <Download className="mr-2 h-4 w-4" />
+              <DownloadIcon className="mr-2 h-4 w-4" />
               Export
             </Button>
           </div>

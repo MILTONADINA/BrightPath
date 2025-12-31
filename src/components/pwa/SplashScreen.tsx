@@ -8,7 +8,7 @@ import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
-import { GraduationCap } from "lucide-react";
+import SchoolIcon from "@mui/icons-material/School";
 
 export function SplashScreen() {
   const { profile } = useAuth();
@@ -50,7 +50,7 @@ export function SplashScreen() {
           />
         ) : (
           <div className="flex h-24 w-24 items-center justify-center rounded-full bg-primary">
-            <GraduationCap className="h-12 w-12 text-primary-foreground" />
+            <SchoolIcon className="h-12 w-12 text-primary-foreground" />
           </div>
         )}
         <div className="text-center">

@@ -1,8 +1,10 @@
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import BoltIcon from "@mui/icons-material/Bolt";
+import CheckIcon from "@mui/icons-material/Check";
+import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Check, Zap, TrendingUp } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { PlanInstance } from "@/types/common";
@@ -109,7 +111,7 @@ export function SubscriptionUpgradeDialog({
                         <h3 className="text-xl font-bold">{plan.name}</h3>
                         {plan.recommended && (
                           <Badge variant="default">
-                            <TrendingUp className="mr-1 h-3 w-3" />
+                            <TrendingUpIcon className="mr-1 h-3 w-3" />
                             Recommended
                           </Badge>
                         )}
@@ -129,7 +131,7 @@ export function SubscriptionUpgradeDialog({
                     <ul className="space-y-2">
                       {plan.features.map((feature, i) => (
                         <li key={i} className="flex items-center gap-2 text-sm">
-                          <Check className="h-4 w-4 text-green-600" />
+                          <CheckIcon className="h-4 w-4 text-green-600" />
                           <span>{feature}</span>
                         </li>
                       ))}
@@ -139,7 +141,7 @@ export function SubscriptionUpgradeDialog({
                     {currentPlan && (
                       <div className="bg-green-50 text-green-700 p-3 rounded-lg text-sm">
                         <div className="flex items-center gap-2">
-                          <Zap className="h-4 w-4" />
+                          <BoltIcon className="h-4 w-4" />
                           <span className="font-medium">
                             Additional cost:{" "}
                             {new Intl.NumberFormat("en-KE", {
@@ -174,7 +176,7 @@ export function SubscriptionUpgradeDialog({
               Cancel
             </Button>
             <Button onClick={handleUpgrade} disabled={!selectedPlan}>
-              <Zap className="mr-2 h-4 w-4" />
+              <BoltIcon className="mr-2 h-4 w-4" />
               Upgrade Now
             </Button>
           </div>

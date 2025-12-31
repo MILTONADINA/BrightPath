@@ -1,9 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
+import GpsFixedIcon from "@mui/icons-material/GpsFixed";
+import MenuBookIcon from "@mui/icons-material/MenuBook";
+import TrendingDownIcon from "@mui/icons-material/TrendingDown";
+import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useAuth } from "@/contexts/AuthContext";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, LineChart, Line } from "recharts";
-import { TrendingUp, TrendingDown, BookOpen, Target } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { getConfig } from "@/lib/config";
 
@@ -162,12 +165,12 @@ export function DepartmentAnalytics() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Department Mean</CardTitle>
-            <Target className="h-4 w-4 text-muted-foreground" />
+            <GpsFixedIcon className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{averageMean.toFixed(1)}%</div>
             <Badge variant={averageMean >= 50 ? "default" : "destructive"} className="mt-2">
-              {averageMean >= 50 ? <TrendingUp className="mr-1 h-3 w-3" /> : <TrendingDown className="mr-1 h-3 w-3" />}
+              {averageMean >= 50 ? <TrendingUpIcon className="mr-1 h-3 w-3" /> : <TrendingDownIcon className="mr-1 h-3 w-3" />}
               {averageMean >= 50 ? "Good" : "Needs Attention"}
             </Badge>
           </CardContent>
@@ -176,7 +179,7 @@ export function DepartmentAnalytics() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Assessment Coverage</CardTitle>
-            <BookOpen className="h-4 w-4 text-muted-foreground" />
+            <MenuBookIcon className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{overallCoverage.toFixed(0)}%</div>
@@ -189,7 +192,7 @@ export function DepartmentAnalytics() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Courses</CardTitle>
-            <BookOpen className="h-4 w-4 text-muted-foreground" />
+            <MenuBookIcon className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{courses?.length || 0}</div>
@@ -200,7 +203,7 @@ export function DepartmentAnalytics() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Subjects Tracked</CardTitle>
-            <BookOpen className="h-4 w-4 text-muted-foreground" />
+            <MenuBookIcon className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{meanScores?.length || 0}</div>

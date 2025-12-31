@@ -18,25 +18,11 @@ interface UserSocket {
     role: string;
 }
 
-interface Announcement {
-    title: string;
-    message: string;
-    type?: string;
-    [key: string]: unknown;
-}
-
-interface Notification {
-    title: string;
-    message: string;
-    type?: string;
-    [key: string]: unknown;
-}
-
 export class RealtimeServer {
     private io: SocketIOServer;
     private userSockets: Map<string, UserSocket> = new Map();
 
-    constructor(httpServer: ReturnType<typeof createServer>) {
+    constructor(httpServer: any) {
         this.io = new SocketIOServer(httpServer, {
             cors: {
                 origin: process.env.VITE_APP_URL || 'http://localhost:5173',
@@ -241,7 +227,7 @@ export class RealtimeServer {
     /**
      * Broadcast system-wide announcement
      */
-    broadcastAnnouncement(organizationId: string, announcement: Announcement) {
+    broadcastAnnouncement(organizationId: string, announcement: any) {
         this.io.to(`org:${organizationId}`).emit('announcement', announcement);
     }
 
@@ -263,12 +249,12 @@ export class RealtimeServer {
     /**
      * Send notification to specific user
      */
-    sendNotificationToUser(userId: string, notification: Notification) {
+    sendNotificationToUser(userId: string, notification: any) {
         this.io.to(`user:${userId}`).emit('notification', notification);
     }
 }
 
 // Export for use in Express app
-export function setupRealtimeServer(httpServer: ReturnType<typeof createServer>): RealtimeServer {
+export function setupRealtimeServer(httpServer: any): RealtimeServer {
     return new RealtimeServer(httpServer);
 }

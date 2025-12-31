@@ -1,6 +1,8 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import BusinessIcon from "@mui/icons-material/Business";
+import CreditCardIcon from "@mui/icons-material/CreditCard";
+import SmartphoneIcon from "@mui/icons-material/Smartphone";
 import { Badge } from "@/components/ui/badge";
-import { CreditCard, Smartphone, Wallet, Building2 } from "lucide-react";
 
 interface PaymentMethodCardProps {
   method: "mpesa" | "bank" | "cash" | "card";

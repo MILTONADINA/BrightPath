@@ -4,6 +4,12 @@
  */
 
 import { useState } from "react";
+import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
+import CancelIcon from "@mui/icons-material/Cancel";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import DownloadIcon from "@mui/icons-material/Download";
+import UploadIcon from "@mui/icons-material/Upload";
+import WarningIcon from "@mui/icons-material/Warning";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -32,14 +38,6 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import {
-  Upload,
-  Download,
-  CheckCircle,
-  XCircle,
-  AlertTriangle,
-  ArrowRight,
-} from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
 import {
@@ -546,7 +544,7 @@ export function BulkImportWizard({ onComplete }: BulkImportWizardProps) {
               </div>
 
               <div className="border-2 border-dashed rounded-lg p-12 text-center">
-                <Upload className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
+                <UploadIcon className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
                 <p className="text-sm text-muted-foreground mb-4">
                   Upload CSV or Excel file
                 </p>
@@ -569,7 +567,7 @@ export function BulkImportWizard({ onComplete }: BulkImportWizardProps) {
                 onClick={downloadTemplate}
                 className="w-full"
               >
-                <Download className="mr-2 h-4 w-4" />
+                <DownloadIcon className="mr-2 h-4 w-4" />
                 Download Template
               </Button>
             </div>
@@ -591,7 +589,7 @@ export function BulkImportWizard({ onComplete }: BulkImportWizardProps) {
                 {requiredFields[entityType].map((field) => (
                   <div key={field} className="flex items-center gap-4">
                     <span className="text-sm font-medium w-40">{field} *</span>
-                    <ArrowRight className="h-4 w-4 text-muted-foreground" />
+                    <ArrowForwardIcon className="h-4 w-4 text-muted-foreground" />
                     <Select
                       value={mapping[field] || ""}
                       onValueChange={(v) =>
@@ -671,7 +669,7 @@ export function BulkImportWizard({ onComplete }: BulkImportWizardProps) {
                     size="sm"
                     onClick={downloadErrorsCSV}
                   >
-                    <Download className="h-4 w-4 mr-2" />
+                    <DownloadIcon className="h-4 w-4 mr-2" />
                     Download errors
                   </Button>
                 )}
@@ -679,7 +677,7 @@ export function BulkImportWizard({ onComplete }: BulkImportWizardProps) {
 
               {validationResult.valid ? (
                 <Alert className="border-success bg-success/10">
-                  <CheckCircle className="h-4 w-4 text-success" />
+                  <CheckCircleIcon className="h-4 w-4 text-success" />
                   <AlertDescription>
                     All rows valid. Ready to import.
                   </AlertDescription>
@@ -692,7 +690,7 @@ export function BulkImportWizard({ onComplete }: BulkImportWizardProps) {
                         key={idx}
                         className="flex items-start gap-2 py-1 text-sm"
                       >
-                        <XCircle className="h-4 w-4 text-destructive mt-0.5" />
+                        <CancelIcon className="h-4 w-4 text-destructive mt-0.5" />
                         <span>
                           Row {err.row}: {err.field} - {err.message}
                         </span>
@@ -708,7 +706,7 @@ export function BulkImportWizard({ onComplete }: BulkImportWizardProps) {
 
                   {validationResult.warnings.length > 0 && (
                     <Alert>
-                      <AlertTriangle className="h-4 w-4" />
+                      <WarningIcon className="h-4 w-4" />
                       <AlertDescription>
                         {validationResult.warnings.length} warnings (will update
                         existing records)

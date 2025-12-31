@@ -1,4 +1,6 @@
 import { useState } from "react";
+import ErrorIcon from "@mui/icons-material/Error";
+import MailIcon from "@mui/icons-material/Mail";
 import { z } from "zod";
 import {
   Dialog,
@@ -18,7 +20,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Mail, AlertCircle } from "lucide-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
@@ -152,7 +153,7 @@ export function SendInvitationDialog({
       <DialogContent className="sm:max-w-[500px]">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <Mail className="h-5 w-5" />
+            <MailIcon className="h-5 w-5" />
             Send User Invitation
           </DialogTitle>
           <DialogDescription>
@@ -164,7 +165,7 @@ export function SendInvitationDialog({
           <div className="grid gap-4 py-4">
             {Object.keys(validationErrors).length > 0 && (
               <Alert variant="destructive">
-                <AlertCircle className="h-4 w-4" />
+                <ErrorIcon className="h-4 w-4" />
                 <AlertDescription>
                   Please fix the errors below before submitting
                 </AlertDescription>

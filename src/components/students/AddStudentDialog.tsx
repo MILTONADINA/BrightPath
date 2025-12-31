@@ -1,4 +1,5 @@
 import { useForm } from "react-hook-form";
+import WarningIcon from "@mui/icons-material/Warning";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -34,7 +35,6 @@ import { useClassSections, useAcademicYears } from "@/hooks/useAcademicData";
 import { useAuth } from "@/contexts/AuthContext";
 import { useQuotaCheck, QUOTA_KEYS } from "@/hooks/useQuotaCheck";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { AlertTriangle } from "lucide-react";
 import { useCreateStudent } from "@/hooks/useStudents";
 
 const formSchema = z.object({

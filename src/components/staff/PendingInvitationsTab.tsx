@@ -1,11 +1,16 @@
 import { useState } from "react";
+import AccessTimeIcon from "@mui/icons-material/AccessTime";
+import CancelIcon from "@mui/icons-material/Cancel";
+import CheckIcon from "@mui/icons-material/Check";
+import ContentCopyIcon from "@mui/icons-material/ContentCopy";
+import MailIcon from "@mui/icons-material/Mail";
+import RefreshIcon from "@mui/icons-material/Refresh";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
-import { Mail, Clock, XCircle, RefreshCw, Copy, Check } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { resendInvitation, cancelInvitation } from "@/lib/auth/invitations";
 import {
@@ -31,7 +36,7 @@ export function PendingInvitationsTab() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("user_invitations_v2")
-        .select("id, tenant_id, invited_by, username, display_name, email, phone, role, department_id, class_id, status, created_at, expires_at, accepted_at, tenant_note")
+        .select("id, tenant_id, invited_by, username, display_name, email, phone, role, department_id, class_id, status, created_at, expires_at, accepted_at, tenant_note, temp_password")
         .eq("status", "pending")
         .order("created_at", { ascending: false });
 
@@ -118,7 +123,7 @@ export function PendingInvitationsTab() {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <Mail className="h-5 w-5" />
+            <MailIcon className="h-5 w-5" />
             Pending Invitations
           </CardTitle>
         </CardHeader>
@@ -127,7 +132,7 @@ export function PendingInvitationsTab() {
             <div className="text-center py-8 text-muted-foreground">Loading invitations...</div>
           ) : !invitations || invitations.length === 0 ? (
             <div className="text-center py-12 border-2 border-dashed rounded-lg">
-              <Mail className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+              <MailIcon className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
               <p className="text-muted-foreground">No pending invitations</p>
             </div>
           ) : (
@@ -153,9 +158,31 @@ export function PendingInvitationsTab() {
                     <TableRow key={invite.id}>
                       <TableCell className="font-medium">{invite.display_name}</TableCell>
                       <TableCell className="font-mono text-sm">{invite.username}</TableCell>
-                      {/* Temp Password column removed - passwords sent via email/SMS for security */}
                       <TableCell>
-                        <span className="text-muted-foreground text-xs">Sent via SMS/Email</span>
+                        {user?.id === invite.invited_by ? (
+                          <div className="flex items-center gap-2">
+                            <code className="text-xs bg-muted px-2 py-1 rounded font-mono">
+                              {invite.temp_password || 'N/A'}
+                            </code>
+                            {invite.temp_password && (
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                className="h-6 w-6 p-0"
+                                onClick={() => copyToClipboard(invite.temp_password!, invite.id)}
+                                aria-label="Copy temporary password"
+                              >
+                                {copiedId === invite.id ? (
+                                  <CheckIcon className="h-3 w-3 text-green-600" />
+                                ) : (
+                                  <ContentCopyIcon className="h-3 w-3" />
+                                )}
+                              </Button>
+                            )}
+                          </div>
+                        ) : (
+                          <span className="text-muted-foreground text-sm">Hidden</span>
+                        )}
                       </TableCell>
                       <TableCell>
                         <Badge variant={getRoleBadgeColor(invite.role)}>
@@ -170,7 +197,7 @@ export function PendingInvitationsTab() {
                       </TableCell>
                       <TableCell>
                         <div className="flex items-center gap-2">
-                          <Clock className="h-4 w-4 text-muted-foreground" />
+                          <AccessTimeIcon className="h-4 w-4 text-muted-foreground" />
                           <span className={isExpired ? "text-destructive" : "text-muted-foreground"}>
                             {isExpired
                               ? "Expired"
@@ -190,7 +217,7 @@ export function PendingInvitationsTab() {
                             disabled={resendMutation.isPending}
                             aria-label="Resend invitation"
                           >
-                            <RefreshCw className="h-4 w-4" />
+                            <RefreshIcon className="h-4 w-4" />
                           </Button>
                           <Button
                             variant="ghost"
@@ -199,7 +226,7 @@ export function PendingInvitationsTab() {
                             disabled={cancelMutation.isPending}
                             aria-label="Cancel invitation"
                           >
-                            <XCircle className="h-4 w-4" />
+                            <CancelIcon className="h-4 w-4" />
                           </Button>
                         </div>
                       </TableCell>

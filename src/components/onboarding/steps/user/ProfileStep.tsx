@@ -1,4 +1,5 @@
 import { useState } from "react";
+import CircularProgress from "@mui/material/CircularProgress";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -21,7 +22,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Loader2 } from "lucide-react";
 import type { OnboardingStepProps } from "@/types/onboarding";
 import { TIMEZONES } from "@/lib/constants/timezones";
 import { LOCALES } from "@/lib/constants/locales";
@@ -184,7 +184,7 @@ export function ProfileStep({ onNext }: OnboardingStepProps) {
             </Select>
           </div>
           <Button type="submit" disabled={isSaving} className="w-full">
-            {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+            {isSaving && <CircularProgress className="mr-2 h-4 w-4 animate-spin" />}
             Continue
           </Button>
         </form>

@@ -1,7 +1,9 @@
 import { useNavigate } from "react-router-dom";
+import BarChartIcon from "@mui/icons-material/BarChart";
+import CreditCardIcon from "@mui/icons-material/CreditCard";
+import SettingsIcon from "@mui/icons-material/Settings";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { CreditCard, BarChart3, Settings } from "lucide-react";
 
 const PlatformSubscriptions = () => {
   const navigate = useNavigate();
@@ -19,7 +21,7 @@ const PlatformSubscriptions = () => {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <CreditCard className="h-5 w-5" />
+              <CreditCardIcon className="h-5 w-5" />
               Plan Mix
             </CardTitle>
             <CardDescription>Active subscriptions by tier</CardDescription>
@@ -45,7 +47,7 @@ const PlatformSubscriptions = () => {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <BarChart3 className="h-5 w-5" />
+              <BarChartIcon className="h-5 w-5" />
               Renewal Pipeline
             </CardTitle>
             <CardDescription>Upcoming renewals</CardDescription>
@@ -59,7 +61,7 @@ const PlatformSubscriptions = () => {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <Settings className="h-5 w-5" />
+              <SettingsIcon className="h-5 w-5" />
               Entitlements
             </CardTitle>
             <CardDescription>Feature toggles</CardDescription>

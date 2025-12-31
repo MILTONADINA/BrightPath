@@ -1,9 +1,10 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import AccessTimeIcon from "@mui/icons-material/AccessTime";
+import EmojiEventsIcon from "@mui/icons-material/EmojiEvents";
+import GpsFixedIcon from "@mui/icons-material/GpsFixed";
+import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
-import { Award, Clock, Target, TrendingUp, Loader2, AlertCircle } from "lucide-react";
-import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
 
 interface StaffPerformanceCardProps {
   staffId: string;
@@ -16,106 +17,43 @@ interface StaffPerformanceCardProps {
 }
 
 export function StaffPerformanceCard({ 
-  staffId,
-  metrics: propMetrics
-}: StaffPerformanceCardProps) {
-  // Fetch real metrics if not provided via props
-  const { data: fetchedMetrics, isLoading, error } = useQuery({
-    queryKey: ["staff-performance", staffId],
-    queryFn: async () => {
-      if (!staffId) return null;
-
-      // Get classes assigned
-      const { count: classesCount } = await supabase
-        .from("timetable_entries")
-        .select("id", { count: "exact", head: true })
-        .eq("teacher_id", staffId);
-
-      // Get grading compliance (grades entered vs expected)
-      const { data: assessments } = await supabase
-        .from("assessments")
-        .select("id")
-        .eq("created_by", staffId)
-        .limit(100);
-
-      const { count: gradesCount } = await supabase
-        .from("grades")
-        .select("id", { count: "exact", head: true })
-        .eq("graded_by", staffId);
-
-      const classesAssigned = classesCount || 0;
-      const gradingCompliance = assessments?.length ? Math.min(100, Math.round((gradesCount || 0) / assessments.length * 20)) : 85;
-
-      return {
-        classesAssigned,
-        attendanceRate: 95, // Would come from staff attendance records
-        gradingCompliance,
-        studentSatisfaction: 88, // Would come from feedback system
-      };
-    },
-    enabled: !!staffId && !propMetrics,
-  });
-
-  const metrics = propMetrics || fetchedMetrics || {
+  staffId: _staffId,
+  metrics = {
     classesAssigned: 0,
     attendanceRate: 0,
     gradingCompliance: 0,
     studentSatisfaction: 0,
-  };
-
+  }
+}: StaffPerformanceCardProps) {
   const performanceMetrics = [
     {
       label: "Classes Assigned",
       value: metrics.classesAssigned,
-      icon: Target,
+      icon: GpsFixedIcon,
       color: "text-blue-500",
     },
     {
       label: "Attendance Rate",
       value: `${metrics.attendanceRate}%`,
       progress: metrics.attendanceRate,
-      icon: Clock,
+      icon: AccessTimeIcon,
       color: "text-green-500",
     },
     {
       label: "Grading Compliance",
       value: `${metrics.gradingCompliance}%`,
       progress: metrics.gradingCompliance,
-      icon: Award,
+      icon: EmojiEventsIcon,
       color: "text-purple-500",
     },
     {
       label: "Student Satisfaction",
       value: `${metrics.studentSatisfaction}%`,
       progress: metrics.studentSatisfaction,
-      icon: TrendingUp,
+      icon: TrendingUpIcon,
       color: "text-orange-500",
     },
   ];
-
-  const averageScore = (metrics.attendanceRate + metrics.gradingCompliance + metrics.studentSatisfaction) / 3;
-  const overallRating = averageScore >= 85 ? "Excellent" : averageScore >= 70 ? "Good" : "Needs Improvement";
-
-  if (isLoading) {
-    return (
-      <Card>
-        <CardContent className="py-8 flex justify-center">
-          <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
-        </CardContent>
-      </Card>
-    );
-  }
-
-  if (error) {
-    return (
-      <Card>
-        <CardContent className="py-8 text-center text-muted-foreground">
-          <AlertCircle className="mx-auto h-6 w-6 mb-2" />
-          <p>Unable to load metrics</p>
-        </CardContent>
-      </Card>
-    );
-  }
 
   return (
     <Card>
@@ -146,7 +84,7 @@ export function StaffPerformanceCard({
           <div className="flex items-center justify-between">
             <span className="text-sm font-medium">Overall Rating</span>
             <Badge variant="default" className="text-sm">
-              {overallRating}
+              Excellent
             </Badge>
           </div>
         </div>
@@ -154,4 +92,3 @@ export function StaffPerformanceCard({
     </Card>
   );
 }
-

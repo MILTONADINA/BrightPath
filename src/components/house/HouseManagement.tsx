@@ -5,6 +5,9 @@
  */
 
 import { useState } from 'react';
+import AddIcon from "@mui/icons-material/Add";
+import EmojiEventsIcon from "@mui/icons-material/EmojiEvents";
+import StarIcon from "@mui/icons-material/Star";
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
     Dialog,
@@ -22,7 +25,6 @@ import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { useHouses, useCreateHouse, useAwardHousePoints, useHouseLeaderboard } from '@/hooks/queries/useAdvancedFeatures';
-import { Trophy, Star, Award, Plus } from 'lucide-react';
 import { toast } from 'sonner';
 
 export function HouseManagementPage() {
@@ -45,11 +47,11 @@ export function HouseManagementPage() {
                 </div>
                 <div className="space-x-2">
                     <Button onClick={() => setAwardPointsDialogOpen(true)}>
-                        <Star className="mr-2 h-4 w-4" />
+                        <StarIcon className="mr-2 h-4 w-4" />
                         Award Points
                     </Button>
                     <Button onClick={() => setCreateDialogOpen(true)}>
-                        <Plus className="mr-2 h-4 w-4" />
+                        <AddIcon className="mr-2 h-4 w-4" />
                         Create House
                     </Button>
                 </div>
@@ -59,7 +61,7 @@ export function HouseManagementPage() {
             <Card>
                 <CardHeader>
                     <CardTitle className="flex items-center gap-2">
-                        <Trophy className="h-5 w-5 text-yellow-500" />
+                        <EmojiEventsIcon className="h-5 w-5 text-yellow-500" />
                         House Leaderboard
                     </CardTitle>
                 </CardHeader>
@@ -101,7 +103,7 @@ export function HouseManagementPage() {
                         <CardHeader style={{ backgroundColor: house.color, color: 'white' }}>
                             <CardTitle className="flex items-center justify-between">
                                 {house.name}
-                                <Award className="h-5 w-5" />
+                                <EmojiEventsIcon className="h-5 w-5" />
                             </CardTitle>
                         </CardHeader>
                         <CardContent className="pt-4">
@@ -194,13 +196,13 @@ function AwardPointsDialog({
 }: {
     open: boolean;
     onOpenChange: (open: boolean) => void;
-    houses: Record<string, unknown>[];
+    houses: any[];
 }) {
     const [formData, setFormData] = useState({
         house_id: '',
         points: 10,
         reason: '',
-        category: 'academic' as const,
+        category: 'academic' as any,
     });
 
     const awardMutation = useAwardHousePoints();
@@ -246,7 +248,7 @@ function AwardPointsDialog({
                     </div>
                     <div className="space-y-2">
                         <Label>Category</Label>
-                        <Select value={formData.category} onValueChange={(v) => setFormData({ ...formData, category: v as 'academic' | 'sports' | 'conduct' | 'service' | 'arts' | 'other' })}>
+                        <Select value={formData.category} onValueChange={(v) => setFormData({ ...formData, category: v as any })}>
                             <SelectTrigger>
                                 <SelectValue />
                             </SelectTrigger>

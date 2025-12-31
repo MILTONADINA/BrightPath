@@ -4,9 +4,11 @@
  */
 
 import { useState, useEffect, useCallback } from "react";
+import CloseIcon from "@mui/icons-material/Close";
+import ErrorIcon from "@mui/icons-material/Error";
+import RefreshIcon from "@mui/icons-material/Refresh";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { RefreshCw, X, AlertCircle } from "lucide-react";
 import { toast } from "sonner";
 
 const DISMISSAL_KEY = "pwa-update-dismissals";
@@ -208,9 +210,9 @@ export function UpdateNotification() {
         <div className="flex items-start gap-3">
           <div className="flex-shrink-0">
             {forceUpdate ? (
-              <AlertCircle className="h-5 w-5 text-destructive" />
+              <ErrorIcon className="h-5 w-5 text-destructive" />
             ) : (
-              <RefreshCw className="h-5 w-5" />
+              <RefreshIcon className="h-5 w-5" />
             )}
           </div>
           <div className="flex-1 space-y-2">
@@ -250,12 +252,12 @@ export function UpdateNotification() {
               >
                 {isUpdating ? (
                   <>
-                    <RefreshCw className="mr-2 h-4 w-4 animate-spin" />
+                    <RefreshIcon className="mr-2 h-4 w-4 animate-spin" />
                     Updating...
                   </>
                 ) : (
                   <>
-                    <RefreshCw className="mr-2 h-4 w-4" />
+                    <RefreshIcon className="mr-2 h-4 w-4" />
                     Reload Now
                   </>
                 )}
@@ -267,7 +269,7 @@ export function UpdateNotification() {
                   variant="outline"
                   className="flex-shrink-0"
                 >
-                  <X className="h-4 w-4" />
+                  <CloseIcon className="h-4 w-4" />
                 </Button>
               )}
             </div>

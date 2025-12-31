@@ -1,10 +1,13 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import AccessTimeIcon from "@mui/icons-material/AccessTime";
+import CancelIcon from "@mui/icons-material/Cancel";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import SendIcon from "@mui/icons-material/Send";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
-import { Send, CheckCircle, XCircle, Clock } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
@@ -125,7 +128,7 @@ export function WebhookTestingPanel() {
 
         {/* Test Button */}
         <Button onClick={handleTestWebhook} disabled={testing} className="w-full">
-          <Send className="mr-2 h-4 w-4" />
+          <SendIcon className="mr-2 h-4 w-4" />
           {testing ? "Testing..." : "Test Webhook"}
         </Button>
 
@@ -135,12 +138,12 @@ export function WebhookTestingPanel() {
             <div className="flex items-center gap-2">
               {lastResult.success ? (
                 <>
-                  <CheckCircle className="h-5 w-5 text-green-600" />
+                  <CheckCircleIcon className="h-5 w-5 text-green-600" />
                   <span className="font-medium text-green-600">Test Passed</span>
                 </>
               ) : (
                 <>
-                  <XCircle className="h-5 w-5 text-red-600" />
+                  <CancelIcon className="h-5 w-5 text-red-600" />
                   <span className="font-medium text-red-600">Test Failed</span>
                 </>
               )}
@@ -195,7 +198,7 @@ export function WebhookTestingPanel() {
             {[1, 2, 3].map((i) => (
               <div key={i} className="flex items-center justify-between text-sm p-2 bg-muted rounded">
                 <div className="flex items-center gap-2">
-                  <Clock className="h-4 w-4 text-muted-foreground" />
+                  <AccessTimeIcon className="h-4 w-4 text-muted-foreground" />
                   <span>M-Pesa Payment - RKJ{i}234{i}KL</span>
                 </div>
                 <Badge variant="default">Success</Badge>

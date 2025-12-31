@@ -1,11 +1,13 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
+import NotificationsIcon from "@mui/icons-material/Notifications";
+import SendIcon from "@mui/icons-material/Send";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
-import { Calendar, Bell, Send } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
@@ -103,7 +105,7 @@ export function DunningScheduler() {
                 >
                   <div className="flex items-start justify-between mb-3">
                     <div className="flex items-center gap-3">
-                      <Calendar className="h-5 w-5 text-muted-foreground" />
+                      <CalendarTodayIcon className="h-5 w-5 text-muted-foreground" />
                       <div>
                         <div className="font-medium">
                           Day {rule.days_after_due} - {rule.reminder_type} Reminder
@@ -173,11 +175,11 @@ export function DunningScheduler() {
             {/* Manual Actions */}
             <div className="flex gap-2">
               <Button onClick={handleSaveRules} className="flex-1">
-                <Bell className="mr-2 h-4 w-4" />
+                <NotificationsIcon className="mr-2 h-4 w-4" />
                 Save Schedule
               </Button>
               <Button variant="outline">
-                <Send className="mr-2 h-4 w-4" />
+                <SendIcon className="mr-2 h-4 w-4" />
                 Test Reminder
               </Button>
             </div>

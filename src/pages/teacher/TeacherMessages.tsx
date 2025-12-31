@@ -4,6 +4,22 @@
  */
 
 import { useState } from "react";
+import AccessTimeIcon from "@mui/icons-material/AccessTime";
+import AutoAwesomeIcon from "@mui/icons-material/AutoAwesome";
+import ChatBubbleIcon from "@mui/icons-material/ChatBubble";
+import ChatIcon from "@mui/icons-material/Chat";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import DescriptionIcon from "@mui/icons-material/Description";
+import HistoryIcon from "@mui/icons-material/History";
+import MailIcon from "@mui/icons-material/Mail";
+import PeopleIcon from "@mui/icons-material/People";
+import PersonIcon from "@mui/icons-material/Person";
+import SchoolIcon from "@mui/icons-material/School";
+import SendIcon from "@mui/icons-material/Send";
+import SmartphoneIcon from "@mui/icons-material/Smartphone";
+import TrendingUpIcon from "@mui/icons-material/TrendingUp";
+import VisibilityIcon from "@mui/icons-material/Visibility";
+import WarningIcon from "@mui/icons-material/Warning";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Card,
@@ -27,24 +43,6 @@ import { useDeliveryTracking } from "@/hooks/useDeliveryTracking";
 import { QuotaWarningBanner } from "@/components/quota/QuotaWarningBanner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAIMessageDraft } from "@/hooks/useAI";
-import {
-  MessageSquare,
-  Send,
-  Mail,
-  Smartphone,
-  MessageCircle,
-  Users,
-  GraduationCap,
-  User,
-  FileText,
-  AlertTriangle,
-  CheckCircle,
-  Clock,
-  TrendingUp,
-  Eye,
-  History,
-  Sparkles,
-} from "lucide-react";
 import {
   Select,
   SelectContent,
@@ -584,19 +582,19 @@ export default function TeacherMessages() {
                   <SelectContent>
                     <SelectItem value="email">
                       <div className="flex items-center gap-2">
-                        <Mail className="h-4 w-4" />
+                        <MailIcon className="h-4 w-4" />
                         Email
                       </div>
                     </SelectItem>
                     <SelectItem value="sms">
                       <div className="flex items-center gap-2">
-                        <Smartphone className="h-4 w-4" />
+                        <SmartphoneIcon className="h-4 w-4" />
                         SMS
                       </div>
                     </SelectItem>
                     <SelectItem value="whatsapp">
                       <div className="flex items-center gap-2">
-                        <MessageCircle className="h-4 w-4" />
+                        <ChatBubbleIcon className="h-4 w-4" />
                         WhatsApp
                       </div>
                     </SelectItem>
@@ -617,19 +615,19 @@ export default function TeacherMessages() {
                   <SelectContent>
                     <SelectItem value="all_parents">
                       <div className="flex items-center gap-2">
-                        <Users className="h-4 w-4" />
+                        <PeopleIcon className="h-4 w-4" />
                         All Parents
                       </div>
                     </SelectItem>
                     <SelectItem value="class">
                       <div className="flex items-center gap-2">
-                        <GraduationCap className="h-4 w-4" />
+                        <SchoolIcon className="h-4 w-4" />
                         Specific Class
                       </div>
                     </SelectItem>
                     <SelectItem value="individual">
                       <div className="flex items-center gap-2">
-                        <User className="h-4 w-4" />
+                        <PersonIcon className="h-4 w-4" />
                         Individual
                       </div>
                     </SelectItem>
@@ -728,7 +726,7 @@ export default function TeacherMessages() {
                     ).map((template) => (
                       <SelectItem key={template.id} value={template.id}>
                         <div className="flex items-center gap-2">
-                          <FileText className="h-4 w-4" />
+                          <DescriptionIcon className="h-4 w-4" />
                           {template.name}
                         </div>
                       </SelectItem>
@@ -760,7 +758,7 @@ export default function TeacherMessages() {
                     disabled={aiLoading || !subject.trim()}
                     className="text-xs"
                   >
-                    <Sparkles className="mr-1 h-3 w-3" />
+                    <AutoAwesomeIcon className="mr-1 h-3 w-3" />
                     {aiLoading ? "Generating..." : "AI Suggest"}
                   </Button>
                 </div>
@@ -799,12 +797,12 @@ export default function TeacherMessages() {
               >
                 {isSendingMessage ? (
                   <>
-                    <Clock className="mr-2 h-4 w-4 animate-spin" />
+                    <AccessTimeIcon className="mr-2 h-4 w-4 animate-spin" />
                     Sending...
                   </>
                 ) : (
                   <>
-                    <Send className="mr-2 h-4 w-4" />
+                    <SendIcon className="mr-2 h-4 w-4" />
                     Send to {recipientCount}{" "}
                     {recipientCount === 1 ? "recipient" : "recipients"}
                   </>
@@ -831,7 +829,7 @@ export default function TeacherMessages() {
                   className="w-full justify-start"
                   onClick={() => handleTemplateSelect(template.id)}
                 >
-                  <FileText className="mr-2 h-4 w-4" />
+                  <DescriptionIcon className="mr-2 h-4 w-4" />
                   {template.name}
                 </Button>
               ))}
@@ -878,7 +876,7 @@ export default function TeacherMessages() {
           <div className="flex items-center justify-between">
             <div>
               <CardTitle className="flex items-center gap-2">
-                <History className="h-5 w-5" />
+                <HistoryIcon className="h-5 w-5" />
                 Sent Messages
               </CardTitle>
               <CardDescription>
@@ -915,28 +913,28 @@ export default function TeacherMessages() {
                         case "delivered":
                           return (
                             <Badge variant="default" className="bg-green-500">
-                              <CheckCircle className="h-3 w-3 mr-1" />
+                              <CheckCircleIcon className="h-3 w-3 mr-1" />
                               Delivered
                             </Badge>
                           );
                         case "pending":
                           return (
                             <Badge variant="secondary">
-                              <Clock className="h-3 w-3 mr-1" />
+                              <AccessTimeIcon className="h-3 w-3 mr-1" />
                               Pending
                             </Badge>
                           );
                         case "failed":
                           return (
                             <Badge variant="destructive">
-                              <AlertTriangle className="h-3 w-3 mr-1" />
+                              <WarningIcon className="h-3 w-3 mr-1" />
                               Failed
                             </Badge>
                           );
                         case "read":
                           return (
                             <Badge variant="default" className="bg-blue-500">
-                              <Eye className="h-3 w-3 mr-1" />
+                              <VisibilityIcon className="h-3 w-3 mr-1" />
                               Read
                             </Badge>
                           );
@@ -948,13 +946,13 @@ export default function TeacherMessages() {
                     const getChannelIcon = (channel: string) => {
                       switch (channel) {
                         case "email":
-                          return <Mail className="h-4 w-4" />;
+                          return <MailIcon className="h-4 w-4" />;
                         case "sms":
-                          return <Smartphone className="h-4 w-4" />;
+                          return <SmartphoneIcon className="h-4 w-4" />;
                         case "whatsapp":
-                          return <MessageCircle className="h-4 w-4" />;
+                          return <ChatBubbleIcon className="h-4 w-4" />;
                         default:
-                          return <MessageSquare className="h-4 w-4" />;
+                          return <ChatIcon className="h-4 w-4" />;
                       }
                     };
 
@@ -1013,7 +1011,7 @@ export default function TeacherMessages() {
               </div>
             ) : (
               <div className="text-center py-8 text-muted-foreground">
-                <MessageSquare className="h-12 w-12 mx-auto mb-4 opacity-50" />
+                <ChatIcon className="h-12 w-12 mx-auto mb-4 opacity-50" />
                 <p>No sent messages yet</p>
               </div>
             )}

@@ -4,8 +4,14 @@
  */
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import ErrorIcon from "@mui/icons-material/Error";
+import MenuBookIcon from "@mui/icons-material/MenuBook";
+import PeopleIcon from "@mui/icons-material/People";
+import SecurityIcon from "@mui/icons-material/Security";
+import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import { Button } from "@/components/ui/button";
-import { Users, CheckCircle, AlertCircle, TrendingUp, Shield, BookOpen, Calendar } from "lucide-react";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { useNavigate } from "react-router-dom";
 import { useHODDepartment } from "@/hooks/useHODDepartment";
@@ -30,7 +36,7 @@ export default function HODDashboardNew() {
           description="HOD access requires department assignment"
         />
         <Alert>
-          <AlertCircle className="h-4 w-4" />
+          <ErrorIcon className="h-4 w-4" />
           <AlertDescription>
             You have not been assigned to a department yet. Please contact your Principal or Administrator.
           </AlertDescription>
@@ -43,28 +49,28 @@ export default function HODDashboardNew() {
     { 
       label: "Department Staff", 
       value: stats?.staffCount || 0, 
-      icon: Users, 
+      icon: PeopleIcon, 
       color: "text-primary",
       action: () => navigate("/hod/department-staff")
     },
     { 
       label: "Active Courses", 
       value: stats?.coursesCount || 0, 
-      icon: BookOpen, 
+      icon: MenuBookIcon, 
       color: "text-accent",
       action: () => navigate("/hod/department-courses")
     },
     { 
       label: "Pending Verification", 
       value: stats?.pendingGrades || 0, 
-      icon: AlertCircle, 
+      icon: ErrorIcon, 
       color: "text-warning",
       action: () => navigate("/hod/department-grades")
     },
     { 
       label: "Pass Rate", 
       value: `${stats?.passRate || 0}%`, 
-      icon: TrendingUp, 
+      icon: TrendingUpIcon, 
       color: "text-success"
     },
   ];
@@ -100,7 +106,7 @@ export default function HODDashboardNew() {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <BookOpen className="h-5 w-5" />
+              <MenuBookIcon className="h-5 w-5" />
               Department Courses
             </CardTitle>
           </CardHeader>
@@ -117,7 +123,7 @@ export default function HODDashboardNew() {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <CheckCircle className="h-5 w-5" />
+              <CheckCircleIcon className="h-5 w-5" />
               Grade Verification
             </CardTitle>
           </CardHeader>
@@ -138,7 +144,7 @@ export default function HODDashboardNew() {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <Calendar className="h-5 w-5" />
+              <CalendarTodayIcon className="h-5 w-5" />
               Department Communications
             </CardTitle>
           </CardHeader>
@@ -155,7 +161,7 @@ export default function HODDashboardNew() {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <Shield className="h-5 w-5" />
+              <SecurityIcon className="h-5 w-5" />
               Department Delegations
             </CardTitle>
           </CardHeader>

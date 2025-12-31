@@ -1,29 +1,68 @@
 /**
  * Navigation Menu Component
- * Migrated from Radix UI to Chakra UI
- * Blueprint Compliance: Chakra UI (Line 47)
+ * Migrated from Chakra UI to MUI
  */
 
-import { Box } from "@chakra-ui/react";
+import Box from "@mui/material/Box";
+import MuiLink from "@mui/material/Link";
 import * as React from "react";
 
 interface NavigationMenuProps {
   children?: React.ReactNode;
+  className?: string;
 }
 
 interface NavigationMenuLinkProps {
   href?: string;
   children?: React.ReactNode;
+  className?: string;
+  asChild?: boolean;
 }
 
-// Simple implementation - can be enhanced later
-export const NavigationMenu = ({ children }: NavigationMenuProps) => <Box as="nav">{children}</Box>;
-export const NavigationMenuList = ({ children }: NavigationMenuProps) => <ul>{children}</ul>;
-export const NavigationMenuItem = ({ children }: NavigationMenuProps) => <li>{children}</li>;
-export const NavigationMenuTrigger = ({ children }: NavigationMenuProps) => <button>{children}</button>;
-export const NavigationMenuContent = ({ children }: NavigationMenuProps) => <div>{children}</div>;
-export const NavigationMenuLink = ({ href, children }: NavigationMenuLinkProps) => <a href={href}>{children}</a>;
+export const NavigationMenu = ({ children, className }: NavigationMenuProps) => (
+  <Box component="nav" className={className}>
+    {children}
+  </Box>
+);
+
+export const NavigationMenuList = ({ children, className }: NavigationMenuProps) => (
+  <Box component="ul" display="flex" gap={2} listStyle="none" m={0} p={0} className={className}>
+    {children}
+  </Box>
+);
+
+export const NavigationMenuItem = ({ children, className }: NavigationMenuProps) => (
+  <Box component="li" className={className}>
+    {children}
+  </Box>
+);
+
+export const NavigationMenuTrigger = ({ children, className }: NavigationMenuProps) => (
+  <Box component="button" className={className}>
+    {children}
+  </Box>
+);
+
+export const NavigationMenuContent = ({ children, className }: NavigationMenuProps) => (
+  <Box className={className}>
+    {children}
+  </Box>
+);
+
+export const NavigationMenuLink = ({ href, children, className, asChild }: NavigationMenuLinkProps) => {
+  if (asChild && React.isValidElement(children)) {
+    return children;
+  }
+  return (
+    <MuiLink href={href} underline="hover" className={className}>
+      {children}
+    </MuiLink>
+  );
+};
+
 export const NavigationMenuIndicator = () => null;
+
 export const NavigationMenuViewport = ({ children }: NavigationMenuProps) => <>{children}</>;
+
 // eslint-disable-next-line react-refresh/only-export-components
 export const navigationMenuTriggerStyle = () => "";

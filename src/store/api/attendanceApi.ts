@@ -5,13 +5,7 @@
 import { createApi } from '@reduxjs/toolkit/query/react';
 import { supabase } from '@/integrations/supabase/client';
 
-interface SupabaseQueryArgs {
-    url: string;
-    method: 'GET' | 'POST' | 'PUT' | 'DELETE';
-    body?: Record<string, unknown>;
-}
-
-const supabaseBaseQuery = async ({ url, method, body }: SupabaseQueryArgs) => {
+const supabaseBaseQuery = async ({ url, method, body }: any) => {
     try {
         const path = url.split('/').filter(Boolean);
         const table = path[0];
@@ -23,11 +17,10 @@ const supabaseBaseQuery = async ({ url, method, body }: SupabaseQueryArgs) => {
             if (error) throw error;
             return { data };
         } else if (method === 'POST') {
-            const { data, error } = await query.insert(body as Record<string, unknown>).select();
+            const { data, error } = await query.insert(body).select();
             if (error) throw error;
             return { data };
         }
-        return { data: null };
     } catch (error) {
         return {
             error: {

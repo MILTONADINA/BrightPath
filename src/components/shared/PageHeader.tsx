@@ -1,6 +1,6 @@
 import { ReactNode } from "react";
+import HomeIcon from "@mui/icons-material/Home";
 import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from "@/components/ui/breadcrumb";
-import { Home } from "lucide-react";
 import { Link } from "react-router-dom";
 
 interface PageHeaderProps {
@@ -24,7 +24,7 @@ export function PageHeader({
             <BreadcrumbItem>
               <BreadcrumbLink asChild>
                 <Link to="/dashboard" className="touch-manipulation min-h-[44px] sm:min-h-0 flex items-center">
-                  <Home className="h-5 w-5 sm:h-4.5 sm:w-4.5 md:h-4 md:w-4" />
+                  <HomeIcon className="h-5 w-5 sm:h-4.5 sm:w-4.5 md:h-4 md:w-4" />
                 </Link>
               </BreadcrumbLink>
             </BreadcrumbItem>

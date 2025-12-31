@@ -1,11 +1,11 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
 import { Separator } from "@/components/ui/separator";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { useState } from "react";
-import { Calendar } from "lucide-react";
 
 interface LineItem {
   description: string;
@@ -172,7 +172,7 @@ export function PricingPreview({
                   className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
                 />
                 <Button variant="outline" size="icon" aria-label="Select date">
-                  <Calendar className="h-4 w-4" aria-hidden="true" />
+                  <CalendarTodayIcon className="h-4 w-4" aria-hidden="true" />
                 </Button>
               </div>
               <p className="text-xs text-muted-foreground">

@@ -1,11 +1,12 @@
 import { useAuth } from "@/contexts/AuthContext";
+import DownloadIcon from "@mui/icons-material/Download";
+import ErrorIcon from "@mui/icons-material/Error";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { AlertCircle, Download } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { StudentStatsCard } from "./StudentStatsCard";
@@ -78,7 +79,7 @@ export function StudentGradesView() {
   if (studentError || gradesError) {
     return (
       <Alert variant="destructive">
-        <AlertCircle className="h-4 w-4" />
+        <ErrorIcon className="h-4 w-4" />
         <AlertDescription>
           {studentError?.message || gradesError?.message || "Failed to load grades. Please try again."}
         </AlertDescription>
@@ -89,7 +90,7 @@ export function StudentGradesView() {
   if (!studentData) {
     return (
       <Alert variant="destructive">
-        <AlertCircle className="h-4 w-4" />
+        <ErrorIcon className="h-4 w-4" />
         <AlertDescription>Student profile not found</AlertDescription>
       </Alert>
     );
@@ -138,7 +139,7 @@ export function StudentGradesView() {
               disabled={releasedGrades.length === 0}
               className="w-full sm:w-auto min-h-[56px] sm:min-h-[48px] md:min-h-[40px] text-lg sm:text-base md:text-sm touch-manipulation"
             >
-              <Download className="mr-3 sm:mr-2 h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4" />
+              <DownloadIcon className="mr-3 sm:mr-2 h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4" />
               Export Report
             </Button>
           </div>

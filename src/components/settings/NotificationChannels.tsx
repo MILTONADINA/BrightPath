@@ -1,11 +1,15 @@
 import { useState } from "react";
+import ChatIcon from "@mui/icons-material/Chat";
+import MailIcon from "@mui/icons-material/Mail";
+import NotificationsIcon from "@mui/icons-material/Notifications";
+import PhoneIcon from "@mui/icons-material/Phone";
+import SaveIcon from "@mui/icons-material/Save";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/hooks/use-toast";
-import { Bell, Mail, MessageSquare, Phone, Save } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 
 export function NotificationChannels() {
@@ -47,7 +51,7 @@ export function NotificationChannels() {
         <CardHeader>
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <Mail className="h-5 w-5" />
+              <MailIcon className="h-5 w-5" />
               <CardTitle>Email Notifications</CardTitle>
             </div>
             <Badge variant={channels.email.verified ? "default" : "secondary"}>
@@ -88,7 +92,7 @@ export function NotificationChannels() {
         <CardHeader>
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <MessageSquare className="h-5 w-5" />
+              <ChatIcon className="h-5 w-5" />
               <CardTitle>SMS Notifications</CardTitle>
             </div>
             <Badge variant={channels.sms.verified ? "default" : "secondary"}>
@@ -141,7 +145,7 @@ export function NotificationChannels() {
         <CardHeader>
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <Phone className="h-5 w-5" />
+              <PhoneIcon className="h-5 w-5" />
               <CardTitle>WhatsApp Notifications</CardTitle>
             </div>
             <Badge variant={channels.whatsapp.verified ? "default" : "secondary"}>
@@ -185,7 +189,7 @@ export function NotificationChannels() {
         <CardHeader>
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <Bell className="h-5 w-5" />
+              <NotificationsIcon className="h-5 w-5" />
               <CardTitle>Push Notifications</CardTitle>
             </div>
             <Badge variant={channels.push.verified ? "default" : "secondary"}>
@@ -211,7 +215,7 @@ export function NotificationChannels() {
       </Card>
 
       <Button onClick={handleSave} className="w-full" size="lg">
-        <Save className="mr-2 h-4 w-4" />
+        <SaveIcon className="mr-2 h-4 w-4" />
         Save All Channel Settings
       </Button>
     </div>

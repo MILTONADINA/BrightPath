@@ -5,13 +5,15 @@
  */
 
 import { Link, useLocation } from "react-router-dom";
+import CloseIcon from "@mui/icons-material/Close";
+import MenuIcon from "@mui/icons-material/Menu";
+import SchoolIcon from "@mui/icons-material/School";
+import SecurityIcon from "@mui/icons-material/Security";
 import { cn } from "@/lib/utils";
 import { useRoleNavigation } from "@/hooks/useRoleNavigation";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
-// Tooltips temporarily disabled - Chakra v2 compatibility issue
-// Will use title attribute for accessibility
-import { School, Menu, X, Shield } from "lucide-react";
+// Tooltips temporarily disabled - using title attribute for accessibility
 import { useState } from "react";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -42,7 +44,7 @@ export function AppSidebar() {
   const MobileNavContent = () => (
     <div className="flex flex-col h-full">
       <div className="flex items-center gap-3 px-6 py-4 border-b">
-        <School className="h-6 w-6 text-primary shrink-0" />
+        <SchoolIcon className="h-6 w-6 text-primary shrink-0" />
         <span className="font-semibold text-lg">SchoolHub</span>
       </div>
 
@@ -102,7 +104,7 @@ export function AppSidebar() {
     <div className="flex flex-col h-full">
       {/* Logo */}
       <div className="flex items-center justify-center py-4 border-b">
-        <School className="h-6 w-6 text-primary" />
+        <SchoolIcon className="h-6 w-6 text-primary" />
       </div>
 
       {/* Navigation Items */}
@@ -110,7 +112,7 @@ export function AppSidebar() {
         <nav className="flex flex-col items-center space-y-2 px-2">
           {navigationItems.length === 0 ? (
             <div className="px-2 py-4 text-center">
-              <Shield className="h-8 w-8 mx-auto mb-2 text-muted-foreground" />
+              <SecurityIcon className="h-8 w-8 mx-auto mb-2 text-muted-foreground" />
               <p className="text-xs text-muted-foreground">
                 Contact your administrator
               </p>
@@ -165,9 +167,9 @@ export function AppSidebar() {
               aria-label={open ? "Close sidebar" : "Open sidebar"}
             >
               {open ? (
-                <X className="h-5 w-5" aria-hidden="true" />
+                <CloseIcon className="h-5 w-5" aria-hidden="true" />
               ) : (
-                <Menu className="h-5 w-5" aria-hidden="true" />
+                <MenuIcon className="h-5 w-5" aria-hidden="true" />
               )}
             </Button>
           </SheetTrigger>

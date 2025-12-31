@@ -117,7 +117,7 @@ export function useCreateSession() {
       queryClient.invalidateQueries({ queryKey: ["counseling_sessions"] });
       toast.success("Session scheduled successfully");
     },
-    onError: (error: Error) => {
+    onError: (error: any) => {
       toast.error(`Failed to schedule session: ${error.message}`);
     },
   });
@@ -139,7 +139,7 @@ export function useUpdateSessionStatus() {
       queryClient.invalidateQueries({ queryKey: ["counseling_sessions"] });
       toast.success("Session status updated");
     },
-    onError: (error: Error) => {
+    onError: (error: any) => {
       toast.error(`Failed to update session: ${error.message}`);
     },
   });
@@ -170,7 +170,7 @@ export function useCreateWelfareRecord() {
       queryClient.invalidateQueries({ queryKey: ["welfare_records"] });
       toast.success("Welfare concern reported");
     },
-    onError: (error: Error) => {
+    onError: (error: any) => {
       toast.error(`Failed to report concern: ${error.message}`);
     },
   });
@@ -183,7 +183,7 @@ export function useUpdateWelfareStatus() {
   return useMutation({
     mutationFn: async ({ id, status }: { id: string; status: WelfareRecord["status"] }) => {
         
-      const updatePayload: Record<string, unknown> = { status };
+      const updatePayload: any = { status };
       if (status === 'resolved') {
           updatePayload.resolved_at = new Date().toISOString();
           updatePayload.resolved_by = profile?.id;
@@ -200,7 +200,7 @@ export function useUpdateWelfareStatus() {
       queryClient.invalidateQueries({ queryKey: ["welfare_records"] });
       toast.success("Status updated");
     },
-    onError: (error: Error) => {
+    onError: (error: any) => {
       toast.error(`Failed to update status: ${error.message}`);
     },
   });

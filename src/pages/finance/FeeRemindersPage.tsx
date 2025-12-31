@@ -1,4 +1,14 @@
 import { useState } from "react";
+import AccessTimeIcon from "@mui/icons-material/AccessTime";
+import AddIcon from "@mui/icons-material/Add";
+import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
+import CancelIcon from "@mui/icons-material/Cancel";
+import ChatIcon from "@mui/icons-material/Chat";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import DeleteIcon from "@mui/icons-material/Delete";
+import MailIcon from "@mui/icons-material/Mail";
+import NotificationsIcon from "@mui/icons-material/Notifications";
+import PhoneIcon from "@mui/icons-material/Phone";
 import {
   useFeeReminderRules,
   useMessageTemplates,
@@ -47,18 +57,6 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import {
-  Bell,
-  MessageSquare,
-  Mail,
-  Phone,
-  Plus,
-  Trash2,
-  Clock,
-  DollarSign,
-  CheckCircle,
-  XCircle,
-} from "lucide-react";
 import { format } from "date-fns";
 import { toast } from "sonner";
 
@@ -146,7 +144,7 @@ export default function FeeRemindersPage() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <CardTitle className="text-sm font-medium">Active Rules</CardTitle>
-            <Bell className="h-4 w-4 text-muted-foreground" />
+            <NotificationsIcon className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{stats?.activeRules || 0}</div>
@@ -158,7 +156,7 @@ export default function FeeRemindersPage() {
             <CardTitle className="text-sm font-medium">
               Sent This Month
             </CardTitle>
-            <MessageSquare className="h-4 w-4 text-muted-foreground" />
+            <ChatIcon className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">
@@ -170,7 +168,7 @@ export default function FeeRemindersPage() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <CardTitle className="text-sm font-medium">Delivery Rate</CardTitle>
-            <CheckCircle className="h-4 w-4 text-green-500" />
+            <CheckCircleIcon className="h-4 w-4 text-green-500" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">
@@ -184,7 +182,7 @@ export default function FeeRemindersPage() {
             <CardTitle className="text-sm font-medium">
               Avg Collection
             </CardTitle>
-            <DollarSign className="h-4 w-4 text-muted-foreground" />
+            <AttachMoneyIcon className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold text-green-600">
@@ -214,7 +212,7 @@ export default function FeeRemindersPage() {
               <Dialog open={isAddRuleOpen} onOpenChange={setIsAddRuleOpen}>
                 <DialogTrigger asChild>
                   <Button>
-                    <Plus className="h-4 w-4 mr-2" />
+                    <AddIcon className="h-4 w-4 mr-2" />
                     Add Rule
                   </Button>
                 </DialogTrigger>
@@ -382,7 +380,7 @@ export default function FeeRemindersPage() {
                           </TableCell>
                           <TableCell>
                             <div className="flex items-center gap-1">
-                              <Clock className="h-4 w-4 text-muted-foreground" />
+                              <AccessTimeIcon className="h-4 w-4 text-muted-foreground" />
                               {rule.trigger_type === "on_due_date"
                                 ? "On due date"
                                 : rule.trigger_type === "days_before_due"
@@ -417,7 +415,7 @@ export default function FeeRemindersPage() {
                               onClick={() => handleDeleteRule(rule.id)}
                               disabled={deleteRule.isPending}
                             >
-                              <Trash2 className="h-4 w-4" />
+                              <DeleteIcon className="h-4 w-4" />
                             </Button>
                           </TableCell>
                         </TableRow>
@@ -456,7 +454,7 @@ export default function FeeRemindersPage() {
               >
                 <DialogTrigger asChild>
                   <Button>
-                    <Plus className="h-4 w-4 mr-2" />
+                    <AddIcon className="h-4 w-4 mr-2" />
                     Add Template
                   </Button>
                 </DialogTrigger>

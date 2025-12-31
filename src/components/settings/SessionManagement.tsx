@@ -1,10 +1,16 @@
 import { useState } from "react";
+import AccessTimeIcon from "@mui/icons-material/AccessTime";
+import CircularProgress from "@mui/material/CircularProgress";
+import DesktopWindowsIcon from "@mui/icons-material/DesktopWindows";
+import ErrorIcon from "@mui/icons-material/Error";
+import PlaceIcon from "@mui/icons-material/Place";
+import SmartphoneIcon from "@mui/icons-material/Smartphone";
+import TabletIcon from "@mui/icons-material/Tablet";
 import { useAuth } from "@/contexts/AuthContext";
 import { useSessionManagement } from "@/hooks/useSessionManagement";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Smartphone, Monitor, Tablet, MapPin, Clock, AlertCircle, Loader2 } from "lucide-react";
 import { format } from "date-fns";
 import {
   AlertDialog,
@@ -25,18 +31,18 @@ export function SessionManagement() {
   const getDeviceIcon = (deviceType: string) => {
     switch (deviceType.toLowerCase()) {
       case "mobile":
-        return <Smartphone className="h-5 w-5" />;
+        return <SmartphoneIcon className="h-5 w-5" />;
       case "tablet":
-        return <Tablet className="h-5 w-5" />;
+        return <TabletIcon className="h-5 w-5" />;
       default:
-        return <Monitor className="h-5 w-5" />;
+        return <DesktopWindowsIcon className="h-5 w-5" />;
     }
   };
 
   if (isLoading) {
     return (
       <div className="flex items-center justify-center py-8">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+        <CircularProgress className="h-8 w-8 animate-spin text-primary" />
       </div>
     );
   }
@@ -53,7 +59,7 @@ export function SessionManagement() {
         <CardContent className="space-y-4">
           <div className="flex items-center justify-between p-4 border rounded-lg bg-muted/50">
             <div className="flex items-center gap-3">
-              <AlertCircle className="h-5 w-5 text-muted-foreground" />
+              <ErrorIcon className="h-5 w-5 text-muted-foreground" />
               <div>
                 <p className="text-sm font-medium">Security Tip</p>
                 <p className="text-xs text-muted-foreground">
@@ -97,11 +103,11 @@ export function SessionManagement() {
                     </div>
                     <div className="flex items-center gap-4 text-sm text-muted-foreground">
                       <div className="flex items-center gap-1">
-                        <MapPin className="h-3 w-3" />
+                        <PlaceIcon className="h-3 w-3" />
                         <span>{session.ip_address}</span>
                       </div>
                       <div className="flex items-center gap-1">
-                        <Clock className="h-3 w-3" />
+                        <AccessTimeIcon className="h-3 w-3" />
                         <span>
                           Last active {format(new Date(session.last_active), "PPp")}
                         </span>

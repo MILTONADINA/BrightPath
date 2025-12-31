@@ -1,7 +1,9 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render } from '@testing-library/react';
 import { BrowserRouter } from 'react-router-dom';
-import { ChakraProvider } from '@chakra-ui/react';
+import { ThemeProvider as MuiThemeProvider } from '@mui/material/styles';
+import CssBaseline from '@mui/material/CssBaseline';
+import { lightTheme } from '@/theme/muiTheme';
 import { ErrorBoundary } from '@/components/shared/ErrorBoundary';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
@@ -17,13 +19,14 @@ describe('Router Context - Runtime Error Prevention', () => {
     // ErrorBoundary should NOT use useNavigate(), so it can be outside Router
     expect(() => {
       render(
-        <ChakraProvider>
+        <MuiThemeProvider theme={lightTheme}>
+          <CssBaseline />
           <QueryClientProvider client={queryClient}>
             <ErrorBoundary>
               <div>Test content</div>
             </ErrorBoundary>
           </QueryClientProvider>
-        </ChakraProvider>
+        </MuiThemeProvider>
       );
     }).not.toThrow();
   });
@@ -31,7 +34,8 @@ describe('Router Context - Runtime Error Prevention', () => {
   it('should render ErrorBoundary inside Router context', () => {
     expect(() => {
       render(
-        <ChakraProvider>
+        <MuiThemeProvider theme={lightTheme}>
+          <CssBaseline />
           <QueryClientProvider client={queryClient}>
             <BrowserRouter>
               <ErrorBoundary>
@@ -39,7 +43,7 @@ describe('Router Context - Runtime Error Prevention', () => {
               </ErrorBoundary>
             </BrowserRouter>
           </QueryClientProvider>
-        </ChakraProvider>
+        </MuiThemeProvider>
       );
     }).not.toThrow();
   });
@@ -52,7 +56,8 @@ describe('Router Context - Runtime Error Prevention', () => {
     };
 
     const { container } = render(
-      <ChakraProvider>
+      <MuiThemeProvider theme={lightTheme}>
+        <CssBaseline />
         <QueryClientProvider client={queryClient}>
           <BrowserRouter>
             <ErrorBoundary>
@@ -60,7 +65,7 @@ describe('Router Context - Runtime Error Prevention', () => {
             </ErrorBoundary>
           </BrowserRouter>
         </QueryClientProvider>
-      </ChakraProvider>
+      </MuiThemeProvider>
     );
 
     // Should show error UI without crashing

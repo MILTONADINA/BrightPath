@@ -4,6 +4,11 @@
  */
 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
+import LocalLibraryIcon from "@mui/icons-material/LocalLibrary";
+import MenuBookIcon from "@mui/icons-material/MenuBook";
+import PeopleIcon from "@mui/icons-material/People";
+import SchoolIcon from "@mui/icons-material/School";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { AcademicYearsTab } from "@/components/academic/AcademicYearsTab";
 import { TermsTab } from "@/components/academic/TermsTab";
@@ -11,7 +16,6 @@ import { ProgramsTab } from "@/components/academic/ProgramsTab";
 import { ClassSectionsTab } from "@/components/academic/ClassSectionsTab";
 import { CoursesTab } from "@/components/academic/CoursesTab";
 import { SubjectsTab } from "@/components/academic/SubjectsTab";
-import { Calendar, BookOpen, Users, GraduationCap, Library } from "lucide-react";
 
 const AcademicStructure = () => {
   return (
@@ -24,29 +28,29 @@ const AcademicStructure = () => {
       <Tabs defaultValue="years" className="space-y-6">
         <TabsList className="grid w-full grid-cols-5 h-auto">
           <TabsTrigger value="years" className="flex items-center gap-2">
-            <Calendar className="h-4 w-4 hidden sm:block" />
+            <CalendarTodayIcon className="h-4 w-4 hidden sm:block" />
             <span className="hidden md:inline">Academic Years</span>
             <span className="md:hidden">Years</span>
           </TabsTrigger>
           <TabsTrigger value="terms" className="flex items-center gap-2">
-            <Calendar className="h-4 w-4 hidden sm:block" />
+            <CalendarTodayIcon className="h-4 w-4 hidden sm:block" />
             <span>Terms</span>
           </TabsTrigger>
           <TabsTrigger value="programs" className="flex items-center gap-2">
-            <GraduationCap className="h-4 w-4 hidden sm:block" />
+            <SchoolIcon className="h-4 w-4 hidden sm:block" />
             <span className="hidden md:inline">Programs</span>
             <span className="md:hidden">Prog</span>
           </TabsTrigger>
           <TabsTrigger value="classes" className="flex items-center gap-2">
-            <Users className="h-4 w-4 hidden sm:block" />
+            <PeopleIcon className="h-4 w-4 hidden sm:block" />
             <span>Classes</span>
           </TabsTrigger>
           <TabsTrigger value="courses" className="flex items-center gap-2">
-            <Library className="h-4 w-4 hidden sm:block" />
+            <LocalLibraryIcon className="h-4 w-4 hidden sm:block" />
             <span>Courses</span>
           </TabsTrigger>
           <TabsTrigger value="subjects" className="flex items-center gap-2">
-            <BookOpen className="h-4 w-4 hidden sm:block" />
+            <MenuBookIcon className="h-4 w-4 hidden sm:block" />
             <span>Subjects</span>
           </TabsTrigger>
         </TabsList>

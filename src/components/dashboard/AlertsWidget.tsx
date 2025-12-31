@@ -1,7 +1,9 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import ChevronRightIcon from "@mui/icons-material/ChevronRight";
+import ErrorIcon from "@mui/icons-material/Error";
+import NotificationsIcon from "@mui/icons-material/Notifications";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { AlertCircle, ChevronRight, Bell } from "lucide-react";
 import { useRecentAlerts } from "@/hooks/useDashboardData";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
@@ -63,7 +65,7 @@ export function AlertsWidget() {
         {alertCount === 0 ? (
           <div className="flex flex-col items-center justify-center py-20 sm:py-16 md:py-12 space-y-6 sm:space-y-5 md:space-y-4">
             <div className="h-28 w-28 sm:h-24 sm:w-24 md:h-20 md:w-20 rounded-full bg-muted flex items-center justify-center">
-              <Bell className="h-14 w-14 sm:h-12 sm:w-12 md:h-10 md:w-10 text-muted-foreground" />
+              <NotificationsIcon className="h-14 w-14 sm:h-12 sm:w-12 md:h-10 md:w-10 text-muted-foreground" />
             </div>
             <div className="text-center space-y-3 sm:space-y-2.5 md:space-y-1.5">
               <p className="text-2xl sm:text-xl md:text-lg font-medium">All clear!</p>
@@ -84,7 +86,7 @@ export function AlertsWidget() {
                     onClick={() => handleAlertClick()}
                     className="group flex items-start gap-6 sm:gap-5 md:gap-3 p-6 sm:p-5 md:p-4 border rounded-lg hover:bg-muted/50 hover:border-primary/50 hover:shadow-md transition-all duration-300 cursor-pointer hover:-translate-y-0.5 min-h-[96px] sm:min-h-[88px] md:min-h-[auto] touch-manipulation"
                   >
-                    <AlertCircle
+                    <ErrorIcon
                       className={cn(
                         "h-9 w-9 sm:h-7 sm:w-7 md:h-5 md:w-5 mt-1 sm:mt-0.5 shrink-0 transition-transform duration-300 group-hover:scale-110",
                         alert.severity === "high" && "text-destructive",
@@ -109,7 +111,7 @@ export function AlertsWidget() {
                         {alert.message}
                       </p>
                     </div>
-                    <ChevronRight className="h-8 w-8 sm:h-6 sm:w-6 md:h-4 md:w-4 text-muted-foreground group-hover:text-primary group-hover:translate-x-1 transition-all shrink-0 mt-1" />
+                    <ChevronRightIcon className="h-8 w-8 sm:h-6 sm:w-6 md:h-4 md:w-4 text-muted-foreground group-hover:text-primary group-hover:translate-x-1 transition-all shrink-0 mt-1" />
                   </div>
                 ))}
               </div>

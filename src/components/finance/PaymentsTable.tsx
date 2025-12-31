@@ -1,4 +1,6 @@
 import { useState } from "react";
+import DownloadIcon from "@mui/icons-material/Download";
+import VisibilityIcon from "@mui/icons-material/Visibility";
 import { usePayments, Payment } from "@/hooks/use-finance";
 import {
   Table,
@@ -17,7 +19,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Eye, Download } from "lucide-react";
 import { format } from "date-fns";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { PaymentCard } from "./PaymentCard";
@@ -228,7 +229,7 @@ export default function PaymentsTable({ searchQuery }: PaymentsTableProps) {
                     }}
                     className="flex-1"
                   >
-                    <Download className="h-4 w-4 mr-2" />
+                    <DownloadIcon className="h-4 w-4 mr-2" />
                     Download Receipt
                   </Button>
                 </div>
@@ -295,7 +296,7 @@ export default function PaymentsTable({ searchQuery }: PaymentsTableProps) {
                           setIsViewDialogOpen(true);
                         }}
                       >
-                        <Eye className="h-4 w-4" aria-hidden="true" />
+                        <VisibilityIcon className="h-4 w-4" aria-hidden="true" />
                       </Button>
                       <Button
                         variant="ghost"
@@ -325,7 +326,7 @@ export default function PaymentsTable({ searchQuery }: PaymentsTableProps) {
                           );
                         }}
                       >
-                        <Download className="h-4 w-4" aria-hidden="true" />
+                        <DownloadIcon className="h-4 w-4" aria-hidden="true" />
                       </Button>
                     </div>
                   </TableCell>
@@ -459,7 +460,7 @@ export default function PaymentsTable({ searchQuery }: PaymentsTableProps) {
                   }}
                   className="flex-1"
                 >
-                  <Download className="h-4 w-4 mr-2" />
+                  <DownloadIcon className="h-4 w-4 mr-2" />
                   Download Receipt
                 </Button>
               </div>

@@ -1,8 +1,9 @@
 import { ReactNode } from "react";
+import TrendingUpIcon from "@mui/icons-material/TrendingUp";
+import WarningIcon from "@mui/icons-material/Warning";
 import { usePlanFeatures } from "@/hooks/usePlanFeatures";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { AlertTriangle, TrendingUp } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
 type UsageGateProps = {
@@ -29,7 +30,7 @@ export function UsageGate({
   if (!allowed) {
     return (
       <Alert variant="destructive">
-        <AlertTriangle className="h-4 w-4" />
+        <WarningIcon className="h-4 w-4" />
         <AlertTitle>Usage Limit Reached</AlertTitle>
         <AlertDescription className="space-y-3">
           <p>{reason}</p>
@@ -41,7 +42,7 @@ export function UsageGate({
             variant="outline"
             size="sm"
           >
-            <TrendingUp className="mr-2 h-4 w-4" />
+            <TrendingUpIcon className="mr-2 h-4 w-4" />
             Upgrade Plan
           </Button>
         </AlertDescription>
@@ -54,7 +55,7 @@ export function UsageGate({
     return (
       <div className="space-y-4">
         <Alert>
-          <AlertTriangle className="h-4 w-4" />
+          <WarningIcon className="h-4 w-4" />
           <AlertTitle>Approaching Limit</AlertTitle>
           <AlertDescription>
             You're using {currentUsage} of {limit} {parameterKey.replace(/_/g, ' ')}. 

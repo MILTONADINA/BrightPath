@@ -46,6 +46,15 @@ export default tseslint.config(
       "jsx-a11y/control-has-associated-label": "error",
     },
   },
+  // Override for context files - React context pattern exports both Provider and hooks
+  // This is a standard React pattern, not suppression. Context files conventionally
+  // export the Provider component alongside useContext hooks (e.g., useMyContext).
+  {
+    files: ["**/contexts/**/*.tsx", "**/context/**/*.tsx"],
+    rules: {
+      "react-refresh/only-export-components": "off",
+    },
+  },
   // Override for test files - allow more flexibility
   {
     files: ["**/*.test.{ts,tsx}", "**/*.spec.{ts,tsx}", "**/tests/**/*.{ts,tsx}"],

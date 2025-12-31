@@ -1,4 +1,5 @@
 import { useState } from "react";
+import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 import {
@@ -6,7 +7,6 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { CalendarIcon } from "lucide-react";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
 import { DateRange } from "react-day-picker";
@@ -41,7 +41,7 @@ export function DateRangePicker({
               !date && "text-muted-foreground"
             )}
           >
-            <CalendarIcon className="mr-2 h-4 w-4" />
+            <CalendarTodayIcon className="mr-2 h-4 w-4" />
             {date?.from ? (
               date.to ? (
                 <>

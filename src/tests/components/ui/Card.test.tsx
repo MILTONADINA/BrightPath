@@ -1,18 +1,23 @@
 import { describe, it, expect } from 'vitest';
 import { render } from '@testing-library/react';
-import { ChakraProvider } from '@chakra-ui/react';
+import { ThemeProvider as MuiThemeProvider } from '@mui/material/styles';
+import CssBaseline from '@mui/material/CssBaseline';
+import { lightTheme } from '@/theme/muiTheme';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '@/components/ui/card';
 
-// Wrapper for ChakraProvider (Chakra v2 compatible)
-const renderWithChakra = (component: React.ReactElement) => {
+// Wrapper for MUI ThemeProvider
+const renderWithTheme = (component: React.ReactElement) => {
   return render(
-    <ChakraProvider>{component}</ChakraProvider>
+    <MuiThemeProvider theme={lightTheme}>
+      <CssBaseline />
+      {component}
+    </MuiThemeProvider>
   );
 };
 
 describe('Card Component', () => {
   it('should render card with content', () => {
-    const { container } = renderWithChakra(
+    const { container } = renderWithTheme(
       <Card>
         <CardContent>Test content</CardContent>
       </Card>
@@ -21,7 +26,7 @@ describe('Card Component', () => {
   });
 
   it('should render card with header', () => {
-    const { container } = renderWithChakra(
+    const { container } = renderWithTheme(
       <Card>
         <CardHeader>
           <CardTitle>Test Title</CardTitle>
@@ -34,7 +39,7 @@ describe('Card Component', () => {
   });
 
   it('should render card with footer', () => {
-    const { container } = renderWithChakra(
+    const { container } = renderWithTheme(
       <Card>
         <CardContent>Content</CardContent>
         <CardFooter>Footer content</CardFooter>
@@ -44,7 +49,7 @@ describe('Card Component', () => {
   });
 
   it('should render complete card', () => {
-    const { container } = renderWithChakra(
+    const { container } = renderWithTheme(
       <Card>
         <CardHeader>
           <CardTitle>Title</CardTitle>

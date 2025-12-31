@@ -202,3 +202,28 @@ class Logger {
 
 // Export singleton instance
 export const logger = new Logger();
+
+// Production-safe console replacement - silences logs in production
+export const prodConsole = {
+  log: (...args: unknown[]) => {
+    if (import.meta.env.DEV) {
+      console.warn('[DEV LOG]', ...args);
+    }
+  },
+  warn: (...args: unknown[]) => {
+    console.warn(...args);
+  },
+  error: (...args: unknown[]) => {
+    console.error(...args);
+  },
+  info: (...args: unknown[]) => {
+    if (import.meta.env.DEV) {
+      console.warn('[DEV INFO]', ...args);
+    }
+  },
+  debug: (...args: unknown[]) => {
+    if (import.meta.env.DEV) {
+      console.warn('[DEV DEBUG]', ...args);
+    }
+  },
+};

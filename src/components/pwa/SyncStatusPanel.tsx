@@ -5,6 +5,13 @@
  */
 
 import { useState } from "react";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import CircularProgress from "@mui/material/CircularProgress";
+import CloseIcon from "@mui/icons-material/Close";
+import CloudIcon from "@mui/icons-material/Cloud";
+import CloudOffIcon from "@mui/icons-material/CloudOff";
+import ErrorIcon from "@mui/icons-material/Error";
+import RefreshIcon from "@mui/icons-material/Refresh";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -17,15 +24,6 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import {
-  Cloud,
-  CloudOff,
-  CheckCircle2,
-  AlertCircle,
-  RefreshCw,
-  X,
-  Loader2,
-} from "lucide-react";
 import { useOfflineSync } from "@/hooks/useOfflineSync";
 import { format } from "date-fns";
 import { ConflictResolutionDialog } from "@/components/offline/ConflictResolutionDialog";
@@ -116,12 +114,12 @@ export function SyncStatusPanel() {
           {isOnline ? (
             isSyncing ? (
               <>
-                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                <CircularProgress className="h-4 w-4 mr-2 animate-spin" />
                 Syncing...
               </>
             ) : (
               <>
-                <Cloud className="h-4 w-4 mr-2" />
+                <CloudIcon className="h-4 w-4 mr-2" />
                 {pendingCount} pending
                 {pendingCount > 0 && (
                   <Badge variant="destructive" className="ml-2 h-5 w-5 p-0 flex items-center justify-center">
@@ -132,7 +130,7 @@ export function SyncStatusPanel() {
             )
           ) : (
             <>
-              <CloudOff className="h-4 w-4 mr-2" />
+              <CloudOffIcon className="h-4 w-4 mr-2" />
               Offline
             </>
           )}
@@ -144,18 +142,18 @@ export function SyncStatusPanel() {
             {isOnline ? (
               isSyncing ? (
                 <>
-                  <Loader2 className="h-5 w-5 animate-spin" />
+                  <CircularProgress className="h-5 w-5 animate-spin" />
                   Syncing Changes
                 </>
               ) : (
                 <>
-                  <Cloud className="h-5 w-5" />
+                  <CloudIcon className="h-5 w-5" />
                   Sync Status
                 </>
               )
             ) : (
               <>
-                <CloudOff className="h-5 w-5" />
+                <CloudOffIcon className="h-5 w-5" />
                 Offline Mode
               </>
             )}
@@ -269,7 +267,7 @@ export function SyncStatusPanel() {
                           syncQueue();
                         }}
                       >
-                        <RefreshCw className="h-3 w-3 mr-1" />
+                        <RefreshIcon className="h-3 w-3 mr-1" />
                         Retry
                       </Button>
                     </div>
@@ -332,7 +330,7 @@ export function SyncStatusPanel() {
           {isOnline && pendingCount > 0 && !isSyncing && (
             <div className="flex gap-2">
               <Button onClick={syncQueue} className="flex-1">
-                <RefreshCw className="h-4 w-4 mr-2" />
+                <RefreshIcon className="h-4 w-4 mr-2" />
                 Sync Now
               </Button>
             </div>
@@ -342,7 +340,7 @@ export function SyncStatusPanel() {
             <Card>
               <CardContent className="pt-6">
                 <div className="flex items-center gap-3 text-sm text-muted-foreground">
-                  <CloudOff className="h-5 w-5" />
+                  <CloudOffIcon className="h-5 w-5" />
                   <p>
                     You're offline. {pendingCount} change{pendingCount !== 1 ? "s" : ""} will sync automatically when you reconnect.
                   </p>

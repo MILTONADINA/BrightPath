@@ -1,8 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
+import AccessTimeIcon from "@mui/icons-material/AccessTime";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { CheckCircle, Clock } from "lucide-react";
 import { formatCurrency } from "@/lib/utils";
 import { formatDistanceToNow } from "date-fns";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -99,7 +100,7 @@ export function PaymentHistoryTimeline({
                 <div className="flex items-center justify-between">
                   <p className="font-semibold">{formatCurrency(payment.amount)}</p>
                   <Badge variant="outline">
-                    <CheckCircle className="h-3 w-3 mr-1" />
+                    <CheckCircleIcon className="h-3 w-3 mr-1" />
                     {payment.status}
                   </Badge>
                 </div>
@@ -116,7 +117,7 @@ export function PaymentHistoryTimeline({
             ))
           ) : (
             <div className="text-center py-8 text-muted-foreground">
-              <Clock className="h-12 w-12 mx-auto mb-3 opacity-50" />
+              <AccessTimeIcon className="h-12 w-12 mx-auto mb-3 opacity-50" />
               <p>No payment history available</p>
             </div>
           )}

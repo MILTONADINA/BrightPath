@@ -1,9 +1,11 @@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import CircularProgress from "@mui/material/CircularProgress";
+import InfoIcon from "@mui/icons-material/Info";
+import SmartphoneIcon from "@mui/icons-material/Smartphone";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Smartphone, Loader2, Info } from "lucide-react";
 import { useState } from "react";
 import { format } from "date-fns";
 import { toast } from "sonner";
@@ -69,7 +71,7 @@ export function MpesaSubscriptionPaymentDialog({
       <DialogContent>
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <Smartphone className="h-5 w-5" />
+            <SmartphoneIcon className="h-5 w-5" />
             Pay with M-Pesa
           </DialogTitle>
           <DialogDescription>
@@ -79,7 +81,7 @@ export function MpesaSubscriptionPaymentDialog({
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <Alert>
-            <Info className="h-4 w-4" />
+            <InfoIcon className="h-4 w-4" />
             <AlertDescription>
               Make sure your phone is registered with M-Pesa and ready to receive the payment prompt.
             </AlertDescription>
@@ -138,12 +140,12 @@ export function MpesaSubscriptionPaymentDialog({
             <Button type="submit" disabled={isLoading}>
               {isLoading ? (
                 <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  <CircularProgress className="mr-2 h-4 w-4 animate-spin" />
                   Processing...
                 </>
               ) : (
                 <>
-                  <Smartphone className="mr-2 h-4 w-4" />
+                  <SmartphoneIcon className="mr-2 h-4 w-4" />
                   Send STK Push
                 </>
               )}

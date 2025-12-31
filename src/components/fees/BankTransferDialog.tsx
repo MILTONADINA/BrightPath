@@ -1,4 +1,8 @@
 import { useState } from "react";
+import BusinessIcon from "@mui/icons-material/Business";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import ContentCopyIcon from "@mui/icons-material/ContentCopy";
+import ErrorIcon from "@mui/icons-material/Error";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -10,7 +14,6 @@ import { toast } from "sonner";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { backendApi } from "@/lib/backend-api";
 import { useAuth } from "@/contexts/AuthContext";
-import { AlertCircle, Copy, CheckCircle, Building2 } from "lucide-react";
 import { formatCurrency } from "@/lib/utils";
 
 interface BankTransferDialogProps {
@@ -133,7 +136,7 @@ export function BankTransferDialog({
             <DialogDescription>Bank account not configured</DialogDescription>
           </DialogHeader>
           <Alert>
-            <AlertCircle className="h-4 w-4" />
+            <ErrorIcon className="h-4 w-4" />
             <AlertDescription>
               Bank account details are not configured. Please contact the school administration for payment instructions.
             </AlertDescription>
@@ -160,7 +163,7 @@ export function BankTransferDialog({
 
         <div className="space-y-4">
           <Alert>
-            <AlertCircle className="h-4 w-4" />
+            <ErrorIcon className="h-4 w-4" />
             <AlertDescription>
               Invoice <strong>{invoiceNumber}</strong> - Amount: <strong>{formatCurrency(amount, primaryAccount.currency || "KES")}</strong>
             </AlertDescription>
@@ -169,18 +172,18 @@ export function BankTransferDialog({
           <div className="border rounded-lg p-4 space-y-3">
             <div className="flex items-center justify-between">
               <h3 className="font-semibold flex items-center gap-2">
-                <Building2 className="h-5 w-5" />
+                <BusinessIcon className="h-5 w-5" />
                 School Bank Account Details
               </h3>
               <Button variant="outline" size="sm" onClick={handleCopyAccountDetails}>
                 {copied ? (
                   <>
-                    <CheckCircle className="mr-2 h-4 w-4" />
+                    <CheckCircleIcon className="mr-2 h-4 w-4" />
                     Copied
                   </>
                 ) : (
                   <>
-                    <Copy className="mr-2 h-4 w-4" />
+                    <ContentCopyIcon className="mr-2 h-4 w-4" />
                     Copy Details
                   </>
                 )}
@@ -216,7 +219,7 @@ export function BankTransferDialog({
           </div>
 
           <Alert>
-            <AlertCircle className="h-4 w-4" />
+            <ErrorIcon className="h-4 w-4" />
             <AlertDescription>
               After completing the bank transfer, enter the transaction reference number below to submit your payment for verification.
             </AlertDescription>

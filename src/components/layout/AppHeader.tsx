@@ -4,8 +4,13 @@
  * Includes impersonation banner for platform admins
  */
 
-import { Bell, User, LogOut, Settings, AlertTriangle, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import CloseIcon from "@mui/icons-material/Close";
+import LogoutIcon from "@mui/icons-material/Logout";
+import NotificationsIcon from "@mui/icons-material/Notifications";
+import PersonIcon from "@mui/icons-material/Person";
+import SettingsIcon from "@mui/icons-material/Settings";
+import WarningIcon from "@mui/icons-material/Warning";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -128,7 +133,7 @@ export function AppHeader() {
         <div className="fixed top-0 left-0 right-0 z-50 bg-amber-500 text-amber-950 px-4 py-2">
           <div className="flex items-center justify-between max-w-7xl mx-auto">
             <div className="flex items-center gap-2">
-              <AlertTriangle className="h-5 w-5" />
+              <WarningIcon className="h-5 w-5" />
               <span className="font-medium text-sm sm:text-base">
                 Impersonating: <strong>{impersonationTarget || profile?.full_name}</strong>
               </span>
@@ -147,7 +152,7 @@ export function AppHeader() {
                 "Exiting..."
               ) : (
                 <>
-                  <X className="h-4 w-4 mr-1" />
+                  <CloseIcon className="h-4 w-4 mr-1" />
                   Exit Impersonation
                 </>
               )}
@@ -176,7 +181,7 @@ export function AppHeader() {
             className="relative h-14 w-14 sm:h-10 sm:w-10 touch-manipulation"
             onClick={() => setNotificationsOpen(true)}
           >
-            <Bell className="h-7 w-7 sm:h-5 sm:w-5" />
+            <NotificationsIcon className="h-7 w-7 sm:h-5 sm:w-5" />
             {unreadCount && unreadCount > 0 && (
               <span className="absolute -right-1 -top-1 flex h-7 w-7 sm:h-5 sm:w-5 items-center justify-center rounded-full bg-destructive text-xs sm:text-[10px] font-bold text-destructive-foreground animate-bounce-subtle">
                 {unreadCount > 9 ? "9+" : unreadCount}
@@ -216,14 +221,14 @@ export function AppHeader() {
                 onClick={() => navigate("/profile")}
                 className="cursor-pointer touch-manipulation py-4 sm:py-2"
               >
-                <User className="mr-4 sm:mr-2 h-6 w-6 sm:h-4 sm:w-4" />
+                <PersonIcon className="mr-4 sm:mr-2 h-6 w-6 sm:h-4 sm:w-4" />
                 <span className="text-lg sm:text-sm">My Profile</span>
               </DropdownMenuItem>
               <DropdownMenuItem
                 onClick={() => navigate("/settings")}
                 className="cursor-pointer touch-manipulation py-4 sm:py-2"
               >
-                <Settings className="mr-4 sm:mr-2 h-6 w-6 sm:h-4 sm:w-4" />
+                <SettingsIcon className="mr-4 sm:mr-2 h-6 w-6 sm:h-4 sm:w-4" />
                 <span className="text-lg sm:text-sm">Settings</span>
               </DropdownMenuItem>
               <DropdownMenuSeparator />
@@ -231,7 +236,7 @@ export function AppHeader() {
                 onClick={handleSignOut}
                 className="cursor-pointer text-destructive focus:text-destructive touch-manipulation py-4 sm:py-2"
               >
-                <LogOut className="mr-4 sm:mr-2 h-6 w-6 sm:h-4 sm:w-4" />
+                <LogoutIcon className="mr-4 sm:mr-2 h-6 w-6 sm:h-4 sm:w-4" />
                 <span className="text-lg sm:text-sm">Sign Out</span>
               </DropdownMenuItem>
             </DropdownMenuContent>

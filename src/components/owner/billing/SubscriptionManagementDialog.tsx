@@ -1,10 +1,13 @@
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import BoltIcon from "@mui/icons-material/Bolt";
+import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
+import CancelIcon from "@mui/icons-material/Cancel";
+import CreditCardIcon from "@mui/icons-material/CreditCard";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
 import { Badge } from "@/components/ui/badge";
-import { Calendar, CreditCard, Zap, XCircle } from "lucide-react";
 import { format } from "date-fns";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -111,13 +114,13 @@ export function SubscriptionManagementDialog({
                   <>
                     <SelectItem value="suspend">
                       <div className="flex items-center gap-2">
-                        <XCircle className="h-4 w-4" />
+                        <CancelIcon className="h-4 w-4" />
                         Suspend Subscription
                       </div>
                     </SelectItem>
                     <SelectItem value="cancel">
                       <div className="flex items-center gap-2">
-                        <XCircle className="h-4 w-4" />
+                        <CancelIcon className="h-4 w-4" />
                         Cancel Subscription
                       </div>
                     </SelectItem>
@@ -127,20 +130,20 @@ export function SubscriptionManagementDialog({
                   subscription.status === "past_due") && (
                   <SelectItem value="reactivate">
                     <div className="flex items-center gap-2">
-                      <Zap className="h-4 w-4" />
+                      <BoltIcon className="h-4 w-4" />
                       Reactivate Subscription
                     </div>
                   </SelectItem>
                 )}
                 <SelectItem value="upgrade">
                   <div className="flex items-center gap-2">
-                    <CreditCard className="h-4 w-4" />
+                    <CreditCardIcon className="h-4 w-4" />
                     Upgrade Plan
                   </div>
                 </SelectItem>
                 <SelectItem value="change-cadence">
                   <div className="flex items-center gap-2">
-                    <Calendar className="h-4 w-4" />
+                    <CalendarTodayIcon className="h-4 w-4" />
                     Change Billing Cycle
                   </div>
                 </SelectItem>

@@ -20,8 +20,8 @@
  */
 
 import * as React from "react";
+import CircularProgress from "@mui/material/CircularProgress";
 import { Button, ButtonProps } from "@/components/ui/button";
-import { Loader2 } from "lucide-react";
 
 interface AccessibleButtonProps extends ButtonProps {
   /** Required for icon-only buttons (size="icon" or no visible text) */
@@ -56,7 +56,7 @@ export const AccessibleButton = React.forwardRef<
         children.type &&
         typeof children.type !== "string" &&
         // Check if child is an icon component (has className with icon patterns)
-        (children.props?.className?.includes("lucide") ||
+        (children.props?.className?.includes("MuiSvgIcon") ||
           children.props?.className?.includes("icon")));
 
     // Warn in development if icon-only button lacks aria-label
@@ -85,7 +85,7 @@ export const AccessibleButton = React.forwardRef<
       >
         {isLoading ? (
           <>
-            <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+            <CircularProgress className="h-4 w-4 animate-spin" aria-hidden="true" />
             <span className="sr-only">{loadingText}</span>
             {!isIconOnly && children}
           </>

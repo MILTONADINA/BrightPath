@@ -1,5 +1,6 @@
 import { ReactNode } from "react";
-import { AlertCircle, RefreshCw } from "lucide-react";
+import ErrorIcon from "@mui/icons-material/Error";
+import RefreshIcon from "@mui/icons-material/Refresh";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { useTranslation } from "react-i18next";
@@ -38,7 +39,7 @@ export function ErrorState({
   return (
     <div className={`flex items-center justify-center min-h-[200px] p-6 ${className}`}>
       <Alert variant="destructive" className="max-w-2xl">
-        <AlertCircle className="h-4 w-4" />
+        <ErrorIcon className="h-4 w-4" />
         <AlertTitle>{displayTitle}</AlertTitle>
         <AlertDescription className="space-y-3 mt-2">
           <p>{displayMessage}</p>
@@ -55,7 +56,7 @@ export function ErrorState({
           {retry && (
             <div className="pt-2">
               <Button onClick={retry} variant="outline" size="sm">
-                <RefreshCw className="h-4 w-4 mr-2" />
+                <RefreshIcon className="h-4 w-4 mr-2" />
                 {displayRetryLabel}
               </Button>
             </div>

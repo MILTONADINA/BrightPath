@@ -5,6 +5,7 @@
  */
 
 import { useState } from "react";
+import ErrorIcon from "@mui/icons-material/Error";
 import {
   Dialog,
   DialogContent,
@@ -17,7 +18,6 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { AlertCircle } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { backendApi } from "@/lib/backend-api";
 import { useQueryClient } from "@tanstack/react-query";
@@ -118,7 +118,7 @@ export function GradeRejectionDialog({
         </DialogHeader>
 
         <Alert>
-          <AlertCircle className="h-4 w-4" />
+          <ErrorIcon className="h-4 w-4" />
           <AlertDescription>
             Please provide a clear reason for rejection so the teacher can make the necessary corrections.
           </AlertDescription>

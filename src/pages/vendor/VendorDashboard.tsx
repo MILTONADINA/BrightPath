@@ -5,21 +5,19 @@
  */
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
+import BarChartIcon from "@mui/icons-material/BarChart";
+import BusinessIcon from "@mui/icons-material/Business";
+import CreditCardIcon from "@mui/icons-material/CreditCard";
+import PeopleIcon from "@mui/icons-material/People";
+import PieChartIcon from "@mui/icons-material/PieChart";
+import TrendingDownIcon from "@mui/icons-material/TrendingDown";
+import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { formatCurrency } from "@/lib/utils";
-import {
-  DollarSign,
-  TrendingUp,
-  TrendingDown,
-  Users,
-  Building2,
-  CreditCard,
-  BarChart3,
-  PieChart
-} from "lucide-react";
 import {
   ResponsiveContainer,
   LineChart,
@@ -45,11 +43,14 @@ interface SubscriptionMetrics {
   revenueByMonth: { month: string; revenue: number }[];
 }
 
+// Use theme tokens instead of hardcoded colors
+import { chartPalette } from "@/theme/muiTheme";
+
 const PLAN_COLORS = {
-  free: "#94a3b8",
-  basic: "#3b82f6",
-  pro: "#8b5cf6",
-  enterprise: "#f59e0b"
+  free: chartPalette.free,
+  basic: chartPalette.basic,
+  pro: chartPalette.pro,
+  enterprise: chartPalette.enterprise
 };
 
 export default function VendorDashboard() {
@@ -104,14 +105,14 @@ export default function VendorDashboard() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground">Monthly Revenue</CardTitle>
-            <DollarSign className="h-5 w-5 text-green-500" />
+            <AttachMoneyIcon className="h-5 w-5 text-green-500" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">
               {formatCurrency(metrics?.monthlyRecurringRevenue || 0)}
             </div>
             <p className="text-xs text-muted-foreground mt-1 flex items-center">
-              <TrendingUp className="h-3 w-3 mr-1 text-green-500" />
+              <TrendingUpIcon className="h-3 w-3 mr-1 text-green-500" />
               +{metrics?.growthRate}% from last month
             </p>
           </CardContent>
@@ -120,7 +121,7 @@ export default function VendorDashboard() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground">Active Tenants</CardTitle>
-            <Building2 className="h-5 w-5 text-blue-500" />
+            <BusinessIcon className="h-5 w-5 text-blue-500" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{metrics?.activeTenants || 0}</div>
@@ -133,7 +134,7 @@ export default function VendorDashboard() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground">Churn Rate</CardTitle>
-            <TrendingDown className="h-5 w-5 text-amber-500" />
+            <TrendingDownIcon className="h-5 w-5 text-amber-500" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{(metrics?.churnRate || 0).toFixed(1)}%</div>
@@ -146,7 +147,7 @@ export default function VendorDashboard() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground">Avg Revenue/Tenant</CardTitle>
-            <CreditCard className="h-5 w-5 text-purple-500" />
+            <CreditCardIcon className="h-5 w-5 text-purple-500" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">
@@ -163,7 +164,7 @@ export default function VendorDashboard() {
         <Card>
           <CardHeader>
             <CardTitle className="text-base flex items-center gap-2">
-              <BarChart3 className="h-4 w-4" />
+              <BarChartIcon className="h-4 w-4" />
               Revenue Trend
             </CardTitle>
             <CardDescription>Monthly recurring revenue over time</CardDescription>
@@ -198,7 +199,7 @@ export default function VendorDashboard() {
         <Card>
           <CardHeader>
             <CardTitle className="text-base flex items-center gap-2">
-              <PieChart className="h-4 w-4" />
+              <PieChartIcon className="h-4 w-4" />
               Subscription Plans
             </CardTitle>
             <CardDescription>Distribution by plan tier</CardDescription>
@@ -216,10 +217,10 @@ export default function VendorDashboard() {
                   nameKey="plan"
                   label={({ plan, count }) => `${plan}: ${count}`}
                 >
-                  {metrics?.planBreakdown?.map((entry, index) => (
+                {metrics?.planBreakdown?.map((entry, index) => (
                     <Cell
                       key={`cell-${index}`}
-                      fill={PLAN_COLORS[entry.plan.toLowerCase() as keyof typeof PLAN_COLORS] || '#6b7280'}
+                      fill={PLAN_COLORS[entry.plan.toLowerCase() as keyof typeof PLAN_COLORS] || chartPalette.default}
                     />
                   ))}
                 </Pie>
@@ -252,7 +253,7 @@ export default function VendorDashboard() {
       <Card className="border-blue-200 bg-blue-50/50">
         <CardContent className="py-4">
           <p className="text-sm text-blue-800 flex items-center gap-2">
-            <Users className="h-4 w-4" />
+            <PeopleIcon className="h-4 w-4" />
             <span>
               <strong>Data Privacy:</strong> As vendor, you only have access to aggregated financial metrics.
               Individual school, student, or grade data is not accessible from this dashboard.

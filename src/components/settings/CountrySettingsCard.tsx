@@ -1,6 +1,9 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
+import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
+import PhoneIcon from "@mui/icons-material/Phone";
+import PublicIcon from "@mui/icons-material/Public";
 import { Badge } from "@/components/ui/badge";
-import { Globe, DollarSign, Calendar, Phone } from "lucide-react";
 import { useCountryPreset } from "@/hooks/useCountryPreset";
 
 interface CountrySettingsCardProps {
@@ -27,7 +30,7 @@ export function CountrySettingsCard({ tenantId }: CountrySettingsCardProps) {
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
-          <Globe className="h-5 w-5" />
+          <PublicIcon className="h-5 w-5" />
           Country-Specific Settings
         </CardTitle>
         <CardDescription>
@@ -38,7 +41,7 @@ export function CountrySettingsCard({ tenantId }: CountrySettingsCardProps) {
         <div className="grid md:grid-cols-2 gap-4">
           <div className="space-y-2">
             <div className="flex items-center gap-2 text-sm font-medium">
-              <DollarSign className="h-4 w-4" />
+              <AttachMoneyIcon className="h-4 w-4" />
               Currency
             </div>
             <p className="text-sm text-muted-foreground">
@@ -48,7 +51,7 @@ export function CountrySettingsCard({ tenantId }: CountrySettingsCardProps) {
 
           <div className="space-y-2">
             <div className="flex items-center gap-2 text-sm font-medium">
-              <Phone className="h-4 w-4" />
+              <PhoneIcon className="h-4 w-4" />
               Phone Format
             </div>
             <p className="text-sm text-muted-foreground font-mono">
@@ -58,7 +61,7 @@ export function CountrySettingsCard({ tenantId }: CountrySettingsCardProps) {
 
           <div className="space-y-2">
             <div className="flex items-center gap-2 text-sm font-medium">
-              <Calendar className="h-4 w-4" />
+              <CalendarTodayIcon className="h-4 w-4" />
               Date Format
             </div>
             <p className="text-sm text-muted-foreground">

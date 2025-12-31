@@ -118,19 +118,10 @@ export interface STKPushQueryRequest {
     checkoutRequestID: string;
 }
 
-export interface STKQueryResponse {
-    ResponseCode: string;
-    ResponseDescription: string;
-    MerchantRequestID: string;
-    CheckoutRequestID: string;
-    ResultCode: string;
-    ResultDesc: string;
-}
-
 /**
  * Query STK Push payment status
  */
-export async function querySTKPushStatus(request: STKPushQueryRequest): Promise<STKQueryResponse> {
+export async function querySTKPushStatus(request: STKPushQueryRequest): Promise<any> {
     try {
         const accessToken = await getAccessToken();
         const timestamp = generateTimestamp();
@@ -166,18 +157,11 @@ export interface B2CRequest {
     remarks: string;
 }
 
-export interface B2CResponse {
-    ConversationID: string;
-    OriginatorConversationID: string;
-    ResponseCode: string;
-    ResponseDescription: string;
-}
-
 /**
  * B2C Payment (Business to Customer)
  * Used for refunds, scholarships, etc.
  */
-export async function initiateB2CPayment(request: B2CRequest): Promise<B2CResponse> {
+export async function initiateB2CPayment(request: B2CRequest): Promise<any> {
     try {
         const accessToken = await getAccessToken();
 
@@ -250,7 +234,7 @@ export interface MpesaCallback {
     CallbackMetadata?: {
         Item: Array<{
             Name: string;
-            Value: string | number;
+            Value: any;
         }>;
     };
 }

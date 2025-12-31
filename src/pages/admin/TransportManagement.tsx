@@ -1,4 +1,8 @@
 import { useState, useMemo } from "react";
+import CircularProgress from "@mui/material/CircularProgress";
+import CloseIcon from "@mui/icons-material/Close";
+import PersonAddIcon from "@mui/icons-material/PersonAdd";
+import SearchIcon from "@mui/icons-material/Search";
 import {
   useTransportRoutes,
   useTransportRoute,
@@ -13,7 +17,6 @@ import {
   useRouteAssignments,
 } from "@/hooks/useTransport";
 import { useStudents } from "@/hooks/useStudents";
-import { Loader2, Search, UserPlus, X } from "lucide-react";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -56,16 +59,6 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import {
-  Bus,
-  MapPin,
-  Users,
-  DollarSign,
-  Plus,
-  Pencil,
-  Trash2,
-  Eye,
-} from "lucide-react";
 import { toast } from "sonner";
 
 interface RouteFormData {
@@ -108,16 +101,16 @@ export default function TransportManagement() {
     setIsAddDialogOpen(true);
   };
 
-  const handleOpenEditDialog = (route: Record<string, unknown>) => {
-    setEditingRouteId(route.id as string);
+  const handleOpenEditDialog = (route: any) => {
+    setEditingRouteId(route.id);
     setRouteForm({
-      name: (route.name as string) || "",
-      description: (route.description as string) || "",
-      vehicle_number: (route.vehicle_number as string) || "",
-      driver_name: (route.driver_name as string) || "",
-      driver_phone: (route.driver_phone as string) || "",
-      capacity: (route.capacity as number) || 40,
-      monthly_fee: (route.monthly_fee as number) || 3000,
+      name: route.name || "",
+      description: route.description || "",
+      vehicle_number: route.vehicle_number || "",
+      driver_name: route.driver_name || "",
+      driver_phone: route.driver_phone || "",
+      capacity: route.capacity || 40,
+      monthly_fee: route.monthly_fee || 3000,
     });
     setIsAddDialogOpen(true);
   };
@@ -306,7 +299,7 @@ export default function TransportManagement() {
                           onClick={() => setAssignStudentsRouteId(route.id)}
                           title="Assign students"
                         >
-                          <UserPlus className="h-4 w-4" />
+                          <PersonAddIcon className="h-4 w-4" />
                         </Button>
                         <Button
                           variant="ghost"
@@ -472,7 +465,7 @@ export default function TransportManagement() {
               disabled={createRoute.isPending || updateRoute.isPending || !routeForm.name}
             >
               {(createRoute.isPending || updateRoute.isPending) && (
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                <CircularProgress className="mr-2 h-4 w-4 animate-spin" />
               )}
               {editingRouteId ? "Update Route" : "Create Route"}
             </Button>
@@ -596,7 +589,7 @@ function AssignStudentsDialog({
 
           <TabsContent value="assign" className="space-y-4">
             <div className="relative">
-              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              <SearchIcon className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <Input
                 placeholder="Search students..."
                 value={searchQuery}
@@ -608,7 +601,7 @@ function AssignStudentsDialog({
             <ScrollArea className="h-[250px] border rounded-md p-2">
               {studentsLoading ? (
                 <div className="flex items-center justify-center h-full">
-                  <Loader2 className="h-6 w-6 animate-spin" />
+                  <CircularProgress className="h-6 w-6 animate-spin" />
                 </div>
               ) : filteredStudents.length === 0 ? (
                 <div className="text-center py-8 text-muted-foreground">
@@ -652,7 +645,7 @@ function AssignStudentsDialog({
                 className="w-full"
               >
                 {assignMutation.isPending && (
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  <CircularProgress className="mr-2 h-4 w-4 animate-spin" />
                 )}
                 Assign {selectedStudents.length} Student(s)
               </Button>
@@ -687,7 +680,7 @@ function AssignStudentsDialog({
                         onClick={() => handleRemoveStudent(assignment.id)}
                         disabled={removeMutation.isPending}
                       >
-                        <X className="h-4 w-4 text-destructive" />
+                        <CloseIcon className="h-4 w-4 text-destructive" />
                       </Button>
                     </div>
                   ))}

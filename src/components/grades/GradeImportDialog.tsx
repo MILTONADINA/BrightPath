@@ -1,4 +1,9 @@
 import { useState } from "react";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import DownloadIcon from "@mui/icons-material/Download";
+import ErrorIcon from "@mui/icons-material/Error";
+import TableChartIcon from "@mui/icons-material/TableChart";
+import UploadIcon from "@mui/icons-material/Upload";
 import {
   Dialog,
   DialogContent,
@@ -12,13 +17,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Progress } from "@/components/ui/progress";
-import {
-  Upload,
-  FileSpreadsheet,
-  AlertCircle,
-  CheckCircle2,
-  Download,
-} from "lucide-react";
 import { readExcelFile, exportToExcel } from "@/lib/excel-utils";
 import { toast } from "@/hooks/use-toast";
 
@@ -355,7 +353,7 @@ export function GradeImportDialog({
       <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <FileSpreadsheet className="h-5 w-5" />
+            <TableChartIcon className="h-5 w-5" />
             Import Grades from Excel
           </DialogTitle>
           <DialogDescription>
@@ -367,7 +365,7 @@ export function GradeImportDialog({
         <div className="space-y-4 py-4">
           {/* Download Template */}
           <Alert>
-            <Download className="h-4 w-4" />
+            <DownloadIcon className="h-4 w-4" />
             <AlertDescription>
               <div className="flex items-center justify-between">
                 <span className="text-sm">
@@ -413,7 +411,7 @@ export function GradeImportDialog({
               {/* Errors */}
               {validationResult.errors.length > 0 && (
                 <Alert variant="destructive">
-                  <AlertCircle className="h-4 w-4" />
+                  <ErrorIcon className="h-4 w-4" />
                   <AlertDescription>
                     <div className="space-y-2">
                       <p className="font-semibold">
@@ -449,7 +447,7 @@ export function GradeImportDialog({
               {/* Warnings */}
               {validationResult.warnings.length > 0 && (
                 <Alert>
-                  <AlertCircle className="h-4 w-4" />
+                  <ErrorIcon className="h-4 w-4" />
                   <AlertDescription>
                     <div className="space-y-2">
                       <p className="font-semibold">
@@ -476,7 +474,7 @@ export function GradeImportDialog({
               {/* Success Summary */}
               {validationResult.valid && validationResult.data.length > 0 && (
                 <Alert>
-                  <CheckCircle2 className="h-4 w-4 text-success" />
+                  <CheckCircleIcon className="h-4 w-4 text-success" />
                   <AlertDescription>
                     <p className="font-semibold text-success">
                       Ready to import {validationResult.data.length} grade
@@ -499,7 +497,7 @@ export function GradeImportDialog({
           </Button>
           {!validationResult && file && (
             <Button onClick={processFile} disabled={isProcessing}>
-              <Upload className="mr-2 h-4 w-4" />
+              <UploadIcon className="mr-2 h-4 w-4" />
               {isProcessing ? "Processing..." : "Validate File"}
             </Button>
           )}
@@ -507,7 +505,7 @@ export function GradeImportDialog({
             validationResult.valid &&
             validationResult.data.length > 0 && (
               <Button onClick={handleImport}>
-                <CheckCircle2 className="mr-2 h-4 w-4" />
+                <CheckCircleIcon className="mr-2 h-4 w-4" />
                 Import {validationResult.data.length} Grades
               </Button>
             )}

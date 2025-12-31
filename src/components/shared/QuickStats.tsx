@@ -1,5 +1,5 @@
 import { Card, CardContent } from "@/components/ui/card";
-import { LucideIcon } from "lucide-react";
+import SvgIconComponent from "@mui/icons-material/SvgIcon";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 
@@ -7,7 +7,7 @@ interface QuickStatsProps {
   stats: Array<{
     label: string;
     value: string | number;
-    icon: LucideIcon;
+    icon: SvgIconComponent;
     trend?: {
       value: number;
       isPositive: boolean;

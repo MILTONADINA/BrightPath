@@ -1,7 +1,11 @@
 import { useState } from "react";
+import AddIcon from "@mui/icons-material/Add";
+import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
+import DeleteIcon from "@mui/icons-material/Delete";
+import DownloadIcon from "@mui/icons-material/Download";
+import EditIcon from "@mui/icons-material/Edit";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Plus, Pencil, Trash2, DollarSign, Download } from "lucide-react";
 import { exportFeeProfiles } from "@/lib/exportUtils";
 import { toast } from "sonner";
 import {
@@ -67,7 +71,7 @@ export function FeeProfilesTab() {
                 disabled={!feeProfiles || feeProfiles.length === 0}
                 className="w-full sm:w-auto min-h-[56px] sm:min-h-[48px] md:min-h-[40px] text-lg sm:text-base md:text-sm touch-manipulation"
               >
-                <Download className="mr-3 sm:mr-2 h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4" />
+                <DownloadIcon className="mr-3 sm:mr-2 h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4" />
                 Export
               </Button>
               <Button onClick={() => {
@@ -76,7 +80,7 @@ export function FeeProfilesTab() {
               }}
               className="w-full sm:w-auto min-h-[56px] sm:min-h-[48px] md:min-h-[40px] text-lg sm:text-base md:text-sm touch-manipulation"
               >
-                <Plus className="mr-3 sm:mr-2 h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4" />
+                <AddIcon className="mr-3 sm:mr-2 h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4" />
                 Create Fee Profile
               </Button>
             </div>
@@ -89,13 +93,13 @@ export function FeeProfilesTab() {
             </div>
           ) : !feeProfiles || feeProfiles.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-16 sm:py-14 md:py-12 text-center">
-              <DollarSign className="h-20 w-20 sm:h-16 sm:w-16 md:h-12 md:w-12 text-muted-foreground mb-6 sm:mb-5 md:mb-4" />
+              <AttachMoneyIcon className="h-20 w-20 sm:h-16 sm:w-16 md:h-12 md:w-12 text-muted-foreground mb-6 sm:mb-5 md:mb-4" />
               <h3 className="text-2xl sm:text-xl md:text-lg font-semibold mb-3 sm:mb-2">No Fee Profiles</h3>
               <p className="text-base sm:text-sm md:text-sm text-muted-foreground mb-6 sm:mb-5 md:mb-4 max-w-md">
                 Create fee profiles to generate invoices for students
               </p>
               <Button onClick={() => setIsDialogOpen(true)} className="min-h-[56px] sm:min-h-[48px] md:min-h-[40px] text-lg sm:text-base md:text-sm touch-manipulation">
-                <Plus className="mr-3 sm:mr-2 h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4" />
+                <AddIcon className="mr-3 sm:mr-2 h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4" />
                 Create Fee Profile
               </Button>
             </div>
@@ -130,14 +134,14 @@ export function FeeProfilesTab() {
                           size="icon"
                           onClick={() => handleEdit(profile)}
                         >
-                          <Pencil className="h-4 w-4" />
+                          <EditIcon className="h-4 w-4" />
                         </Button>
                         <Button
                           variant="ghost"
                           size="icon"
                           onClick={() => handleDelete(profile.id)}
                         >
-                          <Trash2 className="h-4 w-4" />
+                          <DeleteIcon className="h-4 w-4" />
                         </Button>
                       </div>
                     </TableCell>

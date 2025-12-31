@@ -1,39 +1,113 @@
 /**
  * Dropdown Menu Component
- * Migrated from Radix UI to Chakra UI v2
- * Blueprint Compliance: Chakra UI (Line 47)
+ * Migrated from Chakra UI to MUI
  */
 
-import {
-  Menu,
-  MenuButton,
-  MenuList,
-  MenuItem,
-  MenuDivider,
-  MenuGroup as ChakraMenuGroup,
-} from "@chakra-ui/react";
+import Menu from "@mui/material/Menu";
+import MenuItem from "@mui/material/MenuItem";
+import Divider from "@mui/material/Divider";
+import ListSubheader from "@mui/material/ListSubheader";
+import Box from "@mui/material/Box";
 import * as React from "react";
 
-export const DropdownMenu = ({ children }: { children: React.ReactNode }) => <Menu>{children}</Menu>;
+interface DropdownMenuContextType {
+  anchorEl: HTMLElement | null;
+  setAnchorEl: (el: HTMLElement | null) => void;
+  isOpen: boolean;
+  onClose: () => void;
+}
 
-// Wrapper to handle asChild prop (Radix UI pattern, treat as pass-through in Chakra)
-export const DropdownMenuTrigger = ({ children, asChild, ...props }: { children: React.ReactNode; asChild?: boolean } & React.ComponentProps<typeof MenuButton>) => (
-  <MenuButton {...props}>{children}</MenuButton>
+const DropdownMenuContext = React.createContext<DropdownMenuContextType>({
+  anchorEl: null,
+  setAnchorEl: () => {},
+  isOpen: false,
+  onClose: () => {},
+});
+
+export const DropdownMenu = ({ children }: { children: React.ReactNode }) => {
+  const [anchorEl, setAnchorEl] = React.useState<HTMLElement | null>(null);
+  const isOpen = Boolean(anchorEl);
+  const onClose = () => setAnchorEl(null);
+
+  return (
+    <DropdownMenuContext.Provider value={{ anchorEl, setAnchorEl, isOpen, onClose }}>
+      {children}
+    </DropdownMenuContext.Provider>
+  );
+};
+
+export const DropdownMenuTrigger = ({ children, asChild, ...props }: { children: React.ReactNode; asChild?: boolean }) => {
+  const { setAnchorEl } = React.useContext(DropdownMenuContext);
+
+  const handleClick = (event: React.MouseEvent<HTMLElement>) => {
+    setAnchorEl(event.currentTarget);
+  };
+
+  if (asChild && React.isValidElement(children)) {
+    return React.cloneElement(children as React.ReactElement<any>, {
+      onClick: handleClick,
+    });
+  }
+
+  return (
+    <Box component="span" onClick={handleClick} {...props}>
+      {children}
+    </Box>
+  );
+};
+
+export const DropdownMenuContent = ({ children, className, ...props }: { children: React.ReactNode; className?: string }) => {
+  const { anchorEl, isOpen, onClose } = React.useContext(DropdownMenuContext);
+
+  return (
+    <Menu
+      anchorEl={anchorEl}
+      open={isOpen}
+      onClose={onClose}
+      className={className}
+      {...props}
+    >
+      {children}
+    </Menu>
+  );
+};
+
+export const DropdownMenuItem = ({ children, onSelect, onClick, className, ...props }: { 
+  children: React.ReactNode; 
+  onSelect?: () => void;
+  onClick?: () => void;
+  className?: string;
+}) => {
+  const { onClose } = React.useContext(DropdownMenuContext);
+  
+  const handleClick = () => {
+    onSelect?.();
+    onClick?.();
+    onClose();
+  };
+
+  return (
+    <MenuItem onClick={handleClick} className={className} {...props}>
+      {children}
+    </MenuItem>
+  );
+};
+
+export const DropdownMenuSeparator = () => <Divider />;
+
+export const DropdownMenuLabel = ({ children, className }: { children: React.ReactNode; className?: string }) => (
+  <ListSubheader className={className}>{children}</ListSubheader>
 );
 
-// Wrapper to handle align prop (Radix UI pattern, not supported in Chakra MenuList)
-export const DropdownMenuContent = ({ children, align, ...props }: { children: React.ReactNode; align?: 'start' | 'center' | 'end' } & React.ComponentProps<typeof MenuList>) => (
-  <MenuList {...props}>{children}</MenuList>
-);
+export const DropdownMenuGroup = ({ children }: { children: React.ReactNode }) => <>{children}</>;
 
-export const DropdownMenuItem = MenuItem;
-export const DropdownMenuSeparator = MenuDivider;
-export const DropdownMenuLabel = ({ children }: { children: React.ReactNode }) => <div style={{ padding: "8px 12px", fontWeight: "bold" }}>{children}</div>;
-export const DropdownMenuGroup = ChakraMenuGroup;
 export const DropdownMenuSub = ({ children }: { children: React.ReactNode }) => <>{children}</>;
-export const DropdownMenuSubTrigger = MenuItem;
-export const DropdownMenuSubContent = MenuList;
-export const DropdownMenuCheckboxItem = MenuItem;
-export const DropdownMenuRadioItem = MenuItem;
-export const DropdownMenuRadioGroup = ChakraMenuGroup;
-export const DropdownMenuShortcut = ({ children }: { children: React.ReactNode }) => <span style={{ marginLeft: "auto", opacity: 0.6 }}>{children}</span>;
+export const DropdownMenuSubTrigger = DropdownMenuItem;
+export const DropdownMenuSubContent = DropdownMenuContent;
+export const DropdownMenuCheckboxItem = DropdownMenuItem;
+export const DropdownMenuRadioItem = DropdownMenuItem;
+export const DropdownMenuRadioGroup = DropdownMenuGroup;
+
+export const DropdownMenuShortcut = ({ children }: { children: React.ReactNode }) => (
+  <span style={{ marginLeft: "auto", opacity: 0.6, fontSize: "0.75rem" }}>{children}</span>
+);

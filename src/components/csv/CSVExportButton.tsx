@@ -1,6 +1,7 @@
 import { useState } from "react";
+import CircularProgress from "@mui/material/CircularProgress";
+import DownloadIcon from "@mui/icons-material/Download";
 import { Button } from "@/components/ui/button";
-import { Download, Loader2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { exportToExcel } from "@/lib/excel-utils";
 
@@ -48,12 +49,12 @@ export function CSVExportButton({
     >
       {exporting ? (
         <>
-          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+          <CircularProgress className="mr-2 h-4 w-4 animate-spin" />
           Exporting...
         </>
       ) : (
         <>
-          <Download className="mr-2 h-4 w-4" />
+          <DownloadIcon className="mr-2 h-4 w-4" />
           Export to Excel
         </>
       )}

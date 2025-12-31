@@ -1,10 +1,13 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
+import MailIcon from "@mui/icons-material/Mail";
+import NotificationsIcon from "@mui/icons-material/Notifications";
+import PhoneIcon from "@mui/icons-material/Phone";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Separator } from "@/components/ui/separator";
-import { Bell, Mail, Phone, Calendar } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
@@ -56,7 +59,7 @@ export function DunningManagementCard() {
           <div className="grid gap-4">
             <div className="grid gap-2">
               <Label htmlFor="first-reminder">
-                <Calendar className="inline mr-2 h-4 w-4" />
+                <CalendarTodayIcon className="inline mr-2 h-4 w-4" />
                 First Reminder (days after due)
               </Label>
               <Input
@@ -74,7 +77,7 @@ export function DunningManagementCard() {
 
             <div className="grid gap-2">
               <Label htmlFor="second-reminder">
-                <Calendar className="inline mr-2 h-4 w-4" />
+                <CalendarTodayIcon className="inline mr-2 h-4 w-4" />
                 Second Reminder (days after due)
               </Label>
               <Input
@@ -92,7 +95,7 @@ export function DunningManagementCard() {
 
             <div className="grid gap-2">
               <Label htmlFor="final-notice">
-                <Calendar className="inline mr-2 h-4 w-4" />
+                <CalendarTodayIcon className="inline mr-2 h-4 w-4" />
                 Final Notice (days after due)
               </Label>
               <Input
@@ -110,7 +113,7 @@ export function DunningManagementCard() {
 
             <div className="grid gap-2">
               <Label htmlFor="auto-suspend">
-                <Calendar className="inline mr-2 h-4 w-4" />
+                <CalendarTodayIcon className="inline mr-2 h-4 w-4" />
                 Auto-Suspend (days after due)
               </Label>
               <Input
@@ -135,7 +138,7 @@ export function DunningManagementCard() {
           
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <Mail className="h-4 w-4" />
+              <MailIcon className="h-4 w-4" />
               <Label>Email Reminders</Label>
             </div>
             <Switch
@@ -148,7 +151,7 @@ export function DunningManagementCard() {
 
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <Phone className="h-4 w-4" />
+              <PhoneIcon className="h-4 w-4" />
               <Label>SMS Reminders</Label>
             </div>
             <Switch
@@ -161,7 +164,7 @@ export function DunningManagementCard() {
 
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <Bell className="h-4 w-4" />
+              <NotificationsIcon className="h-4 w-4" />
               <Label>In-App Notifications</Label>
             </div>
             <Switch

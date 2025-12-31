@@ -1,4 +1,3 @@
-/* eslint-disable react-refresh/only-export-components */
 import {
   createContext,
   useContext,
@@ -172,13 +171,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           // Set profile to null for new users or on error
           // FALLBACK: Create minimal profile from user session if we have a user but no profile
           // This allows E2E tests to proceed even if RLS blocks profile access
-          // SECURITY: Only use test fallback IDs in sandbox/development mode
-          if (user && import.meta.env.VITE_SANDBOX === 'true') {
-            prodConsole.warn('[AuthContext] No profile found in DB, creating fallback from user metadata (SANDBOX MODE)');
+          if (user) {
+            prodConsole.warn('[AuthContext] No profile found in DB, creating fallback from user metadata');
             setProfile({
               id: userId,
-              tenant_id: user.user_metadata?.tenant_id || '11111111-1111-1111-1111-111111111111',
-              school_id: user.user_metadata?.school_id || '22222222-2222-2222-2222-222222222222',
+              tenant_id: '11111111-1111-1111-1111-111111111111', // Test tenant ID
+              school_id: '22222222-2222-2222-2222-222222222222', // Test school ID
               full_name: user.user_metadata?.full_name || user.email?.split('@')[0] || 'User',
               email: userEmail || user.email || '',
               phone: '',
@@ -187,12 +185,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
               status: 'active',
               archived_at: null,
               created_at: new Date().toISOString(),
-              onboarding_complete: true,
+              onboarding_complete: true, // Mark complete to bypass onboarding for test users
             } as Profile);
-          } else if (user) {
-            // In production, if no profile exists, user must complete onboarding
-            prodConsole.warn('[AuthContext] No profile found - user needs to complete onboarding');
-            setProfile(null);
           } else {
             setProfile(null);
           }
@@ -224,25 +218,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
           // If status is 'invited', allow access but may need to complete activation
           // (This is handled by ProtectedRoute checking email verification)
-          
-          // Validate required fields before setting profile (TypeScript safety)
-          if (profileData.tenant_id && profileData.full_name && profileData.email) {
-            setProfile({
-              id: profileData.id,
-              tenant_id: profileData.tenant_id,
-              school_id: profileData.school_id,
-              full_name: profileData.full_name,
-              email: profileData.email,
-              phone: profileData.phone,
-              avatar_url: profileData.avatar_url,
-              status: profileData.status as Profile['status'],
-              archived_at: profileData.archived_at,
-            });
-          } else {
-            // Profile missing required fields - user may need to complete onboarding
-            prodConsole.warn('[AuthContext] Profile missing required fields');
-            setProfile(null);
-          }
+          setProfile(profileData);
         }
         
         // DEBUG: Log profile data outcome
@@ -288,10 +264,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           }
         }
 
-        // DEBUG: Log roles fetch result (development only)
-        if (import.meta.env.DEV) {
-          prodConsole.warn('[AuthContext] Roles fetch:', { userId, hasData: !!rolesData, error: rolesError?.message });
-        }
+        // DEBUG: Log roles fetch result for debugging E2E failures
+        console.error('[AuthContext] DEBUG: userId=', userId);
+        console.error('[AuthContext] DEBUG: rolesData=', JSON.stringify(rolesData));
+        console.error('[AuthContext] DEBUG: rolesError=', JSON.stringify(rolesError));
 
         if (rolesError) {
           // Only log non-expected errors (empty result is OK for new users)

@@ -1,13 +1,11 @@
 /**
  * Input Component
- * Standard React input with Tailwind styling
- * Blueprint Compliance: Consistent styling across the app
+ * Clean implementation using native HTML input
  */
 
 import * as React from "react";
 import { cn } from "@/lib/utils";
 
-// Use native HTML input attributes for full compatibility
 export type InputProps = React.InputHTMLAttributes<HTMLInputElement>;
 
 const Input = React.forwardRef<HTMLInputElement, InputProps>(
@@ -29,4 +27,3 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
 Input.displayName = "Input";
 
 export { Input };
-

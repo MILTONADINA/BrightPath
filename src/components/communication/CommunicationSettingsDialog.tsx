@@ -1,4 +1,7 @@
 import { useState, useEffect } from "react";
+import CircularProgress from "@mui/material/CircularProgress";
+import PeopleIcon from "@mui/icons-material/People";
+import SecurityIcon from "@mui/icons-material/Security";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -18,7 +21,6 @@ import {
   useCommunicationPermissions,
   useUpdateCommunicationPermission,
 } from "@/hooks/useCommunicationPermissions";
-import { Loader2, Shield, Users } from "lucide-react";
 import { Separator } from "@/components/ui/separator";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
@@ -144,11 +146,11 @@ export function CommunicationSettingsDialog({
         <Tabs defaultValue="general" className="w-full">
           <TabsList className="grid w-full grid-cols-2">
             <TabsTrigger value="general">
-              <Shield className="mr-2 h-4 w-4" />
+              <SecurityIcon className="mr-2 h-4 w-4" />
               General Policies
             </TabsTrigger>
             <TabsTrigger value="permissions">
-              <Users className="mr-2 h-4 w-4" />
+              <PeopleIcon className="mr-2 h-4 w-4" />
               Role Permissions
             </TabsTrigger>
           </TabsList>
@@ -266,7 +268,7 @@ export function CommunicationSettingsDialog({
             disabled={updateSettings.isPending}
           >
             {updateSettings.isPending && (
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              <CircularProgress className="mr-2 h-4 w-4 animate-spin" />
             )}
             Save Global Settings
           </Button>

@@ -4,6 +4,12 @@
  */
 
 import { useState, useMemo } from "react";
+import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
+import DescriptionIcon from "@mui/icons-material/Description";
+import EmojiEventsIcon from "@mui/icons-material/EmojiEvents";
+import ErrorIcon from "@mui/icons-material/Error";
+import MenuBookIcon from "@mui/icons-material/MenuBook";
+import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -13,7 +19,6 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
-import { FileText, Award, TrendingUp, BookOpen, AlertCircle, Calendar } from "lucide-react";
 import { format } from "date-fns";
 import {
   Select,
@@ -222,7 +227,7 @@ const StudentGrades = () => {
           description="View your released grades and track progress"
         />
         <Alert>
-          <AlertCircle className="h-4 w-4" />
+          <ErrorIcon className="h-4 w-4" />
           <AlertDescription>
             Student profile not found. Please contact your administrator.
           </AlertDescription>
@@ -265,7 +270,7 @@ const StudentGrades = () => {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Overall Average</CardTitle>
-            <TrendingUp className="h-4 w-4 text-muted-foreground" />
+            <TrendingUpIcon className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
             <div className="text-3xl font-bold">{overallStats.average}%</div>
@@ -276,7 +281,7 @@ const StudentGrades = () => {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Overall Grade</CardTitle>
-            <Award className="h-4 w-4 text-muted-foreground" />
+            <EmojiEventsIcon className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
             <div className="text-3xl font-bold">{overallStats.grade}</div>
@@ -289,7 +294,7 @@ const StudentGrades = () => {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Total Grades</CardTitle>
-            <FileText className="h-4 w-4 text-muted-foreground" />
+            <DescriptionIcon className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
             <div className="text-3xl font-bold">{overallStats.totalGrades}</div>
@@ -309,7 +314,7 @@ const StudentGrades = () => {
                 <div className="flex items-center justify-between">
                   <div>
                     <CardTitle className="flex items-center gap-2">
-                      <BookOpen className="h-5 w-5" />
+                      <MenuBookIcon className="h-5 w-5" />
                       {subject.subjectName} ({subject.subjectCode})
                     </CardTitle>
                     <CardDescription>
@@ -342,7 +347,7 @@ const StudentGrades = () => {
                             </Badge>
                           </div>
                           <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                            <Calendar className="h-3 w-3" />
+                            <CalendarTodayIcon className="h-3 w-3" />
                             {grade.assessments?.due_date &&
                               format(new Date(grade.assessments.due_date), "MMM d, yyyy")}
                             {grade.assessments?.terms?.name && (
@@ -378,7 +383,7 @@ const StudentGrades = () => {
       ) : (
         <Card>
           <CardContent className="py-12 text-center">
-            <FileText className="h-12 w-12 mx-auto mb-4 opacity-50" />
+            <DescriptionIcon className="h-12 w-12 mx-auto mb-4 opacity-50" />
             <p className="text-muted-foreground mb-2">No grades available yet</p>
             <p className="text-sm text-muted-foreground">
               Grades will appear here once they are released by your teachers.

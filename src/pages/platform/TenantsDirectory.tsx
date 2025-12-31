@@ -1,6 +1,8 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import ApartmentIcon from "@mui/icons-material/Apartment";
+import TimelineIcon from "@mui/icons-material/Timeline";
+import VisibilityIcon from "@mui/icons-material/Visibility";
 import { Button } from "@/components/ui/button";
-import { Building, Eye, Activity } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 
 const TenantsDirectory = () => {
@@ -19,18 +21,18 @@ const TenantsDirectory = () => {
             <div className="flex items-center justify-between">
               <div>
                 <CardTitle className="flex items-center gap-2">
-                  <Building className="h-5 w-5" />
+                  <ApartmentIcon className="h-5 w-5" />
                   Kenya Education Network
                 </CardTitle>
                 <CardDescription>5 schools • Enterprise Plan</CardDescription>
               </div>
               <div className="flex items-center gap-2">
                 <Badge variant="outline" className="gap-1">
-                  <Activity className="h-3 w-3 text-green-600" />
+                  <TimelineIcon className="h-3 w-3 text-green-600" />
                   Healthy
                 </Badge>
                 <Button size="sm" variant="outline">
-                  <Eye className="mr-2 h-4 w-4" />
+                  <VisibilityIcon className="mr-2 h-4 w-4" />
                   View
                 </Button>
               </div>

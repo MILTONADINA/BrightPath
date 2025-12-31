@@ -1,4 +1,5 @@
 import { useState } from "react";
+import CircularProgress from "@mui/material/CircularProgress";
 import { useAuth } from "@/contexts/AuthContext";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { backendApi } from "@/lib/backend-api";
@@ -21,7 +22,6 @@ import {
 } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
-import { Loader2 } from "lucide-react";
 import type { PlanInstance } from "@/types/common";
 
 type UpgradeRequestDialogProps = {
@@ -143,7 +143,7 @@ export function UpgradeRequestDialog({
             disabled={submitRequest.isPending || !reason}
             className="w-full"
           >
-            {submitRequest.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+            {submitRequest.isPending && <CircularProgress className="mr-2 h-4 w-4 animate-spin" />}
             Submit Request
           </Button>
         </div>

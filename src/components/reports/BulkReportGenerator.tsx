@@ -1,4 +1,7 @@
 import { useState } from "react";
+import CircularProgress from "@mui/material/CircularProgress";
+import DescriptionIcon from "@mui/icons-material/Description";
+import DownloadIcon from "@mui/icons-material/Download";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -11,7 +14,6 @@ import {
 } from "@/components/ui/select";
 import { useClassSections, useTerms } from "@/hooks/useAcademicData";
 import { usePDFGeneration } from "@/hooks/usePDFGeneration";
-import { FileText, Download, Loader2 } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { FeatureGate } from "@/components/ui/FeatureGate";
 
@@ -40,7 +42,7 @@ export function BulkReportGenerator() {
       <Card>
       <CardHeader className="p-6 sm:p-5 md:p-6">
         <CardTitle className="flex items-center gap-3 sm:gap-2 text-2xl sm:text-xl md:text-lg">
-          <FileText className="h-7 w-7 sm:h-6 sm:w-6 md:h-5 md:w-5" />
+          <DescriptionIcon className="h-7 w-7 sm:h-6 sm:w-6 md:h-5 md:w-5" />
           Bulk Report Card Generator
         </CardTitle>
         <CardDescription className="text-lg sm:text-base md:text-sm mt-2 sm:mt-1.5 md:mt-1">
@@ -126,12 +128,12 @@ export function BulkReportGenerator() {
         >
           {isGenerating ? (
             <>
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              <CircularProgress className="mr-2 h-4 w-4 animate-spin" />
               Generating Reports...
             </>
           ) : (
             <>
-              <Download className="mr-2 h-4 w-4" />
+              <DownloadIcon className="mr-2 h-4 w-4" />
               Generate All Report Cards
             </>
           )}

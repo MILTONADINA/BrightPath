@@ -4,6 +4,9 @@
  */
 
 import { useState } from "react";
+import AddIcon from "@mui/icons-material/Add";
+import FolderOpenIcon from "@mui/icons-material/FolderOpen";
+import SearchIcon from "@mui/icons-material/Search";
 import { useSharedResources } from "@/hooks/useSharedResources";
 import { SharedResourceCard } from "@/components/resources/SharedResourceCard";
 import { Card, CardContent } from "@/components/ui/card";
@@ -11,7 +14,6 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Search, FolderOpen, Plus } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 
@@ -109,7 +111,7 @@ export default function ResourceLibrary() {
             </p>
           </div>
           <Button className="touch-manipulation min-h-[56px] sm:min-h-[44px] shrink-0">
-            <Plus className="h-6 w-6 sm:h-4 sm:w-4 mr-3 sm:mr-2" />
+            <AddIcon className="h-6 w-6 sm:h-4 sm:w-4 mr-3 sm:mr-2" />
             Share Resource
           </Button>
         </div>
@@ -117,7 +119,7 @@ export default function ResourceLibrary() {
 
       <div className="flex flex-col md:flex-row gap-5 sm:gap-4 mb-8 sm:mb-6">
         <div className="relative flex-1">
-          <Search className="absolute left-4 sm:left-3 top-1/2 transform -translate-y-1/2 h-6 w-6 sm:h-4 sm:w-4 text-muted-foreground" />
+          <SearchIcon className="absolute left-4 sm:left-3 top-1/2 transform -translate-y-1/2 h-6 w-6 sm:h-4 sm:w-4 text-muted-foreground" />
           <Input
             placeholder="Search resources..."
             value={searchQuery}
@@ -147,7 +149,7 @@ export default function ResourceLibrary() {
       ) : filteredResources.length === 0 ? (
         <Card>
           <CardContent className="text-center py-16 sm:py-12">
-            <FolderOpen className="h-16 w-16 sm:h-12 sm:w-12 text-muted-foreground mx-auto mb-6 sm:mb-4" />
+            <FolderOpenIcon className="h-16 w-16 sm:h-12 sm:w-12 text-muted-foreground mx-auto mb-6 sm:mb-4" />
             <h3 className="text-2xl sm:text-lg font-semibold mb-3 sm:mb-2">No resources found</h3>
             <p className="text-lg sm:text-base text-muted-foreground">
               {searchQuery || selectedType !== "all"

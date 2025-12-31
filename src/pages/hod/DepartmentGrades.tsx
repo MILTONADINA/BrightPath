@@ -1,4 +1,8 @@
 import { useState } from "react";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import DescriptionIcon from "@mui/icons-material/Description";
+import ErrorIcon from "@mui/icons-material/Error";
+import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -10,7 +14,6 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useAuth } from "@/contexts/AuthContext";
 import { useHODDepartment } from "@/hooks/useHODDepartment";
-import { CheckCircle, AlertCircle, FileText, TrendingUp } from "lucide-react";
 import { toast } from "sonner";
 import { format } from "date-fns";
 
@@ -182,7 +185,7 @@ const DepartmentGrades = () => {
           </p>
         </div>
         <Alert>
-          <AlertCircle className="h-4 w-4" />
+          <ErrorIcon className="h-4 w-4" />
           <AlertDescription>
             No department assigned. Please contact the administrator to assign you to a department.
           </AlertDescription>
@@ -204,7 +207,7 @@ const DepartmentGrades = () => {
           onClick={handleVerifySelected}
           disabled={selectedGrades.size === 0 || verifyMutation.isPending}
         >
-          <CheckCircle className="mr-2 h-4 w-4" />
+          <CheckCircleIcon className="mr-2 h-4 w-4" />
           Verify Selected ({selectedGrades.size})
         </Button>
       </div>
@@ -214,7 +217,7 @@ const DepartmentGrades = () => {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Pending Verification</CardTitle>
-            <AlertCircle className="h-4 w-4 text-muted-foreground" />
+            <ErrorIcon className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{pendingGrades?.length || 0}</div>
@@ -227,7 +230,7 @@ const DepartmentGrades = () => {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Selected</CardTitle>
-            <CheckCircle className="h-4 w-4 text-muted-foreground" />
+            <CheckCircleIcon className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{selectedGrades.size}</div>
@@ -240,7 +243,7 @@ const DepartmentGrades = () => {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Assessments</CardTitle>
-            <FileText className="h-4 w-4 text-muted-foreground" />
+            <DescriptionIcon className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">
@@ -266,7 +269,7 @@ const DepartmentGrades = () => {
         </Card>
       ) : !pendingGrades || pendingGrades.length === 0 ? (
         <Alert>
-          <CheckCircle className="h-4 w-4" />
+          <CheckCircleIcon className="h-4 w-4" />
           <AlertDescription>
             No grades pending verification. All department grades are up to date!
           </AlertDescription>
@@ -279,7 +282,7 @@ const DepartmentGrades = () => {
                 <div className="flex items-center justify-between">
                   <div>
                     <CardTitle className="flex items-center gap-2">
-                      <FileText className="h-5 w-5" />
+                      <DescriptionIcon className="h-5 w-5" />
                       {assessment?.name || "Unknown Assessment"}
                     </CardTitle>
                     <CardDescription>

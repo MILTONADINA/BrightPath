@@ -1,4 +1,6 @@
 import { useFeeStructures, FeeStructure } from "@/hooks/use-finance";
+import DeleteIcon from "@mui/icons-material/Delete";
+import EditIcon from "@mui/icons-material/Edit";
 import {
   Table,
   TableBody,
@@ -9,7 +11,6 @@ import {
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Edit, Trash2 } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 
 interface FeeStructuresTableProps {
@@ -71,10 +72,10 @@ export function FeeStructuresTable({ searchQuery }: FeeStructuresTableProps) {
                 <TableCell className="text-right">
                   <div className="flex justify-end gap-2">
                     <Button size="sm" variant="ghost" aria-label={`Edit ${structure.name}`}>
-                      <Edit className="h-4 w-4" aria-hidden="true" />
+                      <EditIcon className="h-4 w-4" aria-hidden="true" />
                     </Button>
                     <Button size="sm" variant="ghost" aria-label={`Delete ${structure.name}`}>
-                      <Trash2 className="h-4 w-4" aria-hidden="true" />
+                      <DeleteIcon className="h-4 w-4" aria-hidden="true" />
                     </Button>
                   </div>
                 </TableCell>

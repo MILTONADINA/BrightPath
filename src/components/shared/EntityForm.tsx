@@ -1,9 +1,9 @@
 import { ReactNode } from "react";
+import CircularProgress from "@mui/material/CircularProgress";
 import { UseFormReturn, FieldValues } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import { Form } from "@/components/ui/form";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
-import { Loader2 } from "lucide-react";
 
 interface EntityFormProps<TFormValues extends FieldValues> {
   form: UseFormReturn<TFormValues>;
@@ -39,7 +39,7 @@ export function EntityForm<TFormValues extends FieldValues = FieldValues>({
       <Card className={className}>
         <CardContent className="pt-6">
           <div className="flex items-center justify-center py-8">
-            <Loader2 className="h-8 w-8 animate-spin text-primary" />
+            <CircularProgress className="h-8 w-8 animate-spin text-primary" />
             <span className="sr-only">Loading form...</span>
           </div>
         </CardContent>
@@ -78,7 +78,7 @@ export function EntityForm<TFormValues extends FieldValues = FieldValues>({
                 disabled={isSubmitting}
                 className="flex-1 sm:flex-none"
               >
-                {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                {isSubmitting && <CircularProgress className="mr-2 h-4 w-4 animate-spin" />}
                 {submitLabel}
               </Button>
             </div>
@@ -127,7 +127,7 @@ export function InlineEntityForm<TFormValues extends FieldValues = FieldValues>(
             </Button>
           )}
           <Button type="submit" disabled={isSubmitting}>
-            {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+            {isSubmitting && <CircularProgress className="mr-2 h-4 w-4 animate-spin" />}
             {submitLabel}
           </Button>
         </div>
@@ -207,7 +207,7 @@ export function MultiStepEntityForm<TFormValues extends FieldValues = FieldValue
               Back
             </Button>
             <Button type="submit" disabled={isSubmitting}>
-              {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              {isSubmitting && <CircularProgress className="mr-2 h-4 w-4 animate-spin" />}
               {isLastStep ? "Submit" : "Next"}
             </Button>
           </CardFooter>

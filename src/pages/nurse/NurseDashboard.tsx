@@ -1,5 +1,10 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Activity, Users, Calendar, AlertTriangle, FileText, Plus } from "lucide-react";
+import AddIcon from "@mui/icons-material/Add";
+import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
+import DescriptionIcon from "@mui/icons-material/Description";
+import PeopleIcon from "@mui/icons-material/People";
+import TimelineIcon from "@mui/icons-material/Timeline";
+import WarningIcon from "@mui/icons-material/Warning";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { useMedicalRecords } from "@/hooks/use-medical-records";
 import { useClinicVisits } from "@/hooks/useClinicVisits";
@@ -38,7 +43,7 @@ export default function NurseDashboard() {
                         <CardTitle className="text-sm font-medium text-muted-foreground">
                             Total Medical Records
                         </CardTitle>
-                        <FileText className="h-4 w-4 text-primary" />
+                        <DescriptionIcon className="h-4 w-4 text-primary" />
                     </CardHeader>
                     <CardContent>
                         <div className="text-2xl font-bold">{stats.totalRecords}</div>
@@ -53,7 +58,7 @@ export default function NurseDashboard() {
                         <CardTitle className="text-sm font-medium text-muted-foreground">
                             Conditions Flagged
                         </CardTitle>
-                        <Activity className="h-4 w-4 text-warning" />
+                        <TimelineIcon className="h-4 w-4 text-warning" />
                     </CardHeader>
                     <CardContent>
                         <div className="text-2xl font-bold">{stats.conditionsFlagged}</div>
@@ -68,7 +73,7 @@ export default function NurseDashboard() {
                         <CardTitle className="text-sm font-medium text-muted-foreground">
                             Allergy Alerts
                         </CardTitle>
-                        <AlertTriangle className="h-4 w-4 text-destructive" />
+                        <WarningIcon className="h-4 w-4 text-destructive" />
                     </CardHeader>
                     <CardContent>
                         <div className="text-2xl font-bold">{stats.allergiesFlagged}</div>
@@ -83,7 +88,7 @@ export default function NurseDashboard() {
                         <CardTitle className="text-sm font-medium text-muted-foreground">
                             Visits Today
                         </CardTitle>
-                        <Users className="h-4 w-4 text-success" />
+                        <PeopleIcon className="h-4 w-4 text-success" />
                     </CardHeader>
                     <CardContent>
                         <div className="text-2xl font-bold">{stats.visitsToday}</div>
@@ -107,7 +112,7 @@ export default function NurseDashboard() {
                             variant="outline"
                             onClick={() => navigate("/nurse/clinic-visits")}
                         >
-                            <Plus className="mr-2 h-4 w-4" />
+                            <AddIcon className="mr-2 h-4 w-4" />
                             Log Clinic Visit
                         </Button>
                         <Button
@@ -115,7 +120,7 @@ export default function NurseDashboard() {
                             variant="outline"
                             onClick={() => navigate("/nurse/medical-records")}
                         >
-                            <FileText className="mr-2 h-4 w-4" />
+                            <DescriptionIcon className="mr-2 h-4 w-4" />
                             Manage Medical Records
                         </Button>
                         <Button
@@ -123,7 +128,7 @@ export default function NurseDashboard() {
                             variant="outline"
                             onClick={() => navigate("/nurse/calendar")}
                         >
-                            <Calendar className="mr-2 h-4 w-4" />
+                            <CalendarTodayIcon className="mr-2 h-4 w-4" />
                             View Schedule
                         </Button>
                     </CardContent>
@@ -136,7 +141,7 @@ export default function NurseDashboard() {
                     </CardHeader>
                     <CardContent>
                         <div className="text-center py-8 text-muted-foreground">
-                            <Activity className="h-12 w-12 mx-auto mb-3 opacity-20" />
+                            <TimelineIcon className="h-12 w-12 mx-auto mb-3 opacity-20" />
                             <p>No recent visits booked</p>
                         </div>
                     </CardContent>

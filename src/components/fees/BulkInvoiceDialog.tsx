@@ -1,4 +1,7 @@
 import { useState } from "react";
+import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
+import CircularProgress from "@mui/material/CircularProgress";
+import DescriptionIcon from "@mui/icons-material/Description";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -10,7 +13,6 @@ import { useTerms } from "@/hooks/useAcademicData";
 import { useFeeProfiles } from "@/hooks/useFees";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Badge } from "@/components/ui/badge";
-import { FileText, Loader2, Calendar } from "lucide-react";
 import { StudentWithProfile } from "@/types/common";
 
 interface BulkInvoiceDialogProps {
@@ -79,7 +81,7 @@ export function BulkInvoiceDialog({ open, onOpenChange, students }: BulkInvoiceD
       <DialogContent className="max-w-4xl max-h-[90vh] overflow-hidden flex flex-col">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <FileText className="h-5 w-5" />
+            <DescriptionIcon className="h-5 w-5" />
             Bulk Generate Invoices
           </DialogTitle>
         </DialogHeader>
@@ -135,7 +137,7 @@ export function BulkInvoiceDialog({ open, onOpenChange, students }: BulkInvoiceD
             <div className="space-y-2">
               <Label>Due Date</Label>
               <div className="relative">
-                <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                <CalendarTodayIcon className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                 <Input
                   type="date"
                   value={dueDate}
@@ -207,7 +209,7 @@ export function BulkInvoiceDialog({ open, onOpenChange, students }: BulkInvoiceD
           >
             {bulkInvoiceMutation.isPending ? (
               <>
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                <CircularProgress className="mr-2 h-4 w-4 animate-spin" />
                 Generating...
               </>
             ) : (

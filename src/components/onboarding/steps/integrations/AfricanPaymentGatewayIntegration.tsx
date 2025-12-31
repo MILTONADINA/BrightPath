@@ -1,4 +1,8 @@
 import { useState } from "react";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import CircularProgress from "@mui/material/CircularProgress";
+import CreditCardIcon from "@mui/icons-material/CreditCard";
+import OpenInNewIcon from "@mui/icons-material/OpenInNew";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -18,7 +22,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Loader2, CreditCard, CheckCircle2, ExternalLink } from "lucide-react";
 
 const flutterwaveSchema = z.object({
     publicKey: z.string().min(1, "Public Key is required"),
@@ -204,7 +207,7 @@ export function AfricanPaymentGatewayIntegration({
         <Card>
             <CardHeader>
                 <div className="flex items-center gap-2">
-                    <CreditCard className="h-5 w-5" />
+                    <CreditCardIcon className="h-5 w-5" />
                     <CardTitle>African Payment Gateways</CardTitle>
                 </div>
                 <CardDescription>
@@ -212,7 +215,7 @@ export function AfricanPaymentGatewayIntegration({
                 </CardDescription>
             </CardHeader>
             <CardContent>
-                <Tabs value={activeProvider} onValueChange={(v) => setActiveProvider(v as "flutterwave" | "paystack")}>
+                <Tabs value={activeProvider} onValueChange={(v) => setActiveProvider(v as any)}>
                     <TabsList className="grid w-full grid-cols-2">
                         <TabsTrigger value="flutterwave">Flutterwave</TabsTrigger>
                         <TabsTrigger value="paystack">Paystack</TabsTrigger>
@@ -221,7 +224,7 @@ export function AfricanPaymentGatewayIntegration({
                     {/* Flutterwave Tab */}
                     <TabsContent value="flutterwave" className="space-y-4">
                         <Alert>
-                            <CheckCircle2 className="h-4 w-4" />
+                            <CheckCircleIcon className="h-4 w-4" />
                             <AlertDescription>
                                 <p className="font-semibold mb-1">Flutterwave supports:</p>
                                 <p className="text-sm">
@@ -297,7 +300,7 @@ export function AfricanPaymentGatewayIntegration({
                                         className="text-sm text-primary hover:underline flex items-center gap-1"
                                     >
                                         Sign up for Flutterwave
-                                        <ExternalLink className="h-3 w-3" />
+                                        <OpenInNewIcon className="h-3 w-3" />
                                     </a>
                                 </AlertDescription>
                             </Alert>
@@ -309,11 +312,11 @@ export function AfricanPaymentGatewayIntegration({
                                     onClick={testConnection}
                                     disabled={isTestingConnection || isLoading}
                                 >
-                                    {isTestingConnection && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                                    {isTestingConnection && <CircularProgress className="mr-2 h-4 w-4 animate-spin" />}
                                     Test Connection
                                 </Button>
                                 <Button type="submit" disabled={isLoading || isTestingConnection}>
-                                    {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                                    {isLoading && <CircularProgress className="mr-2 h-4 w-4 animate-spin" />}
                                     Save Configuration
                                 </Button>
                             </div>
@@ -323,7 +326,7 @@ export function AfricanPaymentGatewayIntegration({
                     {/* Paystack Tab */}
                     <TabsContent value="paystack" className="space-y-4">
                         <Alert>
-                            <CheckCircle2 className="h-4 w-4" />
+                            <CheckCircleIcon className="h-4 w-4" />
                             <AlertDescription>
                                 <p className="font-semibold mb-1">Paystack supports:</p>
                                 <p className="text-sm">
@@ -384,7 +387,7 @@ export function AfricanPaymentGatewayIntegration({
                                         className="text-sm text-primary hover:underline flex items-center gap-1"
                                     >
                                         Sign up for Paystack
-                                        <ExternalLink className="h-3 w-3" />
+                                        <OpenInNewIcon className="h-3 w-3" />
                                     </a>
                                 </AlertDescription>
                             </Alert>
@@ -396,11 +399,11 @@ export function AfricanPaymentGatewayIntegration({
                                     onClick={testConnection}
                                     disabled={isTestingConnection || isLoading}
                                 >
-                                    {isTestingConnection && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                                    {isTestingConnection && <CircularProgress className="mr-2 h-4 w-4 animate-spin" />}
                                     Test Connection
                                 </Button>
                                 <Button type="submit" disabled={isLoading || isTestingConnection}>
-                                    {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                                    {isLoading && <CircularProgress className="mr-2 h-4 w-4 animate-spin" />}
                                     Save Configuration
                                 </Button>
                             </div>

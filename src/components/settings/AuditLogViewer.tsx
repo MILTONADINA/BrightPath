@@ -1,4 +1,6 @@
 import { useState } from "react";
+import DownloadIcon from "@mui/icons-material/Download";
+import SearchIcon from "@mui/icons-material/Search";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
@@ -26,7 +28,6 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { format } from "date-fns";
-import { CalendarIcon, Download, Search } from "lucide-react";
 import { DateRange } from "react-day-picker";
 import { getConfig } from "@/lib/config";
 import { downloadBlob } from "@/lib/utils/download";
@@ -167,7 +168,7 @@ export function AuditLogViewer() {
         {/* Filters */}
         <div className="grid gap-4 md:grid-cols-4">
           <div className="relative">
-            <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+            <SearchIcon className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
             <Input
               placeholder="Search logs..."
               value={searchTerm}
@@ -241,7 +242,7 @@ export function AuditLogViewer() {
             {filteredLogs?.length || 0} entries found
           </p>
           <Button variant="outline" size="sm" onClick={exportLogs}>
-            <Download className="mr-2 h-4 w-4" />
+            <DownloadIcon className="mr-2 h-4 w-4" />
             Export CSV
           </Button>
         </div>

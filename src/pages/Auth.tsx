@@ -1,4 +1,6 @@
 import { useState, useEffect } from "react";
+import CircularProgress from "@mui/material/CircularProgress";
+import SchoolIcon from "@mui/icons-material/School";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -11,7 +13,6 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
-import { Loader2, GraduationCap } from "lucide-react";
 import { FcGoogle } from "react-icons/fc";
 import { FaMicrosoft, FaFacebook, FaXTwitter } from "react-icons/fa6";
 import { useNavigate, useLocation } from "react-router-dom";
@@ -60,7 +61,7 @@ function Auth() {
     // FIX: Wait for roles to load for users who have completed onboarding
     // This prevents the race condition where we redirect to /setup-required
     // before roles have been fetched from the database
-    const isOnboardingComplete = profile && (profile as { onboarding_complete?: boolean }).onboarding_complete === true;
+    const isOnboardingComplete = profile && (profile as any).onboarding_complete === true;
     const hasNoRolesYet = !roles || roles.length === 0;
     
     if (isOnboardingComplete && hasNoRolesYet) {
@@ -82,8 +83,8 @@ function Auth() {
       prodConsole.log('[Auth] Redirect logic running:', {
         hasRoles: roles?.length > 0,
         rolesCount: roles?.length,
-        isOnboardingComplete: profile && (profile as { onboarding_complete?: boolean }).onboarding_complete,
-        profileTenantId: profile && (profile as { tenant_id?: string }).tenant_id,
+        isOnboardingComplete: profile && (profile as any).onboarding_complete,
+        profileTenantId: profile && (profile as any).tenant_id,
       });
 
       // MINOR-002 FIX: Extract state parsing to avoid duplication
@@ -108,7 +109,7 @@ function Auth() {
         hasRole("owner")));
 
       // Safely check profile state
-      const isComplete = profile ? (profile as { onboarding_complete?: boolean }).onboarding_complete === true : false;
+      const isComplete = profile ? (profile as any).onboarding_complete === true : false;
 
       if (requiresOnboarding && !isComplete) {
         prodConsole.log('[Auth] Redirecting to setup-required');
@@ -330,7 +331,7 @@ function Auth() {
         <Card className="w-full max-w-md shadow-lg">
           <CardHeader className="space-y-3 sm:space-y-2.5 md:space-y-3 text-center px-6 sm:px-5 md:px-6 pt-8 sm:pt-7 md:pt-8">
             <div className="flex justify-center mb-4 sm:mb-3">
-              <GraduationCap
+              <SchoolIcon
                 className="h-14 w-14 sm:h-12 sm:w-12 text-primary"
                 aria-hidden="true"
               />
@@ -368,7 +369,7 @@ function Auth() {
                   disabled={isResettingPassword}
                 >
                   {isResettingPassword && (
-                    <Loader2 className="mr-2.5 sm:mr-2 h-5 w-5 sm:h-4 sm:w-4 animate-spin" />
+                    <CircularProgress className="mr-2.5 sm:mr-2 h-5 w-5 sm:h-4 sm:w-4 animate-spin" />
                   )}
                   Send Reset Link
                 </Button>
@@ -394,7 +395,7 @@ function Auth() {
       <div className="flex min-h-screen items-center justify-center p-6 sm:p-5 md:p-6 bg-linear-to-br from-primary/5 via-background to-secondary/5">
         <Card className="w-full max-w-md shadow-lg">
           <CardContent className="p-8 text-center">
-            <Loader2 className="h-12 w-12 animate-spin text-primary mx-auto mb-4" />
+            <CircularProgress className="h-12 w-12 animate-spin text-primary mx-auto mb-4" />
             <h2 className="text-xl font-semibold mb-2">Already Logged In</h2>
             <p className="text-muted-foreground">Redirecting you to your dashboard...</p>
           </CardContent>
@@ -408,7 +409,7 @@ function Auth() {
       <Card className="w-full max-w-md shadow-lg">
         <CardHeader className="space-y-3 sm:space-y-2.5 md:space-y-3 text-center px-6 sm:px-5 md:px-6 pt-8 sm:pt-7 md:pt-8">
           <div className="flex justify-center mb-4 sm:mb-3">
-            <GraduationCap
+            <SchoolIcon
               className="h-14 w-14 sm:h-12 sm:w-12 text-primary"
               aria-hidden="true"
             />
@@ -432,7 +433,7 @@ function Auth() {
                 aria-label="Sign in with Google"
               >
                 {socialLoginLoading === "google" ? (
-                  <Loader2 className="mr-1 sm:mr-2 h-4 w-4 sm:h-5 sm:w-5 animate-spin" />
+                  <CircularProgress className="mr-1 sm:mr-2 h-4 w-4 sm:h-5 sm:w-5 animate-spin" />
                 ) : (
                   <FcGoogle className="mr-1 sm:mr-2 h-4 w-4 sm:h-5 sm:w-5" />
                 )}
@@ -447,7 +448,7 @@ function Auth() {
                 aria-label="Sign in with Microsoft"
               >
                 {socialLoginLoading === "azure" ? (
-                  <Loader2 className="mr-1 sm:mr-2 h-4 w-4 text-[#00A4EF] animate-spin" />
+                  <CircularProgress className="mr-1 sm:mr-2 h-4 w-4 text-[#00A4EF] animate-spin" />
                 ) : (
                   <FaMicrosoft className="mr-1 sm:mr-2 h-4 w-4 text-[#00A4EF]" />
                 )}
@@ -465,7 +466,7 @@ function Auth() {
                 disabled={socialLoginLoading !== null}
               >
                 {socialLoginLoading === "facebook" ? (
-                  <Loader2 className="h-4 w-4 sm:h-5 sm:w-5 text-[#1877F2] animate-spin" aria-hidden="true" />
+                  <CircularProgress className="h-4 w-4 sm:h-5 sm:w-5 text-[#1877F2] animate-spin" aria-hidden="true" />
                 ) : (
                   <FaFacebook className="h-4 w-4 sm:h-5 sm:w-5 text-[#1877F2]" aria-hidden="true" />
                 )}
@@ -480,7 +481,7 @@ function Auth() {
                 disabled={socialLoginLoading !== null}
               >
                 {socialLoginLoading === "twitter" ? (
-                  <Loader2 className="h-4 w-4 sm:h-5 sm:w-5 animate-spin" aria-hidden="true" />
+                  <CircularProgress className="h-4 w-4 sm:h-5 sm:w-5 animate-spin" aria-hidden="true" />
                 ) : (
                   <FaXTwitter className="h-4 w-4 sm:h-5 sm:w-5" aria-hidden="true" />
                 )}
@@ -545,7 +546,7 @@ function Auth() {
               disabled={isSubmitting}
             >
               {isSubmitting && (
-                <Loader2 className="mr-2.5 sm:mr-2 h-5 w-5 sm:h-4 sm:w-4 animate-spin" />
+                <CircularProgress className="mr-2.5 sm:mr-2 h-5 w-5 sm:h-4 sm:w-4 animate-spin" />
               )}
               Sign in
             </Button>
@@ -592,7 +593,7 @@ function Auth() {
                 }
               }}
             >
-              <GraduationCap className="mr-2.5 sm:mr-2 h-5 w-5 sm:h-4 sm:w-4" />
+              <SchoolIcon className="mr-2.5 sm:mr-2 h-5 w-5 sm:h-4 sm:w-4" />
               Sign up
             </Button>
 

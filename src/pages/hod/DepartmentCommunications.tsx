@@ -10,6 +10,12 @@
  */
 
 import { useState } from "react";
+import AccessTimeIcon from "@mui/icons-material/AccessTime";
+import ChatIcon from "@mui/icons-material/Chat";
+import HowToRegIcon from "@mui/icons-material/HowToReg";
+import MailIcon from "@mui/icons-material/Mail";
+import PeopleIcon from "@mui/icons-material/People";
+import SendIcon from "@mui/icons-material/Send";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -39,14 +45,6 @@ import { useAuth } from "@/contexts/AuthContext";
 import { backendApi } from "@/lib/backend-api";
 import { toast } from "sonner";
 import { format } from "date-fns";
-import {
-  MessageSquare,
-  Send,
-  Users,
-  UserCheck,
-  Mail,
-  Clock,
-} from "lucide-react";
 
 interface Announcement {
   id: string;
@@ -179,7 +177,7 @@ const DepartmentCommunications = () => {
           description={`Communicate with ${hodDepartment?.name || "your department"} staff and guardians`}
         />
         <Button onClick={() => setComposeOpen(true)}>
-          <Send className="mr-2 h-4 w-4" />
+          <SendIcon className="mr-2 h-4 w-4" />
           New Announcement
         </Button>
       </div>
@@ -191,7 +189,7 @@ const DepartmentCommunications = () => {
             <CardTitle className="text-sm font-medium text-muted-foreground">
               Department Staff
             </CardTitle>
-            <Users className="h-4 w-4 text-muted-foreground" />
+            <PeopleIcon className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{staffCount || 0}</div>
@@ -205,7 +203,7 @@ const DepartmentCommunications = () => {
             <CardTitle className="text-sm font-medium text-muted-foreground">
               Messages Sent
             </CardTitle>
-            <Mail className="h-4 w-4 text-muted-foreground" />
+            <MailIcon className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{announcements?.length || 0}</div>
@@ -217,7 +215,7 @@ const DepartmentCommunications = () => {
             <CardTitle className="text-sm font-medium text-muted-foreground">
               Latest Audience
             </CardTitle>
-            <UserCheck className="h-4 w-4 text-muted-foreground" />
+            <HowToRegIcon className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold capitalize">
@@ -232,11 +230,11 @@ const DepartmentCommunications = () => {
       <Tabs value={activeTab} onValueChange={setActiveTab}>
         <TabsList>
           <TabsTrigger value="compose" className="gap-2">
-            <Send className="h-4 w-4" />
+            <SendIcon className="h-4 w-4" />
             Quick Compose
           </TabsTrigger>
           <TabsTrigger value="history" className="gap-2">
-            <Clock className="h-4 w-4" />
+            <AccessTimeIcon className="h-4 w-4" />
             History
           </TabsTrigger>
         </TabsList>
@@ -245,7 +243,7 @@ const DepartmentCommunications = () => {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <MessageSquare className="h-5 w-5" />
+                <ChatIcon className="h-5 w-5" />
                 Quick Message
               </CardTitle>
               <CardDescription>
@@ -305,7 +303,7 @@ const DepartmentCommunications = () => {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <Clock className="h-5 w-5" />
+                <AccessTimeIcon className="h-5 w-5" />
                 Communication History
               </CardTitle>
               <CardDescription>

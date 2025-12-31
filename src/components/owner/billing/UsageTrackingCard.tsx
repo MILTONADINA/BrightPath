@@ -1,7 +1,10 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import BoltIcon from "@mui/icons-material/Bolt";
+import PeopleIcon from "@mui/icons-material/People";
+import StorageIcon from "@mui/icons-material/Storage";
+import WarningIcon from "@mui/icons-material/Warning";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
-import { Users, Database, Zap, HardDrive, AlertTriangle } from "lucide-react";
 import { PlanInstance } from "@/types/common";
 
 interface UsageTrackingCardProps {
@@ -13,7 +16,7 @@ export function UsageTrackingCard({ planInstance: _planInstance }: UsageTracking
   const usageMetrics = [
     {
       name: "Active Users",
-      icon: Users,
+      icon: PeopleIcon,
       current: 145,
       limit: 200,
       unit: "users",
@@ -21,7 +24,7 @@ export function UsageTrackingCard({ planInstance: _planInstance }: UsageTracking
     },
     {
       name: "Database Storage",
-      icon: Database,
+      icon: StorageIcon,
       current: 7.8,
       limit: 10,
       unit: "GB",
@@ -29,7 +32,7 @@ export function UsageTrackingCard({ planInstance: _planInstance }: UsageTracking
     },
     {
       name: "API Calls",
-      icon: Zap,
+      icon: BoltIcon,
       current: 45200,
       limit: 50000,
       unit: "calls",
@@ -37,7 +40,7 @@ export function UsageTrackingCard({ planInstance: _planInstance }: UsageTracking
     },
     {
       name: "File Storage",
-      icon: HardDrive,
+      icon: StorageIcon,
       current: 3.2,
       limit: 5,
       unit: "GB",
@@ -89,7 +92,7 @@ export function UsageTrackingCard({ planInstance: _planInstance }: UsageTracking
               <Progress value={percentage} className="h-2" />
               {percentage >= 100 && (
                 <div className="flex items-center gap-2 text-sm text-destructive">
-                  <AlertTriangle className="h-4 w-4" />
+                  <WarningIcon className="h-4 w-4" />
                   <span>
                     Overage charges may apply. Consider upgrading your plan.
                   </span>

@@ -1,9 +1,10 @@
 import { useState, useEffect, useCallback } from "react";
+import CircularProgress from "@mui/material/CircularProgress";
+import SearchIcon from "@mui/icons-material/Search";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
-import { Loader2, Search } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { CountryPreset } from "@/types/common";
@@ -194,7 +195,7 @@ export function CountrySelectionStep({ onNext }: CountrySelectionStepProps) {
   if (isLoading) {
     return (
       <div className="flex items-center justify-center min-h-[400px]">
-        <Loader2 className="h-8 w-8 sm:h-6 sm:w-6 animate-spin text-primary" />
+        <CircularProgress className="h-8 w-8 sm:h-6 sm:w-6 animate-spin text-primary" />
       </div>
     );
   }
@@ -213,7 +214,7 @@ export function CountrySelectionStep({ onNext }: CountrySelectionStepProps) {
 
       <div className="space-y-4 sm:space-y-3">
         <div className="relative">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 sm:h-3 sm:w-3 text-muted-foreground" />
+          <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 sm:h-3 sm:w-3 text-muted-foreground" />
           <Input
             placeholder="Search for your country..."
             value={searchTerm}

@@ -1,4 +1,9 @@
 import { useState, useEffect, useRef } from "react";
+import AddIcon from "@mui/icons-material/Add";
+import ChatIcon from "@mui/icons-material/Chat";
+import PersonIcon from "@mui/icons-material/Person";
+import SearchIcon from "@mui/icons-material/Search";
+import SendIcon from "@mui/icons-material/Send";
 import {
   useConversations,
   useConversationMessages,
@@ -31,7 +36,6 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { MessageSquare, Plus, Send, User, Search } from "lucide-react";
 import { format, formatDistanceToNow } from "date-fns";
 
 export default function ConversationsPage() {
@@ -114,7 +118,7 @@ export default function ConversationsPage() {
           >
             <DialogTrigger asChild>
               <Button>
-                <Plus className="h-4 w-4 mr-2" />
+                <AddIcon className="h-4 w-4 mr-2" />
                 New Message
               </Button>
             </DialogTrigger>
@@ -181,7 +185,7 @@ export default function ConversationsPage() {
         <Card className="md:col-span-1">
           <CardHeader className="pb-2">
             <div className="relative">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <SearchIcon className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input
                 placeholder="Search conversations..."
                 className="pl-10"
@@ -253,7 +257,7 @@ export default function ConversationsPage() {
                   })}
                   {filteredConversations?.length === 0 && (
                     <div className="p-8 text-center text-muted-foreground">
-                      <MessageSquare className="h-12 w-12 mx-auto mb-2 opacity-50" />
+                      <ChatIcon className="h-12 w-12 mx-auto mb-2 opacity-50" />
                       <p>No conversations yet</p>
                       <p className="text-sm">
                         Start a new conversation to get started
@@ -273,7 +277,7 @@ export default function ConversationsPage() {
           ) : (
             <div className="h-full flex items-center justify-center text-muted-foreground">
               <div className="text-center">
-                <MessageSquare className="h-16 w-16 mx-auto mb-4 opacity-50" />
+                <ChatIcon className="h-16 w-16 mx-auto mb-4 opacity-50" />
                 <p className="text-lg">Select a conversation</p>
                 <p className="text-sm">
                   Choose from your conversations or start a new one
@@ -394,7 +398,7 @@ function MessageThread({ conversationId }: { conversationId: string }) {
             disabled={sendMessage.isPending || !newMessage.trim()}
             className="self-end"
           >
-            <Send className="h-4 w-4" />
+            <SendIcon className="h-4 w-4" />
           </Button>
         </div>
       </div>

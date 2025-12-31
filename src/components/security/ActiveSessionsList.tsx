@@ -1,6 +1,9 @@
 import { Button } from "@/components/ui/button";
+import CloseIcon from "@mui/icons-material/Close";
+import DesktopWindowsIcon from "@mui/icons-material/DesktopWindows";
+import LaptopIcon from "@mui/icons-material/Laptop";
+import SmartphoneIcon from "@mui/icons-material/Smartphone";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Laptop, Smartphone, Monitor, X } from "lucide-react";
 import { useUserSessions } from "@/hooks/useUserSessions";
 import { formatDistanceToNow } from "date-fns";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
@@ -9,9 +12,9 @@ export function ActiveSessionsList() {
   const { sessions, isLoading, revokeSession, revokeAllSessions } = useUserSessions();
 
   const getDeviceIcon = (userAgent?: string) => {
-    if (!userAgent) return <Monitor className="h-4 w-4" />;
-    if (userAgent.toLowerCase().includes("mobile")) return <Smartphone className="h-4 w-4" />;
-    return <Laptop className="h-4 w-4" />;
+    if (!userAgent) return <DesktopWindowsIcon className="h-4 w-4" />;
+    if (userAgent.toLowerCase().includes("mobile")) return <SmartphoneIcon className="h-4 w-4" />;
+    return <LaptopIcon className="h-4 w-4" />;
   };
 
   return (
@@ -75,7 +78,7 @@ export function ActiveSessionsList() {
                   variant="ghost"
                   onClick={() => revokeSession(session.id)}
                 >
-                  <X className="h-4 w-4" />
+                  <CloseIcon className="h-4 w-4" />
                 </Button>
               </div>
             ))}

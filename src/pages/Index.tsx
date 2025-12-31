@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from "react";
+import CircularProgress from "@mui/material/CircularProgress";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
@@ -8,24 +9,37 @@ import { CustomPlanBuilder } from "@/components/pricing/CustomPlanBuilder";
 import { STANDALONE_BASE_PRICES, GROUP_BASE_PRICES } from "@/lib/pricing/constants";
 import { NavBar } from "@/components/shared/NavBar";
 import { EnvironmentSetupBanner } from "@/components/setup/EnvironmentSetupBanner";
-import { Loader2 } from "lucide-react";
-import {
-  GraduationCap,
-  Users,
-  BookOpen,
-  CreditCard,
-  BarChart3,
-  Shield,
-  Globe,
-  Zap,
-  CheckCircle2,
-  ArrowRight,
-  Menu,
-  X,
-  ChevronDown,
-  Star,
-  TrendingUp
-} from "lucide-react";
+// MUI Icons
+import PeopleIcon from "@mui/icons-material/People";
+import MenuBookIcon from "@mui/icons-material/MenuBook";
+import CreditCardIcon from "@mui/icons-material/CreditCard";
+import BarChartIcon from "@mui/icons-material/BarChart";
+import ShieldIcon from "@mui/icons-material/Shield";
+import PublicIcon from "@mui/icons-material/Public";
+import SchoolIcon from "@mui/icons-material/School";
+import CloseIcon from "@mui/icons-material/Close";
+import MenuIcon from "@mui/icons-material/Menu";
+import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
+import StarIcon from "@mui/icons-material/Star";
+import TrendingUpIcon from "@mui/icons-material/TrendingUp";
+
+// Aliases for backward compatibility with legacy icon names (now using MUI icons)
+const Users = PeopleIcon;
+const BookOpen = MenuBookIcon;
+const CreditCard = CreditCardIcon;
+const BarChart3 = BarChartIcon;
+const Shield = ShieldIcon;
+const Globe = PublicIcon;
+const GraduationCap = SchoolIcon;
+const X = CloseIcon;
+const Menu = MenuIcon;
+const ArrowRight = ArrowForwardIcon;
+const CheckCircle2 = CheckCircleIcon;
+const ChevronDown = ExpandMoreIcon;
+const Star = StarIcon;
+const TrendingUp = TrendingUpIcon;
 import {
   Accordion,
   AccordionContent,
@@ -493,7 +507,7 @@ const Index = () => {
           <div className="max-w-6xl mx-auto">
             {pricingLoading ? (
               <div className="flex justify-center py-12">
-                <Loader2 className="h-8 w-8 animate-spin" />
+                <CircularProgress className="h-8 w-8 animate-spin" />
               </div>
             ) : (
               <Accordion

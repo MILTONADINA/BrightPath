@@ -11,10 +11,11 @@ import { toHaveNoViolations } from 'jest-axe';
 import { axe } from './axe-helper';
 import { BrowserRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { ChakraProvider } from '@chakra-ui/react';
 import { Provider as ReduxProvider } from 'react-redux';
 import { store } from '@/store';
-import theme from '@/theme/chakra-theme';
+import { ThemeProvider as MuiThemeProvider } from '@mui/material/styles';
+import CssBaseline from '@mui/material/CssBaseline';
+import { lightTheme } from '@/theme/muiTheme';
 import { AuthProvider } from '@/contexts/AuthContext';
 import { ThemeProvider } from '@/components/theme-provider';
 import React from 'react';
@@ -36,7 +37,8 @@ const renderWithProviders = (component: React.ReactElement) => {
   });
 
   return render(
-    <ChakraProvider theme={theme}>
+    <MuiThemeProvider theme={lightTheme}>
+      <CssBaseline />
       <ReduxProvider store={store}>
         <QueryClientProvider client={queryClient}>
           <ThemeProvider defaultTheme="system" storageKey="test-theme">
@@ -48,19 +50,22 @@ const renderWithProviders = (component: React.ReactElement) => {
           </ThemeProvider>
         </QueryClientProvider>
       </ReduxProvider>
-    </ChakraProvider>
+    </MuiThemeProvider>
   );
 };
 
-// Wrapper for simple renders without routers (Chakra v2 with theme)
-const renderWithChakra = (component: React.ReactElement) => {
+// Wrapper for simple renders without routers (MUI with theme)
+const renderWithTheme = (component: React.ReactElement) => {
   return render(
-    <ChakraProvider theme={theme}>{component}</ChakraProvider>
+    <MuiThemeProvider theme={lightTheme}>
+      <CssBaseline />
+      {component}
+    </MuiThemeProvider>
   );
 };
 
 describe('Comprehensive Accessibility Tests', () => {
-  // Navigation components with mocked Chakra UI
+  // Navigation components with mocked MUI
   describe('Navigation Components', () => {
     it('should have accessible navigation structure', async () => {
       const { AppSidebar } = await import('@/components/layout/AppSidebar');
@@ -97,13 +102,13 @@ describe('Comprehensive Accessibility Tests', () => {
     }, 30000);
   });
 
-  // Testing form components with mocked Chakra UI
+  // Testing form components with mocked MUI
   describe('Form Components', () => {
     it('should have accessible input fields', async () => {
       const { Input } = await import('@/components/ui/input');
       const { Label } = await import('@/components/ui/label');
 
-      const { container } = renderWithChakra(
+      const { container } = renderWithTheme(
         <div>
           <Label htmlFor="test-input">Test Input</Label>
           <Input id="test-input" aria-label="Test Input" />
@@ -124,7 +129,7 @@ describe('Comprehensive Accessibility Tests', () => {
       const { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } = await import('@/components/ui/select');
       const { Label } = await import('@/components/ui/label');
 
-      const { container } = renderWithChakra(
+      const { container } = renderWithTheme(
         <div>
           <Label htmlFor="test-select">Test Select</Label>
           <Select>
@@ -153,7 +158,7 @@ describe('Comprehensive Accessibility Tests', () => {
       const { Checkbox } = await import('@/components/ui/checkbox');
       const { Label } = await import('@/components/ui/label');
 
-      const { container } = renderWithChakra(
+      const { container } = renderWithTheme(
         <div className="flex items-center space-x-2">
           <Checkbox id="test-checkbox" aria-labelledby="test-checkbox-label" />
           <Label id="test-checkbox-label" htmlFor="test-checkbox">Test Checkbox</Label>
@@ -175,7 +180,7 @@ describe('Comprehensive Accessibility Tests', () => {
     it('should have accessible buttons with proper labels', async () => {
       const { Button } = await import('@/components/ui/button');
 
-      const { container } = renderWithChakra(
+      const { container } = renderWithTheme(
         <div>
           <Button aria-label="Submit form">Submit</Button>
           <Button variant="outline" aria-label="Cancel operation">Cancel</Button>
@@ -194,11 +199,11 @@ describe('Comprehensive Accessibility Tests', () => {
 
     it('should have accessible icon buttons', async () => {
       const { Button } = await import('@/components/ui/button');
-      const { Search } = await import('lucide-react');
+      const SearchIcon = (await import('@mui/icons-material/Search')).default;
 
-      const { container } = renderWithChakra(
+      const { container } = renderWithTheme(
         <Button variant="ghost" size="icon" aria-label="Search">
-          <Search className="h-4 w-4" />
+          <SearchIcon className="h-4 w-4" />
         </Button>
       );
 
@@ -212,13 +217,13 @@ describe('Comprehensive Accessibility Tests', () => {
     });
   });
 
-  // Dialog components with mocked Chakra UI
+  // Dialog components with mocked MUI
   describe('Dialog Components', () => {
     it('should have accessible dialogs', async () => {
       const { Dialog, DialogTrigger, DialogContent, DialogHeader, DialogTitle } = await import('@/components/ui/dialog');
       const { Button } = await import('@/components/ui/button');
 
-      const { container } = renderWithChakra(
+      const { container } = renderWithTheme(
         <Dialog>
           <DialogTrigger asChild>
             <Button>Open Dialog</Button>
@@ -247,7 +252,7 @@ describe('Comprehensive Accessibility Tests', () => {
     it('should have accessible data tables', async () => {
       const { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } = await import('@/components/ui/table');
 
-      const { container } = renderWithChakra(
+      const { container } = renderWithTheme(
         <Table role="table" aria-label="Student data table">
           <TableHeader>
             <TableRow>
@@ -281,7 +286,7 @@ describe('Comprehensive Accessibility Tests', () => {
     it('should have accessible alerts', async () => {
       const { Alert, AlertDescription, AlertTitle } = await import('@/components/ui/alert');
 
-      const { container } = renderWithChakra(
+      const { container } = renderWithTheme(
         <Alert role="alert" aria-live="polite">
           <AlertTitle>Alert Title</AlertTitle>
           <AlertDescription>Alert description text</AlertDescription>
@@ -303,7 +308,7 @@ describe('Comprehensive Accessibility Tests', () => {
     it('should support keyboard navigation', async () => {
       const { Button } = await import('@/components/ui/button');
 
-      const { container } = renderWithChakra(
+      const { container } = renderWithTheme(
         <div>
           <Button tabIndex={0}>First Button</Button>
           <Button tabIndex={0}>Second Button</Button>
@@ -327,7 +332,7 @@ describe('Comprehensive Accessibility Tests', () => {
       const { Button } = await import('@/components/ui/button');
       const { Card, CardHeader, CardTitle, CardContent } = await import('@/components/ui/card');
 
-      const { container } = renderWithChakra(
+      const { container } = renderWithTheme(
         <Card>
           <CardHeader>
             <CardTitle>Test Card</CardTitle>
@@ -354,7 +359,7 @@ describe('Comprehensive Accessibility Tests', () => {
       const { Button } = await import('@/components/ui/button');
       const { Input } = await import('@/components/ui/input');
 
-      const { container } = renderWithChakra(
+      const { container } = renderWithTheme(
         <div>
           <Input
             aria-label="Search input"
@@ -398,7 +403,7 @@ describe('Comprehensive Accessibility Tests', () => {
       const { Button } = await import('@/components/ui/button');
       const { Input } = await import('@/components/ui/input');
 
-      const { container } = renderWithChakra(
+      const { container } = renderWithTheme(
         <div>
           <Input aria-label="Test input" />
           <Button>Test Button</Button>

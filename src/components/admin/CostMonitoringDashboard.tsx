@@ -11,6 +11,11 @@
  */
 
 import { useQuery } from "@tanstack/react-query";
+import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
+import BoltIcon from "@mui/icons-material/Bolt";
+import StorageIcon from "@mui/icons-material/Storage";
+import TrendingUpIcon from "@mui/icons-material/TrendingUp";
+import WarningIcon from "@mui/icons-material/Warning";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import {
@@ -23,14 +28,6 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import {
-  AlertTriangle,
-  TrendingUp,
-  Database,
-  HardDrive,
-  Zap,
-  DollarSign,
-} from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 
 interface CostMetrics {
@@ -279,7 +276,7 @@ export function CostMonitoringDashboard() {
   if (error) {
     return (
       <Alert variant="destructive">
-        <AlertTriangle className="h-4 w-4" />
+        <WarningIcon className="h-4 w-4" />
         <AlertDescription>
           Failed to load cost metrics:{" "}
           {error instanceof Error ? error.message : "Unknown error"}
@@ -313,7 +310,7 @@ export function CostMonitoringDashboard() {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <DollarSign className="h-5 w-5" />
+            <AttachMoneyIcon className="h-5 w-5" />
             Estimated Monthly Cost
           </CardTitle>
           <CardDescription>Based on current usage patterns</CardDescription>
@@ -347,7 +344,7 @@ export function CostMonitoringDashboard() {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <Zap className="h-5 w-5" />
+            <BoltIcon className="h-5 w-5" />
             API Requests
           </CardTitle>
         </CardHeader>
@@ -393,7 +390,7 @@ export function CostMonitoringDashboard() {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <Database className="h-5 w-5" />
+            <StorageIcon className="h-5 w-5" />
             Database Size
           </CardTitle>
         </CardHeader>
@@ -439,7 +436,7 @@ export function CostMonitoringDashboard() {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <HardDrive className="h-5 w-5" />
+            <StorageIcon className="h-5 w-5" />
             Storage
           </CardTitle>
         </CardHeader>
@@ -485,7 +482,7 @@ export function CostMonitoringDashboard() {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <TrendingUp className="h-5 w-5" />
+            <TrendingUpIcon className="h-5 w-5" />
             Realtime Connections
           </CardTitle>
         </CardHeader>
@@ -526,7 +523,7 @@ export function CostMonitoringDashboard() {
       </Card>
 
       <Alert>
-        <AlertTriangle className="h-4 w-4" />
+        <WarningIcon className="h-4 w-4" />
         <AlertDescription>
           <strong>Note:</strong> These are estimates based on current usage
           patterns. Actual costs may vary. For accurate metrics, check your

@@ -9,6 +9,14 @@
  */
 
 import { useState } from "react";
+import AccessTimeIcon from "@mui/icons-material/AccessTime";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import ErrorIcon from "@mui/icons-material/Error";
+import HowToRegIcon from "@mui/icons-material/HowToReg";
+import NotificationsIcon from "@mui/icons-material/Notifications";
+import PeopleIcon from "@mui/icons-material/People";
+import SchoolIcon from "@mui/icons-material/School";
+import SendIcon from "@mui/icons-material/Send";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -25,16 +33,6 @@ import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { format } from "date-fns";
-import {
-  Send,
-  Users,
-  GraduationCap,
-  UserCheck,
-  Bell,
-  CheckCircle,
-  Clock,
-  AlertCircle,
-} from "lucide-react";
 
 interface Announcement {
   id: string;
@@ -181,11 +179,11 @@ const Broadcast = () => {
       <Tabs value={activeTab} onValueChange={setActiveTab}>
         <TabsList className="grid w-full grid-cols-2">
           <TabsTrigger value="compose" className="gap-2">
-            <Send className="h-4 w-4" />
+            <SendIcon className="h-4 w-4" />
             Compose
           </TabsTrigger>
           <TabsTrigger value="history" className="gap-2">
-            <Clock className="h-4 w-4" />
+            <AccessTimeIcon className="h-4 w-4" />
             History
             {recentAnnouncements && recentAnnouncements.length > 0 && (
               <Badge variant="secondary" className="ml-1">{recentAnnouncements.length}</Badge>
@@ -198,7 +196,7 @@ const Broadcast = () => {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <Bell className="h-5 w-5" />
+                <NotificationsIcon className="h-5 w-5" />
                 New Announcement
               </CardTitle>
               <CardDescription>
@@ -211,10 +209,10 @@ const Broadcast = () => {
                 <Label>Target Audience</Label>
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
                   {[
-                    { value: "all", label: "Everyone", icon: Users, count: totalRecipients },
-                    { value: "staff", label: "Staff", icon: UserCheck, count: recipientCounts?.staff || 0 },
-                    { value: "students", label: "Students", icon: GraduationCap, count: recipientCounts?.students || 0 },
-                    { value: "parents", label: "Parents", icon: Users, count: recipientCounts?.parents || 0 },
+                    { value: "all", label: "Everyone", icon: PeopleIcon, count: totalRecipients },
+                    { value: "staff", label: "Staff", icon: HowToRegIcon, count: recipientCounts?.staff || 0 },
+                    { value: "students", label: "Students", icon: SchoolIcon, count: recipientCounts?.students || 0 },
+                    { value: "parents", label: "Parents", icon: PeopleIcon, count: recipientCounts?.parents || 0 },
                   ].map((option) => (
                     <div
                       key={option.value}
@@ -273,7 +271,7 @@ const Broadcast = () => {
                     !content.trim()
                   }
                 >
-                  <Send className="mr-2 h-4 w-4" />
+                  <SendIcon className="mr-2 h-4 w-4" />
                   {sendAnnouncementMutation.isPending ? "Sending..." : "Send Announcement"}
                 </Button>
               </div>
@@ -286,7 +284,7 @@ const Broadcast = () => {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <Clock className="h-5 w-5" />
+                <AccessTimeIcon className="h-5 w-5" />
                 Recent Announcements
               </CardTitle>
               <CardDescription>
@@ -298,7 +296,7 @@ const Broadcast = () => {
                 <LoadingSpinner />
               ) : !recentAnnouncements || recentAnnouncements.length === 0 ? (
                 <Alert>
-                  <AlertCircle className="h-4 w-4" />
+                  <ErrorIcon className="h-4 w-4" />
                   <AlertDescription>
                     No announcements sent yet. Compose your first announcement above.
                   </AlertDescription>
@@ -320,7 +318,7 @@ const Broadcast = () => {
                           </div>
                         </div>
                         <Badge variant={announcement.is_published ? "default" : "secondary"}>
-                          <CheckCircle className="h-3 w-3 mr-1" />
+                          <CheckCircleIcon className="h-3 w-3 mr-1" />
                           {announcement.is_published ? "Published" : "Draft"}
                         </Badge>
                       </div>

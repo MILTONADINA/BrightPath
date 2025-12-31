@@ -335,8 +335,8 @@ export async function generateTranscript(enrollmentId: string) {
 
     // Calculate GPA
     const courses = data || [];
-    const totalCredits = courses.reduce((sum, c: { course_offerings?: { courses?: { credit_hours?: number } } }) => sum + (c.course_offerings?.courses?.credit_hours || 0), 0);
-    const totalPoints = courses.reduce((sum, c: { grade_points?: number; course_offerings?: { courses?: { credit_hours?: number } } }) =>
+    const totalCredits = courses.reduce((sum, c: any) => sum + (c.course_offerings?.courses?.credit_hours || 0), 0);
+    const totalPoints = courses.reduce((sum, c: any) =>
         sum + ((c.grade_points || 0) * (c.course_offerings?.courses?.credit_hours || 0)), 0
     );
     const gpa = totalCredits > 0 ? totalPoints / totalCredits : 0;

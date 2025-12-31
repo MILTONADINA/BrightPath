@@ -4,12 +4,14 @@
  */
 
 import React from "react";
+import AccessTimeIcon from "@mui/icons-material/AccessTime";
+import CancelIcon from "@mui/icons-material/Cancel";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
 import { useCommunicationTemplates } from "@/hooks/useCommunicationTemplates";
-import { CheckCircle2, XCircle, Clock } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import { toast } from "sonner";
 
@@ -43,7 +45,7 @@ export function ApprovalQueue() {
     return (
       <Card>
         <CardContent className="text-center py-12">
-          <Clock className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+          <AccessTimeIcon className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
           <h3 className="text-lg font-semibold mb-2">No pending approvals</h3>
           <p className="text-muted-foreground">
             All messages have been reviewed
@@ -115,7 +117,7 @@ export function ApprovalQueue() {
                   onClick={() => handleApprove(approval.id)}
                   disabled={isReviewing}
                 >
-                  <CheckCircle2 className="h-4 w-4 mr-1" />
+                  <CheckCircleIcon className="h-4 w-4 mr-1" />
                   Approve
                 </Button>
                 <Button
@@ -124,7 +126,7 @@ export function ApprovalQueue() {
                   onClick={() => setSelectedId(approval.id)}
                   disabled={isReviewing}
                 >
-                  <XCircle className="h-4 w-4 mr-1" />
+                  <CancelIcon className="h-4 w-4 mr-1" />
                   Reject
                 </Button>
               </div>

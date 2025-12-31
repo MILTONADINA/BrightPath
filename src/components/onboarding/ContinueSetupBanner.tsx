@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
+import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
+import CloseIcon from "@mui/icons-material/Close";
 import { useNavigate } from "react-router-dom";
-import { X, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
@@ -89,7 +90,7 @@ export function ContinueSetupBanner({
             className="gap-2"
           >
             Continue Setup
-            <ArrowRight className="h-4 w-4" />
+            <ArrowForwardIcon className="h-4 w-4" />
           </Button>
           <Button
             variant="ghost"
@@ -98,7 +99,7 @@ export function ContinueSetupBanner({
             className="h-8 w-8 text-primary-foreground hover:bg-primary-foreground/20"
             aria-label="Dismiss banner"
           >
-            <X className="h-4 w-4" />
+            <CloseIcon className="h-4 w-4" />
           </Button>
         </div>
       </div>

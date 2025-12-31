@@ -1,10 +1,11 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import MailIcon from "@mui/icons-material/Mail";
+import SendIcon from "@mui/icons-material/Send";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { useState } from "react";
-import { Mail, Send } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
@@ -158,7 +159,7 @@ export function EmailTemplateManager() {
             <CardTitle>Email Templates</CardTitle>
             <CardDescription>Customize automated email notifications</CardDescription>
           </div>
-          <Mail className="h-5 w-5 text-muted-foreground" />
+          <MailIcon className="h-5 w-5 text-muted-foreground" />
         </div>
       </CardHeader>
 
@@ -209,7 +210,7 @@ export function EmailTemplateManager() {
                     className="flex-1 px-3 py-2 border rounded-md"
                   />
                   <Button onClick={handleSendTest} variant="outline" disabled={isSendingTest}>
-                    <Send className="mr-2 h-4 w-4" />
+                    <SendIcon className="mr-2 h-4 w-4" />
                     {isSendingTest ? "Sending..." : "Send Test"}
                   </Button>
                 </div>

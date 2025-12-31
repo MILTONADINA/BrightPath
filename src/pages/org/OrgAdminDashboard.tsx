@@ -5,6 +5,14 @@
  */
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
+import BusinessIcon from "@mui/icons-material/Business";
+import CreditCardIcon from "@mui/icons-material/CreditCard";
+import PeopleIcon from "@mui/icons-material/People";
+import PersonAddIcon from "@mui/icons-material/PersonAdd";
+import SchoolIcon from "@mui/icons-material/School";
+import SettingsIcon from "@mui/icons-material/Settings";
+import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { Button } from "@/components/ui/button";
@@ -14,16 +22,6 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { useNavigate } from "react-router-dom";
 import { formatCurrency } from "@/lib/utils";
-import { 
-  Building2, 
-  Users, 
-  GraduationCap, 
-  TrendingUp, 
-  CreditCard,
-  Settings,
-  ArrowRight,
-  UserPlus
-} from "lucide-react";
 
 interface OrgSchool {
   id: string;
@@ -124,7 +122,7 @@ export default function OrgAdminDashboard() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground">Schools</CardTitle>
-            <Building2 className="h-5 w-5 text-blue-500" />
+            <BusinessIcon className="h-5 w-5 text-blue-500" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{metrics?.totalSchools || 0}</div>
@@ -137,7 +135,7 @@ export default function OrgAdminDashboard() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground">Total Students</CardTitle>
-            <GraduationCap className="h-5 w-5 text-green-500" />
+            <SchoolIcon className="h-5 w-5 text-green-500" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{metrics?.totalStudents?.toLocaleString() || 0}</div>
@@ -148,7 +146,7 @@ export default function OrgAdminDashboard() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground">Total Staff</CardTitle>
-            <Users className="h-5 w-5 text-purple-500" />
+            <PeopleIcon className="h-5 w-5 text-purple-500" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{metrics?.totalStaff?.toLocaleString() || 0}</div>
@@ -159,7 +157,7 @@ export default function OrgAdminDashboard() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground">Avg Students/School</CardTitle>
-            <TrendingUp className="h-5 w-5 text-amber-500" />
+            <TrendingUpIcon className="h-5 w-5 text-amber-500" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">
@@ -179,7 +177,7 @@ export default function OrgAdminDashboard() {
               <CardDescription>All schools managed under this organization</CardDescription>
             </div>
             <Button size="sm" onClick={() => navigate("/org/schools/new")}>
-              <UserPlus className="h-4 w-4 mr-2" />
+              <PersonAddIcon className="h-4 w-4 mr-2" />
               Add School
             </Button>
           </div>
@@ -195,7 +193,7 @@ export default function OrgAdminDashboard() {
                 >
                   <div className="flex items-center gap-4">
                     <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
-                      <Building2 className="h-5 w-5 text-primary" />
+                      <BusinessIcon className="h-5 w-5 text-primary" />
                     </div>
                     <div>
                       <p className="font-medium">{school.name}</p>
@@ -208,13 +206,13 @@ export default function OrgAdminDashboard() {
                     <Badge variant={school.status === 'active' ? 'default' : 'secondary'}>
                       {school.status}
                     </Badge>
-                    <ArrowRight className="h-4 w-4 text-muted-foreground" />
+                    <ArrowForwardIcon className="h-4 w-4 text-muted-foreground" />
                   </div>
                 </div>
               ))
             ) : (
               <div className="text-center py-8 text-muted-foreground">
-                <Building2 className="h-12 w-12 mx-auto mb-4 opacity-50" />
+                <BusinessIcon className="h-12 w-12 mx-auto mb-4 opacity-50" />
                 <p>No schools in this organization yet</p>
                 <Button variant="outline" className="mt-4" onClick={() => navigate("/org/schools/new")}>
                   Add Your First School
@@ -229,7 +227,7 @@ export default function OrgAdminDashboard() {
       <div className="grid gap-4 md:grid-cols-3">
         <Card className="cursor-pointer hover:bg-accent/50 transition-colors" onClick={() => navigate("/org/users")}>
           <CardContent className="py-6 flex items-center gap-4">
-            <Users className="h-8 w-8 text-primary" />
+            <PeopleIcon className="h-8 w-8 text-primary" />
             <div>
               <p className="font-medium">Manage Users</p>
               <p className="text-sm text-muted-foreground">Across all schools</p>
@@ -239,7 +237,7 @@ export default function OrgAdminDashboard() {
 
         <Card className="cursor-pointer hover:bg-accent/50 transition-colors" onClick={() => navigate("/org/billing")}>
           <CardContent className="py-6 flex items-center gap-4">
-            <CreditCard className="h-8 w-8 text-primary" />
+            <CreditCardIcon className="h-8 w-8 text-primary" />
             <div>
               <p className="font-medium">Billing & Plans</p>
               <p className="text-sm text-muted-foreground">Subscription management</p>
@@ -249,7 +247,7 @@ export default function OrgAdminDashboard() {
 
         <Card className="cursor-pointer hover:bg-accent/50 transition-colors" onClick={() => navigate("/org/settings")}>
           <CardContent className="py-6 flex items-center gap-4">
-            <Settings className="h-8 w-8 text-primary" />
+            <SettingsIcon className="h-8 w-8 text-primary" />
             <div>
               <p className="font-medium">Organization Settings</p>
               <p className="text-sm text-muted-foreground">Configure org preferences</p>

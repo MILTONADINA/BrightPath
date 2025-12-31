@@ -1,4 +1,8 @@
 import { useState } from "react";
+import BarChartIcon from "@mui/icons-material/BarChart";
+import DescriptionIcon from "@mui/icons-material/Description";
+import DownloadIcon from "@mui/icons-material/Download";
+import ErrorIcon from "@mui/icons-material/Error";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -7,7 +11,6 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useAuth } from "@/contexts/AuthContext";
-import { FileText, Download, BarChart, AlertCircle } from "lucide-react";
 import { toast } from "sonner";
 
 const ExamReports = () => {
@@ -173,7 +176,7 @@ const ExamReports = () => {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <BarChart className="h-5 w-5" />
+            <BarChartIcon className="h-5 w-5" />
             Report Generator
           </CardTitle>
           <CardDescription>Select criteria to generate exam reports</CardDescription>
@@ -232,7 +235,7 @@ const ExamReports = () => {
           </div>
 
           <Button onClick={handleExportReport} disabled={!selectedTerm} className="w-full md:w-auto">
-            <Download className="mr-2 h-4 w-4" />
+            <DownloadIcon className="mr-2 h-4 w-4" />
             Export PDF Report
           </Button>
         </CardContent>
@@ -243,7 +246,7 @@ const ExamReports = () => {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <FileText className="h-5 w-5" />
+              <DescriptionIcon className="h-5 w-5" />
               Report Preview
             </CardTitle>
             <CardDescription>Summary statistics for selected criteria</CardDescription>
@@ -257,7 +260,7 @@ const ExamReports = () => {
               </div>
             ) : !stats ? (
               <Alert>
-                <AlertCircle className="h-4 w-4" />
+                <ErrorIcon className="h-4 w-4" />
                 <AlertDescription>
                   No data available for the selected criteria. Please select a different term, class, or subject.
                 </AlertDescription>

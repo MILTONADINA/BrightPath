@@ -1,4 +1,6 @@
 import { useState } from "react";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import CircularProgress from "@mui/material/CircularProgress";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { query } from "@/lib/supabase-query";
 import { Button } from "@/components/ui/button";
@@ -6,7 +8,6 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
-import { Loader2, CheckCircle } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { formatDistanceToNow } from "date-fns";
 import type { Database } from "@/integrations/supabase/types";
@@ -125,7 +126,7 @@ export function TenantSubscriptionManager({ tenantId }: TenantSubscriptionManage
   if (isLoadingSub) {
     return (
       <div className="flex items-center justify-center py-12">
-        <Loader2 className="h-8 w-8 animate-spin" />
+        <CircularProgress className="h-8 w-8 animate-spin" />
       </div>
     );
   }
@@ -184,7 +185,7 @@ export function TenantSubscriptionManager({ tenantId }: TenantSubscriptionManage
                     <p className="text-sm text-muted-foreground">Limit: {addon.limit_value}</p>
                   )}
                 </div>
-                <CheckCircle className="h-4 w-4 text-green-600" />
+                <CheckCircleIcon className="h-4 w-4 text-green-600" />
               </div>
             ))}
           </div>
@@ -214,7 +215,7 @@ export function TenantSubscriptionManager({ tenantId }: TenantSubscriptionManage
             disabled={!selectedPlanId || updateSubscription.isPending}
             className="w-full"
           >
-            {updateSubscription.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+            {updateSubscription.isPending && <CircularProgress className="mr-2 h-4 w-4 animate-spin" />}
             Update Subscription
           </Button>
         </div>

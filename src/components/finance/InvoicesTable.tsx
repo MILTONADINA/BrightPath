@@ -1,4 +1,9 @@
 import { useState } from "react";
+import CreditCardIcon from "@mui/icons-material/CreditCard";
+import DeleteIcon from "@mui/icons-material/Delete";
+import DownloadIcon from "@mui/icons-material/Download";
+import SmartphoneIcon from "@mui/icons-material/Smartphone";
+import VisibilityIcon from "@mui/icons-material/Visibility";
 import { useInvoices } from "@/hooks/use-finance";
 import {
   Table,
@@ -10,7 +15,6 @@ import {
 } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Eye, Trash2, Download, Smartphone, CreditCard } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { format } from "date-fns";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -246,7 +250,7 @@ export default function InvoicesTable({ searchQuery }: InvoicesTableProps) {
                             aria-label="Pay with M-Pesa"
                             data-testid="pay-with-mpesa-button"
                           >
-                            <Smartphone className="h-4 w-4 mr-1" />
+                            <SmartphoneIcon className="h-4 w-4 mr-1" />
                             Pay with M-Pesa
                           </Button>
                           <Button
@@ -256,7 +260,7 @@ export default function InvoicesTable({ searchQuery }: InvoicesTableProps) {
                             aria-label="Pay with Card"
                             data-testid="pay-with-card-button"
                           >
-                            <CreditCard className="h-4 w-4 mr-1" />
+                            <CreditCardIcon className="h-4 w-4 mr-1" />
                             Pay with Card
                           </Button>
                         </>
@@ -267,7 +271,7 @@ export default function InvoicesTable({ searchQuery }: InvoicesTableProps) {
                         aria-label="View invoice"
                         onClick={() => navigate(`/invoice/${invoice.id}`)}
                       >
-                        <Eye className="h-4 w-4" aria-hidden="true" />
+                        <VisibilityIcon className="h-4 w-4" aria-hidden="true" />
                       </Button>
                       <Button
                         variant="ghost"
@@ -293,7 +297,7 @@ export default function InvoicesTable({ searchQuery }: InvoicesTableProps) {
                           });
                         }}
                       >
-                        <Download className="h-4 w-4" aria-hidden="true" />
+                        <DownloadIcon className="h-4 w-4" aria-hidden="true" />
                       </Button>
                       <Button
                         variant="ghost"
@@ -301,7 +305,7 @@ export default function InvoicesTable({ searchQuery }: InvoicesTableProps) {
                         onClick={() => handleDelete(invoice.id)}
                         aria-label="Delete invoice"
                       >
-                        <Trash2 className="h-4 w-4" aria-hidden="true" />
+                        <DeleteIcon className="h-4 w-4" aria-hidden="true" />
                       </Button>
                     </div>
                   </TableCell>

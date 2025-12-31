@@ -1,8 +1,10 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import AddIcon from "@mui/icons-material/Add";
+import EditIcon from "@mui/icons-material/Edit";
+import RemoveIcon from "@mui/icons-material/Remove";
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
-import { Plus, Minus, Edit } from "lucide-react";
 
 interface DiffItem {
   field: string;
@@ -82,11 +84,11 @@ export function PlanTemplateDiffViewer({ oldVersion, newVersion }: PlanTemplateD
   const getChangeIcon = (changeType: string) => {
     switch (changeType) {
       case "added":
-        return <Plus className="h-4 w-4 text-success" />;
+        return <AddIcon className="h-4 w-4 text-success" />;
       case "removed":
-        return <Minus className="h-4 w-4 text-destructive" />;
+        return <RemoveIcon className="h-4 w-4 text-destructive" />;
       case "changed":
-        return <Edit className="h-4 w-4 text-warning" />;
+        return <EditIcon className="h-4 w-4 text-warning" />;
       default:
         return null;
     }

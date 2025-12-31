@@ -1,6 +1,8 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import ErrorIcon from "@mui/icons-material/Error";
+import OpenInNewIcon from "@mui/icons-material/OpenInNew";
 import { Button } from "@/components/ui/button";
-import { ExternalLink, CheckCircle, AlertCircle } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
@@ -41,7 +43,7 @@ export default function GoogleSSOSetup() {
       </div>
 
       <Alert>
-        <AlertCircle className="h-4 w-4" />
+        <ErrorIcon className="h-4 w-4" />
         <AlertDescription>
           To enable Google SSO, you need to configure OAuth credentials in your Supabase dashboard.
         </AlertDescription>
@@ -55,7 +57,7 @@ export default function GoogleSSOSetup() {
         <CardContent className="space-y-4">
           <div className="space-y-3">
             <div className="flex items-start gap-3">
-              <CheckCircle className="h-5 w-5 text-primary mt-0.5" />
+              <CheckCircleIcon className="h-5 w-5 text-primary mt-0.5" />
               <div>
                 <p className="font-medium">1. Access Supabase Dashboard</p>
                 <p className="text-sm text-muted-foreground">
@@ -65,7 +67,7 @@ export default function GoogleSSOSetup() {
             </div>
 
             <div className="flex items-start gap-3">
-              <CheckCircle className="h-5 w-5 text-primary mt-0.5" />
+              <CheckCircleIcon className="h-5 w-5 text-primary mt-0.5" />
               <div>
                 <p className="font-medium">2. Create Google OAuth Credentials</p>
                 <p className="text-sm text-muted-foreground">
@@ -75,7 +77,7 @@ export default function GoogleSSOSetup() {
             </div>
 
             <div className="flex items-start gap-3">
-              <CheckCircle className="h-5 w-5 text-primary mt-0.5" />
+              <CheckCircleIcon className="h-5 w-5 text-primary mt-0.5" />
               <div>
                 <p className="font-medium">3. Configure Authorized URLs</p>
                 <p className="text-sm text-muted-foreground">
@@ -85,7 +87,7 @@ export default function GoogleSSOSetup() {
             </div>
 
             <div className="flex items-start gap-3">
-              <CheckCircle className="h-5 w-5 text-primary mt-0.5" />
+              <CheckCircleIcon className="h-5 w-5 text-primary mt-0.5" />
               <div>
                 <p className="font-medium">4. Enter Credentials in Supabase</p>
                 <p className="text-sm text-muted-foreground">
@@ -102,7 +104,7 @@ export default function GoogleSSOSetup() {
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                <ExternalLink className="mr-2 h-4 w-4" />
+                <OpenInNewIcon className="mr-2 h-4 w-4" />
                 Google Cloud Console
               </a>
             </Button>

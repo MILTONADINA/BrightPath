@@ -1,7 +1,10 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import AccessTimeIcon from "@mui/icons-material/AccessTime";
+import CancelIcon from "@mui/icons-material/Cancel";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import ErrorIcon from "@mui/icons-material/Error";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
-import { CheckCircle, XCircle, Clock, AlertCircle } from "lucide-react";
 
 interface AttendanceStatsCardProps {
   totalSessions: number;
@@ -24,28 +27,28 @@ export function AttendanceStatsCard({
     {
       label: "Present",
       value: presentCount,
-      icon: CheckCircle,
+      icon: CheckCircleIcon,
       color: "text-success",
       bgColor: "bg-success/10",
     },
     {
       label: "Absent",
       value: absentCount,
-      icon: XCircle,
+      icon: CancelIcon,
       color: "text-destructive",
       bgColor: "bg-destructive/10",
     },
     {
       label: "Late",
       value: lateCount,
-      icon: Clock,
+      icon: AccessTimeIcon,
       color: "text-warning",
       bgColor: "bg-warning/10",
     },
     {
       label: "Excused",
       value: excusedCount,
-      icon: AlertCircle,
+      icon: ErrorIcon,
       color: "text-blue-500",
       bgColor: "bg-blue-500/10",
     },

@@ -5,44 +5,45 @@
  */
 
 import { useMemo } from "react";
+import AssignmentTurnedInIcon from "@mui/icons-material/AssignmentTurnedIn";
+import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
+import BarChartIcon from "@mui/icons-material/BarChart";
+import BiotechIcon from "@mui/icons-material/Biotech";
+import BusinessIcon from "@mui/icons-material/Business";
+import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
+import ChatIcon from "@mui/icons-material/Chat";
+import DashboardIcon from "@mui/icons-material/Dashboard";
+import DescriptionIcon from "@mui/icons-material/Description";
+import DirectionsBusIcon from "@mui/icons-material/DirectionsBus";
+import EmojiEventsIcon from "@mui/icons-material/EmojiEvents";
+import FavoriteIcon from "@mui/icons-material/Favorite";
+import FlagIcon from "@mui/icons-material/Flag";
+import HomeIcon from "@mui/icons-material/Home";
+import InventoryIcon from "@mui/icons-material/Inventory";
+import ManageAccountsIcon from "@mui/icons-material/ManageAccounts";
+import MenuBookIcon from "@mui/icons-material/MenuBook";
+import PeopleIcon from "@mui/icons-material/People";
+import SchoolIcon from "@mui/icons-material/School";
+import SecurityIcon from "@mui/icons-material/Security";
+import SettingsIcon from "@mui/icons-material/Settings";
+import StorageIcon from "@mui/icons-material/Storage";
+import TimelineIcon from "@mui/icons-material/Timeline";
+import WarningIcon from "@mui/icons-material/Warning";
+import Inventory2Icon from "@mui/icons-material/Inventory2";
+import FolderIcon from "@mui/icons-material/Folder";
+import type { SvgIconComponent } from "@mui/icons-material";
 import { useAuth } from "@/contexts/AuthContext";
 import { useCapabilities } from "@/hooks/useCapabilities";
 import { useEntitlements } from "@/hooks/useEntitlements";
-import {
-  LayoutDashboard,
-  Users,
-  Settings,
-  BookOpen,
-  Calendar,
-  FileText,
-  DollarSign,
-  BarChart3,
-  MessageSquare,
-  Building2,
-  School,
-  UserCog,
-  Shield,
-  Flag,
-  Package,
-  Activity,
-  GraduationCap,
-  ClipboardCheck,
-  FolderKanban,
-  Database,
-  Bus,
-  AlertTriangle,
-  Trophy,
-  Home,
-  Microscope,
-  Box,
-  Heart,
-} from "lucide-react";
-import type { LucideIcon } from "lucide-react";
+
+// Aliases for backward compatibility
+const Box = Inventory2Icon;
+const FolderKanban = FolderIcon;
 
 export interface NavItem {
   label: string;
   href: string;
-  icon: LucideIcon;
+  icon: SvgIconComponent;
   badge?: string | number;
   children?: NavItem[];
 }
@@ -51,7 +52,7 @@ export interface DashboardTile {
   label: string;
   value: string | number;
   change?: string;
-  icon: LucideIcon;
+  icon: SvgIconComponent;
   href?: string;
   color: string;
 }
@@ -119,47 +120,47 @@ export function useRoleNavigation() {
       addItem({
         label: "Platform",
         href: "/platform-admin/dashboard",
-        icon: LayoutDashboard,
+        icon: DashboardIcon,
       });
       addItem({
         label: "Tenants",
         href: "/platform-admin/tenants",
-        icon: Building2,
+        icon: BusinessIcon,
       });
       addItem({
         label: "Subscriptions",
         href: "/platform-admin/subscriptions",
-        icon: Package,
+        icon: InventoryIcon,
       });
       addItem({
         label: "Transfers",
         href: "/platform-admin/transfers",
-        icon: UserCog,
+        icon: ManageAccountsIcon,
       });
       addItem({
         label: "Presets",
         href: "/platform-admin/presets",
-        icon: Flag,
+        icon: FlagIcon,
       });
       addItem({
         label: "Feature Flags",
         href: "/platform-admin/feature-flags",
-        icon: Flag,
+        icon: FlagIcon,
       });
       addItem({
         label: "Deployments",
         href: "/platform-admin/deployments",
-        icon: Activity,
+        icon: TimelineIcon,
       });
       addItem({
         label: "Audit Logs",
         href: "/platform-admin/audit-logs",
-        icon: FileText,
+        icon: DescriptionIcon,
       });
       addItem({
         label: "Payment Settings",
         href: "/platform-admin/payment-settings",
-        icon: DollarSign,
+        icon: AttachMoneyIcon,
       });
     }
 
@@ -168,21 +169,21 @@ export function useRoleNavigation() {
       addItem({
         label: "Owner",
         href: "/owner/dashboard",
-        icon: LayoutDashboard,
+        icon: DashboardIcon,
       });
-      addItem({ label: "Schools", href: "/owner/schools", icon: School });
+      addItem({ label: "Schools", href: "/owner/schools", icon: SchoolIcon });
       addItem({
         label: "Assign Principals",
         href: "/owner/assign-principals",
-        icon: UserCog,
+        icon: ManageAccountsIcon,
       });
       addItem({
         label: "Transfers",
         href: "/owner/transfer-requests",
-        icon: UserCog,
+        icon: ManageAccountsIcon,
       });
-      addItem({ label: "Billing", href: "/owner/billing", icon: DollarSign });
-      addItem({ label: "Settings", href: "/owner/settings", icon: Settings });
+      addItem({ label: "Billing", href: "/owner/billing", icon: AttachMoneyIcon });
+      addItem({ label: "Settings", href: "/owner/settings", icon: SettingsIcon });
     }
 
     // Admin
@@ -190,62 +191,62 @@ export function useRoleNavigation() {
       addItem({
         label: "Admin",
         href: "/admin/dashboard",
-        icon: LayoutDashboard,
+        icon: DashboardIcon,
       });
       addItem({
         label: "Users & Roles",
         href: "/admin/users-roles",
-        icon: Users,
+        icon: PeopleIcon,
       });
       addItem({
         label: "School Settings",
         href: "/admin/school-settings",
-        icon: Settings,
+        icon: SettingsIcon,
       });
       addItem({
         label: "Academic Structure",
         href: "/admin/academic-structure",
-        icon: BookOpen,
+        icon: MenuBookIcon,
       });
       addItem({
         label: "Subjects",
         href: "/admin/subjects",
-        icon: BookOpen,
+        icon: MenuBookIcon,
       });
       addItem({
         label: "Students",
         href: "/students",
-        icon: Users,
+        icon: PeopleIcon,
       });
       addItem({
         label: "Enrollment",
         href: "/admin/enrollment",
-        icon: GraduationCap,
+        icon: SchoolIcon,
       });
       addItem({
         label: "Transport",
         href: "/admin/transport",
-        icon: Bus,
+        icon: DirectionsBusIcon,
       });
       addItem({
         label: "Disciplinary",
         href: "/admin/disciplinary",
-        icon: AlertTriangle,
+        icon: WarningIcon,
       });
       addItem({
         label: "Activities",
         href: "/admin/activities",
-        icon: Trophy,
+        icon: EmojiEventsIcon,
       });
       addItem({
         label: "Boarding",
         href: "/admin/boarding",
-        icon: Home,
+        icon: HomeIcon,
       });
       addItem({
         label: "Exams",
         href: "/admin/exams",
-        icon: Microscope,
+        icon: BiotechIcon,
       });
       addItem({
         label: "Assets",
@@ -255,22 +256,22 @@ export function useRoleNavigation() {
       addItem({
         label: "Integrations",
         href: "/admin/integrations",
-        icon: Package,
+        icon: InventoryIcon,
       });
       addItem({
         label: "Communications",
         href: "/admin/communications-policies",
-        icon: MessageSquare,
+        icon: ChatIcon,
       });
       addItem({
         label: "Data Tools",
         href: "/admin/data-tools",
-        icon: Database,
+        icon: StorageIcon,
       });
       addItem({
         label: "Library",
         href: "/library",
-        icon: BookOpen,
+        icon: MenuBookIcon,
       });
     }
 
@@ -279,27 +280,27 @@ export function useRoleNavigation() {
       addItem({
         label: "Principal",
         href: "/principal/dashboard",
-        icon: LayoutDashboard,
+        icon: DashboardIcon,
       });
       addItem({
         label: "Approvals",
         href: "/principal/approvals",
-        icon: ClipboardCheck,
+        icon: AssignmentTurnedInIcon,
       });
       addItem({
         label: "Grade Release",
         href: "/principal/grade-release",
-        icon: FileText,
+        icon: DescriptionIcon,
       });
       addItem({
         label: "Broadcast",
         href: "/principal/broadcast",
-        icon: MessageSquare,
+        icon: ChatIcon,
       });
       addItem({
         label: "Reports",
         href: "/principal/reports",
-        icon: BarChart3,
+        icon: BarChartIcon,
       });
     }
 
@@ -308,39 +309,39 @@ export function useRoleNavigation() {
       addItem({
         label: "Exams",
         href: "/exam/dashboard",
-        icon: LayoutDashboard,
+        icon: DashboardIcon,
       });
       addItem({
         label: "Assessments",
         href: "/exam/assessments-manager",
-        icon: ClipboardCheck,
+        icon: AssignmentTurnedInIcon,
       });
       addItem({
         label: "Completeness",
         href: "/exam/completeness",
-        icon: ClipboardCheck,
+        icon: AssignmentTurnedInIcon,
       });
-      addItem({ label: "Timetable", href: "/exam/timetable", icon: Calendar });
-      addItem({ label: "Reports", href: "/exam/reports", icon: BarChart3 });
+      addItem({ label: "Timetable", href: "/exam/timetable", icon: CalendarTodayIcon });
+      addItem({ label: "Reports", href: "/exam/reports", icon: BarChartIcon });
     }
 
     // HOD
     if (canAccessRoute("/hod/dashboard")) {
-      addItem({ label: "HOD", href: "/hod/dashboard", icon: LayoutDashboard });
+      addItem({ label: "HOD", href: "/hod/dashboard", icon: DashboardIcon });
       addItem({
         label: "Courses & Staff",
         href: "/hod/department-courses",
-        icon: BookOpen,
+        icon: MenuBookIcon,
       });
       addItem({
         label: "Grades",
         href: "/hod/department-grades",
-        icon: FileText,
+        icon: DescriptionIcon,
       });
       addItem({
         label: "Communications",
         href: "/hod/department-communications",
-        icon: MessageSquare,
+        icon: ChatIcon,
       });
     }
 
@@ -349,25 +350,25 @@ export function useRoleNavigation() {
       addItem({
         label: "Finance",
         href: "/finance/dashboard",
-        icon: LayoutDashboard,
+        icon: DashboardIcon,
       });
       addItem({
         label: "Fee Profiles",
         href: "/finance/fee-profiles",
-        icon: FileText,
+        icon: DescriptionIcon,
       });
-      addItem({ label: "Invoices", href: "/finance/invoices", icon: FileText });
+      addItem({ label: "Invoices", href: "/finance/invoices", icon: DescriptionIcon });
       addItem({
         label: "Payments",
         href: "/finance/payments-receipts",
-        icon: DollarSign,
+        icon: AttachMoneyIcon,
       });
       addItem({
         label: "Reconciliation",
         href: "/finance/reconciliation",
-        icon: ClipboardCheck,
+        icon: AssignmentTurnedInIcon,
       });
-      addItem({ label: "Reports", href: "/finance/reports", icon: BarChart3 });
+      addItem({ label: "Reports", href: "/finance/reports", icon: BarChartIcon });
     }
 
     // Teacher
@@ -375,27 +376,27 @@ export function useRoleNavigation() {
       addItem({
         label: "Teaching",
         href: "/teacher/home",
-        icon: LayoutDashboard,
+        icon: DashboardIcon,
       });
       addItem({
         label: "My Classes",
         href: "/teacher/my-classes",
-        icon: Users,
+        icon: PeopleIcon,
       });
       addItem({
         label: "Attendance",
         href: "/teacher/attendance",
-        icon: ClipboardCheck,
+        icon: AssignmentTurnedInIcon,
       });
       addItem({
         label: "Assessments",
         href: "/teacher/assessments",
-        icon: ClipboardCheck,
+        icon: AssignmentTurnedInIcon,
       });
       addItem({
         label: "Grade Entry",
         href: "/teacher/grade-entry",
-        icon: FileText,
+        icon: DescriptionIcon,
       });
       addItem({
         label: "Materials",
@@ -405,40 +406,40 @@ export function useRoleNavigation() {
       addItem({
         label: "Timetable",
         href: "/teacher/timetable",
-        icon: Calendar,
+        icon: CalendarTodayIcon,
       });
       addItem({
         label: "Messages",
         href: "/teacher/messages",
-        icon: MessageSquare,
+        icon: ChatIcon,
       });
       addItem({
         label: "Analytics",
         href: "/teacher/analytics",
-        icon: BarChart3,
+        icon: BarChartIcon,
       });
     }
 
     // Parent
     if (canAccessRoute("/parent/home")) {
-      addItem({ label: "Parent", href: "/parent/home", icon: LayoutDashboard });
+      addItem({ label: "Parent", href: "/parent/home", icon: DashboardIcon });
       addItem({
         label: "Grades",
         href: "/parent/child-grades",
-        icon: FileText,
+        icon: DescriptionIcon,
       });
       addItem({
         label: "Attendance",
         href: "/parent/child-attendance",
-        icon: ClipboardCheck,
+        icon: AssignmentTurnedInIcon,
       });
-      addItem({ label: "Fees", href: "/parent/child-fees", icon: DollarSign });
+      addItem({ label: "Fees", href: "/parent/child-fees", icon: AttachMoneyIcon });
       addItem({
         label: "Messages",
         href: "/parent/messages",
-        icon: MessageSquare,
+        icon: ChatIcon,
       });
-      addItem({ label: "Profile", href: "/parent/profile", icon: Settings });
+      addItem({ label: "Profile", href: "/parent/profile", icon: SettingsIcon });
     }
 
     // Student
@@ -446,29 +447,29 @@ export function useRoleNavigation() {
       addItem({
         label: "Student",
         href: "/student/home",
-        icon: LayoutDashboard,
+        icon: DashboardIcon,
       });
-      addItem({ label: "Grades", href: "/student/grades", icon: FileText });
+      addItem({ label: "Grades", href: "/student/grades", icon: DescriptionIcon });
       addItem({
         label: "Attendance",
         href: "/student/attendance",
-        icon: ClipboardCheck,
+        icon: AssignmentTurnedInIcon,
       });
       addItem({
         label: "Timetable",
         href: "/student/timetable",
-        icon: Calendar,
+        icon: CalendarTodayIcon,
       });
       addItem({
         label: "Materials",
         href: "/student/materials",
         icon: FolderKanban,
       });
-      addItem({ label: "Fees", href: "/student/fees", icon: DollarSign });
+      addItem({ label: "Fees", href: "/student/fees", icon: AttachMoneyIcon });
       addItem({
         label: "Announcements",
         href: "/student/announcements",
-        icon: MessageSquare,
+        icon: ChatIcon,
       });
     }
 
@@ -477,17 +478,17 @@ export function useRoleNavigation() {
       addItem({
         label: "Nurse Station",
         href: "/nurse/dashboard",
-        icon: LayoutDashboard,
+        icon: DashboardIcon,
       });
       addItem({
         label: "Medical Records",
         href: "/nurse/records",
-        icon: FileText,
+        icon: DescriptionIcon,
       });
       addItem({
         label: "Clinic Visits",
         href: "/nurse/visits",
-        icon: Activity,
+        icon: TimelineIcon,
       });
     }
 
@@ -496,17 +497,17 @@ export function useRoleNavigation() {
       addItem({
         label: "Counseling",
         href: "/counselor/dashboard",
-        icon: Heart,
+        icon: FavoriteIcon,
       });
       addItem({
         label: "Sessions",
         href: "/counselor/sessions",
-        icon: Calendar,
+        icon: CalendarTodayIcon,
       });
       addItem({
         label: "Student Welfare",
         href: "/counselor/welfare",
-        icon: Shield,
+        icon: SecurityIcon,
       });
     }
 
@@ -515,7 +516,7 @@ export function useRoleNavigation() {
       addItem({
         label: "Dashboard",
         href: "/dashboard",
-        icon: LayoutDashboard,
+        icon: DashboardIcon,
       });
     }
 

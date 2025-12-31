@@ -1,7 +1,10 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import AccessTimeIcon from "@mui/icons-material/AccessTime";
+import PeopleIcon from "@mui/icons-material/People";
+import TimelineIcon from "@mui/icons-material/Timeline";
+import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import { useEngagementMetrics, useActiveUserMetrics } from '@/hooks/useOnboardingAnalytics';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
-import { Users, TrendingUp, Activity, Clock } from 'lucide-react';
 import { formatNumber, calculatePercentageChange } from '@/lib/utils/time';
 
 interface EngagementDashboardProps {
@@ -27,7 +30,7 @@ export function EngagementDashboard({ days = 30 }: EngagementDashboardProps) {
         return (
             <Card>
                 <CardContent className="p-12 text-center">
-                    <Activity className="h-12 w-12 mx-auto text-muted-foreground opacity-50" />
+                    <TimelineIcon className="h-12 w-12 mx-auto text-muted-foreground opacity-50" />
                     <p className="mt-4 text-muted-foreground">No engagement data available yet</p>
                 </CardContent>
             </Card>
@@ -68,7 +71,7 @@ export function EngagementDashboard({ days = 30 }: EngagementDashboardProps) {
                 <Card>
                     <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                         <CardTitle className="text-sm font-medium">DAU</CardTitle>
-                        <Users className="h-4 w-4 text-muted-foreground" />
+                        <PeopleIcon className="h-4 w-4 text-muted-foreground" />
                     </CardHeader>
                     <CardContent>
                         <div className="text-2xl font-bold">{formatNumber(dau)}</div>
@@ -79,7 +82,7 @@ export function EngagementDashboard({ days = 30 }: EngagementDashboardProps) {
                 <Card>
                     <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                         <CardTitle className="text-sm font-medium">WAU</CardTitle>
-                        <Users className="h-4 w-4 text-muted-foreground" />
+                        <PeopleIcon className="h-4 w-4 text-muted-foreground" />
                     </CardHeader>
                     <CardContent>
                         <div className="text-2xl font-bold">{formatNumber(wau)}</div>
@@ -90,7 +93,7 @@ export function EngagementDashboard({ days = 30 }: EngagementDashboardProps) {
                 <Card>
                     <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                         <CardTitle className="text-sm font-medium">MAU</CardTitle>
-                        <Users className="h-4 w-4 text-muted-foreground" />
+                        <PeopleIcon className="h-4 w-4 text-muted-foreground" />
                     </CardHeader>
                     <CardContent>
                         <div className="text-2xl font-bold">{formatNumber(mau)}</div>
@@ -101,7 +104,7 @@ export function EngagementDashboard({ days = 30 }: EngagementDashboardProps) {
                 <Card>
                     <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                         <CardTitle className="text-sm font-medium">User Growth</CardTitle>
-                        <TrendingUp className={`h-4 w-4 ${userGrowth >= 0 ? 'text-green-600' : 'text-red-600'}`} />
+                        <TrendingUpIcon className={`h-4 w-4 ${userGrowth >= 0 ? 'text-green-600' : 'text-red-600'}`} />
                     </CardHeader>
                     <CardContent>
                         <div className={`text-2xl font-bold ${userGrowth >= 0 ? 'text-green-600' : 'text-red-600'}`}>
@@ -197,7 +200,7 @@ export function EngagementDashboard({ days = 30 }: EngagementDashboardProps) {
                     </CardHeader>
                     <CardContent>
                         <div className="flex items-center gap-2">
-                            <Clock className="h-8 w-8 text-muted-foreground" />
+                            <AccessTimeIcon className="h-8 w-8 text-muted-foreground" />
                             <div className="text-4xl font-bold">
                                 {Math.floor(avgSessionDuration / 60)}
                                 <span className="text-2xl text-muted-foreground">m</span>

@@ -1,6 +1,6 @@
 import * as React from "react";
 import { OTPInput, OTPInputContext } from "input-otp";
-import { Dot } from "lucide-react";
+import MoreHorizIcon from "@mui/icons-material/MoreHoriz";
 
 import { cn } from "@/lib/utils";
 
@@ -52,7 +52,7 @@ InputOTPSlot.displayName = "InputOTPSlot";
 const InputOTPSeparator = React.forwardRef<React.ElementRef<"div">, React.ComponentPropsWithoutRef<"div">>(
   ({ ...props }, ref) => (
     <div ref={ref} role="separator" {...props}>
-      <Dot className="h-8 w-8 sm:h-6 sm:w-6" />
+      <MoreHorizIcon className="h-8 w-8 sm:h-6 sm:w-6" />
     </div>
   ),
 );

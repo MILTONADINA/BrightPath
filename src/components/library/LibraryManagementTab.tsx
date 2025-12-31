@@ -1,4 +1,11 @@
 import { useState, useMemo } from "react";
+import AddIcon from "@mui/icons-material/Add";
+import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
+import CircularProgress from "@mui/material/CircularProgress";
+import ErrorIcon from "@mui/icons-material/Error";
+import MenuBookIcon from "@mui/icons-material/MenuBook";
+import PeopleIcon from "@mui/icons-material/People";
+import SearchIcon from "@mui/icons-material/Search";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -11,7 +18,6 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Plus, Search, BookOpen, Users, Calendar, AlertCircle, Loader2 } from "lucide-react";
 import { AddBookDialog } from "./BookDialog";
 import { IssueBookDialog } from "./IssueBookDialog";
 import { useLibraryBooks, useLibraryTransactions } from "@/hooks/useLibrary";
@@ -76,7 +82,7 @@ export function LibraryManagementTab() {
   if (booksLoading || transactionsLoading) {
     return (
       <div className="flex items-center justify-center py-12 sm:py-10 md:py-8">
-        <Loader2 className="h-8 w-8 sm:h-6 sm:w-6 animate-spin text-primary" />
+        <CircularProgress className="h-8 w-8 sm:h-6 sm:w-6 animate-spin text-primary" />
       </div>
     );
   }
@@ -92,12 +98,12 @@ export function LibraryManagementTab() {
         </div>
         <div className="flex gap-2 sm:gap-1.5">
           <Button variant="outline" onClick={() => setIssueBookOpen(true)} className="flex-1 sm:flex-none min-h-[48px] sm:min-h-[40px] touch-manipulation">
-            <Calendar className="h-4 w-4 sm:h-3 sm:w-3 mr-2" />
+            <CalendarTodayIcon className="h-4 w-4 sm:h-3 sm:w-3 mr-2" />
             <span className="hidden sm:inline">Issue Book</span>
             <span className="sm:hidden">Issue</span>
           </Button>
           <Button onClick={() => setAddBookOpen(true)} className="flex-1 sm:flex-none min-h-[48px] sm:min-h-[40px] touch-manipulation">
-            <Plus className="h-4 w-4 sm:h-3 sm:w-3 mr-2" />
+            <AddIcon className="h-4 w-4 sm:h-3 sm:w-3 mr-2" />
             <span className="hidden sm:inline">Add Book</span>
             <span className="sm:hidden">Add</span>
           </Button>
@@ -113,7 +119,7 @@ export function LibraryManagementTab() {
                 <p className="text-sm sm:text-xs md:text-[10px] text-muted-foreground">Total Books</p>
                 <p className="text-2xl sm:text-xl md:text-lg font-bold mt-1">{libraryStats.totalBooks}</p>
               </div>
-              <BookOpen className="h-8 w-8 sm:h-6 sm:w-6 md:h-5 md:w-5 text-primary shrink-0" />
+              <MenuBookIcon className="h-8 w-8 sm:h-6 sm:w-6 md:h-5 md:w-5 text-primary shrink-0" />
             </div>
           </CardContent>
         </Card>
@@ -127,7 +133,7 @@ export function LibraryManagementTab() {
                   {libraryStats.availableBooks}
                 </p>
               </div>
-              <BookOpen className="h-8 w-8 sm:h-6 sm:w-6 md:h-5 md:w-5 text-success shrink-0" />
+              <MenuBookIcon className="h-8 w-8 sm:h-6 sm:w-6 md:h-5 md:w-5 text-success shrink-0" />
             </div>
           </CardContent>
         </Card>
@@ -141,7 +147,7 @@ export function LibraryManagementTab() {
                   {libraryStats.issuedBooks}
                 </p>
               </div>
-              <Users className="h-8 w-8 sm:h-6 sm:w-6 md:h-5 md:w-5 text-warning shrink-0" />
+              <PeopleIcon className="h-8 w-8 sm:h-6 sm:w-6 md:h-5 md:w-5 text-warning shrink-0" />
             </div>
           </CardContent>
         </Card>
@@ -155,7 +161,7 @@ export function LibraryManagementTab() {
                   {libraryStats.overdueBooks}
                 </p>
               </div>
-              <AlertCircle className="h-8 w-8 sm:h-6 sm:w-6 md:h-5 md:w-5 text-destructive shrink-0" />
+              <ErrorIcon className="h-8 w-8 sm:h-6 sm:w-6 md:h-5 md:w-5 text-destructive shrink-0" />
             </div>
           </CardContent>
         </Card>
@@ -171,7 +177,7 @@ export function LibraryManagementTab() {
             </div>
             <div className="flex items-center gap-2">
               <div className="relative flex-1 sm:flex-none">
-                <Search className="absolute left-2 top-2.5 h-4 w-4 sm:h-3 sm:w-3 text-muted-foreground" />
+                <SearchIcon className="absolute left-2 top-2.5 h-4 w-4 sm:h-3 sm:w-3 text-muted-foreground" />
                 <Input 
                   placeholder="Search books..." 
                   className="pl-8 w-full sm:w-64 min-h-[44px] sm:min-h-[40px]"

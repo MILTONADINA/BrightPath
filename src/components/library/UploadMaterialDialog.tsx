@@ -1,4 +1,6 @@
 import { useState } from "react";
+import CircularProgress from "@mui/material/CircularProgress";
+import UploadIcon from "@mui/icons-material/Upload";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -8,7 +10,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Checkbox } from "@/components/ui/checkbox";
 import { useUploadCourseMaterial } from "@/hooks/useCourseMaterials";
 import { useClassSections, useCourses, useTerms } from "@/hooks/useAcademicData";
-import { Loader2, Upload } from "lucide-react";
 import { toast } from "sonner";
 
 interface UploadMaterialDialogProps {
@@ -273,12 +274,12 @@ export function UploadMaterialDialog({ open, onOpenChange }: UploadMaterialDialo
             <Button type="submit" disabled={uploadMutation.isPending}>
               {uploadMutation.isPending ? (
                 <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  <CircularProgress className="mr-2 h-4 w-4 animate-spin" />
                   Uploading...
                 </>
               ) : (
                 <>
-                  <Upload className="mr-2 h-4 w-4" />
+                  <UploadIcon className="mr-2 h-4 w-4" />
                   Upload
                 </>
               )}

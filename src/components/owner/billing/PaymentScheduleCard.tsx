@@ -1,6 +1,8 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import AccessTimeIcon from "@mui/icons-material/AccessTime";
+import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
+import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
 import { Badge } from "@/components/ui/badge";
-import { Calendar, Clock, DollarSign } from "lucide-react";
 import { format, addMonths } from "date-fns";
 import { PlanInstance } from "@/types/common";
 
@@ -32,7 +34,7 @@ export function PaymentScheduleCard({ subscription }: PaymentScheduleCardProps) 
         <div className="bg-primary/5 p-4 rounded-lg space-y-2">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <Calendar className="h-4 w-4" />
+              <CalendarTodayIcon className="h-4 w-4" />
               <span className="font-medium">Current Billing Cycle</span>
             </div>
             <Badge>Active</Badge>
@@ -65,7 +67,7 @@ export function PaymentScheduleCard({ subscription }: PaymentScheduleCardProps) 
                     ? "bg-primary/10 text-primary" 
                     : "bg-muted"
                 }`}>
-                  <Clock className="h-4 w-4" />
+                  <AccessTimeIcon className="h-4 w-4" />
                 </div>
                 <div>
                   <p className="font-medium">
@@ -85,7 +87,7 @@ export function PaymentScheduleCard({ subscription }: PaymentScheduleCardProps) 
                 </p>
                 {billing.status === "upcoming" && (
                   <Badge variant="outline" className="text-xs">
-                    <DollarSign className="mr-1 h-3 w-3" />
+                    <AttachMoneyIcon className="mr-1 h-3 w-3" />
                     Auto-pay
                   </Badge>
                 )}

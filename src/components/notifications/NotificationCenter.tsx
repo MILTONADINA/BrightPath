@@ -1,4 +1,8 @@
 import { useState } from "react";
+import CheckIcon from "@mui/icons-material/Check";
+import DeleteIcon from "@mui/icons-material/Delete";
+import NotificationsIcon from "@mui/icons-material/Notifications";
+import RefreshIcon from "@mui/icons-material/Refresh";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -7,7 +11,6 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
 import { useNotifications, useMarkNotificationAsRead, useMarkAllNotificationsAsRead, useDeleteNotification } from "@/hooks/useNotifications";
 import { formatDistanceToNow } from "date-fns";
-import { Bell, Check, Trash2, RefreshCw } from "lucide-react";
 import {
   Select,
   SelectContent,
@@ -53,7 +56,7 @@ export function NotificationCenter() {
       <CardHeader>
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 sm:gap-3">
           <CardTitle className="flex items-center gap-2 text-xl sm:text-lg md:text-base">
-            <Bell className="h-5 w-5 sm:h-4 sm:w-4" />
+            <NotificationsIcon className="h-5 w-5 sm:h-4 sm:w-4" />
             Notifications
             {unreadCount > 0 && (
               <Badge variant="destructive" className="ml-2 text-xs">
@@ -81,7 +84,7 @@ export function NotificationCenter() {
               disabled={isLoading}
               className="min-h-[44px] min-w-[44px] sm:min-h-[40px] sm:min-w-[40px] touch-manipulation"
             >
-              <RefreshCw className={`h-4 w-4 sm:h-3 sm:w-3 ${isLoading ? "animate-spin" : ""}`} />
+              <RefreshIcon className={`h-4 w-4 sm:h-3 sm:w-3 ${isLoading ? "animate-spin" : ""}`} />
             </Button>
             {unreadCount > 0 && (
               <Button
@@ -91,7 +94,7 @@ export function NotificationCenter() {
                 disabled={markAllAsRead.isPending}
                 className="min-h-[44px] sm:min-h-[40px] touch-manipulation"
               >
-                <Check className="h-4 w-4 sm:h-3 sm:w-3 mr-2" />
+                <CheckIcon className="h-4 w-4 sm:h-3 sm:w-3 mr-2" />
                 <span className="hidden sm:inline">Mark All Read</span>
                 <span className="sm:hidden">All Read</span>
               </Button>
@@ -107,7 +110,7 @@ export function NotificationCenter() {
             </div>
           ) : filteredNotifications.length === 0 ? (
             <div className="text-center py-8">
-              <Bell className="h-12 w-12 sm:h-10 sm:w-10 md:h-8 md:w-8 text-muted-foreground mx-auto mb-4 sm:mb-3" />
+              <NotificationsIcon className="h-12 w-12 sm:h-10 sm:w-10 md:h-8 md:w-8 text-muted-foreground mx-auto mb-4 sm:mb-3" />
               <p className="text-muted-foreground text-base sm:text-sm">
                 {filter === "unread" ? "No unread notifications" : "No notifications"}
               </p>
@@ -164,7 +167,7 @@ export function NotificationCenter() {
                           className="h-8 w-8 sm:h-7 sm:w-7 min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] touch-manipulation"
                           onClick={() => handleMarkAsRead(notification.id)}
                         >
-                          <Check className="h-4 w-4 sm:h-3 sm:w-3" />
+                          <CheckIcon className="h-4 w-4 sm:h-3 sm:w-3" />
                         </Button>
                       )}
                       <Button
@@ -173,7 +176,7 @@ export function NotificationCenter() {
                         className="h-8 w-8 sm:h-7 sm:w-7 min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-[36px] touch-manipulation"
                         onClick={() => handleDelete(notification.id)}
                       >
-                        <Trash2 className="h-4 w-4 sm:h-3 sm:w-3" />
+                        <DeleteIcon className="h-4 w-4 sm:h-3 sm:w-3" />
                       </Button>
                     </div>
                   </div>

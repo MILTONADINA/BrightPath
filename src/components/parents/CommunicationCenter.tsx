@@ -1,4 +1,11 @@
 import { useState } from "react";
+import AccessTimeIcon from "@mui/icons-material/AccessTime";
+import ChatBubbleIcon from "@mui/icons-material/ChatBubble";
+import ChatIcon from "@mui/icons-material/Chat";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import MailIcon from "@mui/icons-material/Mail";
+import PhoneIcon from "@mui/icons-material/Phone";
+import SendIcon from "@mui/icons-material/Send";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
@@ -6,7 +13,6 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
-import { MessageSquare, Send, Phone, Mail, MessageCircle, Clock, CheckCircle } from "lucide-react";
 import { toast } from "sonner";
 import { format } from "date-fns";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -105,13 +111,13 @@ export function CommunicationCenter({ studentId }: CommunicationCenterProps) {
   const getMessageIcon = (type: string) => {
     switch (type) {
       case "sms":
-        return <Phone className="h-4 w-4 text-blue-500" />;
+        return <PhoneIcon className="h-4 w-4 text-blue-500" />;
       case "email":
-        return <Mail className="h-4 w-4 text-green-500" />;
+        return <MailIcon className="h-4 w-4 text-green-500" />;
       case "whatsapp":
-        return <MessageCircle className="h-4 w-4 text-green-600" />;
+        return <ChatBubbleIcon className="h-4 w-4 text-green-600" />;
       default:
-        return <MessageSquare className="h-4 w-4" />;
+        return <ChatIcon className="h-4 w-4" />;
     }
   };
 
@@ -131,11 +137,11 @@ export function CommunicationCenter({ studentId }: CommunicationCenterProps) {
   const getStatusIcon = (status: string) => {
     switch (status) {
       case "sent":
-        return <Clock className="h-4 w-4 text-muted-foreground" />;
+        return <AccessTimeIcon className="h-4 w-4 text-muted-foreground" />;
       case "delivered":
-        return <CheckCircle className="h-4 w-4 text-blue-500" />;
+        return <CheckCircleIcon className="h-4 w-4 text-blue-500" />;
       case "read":
-        return <CheckCircle className="h-4 w-4 text-green-500" />;
+        return <CheckCircleIcon className="h-4 w-4 text-green-500" />;
       default:
         return null;
     }
@@ -214,7 +220,7 @@ export function CommunicationCenter({ studentId }: CommunicationCenterProps) {
             <Card>
               <CardHeader className="pb-2">
                 <div className="flex items-center gap-2">
-                  <MessageSquare className="h-4 w-4 text-primary" />
+                  <ChatIcon className="h-4 w-4 text-primary" />
                   <p className="text-sm text-muted-foreground">Total Messages</p>
                 </div>
               </CardHeader>
@@ -233,7 +239,7 @@ export function CommunicationCenter({ studentId }: CommunicationCenterProps) {
             <Card>
               <CardHeader className="pb-2">
                 <div className="flex items-center gap-2">
-                  <CheckCircle className="h-4 w-4 text-success" />
+                  <CheckCircleIcon className="h-4 w-4 text-success" />
                   <p className="text-sm text-muted-foreground">Read Rate</p>
                 </div>
               </CardHeader>
@@ -252,7 +258,7 @@ export function CommunicationCenter({ studentId }: CommunicationCenterProps) {
             <Card>
               <CardHeader className="pb-2">
                 <div className="flex items-center gap-2">
-                  <Clock className="h-4 w-4 text-warning" />
+                  <AccessTimeIcon className="h-4 w-4 text-warning" />
                   <p className="text-sm text-muted-foreground">Response Time</p>
                 </div>
               </CardHeader>
@@ -286,11 +292,11 @@ export function CommunicationCenter({ studentId }: CommunicationCenterProps) {
               </div>
               <div className="flex gap-2">
                 <Button onClick={handleSendMessage} disabled={!newMessage.trim()}>
-                  <Send className="h-4 w-4 mr-2" />
+                  <SendIcon className="h-4 w-4 mr-2" />
                   Send Message
                 </Button>
                 <Button variant="outline">
-                  <Phone className="h-4 w-4 mr-2" />
+                  <PhoneIcon className="h-4 w-4 mr-2" />
                   Call School
                 </Button>
               </div>
@@ -336,7 +342,7 @@ export function CommunicationCenter({ studentId }: CommunicationCenterProps) {
                 </div>
               ) : (
                 <div className="text-center py-8 text-muted-foreground">
-                  <MessageSquare className="h-8 w-8 mx-auto mb-2 opacity-50" />
+                  <ChatIcon className="h-8 w-8 mx-auto mb-2 opacity-50" />
                   <p>No messages found</p>
                 </div>
               )}

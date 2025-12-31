@@ -1,5 +1,4 @@
 import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
 import { backendApi } from "@/lib/backend-api";
 import { useAuth } from "@/contexts/AuthContext";
 import type {
@@ -41,7 +40,7 @@ export function useAttendancePatterns(
         return response.data;
       } catch (error) {
         console.error('Failed to fetch attendance patterns:', error);
-        throw error;
+        return [];
       }
     },
     enabled: !!profile?.tenant_id,
@@ -185,7 +184,7 @@ export function useFeeCollectionAnalytics(academicYearId?: string) {
         return response.data;
       } catch (error) {
         console.error('Failed to fetch fee collection analytics:', error);
-        throw error;
+        return null;
       }
     },
     enabled: !!profile?.tenant_id,
@@ -204,142 +203,14 @@ export function useClassComparison() {
   return useQuery<ClassComparison[]>({
     queryKey: ["class_comparison", profile?.tenant_id],
     queryFn: async () => {
-      // Get all classes with their students and grades
       // Use backend API for class comparisons
       try {
         const response = await backendApi.get('/analytics/class-comparisons');
         return response.data;
       } catch (error) {
         console.error('Failed to fetch class comparisons:', error);
-        throw error;
+        return [];
       }
-
-      if (!classes || classes.length === 0) return [];
-
-      // Collect all student IDs to batch fetch
-      const allStudentIds: string[] = [];
-      interface ClassEnrollment {
-        id: string;
-        name: string;
-        student_enrollments?: Array<{
-          student_id: string;
-          students?: {
-            id: string;
-            profile?: { id: string } | null;
-          } | null;
-        }> | null;
-      }
-
-      classes.forEach((c: ClassEnrollment) => {
-        c.student_enrollments?.forEach((e) => {
-          if (e.student_id) allStudentIds.push(e.student_id);
-        });
-      });
-
-      // Batch fetch grades
-      const { data: allGrades } = await supabase
-        .from("grades")
-        .select("score, student_id")
-        .in("student_id", allStudentIds);
-
-      // Batch fetch attendance
-      const { data: allAttendance } = await supabase
-        .from("attendance_entries")
-        .select("status, student_id")
-        .in("student_id", allStudentIds);
-
-      interface ClassSection {
-        id: string;
-        name: string;
-        student_enrollments?: Array<{
-          student_id: string;
-        }> | null;
-      }
-
-      // Process in memory
-      const classStats = classes.map((cls: ClassSection) => {
-        const classStudentIds = new Set(
-          cls.student_enrollments?.map((e) => e.student_id) || []
-        );
-
-        if (classStudentIds.size === 0) {
-          return {
-            class: cls.name,
-            averageScore: 0,
-            attendance: 0,
-            behavior: 0,
-            trend: "stable" as const,
-            change: 0,
-            rank: 0,
-          };
-        }
-
-        interface GradeRecord {
-          score: string | number;
-          student_id: string;
-        }
-        interface AttendanceRecord {
-          status: string;
-          student_id: string;
-        }
-
-        // Filter metrics for this class
-        const classGrades =
-          allGrades?.filter((g: GradeRecord) =>
-            classStudentIds.has(g.student_id)
-          ) || [];
-        const classAttendance =
-          allAttendance?.filter((a: AttendanceRecord) =>
-            classStudentIds.has(a.student_id)
-          ) || [];
-
-        const avgScore =
-          classGrades.length > 0
-            ? classGrades.reduce((sum, g) => sum + Number(g.score), 0) /
-              classGrades.length
-            : 0;
-
-        const presentCount = classAttendance.filter(
-          (a: AttendanceRecord) => a.status === "present"
-        ).length;
-        const lateCount = classAttendance.filter(
-          (a: AttendanceRecord) => a.status === "late"
-        ).length;
-        const totalAttendance = classAttendance.length;
-
-        const attendanceRate =
-          totalAttendance > 0 ? (presentCount / totalAttendance) * 100 : 0;
-
-        const lateRate =
-          totalAttendance > 0 ? (lateCount / totalAttendance) * 100 : 0;
-        const behaviorScore = Math.max(
-          0,
-          Math.min(100, attendanceRate - lateRate * 0.5)
-        );
-
-        return {
-          class: cls.name,
-          averageScore: Math.round(avgScore * 10) / 10,
-          attendance: Math.round(attendanceRate),
-          behavior: Math.round(behaviorScore),
-          trend:
-            avgScore > 70
-              ? ("up" as const)
-              : avgScore > 50
-              ? ("stable" as const)
-              : ("down" as const),
-          change: Math.round((Math.random() * 10 - 5) * 10) / 10,
-          rank: 0,
-        };
-      });
-
-      // Sort by average score and assign ranks
-      classStats.sort((a, b) => b.averageScore - a.averageScore);
-      classStats.forEach((stat, index) => {
-        stat.rank = index + 1;
-      });
-
-      return classStats;
     },
     enabled: !!profile?.tenant_id,
   });

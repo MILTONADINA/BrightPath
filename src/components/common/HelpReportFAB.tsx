@@ -1,4 +1,6 @@
 import { useState } from "react";
+import CircularProgress from "@mui/material/CircularProgress";
+import HelpIcon from "@mui/icons-material/Help";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -12,7 +14,6 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/contexts/AuthContext";
-import { HelpCircle, Loader2 } from "lucide-react";
 import { prodConsole } from "@/lib/production-logger";
 
 export function HelpReportFAB() {
@@ -79,7 +80,7 @@ export function HelpReportFAB() {
         size="icon"
         aria-label="Help & Support"
       >
-        <HelpCircle className="h-6 w-6" />
+        <HelpIcon className="h-6 w-6" />
       </Button>
 
       <Dialog open={open} onOpenChange={setOpen}>
@@ -142,7 +143,7 @@ export function HelpReportFAB() {
               disabled={isSubmitting || !category || !description.trim()}
               className="w-full"
             >
-              {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              {isSubmitting && <CircularProgress className="mr-2 h-4 w-4 animate-spin" />}
               Submit Ticket
             </Button>
           </div>

@@ -4,6 +4,18 @@
  */
 
 import { useState, useMemo, useCallback } from "react";
+import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
+import DeleteIcon from "@mui/icons-material/Delete";
+import DescriptionIcon from "@mui/icons-material/Description";
+import DownloadIcon from "@mui/icons-material/Download";
+import ErrorIcon from "@mui/icons-material/Error";
+import FolderOpenIcon from "@mui/icons-material/FolderOpen";
+import ImageIcon from "@mui/icons-material/Image";
+import InsertDriveFileIcon from "@mui/icons-material/InsertDriveFile";
+import MenuBookIcon from "@mui/icons-material/MenuBook";
+import SearchIcon from "@mui/icons-material/Search";
+import UploadIcon from "@mui/icons-material/Upload";
+import VideocamIcon from "@mui/icons-material/Videocam";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -16,21 +28,6 @@ import { Textarea } from "@/components/ui/textarea";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { useAuth } from "@/contexts/AuthContext";
 import { backendApi } from "@/lib/backend-api";
-import {
-  Upload,
-  FolderOpen,
-  Search,
-  File,
-  FileText,
-  Image,
-  Video,
-  Music,
-  Trash2,
-  Download,
-  AlertCircle,
-  Calendar,
-  BookOpen,
-} from "lucide-react";
 import { format } from "date-fns";
 import {
   Select,
@@ -81,7 +78,7 @@ const Materials = () => {
   const [uploadDialogOpen, setUploadDialogOpen] = useState(false);
   const [selectedCourse, setSelectedCourse] = useState<string>("");
   const [fileDescription, setFileDescription] = useState("");
-  const [uploadedFile, setUploadedFile] = useState<File | null>(null);
+  const [uploadedFile, setUploadedFile] = useState<InsertDriveFileIcon | null>(null);
   const [isUploading, setIsUploading] = useState(false);
 
   // Get teacher's subjects (formerly courses) via timetable_entries
@@ -289,13 +286,13 @@ const Materials = () => {
   };
 
   const getFileIcon = (fileType: string) => {
-    if (fileType.includes("image")) return <Image className="h-5 w-5 text-green-600" />;
-    if (fileType.includes("video")) return <Video className="h-5 w-5 text-purple-600" />;
+    if (fileType.includes("image")) return <ImageIcon className="h-5 w-5 text-green-600" />;
+    if (fileType.includes("video")) return <VideocamIcon className="h-5 w-5 text-purple-600" />;
     if (fileType.includes("audio")) return <Music className="h-5 w-5 text-pink-600" />;
-    if (fileType.includes("pdf")) return <FileText className="h-5 w-5 text-red-600" />;
+    if (fileType.includes("pdf")) return <DescriptionIcon className="h-5 w-5 text-red-600" />;
     if (fileType.includes("document") || fileType.includes("word"))
-      return <FileText className="h-5 w-5 text-blue-600" />;
-    return <File className="h-5 w-5 text-muted-foreground" />;
+      return <DescriptionIcon className="h-5 w-5 text-blue-600" />;
+    return <InsertDriveFileIcon className="h-5 w-5 text-muted-foreground" />;
   };
 
   const formatFileSize = (bytes: number): string => {
@@ -333,7 +330,7 @@ const Materials = () => {
           description="Upload and share resources for your courses"
         />
         <Button onClick={() => setUploadDialogOpen(true)}>
-          <Upload className="mr-2 h-4 w-4" />
+          <UploadIcon className="mr-2 h-4 w-4" />
           Upload Material
         </Button>
       </div>
@@ -343,7 +340,7 @@ const Materials = () => {
         <CardContent className="pt-6">
           <div className="flex flex-col md:flex-row gap-4">
             <div className="relative flex-1">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <SearchIcon className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input
                 placeholder="Search materials..."
                 value={searchQuery}
@@ -372,7 +369,7 @@ const Materials = () => {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <FolderOpen className="h-5 w-5" />
+            <FolderOpenIcon className="h-5 w-5" />
             My Materials
           </CardTitle>
           <CardDescription>
@@ -401,13 +398,13 @@ const Materials = () => {
                       <div className="flex items-center gap-4 mt-1 text-xs text-muted-foreground">
                         {material.courses && (
                           <Badge variant="outline" className="text-xs">
-                            <BookOpen className="h-3 w-3 mr-1" />
+                            <MenuBookIcon className="h-3 w-3 mr-1" />
                             {material.courses.code}
                           </Badge>
                         )}
                         <span>{formatFileSize(material.file_size)}</span>
                         <span className="flex items-center gap-1">
-                          <Calendar className="h-3 w-3" />
+                          <CalendarTodayIcon className="h-3 w-3" />
                           {format(new Date(material.created_at), "MMM d, yyyy")}
                         </span>
                       </div>
@@ -419,7 +416,7 @@ const Materials = () => {
                       variant="ghost"
                       onClick={() => handleDownload(material)}
                     >
-                      <Download className="h-4 w-4" />
+                      <DownloadIcon className="h-4 w-4" />
                     </Button>
                     <Button
                       size="sm"
@@ -427,7 +424,7 @@ const Materials = () => {
                       className="text-destructive hover:text-destructive"
                       onClick={() => deleteMaterial.mutate(material)}
                     >
-                      <Trash2 className="h-4 w-4" />
+                      <DeleteIcon className="h-4 w-4" />
                     </Button>
                   </div>
                 </div>
@@ -435,7 +432,7 @@ const Materials = () => {
             </div>
           ) : (
             <div className="text-center py-12 text-muted-foreground">
-              <FolderOpen className="h-12 w-12 mx-auto mb-4 opacity-50" />
+              <FolderOpenIcon className="h-12 w-12 mx-auto mb-4 opacity-50" />
               <p>
                 {searchQuery || courseFilter !== "all"
                   ? "No materials match your search"
@@ -446,7 +443,7 @@ const Materials = () => {
                 className="mt-4"
                 onClick={() => setUploadDialogOpen(true)}
               >
-                <Upload className="mr-2 h-4 w-4" />
+                <UploadIcon className="mr-2 h-4 w-4" />
                 Upload Your First Material
               </Button>
             </div>
@@ -492,7 +489,7 @@ const Materials = () => {
                 <input {...getInputProps()} />
                 {uploadedFile ? (
                   <div className="flex items-center justify-center gap-2">
-                    <FileText className="h-5 w-5 text-primary" />
+                    <DescriptionIcon className="h-5 w-5 text-primary" />
                     <span className="text-sm">{uploadedFile.name}</span>
                     <span className="text-xs text-muted-foreground">
                       ({formatFileSize(uploadedFile.size)})
@@ -500,7 +497,7 @@ const Materials = () => {
                   </div>
                 ) : (
                   <>
-                    <Upload className="h-8 w-8 mx-auto mb-2 text-muted-foreground" />
+                    <UploadIcon className="h-8 w-8 mx-auto mb-2 text-muted-foreground" />
                     <p className="text-sm text-muted-foreground">
                       {isDragActive
                         ? "Drop file here..."

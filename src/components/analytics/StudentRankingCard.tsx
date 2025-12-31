@@ -1,7 +1,7 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import EmojiEventsIcon from "@mui/icons-material/EmojiEvents";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
-import { Trophy, Medal, Award } from "lucide-react";
 import type { StudentRanking } from "@/types/analytics";
 
 interface StudentRankingCardProps {
@@ -16,9 +16,9 @@ export function StudentRankingCard({
   description = "Highest scoring students this term",
 }: StudentRankingCardProps) {
   const getRankIcon = (rank: number) => {
-    if (rank === 1) return <Trophy className="h-5 w-5 text-yellow-500" />;
+    if (rank === 1) return <EmojiEventsIcon className="h-5 w-5 text-yellow-500" />;
     if (rank === 2) return <Medal className="h-5 w-5 text-gray-400" />;
-    if (rank === 3) return <Award className="h-5 w-5 text-amber-600" />;
+    if (rank === 3) return <EmojiEventsIcon className="h-5 w-5 text-amber-600" />;
     return <span className="text-lg font-bold text-muted-foreground">{rank}</span>;
   };
 

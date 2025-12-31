@@ -1,4 +1,11 @@
 import { useState } from "react";
+import CancelIcon from "@mui/icons-material/Cancel";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import CircularProgress from "@mui/material/CircularProgress";
+import DownloadIcon from "@mui/icons-material/Download";
+import PlayArrowIcon from "@mui/icons-material/PlayArrow";
+import SettingsIcon from "@mui/icons-material/Settings";
+import WarningIcon from "@mui/icons-material/Warning";
 import {
   Card,
   CardContent,
@@ -11,16 +18,6 @@ import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { validator, ValidationResult } from "@/lib/productionValidation";
-import {
-  Loader2,
-  CheckCircle2,
-  AlertTriangle,
-  XCircle,
-  Play,
-  Download,
-  Settings,
-  Rocket,
-} from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { DeploymentReadinessPanel } from "./DeploymentReadinessPanel";
 import { getErrorMessage } from "@/lib/error-utils";
@@ -31,7 +28,7 @@ export function ProductionReadinessPanel() {
     <Tabs defaultValue="overview" className="space-y-6">
       <TabsList>
         <TabsTrigger value="overview">
-          <Settings className="h-4 w-4 mr-2" />
+          <SettingsIcon className="h-4 w-4 mr-2" />
           Quick Check
         </TabsTrigger>
         <TabsTrigger value="deployment">
@@ -100,11 +97,11 @@ function QuickValidationPanel() {
   const getStatusIcon = (status: ValidationResult["status"]) => {
     switch (status) {
       case "pass":
-        return <CheckCircle2 className="h-5 w-5 text-green-600" />;
+        return <CheckCircleIcon className="h-5 w-5 text-green-600" />;
       case "warning":
-        return <AlertTriangle className="h-5 w-5 text-yellow-600" />;
+        return <WarningIcon className="h-5 w-5 text-yellow-600" />;
       case "fail":
-        return <XCircle className="h-5 w-5 text-red-600" />;
+        return <CancelIcon className="h-5 w-5 text-red-600" />;
     }
   };
 
@@ -144,12 +141,12 @@ function QuickValidationPanel() {
           >
             {isRunning ? (
               <>
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                <CircularProgress className="mr-2 h-4 w-4 animate-spin" />
                 Running Validation...
               </>
             ) : (
               <>
-                <Play className="mr-2 h-4 w-4" />
+                <PlayArrowIcon className="mr-2 h-4 w-4" />
                 Run Validation
               </>
             )}
@@ -157,7 +154,7 @@ function QuickValidationPanel() {
 
           {results.length > 0 && (
             <Button onClick={downloadReport} variant="outline">
-              <Download className="mr-2 h-4 w-4" />
+              <DownloadIcon className="mr-2 h-4 w-4" />
               Download Report
             </Button>
           )}

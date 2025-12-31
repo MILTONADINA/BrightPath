@@ -1,4 +1,8 @@
 import { useState } from "react";
+import CircularProgress from "@mui/material/CircularProgress";
+import DescriptionIcon from "@mui/icons-material/Description";
+import InsertDriveFileIcon from "@mui/icons-material/InsertDriveFile";
+import TableChartIcon from "@mui/icons-material/TableChart";
 import {
   Dialog,
   DialogContent,
@@ -17,7 +21,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Loader2, FileSpreadsheet, FileText, File } from "lucide-react";
 import { useExport } from "@/hooks/useExport";
 import { toast } from "sonner";
 import { FeatureGate } from "@/components/ui/FeatureGate";
@@ -173,25 +176,25 @@ export function AnalyticsExportDialog({
                 <SelectContent>
                   <SelectItem value="excel">
                     <div className="flex items-center gap-2">
-                      <FileSpreadsheet className="h-4 w-4" />
+                      <TableChartIcon className="h-4 w-4" />
                       Excel (.xlsx) - Multi-sheet
                     </div>
                   </SelectItem>
                   <SelectItem value="csv">
                     <div className="flex items-center gap-2">
-                      <FileSpreadsheet className="h-4 w-4" />
+                      <TableChartIcon className="h-4 w-4" />
                       CSV (.csv) - Single sheet
                     </div>
                   </SelectItem>
                   <SelectItem value="json">
                     <div className="flex items-center gap-2">
-                      <File className="h-4 w-4" />
+                      <InsertDriveFileIcon className="h-4 w-4" />
                       JSON (.json)
                     </div>
                   </SelectItem>
                   <SelectItem value="pdf">
                     <div className="flex items-center gap-2">
-                      <FileText className="h-4 w-4" />
+                      <DescriptionIcon className="h-4 w-4" />
                       PDF (Print)
                     </div>
                   </SelectItem>
@@ -231,7 +234,7 @@ export function AnalyticsExportDialog({
             <Button onClick={handleExport} disabled={isExporting}>
               {isExporting ? (
                 <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  <CircularProgress className="mr-2 h-4 w-4 animate-spin" />
                   Exporting...
                 </>
               ) : (

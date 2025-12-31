@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
+import CloseIcon from "@mui/icons-material/Close";
+import SearchIcon from "@mui/icons-material/Search";
 import { Input } from "@/components/ui/input";
-import { Search, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -35,7 +36,7 @@ export function SearchInput({
 
   return (
     <div className={cn("relative", className)}>
-      <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
+      <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
       <Input
         value={localValue}
         onChange={(e) => setLocalValue(e.target.value)}
@@ -52,7 +53,7 @@ export function SearchInput({
             onChange("");
           }}
         >
-          <X className="h-4 w-4" />
+          <CloseIcon className="h-4 w-4" />
         </Button>
       )}
     </div>

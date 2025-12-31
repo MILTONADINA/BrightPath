@@ -1,11 +1,14 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
+import ErrorIcon from "@mui/icons-material/Error";
+import PeopleIcon from "@mui/icons-material/People";
+import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { AlertCircle, TrendingUp, DollarSign, Users } from "lucide-react";
 import { toast } from "sonner";
 
 export function UsageOverageManager() {
@@ -138,7 +141,7 @@ export function UsageOverageManager() {
       <CardContent className="space-y-6">
         {hasOverage && (
           <Alert variant="destructive">
-            <AlertCircle className="h-4 w-4" />
+            <ErrorIcon className="h-4 w-4" />
             <AlertDescription>
               <strong>Usage Overage Detected</strong>
               <p className="mt-1">
@@ -152,7 +155,7 @@ export function UsageOverageManager() {
         <div className="space-y-3">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <Users className="h-5 w-5 text-muted-foreground" />
+              <PeopleIcon className="h-5 w-5 text-muted-foreground" />
               <div>
                 <p className="font-medium">Students</p>
                 <p className="text-sm text-muted-foreground">
@@ -181,7 +184,7 @@ export function UsageOverageManager() {
         <div className="space-y-3">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <TrendingUp className="h-5 w-5 text-muted-foreground" />
+              <TrendingUpIcon className="h-5 w-5 text-muted-foreground" />
               <div>
                 <p className="font-medium">Storage</p>
                 <p className="text-sm text-muted-foreground">
@@ -225,7 +228,7 @@ export function UsageOverageManager() {
               disabled={generateOverageInvoice.isPending}
               className="w-full"
             >
-              <DollarSign className="mr-2 h-4 w-4" />
+              <AttachMoneyIcon className="mr-2 h-4 w-4" />
               Generate Overage Invoice
             </Button>
           </>

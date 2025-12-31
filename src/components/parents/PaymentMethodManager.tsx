@@ -1,7 +1,11 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import AddIcon from "@mui/icons-material/Add";
+import ApartmentIcon from "@mui/icons-material/Apartment";
+import CreditCardIcon from "@mui/icons-material/CreditCard";
+import DeleteIcon from "@mui/icons-material/Delete";
+import SmartphoneIcon from "@mui/icons-material/Smartphone";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { CreditCard, Smartphone, Building, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
@@ -41,13 +45,13 @@ export function PaymentMethodManager() {
   const getIcon = (type: string) => {
     switch (type) {
       case "mpesa":
-        return <Smartphone className="h-5 w-5" />;
+        return <SmartphoneIcon className="h-5 w-5" />;
       case "card":
-        return <CreditCard className="h-5 w-5" />;
+        return <CreditCardIcon className="h-5 w-5" />;
       case "bank":
-        return <Building className="h-5 w-5" />;
+        return <ApartmentIcon className="h-5 w-5" />;
       default:
-        return <CreditCard className="h-5 w-5" />;
+        return <CreditCardIcon className="h-5 w-5" />;
     }
   };
 
@@ -60,7 +64,7 @@ export function PaymentMethodManager() {
             <CardDescription>Manage how you pay for your subscription</CardDescription>
           </div>
           <Button size="sm">
-            <Plus className="mr-2 h-4 w-4" />
+            <AddIcon className="mr-2 h-4 w-4" />
             Add Method
           </Button>
         </div>
@@ -108,7 +112,7 @@ export function PaymentMethodManager() {
                   onClick={() => handleRemove(method.id)}
                   disabled={method.is_default}
                 >
-                  <Trash2 className="h-4 w-4 text-destructive" />
+                  <DeleteIcon className="h-4 w-4 text-destructive" />
                 </Button>
               </div>
             </div>

@@ -1,4 +1,9 @@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import ChatIcon from "@mui/icons-material/Chat";
+import DescriptionIcon from "@mui/icons-material/Description";
+import PeopleIcon from "@mui/icons-material/People";
+import SendIcon from "@mui/icons-material/Send";
+import SettingsIcon from "@mui/icons-material/Settings";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { useCommunications } from "@/hooks/useCommunication";
@@ -8,7 +13,6 @@ import { RecipientsTab } from "@/components/communication/RecipientsTab";
 import { MessageTemplates } from "@/components/communication/MessageTemplates";
 import { CommunicationSettingsDialog } from "@/components/communication/CommunicationSettingsDialog";
 import { MessageApprovalCard } from "@/components/communication/MessageApprovalCard";
-import { MessageSquare, FileText, Users, Send, Settings } from "lucide-react";
 import { useState } from "react";
 import { useCapabilities } from "@/hooks/useCapabilities";
 
@@ -35,7 +39,7 @@ const Communication = () => {
           </div>
           {canManageSettings && (
             <Button variant="outline" onClick={() => setSettingsOpen(true)} className="w-full sm:w-auto min-h-[56px] sm:min-h-[48px] md:min-h-[40px] text-lg sm:text-base md:text-sm touch-manipulation">
-              <Settings className="mr-3 sm:mr-2 h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4" />
+              <SettingsIcon className="mr-3 sm:mr-2 h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4" />
               Settings
             </Button>
           )}
@@ -46,7 +50,7 @@ const Communication = () => {
           <Card>
             <CardHeader className="pb-3 sm:pb-2 p-5 sm:p-4 md:p-6">
               <div className="flex items-center gap-3 sm:gap-2">
-                <Send className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 text-primary" />
+                <SendIcon className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 text-primary" />
                 <p className="text-base sm:text-sm md:text-sm text-muted-foreground">Total Sent</p>
               </div>
             </CardHeader>
@@ -57,7 +61,7 @@ const Communication = () => {
           <Card>
             <CardHeader className="pb-3 sm:pb-2 p-5 sm:p-4 md:p-6">
               <div className="flex items-center gap-3 sm:gap-2">
-                <Users className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 text-success" />
+                <PeopleIcon className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 text-success" />
                 <p className="text-base sm:text-sm md:text-sm text-muted-foreground">Recipients</p>
               </div>
             </CardHeader>
@@ -68,7 +72,7 @@ const Communication = () => {
           <Card>
             <CardHeader className="pb-3 sm:pb-2 p-5 sm:p-4 md:p-6">
               <div className="flex items-center gap-3 sm:gap-2">
-                <MessageSquare className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 text-warning" />
+                <ChatIcon className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 text-warning" />
                 <p className="text-base sm:text-sm md:text-sm text-muted-foreground">Failed</p>
               </div>
             </CardHeader>
@@ -79,7 +83,7 @@ const Communication = () => {
           <Card>
             <CardHeader className="pb-3 sm:pb-2 p-5 sm:p-4 md:p-6">
               <div className="flex items-center gap-3 sm:gap-2">
-                <FileText className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 text-blue-500" />
+                <DescriptionIcon className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 text-blue-500" />
                 <p className="text-base sm:text-sm md:text-sm text-muted-foreground">Templates</p>
               </div>
             </CardHeader>

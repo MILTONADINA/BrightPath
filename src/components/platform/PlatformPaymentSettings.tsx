@@ -1,4 +1,11 @@
 import { useState, useEffect, useCallback } from 'react';
+import BusinessIcon from "@mui/icons-material/Business";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import CircularProgress from "@mui/material/CircularProgress";
+import CreditCardIcon from "@mui/icons-material/CreditCard";
+import ErrorIcon from "@mui/icons-material/Error";
+import SaveIcon from "@mui/icons-material/Save";
+import SmartphoneIcon from "@mui/icons-material/Smartphone";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -9,7 +16,6 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Separator } from '@/components/ui/separator';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
-import { Loader2, CreditCard, Building2, Smartphone, Save, AlertCircle, CheckCircle2 } from 'lucide-react';
 
 interface PlatformPaymentSettings {
   stripe_secret_key?: string;
@@ -152,7 +158,7 @@ export function PlatformPaymentSettings() {
   if (isLoading) {
     return (
       <div className="flex items-center justify-center p-8">
-        <Loader2 className="h-6 w-6 animate-spin" />
+        <CircularProgress className="h-6 w-6 animate-spin" />
       </div>
     );
   }
@@ -167,7 +173,7 @@ export function PlatformPaymentSettings() {
       </div>
 
       <Alert>
-        <AlertCircle className="h-4 w-4" />
+        <ErrorIcon className="h-4 w-4" />
         <AlertDescription>
           <strong>Important:</strong> These settings control how schools pay YOU for subscriptions.
           This is separate from how students pay schools for fees (configured per-tenant in Integrations).
@@ -177,11 +183,11 @@ export function PlatformPaymentSettings() {
       <Tabs defaultValue="stripe" className="w-full">
         <TabsList className="grid w-full grid-cols-2">
           <TabsTrigger value="stripe">
-            <CreditCard className="h-4 w-4 mr-2" />
+            <CreditCardIcon className="h-4 w-4 mr-2" />
             Card Payments (Stripe)
           </TabsTrigger>
           <TabsTrigger value="bank">
-            <Building2 className="h-4 w-4 mr-2" />
+            <BusinessIcon className="h-4 w-4 mr-2" />
             Bank Transfer
           </TabsTrigger>
         </TabsList>
@@ -262,9 +268,9 @@ export function PlatformPaymentSettings() {
               {stripeTestResult && (
                 <Alert variant={stripeTestResult.success ? 'default' : 'destructive'}>
                   {stripeTestResult.success ? (
-                    <CheckCircle2 className="h-4 w-4" />
+                    <CheckCircleIcon className="h-4 w-4" />
                   ) : (
-                    <AlertCircle className="h-4 w-4" />
+                    <ErrorIcon className="h-4 w-4" />
                   )}
                   <AlertDescription>{stripeTestResult.message}</AlertDescription>
                 </Alert>
@@ -274,7 +280,7 @@ export function PlatformPaymentSettings() {
                 <Button variant="outline" onClick={handleTestStripe} disabled={testingStripe || isSaving}>
                   {testingStripe ? (
                     <>
-                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      <CircularProgress className="mr-2 h-4 w-4 animate-spin" />
                       Testing...
                     </>
                   ) : (
@@ -284,12 +290,12 @@ export function PlatformPaymentSettings() {
                 <Button onClick={handleSave} disabled={isSaving || testingStripe}>
                   {isSaving ? (
                     <>
-                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      <CircularProgress className="mr-2 h-4 w-4 animate-spin" />
                       Saving...
                     </>
                   ) : (
                     <>
-                      <Save className="mr-2 h-4 w-4" />
+                      <SaveIcon className="mr-2 h-4 w-4" />
                       Save Settings
                     </>
                   )}
@@ -377,12 +383,12 @@ export function PlatformPaymentSettings() {
               <Button onClick={handleSave} disabled={isSaving} className="w-full">
                 {isSaving ? (
                   <>
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    <CircularProgress className="mr-2 h-4 w-4 animate-spin" />
                     Saving...
                   </>
                 ) : (
                   <>
-                    <Save className="mr-2 h-4 w-4" />
+                    <SaveIcon className="mr-2 h-4 w-4" />
                     Save Bank Details
                   </>
                 )}

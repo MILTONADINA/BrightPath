@@ -1,7 +1,9 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import RemoveIcon from "@mui/icons-material/Remove";
+import TrendingDownIcon from "@mui/icons-material/TrendingDown";
+import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
-import { TrendingUp, TrendingDown, Minus } from "lucide-react";
 import { useStudentEngagement } from "@/hooks/useAdvancedAnalytics";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 
@@ -43,11 +45,11 @@ export function StudentEngagementCard() {
   const getTrendIcon = (trend: string) => {
     switch (trend) {
       case "up":
-        return <TrendingUp className="h-4 w-4 text-success" />;
+        return <TrendingUpIcon className="h-4 w-4 text-success" />;
       case "down":
-        return <TrendingDown className="h-4 w-4 text-destructive" />;
+        return <TrendingDownIcon className="h-4 w-4 text-destructive" />;
       default:
-        return <Minus className="h-4 w-4 text-muted-foreground" />;
+        return <RemoveIcon className="h-4 w-4 text-muted-foreground" />;
     }
   };
 

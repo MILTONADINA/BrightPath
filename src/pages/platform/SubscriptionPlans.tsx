@@ -4,6 +4,12 @@
  */
 
 import { useState } from "react";
+import AddIcon from "@mui/icons-material/Add";
+import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
+import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
+import DeleteIcon from "@mui/icons-material/Delete";
+import EditIcon from "@mui/icons-material/Edit";
+import PeopleIcon from "@mui/icons-material/People";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -11,7 +17,6 @@ import { Badge } from "@/components/ui/badge";
 import { supabase } from "@/integrations/supabase/client";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { useToast } from "@/hooks/use-toast";
-import { Plus, Edit, Trash2, DollarSign, Calendar, Users } from "lucide-react";
 
 export default function SubscriptionPlans() {
   const { toast } = useToast();
@@ -82,7 +87,7 @@ export default function SubscriptionPlans() {
           </p>
         </div>
         <Button>
-          <Plus className="h-4 w-4 mr-2" />
+          <AddIcon className="h-4 w-4 mr-2" />
           Create Plan
         </Button>
       </div>
@@ -111,7 +116,7 @@ export default function SubscriptionPlans() {
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
-                      <DollarSign className="h-4 w-4 text-muted-foreground" />
+                      <AttachMoneyIcon className="h-4 w-4 text-muted-foreground" />
                       <span className="text-sm">Monthly</span>
                     </div>
                     <span className="font-semibold">
@@ -120,7 +125,7 @@ export default function SubscriptionPlans() {
                   </div>
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
-                      <Calendar className="h-4 w-4 text-muted-foreground" />
+                      <CalendarTodayIcon className="h-4 w-4 text-muted-foreground" />
                       <span className="text-sm">Annual</span>
                     </div>
                     <span className="font-semibold">
@@ -130,7 +135,7 @@ export default function SubscriptionPlans() {
                   {plan.trial_days > 0 && (
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2">
-                        <Users className="h-4 w-4 text-muted-foreground" />
+                        <PeopleIcon className="h-4 w-4 text-muted-foreground" />
                         <span className="text-sm">Trial</span>
                       </div>
                       <span className="font-semibold">{plan.trial_days} days</span>
@@ -161,7 +166,7 @@ export default function SubscriptionPlans() {
 
                 <div className="flex gap-2 pt-4 border-t">
                   <Button variant="outline" size="sm" className="flex-1">
-                    <Edit className="h-3 w-3 mr-1" />
+                    <EditIcon className="h-3 w-3 mr-1" />
                     Edit
                   </Button>
                   <Button
@@ -169,7 +174,7 @@ export default function SubscriptionPlans() {
                     size="sm"
                     onClick={() => deletePlan.mutate(plan.id)}
                   >
-                    <Trash2 className="h-3 w-3" />
+                    <DeleteIcon className="h-3 w-3" />
                   </Button>
                 </div>
               </CardContent>
@@ -181,13 +186,13 @@ export default function SubscriptionPlans() {
       {plans?.length === 0 && (
         <Card>
           <CardContent className="py-12 text-center">
-            <DollarSign className="h-12 w-12 mx-auto mb-4 text-muted-foreground" />
+            <AttachMoneyIcon className="h-12 w-12 mx-auto mb-4 text-muted-foreground" />
             <h3 className="text-lg font-semibold mb-2">No plans yet</h3>
             <p className="text-muted-foreground mb-4">
               Create your first subscription plan to start offering services
             </p>
             <Button>
-              <Plus className="h-4 w-4 mr-2" />
+              <AddIcon className="h-4 w-4 mr-2" />
               Create Plan
             </Button>
           </CardContent>

@@ -11,6 +11,12 @@
  */
 
 import { useState } from "react";
+import AddIcon from "@mui/icons-material/Add";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import DeleteIcon from "@mui/icons-material/Delete";
+import DescriptionIcon from "@mui/icons-material/Description";
+import EditIcon from "@mui/icons-material/Edit";
+import SearchIcon from "@mui/icons-material/Search";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -47,14 +53,6 @@ import { useAuth } from "@/contexts/AuthContext";
 import { backendApi } from "@/lib/backend-api";
 import { toast } from "sonner";
 import { format } from "date-fns";
-import {
-  Plus,
-  Edit,
-  Trash2,
-  CheckCircle,
-  FileText,
-  Search,
-} from "lucide-react";
 
 interface Assessment {
   id: string;
@@ -310,7 +308,7 @@ const AssessmentsManager = () => {
           description="Create and manage assessments across all classes"
         />
         <Button onClick={() => setCreateDialogOpen(true)}>
-          <Plus className="mr-2 h-4 w-4" />
+          <AddIcon className="mr-2 h-4 w-4" />
           Create Assessment
         </Button>
       </div>
@@ -321,7 +319,7 @@ const AssessmentsManager = () => {
           <div className="flex flex-wrap gap-4">
             <div className="flex-1 min-w-[200px]">
               <div className="relative">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                 <Input
                   placeholder="Search assessments..."
                   value={searchTerm}
@@ -373,7 +371,7 @@ const AssessmentsManager = () => {
                 onClick={() => publishMutation.mutate(selectedIds)}
                 disabled={publishMutation.isPending}
               >
-                <CheckCircle className="mr-2 h-4 w-4" />
+                <CheckCircleIcon className="mr-2 h-4 w-4" />
                 Publish Selected
               </Button>
             </div>
@@ -385,7 +383,7 @@ const AssessmentsManager = () => {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <FileText className="h-5 w-5" />
+            <DescriptionIcon className="h-5 w-5" />
             Assessments ({filteredAssessments.length})
           </CardTitle>
           <CardDescription>
@@ -444,7 +442,7 @@ const AssessmentsManager = () => {
                         variant="ghost"
                         onClick={() => openEditDialog(assessment)}
                       >
-                        <Edit className="h-4 w-4" />
+                        <EditIcon className="h-4 w-4" />
                       </Button>
                       <Button
                         size="icon"
@@ -452,7 +450,7 @@ const AssessmentsManager = () => {
                         onClick={() => deleteMutation.mutate(assessment.id)}
                         disabled={deleteMutation.isPending}
                       >
-                        <Trash2 className="h-4 w-4 text-destructive" />
+                        <DeleteIcon className="h-4 w-4 text-destructive" />
                       </Button>
                     </div>
                   </TableCell>

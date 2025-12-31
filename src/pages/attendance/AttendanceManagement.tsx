@@ -1,7 +1,7 @@
 import { useState } from "react";
+import AddIcon from "@mui/icons-material/Add";
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { Button } from "@/components/ui/button";
-import { Plus, Calendar as CalendarIcon } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { AttendanceSessionsList } from "@/components/attendance/AttendanceSessionsList";
 import { AttendanceReports } from "@/components/attendance/AttendanceReports";
@@ -38,7 +38,7 @@ const AttendanceManagement = () => {
                 View Calendar
               </Button>
               <Button onClick={() => setIsCreateDialogOpen(true)}>
-                <Plus className="mr-2 h-4 w-4" />
+                <AddIcon className="mr-2 h-4 w-4" />
                 New Session
               </Button>
             </div>

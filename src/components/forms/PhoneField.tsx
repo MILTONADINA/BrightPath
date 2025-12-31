@@ -15,10 +15,13 @@ interface PhoneFieldProps extends Omit<React.InputHTMLAttributes<HTMLInputElemen
 
 const COUNTRIES = [
   { code: "KE", dial: "+254", name: "Kenya", format: "7XX XXX XXX" },
-  { code: "US", dial: "+1", name: "United States", format: "(XXX) XXX-XXXX" },
-  { code: "GB", dial: "+44", name: "United Kingdom", format: "XXXX XXXXXX" },
   { code: "UG", dial: "+256", name: "Uganda", format: "7XX XXX XXX" },
   { code: "TZ", dial: "+255", name: "Tanzania", format: "7XX XXX XXX" },
+  { code: "NG", dial: "+234", name: "Nigeria", format: "XXX XXX XXXX" },
+  { code: "ZA", dial: "+27", name: "South Africa", format: "XX XXX XXXX" },
+  { code: "GH", dial: "+233", name: "Ghana", format: "XX XXX XXXX" },
+  { code: "RW", dial: "+250", name: "Rwanda", format: "7XX XXX XXX" },
+  { code: "EG", dial: "+20", name: "Egypt", format: "XXX XXX XXXX" },
 ];
 
 export const PhoneField = forwardRef<HTMLInputElement, PhoneFieldProps>(

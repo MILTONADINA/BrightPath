@@ -1,6 +1,6 @@
 import { Card } from '@/components/ui/card';
+import AddIcon from "@mui/icons-material/Add";
 import { Button } from '@/components/ui/button';
-import { Plus } from 'lucide-react';
 import { useUniversityHostels, useMessBills } from '@/hooks/useBoarding';
 import {
     Table,
@@ -41,7 +41,7 @@ export function TertiaryHostelTab() {
                 <div className="flex justify-between items-center mb-4">
                     <h2 className="text-lg font-semibold">University Hostels</h2>
                     <Button>
-                        <Plus className="h-4 w-4 mr-2" />
+                        <AddIcon className="h-4 w-4 mr-2" />
                         Add Hostel
                     </Button>
                 </div>

@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import CircularProgress from "@mui/material/CircularProgress";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
@@ -21,7 +22,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { toast } from "sonner";
-import { Loader2 } from "lucide-react";
 import { CountrySelectionStep } from "@/components/onboarding/CountrySelectionStep";
 import { PlanSelectionStep } from "@/components/onboarding/PlanSelectionStep";
 import { getErrorMessage } from "@/lib/error-utils";
@@ -347,7 +347,7 @@ export function SetupWizard() {
                 <Button type="submit" disabled={isLoading} className="flex-1">
                   {isLoading ? (
                     <>
-                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      <CircularProgress className="mr-2 h-4 w-4 animate-spin" />
                       Setting up...
                     </>
                   ) : (

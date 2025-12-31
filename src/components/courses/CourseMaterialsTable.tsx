@@ -1,4 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
+import DeleteIcon from "@mui/icons-material/Delete";
+import DescriptionIcon from "@mui/icons-material/Description";
+import DownloadIcon from "@mui/icons-material/Download";
+import InsertDriveFileIcon from "@mui/icons-material/InsertDriveFile";
+import VisibilityIcon from "@mui/icons-material/Visibility";
 import { useAuth } from "@/contexts/AuthContext";
 import { useCourseMaterials } from "@/hooks/useCourseMaterials";
 import {
@@ -11,7 +16,6 @@ import {
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Download, Eye, Trash2, FileText, File } from "lucide-react";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 
 interface CourseMaterialsTableProps {
@@ -33,8 +37,8 @@ export function CourseMaterialsTable({
 
   const getFileIcon = (mimeType: string | null) => {
     if (mimeType?.includes("pdf") || mimeType?.includes("application/pdf"))
-      return <FileText className="h-4 w-4" />;
-    return <File className="h-4 w-4" />;
+      return <DescriptionIcon className="h-4 w-4" />;
+    return <InsertDriveFileIcon className="h-4 w-4" />;
   };
 
   const formatFileSize = (bytes: number) => {
@@ -114,21 +118,21 @@ export function CourseMaterialsTable({
                     size="sm"
                     aria-label={`View ${material.title}`}
                   >
-                    <Eye className="h-4 w-4" aria-hidden="true" />
+                    <VisibilityIcon className="h-4 w-4" aria-hidden="true" />
                   </Button>
                   <Button
                     variant="ghost"
                     size="sm"
                     aria-label={`Download ${material.title}`}
                   >
-                    <Download className="h-4 w-4" aria-hidden="true" />
+                    <DownloadIcon className="h-4 w-4" aria-hidden="true" />
                   </Button>
                   <Button
                     variant="ghost"
                     size="sm"
                     aria-label={`Delete ${material.title}`}
                   >
-                    <Trash2 className="h-4 w-4" aria-hidden="true" />
+                    <DeleteIcon className="h-4 w-4" aria-hidden="true" />
                   </Button>
                 </div>
               </TableCell>

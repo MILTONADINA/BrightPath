@@ -5,6 +5,8 @@
  */
 
 import { useState } from "react";
+import ErrorIcon from "@mui/icons-material/Error";
+import ManageAccountsIcon from "@mui/icons-material/ManageAccounts";
 import {
   Dialog,
   DialogContent,
@@ -18,7 +20,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { AlertCircle, UserCog } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { startImpersonation } from "@/lib/auth/impersonation";
 import { supabase } from "@/integrations/supabase/client";
@@ -86,7 +87,7 @@ export function ImpersonateUserDialog({
       <DialogContent className="sm:max-w-[500px]">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <UserCog className="h-5 w-5" />
+            <ManageAccountsIcon className="h-5 w-5" />
             Impersonate User
           </DialogTitle>
           <DialogDescription>
@@ -95,7 +96,7 @@ export function ImpersonateUserDialog({
         </DialogHeader>
 
         <Alert>
-          <AlertCircle className="h-4 w-4" />
+          <ErrorIcon className="h-4 w-4" />
           <AlertDescription>
             <strong>Important:</strong> You will be logged in as this user. All actions you take will be
             recorded in the audit log with your admin ID. This session will expire after 30 minutes.
@@ -150,7 +151,7 @@ export function ImpersonateUserDialog({
             disabled={!reason.trim() || isLoading}
             className="flex items-center gap-2"
           >
-            <UserCog className="h-4 w-4" />
+            <ManageAccountsIcon className="h-4 w-4" />
             Start Impersonation
           </Button>
         </DialogFooter>

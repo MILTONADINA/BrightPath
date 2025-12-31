@@ -4,6 +4,7 @@
  */
 
 import { useState, useEffect } from 'react';
+import CircularProgress from "@mui/material/CircularProgress";
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -29,7 +30,6 @@ import {
 import { Switch } from '@/components/ui/switch';
 import { useCreateActivity, useUpdateActivity, Activity, CreateActivityInput } from '@/hooks/useActivities';
 import { useStaff } from '@/hooks/queries/useStaff';
-import { Loader2 } from 'lucide-react';
 
 const activitySchema = z.object({
     activity_name: z.string().min(2, 'Activity name must be at least 2 characters'),
@@ -274,7 +274,7 @@ export function CreateActivityDialog({ open, onOpenChange, activity }: CreateAct
                             Cancel
                         </Button>
                         <Button type="submit" disabled={isSubmitting}>
-                            {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                            {isSubmitting && <CircularProgress className="mr-2 h-4 w-4 animate-spin" />}
                             {isEditMode ? 'Update Activity' : 'Create Activity'}
                         </Button>
                     </DialogFooter>

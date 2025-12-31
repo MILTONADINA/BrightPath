@@ -1,6 +1,6 @@
 import { forwardRef } from "react";
+import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
 import { format } from "date-fns";
-import { CalendarIcon } from "lucide-react";
 import { Label } from "@/components/ui/label";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -73,7 +73,7 @@ export const DateField = forwardRef<HTMLButtonElement, DateFieldProps>(
               aria-describedby={error ? `${id}-error` : hint ? `${id}-hint` : undefined}
               aria-haspopup="dialog"
             >
-              <CalendarIcon className="mr-2 h-5 w-5 sm:h-4 sm:w-4" aria-hidden="true" />
+              <CalendarTodayIcon className="mr-2 h-5 w-5 sm:h-4 sm:w-4" aria-hidden="true" />
               {value ? format(value, "PPP") : <span className="text-base sm:text-sm">{placeholder}</span>}
             </button>
           </PopoverTrigger>

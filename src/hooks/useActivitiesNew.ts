@@ -118,9 +118,8 @@ export const useActivity = (id: string) => {
             try {
                 const response = await backendApi.get<Activity>(`/activities/${id}`);
                 return response.data;
-            } catch (error: unknown) {
-                const axiosError = error as { response?: { status?: number } };
-                if (axiosError.response?.status === 404) {
+            } catch (error: any) {
+                if (error.response?.status === 404) {
                     return null;
                 }
                 prodConsole.error('Failed to fetch activity:', error);
@@ -311,7 +310,7 @@ export const useCreateSession = () => {
             sessionData 
         }: { 
             activityId: string; 
-            sessionData: Record<string, unknown>; 
+            sessionData: any; 
         }) => {
             try {
                 const response = await backendApi.post(`/activities/${activityId}/sessions`, sessionData);

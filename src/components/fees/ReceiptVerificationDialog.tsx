@@ -1,4 +1,8 @@
 import { useState } from "react";
+import CancelIcon from "@mui/icons-material/Cancel";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import DescriptionIcon from "@mui/icons-material/Description";
+import WarningIcon from "@mui/icons-material/Warning";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -9,7 +13,6 @@ import { toast } from "sonner";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
-import { CheckCircle, XCircle, AlertTriangle, FileText } from "lucide-react";
 import { format } from "date-fns";
 
 interface Receipt {
@@ -89,10 +92,10 @@ export function ReceiptVerificationDialog({
 
   const getStatusIcon = (status: string) => {
     switch (status) {
-      case 'verified': return <CheckCircle className="h-4 w-4" />;
-      case 'rejected': return <XCircle className="h-4 w-4" />;
-      case 'flagged': return <AlertTriangle className="h-4 w-4" />;
-      default: return <FileText className="h-4 w-4" />;
+      case 'verified': return <CheckCircleIcon className="h-4 w-4" />;
+      case 'rejected': return <CancelIcon className="h-4 w-4" />;
+      case 'flagged': return <WarningIcon className="h-4 w-4" />;
+      default: return <DescriptionIcon className="h-4 w-4" />;
     }
   };
 
@@ -149,7 +152,7 @@ export function ReceiptVerificationDialog({
           </div>
 
           <Alert>
-            <AlertTriangle className="h-4 w-4" />
+            <WarningIcon className="h-4 w-4" />
             <AlertDescription>
               <strong>Verification Required:</strong> Please verify the receipt details against the actual bank statement or transaction confirmation.
             </AlertDescription>
@@ -187,7 +190,7 @@ export function ReceiptVerificationDialog({
               onClick={() => verifyMutation.mutate({ status: 'verified', notes })}
               disabled={verifyMutation.isPending}
             >
-              <CheckCircle className="mr-2 h-4 w-4" />
+              <CheckCircleIcon className="mr-2 h-4 w-4" />
               Verify & Approve
             </Button>
           </div>

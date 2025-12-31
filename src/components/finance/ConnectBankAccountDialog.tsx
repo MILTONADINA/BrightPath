@@ -1,4 +1,9 @@
 import { useState } from "react";
+import BusinessIcon from "@mui/icons-material/Business";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import CircularProgress from "@mui/material/CircularProgress";
+import ErrorIcon from "@mui/icons-material/Error";
+import OpenInNewIcon from "@mui/icons-material/OpenInNew";
 import {
   Dialog,
   DialogContent,
@@ -23,7 +28,6 @@ import { toast } from "sonner";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
-import { AlertCircle, Building2, Loader2, ExternalLink, CheckCircle } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 interface ConnectBankAccountDialogProps {
@@ -178,7 +182,7 @@ export function ConnectBankAccountDialog({
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <Building2 className="h-5 w-5" />
+            <BusinessIcon className="h-5 w-5" />
             Connect Bank Account
           </DialogTitle>
           <DialogDescription>
@@ -194,7 +198,7 @@ export function ConnectBankAccountDialog({
 
           <TabsContent value="oauth" className="space-y-4">
             <Alert>
-              <AlertCircle className="h-4 w-4" />
+              <ErrorIcon className="h-4 w-4" />
               <AlertDescription>
                 Connect your bank account securely using OAuth. Your credentials are never stored - we use secure token-based access.
               </AlertDescription>
@@ -228,7 +232,7 @@ export function ConnectBankAccountDialog({
 
             {oauthProvider === "plaid" && (
               <Alert>
-                <CheckCircle className="h-4 w-4" />
+                <CheckCircleIcon className="h-4 w-4" />
                 <AlertDescription>
                   <div className="space-y-2">
                     <p className="font-medium">Plaid Features:</p>
@@ -247,7 +251,7 @@ export function ConnectBankAccountDialog({
             )}
 
             <div className="flex items-center gap-2 p-3 bg-muted rounded-lg">
-              <ExternalLink className="h-4 w-4 text-muted-foreground" />
+              <OpenInNewIcon className="h-4 w-4 text-muted-foreground" />
               <p className="text-sm text-muted-foreground">
                 You'll be redirected to your bank's secure login page to authorize the connection.
               </p>
@@ -256,7 +260,7 @@ export function ConnectBankAccountDialog({
 
           <TabsContent value="manual" className="space-y-4">
             <Alert>
-              <AlertCircle className="h-4 w-4" />
+              <ErrorIcon className="h-4 w-4" />
               <AlertDescription>
                 Manually add bank account details. Transactions will need to be imported or synced separately.
               </AlertDescription>
@@ -358,12 +362,12 @@ export function ConnectBankAccountDialog({
             >
               {isConnecting || oauthConnectionMutation.isPending ? (
                 <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  <CircularProgress className="mr-2 h-4 w-4 animate-spin" />
                   Connecting...
                 </>
               ) : (
                 <>
-                  <ExternalLink className="mr-2 h-4 w-4" />
+                  <OpenInNewIcon className="mr-2 h-4 w-4" />
                   Connect via {oauthProvider === "plaid" ? "Plaid" : oauthProvider === "yodlee" ? "Yodlee" : oauthProvider === "teller" ? "Teller" : "OAuth"}
                 </>
               )}
@@ -375,7 +379,7 @@ export function ConnectBankAccountDialog({
             >
               {manualAccountMutation.isPending ? (
                 <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  <CircularProgress className="mr-2 h-4 w-4 animate-spin" />
                   Adding...
                 </>
               ) : (

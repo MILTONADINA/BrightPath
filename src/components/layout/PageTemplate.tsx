@@ -1,5 +1,5 @@
 import { ReactNode } from "react";
-import { ArrowLeft } from "lucide-react";
+import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
@@ -69,7 +69,7 @@ export function PageTemplate({
               aria-label="Go back"
               className="shrink-0"
             >
-              <ArrowLeft className="h-5 w-5" />
+              <ArrowBackIcon className="h-5 w-5" />
             </Button>
           )}
 

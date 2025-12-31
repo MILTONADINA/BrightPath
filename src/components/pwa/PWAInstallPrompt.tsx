@@ -5,6 +5,8 @@
  */
 
 import { useState, useEffect, useRef } from "react";
+import CloseIcon from "@mui/icons-material/Close";
+import DownloadIcon from "@mui/icons-material/Download";
 import {
   Dialog,
   DialogContent,
@@ -14,7 +16,6 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Download, X } from "lucide-react";
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -171,11 +172,11 @@ export function PWAInstallPrompt() {
         </div>
         <DialogFooter className="sm:justify-center gap-3 mt-4">
           <Button variant="outline" onClick={handleDismiss}>
-            <X className="h-4 w-4 mr-2" />
+            <CloseIcon className="h-4 w-4 mr-2" />
             Not Now
           </Button>
           <Button onClick={handleInstall}>
-            <Download className="h-4 w-4 mr-2" />
+            <DownloadIcon className="h-4 w-4 mr-2" />
             Install App
           </Button>
         </DialogFooter>

@@ -1,11 +1,14 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import AccessTimeIcon from "@mui/icons-material/AccessTime";
+import HowToRegIcon from "@mui/icons-material/HowToReg";
+import PersonOffIcon from "@mui/icons-material/PersonOff";
+import WarningIcon from "@mui/icons-material/Warning";
 import { TrendChart } from "./TrendChart";
 import { AttendanceStatsCard } from "./AttendanceStatsCard";
 import { AttendanceAlertsCard } from "./AttendanceAlertsCard";
 import { useAdvancedAnalytics } from "@/hooks/useAdvancedAnalytics";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { UserCheck, UserX, Clock, AlertTriangle } from "lucide-react";
 
 export function AttendanceAnalytics() {
   const { isLoading, error } = useAdvancedAnalytics();
@@ -26,7 +29,7 @@ export function AttendanceAnalytics() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4 sm:pb-3 md:pb-2 p-5 sm:p-4 md:p-6">
             <CardTitle className="text-base sm:text-sm md:text-sm font-medium">Overall Attendance</CardTitle>
-            <UserCheck className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 text-muted-foreground" />
+            <HowToRegIcon className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent className="p-5 sm:p-4 md:p-6">
             <div className="text-3xl sm:text-2xl md:text-2xl font-bold">92.3%</div>
@@ -38,7 +41,7 @@ export function AttendanceAnalytics() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4 sm:pb-3 md:pb-2 p-5 sm:p-4 md:p-6">
             <CardTitle className="text-base sm:text-sm md:text-sm font-medium">Absent Today</CardTitle>
-            <UserX className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 text-muted-foreground" />
+            <PersonOffIcon className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent className="p-5 sm:p-4 md:p-6">
             <div className="text-3xl sm:text-2xl md:text-2xl font-bold">23</div>
@@ -50,7 +53,7 @@ export function AttendanceAnalytics() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4 sm:pb-3 md:pb-2 p-5 sm:p-4 md:p-6">
             <CardTitle className="text-base sm:text-sm md:text-sm font-medium">Late Arrivals</CardTitle>
-            <Clock className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 text-muted-foreground" />
+            <AccessTimeIcon className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent className="p-5 sm:p-4 md:p-6">
             <div className="text-3xl sm:text-2xl md:text-2xl font-bold">15</div>
@@ -62,7 +65,7 @@ export function AttendanceAnalytics() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4 sm:pb-3 md:pb-2 p-5 sm:p-4 md:p-6">
             <CardTitle className="text-base sm:text-sm md:text-sm font-medium">Chronic Absence</CardTitle>
-            <AlertTriangle className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 text-muted-foreground" />
+            <WarningIcon className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent className="p-5 sm:p-4 md:p-6">
             <div className="text-3xl sm:text-2xl md:text-2xl font-bold">8</div>

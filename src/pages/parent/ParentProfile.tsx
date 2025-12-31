@@ -4,6 +4,15 @@
  */
 
 import { useState, useEffect } from "react";
+import ChatIcon from "@mui/icons-material/Chat";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import CircularProgress from "@mui/material/CircularProgress";
+import MailIcon from "@mui/icons-material/Mail";
+import NotificationsIcon from "@mui/icons-material/Notifications";
+import PersonIcon from "@mui/icons-material/Person";
+import PhoneIcon from "@mui/icons-material/Phone";
+import SaveIcon from "@mui/icons-material/Save";
+import SecurityIcon from "@mui/icons-material/Security";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -14,7 +23,6 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
-import { User, Shield, Save, Mail, Phone, Bell, MessageSquare, Loader2, CheckCircle } from "lucide-react";
 import { toast } from "sonner";
 
 interface ProfileData {
@@ -214,7 +222,7 @@ const ParentProfile = () => {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <User className="h-5 w-5" />
+              <PersonIcon className="h-5 w-5" />
               Contact Information
             </CardTitle>
             <CardDescription>Keep your details up to date</CardDescription>
@@ -233,7 +241,7 @@ const ParentProfile = () => {
             <div className="space-y-2">
               <Label htmlFor="email">Email Address</Label>
               <div className="flex items-center gap-2">
-                <Mail className="h-4 w-4 text-muted-foreground" />
+                <MailIcon className="h-4 w-4 text-muted-foreground" />
                 <Input
                   id="email"
                   type="email"
@@ -250,7 +258,7 @@ const ParentProfile = () => {
             <div className="space-y-2">
               <Label htmlFor="phone">Phone Number</Label>
               <div className="flex items-center gap-2">
-                <Phone className="h-4 w-4 text-muted-foreground" />
+                <PhoneIcon className="h-4 w-4 text-muted-foreground" />
                 <Input
                   id="phone"
                   type="tel"
@@ -305,12 +313,12 @@ const ParentProfile = () => {
             >
               {updateProfileMutation.isPending ? (
                 <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  <CircularProgress className="mr-2 h-4 w-4 animate-spin" />
                   Saving...
                 </>
               ) : (
                 <>
-                  <Save className="mr-2 h-4 w-4" />
+                  <SaveIcon className="mr-2 h-4 w-4" />
                   Save Contact Information
                 </>
               )}
@@ -322,7 +330,7 @@ const ParentProfile = () => {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <Shield className="h-5 w-5" />
+              <SecurityIcon className="h-5 w-5" />
               Consent & Preferences
             </CardTitle>
             <CardDescription>Manage how the school can contact you</CardDescription>
@@ -331,7 +339,7 @@ const ParentProfile = () => {
             {/* Communication Channels */}
             <div className="space-y-4">
               <h4 className="font-medium flex items-center gap-2">
-                <Bell className="h-4 w-4" />
+                <NotificationsIcon className="h-4 w-4" />
                 Communication Channels
               </h4>
               
@@ -372,7 +380,7 @@ const ParentProfile = () => {
                   <div className="space-y-0.5">
                     <div className="flex items-center gap-2">
                       <Label htmlFor="whatsappNotif">WhatsApp Notifications</Label>
-                      <MessageSquare className="h-4 w-4 text-green-600" />
+                      <ChatIcon className="h-4 w-4 text-green-600" />
                     </div>
                     <p className="text-sm text-muted-foreground">
                       Receive messages via WhatsApp
@@ -451,19 +459,19 @@ const ParentProfile = () => {
             >
               {updatePreferencesMutation.isPending ? (
                 <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  <CircularProgress className="mr-2 h-4 w-4 animate-spin" />
                   Saving...
                 </>
               ) : (
                 <>
-                  <CheckCircle className="mr-2 h-4 w-4" />
+                  <CheckCircleIcon className="mr-2 h-4 w-4" />
                   Save Preferences
                 </>
               )}
             </Button>
 
             <Alert>
-              <Shield className="h-4 w-4" />
+              <SecurityIcon className="h-4 w-4" />
               <AlertDescription>
                 Your preferences are saved securely and you can change them at any time.
                 Required school communications will always be sent regardless of preferences.

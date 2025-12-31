@@ -1,43 +1,48 @@
 /**
  * Form Components
- * Migrated from Radix UI to Chakra UI v2
- * Blueprint Compliance: Chakra UI (Line 47)
+ * Migrated from Chakra UI to MUI
  */
 
-import {
-  FormControl as ChakraFormControl,
-  FormLabel as ChakraFormLabel,
-  FormHelperText,
-  FormErrorMessage,
-  Box,
-} from "@chakra-ui/react";
+import FormControl from "@mui/material/FormControl";
+import FormLabel from "@mui/material/FormLabel";
+import FormHelperText from "@mui/material/FormHelperText";
+import Box from "@mui/material/Box";
 import * as React from "react";
-
 import { Controller } from "react-hook-form";
 
-export const Form = ({ children, ...props }: { children: React.ReactNode; onSubmit?: React.FormEventHandler<HTMLFormElement> }) => <form {...props}>{children}</form>;
+export const Form = ({ children, ...props }: { children: React.ReactNode; onSubmit?: React.FormEventHandler<HTMLFormElement> }) => (
+  <form {...props}>{children}</form>
+);
+
 export const FormField = Controller;
-export const FormItem = ChakraFormControl;
-export const FormLabel = ChakraFormLabel;
-export const FormControl = ChakraFormControl;
-export const FormDescription = FormHelperText;
+
+export const FormItem = ({ children, className, ...props }: { children: React.ReactNode; className?: string }) => (
+  <FormControl fullWidth className={className} sx={{ mb: 2 }} {...props}>
+    {children}
+  </FormControl>
+);
+
+export { FormLabel, FormControl };
+
+export const FormDescription = ({ children, className, ...props }: { children: React.ReactNode; className?: string }) => (
+  <FormHelperText className={className} {...props}>
+    {children}
+  </FormHelperText>
+);
 
 // Custom FormMessage with role="alert" for accessibility
-// Screen readers will announce error messages when they appear
-export const FormMessage = React.forwardRef<
-  HTMLDivElement,
-  React.ComponentPropsWithoutRef<typeof FormErrorMessage>
->(({ children, ...props }, ref) => {
-  if (!children) return null;
+export const FormMessage = React.forwardRef<HTMLDivElement, { children?: React.ReactNode; className?: string }>(
+  ({ children, className, ...props }, ref) => {
+    if (!children) return null;
 
-  return (
-    <Box role="alert" aria-live="assertive">
-      <FormErrorMessage ref={ref} {...props}>
-        {children}
-      </FormErrorMessage>
-    </Box>
-  );
-});
+    return (
+      <Box role="alert" aria-live="assertive" ref={ref} className={className} {...props}>
+        <FormHelperText error>
+          {children}
+        </FormHelperText>
+      </Box>
+    );
+  }
+);
 
 FormMessage.displayName = "FormMessage";
-

@@ -1,7 +1,8 @@
 import React from 'react';
+import WifiIcon from "@mui/icons-material/Wifi";
+import WifiOffIcon from "@mui/icons-material/WifiOff";
 import { useOnlineStatus } from '@/hooks/use-online-status';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Wifi, WifiOff } from 'lucide-react';
 
 export function OfflineIndicator() {
     const isOnline = useOnlineStatus();
@@ -24,9 +25,9 @@ export function OfflineIndicator() {
             <Alert className={isOnline ? 'bg-green-50 border-green-200' : 'bg-orange-50 border-orange-200'}>
                 <div className="flex items-center gap-2">
                     {isOnline ? (
-                        <Wifi className="h-4 w-4 text-green-600" />
+                        <WifiIcon className="h-4 w-4 text-green-600" />
                     ) : (
-                        <WifiOff className="h-4 w-4 text-orange-600" />
+                        <WifiOffIcon className="h-4 w-4 text-orange-600" />
                     )}
                     <AlertDescription className={isOnline ? 'text-green-800' : 'text-orange-800'}>
                         {isOnline ? (

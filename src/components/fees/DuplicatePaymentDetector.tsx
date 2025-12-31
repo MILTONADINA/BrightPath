@@ -5,6 +5,8 @@
  */
 
 import { useState, useEffect } from "react";
+import OpenInNewIcon from "@mui/icons-material/OpenInNew";
+import WarningIcon from "@mui/icons-material/Warning";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -16,7 +18,6 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { AlertTriangle, ExternalLink } from "lucide-react";
 import { format } from "date-fns";
 import { useNavigate } from "react-router-dom";
 
@@ -94,7 +95,7 @@ export function DuplicatePaymentDetector({
 
   return (
     <Alert variant="destructive">
-      <AlertTriangle className="h-4 w-4" />
+      <WarningIcon className="h-4 w-4" />
       <AlertDescription className="space-y-2">
         <p className="font-medium">Duplicate Transaction ID Detected</p>
         <p className="text-sm">
@@ -164,7 +165,7 @@ export function DuplicatePaymentDetector({
                 }}
                 className="w-full"
               >
-                <ExternalLink className="h-3 w-3 mr-2" />
+                <OpenInNewIcon className="h-3 w-3 mr-2" />
                 View Existing Payment
               </Button>
             </div>

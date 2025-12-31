@@ -1,4 +1,8 @@
 import { useState, useEffect } from 'react';
+import BusinessIcon from "@mui/icons-material/Business";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import CircularProgress from "@mui/material/CircularProgress";
+import InfoIcon from "@mui/icons-material/Info";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -7,7 +11,6 @@ import { Textarea } from '@/components/ui/textarea';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
-import { Loader2, CheckCircle2, Building2, Info } from 'lucide-react';
 
 interface BankAccountIntegrationProps {
   onComplete?: () => void;
@@ -111,7 +114,7 @@ export function BankAccountIntegration({ onComplete, correlationId }: BankAccoun
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
-          <Building2 className="h-5 w-5" />
+          <BusinessIcon className="h-5 w-5" />
           Bank Transfer Settings
         </CardTitle>
         <CardDescription>
@@ -120,7 +123,7 @@ export function BankAccountIntegration({ onComplete, correlationId }: BankAccoun
       </CardHeader>
       <CardContent className="space-y-4">
         <Alert>
-          <Info className="h-4 w-4" />
+          <InfoIcon className="h-4 w-4" />
           <AlertDescription>
             When users select bank transfer, they'll receive these details via email along with a unique reference number.
           </AlertDescription>
@@ -194,7 +197,7 @@ export function BankAccountIntegration({ onComplete, correlationId }: BankAccoun
 
         {hasExisting && (
           <Alert>
-            <CheckCircle2 className="h-4 w-4" />
+            <CheckCircleIcon className="h-4 w-4" />
             <AlertDescription>Bank account already configured. You can update the details above.</AlertDescription>
           </Alert>
         )}
@@ -202,7 +205,7 @@ export function BankAccountIntegration({ onComplete, correlationId }: BankAccoun
         <Button onClick={handleSave} disabled={isSubmitting} className="w-full">
           {isSubmitting ? (
             <>
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              <CircularProgress className="mr-2 h-4 w-4 animate-spin" />
               Saving...
             </>
           ) : (

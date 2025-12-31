@@ -1,7 +1,12 @@
 import { useState } from "react";
+import AddIcon from "@mui/icons-material/Add";
+import DeleteIcon from "@mui/icons-material/Delete";
+import DescriptionIcon from "@mui/icons-material/Description";
+import DownloadIcon from "@mui/icons-material/Download";
+import ReceiptIcon from "@mui/icons-material/Receipt";
+import VisibilityIcon from "@mui/icons-material/Visibility";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Plus, FileText, Eye, Trash2, Download, Receipt } from "lucide-react";
 import { InvoiceExportDialog } from "./InvoiceExportDialog";
 import { ManualPaymentDialog } from "./ManualPaymentDialog";
 import type { Invoice } from "@/types/database";
@@ -87,11 +92,11 @@ export function InvoicesTab() {
                 onClick={() => setExportDialogOpen(true)}
                 className="w-full sm:w-auto h-12 sm:h-10 md:h-9 touch-manipulation"
               >
-                <Download className="mr-2 h-5 w-5 sm:h-4 sm:w-4" />
+                <DownloadIcon className="mr-2 h-5 w-5 sm:h-4 sm:w-4" />
                 Export
               </Button>
               <Button onClick={() => setIsCreateDialogOpen(true)} className="w-full sm:w-auto h-12 sm:h-10 md:h-9 touch-manipulation">
-                <Plus className="mr-2 h-5 w-5 sm:h-4 sm:w-4" />
+                <AddIcon className="mr-2 h-5 w-5 sm:h-4 sm:w-4" />
                 Create Invoice
               </Button>
             </div>
@@ -102,13 +107,13 @@ export function InvoicesTab() {
             <div>Loading...</div>
           ) : !invoices || invoices.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-16 sm:py-12 text-center px-4">
-              <FileText className="h-16 w-16 sm:h-12 sm:w-12 text-muted-foreground mb-6 sm:mb-4" />
+              <DescriptionIcon className="h-16 w-16 sm:h-12 sm:w-12 text-muted-foreground mb-6 sm:mb-4" />
               <h3 className="text-2xl sm:text-lg font-semibold mb-3 sm:mb-2">No Invoices</h3>
               <p className="text-base sm:text-sm text-muted-foreground mb-6 sm:mb-4">
                 Create your first invoice for a student
               </p>
               <Button onClick={() => setIsCreateDialogOpen(true)} className="h-12 sm:h-10 md:h-9 touch-manipulation">
-                <Plus className="mr-2 h-5 w-5 sm:h-4 sm:w-4" />
+                <AddIcon className="mr-2 h-5 w-5 sm:h-4 sm:w-4" />
                 Create Invoice
               </Button>
             </div>
@@ -171,7 +176,7 @@ export function InvoicesTab() {
                               title="Record Manual Payment"
                               className="h-11 w-11 sm:h-10 sm:w-10 md:h-9 md:w-9 touch-manipulation"
                             >
-                              <Receipt className="h-5 w-5 sm:h-4 sm:w-4" />
+                              <ReceiptIcon className="h-5 w-5 sm:h-4 sm:w-4" />
                             </Button>
                           )}
                           <Button
@@ -180,7 +185,7 @@ export function InvoicesTab() {
                             onClick={() => navigate(`/fees/invoice/${invoice.id}`)}
                             className="h-11 w-11 sm:h-10 sm:w-10 md:h-9 md:w-9 touch-manipulation"
                           >
-                            <Eye className="h-5 w-5 sm:h-4 sm:w-4" />
+                            <VisibilityIcon className="h-5 w-5 sm:h-4 sm:w-4" />
                           </Button>
                           <Button
                             variant="ghost"
@@ -188,7 +193,7 @@ export function InvoicesTab() {
                             onClick={() => handleDelete(invoice.id)}
                             className="h-11 w-11 sm:h-10 sm:w-10 md:h-9 md:w-9 touch-manipulation"
                           >
-                            <Trash2 className="h-5 w-5 sm:h-4 sm:w-4" />
+                            <DeleteIcon className="h-5 w-5 sm:h-4 sm:w-4" />
                           </Button>
                         </div>
                       </TableCell>

@@ -1,10 +1,11 @@
 import { useEntitlements } from "@/hooks/useEntitlements";
+import LockIcon from "@mui/icons-material/Lock";
+import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import { useFeatureAccess } from "@/hooks/usePlanGating";
 import { getFeature } from "@/lib/features/featureRegistry";
 import { ReactNode, useMemo } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Lock, TrendingUp } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
 interface PlanGateProps {
@@ -89,7 +90,7 @@ export function PlanGate({
       <CardHeader>
         <div className="flex items-center gap-3">
           <div className="p-2 rounded-full bg-muted">
-            <Lock className="h-5 w-5 text-muted-foreground" />
+            <LockIcon className="h-5 w-5 text-muted-foreground" />
           </div>
           <div className="flex-1">
             <CardTitle className="text-lg">{displayName}</CardTitle>
@@ -112,7 +113,7 @@ export function PlanGate({
             onClick={() => navigate("/settings/billing")}
             className="flex-1"
           >
-            <TrendingUp className="h-4 w-4 mr-2" />
+            <TrendingUpIcon className="h-4 w-4 mr-2" />
             Request Upgrade
           </Button>
           <Button

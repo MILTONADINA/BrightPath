@@ -1,9 +1,12 @@
 import { useState } from "react";
+import PeopleIcon from "@mui/icons-material/People";
+import PersonAddIcon from "@mui/icons-material/PersonAdd";
+import UploadIcon from "@mui/icons-material/Upload";
+import WorkIcon from "@mui/icons-material/Work";
 import { useNavigate } from "react-router-dom";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
-import { UserPlus, Upload, Users, Briefcase } from "lucide-react";
 import { useVisibility } from "@/hooks/useVisibility";
 import { AddStudentDialog } from "@/components/students/AddStudentDialog";
 import { AddStaffDialog } from "@/components/staff/AddStaffDialog";
@@ -38,7 +41,7 @@ const Enrollment = () => {
                 <Card>
                   <CardHeader>
                     <CardTitle className="flex items-center gap-2">
-                      <UserPlus className="h-5 w-5" />
+                      <PersonAddIcon className="h-5 w-5" />
                       Add Single Student
                     </CardTitle>
                     <CardDescription>
@@ -55,7 +58,7 @@ const Enrollment = () => {
                 <Card>
                   <CardHeader>
                     <CardTitle className="flex items-center gap-2">
-                      <Upload className="h-5 w-5" />
+                      <UploadIcon className="h-5 w-5" />
                       Bulk Import Students
                     </CardTitle>
                     <CardDescription>
@@ -77,7 +80,7 @@ const Enrollment = () => {
               <Card>
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2">
-                    <Users className="h-5 w-5" />
+                    <PeopleIcon className="h-5 w-5" />
                     Student Directory
                   </CardTitle>
                 </CardHeader>
@@ -120,7 +123,7 @@ const Enrollment = () => {
                 <Card>
                   <CardHeader>
                     <CardTitle className="flex items-center gap-2">
-                      <UserPlus className="h-5 w-5" />
+                      <PersonAddIcon className="h-5 w-5" />
                       Add Single Staff
                     </CardTitle>
                     <CardDescription>
@@ -137,7 +140,7 @@ const Enrollment = () => {
                 <Card>
                   <CardHeader>
                     <CardTitle className="flex items-center gap-2">
-                      <Upload className="h-5 w-5" />
+                      <UploadIcon className="h-5 w-5" />
                       Bulk Import Staff
                     </CardTitle>
                     <CardDescription>
@@ -159,7 +162,7 @@ const Enrollment = () => {
               <Card>
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2">
-                    <Briefcase className="h-5 w-5" />
+                    <WorkIcon className="h-5 w-5" />
                     Staff Directory
                   </CardTitle>
                 </CardHeader>

@@ -7,6 +7,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import CircularProgress from "@mui/material/CircularProgress";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import {
@@ -28,7 +29,6 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { useAddBook } from "@/hooks/useLibrary";
-import { Loader2 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 
 const bookSchema = z.object({
@@ -81,7 +81,7 @@ export function AddBookDialog({ open, onOpenChange }: AddBookDialogProps) {
         school_id: profile.school_id,
         available_copies: values.total_copies, // Initially available = total
         created_by: profile.id, // Optional depending on schema
-      } as Parameters<typeof addBook.mutateAsync>[0]); // UseAddBook expects exact match but we handle transformations
+      } as any); // Cast to any because UseAddBook expects exact match but we handle transformations
 
       form.reset();
       onOpenChange(false);
@@ -285,7 +285,7 @@ export function AddBookDialog({ open, onOpenChange }: AddBookDialogProps) {
                 Cancel
               </Button>
               <Button type="submit" disabled={addBook.isPending}>
-                {addBook.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                {addBook.isPending && <CircularProgress className="mr-2 h-4 w-4 animate-spin" />}
                 Add Book
               </Button>
             </DialogFooter>

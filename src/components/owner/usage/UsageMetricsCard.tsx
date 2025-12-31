@@ -1,10 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
+import PeopleIcon from "@mui/icons-material/People";
+import StorageIcon from "@mui/icons-material/Storage";
+import TimelineIcon from "@mui/icons-material/Timeline";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
-import { Users, Database, Activity } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getUsageSummary } from "@/lib/features/usageTracking";
 import { getPlanLimit, type PlanCode } from "@/lib/features/planMatrix";
@@ -120,28 +122,28 @@ export function UsageMetricsCard({ organizationId }: { organizationId: string })
           current: studentsCount || 0,
           limit: studentLimit?.value || null,
           unit: "students",
-          icon: Users,
+          icon: PeopleIcon,
         },
         {
           label: "Staff Members",
           current: staffCount || 0,
           limit: staffLimit?.value || null,
           unit: "staff",
-          icon: Users,
+          icon: PeopleIcon,
         },
         {
           label: "Storage Used",
           current: storageUsed,
           limit: storageLimit?.value || null,
           unit: "GB",
-          icon: Database,
+          icon: StorageIcon,
         },
         {
           label: "Monthly Transactions",
           current: transactionUsage.current,
           limit: transactionUsage.limit,
           unit: "transactions",
-          icon: Activity,
+          icon: TimelineIcon,
         },
       ];
     },

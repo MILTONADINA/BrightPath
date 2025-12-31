@@ -1,4 +1,9 @@
 import { useState } from "react";
+import ChatBubbleIcon from "@mui/icons-material/ChatBubble";
+import ChatIcon from "@mui/icons-material/Chat";
+import MailIcon from "@mui/icons-material/Mail";
+import PeopleIcon from "@mui/icons-material/People";
+import PhoneIcon from "@mui/icons-material/Phone";
 import {
   Dialog,
   DialogContent,
@@ -19,7 +24,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
-import { MessageSquare, Mail, Phone, MessageCircle, Users } from "lucide-react";
 
 interface BulkMessagingDialogProps {
   open: boolean;
@@ -50,13 +54,13 @@ export function BulkMessagingDialog({
   const getChannelIcon = (channel: string) => {
     switch (channel) {
       case "email":
-        return <Mail className="h-4 w-4" />;
+        return <MailIcon className="h-4 w-4" />;
       case "sms":
-        return <Phone className="h-4 w-4" />;
+        return <PhoneIcon className="h-4 w-4" />;
       case "whatsapp":
-        return <MessageCircle className="h-4 w-4" />;
+        return <ChatBubbleIcon className="h-4 w-4" />;
       default:
-        return <MessageSquare className="h-4 w-4" />;
+        return <ChatIcon className="h-4 w-4" />;
     }
   };
 
@@ -160,7 +164,7 @@ export function BulkMessagingDialog({
           <div className="rounded-lg bg-muted p-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <Users className="h-5 w-5 text-muted-foreground" />
+                <PeopleIcon className="h-5 w-5 text-muted-foreground" />
                 <span className="font-medium">Total Recipients:</span>
               </div>
               <Badge variant="default" className="text-lg">

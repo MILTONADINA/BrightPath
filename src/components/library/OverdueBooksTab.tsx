@@ -1,8 +1,9 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import MailIcon from "@mui/icons-material/Mail";
+import WarningIcon from "@mui/icons-material/Warning";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { AlertTriangle, Mail } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
@@ -79,7 +80,7 @@ export function OverdueBooksTab() {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <AlertTriangle className="h-5 w-5 text-destructive" />
+            <WarningIcon className="h-5 w-5 text-destructive" />
             Overdue Books
           </CardTitle>
           <CardDescription>
@@ -145,7 +146,7 @@ export function OverdueBooksTab() {
                           size="sm"
                           onClick={() => handleSendReminder(transaction)}
                         >
-                          <Mail className="mr-1 h-3 w-3" />
+                          <MailIcon className="mr-1 h-3 w-3" />
                           Remind
                         </Button>
                       </TableCell>

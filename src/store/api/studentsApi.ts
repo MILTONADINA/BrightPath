@@ -18,14 +18,8 @@ interface Student {
     updated_at: string;
 }
 
-interface SupabaseQueryArgs {
-    url: string;
-    method: 'GET' | 'POST' | 'PUT' | 'DELETE' | 'PATCH';
-    body?: Record<string, unknown>;
-}
-
 // Custom base query that uses Supabase
-const supabaseBaseQuery = async ({ url, method, body }: SupabaseQueryArgs) => {
+const supabaseBaseQuery = async ({ url, method, body }: any) => {
     try {
         const path = url.split('/').filter(Boolean);
         const table = path[0];

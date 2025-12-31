@@ -1,7 +1,11 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import ArrowBackIcon from "@mui/icons-material/ArrowBack";
+import CancelIcon from "@mui/icons-material/Cancel";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import DescriptionIcon from "@mui/icons-material/Description";
+import ErrorIcon from "@mui/icons-material/Error";
 import { Button } from "@/components/ui/button";
 import { Link } from "react-router-dom";
-import { ArrowLeft, FileText, AlertCircle, CheckCircle, XCircle } from "lucide-react";
 
 export default function Terms() {
   return (
@@ -13,7 +17,7 @@ export default function Terms() {
           asChild
         >
           <Link to="/">
-            <ArrowLeft className="mr-3 sm:mr-2 h-6 w-6 sm:h-4 sm:w-4" />
+            <ArrowBackIcon className="mr-3 sm:mr-2 h-6 w-6 sm:h-4 sm:w-4" />
             <span className="text-lg sm:text-base">Back to Home</span>
           </Link>
         </Button>
@@ -29,7 +33,7 @@ export default function Terms() {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <FileText className="h-5 w-5" />
+                <DescriptionIcon className="h-5 w-5" />
                 Agreement to Terms
               </CardTitle>
             </CardHeader>
@@ -44,7 +48,7 @@ export default function Terms() {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <CheckCircle className="h-5 w-5" />
+                <CheckCircleIcon className="h-5 w-5" />
                 Use License
               </CardTitle>
             </CardHeader>
@@ -76,7 +80,7 @@ export default function Terms() {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <XCircle className="h-5 w-5" />
+                <CancelIcon className="h-5 w-5" />
                 Prohibited Uses
               </CardTitle>
             </CardHeader>
@@ -196,7 +200,7 @@ export default function Terms() {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <AlertCircle className="h-5 w-5" />
+                <ErrorIcon className="h-5 w-5" />
                 Limitation of Liability
               </CardTitle>
             </CardHeader>

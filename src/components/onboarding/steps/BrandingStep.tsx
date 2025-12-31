@@ -1,4 +1,8 @@
 import { useState, useMemo } from "react";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import CircularProgress from "@mui/material/CircularProgress";
+import PaletteIcon from "@mui/icons-material/Palette";
+import WarningIcon from "@mui/icons-material/Warning";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -15,7 +19,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Loader2, Palette, AlertTriangle, CheckCircle } from "lucide-react";
 import type { OnboardingStepProps } from "@/types/onboarding";
 import { validateContrast } from "@/lib/accessibility/contrast-validator";
 
@@ -54,7 +57,18 @@ export function BrandingStep({ onNext, onSkip }: OnboardingStepProps) {
       secondaryColor: "#4f46e5", // 6.29:1 ✅ (darker indigo)
       accentColor: "#db2777",    // 4.60:1 ✅ (darker pink)
     },
+    mode: "onChange",
   });
+
+  // Handler for validation errors
+  const onInvalid = (formErrors: typeof errors) => {
+    const firstError = Object.values(formErrors)[0];
+    let errorMessage = "Please fill in all required fields correctly.";
+    if (firstError && "message" in firstError) {
+      errorMessage = (firstError as { message: string }).message || errorMessage;
+    }
+    toast({ title: "Validation Error", description: errorMessage, variant: "destructive" });
+  };
 
   const colors = watch();
 
@@ -157,7 +171,7 @@ export function BrandingStep({ onNext, onSkip }: OnboardingStepProps) {
         </CardDescription>
       </CardHeader>
       <CardContent>
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+        <form onSubmit={handleSubmit(onSubmit, onInvalid)} className="space-y-6">
           <div className="grid gap-6 md:grid-cols-3">
             <div className="space-y-2">
               <Label htmlFor="primaryColor">Primary Color</Label>
@@ -219,12 +233,12 @@ export function BrandingStep({ onNext, onSkip }: OnboardingStepProps) {
                 <div className="mt-1">
                   {primaryContrast.passes ? (
                     <p className="text-xs text-green-600 dark:text-green-400 flex items-center gap-1">
-                      <CheckCircle className="h-3 w-3" />
+                      <CheckCircleIcon className="h-3 w-3" />
                       {primaryContrast.message}
                     </p>
                   ) : (
                     <div className="flex items-start gap-2 p-2 bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800 rounded-md">
-                      <AlertTriangle className="h-3 w-3 text-amber-600 dark:text-amber-500 mt-0.5 flex-shrink-0" />
+                      <WarningIcon className="h-3 w-3 text-amber-600 dark:text-amber-500 mt-0.5 flex-shrink-0" />
                       <div className="text-xs text-amber-800 dark:text-amber-200">
                         {primaryContrast.message}
                         {primaryContrast.suggestion && (
@@ -299,12 +313,12 @@ export function BrandingStep({ onNext, onSkip }: OnboardingStepProps) {
                 <div className="mt-1">
                   {secondaryContrast.passes ? (
                     <p className="text-xs text-green-600 dark:text-green-400 flex items-center gap-1">
-                      <CheckCircle className="h-3 w-3" />
+                      <CheckCircleIcon className="h-3 w-3" />
                       {secondaryContrast.message}
                     </p>
                   ) : (
                     <div className="flex items-start gap-2 p-2 bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800 rounded-md">
-                      <AlertTriangle className="h-3 w-3 text-amber-600 dark:text-amber-500 mt-0.5 flex-shrink-0" />
+                      <WarningIcon className="h-3 w-3 text-amber-600 dark:text-amber-500 mt-0.5 flex-shrink-0" />
                       <div className="text-xs text-amber-800 dark:text-amber-200">
                         {secondaryContrast.message}
                         {secondaryContrast.suggestion && (
@@ -352,12 +366,12 @@ export function BrandingStep({ onNext, onSkip }: OnboardingStepProps) {
                 <div className="mt-1">
                   {accentContrast.passes ? (
                     <p className="text-xs text-green-600 dark:text-green-400 flex items-center gap-1">
-                      <CheckCircle className="h-3 w-3" />
+                      <CheckCircleIcon className="h-3 w-3" />
                       {accentContrast.message}
                     </p>
                   ) : (
                     <div className="flex items-start gap-2 p-2 bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800 rounded-md">
-                      <AlertTriangle className="h-3 w-3 text-amber-600 dark:text-amber-500 mt-0.5 flex-shrink-0" />
+                      <WarningIcon className="h-3 w-3 text-amber-600 dark:text-amber-500 mt-0.5 flex-shrink-0" />
                       <div className="text-xs text-amber-800 dark:text-amber-200">
                         {accentContrast.message}
                         {accentContrast.suggestion && (
@@ -375,7 +389,7 @@ export function BrandingStep({ onNext, onSkip }: OnboardingStepProps) {
 
           {hasContrastIssues && (
             <div className="flex items-start gap-3 p-4 mb-4 bg-blue-50 dark:bg-blue-950/20 border border-blue-200 dark:border-blue-800 rounded-lg">
-              <AlertTriangle className="h-5 w-5 text-blue-600 dark:text-blue-400 mt-0.5 flex-shrink-0" />
+              <WarningIcon className="h-5 w-5 text-blue-600 dark:text-blue-400 mt-0.5 flex-shrink-0" />
               <div className="text-sm text-blue-900 dark:text-blue-100">
                 <p className="font-medium mb-1">💡 Accessibility Tip</p>
                 <p>
@@ -389,7 +403,7 @@ export function BrandingStep({ onNext, onSkip }: OnboardingStepProps) {
           <Card>
             <CardHeader>
               <CardTitle className="text-base flex items-center gap-2">
-                <Palette className="h-4 w-4" />
+                <PaletteIcon className="h-4 w-4" />
                 Preview
               </CardTitle>
             </CardHeader>
@@ -495,7 +509,7 @@ export function BrandingStep({ onNext, onSkip }: OnboardingStepProps) {
               </Button>
             )}
             <Button type="submit" disabled={isSaving}>
-              {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              {isSaving && <CircularProgress className="mr-2 h-4 w-4 animate-spin" />}
               Save & Continue
             </Button>
           </div>

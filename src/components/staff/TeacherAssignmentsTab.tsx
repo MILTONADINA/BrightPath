@@ -1,7 +1,10 @@
 import { useState } from "react";
+import AddIcon from "@mui/icons-material/Add";
+import DeleteIcon from "@mui/icons-material/Delete";
+import MenuBookIcon from "@mui/icons-material/MenuBook";
+import PersonIcon from "@mui/icons-material/Person";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Plus, BookOpen, User, Trash2 } from "lucide-react";
 import {
   Table,
   TableBody,
@@ -48,7 +51,7 @@ export function TeacherAssignmentsTab() {
           <div className="flex items-center justify-between">
             <CardTitle>Teacher Course Assignments</CardTitle>
             <Button onClick={() => setIsCreateDialogOpen(true)}>
-              <Plus className="mr-2 h-4 w-4" />
+              <AddIcon className="mr-2 h-4 w-4" />
               Assign Teacher
             </Button>
           </div>
@@ -76,12 +79,12 @@ export function TeacherAssignmentsTab() {
             <div>Loading assignments...</div>
           ) : !assignments || assignments.length === 0 ? (
             <div className="text-center py-12 border-2 border-dashed rounded-lg">
-              <BookOpen className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+              <MenuBookIcon className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
               <p className="text-muted-foreground mb-4">
                 No teacher assignments found. Assign teachers to courses to get started.
               </p>
               <Button onClick={() => setIsCreateDialogOpen(true)}>
-                <Plus className="mr-2 h-4 w-4" />
+                <AddIcon className="mr-2 h-4 w-4" />
                 Assign Teacher
               </Button>
             </div>
@@ -102,7 +105,7 @@ export function TeacherAssignmentsTab() {
                   <TableRow key={assignment.id}>
                     <TableCell>
                       <div className="flex items-center gap-2">
-                        <User className="h-4 w-4 text-muted-foreground" />
+                        <PersonIcon className="h-4 w-4 text-muted-foreground" />
                         {assignment.staff?.profiles?.full_name || "N/A"}
                       </div>
                     </TableCell>
@@ -130,7 +133,7 @@ export function TeacherAssignmentsTab() {
                         onClick={() => handleDelete(assignment.id)}
                         aria-label="Delete assignment"
                       >
-                        <Trash2 className="h-4 w-4" aria-hidden="true" />
+                        <DeleteIcon className="h-4 w-4" aria-hidden="true" />
                       </Button>
                     </TableCell>
                   </TableRow>

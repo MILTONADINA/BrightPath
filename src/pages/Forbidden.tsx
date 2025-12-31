@@ -4,7 +4,10 @@
  */
 
 import { Link, useNavigate } from "react-router-dom";
-import { Lock, ArrowLeft, Home, TrendingUp } from "lucide-react";
+import ArrowBackIcon from "@mui/icons-material/ArrowBack";
+import HomeIcon from "@mui/icons-material/Home";
+import LockIcon from "@mui/icons-material/Lock";
+import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -34,7 +37,7 @@ export default function Forbidden() {
         <CardHeader>
           <div className="flex items-center gap-3">
             <div className="h-16 w-16 rounded-lg bg-destructive/10 flex items-center justify-center">
-              <Lock className="h-8 w-8 text-destructive" />
+              <LockIcon className="h-8 w-8 text-destructive" />
             </div>
             <div>
               <CardTitle className="text-4xl">403</CardTitle>
@@ -69,7 +72,7 @@ export default function Forbidden() {
           >
             <div className="rounded-lg border border-primary/20 bg-primary/5 p-4">
               <div className="flex items-start gap-3">
-                <TrendingUp className="h-5 w-5 text-primary mt-0.5" />
+                <TrendingUpIcon className="h-5 w-5 text-primary mt-0.5" />
                 <div className="flex-1">
                   <h3 className="font-semibold mb-1">Unlock this feature</h3>
                   <p className="text-sm text-muted-foreground mb-3">
@@ -87,11 +90,11 @@ export default function Forbidden() {
 
           <div className="flex flex-col sm:flex-row gap-3">
             <Button onClick={() => navigate(getHomeRoute())} className="flex-1">
-              <Home className="h-4 w-4 mr-2" />
+              <HomeIcon className="h-4 w-4 mr-2" />
               Go to Dashboard
             </Button>
             <Button onClick={() => navigate(-1)} variant="outline" className="flex-1">
-              <ArrowLeft className="h-4 w-4 mr-2" />
+              <ArrowBackIcon className="h-4 w-4 mr-2" />
               Go Back
             </Button>
           </div>

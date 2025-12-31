@@ -1,8 +1,13 @@
 import { useState } from "react";
+import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
+import BusinessIcon from "@mui/icons-material/Business";
+import DescriptionIcon from "@mui/icons-material/Description";
+import PeopleIcon from "@mui/icons-material/People";
+import SettingsIcon from "@mui/icons-material/Settings";
+import TimelineIcon from "@mui/icons-material/Timeline";
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Building2, FileText, DollarSign, Activity, Settings, Users } from "lucide-react";
 import { OrganizationsTab } from "@/components/owner/OrganizationsTab";
 import { PlanTemplatesTab } from "@/components/owner/PlanTemplatesTab";
 import { BillingTab } from "@/components/owner/BillingTab";
@@ -29,7 +34,7 @@ export default function OwnerConsole() {
         <Card className="border-l-4 border-l-primary bg-primary/5">
           <CardHeader>
             <CardTitle className="flex items-center gap-3 sm:gap-2 text-2xl sm:text-lg">
-              <Building2 className="h-8 w-8 sm:h-5 sm:w-5" />
+              <BusinessIcon className="h-8 w-8 sm:h-5 sm:w-5" />
               Organization Owner Access
             </CardTitle>
             <CardDescription className="text-lg sm:text-base">
@@ -45,7 +50,7 @@ export default function OwnerConsole() {
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4 sm:pb-3 md:pb-2">
               <CardTitle className="text-xl sm:text-lg md:text-sm font-medium">Organizations</CardTitle>
-              <Building2 className="h-8 w-8 sm:h-6 sm:w-6 md:h-4 md:w-4 text-muted-foreground" />
+              <BusinessIcon className="h-8 w-8 sm:h-6 sm:w-6 md:h-4 md:w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
               <div className="text-4xl sm:text-3xl md:text-2xl font-bold">24</div>
@@ -56,7 +61,7 @@ export default function OwnerConsole() {
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4 sm:pb-3 md:pb-2">
               <CardTitle className="text-xl sm:text-lg md:text-sm font-medium">Active Plans</CardTitle>
-              <FileText className="h-8 w-8 sm:h-6 sm:w-6 md:h-4 md:w-4 text-muted-foreground" />
+              <DescriptionIcon className="h-8 w-8 sm:h-6 sm:w-6 md:h-4 md:w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
               <div className="text-4xl sm:text-3xl md:text-2xl font-bold">18</div>
@@ -67,7 +72,7 @@ export default function OwnerConsole() {
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4 sm:pb-3 md:pb-2">
               <CardTitle className="text-xl sm:text-lg md:text-sm font-medium">Monthly Revenue</CardTitle>
-              <DollarSign className="h-8 w-8 sm:h-6 sm:w-6 md:h-4 md:w-4 text-muted-foreground" />
+              <AttachMoneyIcon className="h-8 w-8 sm:h-6 sm:w-6 md:h-4 md:w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
               <div className="text-4xl sm:text-3xl md:text-2xl font-bold">KES 1.2M</div>
@@ -78,7 +83,7 @@ export default function OwnerConsole() {
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4 sm:pb-3 md:pb-2">
               <CardTitle className="text-xl sm:text-lg md:text-sm font-medium">Pending Requests</CardTitle>
-              <Activity className="h-8 w-8 sm:h-6 sm:w-6 md:h-4 md:w-4 text-muted-foreground" />
+              <TimelineIcon className="h-8 w-8 sm:h-6 sm:w-6 md:h-4 md:w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
               <div className="text-4xl sm:text-3xl md:text-2xl font-bold">7</div>
@@ -91,35 +96,35 @@ export default function OwnerConsole() {
         <Tabs value={activeTab} onValueChange={setActiveTab}>
           <TabsList className="grid w-full grid-cols-7 gap-2 sm:gap-1.5 md:gap-1 h-auto md:h-10 p-2 sm:p-1.5 md:p-1">
             <TabsTrigger value="organizations" className="text-lg sm:text-base md:text-sm min-h-[56px] sm:min-h-[48px] md:min-h-[36px] px-4 sm:px-3 md:px-2 touch-manipulation">
-              <Building2 className="h-7 w-7 sm:h-6 sm:w-6 md:h-4 md:w-4 mr-2 sm:mr-1.5 md:mr-2" />
+              <BusinessIcon className="h-7 w-7 sm:h-6 sm:w-6 md:h-4 md:w-4 mr-2 sm:mr-1.5 md:mr-2" />
               <span className="hidden lg:inline">Organizations</span>
               <span className="lg:hidden">Orgs</span>
             </TabsTrigger>
             <TabsTrigger value="plans" className="text-lg sm:text-base md:text-sm min-h-[56px] sm:min-h-[48px] md:min-h-[36px] px-4 sm:px-3 md:px-2 touch-manipulation">
-              <FileText className="h-7 w-7 sm:h-6 sm:w-6 md:h-4 md:w-4 mr-2 sm:mr-1.5 md:mr-2" />
+              <DescriptionIcon className="h-7 w-7 sm:h-6 sm:w-6 md:h-4 md:w-4 mr-2 sm:mr-1.5 md:mr-2" />
               Plans
             </TabsTrigger>
             <TabsTrigger value="billing" className="text-lg sm:text-base md:text-sm min-h-[56px] sm:min-h-[48px] md:min-h-[36px] px-4 sm:px-3 md:px-2 touch-manipulation">
-              <DollarSign className="h-7 w-7 sm:h-6 sm:w-6 md:h-4 md:w-4 mr-2 sm:mr-1.5 md:mr-2" />
+              <AttachMoneyIcon className="h-7 w-7 sm:h-6 sm:w-6 md:h-4 md:w-4 mr-2 sm:mr-1.5 md:mr-2" />
               <span className="hidden lg:inline">Billing</span>
               <span className="lg:hidden">Bill</span>
             </TabsTrigger>
             <TabsTrigger value="subscriptions" className="text-lg sm:text-base md:text-sm min-h-[56px] sm:min-h-[48px] md:min-h-[36px] px-4 sm:px-3 md:px-2 touch-manipulation">
-              <DollarSign className="h-7 w-7 sm:h-6 sm:w-6 md:h-4 md:w-4 mr-2 sm:mr-1.5 md:mr-2" />
+              <AttachMoneyIcon className="h-7 w-7 sm:h-6 sm:w-6 md:h-4 md:w-4 mr-2 sm:mr-1.5 md:mr-2" />
               <span className="hidden lg:inline">Subscriptions</span>
               <span className="lg:hidden">Subs</span>
             </TabsTrigger>
             <TabsTrigger value="usage" className="text-lg sm:text-base md:text-sm min-h-[56px] sm:min-h-[48px] md:min-h-[36px] px-4 sm:px-3 md:px-2 touch-manipulation">
-              <Activity className="h-7 w-7 sm:h-6 sm:w-6 md:h-4 md:w-4 mr-2 sm:mr-1.5 md:mr-2" />
+              <TimelineIcon className="h-7 w-7 sm:h-6 sm:w-6 md:h-4 md:w-4 mr-2 sm:mr-1.5 md:mr-2" />
               Usage
             </TabsTrigger>
             <TabsTrigger value="requests" className="text-lg sm:text-base md:text-sm min-h-[56px] sm:min-h-[48px] md:min-h-[36px] px-4 sm:px-3 md:px-2 touch-manipulation">
-              <Users className="h-7 w-7 sm:h-6 sm:w-6 md:h-4 md:w-4 mr-2 sm:mr-1.5 md:mr-2" />
+              <PeopleIcon className="h-7 w-7 sm:h-6 sm:w-6 md:h-4 md:w-4 mr-2 sm:mr-1.5 md:mr-2" />
               <span className="hidden lg:inline">Requests</span>
               <span className="lg:hidden">Reqs</span>
             </TabsTrigger>
             <TabsTrigger value="test-accounts" className="text-lg sm:text-base md:text-sm min-h-[56px] sm:min-h-[48px] md:min-h-[36px] px-4 sm:px-3 md:px-2 touch-manipulation">
-              <Settings className="h-7 w-7 sm:h-6 sm:w-6 md:h-4 md:w-4 mr-2 sm:mr-1.5 md:mr-2" />
+              <SettingsIcon className="h-7 w-7 sm:h-6 sm:w-6 md:h-4 md:w-4 mr-2 sm:mr-1.5 md:mr-2" />
               <span className="hidden lg:inline">Test Accounts</span>
               <span className="lg:hidden">Test</span>
             </TabsTrigger>

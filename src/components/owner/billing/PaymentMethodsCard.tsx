@@ -1,9 +1,12 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import BusinessIcon from "@mui/icons-material/Business";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import CreditCardIcon from "@mui/icons-material/CreditCard";
+import SmartphoneIcon from "@mui/icons-material/Smartphone";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
-import { Smartphone, CreditCard, Building2, Banknote, CheckCircle } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
@@ -11,7 +14,7 @@ const PAYMENT_METHODS = [
   {
     id: "mpesa",
     name: "M-Pesa",
-    icon: Smartphone,
+    icon: SmartphoneIcon,
     description: "Mobile money payments via M-Pesa",
     requiresSetup: true,
     setupFields: ["Business Short Code", "Consumer Key", "Consumer Secret"],
@@ -19,14 +22,14 @@ const PAYMENT_METHODS = [
   {
     id: "bank_transfer",
     name: "Bank Transfer",
-    icon: Building2,
+    icon: BusinessIcon,
     description: "Direct bank transfers",
     requiresSetup: false,
   },
   {
     id: "card",
     name: "Credit/Debit Card",
-    icon: CreditCard,
+    icon: CreditCardIcon,
     description: "Card payments (requires payment gateway)",
     requiresSetup: true,
     setupFields: ["API Key", "Secret Key", "Webhook URL"],
@@ -102,7 +105,7 @@ export function PaymentMethodsCard() {
                   <div className="flex items-center gap-2">
                     <div className="font-medium">{method.name}</div>
                     {isConfigured && (
-                      <CheckCircle className="h-4 w-4 text-green-600" />
+                      <CheckCircleIcon className="h-4 w-4 text-green-600" />
                     )}
                     {!isConfigured && method.requiresSetup && (
                       <Badge variant="secondary">Setup Required</Badge>

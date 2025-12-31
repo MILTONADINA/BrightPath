@@ -1,4 +1,8 @@
 import { useState } from 'react';
+import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
+import OpenInNewIcon from "@mui/icons-material/OpenInNew";
+import PeopleIcon from "@mui/icons-material/People";
+import VideocamIcon from "@mui/icons-material/Videocam";
 import { useQuery, useMutation } from '@tanstack/react-query';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -7,7 +11,6 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
-import { Video, Calendar, Users, ExternalLink } from 'lucide-react';
 
 interface ZoomMeeting {
     id: string;
@@ -105,12 +108,12 @@ export function ZoomIntegration() {
                 </CardHeader>
                 <CardContent>
                     <div className="text-center py-8">
-                        <Video className="h-16 w-16 mx-auto mb-4 text-[#2D8CFF]" />
+                        <VideocamIcon className="h-16 w-16 mx-auto mb-4 text-[#2D8CFF]" />
                         <p className="text-muted-foreground mb-4">
                             Connect Zoom to schedule virtual classes and meetings
                         </p>
                         <Button onClick={connectZoom} className="gap-2">
-                            <ExternalLink className="h-4 w-4" />
+                            <OpenInNewIcon className="h-4 w-4" />
                             Connect Zoom
                         </Button>
                     </div>
@@ -134,21 +137,21 @@ export function ZoomIntegration() {
                 <CardContent>
                     <div className="grid gap-4 md:grid-cols-3">
                         <div className="flex items-center gap-3 p-4 border rounded-lg">
-                            <Calendar className="h-8 w-8 text-primary" />
+                            <CalendarTodayIcon className="h-8 w-8 text-primary" />
                             <div>
                                 <p className="text-2xl font-bold">{meetings?.length || 0}</p>
                                 <p className="text-sm text-muted-foreground">Scheduled</p>
                             </div>
                         </div>
                         <div className="flex items-center gap-3 p-4 border rounded-lg">
-                            <Users className="h-8 w-8 text-primary" />
+                            <PeopleIcon className="h-8 w-8 text-primary" />
                             <div>
                                 <p className="text-2xl font-bold">0</p>
                                 <p className="text-sm text-muted-foreground">Active Now</p>
                             </div>
                         </div>
                         <div className="flex items-center gap-3 p-4 border rounded-lg">
-                            <Video className="h-8 w-8 text-primary" />
+                            <VideocamIcon className="h-8 w-8 text-primary" />
                             <div>
                                 <p className="text-2xl font-bold">0</p>
                                 <p className="text-sm text-muted-foreground">Recordings</p>

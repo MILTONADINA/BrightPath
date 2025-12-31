@@ -5,6 +5,10 @@
  */
 
 import { useState } from "react";
+import DescriptionIcon from "@mui/icons-material/Description";
+import DownloadIcon from "@mui/icons-material/Download";
+import MailIcon from "@mui/icons-material/Mail";
+import SmartphoneIcon from "@mui/icons-material/Smartphone";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -28,7 +32,6 @@ import { Invoice } from "@/types/common";
 import { PaymentMethodSelector, PaymentMethod } from "./PaymentMethodSelector";
 import type { PaymentMethod as DbPaymentMethod } from "@/types/supabase-helpers";
 import { toast } from "sonner";
-import { FileText, Mail, Smartphone, Download } from "lucide-react";
 import { formatCurrency } from "@/lib/utils";
 import { DuplicatePaymentDetector } from "./DuplicatePaymentDetector";
 
@@ -362,7 +365,7 @@ export function RecordPaymentDialog({
                   htmlFor="generate_receipt"
                   className="font-medium cursor-pointer flex items-center gap-2"
                 >
-                  <FileText className="h-4 w-4" />
+                  <DescriptionIcon className="h-4 w-4" />
                   Generate Receipt
                 </Label>
               </div>
@@ -381,7 +384,7 @@ export function RecordPaymentDialog({
                       htmlFor="send_email_receipt"
                       className="text-sm cursor-pointer flex items-center gap-2"
                     >
-                      <Mail className="h-4 w-4" />
+                      <MailIcon className="h-4 w-4" />
                       Send Email Receipt
                     </Label>
                   </div>
@@ -398,7 +401,7 @@ export function RecordPaymentDialog({
                       htmlFor="send_sms_receipt"
                       className="text-sm cursor-pointer flex items-center gap-2"
                     >
-                      <Smartphone className="h-4 w-4" />
+                      <SmartphoneIcon className="h-4 w-4" />
                       Send SMS Receipt
                       {!formData.phone_number && (
                         <span className="text-xs text-muted-foreground ml-2">

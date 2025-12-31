@@ -1,8 +1,11 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import ChatIcon from "@mui/icons-material/Chat";
+import MailIcon from "@mui/icons-material/Mail";
+import NotificationsIcon from "@mui/icons-material/Notifications";
+import SaveIcon from "@mui/icons-material/Save";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
-import { Bell, Mail, MessageSquare, Save } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
@@ -61,7 +64,7 @@ export function NotificationPreferencesCard() {
             <CardTitle>Notification Preferences</CardTitle>
             <CardDescription>Configure how you receive billing notifications</CardDescription>
           </div>
-          <Bell className="h-5 w-5 text-muted-foreground" />
+          <NotificationsIcon className="h-5 w-5 text-muted-foreground" />
         </div>
       </CardHeader>
 
@@ -69,15 +72,15 @@ export function NotificationPreferencesCard() {
         <div className="grid grid-cols-4 gap-4 pb-4 border-b">
           <div className="font-medium text-sm">Event</div>
           <div className="flex items-center gap-2 text-sm font-medium">
-            <Mail className="h-4 w-4" />
+            <MailIcon className="h-4 w-4" />
             Email
           </div>
           <div className="flex items-center gap-2 text-sm font-medium">
-            <MessageSquare className="h-4 w-4" />
+            <ChatIcon className="h-4 w-4" />
             SMS
           </div>
           <div className="flex items-center gap-2 text-sm font-medium">
-            <Bell className="h-4 w-4" />
+            <NotificationsIcon className="h-4 w-4" />
             In-App
           </div>
         </div>
@@ -102,7 +105,7 @@ export function NotificationPreferencesCard() {
 
         <div className="pt-4">
           <Button onClick={handleSave} className="w-full">
-            <Save className="mr-2 h-4 w-4" />
+            <SaveIcon className="mr-2 h-4 w-4" />
             Save Preferences
           </Button>
         </div>

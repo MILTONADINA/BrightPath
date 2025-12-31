@@ -1,9 +1,9 @@
-import { LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { SvgIconComponent } from "@mui/icons-material";
 import { Card, CardContent } from "@/components/ui/card";
 
 interface EmptyStateProps {
-  icon?: LucideIcon;
+  icon?: SvgIconComponent;
   title: string;
   description?: string;
   actionLabel?: string;

@@ -4,6 +4,11 @@
  */
 
 import { useState } from "react";
+import AccessTimeIcon from "@mui/icons-material/AccessTime";
+import CancelIcon from "@mui/icons-material/Cancel";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import HistoryIcon from "@mui/icons-material/History";
+import SendIcon from "@mui/icons-material/Send";
 import { useBroadcastLogs } from "@/hooks/useBroadcastLogs";
 import { useCommunicationTemplates } from "@/hooks/useCommunicationTemplates";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -14,7 +19,6 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Radio, History, Send, CheckCircle2, XCircle, Clock } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 
 export default function BroadcastCenter() {
@@ -54,11 +58,11 @@ export default function BroadcastCenter() {
   const getStatusIcon = (log: unknown) => {
     if (log.sent_at) {
       const successRate = log.delivered_count / log.sent_count;
-      if (successRate > 0.9) return <CheckCircle2 className="h-4 w-4 text-green-500" />;
-      if (successRate > 0.7) return <Clock className="h-4 w-4 text-yellow-500" />;
-      return <XCircle className="h-4 w-4 text-red-500" />;
+      if (successRate > 0.9) return <CheckCircleIcon className="h-4 w-4 text-green-500" />;
+      if (successRate > 0.7) return <AccessTimeIcon className="h-4 w-4 text-yellow-500" />;
+      return <CancelIcon className="h-4 w-4 text-red-500" />;
     }
-    return <Clock className="h-4 w-4 text-muted-foreground" />;
+    return <AccessTimeIcon className="h-4 w-4 text-muted-foreground" />;
   };
 
   return (
@@ -73,11 +77,11 @@ export default function BroadcastCenter() {
       <Tabs value={selectedTab} onValueChange={setSelectedTab}>
         <TabsList>
           <TabsTrigger value="compose" className="touch-manipulation">
-            <Send className="h-6 w-6 sm:h-4 sm:w-4 mr-3 sm:mr-2" />
+            <SendIcon className="h-6 w-6 sm:h-4 sm:w-4 mr-3 sm:mr-2" />
             Compose
           </TabsTrigger>
           <TabsTrigger value="history" className="touch-manipulation">
-            <History className="h-6 w-6 sm:h-4 sm:w-4 mr-3 sm:mr-2" />
+            <HistoryIcon className="h-6 w-6 sm:h-4 sm:w-4 mr-3 sm:mr-2" />
             History
           </TabsTrigger>
         </TabsList>
@@ -208,7 +212,7 @@ export default function BroadcastCenter() {
           ) : logs.length === 0 ? (
             <Card>
               <CardContent className="text-center py-16 sm:py-12">
-                <History className="h-16 w-16 sm:h-12 sm:w-12 text-muted-foreground mx-auto mb-6 sm:mb-4" />
+                <HistoryIcon className="h-16 w-16 sm:h-12 sm:w-12 text-muted-foreground mx-auto mb-6 sm:mb-4" />
                 <h3 className="text-2xl sm:text-lg font-semibold mb-3 sm:mb-2">No broadcast history</h3>
                 <p className="text-lg sm:text-base text-muted-foreground">
                   Your broadcast messages will appear here

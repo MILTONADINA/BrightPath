@@ -4,8 +4,8 @@
  */
 
 import { ReactNode } from "react";
+import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { cn } from "@/lib/utils";
 import { COPY } from "@/lib/constants/copy";
@@ -61,7 +61,7 @@ export function FormPage({
               aria-label={COPY.actions.back}
               className="shrink-0 min-h-[44px] min-w-[44px] touch-manipulation"
             >
-              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+              <ArrowBackIcon className="h-4 w-4" aria-hidden="true" />
             </Button>
           )}
           <div className="min-w-0 flex-1">

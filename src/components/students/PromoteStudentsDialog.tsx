@@ -1,4 +1,7 @@
 import { useState } from "react";
+import CircularProgress from "@mui/material/CircularProgress";
+import TrendingUpIcon from "@mui/icons-material/TrendingUp";
+import WarningIcon from "@mui/icons-material/Warning";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -6,7 +9,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useBulkPromoteStudents } from "@/hooks/useBulkOperations";
 import { useAcademicYears, useClassSections } from "@/hooks/useAcademicData";
 import { Badge } from "@/components/ui/badge";
-import { TrendingUp, Loader2, AlertTriangle } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { ClassSectionWithDetails } from "@/types/database";
 
@@ -57,7 +59,7 @@ export function PromoteStudentsDialog({
       <DialogContent className="max-w-2xl">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <TrendingUp className="h-5 w-5" />
+            <TrendingUpIcon className="h-5 w-5" />
             Promote Students
           </DialogTitle>
           <DialogDescription>
@@ -66,7 +68,7 @@ export function PromoteStudentsDialog({
         </DialogHeader>
 
         <Alert>
-          <AlertTriangle className="h-4 w-4" />
+          <WarningIcon className="h-4 w-4" />
           <AlertDescription>
             This action will:
             <ul className="list-disc list-inside mt-2 space-y-1 text-sm">
@@ -147,7 +149,7 @@ export function PromoteStudentsDialog({
           >
             {promoteMutation.isPending ? (
               <>
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                <CircularProgress className="mr-2 h-4 w-4 animate-spin" />
                 Promoting...
               </>
             ) : (

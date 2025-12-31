@@ -5,8 +5,8 @@
  */
 
 import { useEffect, useRef } from "react";
+import ErrorIcon from "@mui/icons-material/Error";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { AlertCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useTranslation } from "react-i18next";
 
@@ -51,7 +51,7 @@ export function ErrorSummary({ errors, title, className }: ErrorSummaryProps) {
       aria-atomic="true"
       tabIndex={-1}
     >
-      <AlertCircle className="h-4 w-4" />
+      <ErrorIcon className="h-4 w-4" />
       <AlertTitle>{displayTitle}</AlertTitle>
       <AlertDescription>
         <ul className="list-disc list-inside space-y-1 mt-2">

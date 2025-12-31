@@ -5,7 +5,11 @@
  */
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { ClipboardCheck, AlertCircle, CheckCircle, Calendar, Loader2 } from "lucide-react";
+import AssignmentTurnedInIcon from "@mui/icons-material/AssignmentTurnedIn";
+import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import CircularProgress from "@mui/material/CircularProgress";
+import ErrorIcon from "@mui/icons-material/Error";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { useAssessments } from "@/hooks/useGrades";
 import { useMemo } from "react";
@@ -58,25 +62,25 @@ export default function ExamDashboard() {
     { 
       label: "Total Assessments", 
       value: stats.totalAssessments.toString(), 
-      icon: ClipboardCheck, 
+      icon: AssignmentTurnedInIcon, 
       color: "text-primary" 
     },
     { 
       label: "Pending Verification", 
       value: stats.pendingVerification.toString(), 
-      icon: AlertCircle, 
+      icon: ErrorIcon, 
       color: "text-warning" 
     },
     { 
       label: "Verified", 
       value: stats.verified.toString(), 
-      icon: CheckCircle, 
+      icon: CheckCircleIcon, 
       color: "text-success" 
     },
     { 
       label: "Upcoming Exams", 
       value: stats.upcomingExams.toString(), 
-      icon: Calendar, 
+      icon: CalendarTodayIcon, 
       color: "text-accent" 
     },
   ];
@@ -84,7 +88,7 @@ export default function ExamDashboard() {
   if (isLoading) {
     return (
       <div className="flex items-center justify-center min-h-[400px]">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+        <CircularProgress className="h-8 w-8 animate-spin text-primary" />
       </div>
     );
   }

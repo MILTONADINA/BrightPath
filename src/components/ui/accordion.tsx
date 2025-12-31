@@ -1,19 +1,127 @@
 /**
  * Accordion Component
- * Migrated from Radix UI to Chakra UI v2
- * Blueprint Compliance: Chakra UI (Line 47)
+ * Migrated from Chakra UI to MUI
  */
 
-import {
-  Accordion as ChakraAccordion,
-  AccordionItem as ChakraAccordionItem,
-  AccordionButton,
-  AccordionPanel,
-  AccordionIcon as ChakraAccordionIcon,
-} from "@chakra-ui/react";
+import MuiAccordion from "@mui/material/Accordion";
+import MuiAccordionSummary from "@mui/material/AccordionSummary";
+import MuiAccordionDetails from "@mui/material/AccordionDetails";
+import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
+import * as React from "react";
 
-export const Accordion = ChakraAccordion;
-export const AccordionItem = ChakraAccordionItem;
-export const AccordionTrigger = AccordionButton;
-export const AccordionContent = AccordionPanel;
-export const AccordionIcon = ChakraAccordionIcon;
+export interface AccordionProps {
+  type?: "single" | "multiple";
+  collapsible?: boolean;
+  value?: string | string[];
+  onValueChange?: (value: string | string[]) => void;
+  children?: React.ReactNode;
+  className?: string;
+  defaultValue?: string | string[];
+}
+
+export interface AccordionItemProps {
+  value: string;
+  children?: React.ReactNode;
+  className?: string;
+  disabled?: boolean;
+}
+
+interface AccordionContextType {
+  type: "single" | "multiple";
+  expanded: string[];
+  toggle: (value: string) => void;
+}
+
+const AccordionContext = React.createContext<AccordionContextType>({
+  type: "single",
+  expanded: [],
+  toggle: () => {},
+});
+
+export function Accordion({ 
+  type = "single", 
+  collapsible = true,
+  value, 
+  onValueChange, 
+  children, 
+  className,
+  defaultValue,
+  ...props 
+}: AccordionProps) {
+  const [internalExpanded, setInternalExpanded] = React.useState<string[]>(
+    defaultValue ? (Array.isArray(defaultValue) ? defaultValue : [defaultValue]) : []
+  );
+
+  const expanded = value !== undefined 
+    ? (Array.isArray(value) ? value : (value ? [value] : []))
+    : internalExpanded;
+
+  const toggle = (itemValue: string) => {
+    let newExpanded: string[];
+    if (type === "single") {
+      if (expanded.includes(itemValue) && collapsible) {
+        newExpanded = [];
+      } else {
+        newExpanded = [itemValue];
+      }
+    } else {
+      if (expanded.includes(itemValue)) {
+        newExpanded = expanded.filter(v => v !== itemValue);
+      } else {
+        newExpanded = [...expanded, itemValue];
+      }
+    }
+
+    if (value === undefined) {
+      setInternalExpanded(newExpanded);
+    }
+    onValueChange?.(type === "single" ? (newExpanded[0] || "") : newExpanded);
+  };
+
+  return (
+    <AccordionContext.Provider value={{ type, expanded, toggle }}>
+      <div className={className} {...props}>
+        {children}
+      </div>
+    </AccordionContext.Provider>
+  );
+}
+
+export function AccordionItem({ value, children, className, disabled, ...props }: AccordionItemProps) {
+  const { expanded, toggle } = React.useContext(AccordionContext);
+  const isExpanded = expanded.includes(value);
+
+  return (
+    <MuiAccordion 
+      expanded={isExpanded} 
+      onChange={() => toggle(value)}
+      className={className}
+      disabled={disabled}
+      {...props}
+    >
+      {children}
+    </MuiAccordion>
+  );
+}
+
+export function AccordionTrigger({ children, className, ...props }: { children?: React.ReactNode; className?: string }) {
+  return (
+    <MuiAccordionSummary 
+      expandIcon={<ExpandMoreIcon />}
+      className={className}
+      {...props}
+    >
+      {children}
+    </MuiAccordionSummary>
+  );
+}
+
+export function AccordionContent({ children, className, ...props }: { children?: React.ReactNode; className?: string }) {
+  return (
+    <MuiAccordionDetails className={className} {...props}>
+      {children}
+    </MuiAccordionDetails>
+  );
+}
+
+export const AccordionIcon = ExpandMoreIcon;

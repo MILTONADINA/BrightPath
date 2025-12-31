@@ -6,8 +6,10 @@ import {
   CardDescription,
 } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import SecurityIcon from "@mui/icons-material/Security";
+import WarningIcon from "@mui/icons-material/Warning";
 import { Badge } from "@/components/ui/badge";
-import { AlertTriangle, Shield, CheckCircle } from "lucide-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
@@ -121,12 +123,12 @@ export function CommunicationSandboxToggle() {
               <CardTitle className="flex items-center gap-2">
                 {tenant?.communication_sandbox_mode ? (
                   <>
-                    <Shield className="h-5 w-5 text-warning" />
+                    <SecurityIcon className="h-5 w-5 text-warning" />
                     Communication Sandbox Mode
                   </>
                 ) : (
                   <>
-                    <CheckCircle className="h-5 w-5 text-success" />
+                    <CheckCircleIcon className="h-5 w-5 text-success" />
                     Live Communication Mode
                   </>
                 )}
@@ -171,7 +173,7 @@ export function CommunicationSandboxToggle() {
             tenant?.sandbox_approved_at && (
               <div className="p-3 border border-success bg-success/10 rounded-lg">
                 <div className="flex items-start gap-2">
-                  <CheckCircle className="h-5 w-5 text-success mt-0.5" />
+                  <CheckCircleIcon className="h-5 w-5 text-success mt-0.5" />
                   <div className="text-sm">
                     <p className="font-medium">Live mode activated</p>
                     <p className="text-muted-foreground">
@@ -188,7 +190,7 @@ export function CommunicationSandboxToggle() {
           {tenant?.communication_sandbox_mode && (
             <div className="p-3 border border-warning bg-warning/10 rounded-lg">
               <div className="flex items-start gap-2">
-                <AlertTriangle className="h-5 w-5 text-warning mt-0.5" />
+                <WarningIcon className="h-5 w-5 text-warning mt-0.5" />
                 <div className="text-sm">
                   <p className="font-medium">Sandbox Mode Active</p>
                   <p className="text-muted-foreground">

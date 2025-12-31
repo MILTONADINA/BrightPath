@@ -1,4 +1,6 @@
 import { useState } from "react";
+import BusinessIcon from "@mui/icons-material/Business";
+import SaveIcon from "@mui/icons-material/Save";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -6,7 +8,6 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Separator } from "@/components/ui/separator";
-import { Building2, Save } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
@@ -76,7 +77,7 @@ export function SchoolSettings() {
       <Card>
         <CardHeader className="p-4 sm:p-5 md:p-6">
           <CardTitle className="flex items-center gap-2 sm:gap-1.5 text-lg sm:text-base md:text-xl">
-            <Building2 className="h-4 w-4 sm:h-3 sm:w-3 md:h-5 md:w-5" />
+            <BusinessIcon className="h-4 w-4 sm:h-3 sm:w-3 md:h-5 md:w-5" />
             School Information
           </CardTitle>
         </CardHeader>
@@ -306,7 +307,7 @@ export function SchoolSettings() {
       {/* Save Button */}
       <div className="flex justify-end sticky bottom-0 py-4 sm:py-3 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
         <Button onClick={handleSave} className="w-full sm:w-auto h-11 sm:h-10 md:h-10 min-h-[52px] sm:min-h-[44px] touch-manipulation">
-          <Save className="h-4 w-4 sm:h-3 sm:w-3 mr-2" />
+          <SaveIcon className="h-4 w-4 sm:h-3 sm:w-3 mr-2" />
           Save Settings
         </Button>
       </div>

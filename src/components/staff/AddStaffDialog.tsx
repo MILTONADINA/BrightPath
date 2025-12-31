@@ -182,11 +182,11 @@ export function AddStaffDialog({ open, onOpenChange }: AddStaffDialogProps) {
 
         queryClient.invalidateQueries({ queryKey: ["staff-invitations"] });
 
-      } catch (inviteError: unknown) {
+      } catch (inviteError: any) {
         prodConsole.error("Invitation error:", inviteError);
         toast({
           title: "Invitation Failed",
-          description: inviteError instanceof Error ? inviteError.message : "Unknown error occurred",
+          description: inviteError.message,
           variant: "destructive"
         });
         return; // specific exit
@@ -239,7 +239,7 @@ export function AddStaffDialog({ open, onOpenChange }: AddStaffDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-md max-h-[85vh] flex flex-col p-4">
-        <DialogHeader className="pb-2 shrink-0">
+        <DialogHeader className="pb-2 flex-shrink-0">
           <DialogTitle className="text-lg">Add Staff Member</DialogTitle>
           <DialogDescription className="text-xs">
             Create invitation with temporary credentials.
@@ -418,7 +418,7 @@ export function AddStaffDialog({ open, onOpenChange }: AddStaffDialogProps) {
               />
             </div>
 
-            <div className="flex justify-end gap-2 pt-3 shrink-0">
+            <div className="flex justify-end gap-2 pt-3 flex-shrink-0">
               <Button
                 type="button"
                 variant="outline"

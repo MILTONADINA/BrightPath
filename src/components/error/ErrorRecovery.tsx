@@ -4,9 +4,11 @@
  */
 
 import { useState } from "react";
+import CancelIcon from "@mui/icons-material/Cancel";
+import ErrorIcon from "@mui/icons-material/Error";
+import RefreshIcon from "@mui/icons-material/Refresh";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { AlertCircle, RefreshCw, XCircle } from "lucide-react";
 import { getRecoveryStrategy, retryWithBackoff } from "@/lib/error-recovery";
 
 interface ErrorRecoveryProps {
@@ -68,7 +70,7 @@ export function ErrorRecovery({
 
   return (
     <Alert variant="destructive" className="mt-4">
-      <AlertCircle className="h-4 w-4" />
+      <ErrorIcon className="h-4 w-4" />
       <AlertTitle>Error</AlertTitle>
       <AlertDescription className="space-y-3">
         <p>{strategy.message}</p>
@@ -85,12 +87,12 @@ export function ErrorRecovery({
             >
               {isRetrying ? (
                 <>
-                  <RefreshCw className="mr-2 h-4 w-4 animate-spin" />
+                  <RefreshIcon className="mr-2 h-4 w-4 animate-spin" />
                   Retrying...
                 </>
               ) : (
                 <>
-                  <RefreshCw className="mr-2 h-4 w-4" />
+                  <RefreshIcon className="mr-2 h-4 w-4" />
                   Retry
                 </>
               )}
@@ -108,7 +110,7 @@ export function ErrorRecovery({
               onClick={onDismiss}
               disabled={isRetrying}
             >
-              <XCircle className="mr-2 h-4 w-4" />
+              <CancelIcon className="mr-2 h-4 w-4" />
               Dismiss
             </Button>
           )}

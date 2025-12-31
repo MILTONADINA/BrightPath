@@ -1,7 +1,9 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import ChatIcon from "@mui/icons-material/Chat";
+import PeopleIcon from "@mui/icons-material/People";
+import SecurityIcon from "@mui/icons-material/Security";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
-import { MessageSquare, Shield, Users } from "lucide-react";
 
 const CommunicationsPolicies = () => {
   return (
@@ -17,7 +19,7 @@ const CommunicationsPolicies = () => {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <MessageSquare className="h-5 w-5" />
+              <ChatIcon className="h-5 w-5" />
               Messaging Permissions
             </CardTitle>
             <CardDescription>
@@ -43,7 +45,7 @@ const CommunicationsPolicies = () => {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <Shield className="h-5 w-5" />
+              <SecurityIcon className="h-5 w-5" />
               Approval Settings
             </CardTitle>
             <CardDescription>
@@ -65,7 +67,7 @@ const CommunicationsPolicies = () => {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <Users className="h-5 w-5" />
+              <PeopleIcon className="h-5 w-5" />
               Broadcast Permissions
             </CardTitle>
             <CardDescription>

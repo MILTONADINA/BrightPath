@@ -1,4 +1,5 @@
 import { useState } from "react";
+import WarningIcon from "@mui/icons-material/Warning";
 import {
   Dialog,
   DialogContent,
@@ -11,7 +12,6 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { AlertTriangle } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { backendApi } from "@/lib/backend-api";
 import { useQueryClient } from "@tanstack/react-query";
@@ -106,7 +106,7 @@ export function VoidInvoiceDialog({
         </DialogHeader>
 
         <Alert variant="destructive">
-          <AlertTriangle className="h-4 w-4" />
+          <WarningIcon className="h-4 w-4" />
           <AlertDescription>
             Voiding an invoice will cancel it and remove it from active invoices. Any payments
             associated with this invoice will remain in the system but will be marked as orphaned.

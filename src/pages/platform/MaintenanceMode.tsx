@@ -4,6 +4,10 @@
  */
 
 import { useState, useEffect } from "react";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import CircularProgress from "@mui/material/CircularProgress";
+import SaveIcon from "@mui/icons-material/Save";
+import WarningIcon from "@mui/icons-material/Warning";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -13,7 +17,6 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { AlertTriangle, Save, Loader2, CheckCircle2 } from "lucide-react";
 import { toast } from "sonner";
 
 interface MaintenanceConfig {
@@ -145,7 +148,7 @@ export default function MaintenanceMode() {
   if (isLoading) {
     return (
       <div className="flex items-center justify-center min-h-[400px]">
-        <Loader2 className="h-8 w-8 animate-spin" />
+        <CircularProgress className="h-8 w-8 animate-spin" />
       </div>
     );
   }
@@ -161,7 +164,7 @@ export default function MaintenanceMode() {
 
       {formData.enabled && (
         <Alert variant="destructive">
-          <AlertTriangle className="h-4 w-4" />
+          <WarningIcon className="h-4 w-4" />
           <AlertDescription>
             <strong>Maintenance mode is currently ENABLED.</strong> Users will see the maintenance message and cannot access the platform (except allowed IPs).
           </AlertDescription>
@@ -265,12 +268,12 @@ export default function MaintenanceMode() {
             <Button onClick={handleSave} disabled={updateMutation.isPending}>
               {updateMutation.isPending ? (
                 <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  <CircularProgress className="mr-2 h-4 w-4 animate-spin" />
                   Saving...
                 </>
               ) : (
                 <>
-                  <Save className="mr-2 h-4 w-4" />
+                  <SaveIcon className="mr-2 h-4 w-4" />
                   Save Configuration
                 </>
               )}
@@ -282,7 +285,7 @@ export default function MaintenanceMode() {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <AlertTriangle className="h-5 w-5" />
+            <WarningIcon className="h-5 w-5" />
             Important Notes
           </CardTitle>
         </CardHeader>

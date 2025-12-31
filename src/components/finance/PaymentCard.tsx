@@ -1,7 +1,9 @@
 import { Card } from "@/components/ui/card";
+import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
+import DownloadIcon from "@mui/icons-material/Download";
+import VisibilityIcon from "@mui/icons-material/Visibility";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Eye, Download, Calendar } from "lucide-react";
 import { format } from "date-fns";
 
 interface PaymentCardProps {
@@ -67,7 +69,7 @@ export function PaymentCard({ payment, onView, onDownload }: PaymentCardProps) {
         {/* Payment Date */}
         {paymentDate && (
           <div className="flex items-center gap-2 text-sm text-muted-foreground">
-            <Calendar className="h-4 w-4 shrink-0" />
+            <CalendarTodayIcon className="h-4 w-4 shrink-0" />
             <span>{format(new Date(paymentDate), "PP")}</span>
           </div>
         )}
@@ -88,7 +90,7 @@ export function PaymentCard({ payment, onView, onDownload }: PaymentCardProps) {
               className="flex-1 min-h-[44px] touch-manipulation"
               onClick={() => onView(payment.id)}
             >
-              <Eye className="h-4 w-4 sm:mr-2" />
+              <VisibilityIcon className="h-4 w-4 sm:mr-2" />
               <span className="hidden sm:inline">View</span>
             </Button>
           )}
@@ -99,7 +101,7 @@ export function PaymentCard({ payment, onView, onDownload }: PaymentCardProps) {
               className="flex-1 min-h-[44px] touch-manipulation"
               onClick={() => onDownload(payment.id)}
             >
-              <Download className="h-4 w-4 sm:mr-2" />
+              <DownloadIcon className="h-4 w-4 sm:mr-2" />
               <span className="hidden sm:inline">Download</span>
             </Button>
           )}

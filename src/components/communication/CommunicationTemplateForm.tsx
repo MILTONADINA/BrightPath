@@ -4,6 +4,11 @@
  */
 
 import React, { useState } from "react";
+import ArticleIcon from "@mui/icons-material/Article";
+import ErrorIcon from "@mui/icons-material/Error";
+import MailIcon from "@mui/icons-material/Mail";
+import NotificationsIcon from "@mui/icons-material/Notifications";
+import WarningIcon from "@mui/icons-material/Warning";
 import {
   Card,
   CardContent,
@@ -25,13 +30,6 @@ import {
 import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
 import { useCommunicationTemplates } from "@/hooks/useCommunicationTemplates";
-import {
-  Mail,
-  AlertTriangle,
-  Bell,
-  Newspaper,
-  AlertCircle,
-} from "lucide-react";
 
 export function CommunicationTemplateForm() {
   const { createTemplate, isCreating } = useCommunicationTemplates();

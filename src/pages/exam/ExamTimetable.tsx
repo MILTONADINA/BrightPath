@@ -1,4 +1,10 @@
 import { useState } from "react";
+import AccessTimeIcon from "@mui/icons-material/AccessTime";
+import AddIcon from "@mui/icons-material/Add";
+import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
+import DeleteIcon from "@mui/icons-material/Delete";
+import EditIcon from "@mui/icons-material/Edit";
+import ErrorIcon from "@mui/icons-material/Error";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -13,7 +19,6 @@ import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useAuth } from "@/contexts/AuthContext";
-import { Calendar, Plus, AlertCircle, Pencil, Trash, Clock } from "lucide-react";
 import { toast } from "sonner";
 import { format } from "date-fns";
 
@@ -220,7 +225,7 @@ const ExamTimetable = () => {
           </p>
         </div>
         <Alert>
-          <AlertCircle className="h-4 w-4" />
+          <ErrorIcon className="h-4 w-4" />
           <AlertDescription>
             No active term found. Please set a current term to manage exams.
           </AlertDescription>
@@ -241,7 +246,7 @@ const ExamTimetable = () => {
         <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
           <DialogTrigger asChild>
             <Button onClick={() => handleOpenDialog()}>
-              <Plus className="mr-2 h-4 w-4" />
+              <AddIcon className="mr-2 h-4 w-4" />
               Add Exam
             </Button>
           </DialogTrigger>
@@ -336,7 +341,7 @@ const ExamTimetable = () => {
         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
           <div>
             <CardTitle className="flex items-center gap-2">
-              <Calendar className="h-5 w-5" />
+              <CalendarTodayIcon className="h-5 w-5" />
               Scheduled Exams
             </CardTitle>
             <CardDescription>{currentTerm.name}</CardDescription>
@@ -358,7 +363,7 @@ const ExamTimetable = () => {
             </div>
           ) : !examSlots || examSlots.length === 0 ? (
             <Alert>
-              <AlertCircle className="h-4 w-4" />
+              <ErrorIcon className="h-4 w-4" />
               <AlertDescription>
                 No exams scheduled yet. Click "Add Exam" to create your first exam slot.
               </AlertDescription>
@@ -392,7 +397,7 @@ const ExamTimetable = () => {
                       </TableCell>
                       <TableCell>
                         <Badge variant="outline" className="flex items-center gap-1 w-fit">
-                          <Clock className="h-3 w-3" />
+                          <AccessTimeIcon className="h-3 w-3" />
                           {duration}
                         </Badge>
                       </TableCell>
@@ -404,7 +409,7 @@ const ExamTimetable = () => {
                             size="sm"
                             onClick={() => handleOpenDialog(exam)}
                           >
-                            <Pencil className="h-4 w-4" />
+                            <EditIcon className="h-4 w-4" />
                           </Button>
                           <Button
                             variant="ghost"
@@ -415,7 +420,7 @@ const ExamTimetable = () => {
                               }
                             }}
                           >
-                            <Trash className="h-4 w-4 text-destructive" />
+                            <DeleteIcon className="h-4 w-4 text-destructive" />
                           </Button>
                         </div>
                       </TableCell>

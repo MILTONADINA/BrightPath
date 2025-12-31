@@ -1,4 +1,6 @@
 import { useState, useEffect } from "react";
+import CloseIcon from "@mui/icons-material/Close";
+import SearchIcon from "@mui/icons-material/Search";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -22,7 +24,6 @@ import { useCreateStaff, useUpdateStaff } from "@/hooks/useStaff";
 import { useDepartments } from "@/hooks/useStaff";
 import { useAvailableCourses, useAvailableClasses } from "@/hooks/useTeacherCourses";
 import { prodConsole } from "@/lib/production-logger";
-import { Search, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import type { StaffMember } from "@/types/common";
@@ -345,7 +346,7 @@ export function CreateStaffDialog({ open, onOpenChange, staff }: CreateStaffDial
                 <div className="space-y-2">
                   <Label>Subjects/Courses</Label>
                   <div className="relative">
-                    <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                    <SearchIcon className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                     <Input
                       placeholder="Search subjects..."
                       value={courseSearch}
@@ -362,7 +363,7 @@ export function CreateStaffDialog({ open, onOpenChange, staff }: CreateStaffDial
                         return (
                           <Badge key={courseId} variant="secondary" className="gap-1">
                             {course?.name} ({course?.code})
-                            <X
+                            <CloseIcon
                               className="h-3 w-3 cursor-pointer"
                               onClick={() => setSelectedCourses(prev => prev.filter(id => id !== courseId))}
                             />
@@ -409,7 +410,7 @@ export function CreateStaffDialog({ open, onOpenChange, staff }: CreateStaffDial
                 <div className="space-y-2">
                   <Label>Classes</Label>
                   <div className="relative">
-                    <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                    <SearchIcon className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                     <Input
                       placeholder="Search classes..."
                       value={classSearch}
@@ -426,7 +427,7 @@ export function CreateStaffDialog({ open, onOpenChange, staff }: CreateStaffDial
                         return (
                           <Badge key={classId} variant="secondary" className="gap-1">
                             {classItem?.name}
-                            <X
+                            <CloseIcon
                               className="h-3 w-3 cursor-pointer"
                               onClick={() => setSelectedClasses(prev => prev.filter(id => id !== classId))}
                             />

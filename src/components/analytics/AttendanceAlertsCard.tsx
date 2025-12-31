@@ -1,10 +1,12 @@
 import { useState } from "react";
+import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
+import NotificationsIcon from "@mui/icons-material/Notifications";
+import WarningIcon from "@mui/icons-material/Warning";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { AlertTriangle, Bell, ArrowRight } from "lucide-react";
 import { CreateCommunicationDialog } from "@/components/communication/CommunicationDialog";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
@@ -111,7 +113,7 @@ export function AttendanceAlertsCard() {
         <CardHeader className="p-6 sm:p-5 md:p-4">
           <div className="flex items-center justify-between gap-4">
             <CardTitle className="flex items-center gap-3 sm:gap-2.5 md:gap-2 text-2xl sm:text-xl md:text-lg">
-              <AlertTriangle className="h-7 w-7 sm:h-6 sm:w-6 md:h-5 md:w-5" />
+              <WarningIcon className="h-7 w-7 sm:h-6 sm:w-6 md:h-5 md:w-5" />
               Attendance Alerts
             </CardTitle>
             <Badge variant="destructive" className="text-base sm:text-sm">{alerts.length}</Badge>
@@ -143,9 +145,9 @@ export function AttendanceAlertsCard() {
                           onClick={() => handleNotify(alert)}
                           className="w-full sm:w-auto min-h-[44px] sm:min-h-[40px] touch-manipulation text-base sm:text-sm"
                         >
-                          <Bell className="mr-2 h-5 w-5 sm:h-4 sm:w-4" />
+                          <NotificationsIcon className="mr-2 h-5 w-5 sm:h-4 sm:w-4" />
                           Notify
-                          <ArrowRight className="ml-2 h-4 w-4 sm:h-3 sm:w-3" />
+                          <ArrowForwardIcon className="ml-2 h-4 w-4 sm:h-3 sm:w-3" />
                         </Button>
                       </TooltipTrigger>
                       <TooltipContent side="left" className="max-w-xs">

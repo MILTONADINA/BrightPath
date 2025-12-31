@@ -4,6 +4,17 @@
  */
 
 import { useState, useMemo } from "react";
+import AccessTimeIcon from "@mui/icons-material/AccessTime";
+import AddIcon from "@mui/icons-material/Add";
+import BlockIcon from "@mui/icons-material/Block";
+import CancelIcon from "@mui/icons-material/Cancel";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import CheckIcon from "@mui/icons-material/Check";
+import CloseIcon from "@mui/icons-material/Close";
+import ContentCopyIcon from "@mui/icons-material/ContentCopy";
+import MailIcon from "@mui/icons-material/Mail";
+import RefreshIcon from "@mui/icons-material/Refresh";
+import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -12,7 +23,6 @@ import { InviteUserDialog } from "@/components/admin/InviteUserDialog";
 import { listInvitations, resendInvitation, cancelInvitation } from "@/lib/auth/invitations";
 import { useAuth } from "@/contexts/AuthContext";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
-import { Plus, Mail, Clock, CheckCircle, XCircle, RefreshCw, Ban, Copy, Check, TrendingUp, X } from "lucide-react";
 import { formatDistanceToNow, format } from "date-fns";
 import { useToast } from "@/hooks/use-toast";
 
@@ -113,15 +123,15 @@ export default function UserInvitations() {
     const isExpired = new Date(expiresAt) < new Date();
 
     if (status === "accepted") {
-      return <Badge className="bg-green-500"><CheckCircle className="h-3 w-3 mr-1" />Accepted</Badge>;
+      return <Badge className="bg-green-500"><CheckCircleIcon className="h-3 w-3 mr-1" />Accepted</Badge>;
     }
     if (status === "cancelled") {
-      return <Badge variant="destructive"><XCircle className="h-3 w-3 mr-1" />Cancelled</Badge>;
+      return <Badge variant="destructive"><CancelIcon className="h-3 w-3 mr-1" />Cancelled</Badge>;
     }
     if (isExpired) {
-      return <Badge variant="outline"><Clock className="h-3 w-3 mr-1" />Expired</Badge>;
+      return <Badge variant="outline"><AccessTimeIcon className="h-3 w-3 mr-1" />Expired</Badge>;
     }
-    return <Badge variant="secondary"><Mail className="h-3 w-3 mr-1" />Pending</Badge>;
+    return <Badge variant="secondary"><MailIcon className="h-3 w-3 mr-1" />Pending</Badge>;
   };
 
   if (isLoading) {
@@ -138,7 +148,7 @@ export default function UserInvitations() {
           </p>
         </div>
         <Button onClick={() => setShowInviteDialog(true)}>
-          <Plus className="mr-2 h-4 w-4" />
+          <AddIcon className="mr-2 h-4 w-4" />
           Create Invitation
         </Button>
       </div>
@@ -151,7 +161,7 @@ export default function UserInvitations() {
           </CardHeader>
           <CardContent>
             <div className="flex items-center gap-2">
-              <TrendingUp className="h-4 w-4 text-primary" />
+              <TrendingUpIcon className="h-4 w-4 text-primary" />
               <span className="text-2xl font-bold">{analytics.total}</span>
             </div>
           </CardContent>
@@ -163,7 +173,7 @@ export default function UserInvitations() {
           </CardHeader>
           <CardContent>
             <div className="flex items-center gap-2">
-              <Clock className="h-4 w-4 text-blue-500" />
+              <AccessTimeIcon className="h-4 w-4 text-blue-500" />
               <span className="text-2xl font-bold">{analytics.pending}</span>
             </div>
           </CardContent>
@@ -175,7 +185,7 @@ export default function UserInvitations() {
           </CardHeader>
           <CardContent>
             <div className="flex items-center gap-2">
-              <CheckCircle className="h-4 w-4 text-green-500" />
+              <CheckCircleIcon className="h-4 w-4 text-green-500" />
               <span className="text-2xl font-bold">{analytics.accepted}</span>
             </div>
           </CardContent>
@@ -187,7 +197,7 @@ export default function UserInvitations() {
           </CardHeader>
           <CardContent>
             <div className="flex items-center gap-2">
-              <X className="h-4 w-4 text-destructive" />
+              <CloseIcon className="h-4 w-4 text-destructive" />
               <span className="text-2xl font-bold">{analytics.expired + analytics.cancelled}</span>
             </div>
           </CardContent>
@@ -259,9 +269,9 @@ export default function UserInvitations() {
                       onClick={() => handleCopyLink(invitation.invitation_token)}
                     >
                       {copiedLink === invitation.invitation_token ? (
-                        <Check className="h-4 w-4 mr-2" />
+                        <CheckIcon className="h-4 w-4 mr-2" />
                       ) : (
-                        <Copy className="h-4 w-4 mr-2" />
+                        <ContentCopyIcon className="h-4 w-4 mr-2" />
                       )}
                       {copiedLink === invitation.invitation_token ? "Copied!" : "Copy Link"}
                     </Button>
@@ -273,12 +283,12 @@ export default function UserInvitations() {
                     >
                       {resendingIds.has(invitation.id) ? (
                         <>
-                          <RefreshCw className="h-4 w-4 mr-2 animate-spin" />
+                          <RefreshIcon className="h-4 w-4 mr-2 animate-spin" />
                           Resending...
                         </>
                       ) : (
                         <>
-                          <RefreshCw className="h-4 w-4 mr-2" />
+                          <RefreshIcon className="h-4 w-4 mr-2" />
                           Resend
                         </>
                       )}
@@ -291,12 +301,12 @@ export default function UserInvitations() {
                     >
                       {cancellingIds.has(invitation.id) ? (
                         <>
-                          <Ban className="h-4 w-4 mr-2" />
+                          <BlockIcon className="h-4 w-4 mr-2" />
                           Cancelling...
                         </>
                       ) : (
                         <>
-                          <Ban className="h-4 w-4 mr-2" />
+                          <BlockIcon className="h-4 w-4 mr-2" />
                           Cancel
                         </>
                       )}
@@ -312,13 +322,13 @@ export default function UserInvitations() {
       {invitations?.length === 0 && (
         <Card>
           <CardContent className="py-12 text-center">
-            <Mail className="h-12 w-12 mx-auto mb-4 text-muted-foreground" />
+            <MailIcon className="h-12 w-12 mx-auto mb-4 text-muted-foreground" />
             <h3 className="text-lg font-semibold mb-2">No invitations yet</h3>
             <p className="text-muted-foreground mb-4">
               Create your first invitation to onboard users with username-based authentication
             </p>
             <Button onClick={() => setShowInviteDialog(true)}>
-              <Plus className="h-4 w-4 mr-2" />
+              <AddIcon className="h-4 w-4 mr-2" />
               Create Invitation
             </Button>
           </CardContent>

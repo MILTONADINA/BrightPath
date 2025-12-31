@@ -1,4 +1,9 @@
 import { useState } from "react";
+import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
+import DescriptionIcon from "@mui/icons-material/Description";
+import ErrorIcon from "@mui/icons-material/Error";
+import PersonIcon from "@mui/icons-material/Person";
+import SearchIcon from "@mui/icons-material/Search";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -11,7 +16,6 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Search, User, DollarSign, FileText, AlertCircle } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery } from "@tanstack/react-query";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
@@ -164,7 +168,7 @@ export function StudentFeeSearch() {
       <Card>
         <CardHeader className="p-6 sm:p-5 md:p-6">
           <CardTitle className="flex items-center gap-3 sm:gap-2 text-2xl sm:text-xl md:text-lg">
-            <Search className="h-7 w-7 sm:h-6 sm:w-6 md:h-5 md:w-5" />
+            <SearchIcon className="h-7 w-7 sm:h-6 sm:w-6 md:h-5 md:w-5" />
             Search Student Fee Profile
           </CardTitle>
           <CardDescription className="text-lg sm:text-base md:text-sm mt-2 sm:mt-1">
@@ -190,7 +194,7 @@ export function StudentFeeSearch() {
               )}
             </div>
             <Button onClick={handleSearch} disabled={searchTerm.length < 2} className="w-full sm:w-auto min-h-[56px] sm:min-h-[48px] md:min-h-[40px] text-lg sm:text-base md:text-sm touch-manipulation">
-              <Search className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 mr-3 sm:mr-2" />
+              <SearchIcon className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 mr-3 sm:mr-2" />
               Search
             </Button>
           </div>
@@ -215,7 +219,7 @@ export function StudentFeeSearch() {
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-3">
                       <div className="h-12 w-12 rounded-full bg-primary/10 flex items-center justify-center">
-                        <User className="h-6 w-6 text-primary" />
+                        <PersonIcon className="h-6 w-6 text-primary" />
                       </div>
                       <div>
                         <CardTitle>{students[0].profiles?.full_name}</CardTitle>
@@ -248,7 +252,7 @@ export function StudentFeeSearch() {
                     <Card>
                       <CardHeader className="pb-2">
                         <p className="text-sm text-muted-foreground flex items-center gap-2">
-                          <FileText className="h-4 w-4" />
+                          <DescriptionIcon className="h-4 w-4" />
                           Total Invoiced
                         </p>
                       </CardHeader>
@@ -264,7 +268,7 @@ export function StudentFeeSearch() {
                     <Card>
                       <CardHeader className="pb-2">
                         <p className="text-sm text-muted-foreground flex items-center gap-2">
-                          <DollarSign className="h-4 w-4" />
+                          <AttachMoneyIcon className="h-4 w-4" />
                           Total Paid
                         </p>
                       </CardHeader>
@@ -280,7 +284,7 @@ export function StudentFeeSearch() {
                     <Card>
                       <CardHeader className="pb-2">
                         <p className="text-sm text-muted-foreground flex items-center gap-2">
-                          <AlertCircle className="h-4 w-4" />
+                          <ErrorIcon className="h-4 w-4" />
                           Balance Due
                         </p>
                       </CardHeader>
@@ -428,14 +432,14 @@ export function StudentFeeSearch() {
                 </>
               ) : (
                 <Alert>
-                  <AlertCircle className="h-4 w-4" />
+                  <ErrorIcon className="h-4 w-4" />
                   <AlertDescription>No fee information found for this student</AlertDescription>
                 </Alert>
               )}
             </>
           ) : (
             <Alert>
-              <AlertCircle className="h-4 w-4" />
+              <ErrorIcon className="h-4 w-4" />
               <AlertDescription>
                 No students found matching "{activeSearch}". Try a different search term.
               </AlertDescription>

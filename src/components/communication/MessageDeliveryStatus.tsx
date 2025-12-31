@@ -5,6 +5,11 @@
  */
 
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import AccessTimeIcon from "@mui/icons-material/AccessTime";
+import CancelIcon from "@mui/icons-material/Cancel";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import ErrorIcon from "@mui/icons-material/Error";
+import RefreshIcon from "@mui/icons-material/Refresh";
 import { supabase } from "@/integrations/supabase/client";
 import {
   Card,
@@ -24,13 +29,6 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import {
-  CheckCircle2,
-  Clock,
-  XCircle,
-  RefreshCw,
-  AlertCircle,
-} from "lucide-react";
 import { format } from "date-fns";
 import { useToast } from "@/hooks/use-toast";
 import { useMessage } from "@/hooks/use-messages";
@@ -229,14 +227,14 @@ export function MessageDeliveryStatus({
     switch (status) {
       case "delivered":
       case "read":
-        return <CheckCircle2 className="h-4 w-4 text-success" />;
+        return <CheckCircleIcon className="h-4 w-4 text-success" />;
       case "sent":
-        return <Clock className="h-4 w-4 text-muted-foreground" />;
+        return <AccessTimeIcon className="h-4 w-4 text-muted-foreground" />;
       case "failed":
-        return <XCircle className="h-4 w-4 text-destructive" />;
+        return <CancelIcon className="h-4 w-4 text-destructive" />;
       default:
         return (
-          <Clock className="h-4 w-4 text-muted-foreground animate-pulse" />
+          <AccessTimeIcon className="h-4 w-4 text-muted-foreground animate-pulse" />
         );
     }
   };
@@ -265,7 +263,7 @@ export function MessageDeliveryStatus({
       <Card>
         <CardContent className="py-8">
           <div className="flex items-center justify-center">
-            <RefreshCw className="h-6 w-6 animate-spin text-muted-foreground" />
+            <RefreshIcon className="h-6 w-6 animate-spin text-muted-foreground" />
           </div>
         </CardContent>
       </Card>
@@ -275,7 +273,7 @@ export function MessageDeliveryStatus({
   if (!recipients || recipients.length === 0) {
     return (
       <Alert>
-        <AlertCircle className="h-4 w-4" />
+        <ErrorIcon className="h-4 w-4" />
         <AlertDescription>
           No delivery information available for this message.
         </AlertDescription>
@@ -367,7 +365,7 @@ export function MessageDeliveryStatus({
                       disabled={retryFailed.isPending}
                       className="flex items-center gap-1"
                     >
-                      <RefreshCw className="h-3 w-3" />
+                      <RefreshIcon className="h-3 w-3" />
                       Retry
                     </Button>
                   )}

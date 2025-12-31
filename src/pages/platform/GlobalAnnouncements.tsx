@@ -4,6 +4,12 @@
  */
 
 import { useState } from "react";
+import AddIcon from "@mui/icons-material/Add";
+import CampaignIcon from "@mui/icons-material/Campaign";
+import CircularProgress from "@mui/material/CircularProgress";
+import DeleteIcon from "@mui/icons-material/Delete";
+import EditIcon from "@mui/icons-material/Edit";
+import ErrorIcon from "@mui/icons-material/Error";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -13,7 +19,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Megaphone, Plus, Edit, Trash2, Loader2, AlertCircle } from "lucide-react";
 import { toast } from "sonner";
 import { format } from "date-fns";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -141,7 +146,7 @@ export default function GlobalAnnouncements() {
           setEditingAnnouncement(null);
           setIsDialogOpen(true);
         }}>
-          <Plus className="mr-2 h-4 w-4" />
+          <AddIcon className="mr-2 h-4 w-4" />
           New Announcement
         </Button>
       </div>
@@ -149,7 +154,7 @@ export default function GlobalAnnouncements() {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <Megaphone className="h-5 w-5" />
+            <CampaignIcon className="h-5 w-5" />
             Active Announcements
           </CardTitle>
           <CardDescription>
@@ -159,7 +164,7 @@ export default function GlobalAnnouncements() {
         <CardContent>
           {isLoading ? (
             <div className="flex items-center justify-center py-12">
-              <Loader2 className="h-8 w-8 animate-spin" />
+              <CircularProgress className="h-8 w-8 animate-spin" />
             </div>
           ) : (
             <Table>
@@ -213,14 +218,14 @@ export default function GlobalAnnouncements() {
                             size="sm"
                             onClick={() => handleEdit(announcement)}
                           >
-                            <Edit className="h-4 w-4" />
+                            <EditIcon className="h-4 w-4" />
                           </Button>
                           <Button
                             variant="ghost"
                             size="sm"
                             onClick={() => handleDelete(announcement.id)}
                           >
-                            <Trash2 className="h-4 w-4" />
+                            <DeleteIcon className="h-4 w-4" />
                           </Button>
                         </div>
                       </TableCell>
@@ -328,7 +333,7 @@ export default function GlobalAnnouncements() {
             <Button onClick={handleSave} disabled={isCreating || isUpdating}>
               {(isCreating || isUpdating) ? (
                 <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  <CircularProgress className="mr-2 h-4 w-4 animate-spin" />
                   Saving...
                 </>
               ) : (

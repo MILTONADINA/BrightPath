@@ -4,6 +4,11 @@
  */
 
 import { useState } from "react";
+import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
+import BusinessIcon from "@mui/icons-material/Business";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import CircularProgress from "@mui/material/CircularProgress";
+import PeopleIcon from "@mui/icons-material/People";
 import { useNavigate } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -15,7 +20,6 @@ import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { useToast } from "@/hooks/use-toast";
-import { Loader2, Building2, Users, DollarSign, CheckCircle } from "lucide-react";
 
 const networkSchema = z.object({
   name: z.string().min(2, "Name must be at least 2 characters"),
@@ -95,10 +99,10 @@ export default function NetworkWizard() {
       {/* Progress Steps */}
       <div className="flex items-center justify-between mb-8">
         {[
-          { num: 1, label: "Network Info", icon: Building2 },
-          { num: 2, label: "Add Institutions", icon: Users },
-          { num: 3, label: "Assign Plans", icon: DollarSign },
-          { num: 4, label: "Complete", icon: CheckCircle },
+          { num: 1, label: "Network Info", icon: BusinessIcon },
+          { num: 2, label: "Add Institutions", icon: PeopleIcon },
+          { num: 3, label: "Assign Plans", icon: AttachMoneyIcon },
+          { num: 4, label: "Complete", icon: CheckCircleIcon },
         ].map((s) => (
           <div key={s.num} className="flex items-center">
             <div
@@ -163,7 +167,7 @@ export default function NetworkWizard() {
                   )}
                 />
                 <Button type="submit" disabled={isLoading}>
-                  {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                  {isLoading && <CircularProgress className="mr-2 h-4 w-4 animate-spin" />}
                   Continue
                 </Button>
               </form>
@@ -213,7 +217,7 @@ export default function NetworkWizard() {
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="flex items-center space-x-2 text-green-600">
-              <CheckCircle className="h-5 w-5" />
+              <CheckCircleIcon className="h-5 w-5" />
               <span>Network created successfully</span>
             </div>
             <Button onClick={completeWizard}>Go to Networks</Button>

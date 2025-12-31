@@ -1,6 +1,7 @@
 import { useState } from "react";
+import ArrowBackIcon from "@mui/icons-material/ArrowBack";
+import BusinessIcon from "@mui/icons-material/Business";
 import { useNavigate } from "react-router-dom";
-import { ArrowLeft, Building2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -92,7 +93,7 @@ export default function GroupOrganization() {
     <div className="min-h-screen bg-background p-4 md:p-8">
       <div className="max-w-3xl mx-auto">
         <Button variant="ghost" onClick={() => navigate("/onboarding/welcome")} className="mb-6">
-          <ArrowLeft className="h-4 w-4 mr-2" />
+          <ArrowBackIcon className="h-4 w-4 mr-2" />
           Back
         </Button>
 
@@ -100,7 +101,7 @@ export default function GroupOrganization() {
           <CardHeader>
             <div className="flex items-center gap-3 mb-2">
               <div className="p-2 rounded-lg bg-primary/10">
-                <Building2 className="h-6 w-6 text-primary" />
+                <BusinessIcon className="h-6 w-6 text-primary" />
               </div>
               <CardTitle className="text-2xl">Create your organization</CardTitle>
             </div>

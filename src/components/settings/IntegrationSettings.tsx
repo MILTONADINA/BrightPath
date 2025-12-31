@@ -1,9 +1,12 @@
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import CheckIcon from "@mui/icons-material/Check";
+import CloseIcon from "@mui/icons-material/Close";
+import CreditCardIcon from "@mui/icons-material/CreditCard";
+import SettingsIcon from "@mui/icons-material/Settings";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
-import { Check, X, Settings, CreditCard } from "lucide-react";
 import { PaymentGatewaySettings } from "./PaymentGatewaySettings";
 import { useState } from "react";
 
@@ -136,7 +139,7 @@ export function IntegrationSettings() {
           <div className="flex items-center justify-between">
             <div>
               <CardTitle className="flex items-center gap-2">
-                <CreditCard className="h-5 w-5" />
+                <CreditCardIcon className="h-5 w-5" />
                 Payment Gateways
               </CardTitle>
               <CardDescription>
@@ -179,9 +182,9 @@ export function IntegrationSettings() {
                         variant={integration.configured ? "default" : "secondary"}
                       >
                         {integration.configured ? (
-                          <Check className="h-3 w-3 mr-1" />
+                          <CheckIcon className="h-3 w-3 mr-1" />
                         ) : (
-                          <X className="h-3 w-3 mr-1" />
+                          <CloseIcon className="h-3 w-3 mr-1" />
                         )}
                         {integration.configured ? "Active" : "Inactive"}
                       </Badge>
@@ -201,7 +204,7 @@ export function IntegrationSettings() {
                       size="sm"
                       className="w-full"
                     >
-                      <Settings className="mr-2 h-4 w-4" />
+                      <SettingsIcon className="mr-2 h-4 w-4" />
                       Configure
                     </Button>
                   </CardContent>

@@ -5,8 +5,12 @@
  */
 
 import { useNavigate, useLocation } from "react-router-dom";
+import BarChartIcon from "@mui/icons-material/BarChart";
+import DescriptionIcon from "@mui/icons-material/Description";
+import HomeIcon from "@mui/icons-material/Home";
+import PeopleIcon from "@mui/icons-material/People";
+import SettingsIcon from "@mui/icons-material/Settings";
 import { cn } from "@/lib/utils";
-import { Home, Users, FileText, BarChart3, Settings } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 
 interface NavItem {
@@ -21,34 +25,34 @@ const PRIMARY_NAV_ITEMS: NavItem[] = [
   {
     id: "home",
     label: "Home",
-    icon: Home,
+    icon: HomeIcon,
     path: "/dashboard",
   },
   {
     id: "students",
     label: "Students",
-    icon: Users,
+    icon: PeopleIcon,
     path: "/students",
     roles: ["admin", "principal", "teacher"],
   },
   {
     id: "grades",
     label: "Grades",
-    icon: FileText,
+    icon: DescriptionIcon,
     path: "/grades",
     roles: ["admin", "principal", "teacher", "exam_officer", "hod"],
   },
   {
     id: "reports",
     label: "Reports",
-    icon: BarChart3,
+    icon: BarChartIcon,
     path: "/reports",
     roles: ["admin", "principal"],
   },
   {
     id: "settings",
     label: "Settings",
-    icon: Settings,
+    icon: SettingsIcon,
     path: "/settings",
   },
 ];

@@ -4,13 +4,19 @@
  */
 
 import { useState } from "react";
+import CheckIcon from "@mui/icons-material/Check";
+import CircularProgress from "@mui/material/CircularProgress";
+import CloseIcon from "@mui/icons-material/Close";
+import MailIcon from "@mui/icons-material/Mail";
+import SecurityIcon from "@mui/icons-material/Security";
+import SmartphoneIcon from "@mui/icons-material/Smartphone";
+import VpnKeyIcon from "@mui/icons-material/VpnKey";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { useMFA } from "@/hooks/useMFA";
-import { Shield, Smartphone, Mail, Key, Check, X, Loader2 } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 
 export function MFASetup() {
@@ -20,17 +26,17 @@ export function MFASetup() {
 
   const methodConfig = {
     totp: {
-      icon: Key,
+      icon: VpnKeyIcon,
       label: "Authenticator App",
       description: "Use Google Authenticator or similar apps",
     },
     sms: {
-      icon: Smartphone,
+      icon: SmartphoneIcon,
       label: "SMS",
       description: "Receive codes via text message",
     },
     email: {
-      icon: Mail,
+      icon: MailIcon,
       label: "Email",
       description: "Receive codes via email",
     },
@@ -60,7 +66,7 @@ export function MFASetup() {
       <Card>
         <CardHeader>
           <div className="flex items-center gap-3">
-            <Shield className="h-6 w-6 text-primary" />
+            <SecurityIcon className="h-6 w-6 text-primary" />
             <div>
               <CardTitle>Multi-Factor Authentication</CardTitle>
               <CardDescription>
@@ -88,7 +94,7 @@ export function MFASetup() {
                         <p className="font-medium">{config.label}</p>
                         {method.is_verified ? (
                           <Badge variant="secondary" className="mt-1">
-                            <Check className="h-3 w-3 mr-1" />
+                            <CheckIcon className="h-3 w-3 mr-1" />
                             Verified
                           </Badge>
                         ) : (
@@ -103,7 +109,7 @@ export function MFASetup() {
                       size="sm"
                       onClick={() => removeMFA(method.id)}
                     >
-                      <X className="h-4 w-4" />
+                      <CloseIcon className="h-4 w-4" />
                     </Button>
                   </div>
                 );
@@ -136,7 +142,7 @@ export function MFASetup() {
                             {config.description}
                           </div>
                         </div>
-                        {alreadyActive && <Check className="h-4 w-4 text-green-600" />}
+                        {alreadyActive && <CheckIcon className="h-4 w-4 text-green-600" />}
                       </Button>
                     </DialogTrigger>
                     <DialogContent>
@@ -173,7 +179,7 @@ export function MFASetup() {
                           disabled={verificationCode.length !== 6 || isVerifying}
                           className="w-full"
                         >
-                          {isVerifying && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                          {isVerifying && <CircularProgress className="mr-2 h-4 w-4 animate-spin" />}
                           Verify
                         </Button>
                       </div>

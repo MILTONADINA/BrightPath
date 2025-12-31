@@ -1,9 +1,9 @@
 import { useAuth } from "@/contexts/AuthContext";
+import ErrorIcon from "@mui/icons-material/Error";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { AlertCircle } from "lucide-react";
 import { StudentStatsCard } from "@/components/grades/StudentStatsCard";
 import { DashboardLayout } from "@/components/DashboardLayout";
 
@@ -74,7 +74,7 @@ export default function StudentGrades() {
     return (
       <DashboardLayout>
         <Alert variant="destructive">
-          <AlertCircle className="h-4 w-4" />
+          <ErrorIcon className="h-4 w-4" />
           <AlertDescription>
             {studentError?.message || gradesError?.message || "Failed to load grades. Please try again."}
           </AlertDescription>
@@ -87,7 +87,7 @@ export default function StudentGrades() {
     return (
       <DashboardLayout>
         <Alert variant="destructive">
-          <AlertCircle className="h-4 w-4" />
+          <ErrorIcon className="h-4 w-4" />
           <AlertDescription>Student profile not found</AlertDescription>
         </Alert>
       </DashboardLayout>

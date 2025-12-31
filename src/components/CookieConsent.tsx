@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { X } from 'lucide-react';
+import CloseIcon from "@mui/icons-material/Close";
 
 interface CookiePreferences {
     essential: boolean;
@@ -137,7 +137,7 @@ export function CookieConsent() {
                                     onClick={() => setShowPreferences(false)}
                                     className="text-gray-400 hover:text-gray-600"
                                 >
-                                    <X className="w-6 h-6" />
+                                    <CloseIcon className="w-6 h-6" />
                                 </button>
                             </div>
 

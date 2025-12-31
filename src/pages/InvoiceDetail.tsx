@@ -1,4 +1,7 @@
 import { useState } from "react";
+import ArrowBackIcon from "@mui/icons-material/ArrowBack";
+import CreditCardIcon from "@mui/icons-material/CreditCard";
+import DownloadIcon from "@mui/icons-material/Download";
 import { useParams, useNavigate } from "react-router-dom";
 import { DashboardLayout } from "@/components/DashboardLayout";
 import {
@@ -9,7 +12,6 @@ import {
   CardDescription,
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, CreditCard, Download } from "lucide-react";
 import {
   Table,
   TableBody,
@@ -102,7 +104,7 @@ const InvoiceDetail = () => {
               }}
               aria-label="Go back to fees"
             >
-              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+              <ArrowBackIcon className="h-4 w-4" aria-hidden="true" />
             </Button>
             <div>
               <h1 className="text-3xl font-bold">{invoice.invoice_number}</h1>
@@ -116,7 +118,7 @@ const InvoiceDetail = () => {
                   variant="outline"
                   onClick={() => setIsPaymentDialogOpen(true)}
                 >
-                  <CreditCard className="mr-2 h-4 w-4" />
+                  <CreditCardIcon className="mr-2 h-4 w-4" />
                   Record Payment
                 </Button>
                 <Button onClick={() => setIsMpesaDialogOpen(true)}>
@@ -143,7 +145,7 @@ const InvoiceDetail = () => {
               </Button>
             )}
             <Button variant="outline">
-              <Download className="mr-2 h-4 w-4" />
+              <DownloadIcon className="mr-2 h-4 w-4" />
               Download PDF
             </Button>
           </div>

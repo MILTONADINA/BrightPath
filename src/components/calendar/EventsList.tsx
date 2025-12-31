@@ -1,4 +1,7 @@
 import { useAuth } from "@/contexts/AuthContext";
+import DeleteIcon from "@mui/icons-material/Delete";
+import EditIcon from "@mui/icons-material/Edit";
+import VisibilityIcon from "@mui/icons-material/Visibility";
 import { useCalendarEvents } from "@/hooks/useCalendarEvents";
 import {
   Table,
@@ -10,7 +13,6 @@ import {
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Eye, Trash2, Edit } from "lucide-react";
 import { format } from "date-fns";
 
 interface EventsListProps {
@@ -67,13 +69,13 @@ export default function EventsList({ selectedDate }: EventsListProps) {
                 <TableCell className="text-right">
                   <div className="flex justify-end gap-2">
                     <Button variant="ghost" size="icon" aria-label="View event">
-                      <Eye className="h-4 w-4" aria-hidden="true" />
+                      <VisibilityIcon className="h-4 w-4" aria-hidden="true" />
                     </Button>
                     <Button variant="ghost" size="icon" aria-label="Edit event">
-                      <Edit className="h-4 w-4" aria-hidden="true" />
+                      <EditIcon className="h-4 w-4" aria-hidden="true" />
                     </Button>
                     <Button variant="ghost" size="icon" aria-label="Delete event">
-                      <Trash2 className="h-4 w-4" aria-hidden="true" />
+                      <DeleteIcon className="h-4 w-4" aria-hidden="true" />
                     </Button>
                   </div>
                 </TableCell>

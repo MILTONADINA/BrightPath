@@ -89,7 +89,7 @@ export function useCreateLeaveRequest() {
             queryClient.invalidateQueries({ queryKey: ['leave-balance'] });
             toast.success('Leave request submitted successfully');
         },
-        onError: (error: Error) => {
+        onError: (error: any) => {
             toast.error(error.response?.data?.message || 'Failed to submit leave request');
         },
     });
@@ -108,7 +108,7 @@ export function useApproveLeave() {
             queryClient.invalidateQueries({ queryKey: ['leave-balance'] });
             toast.success('Leave request approved');
         },
-        onError: (error: Error) => {
+        onError: (error: any) => {
             toast.error(error.response?.data?.message || 'Failed to approve leave');
         },
     });
@@ -126,7 +126,7 @@ export function useRejectLeave() {
             queryClient.invalidateQueries({ queryKey: ['leave-requests'] });
             toast.success('Leave request rejected');
         },
-        onError: (error: Error) => {
+        onError: (error: any) => {
             toast.error(error.response?.data?.message || 'Failed to reject leave');
         },
     });
@@ -145,7 +145,7 @@ export function useCancelLeave() {
             queryClient.invalidateQueries({ queryKey: ['leave-balance'] });
             toast.success('Leave request cancelled');
         },
-        onError: (error: Error) => {
+        onError: (error: any) => {
             toast.error(error.response?.data?.message || 'Failed to cancel leave');
         },
     });

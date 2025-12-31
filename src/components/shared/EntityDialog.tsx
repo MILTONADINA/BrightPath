@@ -1,4 +1,5 @@
 import { ReactNode } from "react";
+import CircularProgress from "@mui/material/CircularProgress";
 import { UseFormReturn, FieldValues } from "react-hook-form";
 import {
   Dialog,
@@ -10,7 +11,6 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Form } from "@/components/ui/form";
-import { Loader2 } from "lucide-react";
 import { ScrollArea } from "@/components/ui/scroll-area";
 
 interface EntityDialogProps<TFormValues extends FieldValues> {
@@ -73,7 +73,7 @@ export function EntityDialog<TFormValues extends FieldValues = FieldValues>({
                 {cancelLabel}
               </Button>
               <Button type="submit" disabled={isSubmitting}>
-                {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                {isSubmitting && <CircularProgress className="mr-2 h-4 w-4 animate-spin" />}
                 {submitLabel}
               </Button>
             </DialogFooter>
@@ -131,7 +131,7 @@ export function ConfirmationDialog({
             onClick={onConfirm}
             disabled={isLoading}
           >
-            {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+            {isLoading && <CircularProgress className="mr-2 h-4 w-4 animate-spin" />}
             {confirmLabel}
           </Button>
         </DialogFooter>

@@ -1,10 +1,14 @@
 import { useState } from "react";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import ContentCopyIcon from "@mui/icons-material/ContentCopy";
+import DeleteIcon from "@mui/icons-material/Delete";
+import ErrorIcon from "@mui/icons-material/Error";
+import RefreshIcon from "@mui/icons-material/Refresh";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { AlertCircle, PlayCircle, Trash2, Copy, CheckCircle, RefreshCw } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { TestAccount, SeedResult } from "@/types/common";
@@ -98,7 +102,7 @@ export function TestAccountsTab() {
               variant="outline"
             >
               {isLoading && seedMode === 'smoke' ? (
-                <RefreshCw className="h-4 w-4 mr-2 animate-spin" />
+                <RefreshIcon className="h-4 w-4 mr-2 animate-spin" />
               ) : (
                 <PlayCircle className="h-4 w-4 mr-2" />
               )}
@@ -111,7 +115,7 @@ export function TestAccountsTab() {
               variant="default"
             >
               {isLoading && seedMode === 'full' ? (
-                <RefreshCw className="h-4 w-4 mr-2 animate-spin" />
+                <RefreshIcon className="h-4 w-4 mr-2 animate-spin" />
               ) : (
                 <PlayCircle className="h-4 w-4 mr-2" />
               )}
@@ -124,14 +128,14 @@ export function TestAccountsTab() {
               variant="destructive"
               className="ml-auto"
             >
-              <Trash2 className="h-4 w-4 mr-2" />
+              <DeleteIcon className="h-4 w-4 mr-2" />
               Clear Test Data
             </Button>
           </div>
 
           {lastSeeded && (
             <Alert>
-              <CheckCircle className="h-4 w-4" />
+              <CheckCircleIcon className="h-4 w-4" />
               <AlertDescription>
                 Last seeded: {new Date(lastSeeded).toLocaleString()}
               </AlertDescription>
@@ -140,7 +144,7 @@ export function TestAccountsTab() {
 
           {/* Test Data Structure */}
           <Alert>
-            <AlertCircle className="h-4 w-4" />
+            <ErrorIcon className="h-4 w-4" />
             <AlertDescription>
               <strong>Test Dataset Structure:</strong>
               <ul className="list-disc list-inside mt-2 space-y-1">
@@ -211,7 +215,7 @@ export function TestAccountsTab() {
                           variant="ghost"
                           onClick={() => copyCredentials(account.email, account.password || '')}
                         >
-                          <Copy className="h-4 w-4" />
+                          <ContentCopyIcon className="h-4 w-4" />
                         </Button>
                       </TableCell>
                     </TableRow>

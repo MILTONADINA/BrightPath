@@ -1,4 +1,9 @@
 import { useState } from "react";
+import AddIcon from "@mui/icons-material/Add";
+import ContentCopyIcon from "@mui/icons-material/ContentCopy";
+import DeleteIcon from "@mui/icons-material/Delete";
+import DescriptionIcon from "@mui/icons-material/Description";
+import EditIcon from "@mui/icons-material/Edit";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -13,7 +18,6 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { FileText, Plus, Edit, Trash2, Copy } from "lucide-react";
 
 interface MessageTemplate {
   id: string;
@@ -107,14 +111,14 @@ export function TemplatesTab() {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <FileText className="h-5 w-5" />
+            <DescriptionIcon className="h-5 w-5" />
             Message Templates
           </CardTitle>
         </CardHeader>
         <CardContent>
           {!isCreating ? (
             <Button onClick={() => setIsCreating(true)}>
-              <Plus className="h-4 w-4 mr-2" />
+              <AddIcon className="h-4 w-4 mr-2" />
               Create New Template
             </Button>
           ) : (
@@ -170,7 +174,7 @@ export function TemplatesTab() {
               
               <div className="flex gap-2">
                 <Button onClick={handleCreateTemplate}>
-                  <Plus className="h-4 w-4 mr-2" />
+                  <AddIcon className="h-4 w-4 mr-2" />
                   Create Template
                 </Button>
                 <Button variant="outline" onClick={() => setIsCreating(false)}>
@@ -216,21 +220,21 @@ export function TemplatesTab() {
                   <TableCell>
                     <div className="flex gap-2">
                       <Button variant="outline" size="sm">
-                        <Edit className="h-4 w-4" />
+                        <EditIcon className="h-4 w-4" />
                       </Button>
                       <Button 
                         variant="outline" 
                         size="sm"
                         onClick={() => handleCopyTemplate(template)}
                       >
-                        <Copy className="h-4 w-4" />
+                        <ContentCopyIcon className="h-4 w-4" />
                       </Button>
                       <Button 
                         variant="outline" 
                         size="sm"
                         onClick={() => handleDeleteTemplate(template.id)}
                       >
-                        <Trash2 className="h-4 w-4" />
+                        <DeleteIcon className="h-4 w-4" />
                       </Button>
                     </div>
                   </TableCell>

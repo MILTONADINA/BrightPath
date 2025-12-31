@@ -5,6 +5,10 @@
  */
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import CircularProgress from "@mui/material/CircularProgress";
+import ErrorIcon from "@mui/icons-material/Error";
+import SecurityIcon from "@mui/icons-material/Security";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -12,7 +16,6 @@ import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { usePaymentGatewaySettings } from "@/hooks/usePaymentGatewaySettings";
-import { Loader2, Shield, CheckCircle2, AlertCircle } from "lucide-react";
 
 export function PaymentGatewaySettings() {
   const {
@@ -51,7 +54,7 @@ export function PaymentGatewaySettings() {
     return (
       <Card>
         <CardContent className="flex items-center justify-center py-8">
-          <Loader2 className="h-6 w-6 animate-spin" />
+          <CircularProgress className="h-6 w-6 animate-spin" />
         </CardContent>
       </Card>
     );
@@ -61,7 +64,7 @@ export function PaymentGatewaySettings() {
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
-          <Shield className="h-5 w-5" />
+          <SecurityIcon className="h-5 w-5" />
           Payment Gateway Configuration
         </CardTitle>
         <CardDescription>
@@ -73,17 +76,17 @@ export function PaymentGatewaySettings() {
           <TabsList className="grid w-full grid-cols-2">
             <TabsTrigger value="mpesa" className="flex items-center gap-2">
               M-Pesa
-              {mpesaConfigured && <CheckCircle2 className="h-4 w-4 text-success" />}
+              {mpesaConfigured && <CheckCircleIcon className="h-4 w-4 text-success" />}
             </TabsTrigger>
             <TabsTrigger value="stripe" className="flex items-center gap-2">
               Stripe
-              {stripeConfigured && <CheckCircle2 className="h-4 w-4 text-success" />}
+              {stripeConfigured && <CheckCircleIcon className="h-4 w-4 text-success" />}
             </TabsTrigger>
           </TabsList>
 
           <TabsContent value="mpesa" className="space-y-4">
             <Alert>
-              <AlertCircle className="h-4 w-4" />
+              <ErrorIcon className="h-4 w-4" />
               <AlertDescription>
                 Get your M-Pesa credentials from{" "}
                 <a
@@ -175,7 +178,7 @@ export function PaymentGatewaySettings() {
                   disabled={isSaving}
                   className="flex-1"
                 >
-                  {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                  {isSaving && <CircularProgress className="mr-2 h-4 w-4 animate-spin" />}
                   Save M-Pesa Settings
                 </Button>
                 <Button
@@ -183,7 +186,7 @@ export function PaymentGatewaySettings() {
                   disabled={!mpesaConfigured || isTesting === "mpesa"}
                   variant="outline"
                 >
-                  {isTesting === "mpesa" && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                  {isTesting === "mpesa" && <CircularProgress className="mr-2 h-4 w-4 animate-spin" />}
                   Test Connection
                 </Button>
               </div>
@@ -192,7 +195,7 @@ export function PaymentGatewaySettings() {
 
           <TabsContent value="stripe" className="space-y-4">
             <Alert>
-              <AlertCircle className="h-4 w-4" />
+              <ErrorIcon className="h-4 w-4" />
               <AlertDescription>
                 Get your Stripe credentials from{" "}
                 <a
@@ -271,7 +274,7 @@ export function PaymentGatewaySettings() {
                   disabled={isSaving}
                   className="flex-1"
                 >
-                  {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                  {isSaving && <CircularProgress className="mr-2 h-4 w-4 animate-spin" />}
                   Save Stripe Settings
                 </Button>
                 <Button
@@ -279,7 +282,7 @@ export function PaymentGatewaySettings() {
                   disabled={!stripeConfigured || isTesting === "stripe"}
                   variant="outline"
                 >
-                  {isTesting === "stripe" && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                  {isTesting === "stripe" && <CircularProgress className="mr-2 h-4 w-4 animate-spin" />}
                   Test Connection
                 </Button>
               </div>

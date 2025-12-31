@@ -9,6 +9,14 @@
  */
 
 import { useState } from "react";
+import AccessTimeIcon from "@mui/icons-material/AccessTime";
+import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
+import CancelIcon from "@mui/icons-material/Cancel";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import DescriptionIcon from "@mui/icons-material/Description";
+import ErrorIcon from "@mui/icons-material/Error";
+import PeopleIcon from "@mui/icons-material/People";
+import SchoolIcon from "@mui/icons-material/School";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -21,16 +29,6 @@ import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { format } from "date-fns";
-import {
-  CheckCircle,
-  XCircle,
-  Clock,
-  FileText,
-  Calendar,
-  Users,
-  AlertCircle,
-  GraduationCap,
-} from "lucide-react";
 
 interface Assessment {
   id: string;
@@ -224,13 +222,13 @@ const Approvals = () => {
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-4">
               <div className="flex items-center gap-2">
-                <Clock className="h-4 w-4 text-muted-foreground" />
+                <AccessTimeIcon className="h-4 w-4 text-muted-foreground" />
                 <span className="text-sm font-medium">{totalPending} pending items</span>
               </div>
             </div>
             {totalPending === 0 && (
               <Badge variant="outline" className="gap-1">
-                <CheckCircle className="h-3 w-3 text-green-600" />
+                <CheckCircleIcon className="h-3 w-3 text-green-600" />
                 All clear
               </Badge>
             )}
@@ -242,14 +240,14 @@ const Approvals = () => {
       <Tabs value={activeTab} onValueChange={setActiveTab}>
         <TabsList className="grid w-full grid-cols-2">
           <TabsTrigger value="assessments" className="gap-2">
-            <FileText className="h-4 w-4" />
+            <DescriptionIcon className="h-4 w-4" />
             Assessments
             {pendingAssessments && pendingAssessments.length > 0 && (
               <Badge variant="secondary" className="ml-1">{pendingAssessments.length}</Badge>
             )}
           </TabsTrigger>
           <TabsTrigger value="leave" className="gap-2">
-            <Calendar className="h-4 w-4" />
+            <CalendarTodayIcon className="h-4 w-4" />
             Leave Requests
             {pendingLeaveRequests && pendingLeaveRequests.length > 0 && (
               <Badge variant="secondary" className="ml-1">{pendingLeaveRequests.length}</Badge>
@@ -262,7 +260,7 @@ const Approvals = () => {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <GraduationCap className="h-5 w-5" />
+                <SchoolIcon className="h-5 w-5" />
                 Pending Assessment Releases
               </CardTitle>
               <CardDescription>
@@ -272,7 +270,7 @@ const Approvals = () => {
             <CardContent>
               {!pendingAssessments || pendingAssessments.length === 0 ? (
                 <Alert>
-                  <CheckCircle className="h-4 w-4 text-green-600" />
+                  <CheckCircleIcon className="h-4 w-4 text-green-600" />
                   <AlertDescription>
                     No assessments pending release. All assessments have been published.
                   </AlertDescription>
@@ -300,7 +298,7 @@ const Approvals = () => {
                           onClick={() => approveAssessmentMutation.mutate(assessment.id)}
                           disabled={approveAssessmentMutation.isPending}
                         >
-                          <CheckCircle className="mr-2 h-4 w-4" />
+                          <CheckCircleIcon className="mr-2 h-4 w-4" />
                           Publish
                         </Button>
                       </div>
@@ -317,7 +315,7 @@ const Approvals = () => {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <Users className="h-5 w-5" />
+                <PeopleIcon className="h-5 w-5" />
                 Staff Leave Requests
               </CardTitle>
               <CardDescription>
@@ -327,7 +325,7 @@ const Approvals = () => {
             <CardContent>
               {!pendingLeaveRequests || pendingLeaveRequests.length === 0 ? (
                 <Alert>
-                  <CheckCircle className="h-4 w-4 text-green-600" />
+                  <CheckCircleIcon className="h-4 w-4 text-green-600" />
                   <AlertDescription>
                     No pending leave requests.
                   </AlertDescription>
@@ -359,7 +357,7 @@ const Approvals = () => {
                           onClick={() => denyLeaveRequestMutation.mutate(request.id)}
                           disabled={denyLeaveRequestMutation.isPending}
                         >
-                          <XCircle className="mr-2 h-4 w-4" />
+                          <CancelIcon className="mr-2 h-4 w-4" />
                           Deny
                         </Button>
                         <Button
@@ -367,7 +365,7 @@ const Approvals = () => {
                           onClick={() => approveLeaveRequestMutation.mutate(request.id)}
                           disabled={approveLeaveRequestMutation.isPending}
                         >
-                          <CheckCircle className="mr-2 h-4 w-4" />
+                          <CheckCircleIcon className="mr-2 h-4 w-4" />
                           Approve
                         </Button>
                       </div>

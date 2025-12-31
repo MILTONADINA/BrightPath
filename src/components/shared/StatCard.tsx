@@ -1,11 +1,11 @@
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
-import { LucideIcon } from "lucide-react";
+import SvgIconComponent from "@mui/icons-material/SvgIcon";
 import { cn } from "@/lib/utils";
 
 interface StatCardProps {
   title: string;
   value: string | number;
-  icon: LucideIcon;
+  icon: SvgIconComponent;
   description?: string;
   trend?: {
     value: number;

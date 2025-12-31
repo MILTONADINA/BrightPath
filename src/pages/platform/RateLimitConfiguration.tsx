@@ -4,6 +4,10 @@
  */
 
 import { useState } from "react";
+import CircularProgress from "@mui/material/CircularProgress";
+import ErrorIcon from "@mui/icons-material/Error";
+import SaveIcon from "@mui/icons-material/Save";
+import TimelineIcon from "@mui/icons-material/Timeline";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -12,7 +16,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { Activity, Save, Loader2, AlertCircle } from "lucide-react";
 import { toast } from "sonner";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
@@ -110,7 +113,7 @@ export default function RateLimitConfiguration() {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <Activity className="h-5 w-5" />
+            <TimelineIcon className="h-5 w-5" />
             Current Rate Limits
           </CardTitle>
           <CardDescription>
@@ -120,7 +123,7 @@ export default function RateLimitConfiguration() {
         <CardContent>
           {isLoading ? (
             <div className="flex items-center justify-center py-12">
-              <Loader2 className="h-8 w-8 animate-spin" />
+              <CircularProgress className="h-8 w-8 animate-spin" />
             </div>
           ) : (
             <Table>
@@ -172,7 +175,7 @@ export default function RateLimitConfiguration() {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <AlertCircle className="h-5 w-5" />
+            <ErrorIcon className="h-5 w-5" />
             About Rate Limits
           </CardTitle>
         </CardHeader>
@@ -255,12 +258,12 @@ export default function RateLimitConfiguration() {
             <Button onClick={handleSave} disabled={updateMutation.isPending}>
               {updateMutation.isPending ? (
                 <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  <CircularProgress className="mr-2 h-4 w-4 animate-spin" />
                   Saving...
                 </>
               ) : (
                 <>
-                  <Save className="mr-2 h-4 w-4" />
+                  <SaveIcon className="mr-2 h-4 w-4" />
                   Save
                 </>
               )}

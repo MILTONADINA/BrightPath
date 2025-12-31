@@ -1,11 +1,14 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import ErrorIcon from "@mui/icons-material/Error";
+import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import { TrendChart } from "./TrendChart";
 import { FeeCollectionCard } from "./FeeCollectionCard";
 import { InvoiceSummaryCard } from "./InvoiceSummaryCard";
 import { useAdvancedAnalytics } from "@/hooks/useAdvancedAnalytics";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { DollarSign, TrendingUp, AlertCircle, CheckCircle } from "lucide-react";
 import { formatCurrency } from "@/lib/utils";
 import { PlanGate } from "@/components/auth/PlanGate";
 
@@ -29,7 +32,7 @@ export function FinancialAnalytics() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4 sm:pb-3 md:pb-2 p-5 sm:p-4 md:p-6">
             <CardTitle className="text-base sm:text-sm md:text-sm font-medium">Total Revenue</CardTitle>
-            <DollarSign className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 text-muted-foreground" />
+            <AttachMoneyIcon className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent className="p-5 sm:p-4 md:p-6">
             <div className="text-3xl sm:text-2xl md:text-2xl font-bold">{formatCurrency(4250000)}</div>
@@ -41,7 +44,7 @@ export function FinancialAnalytics() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4 sm:pb-3 md:pb-2 p-5 sm:p-4 md:p-6">
             <CardTitle className="text-base sm:text-sm md:text-sm font-medium">Collection Rate</CardTitle>
-            <TrendingUp className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 text-muted-foreground" />
+            <TrendingUpIcon className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent className="p-5 sm:p-4 md:p-6">
             <div className="text-3xl sm:text-2xl md:text-2xl font-bold">87.3%</div>
@@ -53,7 +56,7 @@ export function FinancialAnalytics() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4 sm:pb-3 md:pb-2 p-5 sm:p-4 md:p-6">
             <CardTitle className="text-base sm:text-sm md:text-sm font-medium">Outstanding</CardTitle>
-            <AlertCircle className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 text-muted-foreground" />
+            <ErrorIcon className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent className="p-5 sm:p-4 md:p-6">
             <div className="text-3xl sm:text-2xl md:text-2xl font-bold">{formatCurrency(620000)}</div>
@@ -65,7 +68,7 @@ export function FinancialAnalytics() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4 sm:pb-3 md:pb-2 p-5 sm:p-4 md:p-6">
             <CardTitle className="text-base sm:text-sm md:text-sm font-medium">Paid This Month</CardTitle>
-            <CheckCircle className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 text-muted-foreground" />
+            <CheckCircleIcon className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent className="p-5 sm:p-4 md:p-6">
             <div className="text-3xl sm:text-2xl md:text-2xl font-bold">{formatCurrency(890000)}</div>

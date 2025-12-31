@@ -4,6 +4,10 @@
  */
 
 import { useState } from "react";
+import CircularProgress from "@mui/material/CircularProgress";
+import SecurityIcon from "@mui/icons-material/Security";
+import TranslateIcon from "@mui/icons-material/Translate";
+import WarningIcon from "@mui/icons-material/Warning";
 import { useAuth } from "@/contexts/AuthContext";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -14,7 +18,6 @@ import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
-import { Loader2, Brain, Shield, Languages, AlertTriangle } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { getFeaturesByCategory } from "@/lib/features/featureRegistry";
@@ -136,7 +139,7 @@ export default function AISettings() {
   if (isLoading) {
     return (
       <div className="flex items-center justify-center min-h-[400px]">
-        <Loader2 className="h-8 w-8 animate-spin" />
+        <CircularProgress className="h-8 w-8 animate-spin" />
       </div>
     );
   }
@@ -162,7 +165,7 @@ export default function AISettings() {
 
       {/* Privacy Warning */}
       <Alert>
-        <Shield className="h-4 w-4" />
+        <SecurityIcon className="h-4 w-4" />
         <AlertTitle>Local Processing Only</AlertTitle>
         <AlertDescription>
           All AI features run locally on your devices or on our secure edge network.
@@ -196,7 +199,7 @@ export default function AISettings() {
                       <Progress value={item.percentUsed} />
                       {isNearLimit && (
                         <p className="text-xs text-warning flex items-center gap-1">
-                          <AlertTriangle className="h-3 w-3" />
+                          <WarningIcon className="h-3 w-3" />
                           Approaching limit ({item.percentUsed}% used)
                         </p>
                       )}
@@ -335,7 +338,7 @@ export default function AISettings() {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <Shield className="h-5 w-5" />
+            <SecurityIcon className="h-5 w-5" />
             Privacy & Safety
           </CardTitle>
           <CardDescription>
@@ -364,7 +367,7 @@ export default function AISettings() {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <Languages className="h-5 w-5" />
+            <TranslateIcon className="h-5 w-5" />
             Language Preferences
           </CardTitle>
           <CardDescription>

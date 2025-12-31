@@ -14,21 +14,6 @@ import autoTable from 'jspdf-autotable';
 import { format } from 'date-fns';
 import { supabase } from '@/integrations/supabase/client';
 
-interface TranscriptCourse {
-    code: string;
-    name: string;
-    credits: number;
-    grade: string;
-    points: number;
-}
-
-interface InvoiceItem {
-    description: string;
-    quantity?: number;
-    unit_price: number;
-    total_amount: number;
-}
-
 export class PDFGenerator {
     private doc: jsPDF;
 
@@ -95,7 +80,7 @@ export class PDFGenerator {
         const avgScore = grades && grades.length > 0 ? totalScore / grades.length : 0;
         const totalPoints = grades?.reduce((sum, g) => sum + (g.points || 0), 0) || 0;
 
-        const finalY = (this.doc as jsPDF & { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY || 85;
+        const finalY = (this.doc as any).lastAutoTable.finalY || 85;
 
         // Summary
         this.doc.setFontSize(11);
@@ -155,7 +140,7 @@ export class PDFGenerator {
             yPos += 15;
 
             // Course grades table
-            const courseData = (transcript.courses as TranscriptCourse[] | undefined)?.map((c) => [
+            const courseData = transcript.courses?.map((c: any) => [
                 c.code,
                 c.name,
                 c.credits,
@@ -173,7 +158,7 @@ export class PDFGenerator {
         }
 
         // Certification
-        const finalY = (this.doc as jsPDF & { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY || yPos;
+        const finalY = (this.doc as any).lastAutoTable?.finalY || yPos;
         this.doc.setFontSize(10);
         this.doc.text('This is to certify that the above is a true record of the student\'s academic performance.', 20, finalY + 20);
 
@@ -220,7 +205,7 @@ export class PDFGenerator {
         this.doc.text(`Adm No: ${invoice.students.admission_number}`, 20, 77);
 
         // Line items table
-        const items = (invoice.invoice_items as InvoiceItem[]).map((item) => [
+        const items = invoice.invoice_items.map((item: any) => [
             item.description,
             item.quantity?.toString() || '1',
             `${invoice.currency} ${item.unit_price.toFixed(2)}`,
@@ -235,7 +220,7 @@ export class PDFGenerator {
             headStyles: { fillColor: [41, 128, 185] },
         });
 
-        const finalY = (this.doc as jsPDF & { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY || 95;
+        const finalY = (this.doc as any).lastAutoTable.finalY;
 
         // Totals
         this.doc.setFontSize(11);
@@ -286,7 +271,7 @@ export class PDFGenerator {
 
         // Group by day
         const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
-        const timetableData: (string | number)[][] = [];
+        const timetableData: any[] = [];
 
         days.forEach(day => {
             const dayEntries = entries?.filter(e => e.day_of_week === day.toLowerCase()) || [];

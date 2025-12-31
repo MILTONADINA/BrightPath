@@ -1,10 +1,13 @@
 import { useState, useEffect } from "react";
+import ApartmentIcon from "@mui/icons-material/Apartment";
+import CircularProgress from "@mui/material/CircularProgress";
+import ErrorIcon from "@mui/icons-material/Error";
+import SchoolIcon from "@mui/icons-material/School";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Loader2, AlertCircle, Building, School } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 
@@ -64,7 +67,7 @@ export default function Setup() {
             <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-primary/5 via-background to-secondary/5">
                 <Card className="w-full max-w-md">
                     <CardContent className="flex items-center justify-center py-12">
-                        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+                        <CircularProgress className="h-8 w-8 animate-spin text-primary" />
                     </CardContent>
                 </Card>
             </div>
@@ -82,7 +85,7 @@ export default function Setup() {
                 </CardHeader>
                 <CardContent className="space-y-6">
                     <Alert>
-                        <AlertCircle className="h-4 w-4" />
+                        <ErrorIcon className="h-4 w-4" />
                         <AlertDescription>
                             <strong>Welcome, {user?.user_metadata?.full_name || user?.email}!</strong>
                             <br />
@@ -98,7 +101,7 @@ export default function Setup() {
                             <CardContent className="p-6">
                                 <div className="flex flex-col items-center text-center space-y-4">
                                     <div className="p-3 rounded-lg bg-primary/10">
-                                        <School className="h-8 w-8 text-primary" />
+                                        <SchoolIcon className="h-8 w-8 text-primary" />
                                     </div>
                                     <div>
                                         <h3 className="font-semibold text-lg mb-2">Standalone School</h3>
@@ -118,7 +121,7 @@ export default function Setup() {
                             <CardContent className="p-6">
                                 <div className="flex flex-col items-center text-center space-y-4">
                                     <div className="p-3 rounded-lg bg-primary/10">
-                                        <Building className="h-8 w-8 text-primary" />
+                                        <ApartmentIcon className="h-8 w-8 text-primary" />
                                     </div>
                                     <div>
                                         <h3 className="font-semibold text-lg mb-2">Group of Schools</h3>

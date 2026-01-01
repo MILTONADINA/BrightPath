@@ -21,6 +21,8 @@ import {
     type EventListParams,
 } from '@/lib/api/events';
 
+type RSVPStatus = 'attending' | 'maybe' | 'declined';
+
 // Query Keys
 export const eventKeys = {
     all: ['events'] as const,
@@ -132,7 +134,7 @@ export function useRSVPToEvent() {
     const { user } = useAuth();
 
     return useMutation({
-        mutationFn: ({ eventId, status }: { eventId: string; status: any }) =>
+        mutationFn: ({ eventId, status }: { eventId: string; status: RSVPStatus }) =>
             rsvpToEvent(eventId, user?.id || '', status),
         onSuccess: (_, variables) => {
             queryClient.invalidateQueries({ queryKey: eventKeys.detail(variables.eventId) });

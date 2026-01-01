@@ -107,8 +107,9 @@ export function useCreateGrade() {
             queryClient.invalidateQueries({ queryKey: ['grades'] });
             toast.success('Grade created successfully');
         },
-        onError: (error: any) => {
-            toast.error(error.response?.data?.message || 'Failed to create grade');
+        onError: (error: unknown) => {
+            const err = error as { response?: { data?: { message?: string } } };
+            toast.error(err.response?.data?.message || 'Failed to create grade');
         },
     });
 }
@@ -125,8 +126,9 @@ export function useCreateBulkGrades() {
             queryClient.invalidateQueries({ queryKey: ['grades'] });
             toast.success('Grades imported successfully');
         },
-        onError: (error: any) => {
-            toast.error(error.response?.data?.message || 'Failed to import grades');
+        onError: (error: unknown) => {
+            const err = error as { response?: { data?: { message?: string } } };
+            toast.error(err.response?.data?.message || 'Failed to import grades');
         },
     });
 }
@@ -143,8 +145,9 @@ export function useUpdateGrade() {
             queryClient.invalidateQueries({ queryKey: ['grades'] });
             toast.success('Grade updated successfully');
         },
-        onError: (error: any) => {
-            toast.error(error.response?.data?.message || 'Failed to update grade');
+        onError: (error: unknown) => {
+            const err = error as { response?: { data?: { message?: string } } };
+            toast.error(err.response?.data?.message || 'Failed to update grade');
         },
     });
 }
@@ -161,8 +164,9 @@ export function usePublishGrade() {
             queryClient.invalidateQueries({ queryKey: ['grades'] });
             toast.success('Grade published successfully');
         },
-        onError: (error: any) => {
-            toast.error(error.response?.data?.message || 'Failed to publish grade');
+        onError: (error: unknown) => {
+            const err = error as { response?: { data?: { message?: string } } };
+            toast.error(err.response?.data?.message || 'Failed to publish grade');
         },
     });
 }
@@ -179,8 +183,9 @@ export function usePublishBulkGrades() {
             queryClient.invalidateQueries({ queryKey: ['grades'] });
             toast.success('Grades published successfully');
         },
-        onError: (error: any) => {
-            toast.error(error.response?.data?.message || 'Failed to publish grades');
+        onError: (error: unknown) => {
+            const err = error as { response?: { data?: { message?: string } } };
+            toast.error(err.response?.data?.message || 'Failed to publish grades');
         },
     });
 }
@@ -196,8 +201,9 @@ export function useDeleteGrade() {
             queryClient.invalidateQueries({ queryKey: ['grades'] });
             toast.success('Grade deleted successfully');
         },
-        onError: (error: any) => {
-            toast.error(error.response?.data?.message || 'Failed to delete grade');
+        onError: (error: unknown) => {
+            const err = error as { response?: { data?: { message?: string } } };
+            toast.error(err.response?.data?.message || 'Failed to delete grade');
         },
     });
 }

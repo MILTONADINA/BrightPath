@@ -185,12 +185,12 @@ export function useUpdateCalendarEvent() {
       }
 
       // Map frontend updates to backend format
-      const backendUpdates: any = {};
+      const backendUpdates: Record<string, unknown> = {};
       if (updates.title) backendUpdates.title = updates.title;
       if (updates.description !== undefined)
         backendUpdates.description = updates.description;
       if (updates.event_type)
-        backendUpdates.type = updates.event_type as any;
+        backendUpdates.type = updates.event_type;
       if (updates.start_date)
         backendUpdates.startDate = new Date(updates.start_date);
       if (updates.end_date)

@@ -1,5 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { backendApi } from "@/lib/backend-api";
+import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import { prodConsole } from "@/lib/production-logger";
@@ -172,8 +173,9 @@ export function useStudent(studentId: string) {
       try {
         const response = await backendApi.get<Student>(`/students/${studentId}`);
         return response.data;
-      } catch (error: any) {
-        if (error.response?.status === 404) {
+      } catch (error: unknown) {
+        const err = error as { response?: { status?: number }; message?: string };
+        if (err.response?.status === 404) {
           return null;
         }
         prodConsole.error("Failed to fetch student:", error);

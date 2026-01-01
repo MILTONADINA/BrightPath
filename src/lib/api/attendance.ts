@@ -6,6 +6,10 @@
 
 import { supabase } from '@/integrations/supabase/client';
 
+interface AttendanceEntryStatus {
+    status: 'present' | 'absent' | 'late' | 'excused';
+}
+
 export interface AttendanceRecord {
     id: string;
     tenant_id: string;
@@ -164,7 +168,7 @@ export async function getStudentAttendanceSummary(
         total: data?.length || 0,
     };
 
-    data?.forEach((entry: any) => {
+    data?.forEach((entry: AttendanceEntryStatus) => {
         summary[entry.status as keyof Omit<typeof summary, 'total'>]++;
     });
 

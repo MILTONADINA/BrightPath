@@ -9,6 +9,7 @@ import { OnboardingFunnel } from '@/components/analytics/OnboardingFunnel';
 import { EngagementDashboard } from '@/components/analytics/EngagementDashboard';
 import { PaymentInsights } from '@/components/analytics/PaymentInsights';
 import { format } from 'date-fns';
+import type { DateRange } from 'react-day-picker';
 
 export default function AnalyticsDashboard() {
     const [dateRange, setDateRange] = useState<{ from: Date; to: Date }>({
@@ -50,7 +51,7 @@ export default function AnalyticsDashboard() {
                                 mode="range"
                                 defaultMonth={dateRange.from}
                                 selected={{ from: dateRange.from, to: dateRange.to }}
-                                onSelect={(range: any) => {
+                                onSelect={(range: DateRange | undefined) => {
                                     if (range?.from && range?.to) {
                                         setDateRange({ from: range.from, to: range.to });
                                     }

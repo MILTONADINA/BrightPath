@@ -616,21 +616,252 @@ export function useDeleteDepartment() {
   });
 }
 
-export function useTeacherAssignments() {
+/**
+ * Teacher Class Assignments
+ * Queries staff_class_assignments table for class teacher, subject teacher, assistant roles
+ */
+export interface TeacherAssignment {
+  id: string;
+  tenant_id: string;
+  staff_id: string;
+  class_id: string;
+  subject_id: string | null;
+  role: "class_teacher" | "subject_teacher" | "assistant";
+  is_active: boolean;
+  start_date: string;
+  end_date: string | null;
+  created_at: string;
+  updated_at: string;
+  // Joined data
+  staff?: {
+    id: string;
+    profiles?: { full_name: string | null };
+  };
+  classes?: {
+    id: string;
+    name: string | null;
+  };
+  subjects?: {
+    id: string;
+    name: string | null;
+    code: string | null;
+  };
+}
+
+export function useTeacherAssignments(classId?: string, staffId?: string) {
+  const { profile } = useAuth();
+
   return useQuery({
-    queryKey: ["teacher_assignments"],
-    queryFn: async () => [],
+    queryKey: ["teacher_assignments", profile?.tenant_id, classId, staffId],
+    queryFn: async (): Promise<TeacherAssignment[]> => {
+      if (!profile?.tenant_id) return [];
+
+      let query = supabase
+        .from("staff_class_assignments")
+        .select(`
+          *,
+          staff!inner(
+            id,
+            profiles!inner(full_name)
+          ),
+          classes(id, name),
+          subjects(id, name, code)
+        `)
+        .eq("tenant_id", profile.tenant_id)
+        .eq("is_active", true)
+        .order("created_at", { ascending: false });
+
+      if (classId) {
+        query = query.eq("class_id", classId);
+      }
+      if (staffId) {
+        query = query.eq("staff_id", staffId);
+      }
+
+      const { data, error } = await query;
+      if (error) {
+        prodConsole.error("Failed to fetch teacher assignments:", error);
+        throw error;
+      }
+      return (data || []) as TeacherAssignment[];
+    },
+    enabled: !!profile?.tenant_id,
+  });
+}
+
+export function useClassTeachers(classId: string) {
+  const { profile } = useAuth();
+
+  return useQuery({
+    queryKey: ["class_teachers", profile?.tenant_id, classId],
+    queryFn: async () => {
+      if (!profile?.tenant_id || !classId) return [];
+
+      const { data, error } = await supabase
+        .from("staff_class_assignments")
+        .select(`
+          *,
+          staff!inner(
+            id,
+            designation,
+            profiles!inner(full_name)
+          )
+        `)
+        .eq("tenant_id", profile.tenant_id)
+        .eq("class_id", classId)
+        .eq("role", "class_teacher")
+        .eq("is_active", true);
+
+      if (error) throw error;
+      return data || [];
+    },
+    enabled: !!profile?.tenant_id && !!classId,
   });
 }
 
 export function useCreateTeacherAssignment() {
+  const queryClient = useQueryClient();
+  const { profile } = useAuth();
+
   return useMutation({
-    mutationFn: async (data: Record<string, unknown>) => data,
+    mutationFn: async (data: {
+      staff_id: string;
+      class_id: string;
+      subject_id?: string | null;
+      role: "class_teacher" | "subject_teacher" | "assistant";
+      start_date: string;
+      end_date?: string | null;
+    }) => {
+      if (!profile?.tenant_id || !profile?.id) {
+        throw new Error("User not authenticated");
+      }
+
+      // Check authorization
+      const { requirePermission } = await import(
+        "@/lib/authorization/checkPermissions"
+      );
+      await requirePermission(profile.id, "create", "staff");
+
+      // Check if assignment already exists
+      const { data: existing } = await supabase
+        .from("staff_class_assignments")
+        .select("id")
+        .eq("tenant_id", profile.tenant_id)
+        .eq("staff_id", data.staff_id)
+        .eq("class_id", data.class_id)
+        .eq("role", data.role)
+        .eq("is_active", true)
+        .maybeSingle();
+
+      if (existing) {
+        throw new Error("This assignment already exists");
+      }
+
+      // For class_teacher role, ensure only one per class
+      if (data.role === "class_teacher") {
+        const { data: existingClassTeacher } = await supabase
+          .from("staff_class_assignments")
+          .select("id")
+          .eq("tenant_id", profile.tenant_id)
+          .eq("class_id", data.class_id)
+          .eq("role", "class_teacher")
+          .eq("is_active", true)
+          .maybeSingle();
+
+        if (existingClassTeacher) {
+          throw new Error("This class already has a class teacher. Remove the existing one first.");
+        }
+      }
+
+      const { data: assignment, error } = await supabase
+        .from("staff_class_assignments")
+        .insert({
+          tenant_id: profile.tenant_id,
+          staff_id: data.staff_id,
+          class_id: data.class_id,
+          subject_id: data.subject_id || null,
+          role: data.role,
+          start_date: data.start_date,
+          end_date: data.end_date || null,
+          is_active: true,
+        })
+        .select()
+        .single();
+
+      if (error) throw error;
+
+      // Audit log
+      const { logAuditEvent } = await import("@/lib/audit/auditLogger");
+      await logAuditEvent({
+        action: "create_teacher_assignment",
+        entity_type: "staff_class_assignment",
+        entity_id: assignment.id,
+        description: `Assigned ${data.role} to class`,
+        metadata: { staff_id: data.staff_id, class_id: data.class_id, role: data.role },
+        user_id: profile.id,
+        tenant_id: profile.tenant_id,
+      }).catch(err => prodConsole.error("Audit log failed:", err));
+
+      return assignment;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["teacher_assignments"] });
+      queryClient.invalidateQueries({ queryKey: ["class_teachers"] });
+      toast.success("Teacher assignment created");
+    },
+    onError: (error: Error) => {
+      toast.error(error.message || "Failed to create assignment");
+    },
   });
 }
 
 export function useDeleteTeacherAssignment() {
+  const queryClient = useQueryClient();
+  const { profile } = useAuth();
+
   return useMutation({
-    mutationFn: async (id: string) => id,
+    mutationFn: async (id: string) => {
+      if (!profile?.tenant_id || !profile?.id) {
+        throw new Error("User not authenticated");
+      }
+
+      // Check authorization
+      const { requirePermission } = await import(
+        "@/lib/authorization/checkPermissions"
+      );
+      await requirePermission(profile.id, "delete", "staff");
+
+      // Soft delete by setting is_active to false
+      const { error } = await supabase
+        .from("staff_class_assignments")
+        .update({
+          is_active: false,
+          end_date: new Date().toISOString().split("T")[0],
+          updated_at: new Date().toISOString(),
+        })
+        .eq("id", id)
+        .eq("tenant_id", profile.tenant_id);
+
+      if (error) throw error;
+
+      // Audit log
+      const { logAuditEvent } = await import("@/lib/audit/auditLogger");
+      await logAuditEvent({
+        action: "delete_teacher_assignment",
+        entity_type: "staff_class_assignment",
+        entity_id: id,
+        description: `Removed teacher assignment`,
+        user_id: profile.id,
+        tenant_id: profile.tenant_id,
+      }).catch(err => prodConsole.error("Audit log failed:", err));
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["teacher_assignments"] });
+      queryClient.invalidateQueries({ queryKey: ["class_teachers"] });
+      toast.success("Teacher assignment removed");
+    },
+    onError: (error: Error) => {
+      toast.error(error.message || "Failed to remove assignment");
+    },
   });
 }

@@ -2,6 +2,10 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 import { toast } from 'sonner';
 
+interface ApiError {
+    response?: { data?: { message?: string } };
+}
+
 export interface LeaveRequest {
     id: string;
     tenant_id: string;
@@ -89,8 +93,9 @@ export function useCreateLeaveRequest() {
             queryClient.invalidateQueries({ queryKey: ['leave-balance'] });
             toast.success('Leave request submitted successfully');
         },
-        onError: (error: any) => {
-            toast.error(error.response?.data?.message || 'Failed to submit leave request');
+        onError: (error: unknown) => {
+            const err = error as ApiError;
+            toast.error(err.response?.data?.message || 'Failed to submit leave request');
         },
     });
 }
@@ -108,8 +113,9 @@ export function useApproveLeave() {
             queryClient.invalidateQueries({ queryKey: ['leave-balance'] });
             toast.success('Leave request approved');
         },
-        onError: (error: any) => {
-            toast.error(error.response?.data?.message || 'Failed to approve leave');
+        onError: (error: unknown) => {
+            const err = error as ApiError;
+            toast.error(err.response?.data?.message || 'Failed to approve leave');
         },
     });
 }
@@ -126,8 +132,9 @@ export function useRejectLeave() {
             queryClient.invalidateQueries({ queryKey: ['leave-requests'] });
             toast.success('Leave request rejected');
         },
-        onError: (error: any) => {
-            toast.error(error.response?.data?.message || 'Failed to reject leave');
+        onError: (error: unknown) => {
+            const err = error as ApiError;
+            toast.error(err.response?.data?.message || 'Failed to reject leave');
         },
     });
 }
@@ -145,8 +152,9 @@ export function useCancelLeave() {
             queryClient.invalidateQueries({ queryKey: ['leave-balance'] });
             toast.success('Leave request cancelled');
         },
-        onError: (error: any) => {
-            toast.error(error.response?.data?.message || 'Failed to cancel leave');
+        onError: (error: unknown) => {
+            const err = error as ApiError;
+            toast.error(err.response?.data?.message || 'Failed to cancel leave');
         },
     });
 }

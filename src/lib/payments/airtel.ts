@@ -40,6 +40,21 @@ export interface AirtelPaymentResponse {
     };
 }
 
+export interface AirtelPaymentStatus {
+    data: {
+        transaction: {
+            id: string;
+            status: string;
+        };
+    };
+    status: {
+        code: string;
+        message: string;
+        result_code: string;
+        success: boolean;
+    };
+}
+
 /**
  * Get OAuth token for Airtel Money API
  */
@@ -101,8 +116,9 @@ export async function initiateAirtelPayment(request: AirtelPaymentRequest): Prom
         );
 
         return response.data;
-    } catch (error: any) {
-        console.error('[Airtel] Payment initiation failed:', error.response?.data || error);
+    } catch (error: unknown) {
+        const axiosError = error as { response?: { data?: unknown } };
+        console.error('[Airtel] Payment initiation failed:', axiosError.response?.data || error);
         throw error;
     }
 }
@@ -110,7 +126,7 @@ export async function initiateAirtelPayment(request: AirtelPaymentRequest): Prom
 /**
  * Check payment status
  */
-export async function checkAirtelPaymentStatus(transactionId: string): Promise<any> {
+export async function checkAirtelPaymentStatus(transactionId: string): Promise<AirtelPaymentStatus> {
     try {
         const accessToken = await getAirtelAccessToken();
 

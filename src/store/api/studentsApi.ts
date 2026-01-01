@@ -19,7 +19,13 @@ interface Student {
 }
 
 // Custom base query that uses Supabase
-const supabaseBaseQuery = async ({ url, method, body }: any) => {
+interface BaseQueryArgs {
+    url: string;
+    method: 'GET' | 'POST' | 'PATCH' | 'DELETE';
+    body?: Record<string, unknown>;
+}
+
+const supabaseBaseQuery = async ({ url, method, body }: BaseQueryArgs) => {
     try {
         const path = url.split('/').filter(Boolean);
         const table = path[0];

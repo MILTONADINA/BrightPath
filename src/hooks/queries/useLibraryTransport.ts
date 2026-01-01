@@ -20,11 +20,16 @@ import {
     fetchClassTimetable,
 } from '@/lib/api/transport_timetable';
 
+type LibraryQueryParams = Record<string, string | boolean | undefined>;
+type BookCondition = 'good' | 'damaged' | 'lost' | string;
+type BorrowingStatus = 'borrowed' | 'returned' | 'overdue' | string;
+type RouteStop = { name: string; pickup_time?: string; latitude?: number; longitude?: number };
+
 // Query Keys
 export const libraryKeys = {
     all: ['library'] as const,
-    books: (params: any) => [...libraryKeys.all, 'books', params] as const,
-    borrowing: (params: any) => [...libraryKeys.all, 'borrowing', params] as const,
+    books: (params: LibraryQueryParams) => [...libraryKeys.all, 'books', params] as const,
+    borrowing: (params: LibraryQueryParams) => [...libraryKeys.all, 'borrowing', params] as const,
     overdue: () => [...libraryKeys.all, 'overdue'] as const,
 };
 
@@ -83,7 +88,7 @@ export function useReturnBook() {
     const { user } = useAuth();
 
     return useMutation({
-        mutationFn: ({ borrowingId, condition }: { borrowingId: string; condition: any }) =>
+        mutationFn: ({ borrowingId, condition }: { borrowingId: string; condition: BookCondition }) =>
             returnBookFn(borrowingId, condition, user?.id || ''),
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: libraryKeys.all });
@@ -94,7 +99,7 @@ export function useReturnBook() {
 export function useBorrowingHistory(params: {
     borrowerType?: 'student' | 'staff';
     borrowerId?: string;
-    status?: any;
+    status?: BorrowingStatus;
 }) {
     return useQuery({
         queryKey: libraryKeys.borrowing(params),
@@ -122,7 +127,7 @@ export function useAddRouteStops() {
     const queryClient = useQueryClient();
 
     return useMutation({
-        mutationFn: ({ routeId, stops }: { routeId: string; stops: any[] }) => addRouteStops(routeId, stops),
+        mutationFn: ({ routeId, stops }: { routeId: string; stops: RouteStop[] }) => addRouteStops(routeId, stops),
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: transportKeys.all });
         },

@@ -46,6 +46,41 @@ import {
 import { format } from 'date-fns';
 import { toast } from 'sonner';
 
+type DonationType = 'monetary' | 'in_kind' | 'scholarship' | 'infrastructure';
+type EventType = 'reunion' | 'networking' | 'fundraising' | 'mentorship' | 'social' | 'other';
+
+interface AlumnusRecord {
+    id: string;
+    graduation_year?: number;
+    current_occupation?: string;
+    current_company?: string;
+    current_location?: string;
+    is_willing_to_mentor?: boolean;
+    linkedin_url?: string;
+    bio?: string;
+    students?: { first_name?: string; last_name?: string };
+}
+
+interface DonationRecord {
+    id: string;
+    is_anonymous?: boolean;
+    donation_type?: string;
+    purpose?: string;
+    currency?: string;
+    amount?: number;
+    donation_date?: string;
+    alumni?: { students?: { first_name?: string; last_name?: string } };
+}
+
+interface EventRecord {
+    id: string;
+    title?: string;
+    description?: string;
+    event_type?: string;
+    event_date?: string;
+    location?: string;
+}
+
 export function AlumniDashboardPage() {
     const [donationDialogOpen, setDonationDialogOpen] = useState(false);
     const [eventDialogOpen, setEventDialogOpen] = useState(false);
@@ -172,7 +207,7 @@ export function AlumniDashboardPage() {
     );
 }
 
-function AlumniDirectory({ alumni }: { alumni: any[] }) {
+function AlumniDirectory({ alumni }: { alumni: AlumnusRecord[] }) {
     return (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {alumni.map((alumnus) => (
@@ -211,7 +246,7 @@ function AlumniDirectory({ alumni }: { alumni: any[] }) {
     );
 }
 
-function DonationsTable({ donations }: { donations: any[] }) {
+function DonationsTable({ donations }: { donations: DonationRecord[] }) {
     return (
         <Card>
             <CardContent className="pt-6">
@@ -246,7 +281,7 @@ function DonationsTable({ donations }: { donations: any[] }) {
     );
 }
 
-function AlumniEvents({ events }: { events: any[] }) {
+function AlumniEvents({ events }: { events: EventRecord[] }) {
     return (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {events.map((event) => (
@@ -278,7 +313,7 @@ function AlumniEvents({ events }: { events: any[] }) {
     );
 }
 
-function MentorsList({ alumni }: { alumni: any[] }) {
+function MentorsList({ alumni }: { alumni: AlumnusRecord[] }) {
     return (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {alumni.map((alumnus) => (
@@ -313,7 +348,7 @@ function RecordDonationDialog({ open, onOpenChange }: { open: boolean; onOpenCha
         alumni_id: '',
         amount: 0,
         currency: 'KES',
-        donation_type: 'monetary' as any,
+        donation_type: 'monetary' as DonationType,
         purpose: '',
         payment_method: '',
         payment_reference: '',
@@ -353,7 +388,7 @@ function RecordDonationDialog({ open, onOpenChange }: { open: boolean; onOpenCha
                     </div>
                     <div className="space-y-2">
                         <Label>Donation Type *</Label>
-                        <Select value={formData.donation_type} onValueChange={(v) => setFormData({ ...formData, donation_type: v as any })}>
+                        <Select value={formData.donation_type} onValueChange={(v) => setFormData({ ...formData, donation_type: v as DonationType })}>
                             <SelectTrigger><SelectValue /></SelectTrigger>
                             <SelectContent>
                                 <SelectItem value="monetary">Monetary</SelectItem>
@@ -387,7 +422,7 @@ function CreateAlumniEventDialog({ open, onOpenChange }: { open: boolean; onOpen
         description: '',
         event_date: '',
         location: '',
-        event_type: 'reunion' as any,
+        event_type: 'reunion' as EventType,
     });
 
     const createMutation = useCreateAlumniEvent();
@@ -412,7 +447,7 @@ function CreateAlumniEventDialog({ open, onOpenChange }: { open: boolean; onOpen
                     </div>
                     <div className="space-y-2">
                         <Label>Event Type</Label>
-                        <Select value={formData.event_type} onValueChange={(v) => setFormData({ ...formData, event_type: v as any })}>
+                        <Select value={formData.event_type} onValueChange={(v) => setFormData({ ...formData, event_type: v as EventType })}>
                             <SelectTrigger><SelectValue /></SelectTrigger>
                             <SelectContent>
                                 <SelectItem value="reunion">Reunion</SelectItem>

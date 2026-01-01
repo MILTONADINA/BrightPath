@@ -31,6 +31,22 @@ import * as z from "zod";
 import { useAddBook } from "@/hooks/useLibrary";
 import { useAuth } from "@/contexts/AuthContext";
 
+interface BookInsertInput {
+  title: string;
+  author: string;
+  isbn?: string;
+  category: string;
+  publisher?: string;
+  publication_year?: number;
+  total_copies: number;
+  available_copies: number;
+  price?: number;
+  location?: string;
+  description?: string;
+  school_id: string;
+  created_by?: string;
+}
+
 const bookSchema = z.object({
   title: z.string().min(1, "Title is required"),
   author: z.string().min(1, "Author is required"),
@@ -81,7 +97,7 @@ export function AddBookDialog({ open, onOpenChange }: AddBookDialogProps) {
         school_id: profile.school_id,
         available_copies: values.total_copies, // Initially available = total
         created_by: profile.id, // Optional depending on schema
-      } as any); // Cast to any because UseAddBook expects exact match but we handle transformations
+      } as unknown as Parameters<typeof addBook.mutateAsync>[0]);
 
       form.reset();
       onOpenChange(false);

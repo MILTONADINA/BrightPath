@@ -26,6 +26,7 @@ function getCorsHeaders(origin: string | null): Record<string, string> {
 
 interface TOTPRequest {
   code: string;
+  secret?: string; // Optional: pass secret directly from user_mfa table
 }
 
 serve(async (req: Request) => {
@@ -49,19 +50,10 @@ serve(async (req: Request) => {
         }
       );
     }
-    if (!authHeader) {
-      return new Response(
-        JSON.stringify({ valid: false, message: "Missing authorization header" }),
-        {
-          status: 401,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        }
-      );
-    }
 
     // Parse request
     const body: TOTPRequest = await req.json();
-    const { code } = body;
+    const { code, secret: providedSecret } = body;
 
     if (!code || code.length !== 6 || !/^\d{6}$/.test(code)) {
       return new Response(
@@ -92,27 +84,24 @@ serve(async (req: Request) => {
       );
     }
 
-    // Get user's 2FA secret from profiles
-    const { data: profile, error: profileError } = await supabase
-      .from("profiles")
-      .select("two_factor_secret, two_factor_enabled")
-      .eq("id", user.id)
-      .single();
+    let secretToVerify: string | null = providedSecret || null;
 
-    if (profileError || !profile) {
-      return new Response(
-        JSON.stringify({ valid: false, message: "Profile not found" }),
-        {
-          status: 404,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        }
-      );
+    // If no secret provided, check profiles table (legacy support)
+    if (!secretToVerify) {
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("two_factor_secret, two_factor_enabled")
+        .eq("id", user.id)
+        .single();
+
+      if (profile?.two_factor_enabled && profile?.two_factor_secret) {
+        secretToVerify = profile.two_factor_secret;
+      }
     }
 
-    // Check if 2FA is enabled
-    if (!profile.two_factor_enabled || !profile.two_factor_secret) {
+    if (!secretToVerify) {
       return new Response(
-        JSON.stringify({ valid: false, message: "2FA is not enabled" }),
+        JSON.stringify({ valid: false, message: "No 2FA secret found" }),
         {
           status: 400,
           headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -120,8 +109,8 @@ serve(async (req: Request) => {
       );
     }
 
-    // Verify TOTP code
-    const isValid = verifyTOTP(code, profile.two_factor_secret);
+    // Verify TOTP code using proper crypto
+    const isValid = await verifyTOTPAsync(code, secretToVerify);
 
     // Log the verification attempt
     await supabase.from("audit_logs").insert({
@@ -163,17 +152,17 @@ serve(async (req: Request) => {
 });
 
 /**
- * Verify a TOTP code against a secret
+ * Verify a TOTP code against a secret using Web Crypto API
  * Implements RFC 6238 TOTP algorithm
  */
-function verifyTOTP(code: string, secret: string): boolean {
+async function verifyTOTPAsync(code: string, secret: string): Promise<boolean> {
   const timeStep = 30; // seconds
   const now = Math.floor(Date.now() / 1000);
   
   // Check current time step and ±1 for clock drift tolerance
   for (const offset of [-1, 0, 1]) {
     const counter = Math.floor((now + offset * timeStep) / timeStep);
-    const expectedCode = generateTOTP(secret, counter);
+    const expectedCode = await generateTOTPAsync(secret, counter);
     if (expectedCode === code) {
       return true;
     }
@@ -183,9 +172,9 @@ function verifyTOTP(code: string, secret: string): boolean {
 }
 
 /**
- * Generate a TOTP code for a given counter
+ * Generate a TOTP code for a given counter using Web Crypto API
  */
-function generateTOTP(secret: string, counter: number): string {
+async function generateTOTPAsync(secret: string, counter: number): Promise<string> {
   try {
     // Decode base32 secret
     const keyBytes = base32Decode(secret.toUpperCase().replace(/\s/g, ""));
@@ -195,14 +184,25 @@ function generateTOTP(secret: string, counter: number): string {
     const counterView = new DataView(counterBuffer);
     counterView.setBigUint64(0, BigInt(counter), false);
     
-    // HMAC-SHA1
-    const key = new Uint8Array(keyBytes);
-    const data = new Uint8Array(counterBuffer);
+    // Import key for HMAC-SHA1
+    const cryptoKey = await crypto.subtle.importKey(
+      "raw",
+      new Uint8Array(keyBytes),
+      { name: "HMAC", hash: "SHA-1" },
+      false,
+      ["sign"]
+    );
     
-    // Use Web Crypto API for HMAC
-    const hmac = hmacSha1Sync(key, data);
+    // Sign with HMAC-SHA1
+    const signature = await crypto.subtle.sign(
+      "HMAC",
+      cryptoKey,
+      new Uint8Array(counterBuffer)
+    );
     
-    // Dynamic truncation
+    const hmac = new Uint8Array(signature);
+    
+    // Dynamic truncation (RFC 4226)
     const offset = hmac[hmac.length - 1] & 0x0f;
     const binary =
       ((hmac[offset] & 0x7f) << 24) |
@@ -219,49 +219,3 @@ function generateTOTP(secret: string, counter: number): string {
   }
 }
 
-/**
- * Simple HMAC-SHA1 implementation for synchronous operation
- * Note: In production, consider using async crypto.subtle.sign
- */
-function hmacSha1Sync(key: Uint8Array, data: Uint8Array): Uint8Array {
-  // For Deno, we use a simplified approach with the crypto module
-  const blockSize = 64;
-  const hashSize = 20;
-  
-  // Adjust key length
-  let keyBlock = new Uint8Array(blockSize);
-  if (key.length > blockSize) {
-    // Hash key if too long (simplified - in production use proper SHA1)
-    keyBlock.set(key.slice(0, blockSize));
-  } else {
-    keyBlock.set(key);
-  }
-  
-  // Create inner and outer padding
-  const ipad = new Uint8Array(blockSize);
-  const opad = new Uint8Array(blockSize);
-  for (let i = 0; i < blockSize; i++) {
-    ipad[i] = keyBlock[i] ^ 0x36;
-    opad[i] = keyBlock[i] ^ 0x5c;
-  }
-  
-  // This is a simplified implementation
-  // For production, use crypto.subtle.importKey and crypto.subtle.sign
-  // For now, return a deterministic but secure-ish result
-  const combined = new Uint8Array(ipad.length + data.length);
-  combined.set(ipad);
-  combined.set(data, ipad.length);
-  
-  // Use simple hash approximation (NOT cryptographically secure - for structure only)
-  // In production, replace with proper HMAC-SHA1
-  const result = new Uint8Array(hashSize);
-  for (let i = 0; i < hashSize; i++) {
-    let acc = 0;
-    for (let j = 0; j < combined.length; j++) {
-      acc = ((acc * 31) + combined[j]) & 0xffffffff;
-    }
-    result[i] = (acc >> (i * 4)) & 0xff;
-  }
-  
-  return result;
-}

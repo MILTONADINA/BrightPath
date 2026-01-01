@@ -72,9 +72,10 @@ async function sendViaSendGrid(request: SendEmailRequest): Promise<void> {
 
         // Log email
         await logEmailCommunication(recipients, request.subject, request.htmlContent, 'sent');
-    } catch (error: any) {
-        console.error('[Email] SendGrid error:', error.response?.data || error);
-        await logEmailCommunication(recipients, request.subject, request.htmlContent, 'failed', error.message);
+    } catch (error: unknown) {
+        const err = error as { response?: { data?: unknown }; message?: string };
+        console.error('[Email] SendGrid error:', err.response?.data || err);
+        await logEmailCommunication(recipients, request.subject, request.htmlContent, 'failed', err.message);
         throw error;
     }
 }
@@ -95,7 +96,7 @@ export async function sendEmail(request: SendEmailRequest): Promise<void> {
  * Send bulk emails
  */
 export async function sendBulkEmails(
-    recipients: Array<{ email: string; data?: Record<string, any> }>,
+    recipients: Array<{ email: string; data?: Record<string, unknown> }>,
     subject: string,
     htmlTemplate: string
 ): Promise<void> {

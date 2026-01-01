@@ -103,6 +103,19 @@ interface IncidentFormData {
     witnesses: string;
 }
 
+interface Incident {
+    id: string;
+    student_id: string;
+    incident_date: string;
+    category: string;
+    severity: string;
+    description: string;
+    location?: string;
+    witnesses?: string;
+    status: string;
+    students?: { first_name?: string; last_name?: string };
+}
+
 export default function DisciplinaryManagement() {
     const { user } = useAuth();
 
@@ -172,7 +185,7 @@ export default function DisciplinaryManagement() {
         setIncidentDialogOpen(true);
     };
 
-    const handleEditIncident = (incident: any) => {
+    const handleEditIncident = (incident: Incident) => {
         setEditingIncidentId(incident.id);
         setFormData({
             student_id: incident.student_id,

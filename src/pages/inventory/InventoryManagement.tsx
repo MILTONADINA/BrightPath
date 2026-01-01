@@ -16,6 +16,23 @@ import { Badge } from "@/components/ui/badge";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { PageHeader } from "@/components/shared/PageHeader";
 
+// Type definitions
+interface InventoryItem {
+    id: string;
+    tenant_id: string;
+    item_name: string;
+    item_code?: string;
+    category?: string;
+    quantity: number;
+    unit?: string;
+    unit_price?: number;
+    reorder_level?: number;
+    location?: string;
+    supplier?: string;
+    created_at: string;
+    updated_at: string;
+}
+
 export default function InventoryManagement() {
   const { toast } = useToast();
   const { profile } = useAuth();
@@ -194,7 +211,7 @@ export default function InventoryManagement() {
                   <TableCell colSpan={5} className="text-center">No items found</TableCell>
                 </TableRow>
               ) : (
-                items?.map((item: any) => (
+                items?.map((item: InventoryItem) => (
                   <TableRow key={item.id}>
                     <TableCell className="font-medium">{item.item_name}</TableCell>
                     <TableCell>{item.category || '-'}</TableCell>

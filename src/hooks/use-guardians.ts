@@ -2,6 +2,10 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 import { toast } from 'sonner';
 
+interface ApiError {
+    response?: { data?: { message?: string } };
+}
+
 export interface Guardian {
     id: string;
     tenant_id: string;
@@ -121,8 +125,9 @@ export function useCreateGuardian() {
             queryClient.invalidateQueries({ queryKey: ['guardians'] });
             toast.success('Guardian created successfully');
         },
-        onError: (error: any) => {
-            toast.error(error.response?.data?.message || 'Failed to create guardian');
+        onError: (error: unknown) => {
+            const err = error as ApiError;
+            toast.error(err.response?.data?.message || 'Failed to create guardian');
         },
     });
 }
@@ -139,8 +144,9 @@ export function useUpdateGuardian() {
             queryClient.invalidateQueries({ queryKey: ['guardians'] });
             toast.success('Guardian updated successfully');
         },
-        onError: (error: any) => {
-            toast.error(error.response?.data?.message || 'Failed to update guardian');
+        onError: (error: unknown) => {
+            const err = error as ApiError;
+            toast.error(err.response?.data?.message || 'Failed to update guardian');
         },
     });
 }
@@ -156,8 +162,9 @@ export function useDeleteGuardian() {
             queryClient.invalidateQueries({ queryKey: ['guardians'] });
             toast.success('Guardian deleted successfully');
         },
-        onError: (error: any) => {
-            toast.error(error.response?.data?.message || 'Failed to delete guardian');
+        onError: (error: unknown) => {
+            const err = error as ApiError;
+            toast.error(err.response?.data?.message || 'Failed to delete guardian');
         },
     });
 }
@@ -175,8 +182,9 @@ export function useLinkGuardianToStudent() {
             queryClient.invalidateQueries({ queryKey: ['students'] });
             toast.success('Guardian linked to student successfully');
         },
-        onError: (error: any) => {
-            toast.error(error.response?.data?.message || 'Failed to link guardian');
+        onError: (error: unknown) => {
+            const err = error as ApiError;
+            toast.error(err.response?.data?.message || 'Failed to link guardian');
         },
     });
 }
@@ -193,8 +201,9 @@ export function useUnlinkGuardianFromStudent() {
             queryClient.invalidateQueries({ queryKey: ['students'] });
             toast.success('Guardian unlinked from student');
         },
-        onError: (error: any) => {
-            toast.error(error.response?.data?.message || 'Failed to unlink guardian');
+        onError: (error: unknown) => {
+            const err = error as ApiError;
+            toast.error(err.response?.data?.message || 'Failed to unlink guardian');
         },
     });
 }

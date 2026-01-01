@@ -36,6 +36,26 @@ export interface FinancialReport {
     byPaymentMethod: Record<string, number>;
 }
 
+interface GradeRecord {
+    score: number;
+    students: { id: string; first_name: string; last_name: string };
+    subjects: { id: string; name: string };
+}
+
+interface AttendanceRecord {
+    status: string;
+}
+
+interface InvoiceRecord {
+    total_amount: number;
+    amount_paid: number;
+}
+
+interface PaymentRecord {
+    amount: number;
+    payment_method: string;
+}
+
 /**
  * Generate academic performance report for a class
  */
@@ -64,12 +84,12 @@ export async function generateClassPerformanceReport(
     if (error) throw error;
 
     // Calculate statistics
-    const totalStudents = new Set(grades.map((g: any) => g.students.id)).size;
-    const averageGrade = grades.reduce((sum: number, g: any) => sum + g.score, 0) / grades.length;
+    const totalStudents = new Set(grades.map((g: GradeRecord) => g.students.id)).size;
+    const averageGrade = grades.reduce((sum: number, g: GradeRecord) => sum + g.score, 0) / grades.length;
 
     // Top performers
     const studentScores: Record<string, { name: string; total: number; count: number }> = {};
-    grades.forEach((g: any) => {
+    grades.forEach((g: GradeRecord) => {
         const sid = g.students.id;
         const name = `${g.students.first_name} ${g.students.last_name}`;
         if (!studentScores[sid]) {
@@ -90,7 +110,7 @@ export async function generateClassPerformanceReport(
 
     // Subject performance
     const subjectPerformance: Record<string, { scores: number[] }> = {};
-    grades.forEach((g: any) => {
+    grades.forEach((g: GradeRecord) => {
         const subjectName = g.subjects.name;
         if (!subjectPerformance[subjectName]) {
             subjectPerformance[subjectName] = { scores: [] };
@@ -134,9 +154,9 @@ export async function generateStudentAttendanceReport(
     if (error) throw error;
 
     const totalDays = data.length;
-    const presentDays = data.filter((a: any) => a.status === 'present').length;
-    const absentDays = data.filter((a: any) => a.status === 'absent').length;
-    const lateDays = data.filter((a: any) => a.status === 'late').length;
+    const presentDays = data.filter((a: AttendanceRecord) => a.status === 'present').length;
+    const absentDays = data.filter((a: AttendanceRecord) => a.status === 'absent').length;
+    const lateDays = data.filter((a: AttendanceRecord) => a.status === 'late').length;
     const attendanceRate = totalDays > 0 ? (presentDays / totalDays) * 100 : 0;
 
     return {
@@ -175,14 +195,14 @@ export async function generateFinancialReport(
 
     if (paymentError) throw paymentError;
 
-    const totalInvoiced = invoices.reduce((sum: number, inv: any) => sum + inv.total_amount, 0);
-    const totalCollected = invoices.reduce((sum: number, inv: any) => sum + inv.amount_paid, 0);
+    const totalInvoiced = invoices.reduce((sum: number, inv: InvoiceRecord) => sum + inv.total_amount, 0);
+    const totalCollected = invoices.reduce((sum: number, inv: InvoiceRecord) => sum + inv.amount_paid, 0);
     const outstanding = totalInvoiced - totalCollected;
     const collectionRate = totalInvoiced > 0 ? (totalCollected / totalInvoiced) * 100 : 0;
 
     // Group by payment method
     const byPaymentMethod: Record<string, number> = {};
-    payments.forEach((p: any) => {
+    payments.forEach((p: PaymentRecord) => {
         byPaymentMethod[p.payment_method] = (byPaymentMethod[p.payment_method] || 0) + p.amount;
     });
 
@@ -198,7 +218,7 @@ export async function generateFinancialReport(
 /**
  * Export data to CSV
  */
-export function exportToCSV(data: any[], filename: string) {
+export function exportToCSV(data: Record<string, unknown>[], filename: string) {
     if (data.length === 0) return;
 
     // Get headers from first object

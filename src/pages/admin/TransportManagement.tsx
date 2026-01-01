@@ -81,6 +81,19 @@ const defaultRouteForm: RouteFormData = {
   monthly_fee: 3000,
 };
 
+interface TransportRoute {
+  id: string;
+  name?: string;
+  description?: string;
+  vehicle_number?: string;
+  driver_name?: string;
+  driver_phone?: string;
+  capacity?: number;
+  monthly_fee?: number;
+  is_active?: boolean;
+  current_passengers?: number;
+}
+
 export default function TransportManagement() {
   const { data: routes, isLoading } = useTransportRoutes();
   const { data: stats } = useTransportStats();
@@ -101,7 +114,7 @@ export default function TransportManagement() {
     setIsAddDialogOpen(true);
   };
 
-  const handleOpenEditDialog = (route: any) => {
+  const handleOpenEditDialog = (route: TransportRoute) => {
     setEditingRouteId(route.id);
     setRouteForm({
       name: route.name || "",

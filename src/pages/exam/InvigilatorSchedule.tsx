@@ -36,10 +36,34 @@ import { useAuth } from '@/contexts/AuthContext';
 import { format } from 'date-fns';
 import { toast } from 'sonner';
 
+// Type definitions
+interface ExamTimetableEntry {
+    id: string;
+    exam_date: string;
+    start_time: string;
+    end_time: string;
+    venue: string;
+    duration_minutes?: number;
+    subjects?: { name: string };
+    grade_levels?: { name: string };
+    invigilator_assignments?: InvigilatorAssignment[];
+}
+
+interface InvigilatorAssignment {
+    id: string;
+    exam_timetable_entry?: ExamTimetableEntry;
+    staff?: { users?: { profiles?: { full_name: string } } };
+    role: InvigilatorRole;
+    room: string;
+    notes?: string;
+}
+
+type InvigilatorRole = 'invigilator' | 'chief_invigilator' | 'relief';
+
 export function InvigilatorSchedulePage() {
     const { user } = useAuth();
     const [assignDialogOpen, setAssignDialogOpen] = useState(false);
-    const [selectedEntry, setSelectedEntry] = useState<any>(null);
+    const [selectedEntry, setSelectedEntry] = useState<ExamTimetableEntry | null>(null);
 
     const { data: examSessions } = useExamSessions();
     const currentSession = examSessions?.find(s => s.status === 'ongoing') || examSessions?.[0];
@@ -119,7 +143,7 @@ export function InvigilatorSchedulePage() {
     );
 }
 
-function MyInvigilationSchedule({ schedule }: { schedule: any[] }) {
+function MyInvigilationSchedule({ schedule }: { schedule: InvigilatorAssignment[] }) {
     if (schedule.length === 0) {
         return (
             <Card>
@@ -173,7 +197,7 @@ function MyInvigilationSchedule({ schedule }: { schedule: any[] }) {
     );
 }
 
-function AllInvigilationAssignments({ timetable }: { timetable: any[] }) {
+function AllInvigilationAssignments({ timetable }: { timetable: ExamTimetableEntry[] }) {
     return (
         <div className="space-y-3">
             {timetable.map((entry) => (
@@ -229,7 +253,7 @@ function InvigilatorsList({ entryId }: { entryId: string }) {
     );
 }
 
-function UnassignedExams({ timetable, onAssign }: { timetable: any[]; onAssign: (entry: any) => void }) {
+function UnassignedExams({ timetable, onAssign }: { timetable: ExamTimetableEntry[]; onAssign: (entry: ExamTimetableEntry) => void }) {
     const unassigned = timetable.filter(entry =>
         !entry.invigilator_assignments || entry.invigilator_assignments.length === 0
     );
@@ -288,12 +312,12 @@ function AssignInvigilatorDialog({
 }: {
     open: boolean;
     onOpenChange: (open: boolean) => void;
-    examEntry: any;
+    examEntry: ExamTimetableEntry | null;
 }) {
     const [formData, setFormData] = useState({
         staff_id: '',
         room: '',
-        role: 'invigilator' as any,
+        role: 'invigilator' as InvigilatorRole,
         notes: '',
     });
 
@@ -338,7 +362,7 @@ function AssignInvigilatorDialog({
                         <select
                             className="w-full p-2 border rounded"
                             value={formData.role}
-                            onChange={(e) => setFormData({ ...formData, role: e.target.value as any })}
+                            onChange={(e) => setFormData({ ...formData, role: e.target.value as InvigilatorRole })}
                         >
                             <option value="invigilator">Invigilator</option>
                             <option value="chief_invigilator">Chief Invigilator</option>

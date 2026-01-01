@@ -2,6 +2,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import MenuBookIcon from "@mui/icons-material/MenuBook";
 import PeopleIcon from "@mui/icons-material/People";
 import PersonAddIcon from "@mui/icons-material/PersonAdd";
+import SchoolIcon from "@mui/icons-material/School";
+import BadgeIcon from "@mui/icons-material/Badge";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { useSchoolStats } from "@/hooks/use-school-stats";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
@@ -26,13 +28,13 @@ export default function AdminDashboard() {
     {
       label: "Total Students",
       value: displayStats.totalStudents.toString(),
-      icon: PeopleIcon,
+      icon: SchoolIcon,
       color: "text-primary",
     },
     {
       label: "Staff Members",
       value: displayStats.totalStaff.toString(),
-      icon: PeopleIcon,
+      icon: BadgeIcon,
       color: "text-accent",
     },
     {

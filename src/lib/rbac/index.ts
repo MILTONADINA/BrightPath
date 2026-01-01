@@ -24,20 +24,22 @@ import { PERMISSIONS } from './permissions';
 import { ROLES } from './roles';
 
 export const isAdmin = (roles: string[]) => {
-    return roles.some(r => [
+    const adminRoles: string[] = [
         ROLES.PLATFORM_ADMIN,
         ROLES.SCHOOL_OWNER,
         ROLES.PRINCIPAL,
         ROLES.ADMIN
-    ].includes(r as any));
+    ];
+    return roles.some(r => adminRoles.includes(r));
 };
 
 export const isTeacher = (roles: string[]) => {
-    return roles.some(r => [
+    const teacherRoles: string[] = [
         ROLES.TEACHER,
         ROLES.CLASS_TEACHER,
         ROLES.HOD
-    ].includes(r as any));
+    ];
+    return roles.some(r => teacherRoles.includes(r));
 };
 
 export const isParent = (roles: string[]) => {

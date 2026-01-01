@@ -1,0 +1,32 @@
+{
+  "title": "Maraba da Tafiyar Gudanar da Makarantarka",
+  "subtitle": "Bari mu saita makarantarka a cikin mintuna",
+  "steps": {
+    "org_basics": "Bayanin Hukuma",
+    "branding": "Alamar Kasuwanci",
+    "group_configuration": "Saita Rukuni",
+    "plan_selection": "Zaɓi Shirin",
+    "integrations": "Haɗin Biya",
+    "data_import": "Shigo Bayanai",
+    "roles_invites": "Saita Ƙungiya",
+    "policies_defaults": "Manufofi da Tsoho",
+    "templates": "Samfuran Sadarwa",
+    "academic_structure": "Tsarin Ilimi",
+    "success": "An Kammala!"
+  },
+  "generic": {
+    "skip_for_now": "Tsallake a yanzu",
+    "configuration_error": "Kuskuren Saiti",
+    "step_not_configured": "Ba a saita wannan mataki yadda ya kamata ba. Da fatan a tuntuɓi tallafi.",
+    "step_id": "ID Mataki",
+    "config_error_desc": "Ya kamata a zana dukkan matakai. Wannan shine madadin da bai kamata a kai ba."
+  },
+  "completion": {
+    "congratulations": "Taya murna!",
+    "setup_complete": "An saita makarantarka kuma tana shirye",
+    "next_steps": "Matakai na gaba",
+    "go_to_dashboard": "Je Dashboard",
+    "invite_team": "Gayyaci Ƙungiyarka",
+    "add_students": "Ƙara Dalibai"
+  }
+}

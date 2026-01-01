@@ -485,6 +485,10 @@ export interface StaffMember {
   status: string | null;
   created_at: string;
   updated_at: string;
+  // Staff designation and type (Senior Master, DOS, Deputy, etc.)
+  designation?: string | null;
+  employee_type?: "teaching" | "administrative" | "support" | null;
+  department?: "academics" | "administration" | "finance" | "support" | "sports" | "library" | null;
   // Legacy/extended properties for backward compatibility
   employee_number?: string; // Alias for employee_id
   department_id?: string | null;

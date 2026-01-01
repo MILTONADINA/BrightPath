@@ -144,7 +144,7 @@ export function PaymentPlans({ studentId }: PaymentPlansProps) {
                         {/* Frequency */}
                         <div className="space-y-2">
                             <Label htmlFor="frequency">Payment Frequency</Label>
-                            <Select defaultValue="monthly" onValueChange={(value: any) => setValue('frequency', value)}>
+                            <Select defaultValue="monthly" onValueChange={(value: 'weekly' | 'biweekly' | 'monthly' | 'termly' | 'quarterly') => setValue('frequency', value)}>
                                 <SelectTrigger>
                                     <SelectValue />
                                 </SelectTrigger>

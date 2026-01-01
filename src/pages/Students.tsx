@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import AddIcon from "@mui/icons-material/Add";
 import DownloadIcon from "@mui/icons-material/Download";
 import FilterListIcon from "@mui/icons-material/FilterList";
@@ -30,10 +30,11 @@ import { EnrollStudentDialog } from "@/components/students/EnrollStudentDialog";
 import { useExport } from "@/hooks/useExport";
 import { FeatureGate } from "@/components/ui/FeatureGate";
 import { StudentsTableSkeleton } from "@/components/students/StudentsTableSkeleton";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 
 const Students = () => {
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [searchQuery, setSearchQuery] = useState("");
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [enrollDialogState, setEnrollDialogState] = useState<{
@@ -42,8 +43,19 @@ const Students = () => {
     studentName: string;
   }>({ open: false, studentId: "", studentName: "" });
 
+  // Handle query params from Admin Dashboard quick actions
+  useEffect(() => {
+    const action = searchParams.get("action");
+    if (action === "new") {
+      setIsAddDialogOpen(true);
+      // Clear the action param after handling
+      setSearchParams({});
+    }
+  }, [searchParams, setSearchParams]);
+
   // Fetch real data from database
-  const { data: students, isLoading, error } = useStudents(searchQuery);
+  const { data: studentsResponse, isLoading, error } = useStudents({ searchQuery });
+  const students = studentsResponse?.data || [];
   const { data: stats } = useStudentStats();
   const updateStatusMutation = useUpdateStudentStatus();
   const { exportStudents, exportToCSV } = useExport();
@@ -56,7 +68,7 @@ const Students = () => {
     { label: "Total Students", value: stats?.total || 0, color: "text-primary" },
     { label: "Active", value: stats?.active || 0, color: "text-success" },
     { label: "Suspended", value: stats?.suspended || 0, color: "text-destructive" },
-    { label: "New This Term", value: stats?.newThisTerm || 0, color: "text-accent" },
+    { label: "New This Month", value: stats?.newThisMonth || 0, color: "text-accent" },
   ];
 
   return (
@@ -80,24 +92,24 @@ const Students = () => {
                     await exportStudents('csv');
                   } catch (error) {
                     // Fallback to client-side export if backend fails
-                    const exportData = (students || []).map(s => ({
-                      id: s.id,
-                      admission_number: s.admission_number,
-                      admission_date: s.admission_date,
-                      status: s.status,
-                      full_name: s.profiles?.full_name || '',
-                      email: s.profiles?.email || '',
-                      phone: s.profiles?.phone || '',
-                      date_of_birth: s.profiles?.date_of_birth || '',
-                      gender: s.profiles?.gender || '',
-                      guardian_name: s.guardian_name || '',
-                      guardian_phone: s.guardian_phone || '',
-                      guardian_email: s.guardian_email || '',
-                      guardian_relationship: s.guardian_relationship || '',
-                      medical_info: s.medical_info || '',
-                      created_at: s.created_at,
-                      updated_at: s.updated_at,
-                    }));
+                    const exportData = (students || []).map(s => {
+                      // Get primary guardian info
+                      const primaryGuardian = s.student_guardians?.[0]?.guardians;
+                      return {
+                        id: s.id,
+                        admission_number: s.admission_number,
+                        enrollment_date: s.enrollment_date,
+                        status: s.current_status,
+                        full_name: `${s.first_name} ${s.last_name}`,
+                        date_of_birth: s.date_of_birth,
+                        gender: s.gender,
+                        guardian_name: primaryGuardian ? `${primaryGuardian.first_name} ${primaryGuardian.last_name}` : '',
+                        guardian_phone: primaryGuardian?.phone_primary || '',
+                        guardian_email: primaryGuardian?.email || '',
+                        created_at: s.created_at,
+                        updated_at: s.updated_at,
+                      };
+                    });
                     exportToCSV(exportData, "students");
                   }
                 }}
@@ -185,30 +197,38 @@ const Students = () => {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {students.map((student) => (
+                {students.map((student) => {
+                    // Get primary guardian info
+                    const primaryGuardian = student.student_guardians?.[0]?.guardians;
+                    const guardianName = primaryGuardian 
+                      ? `${primaryGuardian.first_name} ${primaryGuardian.last_name}` 
+                      : 'N/A';
+                    const guardianPhone = primaryGuardian?.phone_primary || 'N/A';
+                    // Get current enrollment
+                    const currentEnrollment = student.student_enrollments?.[0];
+                    const className = currentEnrollment?.classes?.name || 'Not Enrolled';
+                    const fullName = `${student.first_name} ${student.last_name}`;
+                    
+                    return (
                     <TableRow key={student.id} className="hover:bg-muted/50">
                       <TableCell className="font-medium">{student.admission_number}</TableCell>
-                      <TableCell>{student.profiles.full_name}</TableCell>
-                      <TableCell>
-                        {student.enrollments && student.enrollments.length > 0
-                          ? student.enrollments[0].class_sections?.name || "Not Enrolled"
-                          : "Not Enrolled"}
-                      </TableCell>
-                      <TableCell>{student.guardian_name || "N/A"}</TableCell>
+                      <TableCell>{fullName}</TableCell>
+                      <TableCell>{className}</TableCell>
+                      <TableCell>{guardianName}</TableCell>
                       <TableCell className="text-sm text-muted-foreground">
-                        {student.guardian_phone || "N/A"}
+                        {guardianPhone}
                       </TableCell>
                       <TableCell>
                         <Badge
                           variant={
-                            student.status === "active"
+                            student.current_status === "active"
                               ? "default"
-                              : student.status === "suspended"
+                              : student.current_status === "suspended"
                               ? "destructive"
                               : "secondary"
                           }
                         >
-                          {student.status.charAt(0).toUpperCase() + student.status.slice(1)}
+                          {student.current_status.charAt(0).toUpperCase() + student.current_status.slice(1)}
                         </Badge>
                       </TableCell>
                       <TableCell className="text-right">
@@ -228,7 +248,7 @@ const Students = () => {
                                 setEnrollDialogState({
                                   open: true,
                                   studentId: student.id,
-                                  studentName: student.profiles.full_name,
+                                  studentName: fullName,
                                 })
                               }
                             >
@@ -237,7 +257,7 @@ const Students = () => {
                             <DropdownMenuItem onClick={() => navigate(`/students/${student.id}/grades`)}>View Grades</DropdownMenuItem>
                             <DropdownMenuItem onClick={() => navigate(`/students/${student.id}/fees`)}>Fee History</DropdownMenuItem>
                             <DropdownMenuSeparator />
-                            {student.status === "active" ? (
+                            {student.current_status === "active" ? (
                               <DropdownMenuItem
                                 className="text-destructive"
                                 onClick={() => handleStatusChange(student.id, "suspended")}
@@ -255,7 +275,7 @@ const Students = () => {
                         </DropdownMenu>
                       </TableCell>
                     </TableRow>
-                  ))}
+                  )})}
                 </TableBody>
               </Table>
             )}

@@ -2,6 +2,11 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { backendApi } from '@/lib/backend-api';
 import { toast } from 'sonner';
 
+interface ApiError {
+    message?: string;
+    response?: { data?: { message?: string } };
+}
+
 export interface Announcement {
     id: string;
     title: string;
@@ -58,8 +63,9 @@ export function useAnnouncements(targetAudience?: string) {
             queryClient.invalidateQueries({ queryKey: ['announcements'] });
             toast.success('Announcement created successfully');
         },
-        onError: (error: any) => {
-            toast.error(`Failed to create announcement: ${error.response?.data?.message || error.message}`);
+        onError: (error: unknown) => {
+            const err = error as ApiError;
+            toast.error(`Failed to create announcement: ${err.response?.data?.message || err.message}`);
         },
     });
 
@@ -73,8 +79,9 @@ export function useAnnouncements(targetAudience?: string) {
             queryClient.invalidateQueries({ queryKey: ['announcements'] });
             toast.success('Announcement updated successfully');
         },
-        onError: (error: any) => {
-            toast.error(`Failed to update announcement: ${error.response?.data?.message || error.message}`);
+        onError: (error: unknown) => {
+            const err = error as ApiError;
+            toast.error(`Failed to update announcement: ${err.response?.data?.message || err.message}`);
         },
     });
 
@@ -87,8 +94,9 @@ export function useAnnouncements(targetAudience?: string) {
             queryClient.invalidateQueries({ queryKey: ['announcements'] });
             toast.success('Announcement deleted successfully');
         },
-        onError: (error: any) => {
-            toast.error(`Failed to delete announcement: ${error.response?.data?.message || error.message}`);
+        onError: (error: unknown) => {
+            const err = error as ApiError;
+            toast.error(`Failed to delete announcement: ${err.response?.data?.message || err.message}`);
         },
     });
 

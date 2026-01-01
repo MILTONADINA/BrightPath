@@ -33,7 +33,7 @@ export async function registerBackgroundSync(tag: string): Promise<boolean> {
 /**
  * Queue attendance for background sync
  */
-export async function queueAttendanceSync(attendance: any): Promise<void> {
+export async function queueAttendanceSync(attendance: Record<string, unknown>): Promise<void> {
     const { OfflineCache } = await import('./indexedDB');
     const { syncService } = await import('./sync-service');
 
@@ -54,7 +54,7 @@ export async function queueAttendanceSync(attendance: any): Promise<void> {
 /**
  * Queue grade for background sync
  */
-export async function queueGradeSync(grade: any): Promise<void> {
+export async function queueGradeSync(grade: Record<string, unknown> & { id?: string }): Promise<void> {
     const { OfflineCache } = await import('./indexedDB');
     const { syncService } = await import('./sync-service');
 
@@ -72,7 +72,7 @@ export async function queueGradeSync(grade: any): Promise<void> {
 /**
  * Queue message for background sync
  */
-export async function queueMessageSync(message: any): Promise<void> {
+export async function queueMessageSync(message: Record<string, unknown>): Promise<void> {
     const { OfflineCache } = await import('./indexedDB');
     const { syncService } = await import('./sync-service');
 

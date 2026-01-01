@@ -54,6 +54,16 @@ interface PaymentWithDetails {
   };
 }
 
+interface PaymentRecord {
+  id: string;
+  amount?: number;
+  method?: string;
+  payment_date?: string;
+  created_at?: string;
+  students?: { profiles?: { full_name?: string } };
+  invoices?: { invoice_number?: string };
+}
+
 export default function FinanceDashboard() {
   const navigate = useNavigate();
   const { profile } = useAuth(); // kept for context if needed, though stats are now user-agnostic on frontend (backend handles scope)
@@ -321,7 +331,7 @@ export default function FinanceDashboard() {
             />
           ) : recentPaymentsData && recentPaymentsData.length > 0 ? (
             <div className="space-y-3">
-              {recentPaymentsData.slice(0, 5).map((payment: any) => {
+              {recentPaymentsData.slice(0, 5).map((payment: PaymentRecord) => {
                 const paymentAmount = Number(payment.amount) || 0;
                 // Use students relation if available, or fall back
                 const studentName = payment.students?.profiles?.full_name || "Unknown Student";

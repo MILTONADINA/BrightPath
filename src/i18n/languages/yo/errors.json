@@ -1,0 +1,16 @@
+{
+  "generic": "Àṣìṣe kan ṣẹlẹ̀. Jọ̀wọ́ gbìyànjú lẹ́ẹ̀kan sí.",
+  "network": "Àṣìṣe nẹ́tíwọ̀kì. Jọ̀wọ́ ṣàyẹ̀wò àsopọ̀ rẹ.",
+  "timeout": "Ìbéèrè ti parí ìgbà rẹ̀. Jọ̀wọ́ gbìyànjú lẹ́ẹ̀kan sí.",
+  "unauthorized": "O kò ní àṣẹ láti ṣe ìgbésẹ̀ yìí.",
+  "not_found": "A kò rí ohun tí wọ́n ń wá.",
+  "validation": "Jọ̀wọ́ ṣàyẹ̀wò ohun tí o tẹ̀ wọlé kí o sì gbìyànjú lẹ́ẹ̀kan sí.",
+  "server_error": "Àṣìṣe sáfà. Jọ̀wọ́ gbìyànjú lẹ́ẹ̀kan sí nígbà míì.",
+  "offline": "O wà ní òfùúfù báyìí. Àwọn àyípadà yóò bá ara wọn mú nígbà tí o bá tún sopọ̀.",
+  "required_field": "Pápá yìí jẹ́ dandan",
+  "invalid_email": "Jọ̀wọ́ tẹ àdírẹ́sì ímeèlì tó tọ́ wọlé",
+  "invalid_phone": "Jọ̀wọ́ tẹ nọ́mbà fóònù tó tọ́ wọlé",
+  "password_too_short": "Ọ̀rọ̀ aṣínà gbọ́dọ̀ jẹ́ ó kéré jù lẹ́tà 8",
+  "passwords_dont_match": "Àwọn ọ̀rọ̀ aṣínà kò bára mu",
+  "session_expired": "Àkókò rẹ ti parí. Jọ̀wọ́ tún bọ̀ sínú."
+}

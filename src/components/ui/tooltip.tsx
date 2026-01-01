@@ -1,6 +1,7 @@
 /**
  * Tooltip Component
  * Migrated from Chakra UI to MUI
+ * Fixed: Memoized context to prevent re-renders on hover
  */
 
 import MuiTooltip from "@mui/material/Tooltip";
@@ -14,7 +15,6 @@ export interface TooltipProps {
 // TooltipProvider is a pass-through for API compatibility
 export function TooltipProvider({
   children,
-  delayDuration
 }: {
   children: React.ReactNode;
   delayDuration?: number;
@@ -23,20 +23,30 @@ export function TooltipProvider({
 }
 
 interface TooltipContextType {
-  label: React.ReactNode;
-  setLabel: (label: React.ReactNode) => void;
-  placement: "top" | "right" | "bottom" | "left";
-  setPlacement: (p: "top" | "right" | "bottom" | "left") => void;
+  labelRef: React.MutableRefObject<React.ReactNode>;
+  placementRef: React.MutableRefObject<"top" | "right" | "bottom" | "left">;
+  forceUpdate: () => void;
 }
 
 const TooltipContext = React.createContext<TooltipContextType | null>(null);
 
 export function Tooltip({ children }: { children: React.ReactNode }) {
-  const [label, setLabel] = React.useState<React.ReactNode>();
-  const [placement, setPlacement] = React.useState<"top" | "right" | "bottom" | "left">("top");
+  const labelRef = React.useRef<React.ReactNode>(null);
+  const placementRef = React.useRef<"top" | "right" | "bottom" | "left">("top");
+  const [, setTick] = React.useState(0);
+  
+  const forceUpdate = React.useCallback(() => {
+    setTick(t => t + 1);
+  }, []);
+
+  // Memoize context value to prevent unnecessary re-renders
+  const contextValue = React.useMemo(
+    () => ({ labelRef, placementRef, forceUpdate }),
+    [forceUpdate]
+  );
 
   return (
-    <TooltipContext.Provider value={{ label, setLabel, placement, setPlacement }}>
+    <TooltipContext.Provider value={contextValue}>
       {children}
     </TooltipContext.Provider>
   );
@@ -59,10 +69,11 @@ export function TooltipTrigger({
 
   return (
     <MuiTooltip
-      title={context.label || ""}
-      placement={context.placement}
+      title={context.labelRef.current || ""}
+      placement={context.placementRef.current}
       arrow
       enterDelay={100}
+      enterNextDelay={50}
     >
       <span>{children}</span>
     </MuiTooltip>
@@ -73,9 +84,6 @@ export function TooltipTrigger({
 export function TooltipContent({
   children,
   side = "top",
-  className,
-  sideOffset,
-  ...props
 }: {
   children: React.ReactNode;
   side?: "top" | "right" | "bottom" | "left";
@@ -84,13 +92,11 @@ export function TooltipContent({
 }) {
   const context = React.useContext(TooltipContext);
 
-  // Use layout effect to set label before render
-  React.useLayoutEffect(() => {
-    if (context) {
-      context.setLabel(children);
-      context.setPlacement(side);
-    }
-  }, [children, side, context]);
+  // Set refs synchronously (no state updates = no re-renders)
+  if (context) {
+    context.labelRef.current = children;
+    context.placementRef.current = side;
+  }
 
   // Don't render anything - MUI handles the tooltip content
   return null;

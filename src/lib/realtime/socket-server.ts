@@ -11,6 +11,7 @@
 import { Server as SocketIOServer } from 'socket.io';
 import { createServer } from 'http';
 import { supabase } from './supabase-client';
+import type { Server as HttpServer } from 'http';
 
 interface UserSocket {
     userId: string;
@@ -22,7 +23,7 @@ export class RealtimeServer {
     private io: SocketIOServer;
     private userSockets: Map<string, UserSocket> = new Map();
 
-    constructor(httpServer: any) {
+    constructor(httpServer: HttpServer) {
         this.io = new SocketIOServer(httpServer, {
             cors: {
                 origin: process.env.VITE_APP_URL || 'http://localhost:5173',
@@ -227,7 +228,7 @@ export class RealtimeServer {
     /**
      * Broadcast system-wide announcement
      */
-    broadcastAnnouncement(organizationId: string, announcement: any) {
+    broadcastAnnouncement(organizationId: string, announcement: Record<string, unknown>) {
         this.io.to(`org:${organizationId}`).emit('announcement', announcement);
     }
 
@@ -249,12 +250,12 @@ export class RealtimeServer {
     /**
      * Send notification to specific user
      */
-    sendNotificationToUser(userId: string, notification: any) {
+    sendNotificationToUser(userId: string, notification: Record<string, unknown>) {
         this.io.to(`user:${userId}`).emit('notification', notification);
     }
 }
 
 // Export for use in Express app
-export function setupRealtimeServer(httpServer: any): RealtimeServer {
+export function setupRealtimeServer(httpServer: HttpServer): RealtimeServer {
     return new RealtimeServer(httpServer);
 }

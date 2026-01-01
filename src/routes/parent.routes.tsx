@@ -12,6 +12,9 @@ const ParentProfile = lazy(() => import("@/pages/parent/ParentProfile"));
 const ParentalConsent = lazy(
   () => import("@/pages/parent/ParentalConsentPage")
 );
+const ParentSubscriptionBilling = lazy(
+  () => import("@/pages/ParentSubscriptionBilling")
+);
 
 export const parentRoutes = (
   <>
@@ -76,6 +79,14 @@ export const parentRoutes = (
       element={
         <RBACRoute path="/parent/consent">
           <ParentalConsent />
+        </RBACRoute>
+      }
+    />
+    <Route
+      path="/parent/billing"
+      element={
+        <RBACRoute path="/parent/billing">
+          <ParentSubscriptionBilling />
         </RBACRoute>
       }
     />

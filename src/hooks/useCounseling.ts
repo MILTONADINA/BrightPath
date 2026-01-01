@@ -4,6 +4,10 @@ import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import { prodConsole } from "@/lib/production-logger";
 
+interface ApiError {
+    message?: string;
+}
+
 export interface CounselingSession {
   id: string;
   student_id: string;
@@ -117,8 +121,9 @@ export function useCreateSession() {
       queryClient.invalidateQueries({ queryKey: ["counseling_sessions"] });
       toast.success("Session scheduled successfully");
     },
-    onError: (error: any) => {
-      toast.error(`Failed to schedule session: ${error.message}`);
+    onError: (error: unknown) => {
+      const err = error as ApiError;
+      toast.error(`Failed to schedule session: ${err.message}`);
     },
   });
 }
@@ -139,8 +144,9 @@ export function useUpdateSessionStatus() {
       queryClient.invalidateQueries({ queryKey: ["counseling_sessions"] });
       toast.success("Session status updated");
     },
-    onError: (error: any) => {
-      toast.error(`Failed to update session: ${error.message}`);
+    onError: (error: unknown) => {
+      const err = error as ApiError;
+      toast.error(`Failed to update session: ${err.message}`);
     },
   });
 }
@@ -170,8 +176,9 @@ export function useCreateWelfareRecord() {
       queryClient.invalidateQueries({ queryKey: ["welfare_records"] });
       toast.success("Welfare concern reported");
     },
-    onError: (error: any) => {
-      toast.error(`Failed to report concern: ${error.message}`);
+    onError: (error: unknown) => {
+      const err = error as ApiError;
+      toast.error(`Failed to report concern: ${err.message}`);
     },
   });
 }
@@ -183,7 +190,7 @@ export function useUpdateWelfareStatus() {
   return useMutation({
     mutationFn: async ({ id, status }: { id: string; status: WelfareRecord["status"] }) => {
         
-      const updatePayload: any = { status };
+      const updatePayload: Record<string, unknown> = { status };
       if (status === 'resolved') {
           updatePayload.resolved_at = new Date().toISOString();
           updatePayload.resolved_by = profile?.id;
@@ -200,8 +207,9 @@ export function useUpdateWelfareStatus() {
       queryClient.invalidateQueries({ queryKey: ["welfare_records"] });
       toast.success("Status updated");
     },
-    onError: (error: any) => {
-      toast.error(`Failed to update status: ${error.message}`);
+    onError: (error: unknown) => {
+      const err = error as ApiError;
+      toast.error(`Failed to update status: ${err.message}`);
     },
   });
 }

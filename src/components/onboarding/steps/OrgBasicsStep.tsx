@@ -573,7 +573,7 @@ export function OrgBasicsStep({ onNext }: OnboardingStepProps) {
               gender: data.gender || null,
               capacity: data.capacity || null,
               // Preserve existing settings
-              ...(orgs[0] as any).settings || {},
+              ...((orgs[0] as { settings?: Record<string, unknown> }).settings || {}),
             },
           })
           .eq("id", orgId);
@@ -772,15 +772,13 @@ export function OrgBasicsStep({ onNext }: OnboardingStepProps) {
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="KES">KES - Kenyan Shilling</SelectItem>
-                <SelectItem value="USD">USD - US Dollar</SelectItem>
                 <SelectItem value="UGX">UGX - Ugandan Shilling</SelectItem>
                 <SelectItem value="TZS">TZS - Tanzanian Shilling</SelectItem>
                 <SelectItem value="RWF">RWF - Rwandan Franc</SelectItem>
                 <SelectItem value="NGN">NGN - Nigerian Naira</SelectItem>
                 <SelectItem value="ZAR">ZAR - South African Rand</SelectItem>
                 <SelectItem value="EGP">EGP - Egyptian Pound</SelectItem>
-                <SelectItem value="GBP">GBP - British Pound</SelectItem>
-                <SelectItem value="EUR">EUR - Euro</SelectItem>
+                <SelectItem value="GHS">GHS - Ghanaian Cedi</SelectItem>
               </SelectContent>
             </Select>
             {errors.currency && (

@@ -9,6 +9,19 @@ import { useAuth } from '@/contexts/AuthContext';
 import { toast } from 'sonner';
 import { prodConsole } from '@/lib/production-logger';
 
+interface ApiError {
+    response?: { status?: number };
+    message?: string;
+}
+
+interface SessionData {
+    session_date: string;
+    start_time?: string;
+    end_time?: string;
+    location?: string;
+    notes?: string;
+}
+
 // Backend API response types
 interface Activity {
     id: string;
@@ -118,8 +131,9 @@ export const useActivity = (id: string) => {
             try {
                 const response = await backendApi.get<Activity>(`/activities/${id}`);
                 return response.data;
-            } catch (error: any) {
-                if (error.response?.status === 404) {
+            } catch (error: unknown) {
+                const apiError = error as ApiError;
+                if (apiError.response?.status === 404) {
                     return null;
                 }
                 prodConsole.error('Failed to fetch activity:', error);
@@ -310,7 +324,7 @@ export const useCreateSession = () => {
             sessionData 
         }: { 
             activityId: string; 
-            sessionData: any; 
+            sessionData: SessionData; 
         }) => {
             try {
                 const response = await backendApi.post(`/activities/${activityId}/sessions`, sessionData);

@@ -47,8 +47,9 @@ export function useExport() {
       URL.revokeObjectURL(url);
 
       toast.success("Export successful");
-    } catch (error: any) {
-      toast.error(`Export failed: ${error.message}`);
+    } catch (error: unknown) {
+      const err = error as { message?: string };
+      toast.error(`Export failed: ${err.message}`);
       throw error;
     }
   };
@@ -82,8 +83,9 @@ export function useExport() {
       URL.revokeObjectURL(url);
 
       toast.success("Export successful");
-    } catch (error: any) {
-      toast.error(`Export failed: ${error.message}`);
+    } catch (error: unknown) {
+      const err = error as { message?: string };
+      toast.error(`Export failed: ${err.message}`);
       throw error;
     }
   };

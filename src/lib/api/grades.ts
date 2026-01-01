@@ -6,6 +6,13 @@
 
 import { supabase } from '@/integrations/supabase/client';
 
+interface GradeWithSubject {
+    subject_id: string;
+    subjects: { id: string; name: string; code?: string; category?: string };
+    marks_obtained: number;
+    max_marks: number;
+}
+
 export interface Grade {
     id: string;
     tenant_id: string;
@@ -262,7 +269,7 @@ export async function generateReportCard(studentId: string, termId: string) {
 
     // Group by subject
     const bySubject = new Map();
-    data?.forEach((grade: any) => {
+    data?.forEach((grade: GradeWithSubject) => {
         const subjectId = grade.subject_id;
         if (!bySubject.has(subjectId)) {
             bySubject.set(subjectId, {

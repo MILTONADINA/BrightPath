@@ -15,6 +15,18 @@ import { useWelfareRecords, useCreateWelfareRecord, useUpdateWelfareStatus } fro
 import { useStudents } from "@/hooks/useStudents";
 import { format } from "date-fns";
 
+type WelfareCategory = 'mental_health' | 'family' | 'financial' | 'social' | 'health' | 'other';
+type WelfareSeverity = 'low' | 'medium' | 'high' | 'critical';
+
+interface WelfareRecordWithStudent {
+    id: string;
+    category: string;
+    severity: string;
+    status: string;
+    reported_at: string;
+    student?: { first_name?: string; last_name?: string };
+}
+
 export default function StudentWelfare() {
     const { data: records = [] } = useWelfareRecords();
     const { mutate: createRecord } = useCreateWelfareRecord();
@@ -52,7 +64,7 @@ export default function StudentWelfare() {
         });
     };
 
-    const getStudentName = (r: any) => {
+    const getStudentName = (r: WelfareRecordWithStudent) => {
         if (!r.student) return "Unknown Student";
         return `${r.student.first_name} ${r.student.last_name}`;
     };
@@ -117,7 +129,7 @@ export default function StudentWelfare() {
                                         <Label>Category</Label>
                                         <select
                                             className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
-                                            onChange={(e) => setNewCase({ ...newCase, category: e.target.value as any })}
+                                            onChange={(e) => setNewCase({ ...newCase, category: e.target.value as WelfareCategory })}
                                             value={newCase.category}
                                         >
                                             <option value="mental_health">Mental Health</option>
@@ -132,7 +144,7 @@ export default function StudentWelfare() {
                                         <Label>Severity</Label>
                                         <select
                                             className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
-                                            onChange={(e) => setNewCase({ ...newCase, severity: e.target.value as any })}
+                                            onChange={(e) => setNewCase({ ...newCase, severity: e.target.value as WelfareSeverity })}
                                             value={newCase.severity}
                                         >
                                             <option value="low">Low (Monitor)</option>
@@ -194,7 +206,7 @@ export default function StudentWelfare() {
                                     <TableCell className="font-medium">{getStudentName(record)}</TableCell>
                                     <TableCell className="capitalize">{record.category.replace("_", " ")}</TableCell>
                                     <TableCell>
-                                        <Badge variant={getSeverityColor(record.severity) as any}>
+                                        <Badge variant={getSeverityColor(record.severity) as 'default' | 'destructive' | 'secondary' | 'outline'}>
                                             {record.severity}
                                         </Badge>
                                     </TableCell>

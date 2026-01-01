@@ -20,6 +20,17 @@ import { MessageDeliveryStatus } from "./MessageDeliveryStatus";
 import { format } from "date-fns";
 import { DashboardLayout } from "@/components/DashboardLayout";
 
+interface BroadcastMessage {
+  id: string;
+  message_preview?: string;
+  recipient_count?: number;
+  status?: string;
+  sent_at?: string;
+  created_at?: string;
+  created_by?: string;
+  profiles?: { full_name?: string };
+}
+
 export function MessageDetailPage() {
   const { messageId } = useParams<{ messageId: string }>();
   const navigate = useNavigate();
@@ -89,10 +100,10 @@ export function MessageDetailPage() {
 
   const creatorName = internalMessage
     ? (internalMessage.users ? `${internalMessage.users.first_name} ${internalMessage.users.last_name}`.trim() : "Unknown")
-    : (message as any).profiles?.full_name || "Unknown";
+    : ((message as BroadcastMessage).profiles?.full_name || "Unknown");
 
-  const messageBody = internalMessage ? internalMessage.body : (message as any).message_preview;
-  const recipientCount = internalMessage ? (internalMessage.message_recipients?.length || 0) : (message as any).recipient_count;
+  const messageBody = internalMessage ? internalMessage.body : (message as BroadcastMessage).message_preview;
+  const recipientCount = internalMessage ? (internalMessage.message_recipients?.length || 0) : ((message as BroadcastMessage).recipient_count || 0);
 
   // Determine channel based on message properties
   let channel: "internal" | "sms" | "whatsapp" | "email" = "sms";

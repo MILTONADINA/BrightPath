@@ -182,11 +182,12 @@ export function AddStaffDialog({ open, onOpenChange }: AddStaffDialogProps) {
 
         queryClient.invalidateQueries({ queryKey: ["staff-invitations"] });
 
-      } catch (inviteError: any) {
+      } catch (inviteError: unknown) {
+        const errMessage = inviteError instanceof Error ? inviteError.message : 'Unknown error';
         prodConsole.error("Invitation error:", inviteError);
         toast({
           title: "Invitation Failed",
-          description: inviteError.message,
+          description: errMessage,
           variant: "destructive"
         });
         return; // specific exit

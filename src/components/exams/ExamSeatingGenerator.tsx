@@ -133,7 +133,20 @@ export function ExamSeatingGenerator({ examTimetableEntryId, studentIds }: { exa
     );
 }
 
-function SeatingGrid({ seating }: { seating: any[] }) {
+interface SeatingEntry {
+  id: string;
+  seat_number: string;
+  room: string;
+  row_number?: number;
+  column_number?: number;
+  students?: {
+    first_name?: string;
+    last_name?: string;
+    admission_number?: string;
+  };
+}
+
+function SeatingGrid({ seating }: { seating: SeatingEntry[] }) {
     const maxRow = Math.max(...seating.map(s => s.row_number || 0));
     const maxCol = Math.max(...seating.map(s => s.column_number || 0));
 

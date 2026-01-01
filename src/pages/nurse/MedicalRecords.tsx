@@ -19,12 +19,24 @@ import { useStudents } from "@/hooks/useStudents";
 import { useToast } from "@/hooks/use-toast";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 
+// Type definitions
+interface MedicalRecord {
+    id: string;
+    student_id: string;
+    blood_group?: string;
+    genotype?: string;
+    known_allergies?: string;
+    current_medications?: string;
+    medical_conditions?: string;
+    emergency_medical_contact?: string;
+}
+
 export default function MedicalRecords() {
     const { toast } = useToast();
     const [searchTerm, setSearchTerm] = useState("");
     const [isDialogOpen, setIsDialogOpen] = useState(false);
     const [selectedStudentId, setSelectedStudentId] = useState<string>("");
-    const [editingRecord, setEditingRecord] = useState<any>(null);
+    const [editingRecord, setEditingRecord] = useState<MedicalRecord | null>(null);
 
     // Form State
     const [formData, setFormData] = useState({
@@ -63,7 +75,7 @@ export default function MedicalRecords() {
             createMutation.mutate({
                 student_id: selectedStudentId,
                 ...formData
-            } as any, {
+            } as Omit<MedicalRecord, 'id'>, {
                 onSuccess: () => {
                     setIsDialogOpen(false);
                     resetForm();

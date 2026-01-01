@@ -99,6 +99,7 @@ export default function CounselorDashboard() {
             <Button
               className="w-full justify-start"
               variant="outline"
+              onClick={() => navigate("/counselor/sessions?action=checkin")}
             >
               <FavoriteIcon className="mr-2 h-4 w-4" />
               Student Check-in

@@ -1,6 +1,18 @@
 import { useState, useEffect } from 'react';
 import { offlineQueue } from '@/lib/offline/queue-manager';
 
+interface NetworkConnection extends EventTarget {
+    effectiveType?: string;
+    addEventListener(type: 'change', listener: () => void): void;
+    removeEventListener(type: 'change', listener: () => void): void;
+}
+
+interface NavigatorWithConnection extends Navigator {
+    connection?: NetworkConnection;
+    mozConnection?: NetworkConnection;
+    webkitConnection?: NetworkConnection;
+}
+
 /**
  * Hook to track online/offline status
  */
@@ -40,7 +52,7 @@ export function useNetworkStatus() {
 export function useOfflineRequest() {
   const { isOnline } = useNetworkStatus();
 
-  return async <T = any>(
+  return async <T = unknown>(
     url: string,
     options?: RequestInit
   ): Promise<T | null> => {
@@ -70,7 +82,7 @@ export function useOfflineRequest() {
 /**
  * Hook to cache data with TTL
  */
-export function useCachedData<T = any>(key: string, ttlSeconds: number = 3600) {
+export function useCachedData<T = unknown>(key: string, ttlSeconds: number = 3600) {
   const [data, setData] = useState<T | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -98,7 +110,8 @@ export function useNetworkQuality() {
   const [quality, setQuality] = useState<'slow' | 'fast' | 'unknown'>('unknown');
 
   useEffect(() => {
-    const connection = (navigator as any).connection || (navigator as any).mozConnection || (navigator as any).webkitConnection;
+    const nav = navigator as NavigatorWithConnection;
+    const connection = nav.connection || nav.mozConnection || nav.webkitConnection;
     
     if (!connection) return;
 

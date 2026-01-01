@@ -43,9 +43,24 @@ import { useAuth } from '@/contexts/AuthContext';
 import { format } from 'date-fns';
 import { toast } from 'sonner';
 
+type LeaveType = 'annual' | 'sick' | 'maternity' | 'paternity' | 'unpaid' | 'compassionate' | 'study';
+
+interface LeaveRequest {
+    id: string;
+    staff_id: string;
+    leave_type: LeaveType;
+    start_date: string;
+    end_date: string;
+    days_count?: number;
+    reason?: string;
+    status: 'pending' | 'approved' | 'rejected';
+    rejection_reason?: string;
+    staff?: { users?: { profiles?: { full_name?: string } } };
+}
+
 export function StaffLeaveManagementPage() {
     const [requestDialogOpen, setRequestDialogOpen] = useState(false);
-    const [selectedRequest, setSelectedRequest] = useState<any>(null);
+    const [selectedRequest, setSelectedRequest] = useState<LeaveRequest | null>(null);
     const { user } = useAuth();
 
     const { data: allRequests } = useLeaveRequests({});
@@ -156,15 +171,15 @@ function LeaveRequestsList({
     showActions,
     onSelect
 }: {
-    requests: any[];
+    requests: LeaveRequest[];
     showActions: boolean;
-    onSelect?: (request: any) => void;
+    onSelect?: (request: LeaveRequest) => void;
 }) {
     const approveMutation = useApproveLeaveRequest();
     const rejectMutation = useRejectLeaveRequest();
     const [rejectReason, setRejectReason] = useState('');
     const [rejectDialogOpen, setRejectDialogOpen] = useState(false);
-    const [selectedRequest, setSelectedRequest] = useState<any>(null);
+    const [selectedRequest, setSelectedRequest] = useState<LeaveRequest | null>(null);
 
     const handleApprove = async (requestId: string) => {
         await approveMutation.mutateAsync(requestId);
@@ -294,7 +309,7 @@ function LeaveRequestsList({
 function CreateLeaveRequestDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
     const { user } = useAuth();
     const [formData, setFormData] = useState({
-        leave_type: 'annual' as any,
+        leave_type: 'annual' as LeaveType,
         start_date: '',
         end_date: '',
         reason: '',
@@ -322,7 +337,7 @@ function CreateLeaveRequestDialog({ open, onOpenChange }: { open: boolean; onOpe
                 <div className="space-y-4">
                     <div className="space-y-2">
                         <Label>Leave Type *</Label>
-                        <Select value={formData.leave_type} onValueChange={(v) => setFormData({ ...formData, leave_type: v as any })}>
+                        <Select value={formData.leave_type} onValueChange={(v) => setFormData({ ...formData, leave_type: v as LeaveType })}>
                             <SelectTrigger>
                                 <SelectValue />
                             </SelectTrigger>

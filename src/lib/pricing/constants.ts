@@ -4,19 +4,19 @@
  */
 
 // Standalone plan pricing (individual schools)
+// Tier names match the landing page (Free, Basic, Pro, Enterprise)
 export const STANDALONE_BASE_PRICES = {
-  bronze: 30000,
-  silver: 50000,
-  gold: 90000,
-  platinum: 150000,
+  basic: 30000,     // was bronze
+  pro: 50000,       // was silver
+  enterprise: 90000, // was gold
 } as const;
 
 // Group plan pricing (networks, multi-school)
+// Tier names match the landing page (Free, Basic, Pro, Enterprise)
 export const GROUP_BASE_PRICES = {
-  bronze: 90000,
-  silver: 150000,
-  gold: 250000,
-  platinum: 350000,
+  basic: 90000,      // was bronze
+  pro: 150000,       // was silver
+  enterprise: 250000, // was gold
 } as const;
 
 // Feature pricing for standalone plans

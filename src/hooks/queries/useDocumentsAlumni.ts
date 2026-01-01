@@ -35,6 +35,11 @@ import {
     type UpdateAlumniInput,
 } from '@/lib/api/alumni';
 
+type AlumniListParams = Record<string, string | boolean | undefined>;
+type DonationListParams = Record<string, string | boolean | undefined>;
+type EventListParams = Record<string, string | boolean | undefined>;
+type CreateAlumniEventInput = Omit<Parameters<typeof createAlumniEvent>[0], never>;
+
 // Document Query Keys
 export const documentKeys = {
     all: ['documents'] as const,
@@ -50,12 +55,12 @@ export const documentKeys = {
 export const alumniKeys = {
     all: ['alumni'] as const,
     lists: () => [...alumniKeys.all, 'list'] as const,
-    list: (params: any) => [...alumniKeys.lists(), params] as const,
+    list: (params: AlumniListParams) => [...alumniKeys.lists(), params] as const,
     details: () => [...alumniKeys.all, 'detail'] as const,
     detail: (id: string) => [...alumniKeys.details(), id] as const,
-    donations: (params: any) => [...alumniKeys.all, 'donations', params] as const,
+    donations: (params: DonationListParams) => [...alumniKeys.all, 'donations', params] as const,
     donationStats: (year?: number) => [...alumniKeys.all, 'donation-stats', year] as const,
-    events: (params: any) => [...alumniKeys.all, 'events', params] as const,
+    events: (params: EventListParams) => [...alumniKeys.all, 'events', params] as const,
     stats: () => [...alumniKeys.all, 'stats'] as const,
 };
 
@@ -131,7 +136,7 @@ export function useDocumentFolders(organizationId?: string) {
 
 // ============= ALUMNI HOOKS =============
 
-export function useAlumni(params: any = {}) {
+export function useAlumni(params: AlumniListParams = {}) {
     return useQuery({
         queryKey: alumniKeys.list(params),
         queryFn: () => fetchAlumni(params),
@@ -194,7 +199,7 @@ export function useRecordAlumniDonation() {
     });
 }
 
-export function useAlumniDonations(params: any = {}) {
+export function useAlumniDonations(params: DonationListParams = {}) {
     return useQuery({
         queryKey: alumniKeys.donations(params),
         queryFn: () => fetchAlumniDonations(params),
@@ -213,14 +218,14 @@ export function useCreateAlumniEvent() {
     const { user } = useAuth();
 
     return useMutation({
-        mutationFn: (input: any) => createAlumniEvent(input, user?.id || ''),
+        mutationFn: (input: CreateAlumniEventInput) => createAlumniEvent(input, user?.id || ''),
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: alumniKeys.events({}) });
         },
     });
 }
 
-export function useAlumniEvents(params: any = {}) {
+export function useAlumniEvents(params: EventListParams = {}) {
     return useQuery({
         queryKey: alumniKeys.events(params),
         queryFn: () => fetchAlumniEvents(params),

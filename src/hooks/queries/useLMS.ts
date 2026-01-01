@@ -19,14 +19,23 @@ import {
     createForumPost,
     fetchForumPosts,
 } from '@/lib/api/lms';
+import type { CourseMaterial, LMSAssignment, DiscussionForum } from '@/lib/api/lms';
+
+type LMSQueryParams = Record<string, string | boolean | undefined>;
+type MaterialInput = Omit<CourseMaterial, 'id' | 'tenant_id' | 'created_at' | 'updated_at'>;
+type AssignmentInput = Omit<LMSAssignment, 'id' | 'tenant_id' | 'created_at' | 'updated_at'>;
+type SubmissionInput = { submission_text?: string; file_urls?: string[] };
+type GradeInput = { score: number; feedback?: string };
+type ForumInput = Omit<DiscussionForum, 'id' | 'tenant_id' | 'created_at' | 'updated_at'>;
+type PostInput = { content: string; parent_post_id?: string; attachments?: Record<string, unknown> };
 
 // Query Keys
 export const lmsKeys = {
     all: ['lms'] as const,
-    materials: (params: any) => [...lmsKeys.all, 'materials', params] as const,
-    assignments: (params: any) => [...lmsKeys.all, 'assignments', params] as const,
+    materials: (params: LMSQueryParams) => [...lmsKeys.all, 'materials', params] as const,
+    assignments: (params: LMSQueryParams) => [...lmsKeys.all, 'assignments', params] as const,
     submissions: (assignmentId: string) => [...lmsKeys.all, 'submissions', assignmentId] as const,
-    forums: (params: any) => [...lmsKeys.all, 'forums', params] as const,
+    forums: (params: LMSQueryParams) => [...lmsKeys.all, 'forums', params] as const,
     posts: (forumId: string) => [...lmsKeys.all, 'posts', forumId] as const,
 };
 
@@ -53,7 +62,7 @@ export function useUploadCourseMaterial() {
     const { user } = useAuth();
 
     return useMutation({
-        mutationFn: (input: any) => uploadCourseMaterial(input, user?.id || ''),
+        mutationFn: (input: MaterialInput) => uploadCourseMaterial(input, user?.id || ''),
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: lmsKeys.all });
         },
@@ -82,7 +91,7 @@ export function useCreateLMSAssignment() {
     const { user } = useAuth();
 
     return useMutation({
-        mutationFn: (input: any) => createLMSAssignment(input, user?.id || ''),
+        mutationFn: (input: AssignmentInput) => createLMSAssignment(input, user?.id || ''),
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: lmsKeys.all });
         },
@@ -97,7 +106,7 @@ export function useSubmitAssignment() {
     const { user } = useAuth();
 
     return useMutation({
-        mutationFn: ({ assignmentId, input }: { assignmentId: string; input: any }) =>
+        mutationFn: ({ assignmentId, input }: { assignmentId: string; input: SubmissionInput }) =>
             submitAssignment(assignmentId, user?.id || '', input),
         onSuccess: (_, variables) => {
             queryClient.invalidateQueries({ queryKey: lmsKeys.submissions(variables.assignmentId) });
@@ -124,7 +133,7 @@ export function useGradeSubmission() {
     const { user } = useAuth();
 
     return useMutation({
-        mutationFn: ({ submissionId, input }: { submissionId: string; input: any }) =>
+        mutationFn: ({ submissionId, input }: { submissionId: string; input: GradeInput }) =>
             gradeAssignmentSubmission(submissionId, user?.id || '', input),
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: lmsKeys.all });
@@ -153,7 +162,7 @@ export function useCreateForum() {
     const { user } = useAuth();
 
     return useMutation({
-        mutationFn: (input: any) => createDiscussionForum(input, user?.id || ''),
+        mutationFn: (input: ForumInput) => createDiscussionForum(input, user?.id || ''),
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: lmsKeys.all });
         },
@@ -179,7 +188,7 @@ export function useCreateForumPost() {
     const { user } = useAuth();
 
     return useMutation({
-        mutationFn: ({ forumId, input }: { forumId: string; input: any }) =>
+        mutationFn: ({ forumId, input }: { forumId: string; input: PostInput }) =>
             createForumPost(forumId, user?.id || '', input),
         onSuccess: (_, variables) => {
             queryClient.invalidateQueries({ queryKey: lmsKeys.posts(variables.forumId) });

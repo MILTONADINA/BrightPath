@@ -32,7 +32,7 @@ export class CacheService {
     /**
      * Set cache with expiry
      */
-    async set(key: string, value: any, ttlSeconds: number = 3600): Promise<void> {
+    async set(key: string, value: unknown, ttlSeconds: number = 3600): Promise<void> {
         const serialized = JSON.stringify(value);
         await redis.setex(key, ttlSeconds, serialized);
     }
@@ -139,7 +139,7 @@ export class StudentCache {
         return cache.get(`student:${studentId}`);
     }
 
-    static async set(studentId: string, data: any) {
+    static async set(studentId: string, data: unknown) {
         await cache.set(`student:${studentId}`, data, 600); // 10 minutes
     }
 
@@ -177,7 +177,7 @@ export class SessionCache {
     /**
      * Store session data
      */
-    static async set(sessionId: string, data: any) {
+    static async set(sessionId: string, data: unknown) {
         await cache.set(`session:${sessionId}`, data, 86400); // 24 hours
     }
 

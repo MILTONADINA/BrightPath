@@ -16,6 +16,8 @@ import { useClinicVisits, useCreateClinicVisit, CreateClinicVisitInput } from "@
 import { format } from "date-fns";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 
+type VisitStatus = 'observation' | 'discharged' | 'admitted' | 'referred';
+
 export default function ClinicVisits() {
     const [searchTerm, setSearchTerm] = useState("");
     const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -126,7 +128,7 @@ export default function ClinicVisits() {
                                     <Label>Status</Label>
                                     <select
                                         className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
-                                        onChange={(e) => setNewVisit({ ...newVisit, status: e.target.value as any })}
+                                        onChange={(e) => setNewVisit({ ...newVisit, status: e.target.value as VisitStatus })}
                                         defaultValue="observation"
                                     >
                                         <option value="observation">Under Observation</option>
@@ -187,7 +189,7 @@ export default function ClinicVisits() {
                                                 {visit.treatment || '-'}
                                             </TableCell>
                                             <TableCell>
-                                                <Badge variant={getStatusColor(visit.status) as any}>
+                                                <Badge variant={getStatusColor(visit.status) as 'default' | 'destructive' | 'secondary' | 'outline'}>
                                                     {visit.status}
                                                 </Badge>
                                             </TableCell>

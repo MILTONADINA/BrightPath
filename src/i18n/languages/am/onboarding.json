@@ -1,0 +1,32 @@
+{
+  "title": "ወደ ትምህርት ቤትዎ አስተዳደር ጉዞ እንኳን በደህና መጡ",
+  "subtitle": "ትምህርት ቤትዎን በደቂቃዎች ውስጥ እናዘጋጅለት",
+  "steps": {
+    "org_basics": "የድርጅት ዝርዝሮች",
+    "branding": "የምርት ስያሜ",
+    "group_configuration": "የቡድን ማዋቀር",
+    "plan_selection": "እቅድ ይምረጡ",
+    "integrations": "የክፍያ ውህደት",
+    "data_import": "ውሂብ ያስገቡ",
+    "roles_invites": "የቡድን ማዋቀር",
+    "policies_defaults": "ፖሊሲዎች እና ነባሪዎች",
+    "templates": "የግንኙነት ቅጦች",
+    "academic_structure": "የትምህርት መዋቅር",
+    "success": "ሁሉም ተዘጋጅቷል!"
+  },
+  "generic": {
+    "skip_for_now": "ለአሁኑ ዝለል",
+    "configuration_error": "የማዋቀር ስህተት",
+    "step_not_configured": "ይህ የማስገቢያ ደረጃ በትክክል አልተዋቀረም። እባክዎ ድጋፍን ያግኙ።",
+    "step_id": "የደረጃ መታወቂያ",
+    "config_error_desc": "ሁሉም ደረጃዎች መታየት አለባቸው። ይህ መድረስ የሌለበት ተመላሽ ነው።"
+  },
+  "completion": {
+    "congratulations": "እንኳን ደስ አለዎት!",
+    "setup_complete": "ትምህርት ቤትዎ ተዘጋጅቶ ለመጠቀም ዝግጁ ነው",
+    "next_steps": "ቀጣይ ደረጃዎች",
+    "go_to_dashboard": "ወደ ዳሽቦርድ ሂድ",
+    "invite_team": "ቡድንዎን ይጋብዙ",
+    "add_students": "ተማሪዎችን ይጨምሩ"
+  }
+}

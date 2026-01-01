@@ -9,6 +9,11 @@ import { useAuth } from '@/contexts/AuthContext';
 import { toast } from 'sonner';
 import { prodConsole } from '@/lib/production-logger';
 
+interface ApiError {
+    response?: { status?: number };
+    message?: string;
+}
+
 // Backend API response types
 interface AssetCategory {
     id: string;
@@ -216,8 +221,9 @@ export const useAsset = (id: string) => {
             try {
                 const response = await backendApi.get<Asset>(`/assets/${id}`);
                 return response.data;
-            } catch (error: any) {
-                if (error.response?.status === 404) {
+            } catch (error: unknown) {
+                const apiError = error as ApiError;
+                if (apiError.response?.status === 404) {
                     return null;
                 }
                 prodConsole.error('Failed to fetch asset:', error);

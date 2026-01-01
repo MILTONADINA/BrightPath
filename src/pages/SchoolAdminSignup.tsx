@@ -199,7 +199,7 @@ function SchoolAdminSignup() {
         console.error("DEBUG: Signup error object:", JSON.stringify(signUpError));
         // Check for common error codes
         let errorMessage = signUpError.message;
-        const errorStatus = (signUpError as any).status;
+        const errorStatus = (signUpError as { status?: number }).status;
 
         if (errorStatus === 429) {
           errorMessage = "Too many sign-up attempts. Please try again later.";

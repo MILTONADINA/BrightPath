@@ -1,0 +1,31 @@
+{
+  "title": "Ìṣàkóso Ìsanwó",
+  "methods": {
+    "mpesa": "M-Pesa",
+    "airtel_money": "Airtel Money",
+    "mtn_momo": "MTN Mobile Money",
+    "flutterwave": "Flutterwave",
+    "paystack": "Paystack",
+    "stripe": "Káàdì Ìfowósí",
+    "bank_transfer": "Ìgbéowó Báǹkì",
+    "cash": "Owó Àwàdà"
+  },
+  "status": {
+    "pending": "Ń dúró",
+    "completed": "Ti parí",
+    "failed": "Kùnà",
+    "refunded": "Ti dá padà"
+  },
+  "total_revenue": "Àpapọ̀ Owó Tí A Rí",
+  "transactions": "Àwọn Ìṣòwò",
+  "success_rate": "Ìwọ̀n Àṣeyọrí",
+  "payment_details": "Àwọn Àlàyé Ìsanwó",
+  "amount": "Iye",
+  "date": "Ọjọ́",
+  "reference": "Ìtọ́kasí",
+  "gateway": "Ẹnu-ọ̀nà Ìsanwó",
+  "process_payment": "Ṣiṣẹ́ Ìsanwó",
+  "refund": "Dá owó padà",
+  "receipt": "Ìwé-ẹ̀rí",
+  "invoice": "Ìwé-owó"
+}

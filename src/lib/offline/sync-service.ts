@@ -15,7 +15,7 @@ export interface SyncAction {
     id: string;
     operation: 'create' | 'update' | 'delete';
     table: string;
-    data: any;
+    data: Record<string, unknown>;
     timestamp: number;
     retryCount: number;
     status: 'pending' | 'syncing' | 'failed' | 'completed';
@@ -131,7 +131,7 @@ export class DataSyncService {
      */
     private async preloadEntity(
         entityType: string,
-        options: { filter?: any; limit?: number } = {}
+        options: { filter?: Record<string, unknown>; limit?: number } = {}
     ): Promise<void> {
         try {
             let query = supabase.from(entityType).select('*');
@@ -158,7 +158,7 @@ export class DataSyncService {
 
             if (data && data.length > 0) {
                 // Save to IndexedDB
-                await OfflineCache.saveMany(entityType as any, data);
+                await OfflineCache.saveMany(entityType as 'students' | 'attendance' | 'grades' | 'invoices' | 'messages', data);
                 await MetadataStore.setLastSync(entityType);
                 // Preloaded data for offline use
             }
@@ -254,7 +254,7 @@ export class DataSyncService {
     /**
      * Execute a sync action
      */
-    private async executeAction(action: SyncAction): Promise<any> {
+    private async executeAction(action: SyncAction): Promise<unknown> {
         const { operation, table, data } = action;
 
         switch (operation) {
@@ -355,7 +355,7 @@ export class DataSyncService {
      * Resolve conflict between local and remote data
      * Strategy: Last write wins based on updated_at timestamp
      */
-    private resolveConflict(local: any, remote: any): any {
+    private resolveConflict(local: Record<string, unknown>, remote: Record<string, unknown>): Record<string, unknown> {
         const localTime = new Date(local.updated_at || local.created_at).getTime();
         const remoteTime = new Date(remote.updated_at || remote.created_at).getTime();
 

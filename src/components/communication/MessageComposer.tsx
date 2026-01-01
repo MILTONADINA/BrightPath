@@ -157,7 +157,7 @@ export function MessageComposer({ onSent }: MessageComposerProps) {
         // Use backend API for getting all profiles
         try {
           const response = await backendApi.get("/users/profiles");
-          recipientIds = response.data?.map((p: any) => p.id) || [];
+          recipientIds = response.data?.map((p: { id: string }) => p.id) || [];
         } catch (error) {
           console.error('Failed to fetch all profiles:', error);
           recipientIds = [];

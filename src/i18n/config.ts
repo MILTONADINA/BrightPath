@@ -1,7 +1,7 @@
 /**
  * i18n Translation Configuration
  * 
- * Supports: English, French, Swahili, Arabic
+ * Supports: English, French, Swahili, Arabic, Hausa, Yoruba, Amharic
  * Structure: Modular JSON files per language (common, onboarding, payments, errors)
  */
 
@@ -33,6 +33,24 @@ import arOnboarding from './languages/ar/onboarding.json';
 import arPayments from './languages/ar/payments.json';
 import arErrors from './languages/ar/errors.json';
 
+// Hausa
+import haCommon from './languages/ha/common.json';
+import haOnboarding from './languages/ha/onboarding.json';
+import haPayments from './languages/ha/payments.json';
+import haErrors from './languages/ha/errors.json';
+
+// Yoruba
+import yoCommon from './languages/yo/common.json';
+import yoOnboarding from './languages/yo/onboarding.json';
+import yoPayments from './languages/yo/payments.json';
+import yoErrors from './languages/yo/errors.json';
+
+// Amharic
+import amCommon from './languages/am/common.json';
+import amOnboarding from './languages/am/onboarding.json';
+import amPayments from './languages/am/payments.json';
+import amErrors from './languages/am/errors.json';
+
 export const defaultNS = 'common';
 export const resources = {
   en: {
@@ -59,6 +77,24 @@ export const resources = {
     payments: arPayments,
     errors: arErrors,
   },
+  ha: {
+    common: haCommon,
+    onboarding: haOnboarding,
+    payments: haPayments,
+    errors: haErrors,
+  },
+  yo: {
+    common: yoCommon,
+    onboarding: yoOnboarding,
+    payments: yoPayments,
+    errors: yoErrors,
+  },
+  am: {
+    common: amCommon,
+    onboarding: amOnboarding,
+    payments: amPayments,
+    errors: amErrors,
+  },
 } as const;
 
 i18n
@@ -70,7 +106,7 @@ i18n
     fallbackLng: 'en',
     
     // Supported languages
-    supportedLngs: ['en', 'sw', 'fr', 'ar'],
+    supportedLngs: ['en', 'sw', 'fr', 'ar', 'ha', 'yo', 'am'],
 
     // Language detection
     detection: {
@@ -104,6 +140,9 @@ export function getLanguageName(code: string): string {
     fr: 'Français',
     sw: 'Kiswahili',
     ar: 'العربية',
+    ha: 'Hausa',
+    yo: 'Yorùbá',
+    am: 'አማርኛ',
   };
   return names[code] || code;
 }
@@ -115,5 +154,9 @@ export function getAvailableLanguages() {
     { code: 'sw', name: 'Kiswahili', flag: '🇰🇪' },
     { code: 'fr', name: 'Français', flag: '🇫🇷' },
     { code: 'ar', name: 'العربية', flag: '🇸🇦' },
+    { code: 'ha', name: 'Hausa', flag: '🇳🇬' },
+    { code: 'yo', name: 'Yorùbá', flag: '🇳🇬' },
+    { code: 'am', name: 'አማርኛ', flag: '🇪🇹' },
   ];
 }
+

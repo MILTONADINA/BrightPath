@@ -180,10 +180,10 @@ export function StaffDirectoryTab({ initialRoleFilter = "all" }: StaffDirectoryT
               <TableHeader>
                 <TableRow>
                   <TableHead>Staff Member</TableHead>
-                  <TableHead>Role</TableHead>
+                  <TableHead>Designation</TableHead>
+                  <TableHead>Type</TableHead>
                   <TableHead>Department</TableHead>
                   <TableHead>Contact</TableHead>
-                  <TableHead>Courses</TableHead>
                   <TableHead>Schedule</TableHead>
                   <TableHead className="text-right">Actions</TableHead>
                 </TableRow>
@@ -207,21 +207,22 @@ export function StaffDirectoryTab({ initialRoleFilter = "all" }: StaffDirectoryT
                       </div>
                     </TableCell>
                     <TableCell>
-                      <div className="flex flex-wrap gap-1">
-                        {member.departments && member.departments.length > 0 ? (
-                          member.departments.map((dept, idx) => (
-                            <Badge
-                              key={idx}
-                              variant={dept.is_primary ? "default" : "outline"}
-                            >
-                              {dept.department_name}
-                              {dept.is_primary && " (Primary)"}
-                            </Badge>
-                          ))
-                        ) : (
-                          <Badge variant="outline">N/A</Badge>
-                        )}
-                      </div>
+                      {member.designation ? (
+                        <Badge variant="default" className="capitalize">
+                          {member.designation.replace(/_/g, " ")}
+                        </Badge>
+                      ) : (
+                        <span className="text-muted-foreground">—</span>
+                      )}
+                    </TableCell>
+                    <TableCell>
+                      {member.employee_type ? (
+                        <Badge variant="outline" className="capitalize">
+                          {member.employee_type}
+                        </Badge>
+                      ) : (
+                        <span className="text-muted-foreground">—</span>
+                      )}
                     </TableCell>
                     <TableCell>
                       {member.departments && member.departments.length > 0

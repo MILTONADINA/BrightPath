@@ -82,7 +82,7 @@ export function RefundsManager() {
     });
 
     const getStatusBadge = (status: string) => {
-        const variants: Record<string, { variant: any; icon: any; label: string }> = {
+        const variants: Record<string, { variant: 'secondary' | 'default' | 'destructive' | 'outline'; icon: typeof AccessTimeIcon; label: string }> = {
             pending: { variant: 'secondary', icon: AccessTimeIcon, label: 'Pending' },
             approved: { variant: 'default', icon: CheckCircleIcon, label: 'Approved' },
             processing: { variant: 'default', icon: AccessTimeIcon, label: 'Processing' },

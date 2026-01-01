@@ -6,6 +6,15 @@
 
 import { supabase } from '@/integrations/supabase/client';
 
+interface TranscriptCourse {
+    grade_points?: number;
+    course_offerings?: {
+        courses?: {
+            credit_hours?: number;
+        };
+    };
+}
+
 export interface Program {
     id: string;
     tenant_id: string;
@@ -335,8 +344,8 @@ export async function generateTranscript(enrollmentId: string) {
 
     // Calculate GPA
     const courses = data || [];
-    const totalCredits = courses.reduce((sum, c: any) => sum + (c.course_offerings?.courses?.credit_hours || 0), 0);
-    const totalPoints = courses.reduce((sum, c: any) =>
+    const totalCredits = courses.reduce((sum, c: TranscriptCourse) => sum + (c.course_offerings?.courses?.credit_hours || 0), 0);
+    const totalPoints = courses.reduce((sum, c: TranscriptCourse) =>
         sum + ((c.grade_points || 0) * (c.course_offerings?.courses?.credit_hours || 0)), 0
     );
     const gpa = totalCredits > 0 ? totalPoints / totalCredits : 0;

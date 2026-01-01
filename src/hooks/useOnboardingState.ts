@@ -220,7 +220,7 @@ export function useOnboardingState({ persona, totalSteps }: UseOnboardingStateOp
           updates
         });
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error("DEBUG: Onboarding State Sync Exception:", err);
     }
   };

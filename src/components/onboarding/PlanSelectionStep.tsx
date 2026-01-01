@@ -101,7 +101,7 @@ export function PlanSelectionStep({ onNext, onBack }: PlanSelectionStepProps) {
         .eq("persona", "school_admin")
         .maybeSingle();
 
-      const metadata = (state?.metadata as any) || {};
+      const metadata = (state?.metadata as Record<string, unknown>) || {};
       const config = metadata.group_configuration;
       setGroupConfig(config);
       setIsGroup(!!config);
@@ -229,7 +229,7 @@ export function PlanSelectionStep({ onNext, onBack }: PlanSelectionStepProps) {
     return plan.pricing.monthly || 0;
   };
 
-  const getFeatureDisplay = (key: string, value: any) => {
+  const getFeatureDisplay = (key: string, value: string | number | boolean) => {
     return {
       name: key.replace(/_/g, " "),
       value: String(value)

@@ -2,9 +2,9 @@
 const DB_NAME = 'BrightPathDB';
 const DB_VERSION = 1;
 
-interface CachedData {
+interface CachedData<T = unknown> {
     key: string;
-    data: any;
+    data: T;
     timestamp: number;
     expiresAt?: number;
 }
@@ -63,7 +63,7 @@ class OfflineStorage {
         });
     }
 
-    async set(storeName: string, data: any): Promise<void> {
+    async set<T>(storeName: string, data: T): Promise<void> {
         if (!this.db) await this.init();
 
         return new Promise((resolve, reject) => {
@@ -76,7 +76,7 @@ class OfflineStorage {
         });
     }
 
-    async get(storeName: string, key: string): Promise<any> {
+    async get<T>(storeName: string, key: string): Promise<T | undefined> {
         if (!this.db) await this.init();
 
         return new Promise((resolve, reject) => {
@@ -89,7 +89,7 @@ class OfflineStorage {
         });
     }
 
-    async getAll(storeName: string): Promise<any[]> {
+    async getAll<T>(storeName: string): Promise<T[]> {
         if (!this.db) await this.init();
 
         return new Promise((resolve, reject) => {
@@ -116,8 +116,8 @@ class OfflineStorage {
     }
 
     // Cache API responses with TTL
-    async cacheApiResponse(url: string, data: any, ttlMinutes: number = 60): Promise<void> {
-        const cacheData: CachedData = {
+    async cacheApiResponse<T>(url: string, data: T, ttlMinutes: number = 60): Promise<void> {
+        const cacheData: CachedData<T> = {
             key: url,
             data,
             timestamp: Date.now(),
@@ -126,8 +126,8 @@ class OfflineStorage {
         return this.set('apiCache', cacheData);
     }
 
-    async getCachedApiResponse(url: string): Promise<any | null> {
-        const cached = await this.get('apiCache', url);
+    async getCachedApiResponse<T>(url: string): Promise<T | null> {
+        const cached = await this.get<CachedData<T>>('apiCache', url);
         if (!cached) return null;
 
         // Check if expired
@@ -143,7 +143,7 @@ class OfflineStorage {
     async queueOperation(operation: {
         type: 'POST' | 'PUT' | 'DELETE' | 'PATCH';
         url: string;
-        data?: any;
+        data?: Record<string, unknown>;
     }): Promise<void> {
         const op = {
             ...operation,
@@ -152,7 +152,7 @@ class OfflineStorage {
         return this.set('pendingOps', op);
     }
 
-    async getPendingOperations(): Promise<any[]> {
+    async getPendingOperations(): Promise<Array<{ type: string; url: string; data?: Record<string, unknown>; timestamp: number }>> {
         return this.getAll('pendingOps');
     }
 

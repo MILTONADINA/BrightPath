@@ -1,0 +1,16 @@
+{
+  "generic": "An sami kuskure. Da fatan a sake gwadawa.",
+  "network": "Matsalar cibiyar sadarwa. Da fatan a duba haɗin ka.",
+  "timeout": "Lokacin buƙata ya ƙare. Da fatan a sake gwadawa.",
+  "unauthorized": "Ba ka da izinin yin wannan.",
+  "not_found": "Ba a sami abin da ake nema ba.",
+  "validation": "Da fatan a duba shigarwa a sake gwadawa.",
+  "server_error": "Kuskuren uwar garke. Da fatan a sake gwadawa daga baya.",
+  "offline": "Babu layi a yanzu. Canje-canje zasu daidaita lokacin da ka sake haɗawa.",
+  "required_field": "Ana buƙatar wannan filin",
+  "invalid_email": "Da fatan a shigar da adireshin imel mai inganci",
+  "invalid_phone": "Da fatan a shigar da lambar waya mai inganci",
+  "password_too_short": "Kalmar sirri dole ta kasance aƙalla haruffa 8",
+  "passwords_dont_match": "Kalmomin sirri ba su dace ba",
+  "session_expired": "Zaman ka ya ƙare. Da fatan a sake shiga."
+}

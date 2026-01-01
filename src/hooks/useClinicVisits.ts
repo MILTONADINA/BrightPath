@@ -96,8 +96,9 @@ export function useCreateClinicVisit() {
             queryClient.invalidateQueries({ queryKey: ['clinic-visits'] });
             toast.success('Visit logged successfully');
         },
-        onError: (error: any) => {
-            toast.error(error.message || 'Failed to log visit');
+        onError: (error: unknown) => {
+            const err = error as { message?: string };
+            toast.error(err.message || 'Failed to log visit');
         },
     });
 }

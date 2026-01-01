@@ -1,0 +1,32 @@
+{
+  "title": "Ẹ káàbọ̀ sí Ìrìn àjò Ìsakóso Ilé-ẹ̀kọ́ Rẹ",
+  "subtitle": "Jẹ́ ká ṣètò ilé-ẹ̀kọ́ rẹ ní ìṣẹ́jú díẹ̀",
+  "steps": {
+    "org_basics": "Àwọn Àlàyé Àjọ",
+    "branding": "Àmì Iṣẹ́",
+    "group_configuration": "Ètò Ẹgbẹ́",
+    "plan_selection": "Yan Ètò Rẹ",
+    "integrations": "Àsopọ̀ Ìsanwó",
+    "data_import": "Gbé Dátà wọlé",
+    "roles_invites": "Ètò Ẹgbẹ́",
+    "policies_defaults": "Ìlànà àti Àwọn Àyọ̀kà",
+    "templates": "Àwọn Àwòṣe Ìbáṣepọ̀",
+    "academic_structure": "Ètò Ẹ̀kọ́",
+    "success": "Ó ti ṣe tán!"
+  },
+  "generic": {
+    "skip_for_now": "Fò fún báyìí",
+    "configuration_error": "Àṣìṣe Ètò",
+    "step_not_configured": "A kò ṣètò ìgbésẹ̀ yìí dáadáa. Jọ̀wọ́ kàn sí atìlẹ́yìn.",
+    "step_id": "ID Ìgbésẹ̀",
+    "config_error_desc": "Ó yẹ kí gbogbo ìgbésẹ̀ dì yàwòrán. Èyí jẹ́ ìpadà tí kò yẹ kí ó dé."
+  },
+  "completion": {
+    "congratulations": "Kú oríire!",
+    "setup_complete": "Ilé-ẹ̀kọ́ rẹ ti ṣètán láti lò",
+    "next_steps": "Àwọn ìgbésẹ̀ tó kàn",
+    "go_to_dashboard": "Lọ sí Pẹpẹ àkóso",
+    "invite_team": "Pe Ẹgbẹ́ Rẹ",
+    "add_students": "Fi Akẹ́kọ̀ọ́ Kún"
+  }
+}

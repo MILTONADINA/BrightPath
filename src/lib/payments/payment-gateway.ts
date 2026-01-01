@@ -17,7 +17,7 @@ export interface PaymentGateway {
     /**
      * Process webhook callback (if applicable)
      */
-    handleCallback?(payload: any): Promise<void>;
+    handleCallback?(payload: Record<string, unknown>): Promise<void>;
 
     /**
      * Refund a payment (if supported)
@@ -32,7 +32,7 @@ export interface PaymentRequest {
     email?: string; // For card payments
     reference: string; // Invoice number or payment reference
     description: string;
-    metadata?: Record<string, any>;
+    metadata?: Record<string, unknown>;
 }
 
 export interface PaymentResponse {

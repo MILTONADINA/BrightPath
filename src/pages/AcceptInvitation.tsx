@@ -177,7 +177,8 @@ export default function AcceptInvitation() {
     } catch (err: unknown) {
       const { prodConsole } = await import("@/lib/production-logger");
       prodConsole.error("Unexpected error during invitation acceptance:", err);
-      setError((err as any).message || "Failed to accept invitation");
+      const errObj = err as { message?: string };
+      setError(errObj.message || "Failed to accept invitation");
       setSubmitting(false);
     }
   };

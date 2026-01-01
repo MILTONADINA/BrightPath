@@ -134,6 +134,54 @@ const ResearchProjects = lazyWithRetry(
   () => import("@/pages/admin/ResearchProjects"),
   "ResearchProjects"
 );
+const CSVManagement = lazyWithRetry(
+  () => import("@/pages/CSVManagement"),
+  "CSVManagement"
+);
+const OfflinePacksManagement = lazyWithRetry(
+  () => import("@/pages/OfflinePacksManagement"),
+  "OfflinePacksManagement"
+);
+const AttendanceManagement = lazyWithRetry(
+  () => import("@/pages/attendance/AttendanceManagement"),
+  "AttendanceManagement"
+);
+const CalendarManagement = lazyWithRetry(
+  () => import("@/pages/calendar/CalendarManagement"),
+  "CalendarManagement"
+);
+const LibraryManagement = lazyWithRetry(
+  () => import("@/pages/library/LibraryManagement"),
+  "LibraryManagement"
+);
+const AssessmentsManagement = lazyWithRetry(
+  () => import("@/pages/assessments/AssessmentsManagement"),
+  "AssessmentsManagement"
+);
+const IntegrationsDashboard = lazyWithRetry(
+  () => import("@/pages/IntegrationsDashboard"),
+  "IntegrationsDashboard"
+);
+const ResourceLibrary = lazyWithRetry(
+  () => import("@/pages/ResourceLibrary"),
+  "ResourceLibrary"
+);
+const StaffManagement = lazyWithRetry(
+  () => import("@/pages/staff/StaffManagement"),
+  "StaffManagement"
+);
+const PlanSelection = lazyWithRetry(
+  () => import("@/pages/PlanSelection"),
+  "PlanSelection"
+);
+const PostSignupSetup = lazyWithRetry(
+  () => import("@/pages/PostSignupSetup"),
+  "PostSignupSetup"
+);
+const OfflinePacksPage = lazyWithRetry(
+  () => import("@/pages/OfflinePacksPage"),
+  "OfflinePacksPage"
+);
 
 const AdminLayout = ({
   children,
@@ -298,6 +346,102 @@ export const adminRoutes: RouteObject[] = [
     element: (
       <AdminLayout path="/admin/research">
         <ResearchProjects />
+      </AdminLayout>
+    ),
+  },
+  {
+    path: "/admin/csv-management",
+    element: (
+      <AdminLayout path="/admin/csv-management">
+        <CSVManagement />
+      </AdminLayout>
+    ),
+  },
+  {
+    path: "/admin/offline-packs",
+    element: (
+      <AdminLayout path="/admin/offline-packs">
+        <OfflinePacksManagement />
+      </AdminLayout>
+    ),
+  },
+  {
+    path: "/admin/attendance-management",
+    element: (
+      <AdminLayout path="/admin/attendance-management">
+        <AttendanceManagement />
+      </AdminLayout>
+    ),
+  },
+  {
+    path: "/admin/calendar-management",
+    element: (
+      <AdminLayout path="/admin/calendar-management">
+        <CalendarManagement />
+      </AdminLayout>
+    ),
+  },
+  {
+    path: "/admin/library-management",
+    element: (
+      <AdminLayout path="/admin/library-management">
+        <LibraryManagement />
+      </AdminLayout>
+    ),
+  },
+  {
+    path: "/admin/assessments",
+    element: (
+      <AdminLayout path="/admin/assessments">
+        <AssessmentsManagement />
+      </AdminLayout>
+    ),
+  },
+  {
+    path: "/admin/integrations-dashboard",
+    element: (
+      <AdminLayout path="/admin/integrations-dashboard">
+        <IntegrationsDashboard />
+      </AdminLayout>
+    ),
+  },
+  {
+    path: "/resources",
+    element: (
+      <AdminLayout path="/resources">
+        <ResourceLibrary />
+      </AdminLayout>
+    ),
+  },
+  {
+    path: "/admin/staff",
+    element: (
+      <AdminLayout path="/admin/staff">
+        <StaffManagement />
+      </AdminLayout>
+    ),
+  },
+  {
+    path: "/plan-selection",
+    element: (
+      <AdminLayout path="/plan-selection">
+        <PlanSelection />
+      </AdminLayout>
+    ),
+  },
+  {
+    path: "/setup",
+    element: (
+      <AdminLayout path="/setup">
+        <PostSignupSetup />
+      </AdminLayout>
+    ),
+  },
+  {
+    path: "/offline-packs",
+    element: (
+      <AdminLayout path="/offline-packs">
+        <OfflinePacksPage />
       </AdminLayout>
     ),
   },

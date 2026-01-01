@@ -49,6 +49,8 @@ export function CreateStaffDialog({ open, onOpenChange, staff }: CreateStaffDial
     hire_date: "",
     salary: "",
     qualifications: "",
+    designation: "",
+    employee_type: "teaching" as "teaching" | "administrative" | "support",
 
     // Profile data
     full_name: "",
@@ -74,6 +76,8 @@ export function CreateStaffDialog({ open, onOpenChange, staff }: CreateStaffDial
         hire_date: staff.hire_date || "",
         salary: "",
         qualifications: staff.qualification || "",
+        designation: staff.designation || "",
+        employee_type: staff.employee_type || "teaching",
         full_name: staff.profiles?.full_name || "",
         email: staff.profiles?.email || "",
         phone: staff.profiles?.phone || "",
@@ -90,6 +94,8 @@ export function CreateStaffDialog({ open, onOpenChange, staff }: CreateStaffDial
         hire_date: "",
         salary: "",
         qualifications: "",
+        designation: "",
+        employee_type: "teaching",
         full_name: "",
         email: "",
         phone: "",
@@ -138,6 +144,7 @@ export function CreateStaffDialog({ open, onOpenChange, staff }: CreateStaffDial
           phone: formData.phone || "",
           department_id: formData.department_id && formData.department_id !== "" ? formData.department_id : null,
           hire_date: formData.hire_date || new Date().toISOString().split('T')[0],
+          designation: formData.designation || undefined,
         });
       }
       onOpenChange(false);
@@ -238,6 +245,60 @@ export function CreateStaffDialog({ open, onOpenChange, staff }: CreateStaffDial
                       <SelectItem value="teacher">Teacher</SelectItem>
                       <SelectItem value="admin">Administrator</SelectItem>
                       <SelectItem value="principal">Principal</SelectItem>
+                      <SelectItem value="support">Support Staff</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="designation">Designation</Label>
+                  <Select
+                    value={formData.designation}
+                    onValueChange={(value) => setFormData({ ...formData, designation: value })}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select designation" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="">None</SelectItem>
+                      <SelectItem value="class_teacher">Class Teacher</SelectItem>
+                      <SelectItem value="subject_teacher">Subject Teacher</SelectItem>
+                      <SelectItem value="hod">Head of Department (HOD)</SelectItem>
+                      <SelectItem value="senior_master">Senior Master</SelectItem>
+                      <SelectItem value="senior_mistress">Senior Mistress</SelectItem>
+                      <SelectItem value="dos">Director of Studies (DOS)</SelectItem>
+                      <SelectItem value="deputy_principal">Deputy Principal</SelectItem>
+                      <SelectItem value="form_master">Form Master</SelectItem>
+                      <SelectItem value="games_master">Games Master</SelectItem>
+                      <SelectItem value="guidance_counselor">Guidance Counselor</SelectItem>
+                      <SelectItem value="librarian">Librarian</SelectItem>
+                      <SelectItem value="bursar">Bursar</SelectItem>
+                      <SelectItem value="registrar">Registrar</SelectItem>
+                      <SelectItem value="secretary">Secretary</SelectItem>
+                      <SelectItem value="security">Security Officer</SelectItem>
+                      <SelectItem value="nurse">School Nurse</SelectItem>
+                      <SelectItem value="clerk">Clerk</SelectItem>
+                      <SelectItem value="driver">Driver</SelectItem>
+                      <SelectItem value="cleaner">Cleaner</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <p className="text-xs text-muted-foreground">
+                    Staff position within the school hierarchy
+                  </p>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="employee_type">Employee Type</Label>
+                  <Select
+                    value={formData.employee_type}
+                    onValueChange={(value) => setFormData({ ...formData, employee_type: value as "teaching" | "administrative" | "support" })}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select type" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="teaching">Teaching Staff</SelectItem>
+                      <SelectItem value="administrative">Administrative Staff</SelectItem>
                       <SelectItem value="support">Support Staff</SelectItem>
                     </SelectContent>
                   </Select>

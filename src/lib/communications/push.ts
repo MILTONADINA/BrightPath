@@ -11,7 +11,7 @@ export interface PushNotificationPayload {
     badge?: string;
     tag?: string;
     url?: string;
-    data?: any;
+    data?: Record<string, unknown>;
 }
 
 /**

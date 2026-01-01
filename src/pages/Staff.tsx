@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import BusinessIcon from "@mui/icons-material/Business";
 import HowToRegIcon from "@mui/icons-material/HowToReg";
 import MenuBookIcon from "@mui/icons-material/MenuBook";
@@ -12,13 +12,27 @@ import { DepartmentsTab } from "@/components/staff/DepartmentsTab";
 import { TeacherAssignmentsTab } from "@/components/staff/TeacherAssignmentsTab";
 import { InviteUserDialog } from "@/components/admin/InviteUserDialog";
 import { useCapabilities } from "@/hooks/useCapabilities";
+import { useSearchParams } from "react-router-dom";
 
 const Staff = () => {
+  const [searchParams, setSearchParams] = useSearchParams();
   const [selectedFilter, setSelectedFilter] = useState<string>("all");
   const [inviteDialogOpen, setInviteDialogOpen] = useState(false);
+  const [activeTab, setActiveTab] = useState("directory");
   const { data: stats } = useStaffStats();
   const { canPerformAction } = useCapabilities();
   const canManageStaff = canPerformAction("manage_staff");
+
+  // Handle query params from Admin Dashboard quick actions
+  useEffect(() => {
+    const action = searchParams.get("action");
+    if (action === "invite" && canManageStaff) {
+      setActiveTab("invitations");
+      setInviteDialogOpen(true);
+      // Clear the action param after handling
+      setSearchParams({});
+    }
+  }, [searchParams, setSearchParams, canManageStaff]);
 
   return (
     <div className="space-y-6 sm:space-y-6">
@@ -99,7 +113,7 @@ const Staff = () => {
         </div>
 
         {/* Tabs */}
-        <Tabs defaultValue="directory" className="space-y-6 sm:space-y-6">
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6 sm:space-y-6">
           <TabsList className="w-full sm:w-auto">
             <TabsTrigger value="directory" className="flex-1 sm:flex-initial">
               <span className="hidden sm:inline">Staff Directory</span>

@@ -97,7 +97,7 @@ export class MtnMomoGateway implements PaymentGateway {
 
         return {
             transactionId,
-            status: payment.status as any,
+            status: payment.status as PaymentStatusResponse['status'],
             amount: payment.amount,
             currency: 'NGN',
             providerReference: payment.payment_reference,

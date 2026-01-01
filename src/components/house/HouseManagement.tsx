@@ -27,6 +27,16 @@ import { Textarea } from '@/components/ui/textarea';
 import { useHouses, useCreateHouse, useAwardHousePoints, useHouseLeaderboard } from '@/hooks/queries/useAdvancedFeatures';
 import { toast } from 'sonner';
 
+interface House {
+  id: string;
+  name: string;
+  color: string;
+  motto?: string;
+  points_total: number;
+}
+
+type PointsCategory = 'academic' | 'sports' | 'conduct' | 'service' | 'arts' | 'other';
+
 export function HouseManagementPage() {
     const [createDialogOpen, setCreateDialogOpen] = useState(false);
     const [awardPointsDialogOpen, setAwardPointsDialogOpen] = useState(false);
@@ -196,13 +206,13 @@ function AwardPointsDialog({
 }: {
     open: boolean;
     onOpenChange: (open: boolean) => void;
-    houses: any[];
+    houses: House[];
 }) {
     const [formData, setFormData] = useState({
         house_id: '',
         points: 10,
         reason: '',
-        category: 'academic' as any,
+        category: 'academic' as PointsCategory,
     });
 
     const awardMutation = useAwardHousePoints();
@@ -248,7 +258,7 @@ function AwardPointsDialog({
                     </div>
                     <div className="space-y-2">
                         <Label>Category</Label>
-                        <Select value={formData.category} onValueChange={(v) => setFormData({ ...formData, category: v as any })}>
+                        <Select value={formData.category} onValueChange={(v) => setFormData({ ...formData, category: v as PointsCategory })}>
                             <SelectTrigger>
                                 <SelectValue />
                             </SelectTrigger>

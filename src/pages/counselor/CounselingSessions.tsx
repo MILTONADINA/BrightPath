@@ -15,6 +15,16 @@ import { useCounselingSessions, useCreateSession, useUpdateSessionStatus } from 
 import { format } from "date-fns";
 import { useStudents } from "@/hooks/useStudents";
 
+type SessionType = 'academic' | 'behavioral' | 'career' | 'personal';
+
+interface SessionWithStudent {
+    id: string;
+    date: string;
+    type: string;
+    status: string;
+    student?: { first_name?: string; last_name?: string };
+}
+
 export default function CounselingSessions() {
     const { data: sessions = [] } = useCounselingSessions();
     const { mutate: createSession } = useCreateSession();
@@ -52,7 +62,7 @@ export default function CounselingSessions() {
         });
     };
 
-    const getStudentName = (s: any) => {
+    const getStudentName = (s: SessionWithStudent) => {
         if (!s.student) return "Unknown Student";
         return `${s.student.first_name} ${s.student.last_name}`;
     }
@@ -112,7 +122,7 @@ export default function CounselingSessions() {
                                     <Label>Type</Label>
                                     <select
                                         className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
-                                        onChange={(e) => setNewSession({ ...newSession, type: e.target.value as any })}
+                                        onChange={(e) => setNewSession({ ...newSession, type: e.target.value as SessionType })}
                                         value={newSession.type}
                                     >
                                         <option value="academic">Academic Guidance</option>

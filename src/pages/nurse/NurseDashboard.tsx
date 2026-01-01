@@ -110,7 +110,7 @@ export default function NurseDashboard() {
                         <Button
                             className="w-full justify-start"
                             variant="outline"
-                            onClick={() => navigate("/nurse/clinic-visits")}
+                            onClick={() => navigate("/nurse/visits")}
                         >
                             <AddIcon className="mr-2 h-4 w-4" />
                             Log Clinic Visit
@@ -118,7 +118,7 @@ export default function NurseDashboard() {
                         <Button
                             className="w-full justify-start"
                             variant="outline"
-                            onClick={() => navigate("/nurse/medical-records")}
+                            onClick={() => navigate("/nurse/records")}
                         >
                             <DescriptionIcon className="mr-2 h-4 w-4" />
                             Manage Medical Records
@@ -126,7 +126,7 @@ export default function NurseDashboard() {
                         <Button
                             className="w-full justify-start"
                             variant="outline"
-                            onClick={() => navigate("/nurse/calendar")}
+                            onClick={() => navigate("/calendar")}
                         >
                             <CalendarTodayIcon className="mr-2 h-4 w-4" />
                             View Schedule

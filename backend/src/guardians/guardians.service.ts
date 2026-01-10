@@ -22,7 +22,7 @@ export class GuardiansService {
     });
   }
 
-  async findAll(tenantId: string, organizationId?: string) {
+  async findAll(tenantId: string, _organizationId?: string) {
     const where: Prisma.guardiansWhereInput = { tenant_id: tenantId };
 
     // Note: organization_id filter removed - field doesn't exist in guardians schema

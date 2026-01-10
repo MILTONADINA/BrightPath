@@ -1,0 +1,112 @@
+import { Controller, Get, Patch, Post, Body, UseGuards } from '@nestjs/common';
+import { OrganizationService } from './organization.service';
+import { SupabaseGuard } from '../auth/supabase.guard';
+import { RolesGuard } from '../auth/roles.guard';
+import { Roles, UserRole } from '../auth/roles.decorator';
+import { CurrentUser } from '../auth/current-user.decorator';
+import { UpdateOnboardingStateDto } from './dto/update-onboarding-state.dto';
+import { InitializeOrgDto } from './dto/initialize-org.dto';
+
+interface AuthenticatedUser {
+  sub: string;
+  tenant_id?: string;
+}
+
+@Controller('organization')
+@UseGuards(SupabaseGuard, RolesGuard)
+export class OrganizationController {
+  constructor(private readonly organizationService: OrganizationService) {}
+
+  @Get('metrics')
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER)
+  async getOrgMetrics(@CurrentUser() user: AuthenticatedUser) {
+    if (!user.tenant_id) {
+      throw new Error('Tenant ID required');
+    }
+    return this.organizationService.getOrgMetrics(user.tenant_id);
+  }
+
+  @Get('onboarding-status')
+  @Roles(UserRole.PLATFORM_ADMIN)
+  async getTenantOnboardingStatus() {
+    return this.organizationService.getTenantOnboardingStatus();
+  }
+
+  @Get('onboarding-state')
+  async getUserOnboardingState(@CurrentUser() user: AuthenticatedUser) {
+    return this.organizationService.getUserOnboardingState(user.sub);
+  }
+
+  /**
+   * Update current user's onboarding state
+   */
+  @Patch('onboarding-state')
+  async updateOnboardingState(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() data: UpdateOnboardingStateDto,
+  ) {
+    return this.organizationService.updateOnboardingState(
+      user.sub,
+      data,
+      user.tenant_id,
+    );
+  }
+
+  /**
+   * Mark current user's onboarding as complete
+   */
+  @Post('onboarding-complete')
+  async completeOnboarding(@CurrentUser() user: AuthenticatedUser) {
+    return this.organizationService.completeOnboarding(user.sub);
+  }
+
+  @Post('initialize')
+  async initializeOrganization(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() dto: InitializeOrgDto,
+  ) {
+    // Get full name and email from user meta is tricky here if decorator doesn't provide it
+    // But we can fetch it? Or pass it from DTO?
+    // AuthenticatedUser interface has sub, tenant_id.
+    // We might need to fetch user details or have FE pass them.
+    // FE passes: orgName, etc.
+    // FE has access to user.email and name.
+    // Let's rely on standard AuthGuard which might attach full user object?
+    // @CurrentUser() normally returns payload.
+    // I'll fetch fresh user details from Auth provider or Identity if needed,
+    // BUT simplest is to ask FE to pass name/email in DTO?
+    // No, DTO has email but not fullName mandated?
+    // DTO has email optional.
+    // I will fetch user via Supabase client or just use what I have.
+    // The service requires email/name for RPC.
+
+    // For now, I'll pass empty strings if missing? No, that's bad for invoice/profile.
+    // I'll assume usage of existing profile or fallback.
+    // Actually, I'll update DTO to accept fullName/email required if I can't get it from token easily.
+    // But token usually has email.
+
+    // Let's check AuthenticatedUser definition again.
+    // It's just sub and tenant_id.
+
+    // I'll update DTO to require name/email for this specific call?
+    // Or I'll use a Service method to fetch user details.
+
+    // Given the constraints, I'll default to "Admin" and user.email (if available on request object).
+    // Request object `req.user` might have it.
+
+    // I'll update Controller to inject Request.
+    // Or better: modify DTO to include email/name for initialization context.
+    // The Frontend `OrgBasicsStep` has `user.email` and `fullName`.
+    // So I should add them to DTO or passed body.
+    // My `InitializeOrgDto` has `email` (optional) and `principalName` (optional).
+    // I should probably require `email` and `fullName` in the DTO for initialization purpose.
+    // Or use `email` from DTO.
+
+    return this.organizationService.initializeOrganization(
+      dto,
+      user.sub,
+      dto.email || 'unknown@example.com',
+      dto.principalName || 'Admin',
+    );
+  }
+}

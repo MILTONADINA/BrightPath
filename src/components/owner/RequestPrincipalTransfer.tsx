@@ -7,6 +7,8 @@ import { useState } from "react";
 import ManageAccountsIcon from "@mui/icons-material/ManageAccounts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { TypedSupabaseClient } from "@/types/supabase-custom";
+import { getCurrentUser } from "@/lib/services/authService";
 import { useAuth } from "@/contexts/AuthContext";
 import {
   Dialog,
@@ -27,7 +29,7 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
-import { useToast } from "@/hooks/use-toast";
+import { useToast } from "@/hooks/useToast";
 
 interface RequestPrincipalTransferProps {
   schoolId: string;
@@ -44,6 +46,9 @@ export function RequestPrincipalTransfer({
   const [open, setOpen] = useState(false);
   const [selectedUserId, setSelectedUserId] = useState("");
   const [reason, setReason] = useState("");
+
+  // Use typed client
+  const typedSupabase = supabase as TypedSupabaseClient;
 
   // Get eligible staff members (admins and current teachers)
   const { data: eligibleUsers } = useQuery({
@@ -69,11 +74,10 @@ export function RequestPrincipalTransfer({
     mutationFn: async () => {
       if (!profile?.tenant_id) throw new Error("No tenant found");
 
-      const { data: { user } } = await supabase.auth.getUser();
+      const user = await getCurrentUser();
       if (!user) throw new Error("Not authenticated");
 
-      // @ts-expect-error - New table not in types yet
-      const { error } = await (supabase as Record<string, unknown>)
+      const { error } = await typedSupabase
         .from("principal_transfer_requests")
         .insert({
           tenant_id: profile.tenant_id,

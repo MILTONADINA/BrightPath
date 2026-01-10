@@ -5,35 +5,76 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { useNavigate } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/contexts/AuthContext";
 
 export function GradingTasksWidget() {
   const navigate = useNavigate();
+  const { user } = useAuth(); // Assuming teacher context
 
-  // Mock data - in real app, fetch pending grading tasks
-  const tasks = [
-    {
-      id: "1",
-      assessment: "Mid-Term Exam",
-      class: "Form 3 East",
-      subject: "Mathematics",
-      submitted: 42,
-      total: 42,
-      pending: 0,
-      deadline: "2025-10-15",
+  const { data: tasks = [], isLoading } = useQuery({
+    queryKey: ["grading-tasks", user?.id],
+    queryFn: async () => {
+      // Fetch assessments created by this teacher that are recent
+      const { data: assessments, error } = await supabase
+        .from("assessments")
+        .select(`
+          id,
+          title,
+          date,
+          subject:subjects(name),
+          class:classes(name, id),
+          total_marks
+        `)
+        //.eq("teacher_id", user?.id) // assuming RLS or teacher_id
+        .order("date", { ascending: false })
+        .limit(5);
+
+      if (error) throw error;
+
+      // Calculate progress for each assessment (this is expensive in loop, ideally a view)
+      // For now, doing parallel fetches for counts
+      const tasksWithCounts = await Promise.all(assessments.map(async (a) => {
+        // Count students in class
+        const { count: totalStudents } = await supabase
+          .from("student_enrollments")
+          .select("id", { count: 'exact', head: true })
+          .eq("class_id", a.class.id)
+          .eq("status", "active");
+
+        // Count graded students
+        const { count: gradedCount } = await supabase
+          .from("grades")
+          .select("id", { count: 'exact', head: true })
+          .eq("assessment_id", a.id);
+
+        return {
+          id: a.id,
+          assessment: a.title,
+          class: a.class?.name || "Unknown Class",
+          subject: a.subject?.name || "Unknown Subject",
+          submitted: gradedCount || 0,
+          total: totalStudents || 0,
+          pending: (totalStudents || 0) - (gradedCount || 0),
+          deadline: new Date(a.date).toLocaleDateString()
+        };
+      }));
+
+      return tasksWithCounts;
     },
-    {
-      id: "2",
-      assessment: "Quiz 2",
-      class: "Form 4 West",
-      subject: "Physics",
-      submitted: 35,
-      total: 38,
-      pending: 3,
-      deadline: "2025-10-12",
-    },
-  ];
+    enabled: !!user?.id
+  });
 
   const pendingCount = tasks.reduce((sum, task) => sum + task.pending, 0);
+
+  if (isLoading) {
+    return (
+      <Card>
+         <CardContent className="p-4 text-center">Loading tasks...</CardContent>
+      </Card>
+    );
+  }
 
   return (
     <Card>
@@ -73,7 +114,7 @@ export function GradingTasksWidget() {
                 </span>
               </div>
               <Progress
-                value={(task.submitted / task.total) * 100}
+                value={task.total > 0 ? (task.submitted / task.total) * 100 : 0}
                 className="h-2"
               />
             </div>
@@ -83,7 +124,7 @@ export function GradingTasksWidget() {
               <Button
                 size="sm"
                 variant={task.pending > 0 ? "default" : "outline"}
-                onClick={() => navigate("/grade-entry")}
+                onClick={() => navigate(`/grade-entry/${task.id}`)}
               >
                 {task.pending > 0 ? "Grade Now" : "View"}
               </Button>

@@ -22,7 +22,7 @@ export function TableRowSkeleton({ columns = 5 }: { columns?: number }) {
   return (
     <div className="flex gap-4 items-center p-4 border-b animate-pulse">
       {Array.from({ length: columns }).map((_, i) => (
-        <Skeleton key={i} className="h-4 flex-1" />
+        <Skeleton key={`col-${i}`} className="h-4 flex-1" />
       ))}
     </div>
   );
@@ -48,7 +48,7 @@ export function FormSkeleton() {
   return (
     <div className="space-y-4 animate-pulse">
       {Array.from({ length: 4 }).map((_, i) => (
-        <div key={i} className="space-y-2">
+        <div key={`field-${i}`} className="space-y-2">
           <Skeleton className="h-4 w-24" />
           <Skeleton className="h-10 w-full" />
         </div>

@@ -104,13 +104,26 @@ export function RBACRoute({ children, path }: RBACRouteProps) {
 
   // Block render if no access (prevent network calls)
   if (!canAccessRoute(path)) {
-    // Return loading state instead of null to help with debugging
+    // Show Access Denied message with redirect option
+    // The useEffect should auto-redirect, but this provides fallback UI
+    const homeRoute = getHomeRoute();
     return (
-      <LoadingSpinner
-        size="lg"
-        text="Checking access..."
-        className="min-h-screen"
-      />
+      <div className="min-h-screen flex flex-col items-center justify-center bg-background">
+        <div className="text-center space-y-4 p-8">
+          <div className="text-6xl">🚫</div>
+          <h1 className="text-2xl font-bold text-foreground">Access Denied</h1>
+          <p className="text-muted-foreground max-w-md">
+            You don't have permission to access this page. 
+            Please contact your administrator if you believe this is an error.
+          </p>
+          <button
+            onClick={() => navigate(homeRoute, { replace: true })}
+            className="px-6 py-2 bg-primary text-primary-foreground rounded-md hover:bg-primary/90 transition-colors"
+          >
+            Go to Dashboard
+          </button>
+        </div>
+      </div>
     );
   }
 

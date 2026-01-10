@@ -274,4 +274,201 @@ export class TvetController {
     const tenantId = req.user?.tenant_id ?? '';
     return this.tvetService.getTvetStats(tenantId);
   }
+
+  @Get('stats/principal')
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  getPrincipalStats(@Req() req: Request) {
+    const tenantId = req.user?.tenant_id ?? '';
+    return this.tvetService.getPrincipalStats(tenantId);
+  }
+
+  @Get('stats/liaison')
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
+  getLiaisonStats(@Req() req: Request) {
+    const tenantId = req.user?.tenant_id ?? '';
+    return this.tvetService.getLiaisonStats(tenantId);
+  }
+
+  @Get('stats/hod')
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.HOD)
+  getHodStats(@Req() req: Request) {
+    const tenantId = req.user?.tenant_id ?? '';
+    return this.tvetService.getHodStats(tenantId);
+  }
+
+  @Get('stats/workshop')
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
+  getWorkshopStats(@Req() req: Request) {
+    const tenantId = req.user?.tenant_id ?? '';
+    return this.tvetService.getWorkshopStats(tenantId);
+  }
+
+  @Get('stats/pass-rates')
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.HOD)
+  getPassRates(@Req() req: Request) {
+    const tenantId = req.user?.tenant_id ?? '';
+    return this.tvetService.getCompetencyPassRates(tenantId);
+  }
+
+  // ========== ATTACHMENT GRADING ==========
+  @Post('attachments/:id/grade')
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
+  gradeAttachment(
+    @Param('id') id: string,
+    @Body()
+    scores: {
+      industry_supervisor_score: number;
+      institution_assessor_score: number;
+    },
+    @Req() req: Request,
+  ) {
+    const tenantId = req.user?.tenant_id ?? '';
+    return this.tvetService.gradeAttachment(id, tenantId, scores);
+  }
+
+  // ========== INSTRUCTOR ENDPOINTS ==========
+  @Get('instructor/units')
+  @Roles(UserRole.TEACHER, UserRole.ADMIN)
+  getInstructorUnits(@Req() req: Request) {
+    const tenantId = req.user?.tenant_id ?? '';
+    const userId = req.user?.sub ?? '';
+    return this.tvetService.getInstructorAssignedUnits(tenantId, userId);
+  }
+
+  @Get('instructor/pending-assessments')
+  @Roles(UserRole.TEACHER, UserRole.ADMIN)
+  getPendingAssessmentsCount(@Req() req: Request) {
+    const tenantId = req.user?.tenant_id ?? '';
+    const userId = req.user?.sub ?? '';
+    return this.tvetService.getPendingAssessmentsCount(tenantId, userId);
+  }
+
+  @Get('instructor/trainee-count')
+  @Roles(UserRole.TEACHER, UserRole.ADMIN)
+  getInstructorTraineeCount(@Req() req: Request) {
+    const tenantId = req.user?.tenant_id ?? '';
+    const userId = req.user?.sub ?? '';
+    return this.tvetService.getInstructorTraineeCount(tenantId, userId);
+  }
+
+  @Get('logbooks/pending-count')
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
+  getPendingLogbooksCount(@Req() req: Request) {
+    const tenantId = req.user?.tenant_id ?? '';
+    return this.tvetService.getPendingLogbooksCount(tenantId);
+  }
+
+  // ========== TRADE DEPARTMENTS CRUD ==========
+  @Get('trades')
+  getTrades(@Req() req: Request) {
+    const tenantId = req.user?.tenant_id ?? '';
+    return this.tvetService.getTrades(tenantId);
+  }
+
+  @Get('trades/:id')
+  getTradeById(@Param('id') id: string, @Req() req: Request) {
+    const tenantId = req.user?.tenant_id ?? '';
+    return this.tvetService.getTradeById(id, tenantId);
+  }
+
+  @Post('trades')
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  createTrade(
+    @Req() req: Request,
+    @Body()
+    data: {
+      name: string;
+      code: string;
+      trade_category?: string;
+      description?: string;
+    },
+  ) {
+    const tenantId = req.user?.tenant_id ?? '';
+    return this.tvetService.createTrade(tenantId, data);
+  }
+
+  @Patch('trades/:id')
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  updateTrade(
+    @Param('id') id: string,
+    @Req() req: Request,
+    @Body()
+    data: {
+      name?: string;
+      code?: string;
+      trade_category?: string;
+      description?: string;
+      is_active?: boolean;
+    },
+  ) {
+    const tenantId = req.user?.tenant_id ?? '';
+    return this.tvetService.updateTrade(id, tenantId, data);
+  }
+
+  @Delete('trades/:id')
+  @Roles(UserRole.ADMIN)
+  deleteTrade(@Param('id') id: string, @Req() req: Request) {
+    const tenantId = req.user?.tenant_id ?? '';
+    return this.tvetService.deleteTrade(id, tenantId);
+  }
+
+  // ========== INDUSTRY PARTNERS CRUD ==========
+  @Get('partners')
+  getPartners(@Req() req: Request) {
+    const tenantId = req.user?.tenant_id ?? '';
+    return this.tvetService.getPartners(tenantId);
+  }
+
+  @Get('partners/:id')
+  getPartnerById(@Param('id') id: string, @Req() req: Request) {
+    const tenantId = req.user?.tenant_id ?? '';
+    return this.tvetService.getPartnerById(id, tenantId);
+  }
+
+  @Post('partners')
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  createPartner(
+    @Req() req: Request,
+    @Body()
+    data: {
+      company_name: string;
+      industry_sector?: string;
+      contact_person?: string;
+      contact_email?: string;
+      contact_phone?: string;
+      city?: string;
+      max_attachment_slots?: number;
+    },
+  ) {
+    const tenantId = req.user?.tenant_id ?? '';
+    return this.tvetService.createPartner(tenantId, data);
+  }
+
+  @Patch('partners/:id')
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  updatePartner(
+    @Param('id') id: string,
+    @Req() req: Request,
+    @Body()
+    data: {
+      company_name?: string;
+      industry_sector?: string;
+      contact_person?: string;
+      contact_email?: string;
+      contact_phone?: string;
+      city?: string;
+      max_attachment_slots?: number;
+      is_active?: boolean;
+    },
+  ) {
+    const tenantId = req.user?.tenant_id ?? '';
+    return this.tvetService.updatePartner(id, tenantId, data);
+  }
+
+  @Delete('partners/:id')
+  @Roles(UserRole.ADMIN)
+  deletePartner(@Param('id') id: string, @Req() req: Request) {
+    const tenantId = req.user?.tenant_id ?? '';
+    return this.tvetService.deletePartner(id, tenantId);
+  }
 }

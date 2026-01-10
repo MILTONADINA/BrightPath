@@ -31,7 +31,7 @@ import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useCreateCommunication, useStudentsForCommunication, useParentsForCommunication, useStaffForCommunication, useAddCommunicationRecipients, CommunicationWithDetails } from "@/hooks/useCommunication";
 import { useClassSections } from "@/hooks/useAcademicData";
-import { useDepartments } from "@/hooks/useStaff";
+import { useDepartments } from "@/hooks/queries/useStaff";
 import { supabase } from "@/integrations/supabase/client";
 
 interface StudentRecipient {

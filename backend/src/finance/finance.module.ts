@@ -4,9 +4,21 @@ import { InvoicesService } from './invoices.service';
 import { PaymentsService } from './payments.service';
 import { FinanceController } from '../finance.controller';
 
+import { ReconciliationService } from './reconciliation.service';
+
 @Module({
   controllers: [FinanceController],
-  providers: [FeeStructuresService, InvoicesService, PaymentsService],
-  exports: [FeeStructuresService, InvoicesService, PaymentsService],
+  providers: [
+    FeeStructuresService,
+    InvoicesService,
+    PaymentsService,
+    ReconciliationService,
+  ],
+  exports: [
+    FeeStructuresService,
+    InvoicesService,
+    PaymentsService,
+    ReconciliationService,
+  ],
 })
 export class FinanceModule {}

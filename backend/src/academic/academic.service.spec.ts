@@ -1,31 +1,24 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { AcademicService } from './academic.service';
+import { AcademicYearsService } from './academic-years.service';
 import { PrismaService } from '../prisma/prisma.service';
 
-describe('AcademicService', () => {
-  let service: AcademicService;
+describe('AcademicYearsService', () => {
+  let service: AcademicYearsService;
 
   const mockPrismaService = {
-    academicYear: {
+    academic_years: {
       findMany: jest.fn(),
       findUnique: jest.fn(),
       create: jest.fn(),
       update: jest.fn(),
-    },
-    term: {
-      findMany: jest.fn(),
-      create: jest.fn(),
-    },
-    subject: {
-      findMany: jest.fn(),
-      create: jest.fn(),
+      delete: jest.fn(),
     },
   };
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
-        AcademicService,
+        AcademicYearsService,
         {
           provide: PrismaService,
           useValue: mockPrismaService,
@@ -33,90 +26,86 @@ describe('AcademicService', () => {
       ],
     }).compile();
 
-    service = module.get<AcademicService>(AcademicService);
+    service = module.get<AcademicYearsService>(AcademicYearsService);
+  });
+
+  afterEach(() => {
+    jest.clearAllMocks();
   });
 
   it('should be defined', () => {
     expect(service).toBeDefined();
   });
 
-  describe('createAcademicYear', () => {
-    it('should create a new academic year', async () => {
-      const yearDto = {
-        tenantId: 'tenant-123',
-        name: '2025-2026',
-        startDate: new Date('2025-01-01'),
-        endDate: new Date('2025-12-31'),
-      };
-
-      mockPrismaService.academicYear.create.mockResolvedValue({
-        id: '1',
-        ...yearDto,
-        isCurrent: true,
-      });
-
-      const result = await service.createAcademicYear(yearDto);
-
-      expect(result.name).toBe('2025-2026');
-    });
-  });
-
-  describe('getAcademicYears', () => {
+  describe('findAll', () => {
     it('should return all academic years', async () => {
       const mockYears = [
-        { id: '1', name: '2024-2025', isCurrent: false },
-        { id: '2', name: '2025-2026', isCurrent: true },
+        { id: '1', name: '2024-2025', is_current: false },
+        { id: '2', name: '2025-2026', is_current: true },
       ];
+      mockPrismaService.academic_years.findMany.mockResolvedValue(mockYears);
 
-      mockPrismaService.academicYear.findMany.mockResolvedValue(mockYears);
-
-      const result = await service.getAcademicYears('tenant-123');
+      const result = await service.findAll();
 
       expect(result).toHaveLength(2);
+      expect(mockPrismaService.academic_years.findMany).toHaveBeenCalled();
     });
   });
 
-  describe('getCurrentYear', () => {
-    it('should return the current academic year', async () => {
-      const currentYear = { id: '2', name: '2025-2026', isCurrent: true };
+  describe('findOne', () => {
+    it('should return a single academic year', async () => {
+      const mockYear = { id: '1', name: '2025-2026', is_current: true };
+      mockPrismaService.academic_years.findUnique.mockResolvedValue(mockYear);
 
-      mockPrismaService.academicYear.findFirst.mockResolvedValue(currentYear);
+      const result = await service.findOne('1');
 
-      const result = await service.getCurrentYear('tenant-123');
-
-      expect(result.isCurrent).toBe(true);
+      expect(result).toEqual(mockYear);
+      expect(mockPrismaService.academic_years.findUnique).toHaveBeenCalledWith({
+        where: { id: '1' },
+      });
     });
   });
 
-  describe('createTerm', () => {
-    it('should create a term within an academic year', async () => {
-      const termDto = {
-        academicYearId: 'year-123',
-        name: 'Term 1',
-        startDate: new Date('2025-01-01'),
-        endDate: new Date('2025-04-30'),
+  describe('create', () => {
+    it('should create an academic year', async () => {
+      const createData = {
+        name: '2026-2027',
+        start_date: new Date('2026-01-01'),
+        end_date: new Date('2026-12-31'),
+        tenant_id: 'tenant-1',
       };
+      const mockCreated = { id: '3', ...createData };
+      mockPrismaService.academic_years.create.mockResolvedValue(mockCreated);
 
-      mockPrismaService.term.create.mockResolvedValue({ id: '1', ...termDto });
+      const result = await service.create(createData);
 
-      const result = await service.createTerm(termDto);
-
-      expect(result.name).toBe('Term 1');
+      expect(result.name).toBe('2026-2027');
+      expect(mockPrismaService.academic_years.create).toHaveBeenCalled();
     });
   });
 
-  describe('getSubjects', () => {
-    it('should return all subjects for a tenant', async () => {
-      const mockSubjects = [
-        { id: '1', name: 'Mathematics', code: 'MATH' },
-        { id: '2', name: 'English', code: 'ENG' },
-      ];
+  describe('update', () => {
+    it('should update an academic year', async () => {
+      const updateData = { is_current: true };
+      const mockUpdated = { id: '1', name: '2025-2026', is_current: true };
+      mockPrismaService.academic_years.update.mockResolvedValue(mockUpdated);
 
-      mockPrismaService.subject.findMany.mockResolvedValue(mockSubjects);
+      const result = await service.update('1', updateData);
 
-      const result = await service.getSubjects('tenant-123');
+      expect(result.is_current).toBe(true);
+    });
+  });
 
-      expect(result).toHaveLength(2);
+  describe('remove', () => {
+    it('should delete an academic year', async () => {
+      mockPrismaService.academic_years.delete.mockResolvedValue({ id: '1' });
+
+      const result = await service.remove('1');
+
+      expect(result.id).toBe('1');
+      expect(mockPrismaService.academic_years.delete).toHaveBeenCalledWith({
+        where: { id: '1' },
+      });
     });
   });
 });

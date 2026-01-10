@@ -120,7 +120,7 @@ export function ValidationErrorState({
       {errors.length > 1 && (
         <ul className="list-disc list-inside mt-2 space-y-1">
           {errors.map((error, index) => (
-            <li key={index} className="text-sm">
+            <li key={`${index}-${error.substring(0, 10)}`} className="text-sm">
               {error}
             </li>
           ))}

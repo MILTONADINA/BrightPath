@@ -28,7 +28,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
-import { usePayments, useReconcilePayment } from "@/hooks/use-finance";
+import { usePayments, useReconcilePayment } from "@/hooks/useFinance";
 
 const PaymentsReceipts = () => {
   const navigate = useNavigate();

@@ -25,7 +25,7 @@ import { ErrorState } from "@/components/shared/ErrorState";
 import { useAuth } from "@/contexts/AuthContext";
 import { useTimetableSlots, useTeacherTimetable } from "@/hooks/useTimetable";
 import { useAssessments, useTeacherAssessmentStats, useClassPerformanceOverview } from "@/hooks/useGrades";
-import { useTeacherAttendanceStats } from "@/hooks/use-attendance-stats";
+import { useTeacherAttendanceStats } from "@/hooks/useAttendanceStats";
 import { useRecentTeacherActivity } from "@/hooks/useActivityFeed";
 import { supabase } from "@/integrations/supabase/client";
 import { format } from "date-fns";

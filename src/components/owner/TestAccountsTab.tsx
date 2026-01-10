@@ -4,12 +4,13 @@ import ContentCopyIcon from "@mui/icons-material/ContentCopy";
 import DeleteIcon from "@mui/icons-material/Delete";
 import ErrorIcon from "@mui/icons-material/Error";
 import RefreshIcon from "@mui/icons-material/Refresh";
+import PlayCircle from "@mui/icons-material/PlayCircle";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { supabase } from "@/integrations/supabase/client";
+import { invokeEdgeFunction } from "@/lib/services/edgeFunctionService";
 import { toast } from "sonner";
 import { TestAccount, SeedResult } from "@/types/common";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
@@ -28,11 +29,7 @@ export function TestAccountsTab() {
     toast.info(`Starting ${mode} seed... This may take 1-2 minutes.`);
 
     try {
-      const { data, error } = await supabase.functions.invoke('seed-production-test-data', {
-        body: { mode },
-      });
-
-      if (error) throw error;
+      const data = await invokeEdgeFunction<SeedResult>('seed-production-test-data', { mode });
 
       const result: SeedResult = data;
       if (result.success && result.test_accounts) {
@@ -175,8 +172,8 @@ export function TestAccountsTab() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {testAccounts.map((account, index) => (
-                    <TableRow key={index}>
+                  {testAccounts.map((account) => (
+                    <TableRow key={account.email}>
                       <TableCell className="font-mono text-xs">
                         {account.school}
                       </TableCell>

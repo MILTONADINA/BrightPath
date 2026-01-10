@@ -56,10 +56,10 @@ export function PlanBar({ planName, renewalDate, metrics }: PlanBarProps) {
 
             {/* Usage Metrics */}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-              {metrics.map((metric, index) => {
+              {metrics.map((metric) => {
                 const percentage = (metric.used / metric.limit) * 100;
                 return (
-                  <div key={index} className="space-y-2">
+                  <div key={metric.label} className="space-y-2">
                     <div className="flex items-center justify-between text-sm">
                       <div className="flex items-center gap-2">
                         {metric.icon}

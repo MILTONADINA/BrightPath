@@ -1,23 +1,11 @@
 import { renderHook, waitFor } from "@testing-library/react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { useCountries } from "@/hooks/use-countries";
-import { supabase } from "@/integrations/supabase/client";
+import { useCountries } from "@/hooks/useCountries";
 import { ALL_AFRICAN_COUNTRIES } from "@/lib/constants/countries";
+import * as tenantApi from "@/lib/api/tenant";
 
-// Mock Supabase client with complete chain
-vi.mock("@/integrations/supabase/client", () => ({
-  supabase: {
-    from: vi.fn(() => ({
-      select: vi.fn(() => ({
-        order: vi.fn().mockResolvedValue({ data: [], error: null }),
-        eq: vi.fn(() => ({ order: vi.fn().mockResolvedValue({ data: [], error: null }) })),
-      })),
-      insert: vi.fn(() => ({ select: vi.fn() })),
-      update: vi.fn(() => ({ eq: vi.fn() })),
-      delete: vi.fn(() => ({ eq: vi.fn() })),
-    })),
-  },
-}));
+// Mock the tenant API
+vi.mock("@/lib/api/tenant");
 
 describe("useCountries", () => {
   beforeEach(() => {
@@ -25,34 +13,46 @@ describe("useCountries", () => {
   });
 
   it("should return initial hardcoded countries while loading", () => {
+    // Mock a slow API call
+    vi.mocked(tenantApi.fetchCountryPresets).mockImplementation(
+      () => new Promise(() => {}) // Never resolves
+    );
+
     const { result } = renderHook(() => useCountries());
     expect(result.current.isLoading).toBe(true);
     expect(result.current.countries).toEqual(
-      expect.arrayContaining(ALL_AFRICAN_COUNTRIES)
+      expect.arrayContaining(ALL_AFRICAN_COUNTRIES as unknown[])
     );
   });
 
-  it("should fetch and set countries from supabase", async () => {
-    // Mock data matching actual table structure (id, name, currency, phone_prefix)
+  it("should fetch and set countries from backend API", async () => {
+    // Mock data matching actual API response structure
     const mockData = [
       {
         id: "KE",
         name: "Kenya",
         currency: "KES",
         phone_prefix: "+254",
+        country_code: "KE",
+        country_name: "Kenya",
+        language: "en",
+        timezone: "Africa/Nairobi",
+        date_format: "DD/MM/YYYY"
       },
       {
         id: "NG",
         name: "Nigeria",
         currency: "NGN",
         phone_prefix: "+234",
+        country_code: "NG",
+        country_name: "Nigeria",
+        language: "en",
+        timezone: "Africa/Lagos",
+        date_format: "DD/MM/YYYY"
       },
     ];
 
-    // Create a properly typed mock
-    const orderMock = vi.fn().mockResolvedValue({ data: mockData, error: null });
-    const selectMock = vi.fn().mockReturnValue({ order: orderMock });
-    (supabase.from as ReturnType<typeof vi.fn>).mockReturnValue({ select: selectMock });
+    vi.mocked(tenantApi.fetchCountryPresets).mockResolvedValue(mockData);
 
     const { result } = renderHook(() => useCountries());
 
@@ -70,9 +70,9 @@ describe("useCountries", () => {
   });
 
   it("should handle fetch errors gracefully and keep default data", async () => {
-    const orderMock = vi.fn().mockResolvedValue({ data: null, error: new Error("Network error") });
-    const selectMock = vi.fn().mockReturnValue({ order: orderMock });
-    (supabase.from as ReturnType<typeof vi.fn>).mockReturnValue({ select: selectMock });
+    vi.mocked(tenantApi.fetchCountryPresets).mockRejectedValue(
+      new Error("Network error")
+    );
 
     const { result } = renderHook(() => useCountries());
 
@@ -81,7 +81,8 @@ describe("useCountries", () => {
     });
 
     expect(result.current.error).toBeTruthy();
-    // Should still have default countries
+    // Should still have default countries (ALL_AFRICAN_COUNTRIES as fallback)
     expect(result.current.countries.length).toBeGreaterThan(0);
+    expect(result.current.countries).toEqual(ALL_AFRICAN_COUNTRIES);
   });
 });

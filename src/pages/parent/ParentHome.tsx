@@ -28,8 +28,8 @@ import { useChildrenForParent } from "@/hooks/useStudents";
 import { useUnreadMessages } from "@/hooks/useCommunication";
 import { useStudentAcademicPerformance } from "@/hooks/useGrades";
 import { useStudentUpcomingEvents } from "@/hooks/useCalendarEvents";
-import { useStudentFeeSummary } from "@/hooks/use-finance";
-import { useStudentAttendanceStats } from "@/hooks/use-attendance-stats";
+import { useStudentFeeSummaryDashboard } from "@/hooks/useStudents";
+import { useStudentAttendanceStats } from "@/hooks/useAttendanceStats";
 import { formatCurrency } from "@/lib/utils";
 import { format } from "date-fns";
 
@@ -97,7 +97,7 @@ export default function ParentHome() {
   const hasChildSelected = !!effectiveChildId;
 
   // Use new hooks for parent dashboard data (only if we have a child selected)
-  const { data: feeSummaryData, isLoading: feeLoading, error: feeError } = useStudentFeeSummary(effectiveChildId || "");
+  const { data: feeSummaryData, isLoading: feeLoading, error: feeError } = useStudentFeeSummaryDashboard(effectiveChildId || "");
   const { data: academicPerformance, isLoading: academicLoading, error: academicError } = useStudentAcademicPerformance(
     effectiveChildId || "",
     currentTerm?.id || ""

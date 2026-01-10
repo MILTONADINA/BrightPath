@@ -21,18 +21,23 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { useTeacherAssignments, useDeleteTeacherAssignment, useStaff } from "@/hooks/useStaff";
+import { useStaffAssignments, useRemoveSubjectAssignment, useStaff } from "@/hooks/queries/useStaff";
 import { CreateAssignmentDialog } from "./AssignmentDialog";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
+import { useAuth } from "@/contexts/AuthContext";
 
 export function TeacherAssignmentsTab() {
   const [teacherFilter, setTeacherFilter] = useState<string>("");
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [deleteConfirmation, setDeleteConfirmation] = useState<{ open: boolean; id: string | null }>({ open: false, id: null });
 
-  const { data: assignments, isLoading } = useTeacherAssignments();
+  const { profile } = useAuth();
+  // Default to current user if no filter selected, or the selected filter
+  const targetStaffId = teacherFilter && teacherFilter !== 'all' ? teacherFilter : profile?.id || "";
+  
+  const { data: assignments, isLoading } = useStaffAssignments(targetStaffId);
   const { data: teachers } = useStaff();
-  const deleteMutation = useDeleteTeacherAssignment();
+  const deleteMutation = useRemoveSubjectAssignment();
 
   const handleDelete = async (id: string) => {
     setDeleteConfirmation({ open: true, id });
@@ -67,7 +72,7 @@ export function TeacherAssignmentsTab() {
                 <SelectItem value="all">All Teachers</SelectItem>
                 {teachers?.map((teacher: unknown) => (
                   <SelectItem key={teacher.id} value={teacher.id}>
-                    {teacher.profiles?.full_name}
+                    {teacher.users?.profiles?.full_name || "Unknown"}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -106,7 +111,7 @@ export function TeacherAssignmentsTab() {
                     <TableCell>
                       <div className="flex items-center gap-2">
                         <PersonIcon className="h-4 w-4 text-muted-foreground" />
-                        {assignment.staff?.profiles?.full_name || "N/A"}
+                        {assignment.staff?.users?.profiles?.full_name || "—"}
                       </div>
                     </TableCell>
                     <TableCell>

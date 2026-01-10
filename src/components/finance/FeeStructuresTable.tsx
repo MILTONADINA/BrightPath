@@ -1,4 +1,4 @@
-import { useFeeStructures, FeeStructure } from "@/hooks/use-finance";
+import { useFeeStructures, FeeStructure } from "@/hooks/useFees";
 import DeleteIcon from "@mui/icons-material/Delete";
 import EditIcon from "@mui/icons-material/Edit";
 import {

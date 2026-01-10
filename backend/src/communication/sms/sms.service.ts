@@ -174,39 +174,40 @@ export class SmsService {
     const enrollments = await this.prisma.student_enrollments.findMany({
       where: {
         tenant_id: tenantId,
-        class_id: classId,
+        class_section_id: classId,
         status: 'active',
       },
+      select: {
+        student_id: true,
+      },
+    });
+
+    // Get guardians for these students
+    const studentIds = enrollments.map((e) => e.student_id);
+    const studentGuardians = await this.prisma.student_guardians.findMany({
+      where: {
+        student_id: { in: studentIds },
+      },
       include: {
-        students: {
-          include: {
-            student_guardians: {
-              include: {
-                guardians: {
-                  select: {
-                    phone_primary: true,
-                    first_name: true,
-                    last_name: true,
-                    sms_opt_in: true,
-                  },
-                },
-              },
-            },
+        guardians: {
+          select: {
+            phone_primary: true,
+            first_name: true,
+            last_name: true,
+            sms_opt_in: true,
           },
         },
       },
     });
 
     const recipients: SmsRecipient[] = [];
-    enrollments.forEach((enrollment) => {
-      enrollment.students.student_guardians.forEach((sg) => {
-        if (sg.guardians && sg.guardians.sms_opt_in) {
-          recipients.push({
-            phone: sg.guardians.phone_primary,
-            name: `${sg.guardians.first_name} ${sg.guardians.last_name}`,
-          });
-        }
-      });
+    studentGuardians.forEach((sg) => {
+      if (sg.guardians && sg.guardians.sms_opt_in) {
+        recipients.push({
+          phone: sg.guardians.phone_primary,
+          name: `${sg.guardians.first_name} ${sg.guardians.last_name}`,
+        });
+      }
     });
 
     // Remove duplicates
@@ -222,44 +223,43 @@ export class SmsService {
       where: {
         tenant_id: tenantId,
         status: 'active',
-        classes: {
-          grade_level_id: gradeLevelId,
-        },
+        grade_level_id: gradeLevelId,
+      },
+      select: {
+        student_id: true,
+      },
+    });
+
+    // Get guardians for these students
+    const studentIds = enrollments.map((e) => e.student_id);
+    const studentGuardians = await this.prisma.student_guardians.findMany({
+      where: {
+        student_id: { in: studentIds },
       },
       include: {
-        students: {
-          include: {
-            student_guardians: {
-              include: {
-                guardians: {
-                  select: {
-                    phone_primary: true,
-                    first_name: true,
-                    last_name: true,
-                    sms_opt_in: true,
-                  },
-                },
-              },
-            },
+        guardians: {
+          select: {
+            phone_primary: true,
+            first_name: true,
+            last_name: true,
+            sms_opt_in: true,
           },
         },
       },
     });
 
-    const recipients: SmsRecipient[] = [];
-    enrollments.forEach((enrollment) => {
-      enrollment.students.student_guardians.forEach((sg) => {
-        if (sg.guardians && sg.guardians.sms_opt_in) {
-          recipients.push({
-            phone: sg.guardians.phone_primary,
-            name: `${sg.guardians.first_name} ${sg.guardians.last_name}`,
-          });
-        }
-      });
+    const recipients2: SmsRecipient[] = [];
+    studentGuardians.forEach((sg) => {
+      if (sg.guardians && sg.guardians.sms_opt_in) {
+        recipients2.push({
+          phone: sg.guardians.phone_primary,
+          name: `${sg.guardians.first_name} ${sg.guardians.last_name}`,
+        });
+      }
     });
 
     // Remove duplicates
-    return Array.from(new Map(recipients.map((r) => [r.phone, r])).values());
+    return Array.from(new Map(recipients2.map((r) => [r.phone, r])).values());
   }
 
   private async logSms(
@@ -267,7 +267,7 @@ export class SmsService {
     recipient: string,
     message: string,
     status: 'sent' | 'failed',
-    error?: string,
+    _error?: string,
   ) {
     // Log to broadcast_logs table if available
     try {
@@ -282,13 +282,14 @@ export class SmsService {
           sent_count: status === 'sent' ? 1 : 0,
           delivered_count: status === 'sent' ? 1 : 0,
           channels: ['sms'],
-          status: status === 'sent' ? 'completed' : 'failed',
           initiated_by: '00000000-0000-0000-0000-000000000000', // System
           sent_at: new Date(),
         },
       });
-    } catch (e) {
-      this.logger.warn(`Failed to log SMS to broadcast_logs: ${e.message}`);
+    } catch {
+      this.logger.warn(
+        `Failed to log SMS to broadcast_logs: ${'unknown error'}`,
+      );
     }
   }
 }

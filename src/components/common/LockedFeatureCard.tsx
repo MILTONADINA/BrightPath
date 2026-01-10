@@ -4,7 +4,7 @@ import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useState } from "react";
-import { UpgradeRequestDialog } from "../settings/UpgradeRequestDialog";
+import { UpgradeRequestDialog } from "@/components/settings/UpgradeRequestDialog";
 
 interface LockedFeatureCardProps {
   title: string;

@@ -139,6 +139,7 @@ export function DepartmentsTab() {
       setDeletingDepartment(null);
     },
     onError: (error: Error) => {
+      console.error("Error deleting department:", error);
       toast.error("Failed to delete department", {
         description: error.message,
       });

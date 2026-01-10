@@ -188,8 +188,8 @@ export function AttendanceHistory({ studentId }: AttendanceHistoryProps) {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {mockAttendance.map((record, index) => (
-                    <TableRow key={index}>
+                  {mockAttendance.map((record) => (
+                    <TableRow key={`${record.date}-${record.session}`}>
                       <TableCell className="font-medium">{record.date}</TableCell>
                       <TableCell>{record.session}</TableCell>
                       <TableCell>{record.subject}</TableCell>

@@ -826,4 +826,41 @@ Most screens should be neutrals + one primary + a tiny accent.
   .glass-header {
     @apply bg-background/80 backdrop-blur-sm supports-[backdrop-filter]:bg-background/60;
   }
+
+  /* Touch-friendly target sizes (WCAG 2.5.5 Target Size) */
+  /* Use .touch-target-sm for smaller interactive elements (44x44px minimum) */
+  .touch-target-sm {
+    @apply min-h-[44px] touch-manipulation;
+  }
+
+  /* Use .touch-target for standard interactive elements (56x56px for better UX) */
+  .touch-target {
+    @apply min-h-[56px] touch-manipulation;
+  }
+
+  /* Combination classes for common patterns */
+  .btn-touch {
+    @apply min-h-[44px] touch-manipulation active:scale-[0.98] transition-transform;
+  }
+
+  .input-touch {
+    @apply min-h-[44px] touch-manipulation;
+  }
+
+  .card-touch {
+    @apply min-h-[56px] touch-manipulation;
+  }
+
+  /* Responsive touch targets - larger on mobile */
+  @media (max-width: 640px) {
+    .touch-target-responsive {
+      @apply min-h-[56px] touch-manipulation;
+    }
+  }
+
+  @media (min-width: 641px) {
+    .touch-target-responsive {
+      @apply min-h-[44px] touch-manipulation;
+    }
+  }
 }

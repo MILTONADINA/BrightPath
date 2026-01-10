@@ -4,7 +4,7 @@
  */
 
 import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import * as staffApi from "@/lib/api/staff";
 import { useAuth } from "@/contexts/AuthContext";
 
 export type RoleLevel = {
@@ -13,6 +13,9 @@ export type RoleLevel = {
   display_name: string;
   description: string | null;
 };
+
+// Re-export types from API
+export type { UserRole } from "@/lib/api/staff";
 
 export function useRoleHierarchy() {
   const { user, profile } = useAuth();
@@ -37,19 +40,7 @@ export function useRoleHierarchy() {
     queryKey: ["user-max-role-level", user?.id, profile?.school_id],
     queryFn: async () => {
       if (!user?.id || !profile?.school_id) return 0;
-
-      // Get user roles and calculate hierarchy level manually
-      const { data: userRoles, error } = await supabase
-        .from("user_roles")
-        .select("role")
-        .eq("user_id", user.id);
-
-      if (error) throw error;
-      if (!userRoles || userRoles.length === 0) return 0;
-
-      // Import role hierarchy and calculate max level
-      const { ROLE_HIERARCHY } = await import("@/lib/rbac-constants");
-      return Math.max(...userRoles.map(r => ROLE_HIERARCHY[r.role] || 0));
+      return staffApi.fetchUserMaxRoleLevel(user.id);
     },
     enabled: !!user?.id && !!profile?.school_id,
     staleTime: 300000, // 5 minutes
@@ -60,19 +51,7 @@ export function useRoleHierarchy() {
     queryKey: ["user-roles-with-levels", user?.id],
     queryFn: async () => {
       if (!user?.id) return [];
-
-      const { data, error } = await supabase
-        .from("user_roles")
-        .select(`
-          role,
-          school_id,
-          tenant_id,
-          department_id
-        `)
-        .eq("user_id", user.id);
-
-      if (error) throw error;
-      return data;
+      return staffApi.fetchUserRoles(user.id);
     },
     enabled: !!user?.id,
     staleTime: 300000,
@@ -89,14 +68,14 @@ export function useRoleHierarchy() {
    * Check if user has specific role
    */
   const hasRole = (role: string): boolean => {
-    return userRoles?.some((r: { role: string }) => r.role === role) || false;
+    return userRoles?.some((r) => r.role === role) || false;
   };
 
   /**
    * Check if user is HOD of any department
    */
   const isHOD = (): boolean => {
-    return userRoles?.some((r: { is_hod?: boolean }) => r.is_hod) || false;
+    return userRoles?.some((r) => r.is_hod) || false;
   };
 
   /**
@@ -105,7 +84,7 @@ export function useRoleHierarchy() {
   const isHODOfDepartment = (departmentId: string): boolean => {
     return (
       userRoles?.some(
-        (r: { is_hod?: boolean; department_id?: string }) => r.is_hod && r.department_id === departmentId
+        (r) => r.is_hod && r.department_id === departmentId
       ) || false
     );
   };

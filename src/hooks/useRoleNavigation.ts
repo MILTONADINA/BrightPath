@@ -12,25 +12,38 @@ import BiotechIcon from "@mui/icons-material/Biotech";
 import BusinessIcon from "@mui/icons-material/Business";
 import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
 import ChatIcon from "@mui/icons-material/Chat";
+import ChecklistIcon from "@mui/icons-material/Checklist";
+import ClassIcon from "@mui/icons-material/Class";
 import DashboardIcon from "@mui/icons-material/Dashboard";
 import DescriptionIcon from "@mui/icons-material/Description";
 import DirectionsBusIcon from "@mui/icons-material/DirectionsBus";
 import EmojiEventsIcon from "@mui/icons-material/EmojiEvents";
+import EventAvailableIcon from "@mui/icons-material/EventAvailable";
 import FavoriteIcon from "@mui/icons-material/Favorite";
-import FlagIcon from "@mui/icons-material/Flag";
+import GroupsIcon from "@mui/icons-material/Groups";
 import HomeIcon from "@mui/icons-material/Home";
 import InventoryIcon from "@mui/icons-material/Inventory";
+import LocalLibraryIcon from "@mui/icons-material/LocalLibrary";
 import ManageAccountsIcon from "@mui/icons-material/ManageAccounts";
 import MenuBookIcon from "@mui/icons-material/MenuBook";
 import PeopleIcon from "@mui/icons-material/People";
+import QuizIcon from "@mui/icons-material/Quiz";
+import ReceiptIcon from "@mui/icons-material/Receipt";
 import SchoolIcon from "@mui/icons-material/School";
 import SecurityIcon from "@mui/icons-material/Security";
 import SettingsIcon from "@mui/icons-material/Settings";
 import StorageIcon from "@mui/icons-material/Storage";
+import SwapHorizIcon from "@mui/icons-material/SwapHoriz";
 import TimelineIcon from "@mui/icons-material/Timeline";
+import ToggleOnIcon from "@mui/icons-material/ToggleOn";
+import TuneIcon from "@mui/icons-material/Tune";
 import WarningIcon from "@mui/icons-material/Warning";
 import Inventory2Icon from "@mui/icons-material/Inventory2";
 import FolderIcon from "@mui/icons-material/Folder";
+import AccountBalanceIcon from "@mui/icons-material/AccountBalance";
+import BuildIcon from "@mui/icons-material/Build";
+import HandshakeIcon from "@mui/icons-material/Handshake";
+import EngineeringIcon from "@mui/icons-material/Engineering";
 import type { SvgIconComponent } from "@mui/icons-material";
 import { useAuth } from "@/contexts/AuthContext";
 import { useCapabilities } from "@/hooks/useCapabilities";
@@ -60,7 +73,7 @@ export interface DashboardTile {
 export function useRoleNavigation() {
   const { roles, profile } = useAuth();
   const { canAccessRoute, getHomeRoute } = useCapabilities();
-  const { subscription } = useEntitlements();
+  const { subscription: _subscription } = useEntitlements(); // Reserved for plan-based nav filtering
 
   const primaryRole = useMemo(() => {
     // Determine primary role based on hierarchy
@@ -70,6 +83,20 @@ export function useRoleNavigation() {
       owner: 90,
       admin: 80,
       principal: 70,
+      // University hierarchy
+      vice_chancellor: 95,
+      dean: 75,
+      department_chair: 65,
+      registrar: 60,
+      lecturer: 45,
+      // TVET hierarchy
+      tvet_principal: 95,
+      tvet_hod: 65,
+      industrial_liaison: 60,
+      tvet_instructor: 45,
+      workshop_supervisor: 55,
+      // Support roles
+      security_officer: 50,
       exam_officer: 60,
       hod: 60,
       nurse: 50,
@@ -140,12 +167,12 @@ export function useRoleNavigation() {
       addItem({
         label: "Presets",
         href: "/platform-admin/presets",
-        icon: FlagIcon,
+        icon: TuneIcon,
       });
       addItem({
         label: "Feature Flags",
         href: "/platform-admin/feature-flags",
-        icon: FlagIcon,
+        icon: ToggleOnIcon,
       });
       addItem({
         label: "Deployments",
@@ -180,7 +207,7 @@ export function useRoleNavigation() {
       addItem({
         label: "Transfers",
         href: "/owner/transfer-requests",
-        icon: ManageAccountsIcon,
+        icon: SwapHorizIcon,
       });
       addItem({ label: "Billing", href: "/owner/billing", icon: AttachMoneyIcon });
       addItem({ label: "Settings", href: "/owner/settings", icon: SettingsIcon });
@@ -211,12 +238,12 @@ export function useRoleNavigation() {
       addItem({
         label: "Subjects",
         href: "/admin/subjects",
-        icon: MenuBookIcon,
+        icon: ClassIcon,
       });
       addItem({
         label: "Students",
         href: "/students",
-        icon: PeopleIcon,
+        icon: GroupsIcon,
       });
       addItem({
         label: "Enrollment",
@@ -271,7 +298,7 @@ export function useRoleNavigation() {
       addItem({
         label: "Library",
         href: "/library",
-        icon: MenuBookIcon,
+        icon: LocalLibraryIcon,
       });
     }
 
@@ -319,7 +346,7 @@ export function useRoleNavigation() {
       addItem({
         label: "Completeness",
         href: "/exam/completeness",
-        icon: AssignmentTurnedInIcon,
+        icon: ChecklistIcon,
       });
       addItem({ label: "Timetable", href: "/exam/timetable", icon: CalendarTodayIcon });
       addItem({ label: "Reports", href: "/exam/reports", icon: BarChartIcon });
@@ -357,7 +384,7 @@ export function useRoleNavigation() {
         href: "/finance/fee-profiles",
         icon: DescriptionIcon,
       });
-      addItem({ label: "Invoices", href: "/finance/invoices", icon: DescriptionIcon });
+      addItem({ label: "Invoices", href: "/finance/invoices", icon: ReceiptIcon });
       addItem({
         label: "Payments",
         href: "/finance/payments-receipts",
@@ -386,12 +413,12 @@ export function useRoleNavigation() {
       addItem({
         label: "Attendance",
         href: "/teacher/attendance",
-        icon: AssignmentTurnedInIcon,
+        icon: EventAvailableIcon,
       });
       addItem({
         label: "Assessments",
         href: "/teacher/assessments",
-        icon: AssignmentTurnedInIcon,
+        icon: QuizIcon,
       });
       addItem({
         label: "Grade Entry",
@@ -507,7 +534,237 @@ export function useRoleNavigation() {
       addItem({
         label: "Student Welfare",
         href: "/counselor/welfare",
+        icon: FavoriteIcon,
+      });
+    }
+
+    // Vice Chancellor (University)
+    if (canAccessRoute("/university/vc/dashboard")) {
+      addItem({
+        label: "University",
+        href: "/university/vc/dashboard",
+        icon: AccountBalanceIcon,
+      });
+      addItem({
+        label: "Faculty Overview",
+        href: "/university/vc/dashboard",
+        icon: SchoolIcon,
+      });
+    }
+
+    // Dean (University)
+    if (canAccessRoute("/university/dean/dashboard")) {
+      addItem({
+        label: "Dean",
+        href: "/university/dean/dashboard",
+        icon: AccountBalanceIcon,
+      });
+    }
+
+    // Lecturer (University)
+    if (canAccessRoute("/university/lecturer/dashboard")) {
+      addItem({
+        label: "Lecturer",
+        href: "/university/lecturer/dashboard",
+        icon: ClassIcon,
+      });
+    }
+
+    // Registrar (University)
+    if (canAccessRoute("/university/registrar/dashboard")) {
+      addItem({
+        label: "Registrar",
+        href: "/university/registrar/dashboard",
+        icon: DescriptionIcon,
+      });
+    }
+
+    // Department Chair (University)
+    if (canAccessRoute("/university/department-chair/dashboard")) {
+      addItem({
+        label: "Department",
+        href: "/university/department-chair/dashboard",
+        icon: GroupsIcon,
+      });
+    }
+
+    // TVET Principal
+    if (canAccessRoute("/tvet/principal/dashboard")) {
+      addItem({
+        label: "TVET Admin",
+        href: "/tvet/principal/dashboard",
+        icon: BuildIcon,
+      });
+    }
+
+    // TVET Instructor
+    if (canAccessRoute("/tvet/instructor/dashboard")) {
+      addItem({
+        label: "Instructor",
+        href: "/tvet/instructor/dashboard",
+        icon: EngineeringIcon,
+      });
+    }
+
+    // Industrial Liaison (TVET)
+    if (canAccessRoute("/tvet/liaison/dashboard")) {
+      addItem({
+        label: "Industry Liaison",
+        href: "/tvet/liaison/dashboard",
+        icon: HandshakeIcon,
+      });
+    }
+
+    // TVET HOD
+    if (canAccessRoute("/tvet/hod/dashboard")) {
+      addItem({
+        label: "Trade HOD",
+        href: "/tvet/hod/dashboard",
+        icon: MenuBookIcon,
+      });
+    }
+
+    // Workshop Supervisor (TVET)
+    if (canAccessRoute("/tvet/workshop/dashboard")) {
+      addItem({
+        label: "Workshop",
+        href: "/tvet/workshop/dashboard",
+        icon: BuildIcon,
+      });
+    }
+
+    // Security Officer
+    if (canAccessRoute("/security/dashboard")) {
+      addItem({
+        label: "Security",
+        href: "/security/dashboard",
         icon: SecurityIcon,
+      });
+    }
+
+    // Matron (Boarding)
+    if (canAccessRoute("/matron/dashboard")) {
+      addItem({
+        label: "Matron",
+        href: "/matron/dashboard",
+        icon: HomeIcon,
+      });
+    }
+
+    // Warden (Hostel)
+    if (canAccessRoute("/warden/dashboard")) {
+      addItem({
+        label: "Warden",
+        href: "/warden/dashboard",
+        icon: HomeIcon,
+      });
+    }
+
+    // DVC (University)
+    if (canAccessRoute("/university/dvc/dashboard")) {
+      addItem({
+        label: "DVC Academic",
+        href: "/university/dvc/dashboard",
+        icon: AccountBalanceIcon,
+      });
+    }
+
+    // Librarian
+    if (canAccessRoute("/librarian/dashboard")) {
+      addItem({
+        label: "Library",
+        href: "/librarian/dashboard",
+        icon: LocalLibraryIcon,
+      });
+    }
+
+    // Bursar
+    if (canAccessRoute("/bursar/dashboard")) {
+      addItem({
+        label: "Bursar",
+        href: "/bursar/dashboard",
+        icon: AttachMoneyIcon,
+      });
+    }
+
+    // Alumni Officer
+    if (canAccessRoute("/alumni/dashboard")) {
+      addItem({
+        label: "Alumni",
+        href: "/alumni/dashboard",
+        icon: SchoolIcon,
+      });
+    }
+
+    // Sports Coach
+    if (canAccessRoute("/sports/dashboard")) {
+      addItem({
+        label: "Sports",
+        href: "/sports/dashboard",
+        icon: EmojiEventsIcon,
+      });
+    }
+
+    // Lab Technician
+    if (canAccessRoute("/lab/dashboard")) {
+      addItem({
+        label: "Lab",
+        href: "/lab/dashboard",
+        icon: ScienceIcon,
+      });
+    }
+
+    // Transport Officer
+    if (canAccessRoute("/transport/dashboard")) {
+      addItem({
+        label: "Transport",
+        href: "/transport/dashboard",
+        icon: DirectionsBusIcon,
+      });
+    }
+
+    // Procurement Officer
+    if (canAccessRoute("/procurement/dashboard")) {
+      addItem({
+        label: "Procurement",
+        href: "/procurement/dashboard",
+        icon: ShoppingCartIcon,
+      });
+    }
+
+    // Maintenance Officer
+    if (canAccessRoute("/maintenance/dashboard")) {
+      addItem({
+        label: "Maintenance",
+        href: "/maintenance/dashboard",
+        icon: BuildIcon,
+      });
+    }
+
+    // Catering Manager
+    if (canAccessRoute("/catering/dashboard")) {
+      addItem({
+        label: "Catering",
+        href: "/catering/dashboard",
+        icon: RestaurantIcon,
+      });
+    }
+
+    // IT Support
+    if (canAccessRoute("/it/dashboard")) {
+      addItem({
+        label: "IT Support",
+        href: "/it/dashboard",
+        icon: ComputerIcon,
+      });
+    }
+
+    // Store Keeper
+    if (canAccessRoute("/stores/dashboard")) {
+      addItem({
+        label: "Stores",
+        href: "/stores/dashboard",
+        icon: InventoryIcon,
       });
     }
 

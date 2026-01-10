@@ -23,7 +23,7 @@ export function CardSkeleton({ showHeader = true, lines = 3 }: CardSkeletonProps
       <CardContent className={showHeader ? "pt-0" : ""}>
         <div className="space-y-5 sm:space-y-3.5">
           {Array.from({ length: lines }).map((_, i) => (
-            <Skeleton key={i} className="h-7 sm:h-5 w-full" />
+            <Skeleton key={`skeleton-${i}`} className="h-7 sm:h-5 w-full" />
           ))}
         </div>
       </CardContent>

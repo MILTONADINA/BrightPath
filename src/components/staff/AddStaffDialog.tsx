@@ -26,9 +26,9 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useDepartments } from "@/hooks/useDepartments";
-import { useCreateStaff } from "@/hooks/useStaff";
+import { useCreateStaff } from "@/hooks/queries/useStaff";
 import { createInvitation } from "@/lib/auth/invitations";
-import { useToast } from "@/hooks/use-toast";
+import { useToast } from "@/hooks/useToast";
 import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
@@ -240,7 +240,7 @@ export function AddStaffDialog({ open, onOpenChange }: AddStaffDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-md max-h-[85vh] flex flex-col p-4">
-        <DialogHeader className="pb-2 flex-shrink-0">
+        <DialogHeader className="pb-2 shrink-0">
           <DialogTitle className="text-lg">Add Staff Member</DialogTitle>
           <DialogDescription className="text-xs">
             Create invitation with temporary credentials.
@@ -419,7 +419,7 @@ export function AddStaffDialog({ open, onOpenChange }: AddStaffDialogProps) {
               />
             </div>
 
-            <div className="flex justify-end gap-2 pt-3 flex-shrink-0">
+            <div className="flex justify-end gap-2 pt-3 shrink-0">
               <Button
                 type="button"
                 variant="outline"

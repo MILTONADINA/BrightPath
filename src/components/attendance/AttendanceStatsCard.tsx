@@ -77,7 +77,7 @@ export function AttendanceStatsCard({
             const Icon = stat.icon;
             return (
               <div
-                key={index}
+                key={stat.label}
                 className={`flex items-center gap-3 p-3 rounded-lg border ${stat.bgColor}`}
               >
                 <Icon className={`h-5 w-5 ${stat.color}`} />

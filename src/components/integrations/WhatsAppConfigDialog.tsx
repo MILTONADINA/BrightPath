@@ -21,6 +21,7 @@ import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
+import { invokeEdgeFunction } from "@/lib/services/edgeFunctionService";
 
 interface WhatsAppConfigDialogProps {
   open: boolean;
@@ -123,15 +124,11 @@ export function WhatsAppConfigDialog({ open, onOpenChange }: WhatsAppConfigDialo
 
     setIsTesting(true);
     try {
-      const { data, error } = await supabase.functions.invoke("test-whatsapp-connection", {
-        body: {
-          phone_number_id: formData.phone_number_id,
-          access_token: formData.access_token,
-          is_sandbox: formData.is_sandbox,
-        },
+      const data = await invokeEdgeFunction<{ success: boolean; error?: string }>("test-whatsapp-connection", {
+        phone_number_id: formData.phone_number_id,
+        access_token: formData.access_token,
+        is_sandbox: formData.is_sandbox,
       });
-
-      if (error) throw error;
 
       if (data?.success) {
         toast.success("WhatsApp connection test successful!");

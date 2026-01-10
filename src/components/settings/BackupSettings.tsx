@@ -16,6 +16,7 @@ import {
 } from "@/components/ui/select";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { getCurrentUser } from "@/lib/services/authService";
 import { toJson } from "@/types/supabase-helpers";
 
 export function BackupSettings() {
@@ -53,7 +54,8 @@ export function BackupSettings() {
         const columns = getTableColumns(table);
 
         while (hasMore) {
-          const { data, error } = await supabase
+        // Dynamic table access for complete backup
+        const { data, error } = await supabase
             .from(table)
             .select(columns)
             .range(from, from + batchSize - 1);
@@ -63,7 +65,7 @@ export function BackupSettings() {
           if (!data || data.length === 0) {
             hasMore = false;
           } else {
-            allData = allData.concat(data);
+            allData = allData.concat(data as Record<string, unknown>[]);
             from += batchSize;
             hasMore = data.length === batchSize;
           }
@@ -84,6 +86,7 @@ export function BackupSettings() {
 
       toast.success("Data exported successfully");
     } catch (error) {
+      console.error("Error exporting data:", error);
       toast.error(`Export failed: ${error instanceof Error ? error.message : "Unknown error"}`);
     } finally {
       setIsExporting(false);
@@ -92,7 +95,7 @@ export function BackupSettings() {
 
   const handleSaveBackupSettings = async () => {
     try {
-      const { data: { user } } = await supabase.auth.getUser();
+      const user = await getCurrentUser();
       if (!user) throw new Error('Not authenticated');
 
       const { data: profile } = await supabase
@@ -109,11 +112,14 @@ export function BackupSettings() {
           setting_key: "backup_frequency",
           setting_value: toJson({ frequency: backupFrequency }),
           tenant_id: profile.tenant_id,
-        });
+        } satisfies Parameters<typeof supabase.from<'system_settings'>>[0] extends never
+          ? Record<string, unknown>
+          : { setting_key: string; setting_value: ReturnType<typeof toJson>; tenant_id: string });
 
       if (error) throw error;
       toast.success("Backup settings saved");
     } catch (error) {
+      console.error("Error saving backup settings:", error);
       toast.error(`Failed to save: ${error instanceof Error ? error.message : "Unknown error"}`);
     }
   };

@@ -319,7 +319,7 @@ export class ActivitiesService {
 
   async deductHousePoints(data: Prisma.house_pointsUncheckedCreateInput) {
     return this.prisma.house_points.create({
-      data: { ...data, points: -(data.points as number) },
+      data: { ...data, points: -data.points },
     });
   }
 
@@ -427,5 +427,106 @@ export class ActivitiesService {
       totalHouses,
       activitiesByType: byType,
     };
+  }
+
+  // ========== SPORTS TEAMS ==========
+  async getSportsStats(tenantId: string) {
+    const today = new Date();
+    const [teams, athletes, upcomingEvents] = await Promise.all([
+      this.prisma.sports_teams.count({ where: { tenant_id: tenantId } }),
+      this.prisma.sports_team_members.count({
+        where: { tenant_id: tenantId, status: 'active' },
+      }),
+      this.prisma.sports_events.count({
+        where: { tenant_id: tenantId, event_date: { gte: today } },
+      }),
+    ]);
+
+    return { teams, athletes, upcomingEvents, recentWins: 0 };
+  }
+
+  async getSportsTeams(tenantId: string) {
+    return this.prisma.sports_teams.findMany({
+      where: { tenant_id: tenantId },
+      include: {
+        sports_team_members: { select: { id: true, status: true } },
+        staff: { select: { id: true } },
+        students: { select: { id: true, first_name: true, last_name: true } },
+      },
+      orderBy: { sport: 'asc' },
+    });
+  }
+
+  async createSportsTeam(
+    tenantId: string,
+    data: { name: string; sport: string; category?: string; coach_id?: string },
+  ) {
+    return this.prisma.sports_teams.create({
+      data: {
+        tenant_id: tenantId,
+        name: data.name,
+        sport: data.sport,
+        category: data.category,
+        coach_id: data.coach_id,
+      },
+    });
+  }
+
+  // ========== SPORTS EVENTS ==========
+  async getSportsEvents(
+    tenantId: string,
+    options?: { upcoming?: boolean; limit?: number },
+  ) {
+    const today = new Date();
+    const where: Prisma.sports_eventsWhereInput = { tenant_id: tenantId };
+
+    if (options?.upcoming) {
+      where.event_date = { gte: today };
+    }
+
+    return this.prisma.sports_events.findMany({
+      where,
+      orderBy: { event_date: options?.upcoming ? 'asc' : 'desc' },
+      take: options?.limit ?? 15,
+    });
+  }
+
+  async createSportsEvent(
+    tenantId: string,
+    data: {
+      name: string;
+      sport: string;
+      opponent?: string;
+      location?: string;
+      event_date: string;
+      notes?: string;
+    },
+  ) {
+    return this.prisma.sports_events.create({
+      data: {
+        tenant_id: tenantId,
+        name: data.name,
+        sport: data.sport,
+        opponent: data.opponent,
+        location: data.location,
+        event_date: new Date(data.event_date),
+        notes: data.notes,
+      },
+    });
+  }
+
+  async updateSportsEvent(
+    id: string,
+    _tenantId: string,
+    data: { result?: string; score?: string },
+  ) {
+    return this.prisma.sports_events.update({
+      where: { id },
+      data: {
+        result: data.result,
+        score: data.score,
+        updated_at: new Date(),
+      },
+    });
   }
 }

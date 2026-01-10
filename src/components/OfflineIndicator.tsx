@@ -1,7 +1,7 @@
 import React from 'react';
 import WifiIcon from "@mui/icons-material/Wifi";
 import WifiOffIcon from "@mui/icons-material/WifiOff";
-import { useOnlineStatus } from '@/hooks/use-online-status';
+import { useOnlineStatus } from '@/hooks/useOnlineStatus';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 
 export function OfflineIndicator() {

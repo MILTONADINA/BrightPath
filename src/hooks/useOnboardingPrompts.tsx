@@ -9,7 +9,7 @@ import ErrorIcon from "@mui/icons-material/Error";
 import SettingsIcon from "@mui/icons-material/Settings";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
-import { supabase } from "@/integrations/supabase/client";
+import { backendApi } from "@/lib/backend-api";
 import { useAuth } from "@/contexts/AuthContext";
 import {
   Dialog,
@@ -68,24 +68,25 @@ const STEP_TO_FEATURE_MAP: Record<string, OnboardingPromptConfig> = {
   },
 };
 
+interface OnboardingState {
+  skipped_steps: SkippedStep[] | null;
+  completed_steps: string[] | null;
+  current_step: string | null;
+}
+
 export function useOnboardingPrompts() {
   const { profile, user } = useAuth();
   const navigate = useNavigate();
   const [promptOpen, setPromptOpen] = useState(false);
   const [currentPrompt, setCurrentPrompt] = useState<OnboardingPromptConfig | null>(null);
 
-  // Get skipped steps from onboarding state
+  // Get skipped steps from onboarding state via backend API
   const { data: onboardingState } = useQuery({
     queryKey: ["onboarding-state", user?.id],
     queryFn: async () => {
       if (!user?.id) return null;
-      const { data } = await supabase
-        .from("onboarding_state")
-        .select("skipped_steps")
-        .eq("user_id", user.id)
-        .eq("persona", "school_admin")
-        .maybeSingle();
-      return data;
+      const response = await backendApi.get<OnboardingState>('/organization/onboarding-state');
+      return response.data;
     },
     enabled: !!user?.id,
   });

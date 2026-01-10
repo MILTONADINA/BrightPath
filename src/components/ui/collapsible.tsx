@@ -58,7 +58,7 @@ export const CollapsibleTrigger: React.FC<{ children: React.ReactNode; asChild?:
   const { toggle } = React.useContext(CollapsibleContext);
   
   if (asChild && React.isValidElement(children)) {
-    return React.cloneElement(children as React.ReactElement<any>, {
+    return React.cloneElement(children as React.ReactElement<React.HTMLAttributes<HTMLElement>>, {
       onClick: toggle,
     });
   }

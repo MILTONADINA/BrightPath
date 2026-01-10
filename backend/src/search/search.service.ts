@@ -3,7 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { MeiliSearch, Index } from 'meilisearch';
 
 export interface SearchResult {
-  hits: any[];
+  hits: Record<string, unknown>[];
   query: string;
   processingTimeMs: number;
   limit: number;
@@ -71,7 +71,7 @@ export class SearchService implements OnModuleInit {
         ]);
 
       this.logger.log('Search indexes initialized');
-    } catch (error) {
+    } catch {
       // Indexes might already exist
       this.logger.log('Search indexes already exist or setup complete');
     }
@@ -96,7 +96,10 @@ export class SearchService implements OnModuleInit {
   /**
    * Add or update documents in an index
    */
-  async indexDocuments(indexName: string, documents: any[]): Promise<void> {
+  async indexDocuments(
+    indexName: string,
+    documents: Record<string, unknown>[],
+  ): Promise<void> {
     const index = this.getIndex(indexName);
     await index.addDocuments(documents);
     this.logger.log(`Indexed ${documents.length} documents to ${indexName}`);

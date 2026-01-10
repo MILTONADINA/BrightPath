@@ -12,7 +12,7 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { useToast } from "@/hooks/use-toast";
+import { useToast } from "@/hooks/useToast";
 import { backendApi } from "@/lib/backend-api";
 import { useQueryClient } from "@tanstack/react-query";
 import { format } from "date-fns";

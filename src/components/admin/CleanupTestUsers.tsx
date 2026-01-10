@@ -2,8 +2,8 @@ import { useState } from "react";
 import CircularProgress from "@mui/material/CircularProgress";
 import DeleteIcon from "@mui/icons-material/Delete";
 import { Button } from "@/components/ui/button";
-import { useToast } from "@/hooks/use-toast";
-import { supabase } from "@/integrations/supabase/client";
+import { useToast } from "@/hooks/useToast";
+import { invokeEdgeFunction } from "@/lib/services/edgeFunctionService";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -29,11 +29,9 @@ export function CleanupTestUsers() {
   const handleCleanup = async () => {
     setIsLoading(true);
     try {
-      const { data, error } = await supabase.functions.invoke("cleanup-test-users", {
-        body: { confirm: "DELETE_ALL" },
+      const data = await invokeEdgeFunction<{ deletedCount: number }>("cleanup-test-users", {
+        confirm: "DELETE_ALL",
       });
-
-      if (error) throw error;
 
       toast({
         title: "Cleanup Complete",

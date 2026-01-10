@@ -2,16 +2,51 @@ import {
   Controller,
   Get,
   Post,
+  Patch,
   Delete,
   Param,
   Query,
   Body,
+  UseGuards,
 } from '@nestjs/common';
 import { NotificationService } from './notification.service';
+import { SupabaseGuard } from '../auth/supabase.guard';
+import { CurrentUser } from '../auth/current-user.decorator';
+import { UpdateNotificationPreferencesDto } from './dto/update-notification-preferences.dto';
+
+interface AuthenticatedUser {
+  sub: string;
+  tenant_id?: string;
+}
 
 @Controller('notifications')
 export class NotificationController {
   constructor(private readonly notificationService: NotificationService) {}
+
+  // ==================== Notification Preferences ====================
+
+  /**
+   * Get current user's notification preferences
+   */
+  @Get('preferences')
+  @UseGuards(SupabaseGuard)
+  async getMyPreferences(@CurrentUser() user: AuthenticatedUser) {
+    return this.notificationService.getPreferences(user.sub);
+  }
+
+  /**
+   * Update current user's notification preferences
+   */
+  @Patch('preferences')
+  @UseGuards(SupabaseGuard)
+  async updateMyPreferences(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() data: UpdateNotificationPreferencesDto,
+  ) {
+    return this.notificationService.updatePreferences(user.sub, data);
+  }
+
+  // ==================== Notifications (Legacy - userId in body) ====================
 
   @Get()
   async getNotifications(

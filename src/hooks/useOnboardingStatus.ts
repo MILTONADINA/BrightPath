@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from "react";
 import { useLocation } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
-import { supabase } from "@/integrations/supabase/client";
+import * as analyticsApi from "@/lib/api/analytics";
+import * as authApi from "@/lib/api/auth";
 import type { OnboardingPersona } from "@/types/onboarding";
 
 interface OnboardingStatus {
@@ -30,24 +31,20 @@ export function useOnboardingStatus() {
   const checkOnboardingStatus = React.useCallback(async () => {
     try {
       // Check if user has a profile and their roles
-      // Use maybeSingle() instead of single() to handle case where profile doesn't exist
-      const { data: profile, error: profileError } = await supabase
-        .from("profiles")
-        .select("tenant_id, school_id")
-        .eq("id", user!.id)
-        .maybeSingle();
-
-      // If RLS blocks profile access or other error (not just "no rows"), log and allow access
-      if (profileError) {
+      let profile: { tenant_id: string | null; school_id: string | null } | null = null;
+      try {
+        profile = await authApi.fetchUserProfile(user!.id);
+      } catch (profileError: unknown) {
+        const errorWithCode = profileError as { code?: string; message?: string; details?: unknown; hint?: string };
         // PGRST116 means "no rows found" - this is expected for new users, not an error
         // 42P01 means "relation does not exist" - also expected during initial setup
-        if (profileError.code === "PGRST116" || profileError.code === "42P01") {
+        if (errorWithCode.code === "PGRST116" || errorWithCode.code === "42P01") {
           // No profile exists - they need onboarding
           setStatus({
             isLoading: false,
             isComplete: false,
             persona: "school_admin",
-            shouldRedirect: !isOnOnboardingRoute,  // LOOP FIX
+            shouldRedirect: !isOnOnboardingRoute,
             redirectPath: "/onboarding/school-admin",
           });
           return;
@@ -56,17 +53,17 @@ export function useOnboardingStatus() {
         // Real error (RLS, network, etc.) - log but don't block
         const { prodConsole } = await import("@/lib/production-logger");
         prodConsole.error("Error fetching profile in onboarding check:", {
-          code: profileError.code,
-          message: profileError.message,
-          details: profileError.details,
-          hint: profileError.hint,
+          code: errorWithCode.code,
+          message: errorWithCode.message,
+          details: errorWithCode.details,
+          hint: errorWithCode.hint,
         });
         // For 500 errors, assume user needs onboarding (safer than blocking)
         setStatus({
           isLoading: false,
-          isComplete: false, // Changed to false to allow onboarding
+          isComplete: false,
           persona: "school_admin",
-          shouldRedirect: !isOnOnboardingRoute,  // LOOP FIX
+          shouldRedirect: !isOnOnboardingRoute,
           redirectPath: "/onboarding/school-admin",
         });
         return;
@@ -78,7 +75,7 @@ export function useOnboardingStatus() {
           isLoading: false,
           isComplete: false,
           persona: "school_admin",
-          shouldRedirect: !isOnOnboardingRoute,  // LOOP FIX
+          shouldRedirect: !isOnOnboardingRoute,
           redirectPath: "/onboarding/school-admin",
         });
         return;
@@ -86,12 +83,7 @@ export function useOnboardingStatus() {
 
       // BLUEPRINT section 4.2: Only school_owner/school_admin need onboarding
       // Teachers, parents, students are "invited" users who skip onboarding
-      const { data: userRoles } = await supabase
-        .from('user_roles')
-        .select('role')
-        .eq('user_id', user!.id);
-
-      const roles = userRoles?.map(r => r.role) || [];
+      const roles = await analyticsApi.fetchUserRoles(user!.id);
       
       // Check if user has a role that requires onboarding
       const rolesNeedingOnboarding = ['school_owner', 'school_admin'];
@@ -111,16 +103,7 @@ export function useOnboardingStatus() {
       }
 
       // Check for incomplete onboarding state (only for admin/owner roles)
-      const { data: onboardingState } = await supabase
-        .from("onboarding_state")
-        .select(
-          "id, user_id, tenant_id, persona, current_step, total_steps, completed_steps, skipped_steps, correlation_id, metadata, started_at, completed_at, last_updated_at, created_at"
-        )
-        .eq("user_id", user!.id)
-        .is("completed_at", null)
-        .order("started_at", { ascending: false })
-        .limit(1)
-        .maybeSingle();
+      const onboardingState = await analyticsApi.fetchIncompleteOnboardingState(user!.id);
 
       if (onboardingState) {
         // They have incomplete onboarding - redirect to appropriate flow
@@ -133,21 +116,14 @@ export function useOnboardingStatus() {
           isLoading: false,
           isComplete: false,
           persona: onboardingState.persona as OnboardingPersona,
-          shouldRedirect: !isOnOnboardingRoute,  // LOOP FIX
+          shouldRedirect: !isOnOnboardingRoute,
           redirectPath,
         });
         return;
       }
 
       // Check if they have completed onboarding
-      const { data: completedOnboarding } = await supabase
-        .from("onboarding_state")
-        .select("*")
-        .eq("user_id", user!.id)
-        .not("completed_at", "is", null)
-        .order("completed_at", { ascending: false })
-        .limit(1)
-        .maybeSingle();
+      const completedOnboarding = await analyticsApi.fetchCompletedOnboardingState(user!.id);
 
       const { prodConsole } = await import("@/lib/production-logger");
       prodConsole.info("[useOnboardingStatus] Final status determination", {

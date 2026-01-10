@@ -5,7 +5,7 @@
 
 import React, { useState, useEffect, useRef } from "react";
 import { useAuth } from "@/contexts/AuthContext";
-import { supabase } from "@/integrations/supabase/client";
+import * as offlineApi from "@/lib/api/offline";
 import { prodConsole } from "@/lib/production-logger";
 
 interface BeforeInstallPromptEvent extends Event {
@@ -44,28 +44,16 @@ export function usePWAInstall() {
     };
 
     try {
-      const { error } = await supabase
-        .from("pwa_installations")
-        .insert({
-          user_id: profile?.id || null,
-          tenant_id: profile.tenant_id,
-          device_info: deviceInfo,
-          install_source: source,
-        });
-
-      if (error) {
-        // Check if it's a duplicate entry error (user already has installation logged)
-        if (error.code === '23505') {
-          prodConsole.log("PWA installation already recorded for this user");
-        } else {
-          throw error;
-        }
-      }
+      await offlineApi.logPWAInstallation(
+        profile.tenant_id,
+        profile?.id || null,
+        deviceInfo,
+        source
+      );
 
       hasLoggedInstallation.current = true;
       prodConsole.log(`PWA installation logged successfully (source: ${source})`);
     } catch (error) {
-      // Handle potential errors gracefully
       const errorMessage = error instanceof Error ? error.message : "Unknown error";
       prodConsole.error("Failed to log PWA installation:", errorMessage);
       // Don't throw - this is non-critical functionality
@@ -86,8 +74,6 @@ export function usePWAInstall() {
     }
 
     // Listen for install prompt
-    // Note: We don't call preventDefault() here because this hook is for programmatic use.
-    // The component using this hook should handle preventDefault() when it actually wants to show the prompt.
     const handleBeforeInstallPrompt = (e: Event) => {
       setInstallPrompt(e as BeforeInstallPromptEvent);
       setIsInstallable(true);

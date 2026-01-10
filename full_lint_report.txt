@@ -1,0 +1,288 @@
+
+> schoolhub@1.0.0 lint
+> eslint .
+
+
+D:\BrightPath\backend\src\assets\assets.controller.ts
+  62:70  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\BrightPath\backend\src\assets\assets.service.ts
+  199:12  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\BrightPath\backend\src\attendance\attendance.resolver.ts
+  14:26  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\BrightPath\backend\src\calendar\calendar.controller.ts
+  117:58  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\BrightPath\backend\src\calendar\calendar.service.ts
+   23:29  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  111:35  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  152:23  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\BrightPath\backend\src\communication\communication.controller.ts
+   25:75  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   34:31  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   59:31  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   84:21  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   94:36  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  119:36  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  158:33  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\BrightPath\backend\src\communication\communication.service.ts
+  18:63  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  83:52  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\BrightPath\backend\src\communication\email\email.service.ts
+   11:28  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  154:29  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  179:29  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\BrightPath\backend\src\communication\sms\sms.service.ts
+  22:27  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\BrightPath\backend\src\export\export.controller.ts
+   46:56  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   48:13  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  107:52  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\BrightPath\backend\src\export\export.service.ts
+   17:27  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   30:11  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   65:11  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   84:13  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  107:15  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  181:13  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  238:28  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\BrightPath\backend\src\graphql\graphql.module.ts
+  25:26  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  26:28  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\BrightPath\backend\src\graphql\resolvers\attendance.resolver.ts
+  17:14  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\BrightPath\backend\src\graphql\resolvers\class.resolver.ts
+  19:14  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  27:14  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  32:70  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  33:22  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\BrightPath\backend\src\graphql\resolvers\grade.resolver.ts
+  19:14  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  26:25  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  27:14  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  44:51  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\BrightPath\backend\src\graphql\resolvers\student.resolver.ts
+  25:14  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  44:14  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  53:74  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  78:14  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  79:23  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\BrightPath\backend\src\main.ts
+  43:3  error  Unexpected console statement. Only these console methods are allowed: warn, error  no-console
+  45:3  error  Unexpected console statement. Only these console methods are allowed: warn, error  no-console
+
+D:\BrightPath\backend\src\notifications\notification.service.ts
+   15:25  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  182:28  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  183:33  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  185:13  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  186:42  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  237:16  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  256:14  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  275:21  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\BrightPath\backend\src\queues\processors\email.processor.ts
+  23:36  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  85:29  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\BrightPath\backend\src\queues\processors\import.processor.ts
+  19:36  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  43:57  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  50:19  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  80:22  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\BrightPath\backend\src\queues\processors\report.processor.ts
+  35:36  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\BrightPath\backend\src\queues\processors\sms.processor.ts
+  19:36  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\BrightPath\backend\src\queues\queue.service.ts
+  26:29  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\BrightPath\backend\src\redis\redis.service.ts
+   89:33  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  107:23  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  192:11  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  228:43  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  238:25  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\BrightPath\backend\src\search\search.service.ts
+   6:9   error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  99:54  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\BrightPath\backend\src\students\students.controller.ts
+  36:70  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\BrightPath\scripts\create-test-users-correct.ts
+  13:59  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\BrightPath\scripts\create-test-users.ts
+  462:43  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  510:20  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\BrightPath\server\calendar-api.ts
+   25:19  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   41:19  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   58:19  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   74:19  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   88:19  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  104:29  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  119:19  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  129:24  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  130:27  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  135:19  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  153:19  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\BrightPath\server\graphql-server.ts
+   53:25  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   62:41  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   71:31  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   81:41  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   90:22  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   99:41  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  109:30  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  109:55  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\BrightPath\server\unified-server.ts
+    65:25  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+    65:56  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+    67:35  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+    69:31  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+    69:68  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+    71:35  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+    73:22  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+    73:53  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+    75:35  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+    79:30  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+    79:46  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   170:23  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   185:30  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   193:33  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   228:75  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   244:71  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   270:36  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   283:17  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   308:36  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   313:17  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   333:64  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   340:17  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   368:30  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   380:17  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   408:30  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   413:17  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   454:60  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   493:42  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   503:17  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   530:17  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   547:17  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   565:17  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   582:17  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   612:17  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   637:17  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   662:17  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   679:17  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   692:17  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   706:17  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   742:17  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   756:17  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   766:17  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   781:17  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   791:17  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   802:17  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   829:17  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   844:17  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   860:17  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   874:17  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   888:17  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   903:17  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   913:17  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   929:17  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   944:17  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   962:62  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   971:17  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+   996:17  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  1018:17  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  1028:17  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  1043:17  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  1054:17  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  1065:17  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  1076:17  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  1087:17  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  1098:17  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  1109:17  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  1120:17  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  1131:17  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  1142:17  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  1152:17  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  1176:17  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  1187:17  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  1202:17  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  1227:17  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  1247:17  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  1305:17  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  1323:17  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  1339:17  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  1355:17  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  1370:17  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  1385:17  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  1400:17  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  1414:17  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  1428:17  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\BrightPath\src\components\ui\collapsible.tsx
+  61:62  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\BrightPath\src\components\ui\dropdown-menu.tsx
+  47:62  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\BrightPath\src\components\ui\hover-card.tsx
+  54:62  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\BrightPath\src\components\ui\popover.tsx
+  62:62  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\BrightPath\src\integrations\zoom\ZoomIntegration.tsx
+  31:56  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\BrightPath\src\lib\audit\auditLogger.ts
+  84:51  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  85:51  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  86:31  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\BrightPath\src\pages\preprimary\MealsNaps.tsx
+  243:43  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\BrightPath\src\pages\secondary\SubjectCombinations.tsx
+  35:113  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\BrightPath\src\pages\secondary\UniversityApplications.tsx
+  43:64  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\BrightPath\src\tests\hooks\useFees.test.tsx
+  188:12  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\BrightPath\src\tests\mutations\audit-logging.test.ts
+  176:95   error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  177:132  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+D:\BrightPath\src\tests\setup\setup-tests.ts
+  373:55  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  375:31  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+Γ£û 195 problems (195 errors, 0 warnings)
+

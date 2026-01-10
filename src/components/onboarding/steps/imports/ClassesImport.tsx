@@ -7,8 +7,16 @@ import DownloadIcon from "@mui/icons-material/Download";
 import ErrorIcon from "@mui/icons-material/Error";
 import TableChartIcon from "@mui/icons-material/TableChart";
 import UploadIcon from "@mui/icons-material/Upload";
-import { supabase } from "@/integrations/supabase/client";
-import { useToast } from "@/hooks/use-toast";
+import {
+  getClassImportContext,
+  getProgramsForClassImport,
+  getProgramForClass,
+  checkDuplicateClassName,
+  getAcademicYearByName,
+  getTeacherByEmail,
+  createClassSection,
+} from "@/lib/api/classes-import";
+import { useToast } from "@/hooks/useToast";
 import { Analytics } from "@/lib/analytics";
 import {
   Card,
@@ -93,34 +101,21 @@ export function ClassesImport({
       
       // Add dropdown for program (column B, index 2) from database
       try {
-        const { data: { user } } = await supabase.auth.getUser();
-        if (user) {
-          const { data: profile } = await supabase
-            .from("profiles")
-            .select("tenant_id")
-            .eq("id", user.id)
-            .single();
-          
-          if (profile?.tenant_id) {
-            const { data: programs } = await supabase
-              .from("programs")
-              .select("name")
-              .eq("tenant_id", profile.tenant_id);
-            
-            if (programs && programs.length > 0) {
-              const programNames = programs.map(p => p.name).join(",");
-              if (programNames.length < 250) {
-                for (let i = 2; i <= 100; i++) {
-                  ws.getCell(`B${i}`).dataValidation = {
-                    type: "list",
-                    allowBlank: false,
-                    formulae: [`"${programNames}"`],
-                    showErrorMessage: true,
-                    errorTitle: "Invalid Program",
-                    error: "Select from available programs"
-                  };
-                }
-              }
+        const { profile } = await getClassImportContext();
+        const programs = await getProgramsForClassImport(profile.tenant_id);
+        
+        if (programs && programs.length > 0) {
+          const programNames = programs.map(p => p.name).join(",");
+          if (programNames.length < 250) {
+            for (let i = 2; i <= 100; i++) {
+              ws.getCell(`B${i}`).dataValidation = {
+                type: "list",
+                allowBlank: false,
+                formulae: [`"${programNames}"`],
+                showErrorMessage: true,
+                errorTitle: "Invalid Program",
+                error: "Select from available programs"
+              };
             }
           }
         }
@@ -326,18 +321,7 @@ export function ClassesImport({
     setProgress(0);
 
     try {
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-      if (!user) throw new Error("Not authenticated");
-
-      const { data: profile } = await supabase
-        .from("profiles")
-        .select("tenant_id, school_id")
-        .eq("id", user.id)
-        .single();
-
-      if (!profile?.tenant_id) throw new Error("No tenant found");
+      const { profile } = await getClassImportContext();
 
       const result: ImportResult = {
         total: parsedData.length,
@@ -352,21 +336,9 @@ export function ClassesImport({
 
         try {
           // Get program ID
-          let programQuery = supabase
-            .from("programs")
-            .select("id")
-            .eq("name", classData.program);
-          
-          // Handle null vs non-null school_id
-          if (profile.school_id) {
-            programQuery = programQuery.eq("school_id", profile.school_id);
-          } else {
-            programQuery = programQuery.is("school_id", null);
-          }
-          
-          const programResult = await programQuery.maybeSingle();
+          const programResult = await getProgramForClass(classData.program, profile.school_id);
 
-          if (!programResult.data) {
+          if (!programResult) {
             result.errors.push({
               row: classData.row,
               field: "program",
@@ -377,17 +349,12 @@ export function ClassesImport({
             continue;
           }
 
-          const programId = programResult.data.id;
+          const programId = programResult.id;
 
           // Check for duplicate class name
-          const existingQuery = await supabase
-            .from("class_sections")
-            .select("id")
-            .eq("name", classData.name)
-            .eq("program_id", programId)
-            .maybeSingle();
+          const existingClass = await checkDuplicateClassName(classData.name, programId);
 
-          if (existingQuery.data) {
+          if (existingClass) {
             result.errors.push({
               row: classData.row,
               field: "name",
@@ -401,60 +368,27 @@ export function ClassesImport({
           // Get academic year ID if provided
           let academicYearId: string | null = null;
           if (classData.academic_year) {
-            const yearQuery = await supabase
-              .from("academic_years")
-              .select("id")
-              .eq("name", classData.academic_year)
-              .eq("tenant_id", profile.tenant_id)
-              .maybeSingle();
-
-            academicYearId = yearQuery.data?.id || null;
+            const yearData = await getAcademicYearByName(classData.academic_year, profile.tenant_id);
+            academicYearId = yearData?.id || null;
           }
 
           // Get class teacher ID if provided
           let classTeacherId: string | null = null;
           if (classData.class_teacher_email && classData.class_teacher_email.trim()) {
-            const teacherQuery = await supabase
-              .from("profiles")
-              .select("id")
-              .eq("email", classData.class_teacher_email.trim())
-              .eq("tenant_id", profile.tenant_id)
-              .maybeSingle();
-
-            classTeacherId = teacherQuery.data?.id || null;
+            const teacherData = await getTeacherByEmail(classData.class_teacher_email, profile.tenant_id);
+            classTeacherId = teacherData?.id || null;
           }
 
           // Insert class
-          const { error: insertError } = await supabase
-            .from("class_sections")
-            .insert({
-              name: classData.name,
-              program_id: programId,
-              capacity: classData.capacity ? Number(classData.capacity) : null,
-              academic_year_id: academicYearId,
-              class_teacher_id: classTeacherId,
-              tenant_id: profile.tenant_id,
-              school_id: profile.school_id,
-            });
-
-          if (insertError) {
-            console.error('[IMPORT DEBUG] Class insert error:', {
-              message: insertError.message,
-              details: insertError.details,
-              hint: insertError.hint,
-              code: insertError.code,
-              classData: {
-                name: classData.name,
-                program_id: programId,
-                capacity: classData.capacity,
-                academic_year_id: academicYearId,
-                class_teacher_id: classTeacherId,
-                tenant_id: profile.tenant_id,
-                school_id: profile.school_id,
-              }
-            });
-            throw insertError;
-          }
+          await createClassSection({
+            name: classData.name,
+            program_id: programId,
+            capacity: classData.capacity ? Number(classData.capacity) : null,
+            academic_year_id: academicYearId,
+            class_teacher_id: classTeacherId,
+            tenant_id: profile.tenant_id,
+            school_id: profile.school_id,
+          });
 
           result.successful++;
         } catch (error: unknown) {
@@ -575,8 +509,8 @@ export function ClassesImport({
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {validationErrors.map((error, index) => (
-                      <TableRow key={index}>
+                    {validationErrors.map((error) => (
+                      <TableRow key={`${error.row}-${error.field}`}>
                         <TableCell>{error.row}</TableCell>
                         <TableCell className="font-mono text-sm">
                           {error.field}
@@ -660,8 +594,8 @@ export function ClassesImport({
               {importResult.failed} failed
               {importResult.errors.length > 0 && (
                 <div className="mt-2 text-xs space-y-1">
-                  {importResult.errors.slice(0, 3).map((error, idx) => (
-                    <div key={idx}>
+                  {importResult.errors.slice(0, 3).map((error) => (
+                    <div key={`${error.row}-${error.field || 'err'}`}>
                       Row {error.row}: {error.message}
                     </div>
                   ))}

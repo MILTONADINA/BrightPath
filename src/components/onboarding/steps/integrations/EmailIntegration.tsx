@@ -6,8 +6,8 @@ import InfoIcon from "@mui/icons-material/Info";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { supabase } from "@/integrations/supabase/client";
-import { useToast } from "@/hooks/use-toast";
+import { backendApi } from "@/lib/backend-api";
+import { useToast } from "@/hooks/useToast";
 import { Analytics } from "@/lib/analytics";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -69,29 +69,36 @@ export function EmailIntegration({
 
     const startTime = Date.now();
     try {
-      // Call real Email test Edge Function
-      const { data: testResult, error } = await supabase.functions.invoke("test-email-connection", {
-        body: {
-          smtp_host: data.smtpHost,
-          smtp_port: parseInt(data.smtpPort),
-          smtp_username: data.smtpUsername,
-          smtp_password: data.smtpPassword,
-          from_email: data.fromEmail,
-          from_name: data.fromName,
-          test_email: data.testEmail,
-          test_subject: data.testSubject,
-          test_message: data.testMessage,
-        },
+      // Call backend Email test endpoint
+      const response = await backendApi.post<{
+        success: boolean;
+        message?: string;
+        dkim_valid?: boolean;
+        spf_valid?: boolean;
+      }>("/integrations/test/email", {
+        provider: "smtp",
+        credentials: {
+          smtpHost: data.smtpHost,
+          smtpPort: parseInt(data.smtpPort),
+          smtpUsername: data.smtpUsername,
+          smtpPassword: data.smtpPassword,
+          fromEmail: data.fromEmail,
+          fromName: data.fromName,
+          testEmail: data.testEmail,
+          testSubject: data.testSubject,
+          testMessage: data.testMessage,
+        }
       });
+      const testResult = response.data;
 
       const durationMs = Date.now() - startTime;
-      const success = !error && testResult?.success === true;
+      const success = testResult?.success === true;
 
       const result: TestResult = {
         success,
         message: success
           ? testResult?.message || `Test email sent successfully to ${data.testEmail}`
-          : error?.message || testResult?.message || "Failed to send email. Please check your SMTP credentials",
+          : testResult?.message || "Failed to send email. Please check your SMTP credentials",
         timestamp: new Date().toISOString(),
         dkimValid: testResult?.dkim_valid,
         spfValid: testResult?.spf_valid,
@@ -132,22 +139,19 @@ export function EmailIntegration({
     setIsSaving(true);
     try {
       // Use Edge Function for secure credential storage
-      const { error } = await supabase.functions.invoke("store-integration-credentials", {
-        body: {
-          type: "email",
-          credentials: {
-            smtpHost: data.smtpHost,
-            smtpPort: parseInt(data.smtpPort),
-            smtpUsername: data.smtpUsername,
-            smtpPassword: data.smtpPassword,
-            fromEmail: data.fromEmail,
-            fromName: data.fromName,
-            useTls: true,
-          },
+      await backendApi.post("/integrations/credentials", {
+        type: "email",
+        provider: "smtp",
+        credentials: {
+          smtpHost: data.smtpHost,
+          smtpPort: parseInt(data.smtpPort),
+          smtpUsername: data.smtpUsername,
+          smtpPassword: data.smtpPassword,
+          fromEmail: data.fromEmail,
+          fromName: data.fromName,
+          useTls: true,
         },
       });
-
-      if (error) throw error;
 
       toast({
         title: "Success",

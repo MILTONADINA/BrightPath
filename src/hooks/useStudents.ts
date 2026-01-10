@@ -1,511 +1,588 @@
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { backendApi } from "@/lib/backend-api";
+/**
+ * useStudents - Parent-facing student hooks
+ * Re-exports and extends queries/useStudents with parent-specific hooks
+ */
+
+import { useQuery } from '@tanstack/react-query';
+import { useAuth } from '@/contexts/AuthContext';
+import { fetchChildrenForParent } from '@/lib/api/students';
 import { supabase } from "@/integrations/supabase/client";
-import { useAuth } from "@/contexts/AuthContext";
-import { toast } from "sonner";
-import { prodConsole } from "@/lib/production-logger";
 
-// Backend API response types
-interface Student {
-  id: string;
-  admission_number: string;
-  first_name: string;
-  middle_name?: string;
-  last_name: string;
-  preferred_name?: string;
-  date_of_birth: string;
-  gender: string;
-  nationality?: string;
-  national_id?: string;
-  photo_url?: string;
-  special_needs?: string;
-  notes?: string;
-  current_status: 'active' | 'inactive' | 'suspended' | 'graduated' | 'transferred' | 'withdrawn';
-  enrollment_date: string;
-  graduation_date?: string;
-  withdrawal_date?: string;
-  withdrawal_reason?: string;
-  tenant_id: string;
-  organization_id: string;
-  created_at: string;
-  updated_at: string;
-  deleted_at?: string;
-  student_enrollments?: Array<{
-    id: string;
-    status: string;
-    class_id: string;
-    classes?: {
-      id: string;
-      name: string;
-    };
-  }>;
-  student_guardians?: Array<{
-    id: string;
-    relationship: string;
-    guardians?: {
-      id: string;
-      first_name: string;
-      last_name: string;
-      phone_primary: string;
-      email?: string;
-    };
-  }>;
-}
+// Re-export everything from queries/useStudents
+export * from './queries/useStudents';
+// Re-export specific hooks from queries/useStudentServices (avoid conflict with useStudents)
+export { 
+  useStudentStats, 
+  useUpdateStudentStatus,
+  useCreateStudent,
+  useUpdateStudent,
+  useDeleteStudent,
+  useBulkImportStudents 
+} from './queries/useStudentServices';
 
-interface StudentsResponse {
-  data: Student[];
-  meta: {
-    total: number;
-    page: number;
-    limit: number;
-    totalPages: number;
-    hasNextPage: boolean;
-    hasPreviousPage: boolean;
-  };
-}
-
-interface StudentStats {
-  total: number;
-  active: number;
-  suspended: number;
-  inactive: number;
-  newThisMonth: number;
-}
-
-// Extended student with enrollments
-export interface StudentWithEnrollments extends Student {
-  student_enrollments?: Array<{
-    id: string;
-    status: string;
-    class_section_id: string;
-    class_sections?: {
-      id: string;
-      name: string;
-    } | null;
-  }>;
-}
-
-// Form data for creating/updating students (frontend-friendly format)
-export interface StudentFormData {
-  first_name: string;
-  last_name: string;
-  middle_name?: string | null;
-  date_of_birth: string;
-  gender: string;
-  admission_number: string;
-  enrollment_date: string;
-  nationality?: string | null;
-  national_id?: string | null;
-  photo_url?: string | null;
-  special_needs?: string | null;
-  notes?: string | null;
-}
-
-// Payload for creating students
-export interface CreateStudentPayload {
-  first_name: string;
-  last_name: string;
-  middle_name?: string | null;
-  admission_number: string;
-  date_of_birth: string;
-  gender: string;
-  enrollment_date: string;
-  organization_id: string;
-  tenant_id: string;
-  nationality?: string | null;
-  national_id?: string | null;
-  photo_url?: string | null;
-  special_needs?: string | null;
-  notes?: string | null;
-  class_section_id?: string;
-  academic_year_id?: string;
-}
-
-// ============================================================================
-// STUDENTS QUERIES
-// ============================================================================
-
-export function useStudents(options?: { 
-  searchQuery?: string;
-  status?: string;
-  classId?: string;
-  page?: number;
-  limit?: number;
-}) {
-  const { profile } = useAuth();
-  const { searchQuery, status, classId, page = 1, limit = 20 } = options || {};
-
-  return useQuery({
-    queryKey: ["students", profile?.tenant_id, searchQuery, status, classId, page, limit],
-    queryFn: async (): Promise<StudentsResponse> => {
-      if (!profile?.tenant_id) {
-        return { data: [], meta: { total: 0, page: 1, limit: 20, totalPages: 0, hasNextPage: false, hasPreviousPage: false } };
-      }
-
-      try {
-        // Build query parameters
-        const params = new URLSearchParams();
-        if (searchQuery) params.append('search', searchQuery);
-        if (status) params.append('status', status);
-        if (classId) params.append('class_id', classId);
-        params.append('page', page.toString());
-        params.append('limit', limit.toString());
-
-        const response = await backendApi.get<StudentsResponse>(`/students?${params.toString()}`);
-        return response.data;
-      } catch (error) {
-        prodConsole.error("Failed to fetch students:", error);
-        throw error;
-      }
-    },
-    enabled: !!profile?.tenant_id,
-  });
-}
-
-export function useStudent(studentId: string) {
+/**
+ * Hook for fetching all children linked to a parent
+ */
+export function useChildrenForParent(parentProfileId: string) {
   const { profile } = useAuth();
 
   return useQuery({
-    queryKey: ["student", studentId, profile?.tenant_id],
-    queryFn: async (): Promise<Student | null> => {
-      if (!profile?.tenant_id || !studentId) return null;
-
-      try {
-        const response = await backendApi.get<Student>(`/students/${studentId}`);
-        return response.data;
-      } catch (error: unknown) {
-        const err = error as { response?: { status?: number }; message?: string };
-        if (err.response?.status === 404) {
-          return null;
-        }
-        prodConsole.error("Failed to fetch student:", error);
-        throw error;
-      }
+    queryKey: ['parent-children', parentProfileId],
+    queryFn: async () => {
+      if (!parentProfileId || !profile?.tenant_id) return [];
+      return fetchChildrenForParent(parentProfileId);
     },
-    enabled: !!studentId && !!profile?.tenant_id,
+    enabled: !!parentProfileId && !!profile?.tenant_id,
+    staleTime: 5 * 60 * 1000,
   });
 }
 
 // ============================================================================
-// STUDENT MUTATIONS
+// STUDENT DASHBOARD HOOKS
 // ============================================================================
 
-export function useCreateStudent() {
-  const queryClient = useQueryClient();
-  const { profile } = useAuth();
+import {
+  fetchStudentProfile,
+  fetchStudentCoursesCount,
+  fetchStudentRecentGrades,
+  fetchStudentAllGrades,
+  fetchStudentFees,
+  fetchStudentPayments,
+  fetchStudentFeeSummary as fetchFeeSummaryAPI,
+  fetchStudentAttendance,
+  fetchStudentAttendanceSummary,
+  fetchStudentMaterials,
+  fetchLibraryBooks,
+  fetchStudentBookLoans,
+  fetchStudentAnnouncements as fetchAnnouncementsAPI,
+  fetchStudentTimetableSlots,
+  type StudentProfile,
+  type StudentGrade,
+  type StudentFee,
+  type StudentPayment,
+  type AttendanceRecord,
+  type LearningMaterial,
+  type LibraryBook,
+  type BookLoan,
+  type StudentAnnouncement,
+} from '@/lib/api/students';
 
-  return useMutation({
-    mutationFn: async (studentData: CreateStudentPayload): Promise<Student> => {
-      if (!profile?.tenant_id) {
-        throw new Error("User profile is not fully loaded");
-      }
+// Re-export types
+export type { StudentProfile, StudentGrade, StudentFee, StudentPayment, AttendanceRecord, LearningMaterial, LibraryBook, BookLoan, StudentAnnouncement };
 
-      // Check quota before creating student (optional - graceful fallback)
-      try {
-        const { checkQuotaAvailable } = await import("@/lib/entitlements/quotaService");
-        const quotaOk = await checkQuotaAvailable("students", profile.tenant_id);
-        if (!quotaOk) {
-          throw new Error("Student quota exceeded. Please upgrade your plan.");
-        }
-      } catch (quotaError) {
-        // Quota check failed - log but continue (may not be implemented)
-        if (quotaError instanceof Error && quotaError.message.includes("quota")) {
-          throw quotaError; // Re-throw quota errors
-        }
-        prodConsole.warn("Quota check skipped:", quotaError);
-      }
-
-      try {
-        // Create student via backend API
-        const response = await backendApi.post<Student>('/students', studentData);
-        
-        // Log audit event (optional - graceful fallback)
-        try {
-          const { logAuditEvent } = await import("@/lib/audit/auditLogger");
-          await logAuditEvent({
-            action: "create_student",
-            entity_type: "student",
-            entity_id: response.data.id,
-            new_values: studentData as unknown as Record<string, unknown>,
-            user_id: profile.id,
-            tenant_id: profile.tenant_id,
-          });
-        } catch (auditError) {
-          prodConsole.warn("Audit logging failed:", auditError);
-        }
-
-        return response.data;
-      } catch (error) {
-        prodConsole.error("Failed to create student:", error);
-        throw error;
-      }
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["students"] });
-      toast.success("Student created successfully");
-    },
-    onError: (error: Error) => {
-      toast.error(`Failed to create student: ${error.message}`);
-    },
-  });
-}
-
-export function useUpdateStudent() {
-  const queryClient = useQueryClient();
-  const { profile } = useAuth();
-
-  return useMutation({
-    mutationFn: async ({
-      studentId,
-      data,
-    }: {
-      studentId: string;
-      data: Partial<StudentFormData>;
-    }): Promise<Student> => {
-      if (!profile?.id || !profile?.tenant_id) {
-        throw new Error("User profile is not fully loaded");
-      }
-
-      // Check authorization (optional - graceful fallback)
-      try {
-        const { requirePermission } = await import("@/lib/authorization/checkPermissions");
-        await requirePermission(profile.id, "update", "students", studentId);
-      } catch (authError) {
-        prodConsole.warn("Permission check skipped:", authError);
-      }
-
-      try {
-        // Update student via backend API
-        const response = await backendApi.patch<Student>(`/students/${studentId}`, data);
-
-        // Log audit event (optional)
-        try {
-          const { logAuditEvent } = await import("@/lib/audit/auditLogger");
-          await logAuditEvent({
-            action: "update_student",
-            entity_type: "student",
-            entity_id: studentId,
-            new_values: data as unknown as Record<string, unknown>,
-            user_id: profile.id,
-            tenant_id: profile.tenant_id,
-          });
-        } catch (auditError) {
-          prodConsole.warn("Audit logging failed:", auditError);
-        }
-
-        return response.data;
-      } catch (error) {
-        prodConsole.error("Failed to update student:", error);
-        throw error;
-      }
-    },
-    onSuccess: (result) => {
-      queryClient.invalidateQueries({ queryKey: ["students"] });
-      queryClient.invalidateQueries({ queryKey: ["student", result.id] });
-      toast.success("Student updated successfully");
-    },
-    onError: (error: Error) => {
-      toast.error(`Failed to update student: ${error.message}`);
-    },
-  });
-}
-
-export function useUpdateStudentStatus() {
-  const queryClient = useQueryClient();
-  const { profile } = useAuth();
-
-  return useMutation({
-    mutationFn: async ({
-      studentId,
-      status,
-    }: {
-      studentId: string;
-      status: "active" | "suspended" | "graduated" | "withdrawn";
-    }): Promise<Student> => {
-      if (!profile?.id || !profile?.tenant_id) {
-        throw new Error("User profile is not fully loaded");
-      }
-
-      // Check authorization (optional)
-      try {
-        const { requirePermission } = await import("@/lib/authorization/checkPermissions");
-        await requirePermission(profile.id, "update", "students", studentId);
-      } catch (authError) {
-        prodConsole.warn("Permission check skipped:", authError);
-      }
-
-      try {
-        // Update status via backend API
-        const response = await backendApi.patch<Student>(`/students/${studentId}/status`, { status });
-
-        // Log audit event for status change
-        try {
-          const { logAuditEvent } = await import("@/lib/audit/auditLogger");
-          await logAuditEvent({
-            action: "update_student_status",
-            entity_type: "student",
-            entity_id: studentId,
-            new_values: { current_status: status },
-            user_id: profile.id,
-            tenant_id: profile.tenant_id,
-          });
-        } catch (auditError) {
-          prodConsole.warn("Status audit logging failed:", auditError);
-        }
-
-        return response.data;
-      } catch (error) {
-        prodConsole.error("Failed to update student status:", error);
-        throw error;
-      }
-    },
-    onSuccess: (result) => {
-      queryClient.invalidateQueries({ queryKey: ["students"] });
-      queryClient.invalidateQueries({ queryKey: ["student", result.id] });
-      queryClient.invalidateQueries({ queryKey: ["studentStats"] });
-      toast.success(`Student status updated to ${result.current_status}`);
-    },
-    onError: (error: Error) => {
-      toast.error(`Failed to update student status: ${error.message}`);
-    },
-  });
-}
-
-export function useDeleteStudent() {
-  const queryClient = useQueryClient();
-  const { profile } = useAuth();
-
-  return useMutation({
-    mutationFn: async (studentId: string): Promise<{ id: string }> => {
-      if (!profile?.id || !profile?.tenant_id) {
-        throw new Error("User profile is not fully loaded");
-      }
-
-      // Check authorization (optional)
-      try {
-        const { requirePermission } = await import("@/lib/authorization/checkPermissions");
-        await requirePermission(profile.id, "delete", "students", studentId);
-      } catch (authError) {
-        prodConsole.warn("Permission check skipped:", authError);
-      }
-
-      try {
-        // Delete student via backend API (soft delete)
-        await backendApi.delete(`/students/${studentId}`);
-
-        // Log audit event for deletion
-        try {
-          const { logAuditEvent } = await import("@/lib/audit/auditLogger");
-          await logAuditEvent({
-            action: "delete_student",
-            entity_type: "student",
-            entity_id: studentId,
-            user_id: profile.id,
-            tenant_id: profile.tenant_id,
-          });
-        } catch (auditError) {
-          prodConsole.warn("Delete audit logging failed:", auditError);
-        }
-
-        return { id: studentId };
-      } catch (error) {
-        prodConsole.error("Failed to delete student:", error);
-        throw error;
-      }
-    },
-    onSuccess: (result) => {
-      queryClient.invalidateQueries({ queryKey: ["students"] });
-      queryClient.invalidateQueries({ queryKey: ["student", result.id] });
-      queryClient.invalidateQueries({ queryKey: ["studentStats"] });
-      toast.success("Student deleted successfully");
-    },
-    onError: (error: Error) => {
-      toast.error(`Failed to delete student: ${error.message}`);
-    },
-  });
-}
-
-// ============================================================================
-// STATISTICS
-// ============================================================================
-
-export function useStudentStats() {
-  const { profile } = useAuth();
-
+export function useStudentProfile(profileId: string | undefined) {
   return useQuery({
-    queryKey: ["studentStats", profile?.tenant_id],
-    queryFn: async (): Promise<StudentStats | null> => {
-      if (!profile?.tenant_id) return null;
+    queryKey: ['student-profile', profileId],
+    queryFn: () => fetchStudentProfile(profileId!),
+    enabled: !!profileId,
+  });
+}
 
-      try {
-        const response = await backendApi.get<StudentStats>('/students/stats');
-        return response.data;
-      } catch (error) {
-        prodConsole.error("Failed to fetch student stats:", error);
-        throw error;
-      }
-    },
-    enabled: !!profile?.tenant_id,
+export function useStudentCoursesCount(studentId: string | undefined, tenantId: string | undefined) {
+  return useQuery({
+    queryKey: ['student-courses', studentId, tenantId],
+    queryFn: () => fetchStudentCoursesCount(studentId!, tenantId!),
+    enabled: !!studentId && !!tenantId,
+  });
+}
+
+export function useStudentRecentGrades(studentId: string | undefined, limit = 5) {
+  return useQuery({
+    queryKey: ['student-recent-grades', studentId, limit],
+    queryFn: () => fetchStudentRecentGrades(studentId!, limit),
+    enabled: !!studentId,
+  });
+}
+
+export function useStudentAllGrades(studentId: string | undefined) {
+  return useQuery({
+    queryKey: ['student-all-grades', studentId],
+    queryFn: () => fetchStudentAllGrades(studentId!),
+    enabled: !!studentId,
+  });
+}
+
+export function useStudentFees(studentId: string | undefined) {
+  return useQuery({
+    queryKey: ['student-fees', studentId],
+    queryFn: () => fetchStudentFees(studentId!),
+    enabled: !!studentId,
+  });
+}
+
+export function useStudentPayments(studentId: string | undefined) {
+  return useQuery({
+    queryKey: ['student-payments', studentId],
+    queryFn: () => fetchStudentPayments(studentId!),
+    enabled: !!studentId,
+  });
+}
+
+export function useStudentFeeSummaryDashboard(studentId: string | undefined) {
+  return useQuery({
+    queryKey: ['student-fee-summary', studentId],
+    queryFn: () => fetchFeeSummaryAPI(studentId!),
+    enabled: !!studentId,
+  });
+}
+
+export function useStudentAttendanceRecords(studentId: string | undefined, fromDate?: string, toDate?: string) {
+  return useQuery({
+    queryKey: ['student-attendance', studentId, fromDate, toDate],
+    queryFn: () => fetchStudentAttendance(studentId!, fromDate, toDate),
+    enabled: !!studentId,
+  });
+}
+
+export function useStudentAttendanceSummaryDashboard(studentId: string | undefined) {
+  return useQuery({
+    queryKey: ['student-attendance-summary', studentId],
+    queryFn: () => fetchStudentAttendanceSummary(studentId!),
+    enabled: !!studentId,
+  });
+}
+
+export function useStudentMaterials(classId: string | undefined) {
+  return useQuery({
+    queryKey: ['student-materials', classId],
+    queryFn: () => fetchStudentMaterials(classId!),
+    enabled: !!classId,
+  });
+}
+
+export function useLibraryBooks(tenantId: string | undefined, search?: string) {
+  return useQuery({
+    queryKey: ['library-books', tenantId, search],
+    queryFn: () => fetchLibraryBooks(tenantId!, search),
+    enabled: !!tenantId,
+  });
+}
+
+export function useStudentBookLoans(studentId: string | undefined) {
+  return useQuery({
+    queryKey: ['student-book-loans', studentId],
+    queryFn: () => fetchStudentBookLoans(studentId!),
+    enabled: !!studentId,
+  });
+}
+
+export function useStudentAnnouncementsDashboard(tenantId: string | undefined, classId?: string) {
+  return useQuery({
+    queryKey: ['student-announcements', tenantId, classId],
+    queryFn: () => fetchAnnouncementsAPI(tenantId!, classId),
+    enabled: !!tenantId,
+  });
+}
+
+export function useStudentTimetableSlots(classId: string | undefined) {
+  return useQuery({
+    queryKey: ['student-timetable', classId],
+    queryFn: () => fetchStudentTimetableSlots(classId!),
+    enabled: !!classId,
+  });
+}
+
+// ============================================================================
+// EXTENDED HOOKS - STUDENT HOME PAGE
+// ============================================================================
+
+import {
+  fetchStudentProfileWithEnrollments,
+  fetchStudentCoursesCountByClass,
+  fetchRecentGradesWithAssessments,
+  type StudentWithEnrollments,
+  type StudentGradeWithAssessment,
+} from '@/lib/api/students';
+
+export type { StudentWithEnrollments, StudentGradeWithAssessment };
+
+/**
+ * Hook for fetching student profile with enrollments
+ * Used by StudentHome for class/grade level display
+ */
+export function useStudentProfileWithEnrollments(profileId: string | undefined) {
+  return useQuery({
+    queryKey: ['student-profile-enrollments', profileId],
+    queryFn: () => fetchStudentProfileWithEnrollments(profileId!),
+    enabled: !!profileId,
   });
 }
 
 /**
- * Get children (students) for a parent
- * Uses the users table for parent info and guardian fields on students
+ * Hook for fetching courses count by class
+ * Used by StudentHome for subject count display
  */
-export function useChildrenForParent(parentUserId: string) {
-  const { profile } = useAuth();
-
+export function useStudentCoursesCountByClass(classId: string | undefined) {
   return useQuery({
-    queryKey: ["parent_children", parentUserId],
-    queryFn: async () => {
-      if (!parentUserId || !profile?.tenant_id) return [];
+    queryKey: ['student-courses-by-class', classId],
+    queryFn: () => fetchStudentCoursesCountByClass(classId!),
+    enabled: !!classId,
+  });
+}
 
-      // Get parent's contact info from users table
-      const { data: parentUser } = await supabase
-        .from("users")
-        .select("email, phone")
-        .eq("id", parentUserId)
-        .maybeSingle();
+/**
+ * Hook for fetching recent grades with assessment details
+ * Used by StudentHome for grades display with assessment info
+ */
+export function useRecentGradesWithAssessments(studentId: string | undefined, limit = 5) {
+  return useQuery({
+    queryKey: ['student-grades-with-assessments', studentId, limit],
+    queryFn: () => fetchRecentGradesWithAssessments(studentId!, limit),
+    enabled: !!studentId,
+  });
+}
 
-      if (!parentUser) return [];
+// ============================================================================
+// STUDENT GRADES PAGE
+// ============================================================================
 
-      // Find students where guardian_email or guardian_phone matches parent
-      // Note: The students table doesn't have guardian fields in the current schema
-      // This is a simplified version - may need adjustment based on actual parent-student linking
-      const conditions: string[] = [];
-      if (parentUser.email) {
-        conditions.push(`notes.ilike.%${parentUser.email}%`);
-      }
-      if (parentUser.phone) {
-        conditions.push(`notes.ilike.%${parentUser.phone}%`);
-      }
+import {
+  fetchStudentIdByProfile,
+  fetchTermsForStudent,
+  fetchStudentGradesWithDetails,
+  type GradeWithFullDetails,
+} from '@/lib/api/students';
 
-      if (conditions.length === 0) return [];
+export type { GradeWithFullDetails };
 
-      const { data: students, error } = await supabase
-        .from("students")
+/**
+ * Hook for fetching student ID by profile
+ */
+export function useStudentIdByProfile(profileId: string | undefined) {
+  return useQuery({
+    queryKey: ['student-id-by-profile', profileId],
+    queryFn: () => fetchStudentIdByProfile(profileId!),
+    enabled: !!profileId,
+  });
+}
+
+/**
+ * Hook for fetching terms
+ */
+export function useTermsForStudent(tenantId: string | undefined) {
+  return useQuery({
+    queryKey: ['terms-for-student', tenantId],
+    queryFn: () => fetchTermsForStudent(tenantId!),
+    enabled: !!tenantId,
+  });
+}
+
+/**
+ * Hook for fetching grades with term filter
+ */
+export function useStudentGradesWithDetails(studentId: string | undefined, termId?: string) {
+  return useQuery({
+    queryKey: ['student-grades-details', studentId, termId],
+    queryFn: () => fetchStudentGradesWithDetails(studentId!, termId),
+    enabled: !!studentId,
+  });
+}
+
+// ============================================================================
+// STUDENT FEES PAGE
+// ============================================================================
+
+import {
+  fetchStudentInvoices,
+  fetchPaymentsForInvoices,
+  type StudentInvoice,
+  type StudentPayment,
+} from '@/lib/api/students';
+
+export type { StudentInvoice, StudentPayment };
+
+export function useStudentInvoices(studentId: string | undefined, tenantId: string | undefined) {
+  return useQuery({
+    queryKey: ['student-invoices', studentId, tenantId],
+    queryFn: () => fetchStudentInvoices(studentId!, tenantId!),
+    enabled: !!studentId && !!tenantId,
+  });
+}
+
+export function usePaymentsForInvoices(invoiceIds: string[] | undefined, tenantId: string | undefined) {
+  return useQuery({
+    queryKey: ['student-payments-for-invoices', invoiceIds, tenantId],
+    queryFn: () => fetchPaymentsForInvoices(invoiceIds!, tenantId!),
+    enabled: !!invoiceIds && invoiceIds.length > 0 && !!tenantId,
+  });
+}
+
+// ============================================================================
+// REMAINING STUDENT PAGES - BATCH HOOKS
+// ============================================================================
+
+import {
+  fetchStudentAttendanceRecords,
+  fetchStudentTimetableByClass,
+  fetchStudentAnnouncementsWithFilters,
+  fetchStudentAssignmentsWithStatus,
+  fetchAssignmentDetail,
+  fetchLibraryBooksForStudent,
+  fetchStudentBookLoansDetailed,
+  fetchStudentLearningMaterials,
+} from '@/lib/api/students';
+
+// Note: There is also a simpler useStudentAttendanceRecords hook above (line 141) that doesn't require tenantId
+export function useStudentAttendanceRecordsDetailed(
+  studentId: string | undefined, 
+  tenantId: string | undefined, 
+  fromDate: string | undefined, 
+  toDate: string | undefined
+) {
+  return useQuery({
+    queryKey: ['student-attendance-records', studentId, tenantId, fromDate, toDate],
+    queryFn: () => fetchStudentAttendanceRecords(studentId!, tenantId!, fromDate!, toDate!),
+    enabled: !!studentId && !!tenantId && !!fromDate && !!toDate,
+  });
+}
+
+export function useStudentTimetableByClass(classId: string | undefined) {
+  return useQuery({
+    queryKey: ['student-timetable-class', classId],
+    queryFn: () => fetchStudentTimetableByClass(classId!),
+    enabled: !!classId,
+  });
+}
+
+export function useStudentAnnouncementsWithFilters(tenantId: string | undefined, options?: { classId?: string; limit?: number }) {
+  return useQuery({
+    queryKey: ['student-announcements-filtered', tenantId, options],
+    queryFn: () => fetchStudentAnnouncementsWithFilters(tenantId!, options),
+    enabled: !!tenantId,
+  });
+}
+
+export function useStudentAssignmentsWithStatus(studentId: string | undefined, classId: string | undefined) {
+  return useQuery({
+    queryKey: ['student-assignments-status', studentId, classId],
+    queryFn: () => fetchStudentAssignmentsWithStatus(studentId!, classId!),
+    enabled: !!studentId && !!classId,
+  });
+}
+
+export function useAssignmentDetail(assignmentId: string | undefined) {
+  return useQuery({
+    queryKey: ['assignment-detail', assignmentId],
+    queryFn: () => fetchAssignmentDetail(assignmentId!),
+    enabled: !!assignmentId,
+  });
+}
+
+export function useLibraryBooksForStudent(tenantId: string | undefined, search?: string) {
+  return useQuery({
+    queryKey: ['library-books-student', tenantId, search],
+    queryFn: () => fetchLibraryBooksForStudent(tenantId!, search),
+    enabled: !!tenantId,
+  });
+}
+
+export function useStudentBookLoansDetailed(studentId: string | undefined) {
+  return useQuery({
+    queryKey: ['student-book-loans-detailed', studentId],
+    queryFn: () => fetchStudentBookLoansDetailed(studentId!),
+    enabled: !!studentId,
+  });
+}
+
+export function useStudentLearningMaterials(classId: string | undefined) {
+  return useQuery({
+    queryKey: ['student-learning-materials', classId],
+    queryFn: () => fetchStudentLearningMaterials(classId!),
+    enabled: !!classId,
+  });
+}
+
+// ============================================================================
+// STUDENT COMMUNICATIONS/ANNOUNCEMENTS PAGE
+// ============================================================================
+
+import {
+  fetchStudentSchoolAnnouncements,
+  fetchStudentMessages,
+  type StudentMessage,
+} from '@/lib/api/students';
+
+export type { StudentMessage };
+
+export function useStudentSchoolAnnouncements(tenantId: string | undefined, limit = 50) {
+  return useQuery({
+    queryKey: ['student-school-announcements', tenantId, limit],
+    queryFn: () => fetchStudentSchoolAnnouncements(tenantId!, limit),
+    enabled: !!tenantId,
+  });
+}
+
+export function useStudentMessagesInbox(profileId: string | undefined, tenantId: string | undefined, limit = 50) {
+  return useQuery({
+    queryKey: ['student-messages', profileId, tenantId, limit],
+    queryFn: () => fetchStudentMessages(profileId!, tenantId!, limit),
+    enabled: !!profileId && !!tenantId,
+  });
+}
+
+// ============================================================================
+// STUDENT LIBRARY PAGE
+// ============================================================================
+
+import {
+  fetchStudentIdByUserIdForLibrary,
+  fetchBorrowedBooksWithDetails,
+} from '@/lib/api/students';
+
+export function useStudentIdByUserIdForLibrary(userId: string | undefined) {
+  return useQuery({
+    queryKey: ['student-id-library', userId],
+    queryFn: () => fetchStudentIdByUserIdForLibrary(userId!),
+    enabled: !!userId,
+  });
+}
+
+export function useBorrowedBooksWithDetails(studentId: string | undefined, tenantId: string | undefined) {
+  return useQuery({
+    queryKey: ['student-borrowed-books', studentId, tenantId],
+    queryFn: () => fetchBorrowedBooksWithDetails(studentId!, tenantId!),
+    enabled: !!studentId && !!tenantId,
+  });
+}
+
+// ============================================================================
+// STUDENT MATERIALS PAGE
+// ============================================================================
+
+import {
+  fetchStudentWithEnrollmentsForMaterials,
+  fetchEnrolledSubjectsFromTimetable,
+  fetchCourseMaterialsForStudent,
+} from '@/lib/api/students';
+
+export function useStudentWithEnrollmentsForMaterials(profileId: string | undefined) {
+  return useQuery({
+    queryKey: ['student-enrollments-materials', profileId],
+    queryFn: () => fetchStudentWithEnrollmentsForMaterials(profileId!),
+    enabled: !!profileId,
+  });
+}
+
+export function useEnrolledSubjectsFromTimetable(classIds: string[] | undefined) {
+  return useQuery({
+    queryKey: ['enrolled-subjects-timetable', classIds],
+    queryFn: () => fetchEnrolledSubjectsFromTimetable(classIds!),
+    enabled: !!classIds && classIds.length > 0,
+  });
+}
+
+export function useCourseMaterialsForStudent(courseIds: string[] | undefined, tenantId: string | undefined) {
+  return useQuery({
+    queryKey: ['student-course-materials', courseIds, tenantId],
+    queryFn: () => fetchCourseMaterialsForStudent(courseIds!, tenantId!),
+    enabled: !!courseIds && courseIds.length > 0 && !!tenantId,
+  });
+}
+
+// CSV EXPORT HOOKS
+export interface StudentExport {
+  full_name: string | null;
+  email: string | null;
+  phone: string | null;
+  date_of_birth: string | null;
+  gender: string | null;
+  admission_number: string;
+  admission_date: string | null;
+  status: string;
+  guardian_name: string | null;
+  guardian_phone: string | null;
+  guardian_email: string | null;
+  guardian_relationship: string | null;
+  medical_info: string | null;
+}
+
+export interface StaffExport {
+  full_name: string | null;
+  email: string | null;
+  phone: string | null;
+  employee_number: string;
+  hire_date: string | null;
+  role: string;
+}
+
+export function useExportStudents(schoolId: string | undefined, enabled = true) {
+  return useQuery<StudentExport[]>({
+    queryKey: ['export-students', schoolId],
+    queryFn: async (): Promise<StudentExport[]> => {
+      const { data, error } = await supabase
+        .from('students')
         .select(`
-          *,
-          student_enrollments(
-            id,
-            class_id,
-            classes(name)
+          admission_number,
+          admission_date,
+          status,
+          guardian_name,
+          guardian_phone,
+          guardian_email,
+          guardian_relationship,
+          medical_info,
+          profiles!inner (
+            full_name,
+            email,
+            phone,
+            date_of_birth,
+            gender
           )
         `)
-        .eq("tenant_id", profile.tenant_id)
-        .eq("current_status", "active")
-        .is("deleted_at", null)
-        .or(conditions.join(","))
-        .order("admission_number", { ascending: true });
+        .eq('profiles.school_id', schoolId);
 
-      if (error) {
-        prodConsole.warn("Failed to fetch children for parent:", error);
-        return [];
-      }
+      if (error) throw error;
 
-      return students || [];
+      return (data || []).map((s: unknown) => ({
+        full_name: (s as { profiles?: { full_name?: string } }).profiles?.full_name || null,
+        email: (s as { profiles?: { email?: string } }).profiles?.email || null,
+        phone: (s as { profiles?: { phone?: string } }).profiles?.phone || null,
+        date_of_birth: (s as { profiles?: { date_of_birth?: string } }).profiles?.date_of_birth || null,
+        gender: (s as { profiles?: { gender?: string } }).profiles?.gender || null,
+        admission_number: (s as { admission_number: string }).admission_number,
+        admission_date: (s as { admission_date?: string }).admission_date || null,
+        status: (s as { status: string }).status,
+        guardian_name: (s as { guardian_name?: string }).guardian_name || null,
+        guardian_phone: (s as { guardian_phone?: string }).guardian_phone || null,
+        guardian_email: (s as { guardian_email?: string }).guardian_email || null,
+        guardian_relationship: (s as { guardian_relationship?: string }).guardian_relationship || null,
+        medical_info: (s as { medical_info?: string }).medical_info || null,
+      }));
     },
-    enabled: !!parentUserId && !!profile?.tenant_id,
+    enabled: !!schoolId && enabled,
+  });
+}
+
+export function useExportStaff(schoolId: string | undefined, enabled = true) {
+  return useQuery<StaffExport[]>({
+    queryKey: ['export-staff', schoolId],
+    queryFn: async (): Promise<StaffExport[]> => {
+      const { data, error } = await supabase
+        .from('staff')
+        .select(`
+          employee_number,
+          hire_date,
+          profiles!inner (
+            full_name,
+            email,
+            phone
+          ),
+          user_roles!inner (
+            role
+          )
+        `)
+        .eq('profiles.school_id', schoolId);
+
+      if (error) throw error;
+
+      return (data || []).map((s: unknown) => ({
+        full_name: (s as { profiles?: { full_name?: string } }).profiles?.full_name || null,
+        email: (s as { profiles?: { email?: string } }).profiles?.email || null,
+        phone: (s as { profiles?: { phone?: string } }).profiles?.phone || null,
+        employee_number: (s as { employee_number: string }).employee_number,
+        hire_date: (s as { hire_date?: string }).hire_date || null,
+        role: (s as { user_roles?: Array<{ role?: string }> }).user_roles?.[0]?.role || 'N/A',
+      }));
+    },
+    enabled: !!schoolId && enabled,
   });
 }

@@ -16,6 +16,23 @@ import { Prisma } from '@prisma/client';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
+
+interface StudentQueryParams {
+  search?: string;
+  status?: string;
+  class_id?: string;
+  page?: string;
+  limit?: string;
+}
+
+interface CreateCounselingSessionDto {
+  student_id: string;
+  counselor_id: string;
+  session_date: string;
+  session_type?: string;
+  notes?: string;
+}
 
 @Controller('students')
 @UseGuards(SupabaseGuard, RolesGuard)
@@ -33,15 +50,18 @@ export class StudentsController {
 
   @Get()
   @Roles(UserRole.ADMIN, UserRole.TEACHER)
-  findAll(@Request() req: { user: { sub: string } }, @Query() query: any) {
-    const { search, status, class_id, page = 1, limit = 20 } = query;
+  findAll(
+    @Request() req: { user: { sub: string } },
+    @Query() query: StudentQueryParams,
+  ) {
+    const { search, status, class_id, page = '1', limit = '20' } = query;
     return this.studentsService.findAll({
       userId: req.user.sub,
       search,
       status,
       classId: class_id,
-      page: parseInt(page),
-      limit: Math.min(parseInt(limit), 100), // Cap at 100
+      page: parseInt(page, 10),
+      limit: Math.min(parseInt(limit, 10), 100), // Cap at 100
     });
   }
 
@@ -60,9 +80,9 @@ export class StudentsController {
   @Patch(':id')
   @Roles(UserRole.ADMIN, UserRole.TEACHER)
   update(
-    @Param('id') id: string, 
+    @Param('id') id: string,
     @Body() data: Prisma.studentsUpdateInput,
-    @Request() req: { user: { sub: string } }
+    @Request() req: { user: { sub: string } },
   ) {
     return this.studentsService.update(id, data, req.user.sub);
   }
@@ -72,7 +92,7 @@ export class StudentsController {
   updateStatus(
     @Param('id') id: string,
     @Body() data: { status: string },
-    @Request() req: { user: { sub: string } }
+    @Request() req: { user: { sub: string } },
   ) {
     return this.studentsService.updateStatus(id, data.status, req.user.sub);
   }
@@ -81,5 +101,73 @@ export class StudentsController {
   @Roles(UserRole.ADMIN)
   remove(@Param('id') id: string, @Request() req: { user: { sub: string } }) {
     return this.studentsService.remove(id, req.user.sub);
+  }
+  @Get(':id/certificates')
+  @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.STUDENT, UserRole.PARENT)
+  getCertificates(@Param('id') id: string) {
+    return this.studentsService.getCertificates(id);
+  }
+
+  @Get(':id/achievements')
+  @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.STUDENT, UserRole.PARENT)
+  getAchievements(@Param('id') id: string) {
+    return this.studentsService.getAchievements(id);
+  }
+
+  @Get('counseling/sessions')
+  @Roles(UserRole.ADMIN, UserRole.TEACHER)
+  getCounselingSessions(
+    @Query('studentId') studentId?: string,
+    @Query('counselorId') counselorId?: string,
+  ) {
+    return this.studentsService.getCounselingSessions(studentId, counselorId);
+  }
+
+  @Get(':id/courses/count')
+  @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.STUDENT, UserRole.PARENT)
+  getCoursesCount(@Param('id') id: string) {
+    return this.studentsService.getCoursesCount(id);
+  }
+
+  @Post('counseling/sessions')
+  @Roles(UserRole.ADMIN, UserRole.TEACHER)
+  createCounselingSession(
+    @Body() data: CreateCounselingSessionDto,
+    @Request() req: AuthenticatedRequest,
+  ) {
+    return this.studentsService.createCounselingSession(data, req.user.sub);
+  }
+
+  // ========== ADDITIONAL ENDPOINTS ==========
+
+  @Get('profile/:profileId')
+  @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.STUDENT, UserRole.PARENT)
+  getByProfile(@Param('profileId') profileId: string) {
+    return this.studentsService.getByProfile(profileId);
+  }
+
+  @Get('profile/:profileId/enrollments')
+  @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.STUDENT, UserRole.PARENT)
+  getByProfileWithEnrollments(@Param('profileId') profileId: string) {
+    return this.studentsService.getByProfileWithEnrollments(profileId);
+  }
+
+  @Get('by-profile/:profileId/id')
+  @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.STUDENT, UserRole.PARENT)
+  getStudentIdByProfile(@Param('profileId') profileId: string) {
+    return this.studentsService.getStudentIdByProfile(profileId);
+  }
+
+  @Post('bulk')
+  @Roles(UserRole.ADMIN)
+  bulkImportStudents(
+    @Body() body: { students: unknown[] },
+    @Request() req: { user: { sub: string; tenant_id?: string } },
+  ) {
+    return this.studentsService.bulkImport(
+      body.students,
+      req.user.tenant_id ?? '',
+      req.user.sub,
+    );
   }
 }

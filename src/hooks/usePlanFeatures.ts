@@ -1,6 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import * as financialApi from "@/lib/api/financial";
 import { useAuth } from "@/contexts/AuthContext";
+
+// Re-export types from API
+export type { PlanInstance, TenantFeatureOverride } from "@/lib/api/financial";
 
 type PlanFeatures = {
   features: Record<string, boolean>;
@@ -18,29 +21,8 @@ export function usePlanFeatures() {
   const { data: planInstance, isLoading } = useQuery({
     queryKey: ["tenant-plan", profile?.tenant_id],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("plan_instances")
-        .select(`
-          id,
-          tenant_id,
-          organization_id,
-          template_id,
-          template_snapshot,
-          status,
-          effective_date,
-          end_date,
-          cadence,
-          monthly_price,
-          annual_price,
-          created_at,
-          updated_at
-        `)
-        .eq("tenant_id", profile?.tenant_id)
-        .eq("status", "active")
-        .maybeSingle();
-
-      if (error) throw error;
-      return data;
+      if (!profile?.tenant_id) return null;
+      return financialApi.fetchPlanInstance(profile.tenant_id);
     },
     enabled: !!profile?.tenant_id,
   });
@@ -49,22 +31,8 @@ export function usePlanFeatures() {
   const { data: overrides } = useQuery({
     queryKey: ["tenant-overrides", profile?.tenant_id],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("tenant_feature_overrides")
-        .select(`
-          id,
-          tenant_id,
-          feature_key,
-          enabled,
-          parameter_value,
-          created_at,
-          updated_at
-        `)
-        .eq("tenant_id", profile?.tenant_id)
-        .limit(100);
-
-      if (error) throw error;
-      return data;
+      if (!profile?.tenant_id) return [];
+      return financialApi.fetchTenantFeatureOverrides(profile.tenant_id);
     },
     enabled: !!profile?.tenant_id,
   });

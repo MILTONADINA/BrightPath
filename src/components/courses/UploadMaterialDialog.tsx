@@ -5,7 +5,8 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { uploadCourseMaterial } from "@/lib/services/storageService";
+import { backendApi } from "@/lib/backend-api";
 import {
   Dialog,
   DialogContent,
@@ -35,6 +36,7 @@ import { Switch } from "@/components/ui/switch";
 import { toast } from "sonner";
 import { useQuotaCheck, QUOTA_KEYS } from "@/hooks/useQuotaCheck";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { useAuth } from "@/contexts/AuthContext";
 
 const formSchema = z.object({
   title: z.string().min(2, "Title is required"),
@@ -49,55 +51,47 @@ type FormData = z.infer<typeof formSchema>;
 interface UploadMaterialDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  courseId?: string;
 }
 
 export function UploadMaterialDialog({
   open,
   onOpenChange,
+  courseId,
 }: UploadMaterialDialogProps) {
-  const queryClient = useQueryClient();
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
-  const { checkQuota, isChecking } = useQuotaCheck();
+  const { user, profile } = useAuth();
+  const queryClient = useQueryClient();
+  const { checkQuota } = useQuotaCheck();
 
   const form = useForm<FormData>({
     resolver: zodResolver(formSchema),
     defaultValues: {
       title: "",
       description: "",
-      course_id: "",
-      category: "",
+      course_id: courseId || "",
+      category: "document",
       is_published: false,
     },
   });
 
+  // Fetch courses for dropdown using backendApi
   const { data: courses } = useQuery({
-    queryKey: ["courses"],
+    queryKey: ["courses-for-upload"],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("courses")
-        .select("id, name, code")
-        .order("name");
-      if (error) throw error;
-      return data;
+      const response = await backendApi.get("/courses", {
+        params: { select: "id,name,code" }
+      });
+      return response.data;
     },
+    enabled: open,
   });
 
-  const uploadMaterialMutation = useMutation({
+  const uploadMutation = useMutation({
     mutationFn: async (values: FormData) => {
-      if (!selectedFile) throw new Error("No file selected");
-
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-      if (!user) throw new Error("Not authenticated");
-
-      const { data: profile } = await supabase
-        .from("profiles")
-        .select("tenant_id")
-        .eq("id", user.id)
-        .single();
-
-      if (!profile) throw new Error("Profile not found");
+      if (!selectedFile || !user || !profile) {
+        throw new Error("File and user data required");
+      }
 
       // Check storage quota (convert bytes to MB for quota check)
       const fileSizeMB = Math.ceil(selectedFile.size / (1024 * 1024));
@@ -110,35 +104,23 @@ export function UploadMaterialDialog({
         throw new Error("Storage quota exceeded");
       }
 
-      // Upload file to storage
-      const fileExt = selectedFile.name.split(".").pop();
-      const fileName = `${Date.now()}.${fileExt}`;
-      const filePath = `${profile.tenant_id}/${fileName}`;
+      // Upload file to storage using storageService
+      const { filePath } = await uploadCourseMaterial(profile.tenant_id, selectedFile);
 
-      const { error: uploadError } = await supabase.storage
-        .from("course-materials")
-        .upload(filePath, selectedFile);
-
-      if (uploadError) throw uploadError;
-
-      // Insert material record
-      const { error: insertError } = await supabase
-        .from("course_materials")
-        .insert({
-          tenant_id: profile.tenant_id,
-          title: values.title,
-          description: values.description || null,
-          course_id: values.course_id,
-          category: values.category,
-          file_name: selectedFile.name,
-          file_path: filePath,
-          file_type: selectedFile.type,
-          file_size: selectedFile.size,
-          is_published: values.is_published,
-          uploaded_by: user.id,
-        });
-
-      if (insertError) throw insertError;
+      // Insert material record via backend API
+      await backendApi.post("/course-materials", {
+        tenant_id: profile.tenant_id,
+        title: values.title,
+        description: values.description || null,
+        course_id: values.course_id,
+        category: values.category,
+        file_name: selectedFile.name,
+        file_path: filePath,
+        file_type: selectedFile.type,
+        file_size: selectedFile.size,
+        is_published: values.is_published,
+        uploaded_by: user.id,
+      });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["course-materials"] });

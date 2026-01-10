@@ -1,0 +1,130 @@
+/**
+ * Meals & Naps Hooks
+ */
+
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useAuth } from "@/contexts/AuthContext";
+import { toast } from "sonner";
+import { format } from "date-fns";
+import {
+  fetchEcdChildren,
+  fetchFeedingLogs,
+  fetchNapLogs,
+  logMeal,
+  logNap,
+  type ChildInfo,
+  type FeedingLog,
+  type NapLog,
+  type MealFormData,
+  type NapFormData,
+} from "@/lib/api/preprimary";
+import { logAuditEvent } from "@/lib/audit/auditLogger";
+import { requirePermission } from "@/lib/authorization/checkPermissions";
+
+export type { ChildInfo, FeedingLog, NapLog, MealFormData, NapFormData };
+
+/**
+ * Hook to fetch ECD children
+ */
+export function useEcdChildren() {
+  const { tenantId } = useAuth();
+  return useQuery({
+    queryKey: ["ecd-children", tenantId],
+    queryFn: () => fetchEcdChildren(tenantId!),
+    enabled: !!tenantId,
+    staleTime: 10 * 60 * 1000, // 10 minutes
+  });
+}
+
+/**
+ * Hook to fetch feeding logs
+ */
+export function useFeedingLogs(studentId?: string, date?: string) {
+  return useQuery({
+    queryKey: ["feeding-logs", studentId, date],
+    queryFn: () => fetchFeedingLogs(studentId!, date!),
+    enabled: !!studentId && !!date,
+    staleTime: 5 * 60 * 1000, // 5 minutes
+  });
+}
+
+/**
+ * Hook to fetch nap logs
+ */
+export function useNapLogs(studentId?: string, date?: string) {
+  return useQuery({
+    queryKey: ["nap-logs", studentId, date],
+    queryFn: () => fetchNapLogs(studentId!, date!),
+    enabled: !!studentId && !!date,
+    staleTime: 5 * 60 * 1000, // 5 minutes
+  });
+}
+
+/**
+ * Hook to log meal
+ */
+export function useLogMeal(studentId: string, resetForm: () => void) {
+  const { user, tenantId } = useAuth();
+  const queryClient = useQueryClient();
+  const today = format(new Date(), "yyyy-MM-dd");
+  const mealTime = format(new Date(), "HH:mm:ss");
+
+  return useMutation({
+    mutationFn: async (data: MealFormData) => {
+      if (!user?.id || !tenantId) throw new Error("Not authenticated");
+      await requirePermission(user.id, "create", "feeding_log");
+      const result = await logMeal(tenantId, studentId, today, mealTime, data, user.id);
+      await logAuditEvent({
+        userId: user.id,
+        tenantId,
+        action: "meal.logged",
+        entityType: "feeding_log",
+        entityId: studentId, // Using studentId as proxy if result doesn't have ID immediately or for context
+        details: { mealType: data.mealType },
+      });
+      return result;
+    },
+    onSuccess: () => {
+      toast.success("Meal logged successfully!");
+      queryClient.invalidateQueries({ queryKey: ["feeding-logs"] });
+      resetForm();
+    },
+    onError: (error: Error) => {
+      toast.error(`Failed to log meal: ${error.message}`);
+    },
+  });
+}
+
+/**
+ * Hook to log nap
+ */
+export function useLogNap(studentId: string, resetForm: () => void) {
+  const { user, tenantId } = useAuth();
+  const queryClient = useQueryClient();
+  const today = format(new Date(), "yyyy-MM-dd");
+
+  return useMutation({
+    mutationFn: async (data: NapFormData) => {
+      if (!user?.id || !tenantId) throw new Error("Not authenticated");
+      await requirePermission(user.id, "create", "nap_log");
+      const result = await logNap(tenantId, studentId, today, data, user.id);
+      await logAuditEvent({
+        userId: user.id,
+        tenantId,
+        action: "nap.logged",
+        entityType: "nap_log",
+        entityId: studentId,
+        details: { duration: data.durationMinutes },
+      });
+      return result;
+    },
+    onSuccess: () => {
+      toast.success("Nap logged successfully!");
+      queryClient.invalidateQueries({ queryKey: ["nap-logs"] });
+      resetForm();
+    },
+    onError: (error: Error) => {
+      toast.error(`Failed to log nap: ${error.message}`);
+    },
+  });
+}

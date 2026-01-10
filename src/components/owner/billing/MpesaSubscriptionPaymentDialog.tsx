@@ -9,7 +9,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useState } from "react";
 import { format } from "date-fns";
 import { toast } from "sonner";
-import { supabase } from "@/integrations/supabase/client";
+import { invokeEdgeFunction } from "@/lib/services/edgeFunctionService";
 import { BillingInvoice } from "@/types/common";
 
 interface MpesaSubscriptionPaymentDialogProps {
@@ -39,15 +39,14 @@ export function MpesaSubscriptionPaymentDialog({
         phone = "254" + phone;
       }
 
-      const { data, error } = await supabase.functions.invoke('initiate-mpesa-payment', {
-        body: {
+      const data = await invokeEdgeFunction<{ success: boolean; error?: string }>(
+        'initiate-mpesa-payment',
+        {
           invoiceId: invoice.id,
           phoneNumber: phone,
           amount: balance,
         }
-      });
-
-      if (error) throw error;
+      );
 
       if (data?.success) {
         toast.success("M-Pesa prompt sent! Check your phone.");

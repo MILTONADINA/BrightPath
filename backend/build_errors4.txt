@@ -1,0 +1,16 @@
+src/academic/report-cards/report-cards.service.ts(43,13): error TS2353: Object literal may only specify known properties, and 'classes' does not exist in type 'student_enrollmentsInclude<DefaultArgs>'.
+src/academic/report-cards/report-cards.service.ts(89,15): error TS2339: Property 'student_enrollments' does not exist on type '{ id: string; created_at: Date; updated_at: Date; tenant_id: string; admission_number: string; first_name: string; middle_name: string | null; last_name: string; preferred_name: string | null; ... 18 more ...; profile_id: string | null; }'.
+src/academic/report-cards/report-cards.service.ts(126,9): error TS2353: Object literal may only specify known properties, and 'class_id' does not exist in type 'student_enrollmentsWhereInput'.
+src/analytics/stats.service.ts(219,35): error TS2353: Object literal may only specify known properties, and 'role' does not exist in type 'profilesSelect<DefaultArgs>'.
+src/analytics/stats.service.ts(242,23): error TS2561: Object literal may only specify known properties, but 'organization' does not exist in type 'org_usersWhereInput'. Did you mean to write 'organization_id'?
+src/analytics/stats.service.ts(252,9): error TS2353: Object literal may only specify known properties, and 'role' does not exist in type 'profilesWhereInput'.
+src/assets/assets.service.ts(192,29): error TS2339: Property 'purchase_cost' does not exist on type 'assetsCreateInput'.
+src/assets/assets.service.ts(196,32): error TS2339: Property 'condition_rating' does not exist on type 'assetsCreateInput'.
+src/assets/assets.service.ts(197,33): error TS2551: Property 'asset_category_id' does not exist on type 'assetsCreateInput'. Did you mean 'asset_categories'?
+src/communication/sms/sms.service.ts(177,9): error TS2353: Object literal may only specify known properties, and 'class_id' does not exist in type 'student_enrollmentsWhereInput'.
+src/communication/sms/sms.service.ts(202,18): error TS2339: Property 'students' does not exist on type '{ id: string; status: string; created_at: Date; updated_at: Date; tenant_id: string; enrollment_date: Date; academic_year_id: string; grade_level_id: string; student_id: string; ... 4 more ...; transfer_details: JsonValue; }'.
+src/communication/sms/sms.service.ts(202,54): error TS7006: Parameter 'sg' implicitly has an 'any' type.
+src/communication/sms/sms.service.ts(225,9): error TS2353: Object literal may only specify known properties, and 'classes' does not exist in type 'student_enrollmentsWhereInput'.
+src/communication/sms/sms.service.ts(251,18): error TS2339: Property 'students' does not exist on type '{ id: string; status: string; created_at: Date; updated_at: Date; tenant_id: string; enrollment_date: Date; academic_year_id: string; grade_level_id: string; student_id: string; ... 4 more ...; transfer_details: JsonValue; }'.
+src/communication/sms/sms.service.ts(251,54): error TS7006: Parameter 'sg' implicitly has an 'any' type.
+src/communication/sms/sms.service.ts(285,11): error TS2353: Object literal may only specify known properties, and 'status' does not exist in type 'Without<broadcast_logsCreateInput, broadcast_logsUncheckedCreateInput> & broadcast_logsUncheckedCreateInput'.

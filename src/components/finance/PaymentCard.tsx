@@ -87,7 +87,7 @@ export function PaymentCard({ payment, onView, onDownload }: PaymentCardProps) {
             <Button
               size="sm"
               variant="outline"
-              className="flex-1 min-h-[44px] touch-manipulation"
+              className="flex-1 touch-target-sm"
               onClick={() => onView(payment.id)}
             >
               <VisibilityIcon className="h-4 w-4 sm:mr-2" />
@@ -98,7 +98,7 @@ export function PaymentCard({ payment, onView, onDownload }: PaymentCardProps) {
             <Button
               size="sm"
               variant="outline"
-              className="flex-1 min-h-[44px] touch-manipulation"
+              className="flex-1 touch-target-sm"
               onClick={() => onDownload(payment.id)}
             >
               <DownloadIcon className="h-4 w-4 sm:mr-2" />

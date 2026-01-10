@@ -20,7 +20,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { useClassSections } from "@/hooks/useAcademicData";
-import { useClassAttendanceStats, useStudentAttendanceStats } from "@/hooks/use-attendance-stats";
+import { useClassAttendanceStats, useStudentAttendanceStats } from "@/hooks/useAttendanceStats";
 import { useClassEnrollments } from "@/hooks/useEnrollments";
 import { Progress } from "@/components/ui/progress";
 import type { ClassSectionWithProgram } from "@/types/database";

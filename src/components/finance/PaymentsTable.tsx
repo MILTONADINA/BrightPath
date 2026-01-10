@@ -1,7 +1,7 @@
 import { useState } from "react";
 import DownloadIcon from "@mui/icons-material/Download";
 import VisibilityIcon from "@mui/icons-material/Visibility";
-import { usePayments, Payment } from "@/hooks/use-finance";
+import { usePayments } from "@/hooks/useFees";
 import {
   Table,
   TableBody,
@@ -20,10 +20,10 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { format } from "date-fns";
-import { useIsMobile } from "@/hooks/use-mobile";
+import { useIsMobile } from "@/hooks/useMobile";
 import { PaymentCard } from "./PaymentCard";
 import { useGenerateReceiptPDF } from "@/hooks/useFees";
-import { useToast } from "@/hooks/use-toast";
+import { useToast } from "@/hooks/useToast";
 import {
   PAYMENT_METHODS,
 } from "@/lib/constants/finance";
@@ -37,10 +37,11 @@ export default function PaymentsTable({ searchQuery }: PaymentsTableProps) {
   const { toast } = useToast();
   const generateReceiptPDF = useGenerateReceiptPDF();
   const [selectedPayment, setSelectedPayment] =
-    useState<Payment | null>(null);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    useState<any | null>(null);
   const [isViewDialogOpen, setIsViewDialogOpen] = useState(false);
 
-  const { payments: allPayments, isLoading } = usePayments();
+  const { data: allPayments = [], isLoading } = usePayments();
 
   // Client-side filtering
   const payments = allPayments.filter((payment) => {
@@ -48,8 +49,8 @@ export default function PaymentsTable({ searchQuery }: PaymentsTableProps) {
     const searchLower = searchQuery.toLowerCase();
     return (
       payment.invoices?.invoice_number?.toLowerCase().includes(searchLower) ||
-      payment.students?.profiles?.full_name?.toLowerCase().includes(searchLower) ||
-      payment.students?.admission_number?.toLowerCase().includes(searchLower)
+      `${payment.students?.first_name} ${payment.students?.last_name}`.toLowerCase().includes(searchLower) ||
+      payment.invoices?.student_id?.toLowerCase().includes(searchLower)
     );
   });
 
@@ -74,7 +75,7 @@ export default function PaymentsTable({ searchQuery }: PaymentsTableProps) {
               key={payment.id}
               payment={{
                 ...payment,
-                method: payment.method || 'Unknown'
+                method: payment.payment_method || 'Unknown'
               }}
               onView={(id) => {
                 const payment = payments?.find((p) => p.id === id);
@@ -136,7 +137,7 @@ export default function PaymentsTable({ searchQuery }: PaymentsTableProps) {
                       Payment Method
                     </p>
                     <p className="text-lg font-semibold">
-                      {selectedPayment.method}
+                      {selectedPayment.payment_method}
                     </p>
                   </div>
                 </div>
@@ -183,13 +184,7 @@ export default function PaymentsTable({ searchQuery }: PaymentsTableProps) {
                       Student
                     </p>
                     <p className="text-base">
-                      {selectedPayment.invoices.students.profiles.full_name}
-                      {selectedPayment.invoices.students.admission_number && (
-                        <span className="text-sm text-muted-foreground ml-2">
-                          (#{selectedPayment.invoices.students.admission_number}
-                          )
-                        </span>
-                      )}
+                      {selectedPayment.students?.first_name} {selectedPayment.students?.last_name}
                     </p>
                   </div>
                 )}
@@ -269,11 +264,7 @@ export default function PaymentsTable({ searchQuery }: PaymentsTableProps) {
                       : "-"}
                   </TableCell>
                   <TableCell>
-                    {payment.invoices?.students?.profiles?.full_name}
-                    <br />
-                    <span className="text-xs text-muted-foreground">
-                      {payment.invoices?.students?.admission_number}
-                    </span>
+                    {payment.students?.first_name} {payment.students?.last_name}
                   </TableCell>
                   <TableCell className="font-medium">
                     {payment.invoices?.invoice_number}
@@ -281,9 +272,9 @@ export default function PaymentsTable({ searchQuery }: PaymentsTableProps) {
                   <TableCell className="font-semibold">
                     ${payment.amount.toLocaleString()}
                   </TableCell>
-                  <TableCell>{getMethodBadge(payment.method || "")}</TableCell>
+                  <TableCell>{getMethodBadge(payment.payment_method || "")}</TableCell>
                   <TableCell className="text-xs text-muted-foreground">
-                    {payment.idempotency_key || "-"}
+                    {payment.payment_reference || "-"}
                   </TableCell>
                   <TableCell className="text-right">
                     <div className="flex justify-end gap-2">
@@ -425,13 +416,13 @@ export default function PaymentsTable({ searchQuery }: PaymentsTableProps) {
                   </p>
                 </div>
               )}
-              {selectedPayment.idempotency_key && (
+              {selectedPayment.payment_reference && (
                 <div>
                   <p className="text-sm font-medium text-muted-foreground">
                     Transaction Reference
                   </p>
                   <p className="font-mono text-sm bg-muted p-2 rounded">
-                    {selectedPayment.idempotency_key}
+                    {selectedPayment.payment_reference}
                   </p>
                 </div>
               )}

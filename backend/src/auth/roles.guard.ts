@@ -6,15 +6,21 @@ import {
   ForbiddenException,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import { ROLES_KEY, UserRole } from './roles.decorator';
+import { ROLES_KEY } from './roles.decorator';
+import { type AppRole, normalizeRole } from './app-roles';
 import { PrismaService } from '../prisma/prisma.service';
+import { AuthenticatedRequest } from './authenticated-request.interface';
 
 /**
  * Guard that checks if the authenticated user has the required roles
- * WITH TENANT ISOLATION.
+ * WITH TENANT ISOLATION and ROLE NORMALIZATION.
  *
  * This guard should be used after SupabaseGuard to ensure user is authenticated.
  * It queries the user_roles table to verify the user has permission WITHIN their tenant.
+ *
+ * ROLE NORMALIZATION:
+ * - Converts legacy role names to canonical forms (e.g., school_admin -> admin)
+ * - Handles case-insensitive role matching
  *
  * SECURITY: Roles are only valid within the user's assigned tenant(s).
  *
@@ -31,7 +37,7 @@ export class RolesGuard implements CanActivate {
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
-    const requiredRoles = this.reflector.getAllAndOverride<UserRole[]>(
+    const requiredRoles = this.reflector.getAllAndOverride<AppRole[]>(
       ROLES_KEY,
       [context.getHandler(), context.getClass()],
     );
@@ -41,11 +47,15 @@ export class RolesGuard implements CanActivate {
       return true;
     }
 
-    const request = context.switchToHttp().getRequest();
-    const user = request.user; // Populated by SupabaseGuard via SupabaseStrategy
+    const request = context
+      .switchToHttp()
+      .getRequest<
+        AuthenticatedRequest & { tenantId?: string; userRoles?: AppRole[] }
+      >();
+    const user = request.user;
 
     // User ID can be in 'sub' (JWT standard) or 'userId' (our alias)
-    const userId = user?.sub || user?.userId;
+    const userId = user?.sub ?? user?.userId;
 
     if (!user || !userId) {
       throw new UnauthorizedException('User not authenticated');
@@ -93,7 +103,11 @@ export class RolesGuard implements CanActivate {
       }
     }
 
-    const userRoleStrings = userRoles.map((ur) => ur.role);
+    // NORMALIZE roles from database to canonical form
+    // This handles legacy aliases like school_admin -> admin
+    const normalizedUserRoles: AppRole[] = userRoles
+      .map((ur) => normalizeRole(ur.role))
+      .filter((r): r is AppRole => r !== null);
 
     // Attach tenant context to request for use in controllers
     if (tenantId) {
@@ -103,9 +117,12 @@ export class RolesGuard implements CanActivate {
       request.tenantId = userRoles[0].tenant_id;
     }
 
+    // Attach normalized roles to request for use in controllers
+    request.userRoles = normalizedUserRoles;
+
     // Check if user has any of the required roles
     const hasRole = requiredRoles.some((role) =>
-      userRoleStrings.includes(role),
+      normalizedUserRoles.includes(role),
     );
 
     if (!hasRole) {
@@ -121,21 +138,22 @@ export class RolesGuard implements CanActivate {
    * Extract tenant_id from various request locations
    * Priority: header > query > body
    */
-  private getTenantId(request: {
-    headers?: Record<string, string>;
-    query?: Record<string, string>;
-    body?: Record<string, string>;
-  }): string | undefined {
+  private getTenantId(request: AuthenticatedRequest): string | undefined {
     // Check header first (X-Tenant-ID)
     const headerTenant = request.headers?.['x-tenant-id'];
-    if (headerTenant) return headerTenant;
+    if (typeof headerTenant === 'string') return headerTenant;
 
     // Check query parameter
-    const queryTenant = request.query?.tenant_id || request.query?.tenantId;
+    const queryTenant =
+      (request.query?.tenant_id as string | undefined) ??
+      (request.query?.tenantId as string | undefined);
     if (queryTenant) return queryTenant;
 
     // Check body
-    const bodyTenant = request.body?.tenant_id || request.body?.tenantId;
+    const body = request.body as Record<string, unknown> | undefined;
+    const bodyTenant =
+      (body?.tenant_id as string | undefined) ??
+      (body?.tenantId as string | undefined);
     if (bodyTenant) return bodyTenant;
 
     return undefined;

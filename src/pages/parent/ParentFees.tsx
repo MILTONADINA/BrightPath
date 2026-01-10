@@ -30,8 +30,8 @@ import { StripePaymentDialog } from "@/components/fees/StripePaymentDialog";
 import { ManualPaymentDialog } from "@/components/fees/ManualPaymentDialog";
 import { BankTransferDialog } from "@/components/fees/BankTransferDialog";
 import { PaymentHistoryTimeline } from "@/components/fees/PaymentHistoryTimeline";
-import { useGenerateReceiptPDF } from "@/hooks/use-pdf";
-import { useInvoices } from "@/hooks/use-finance";
+import { useGenerateReceiptPDF } from "@/hooks/usePdf";
+import { useInvoices } from "@/hooks/useFinance";
 import { useFeatureConfigurationPrompt } from "@/hooks/useFeatureConfigurationPrompt";
 import {
   Select,

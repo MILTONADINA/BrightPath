@@ -20,7 +20,25 @@ export interface CalendarEvent {
     type: 'email' | 'push' | 'sms';
     minutesBefore: number;
   }>;
-  metadata?: Record<string, any>;
+  metadata?: Record<string, unknown>;
+}
+
+/** Database row shape for calendar_events table */
+interface CalendarEventRow {
+  id: string;
+  tenant_id: string;
+  title: string;
+  description: string | null;
+  start_date: string;
+  end_date: string;
+  event_type: string;
+  location: string | null;
+  recurrence_rule: string | null;
+  is_recurring: boolean | null;
+  created_by: string;
+  meeting_url: string | null;
+  created_at: string | null;
+  updated_at: string | null;
 }
 
 /**
@@ -54,8 +72,9 @@ export class CalendarService {
         recurrence_rule: recurrenceRule,
         is_recurring: !!event.recurrence,
         created_by:
-          event.metadata?.created_by || '00000000-0000-0000-0000-000000000000',
-        meeting_url: event.metadata?.meeting_url,
+          (event.metadata?.created_by as string) ||
+          '00000000-0000-0000-0000-000000000000',
+        meeting_url: event.metadata?.meeting_url as string | undefined,
         location: event.location,
       })
       .select()
@@ -66,12 +85,13 @@ export class CalendarService {
       throw new Error(`Failed to create calendar event: ${error.message}`);
     }
 
+    const row = created as CalendarEventRow;
     const fullEvent: CalendarEvent = {
       ...event,
-      id: created.id,
+      id: row.id,
     };
 
-    this.logger.log(`Calendar event created: ${created.id} - ${event.title}`);
+    this.logger.log(`Calendar event created: ${row.id} - ${event.title}`);
     return fullEvent;
   }
 
@@ -108,21 +128,25 @@ export class CalendarService {
       throw new Error(`Failed to fetch calendar events: ${error.message}`);
     }
 
-    return (events || []).map((e: any) => ({
-      id: e.id,
-      tenantId: e.tenant_id,
-      title: e.title,
-      description: e.description || undefined,
-      startDate: new Date(e.start_date),
-      endDate: new Date(e.end_date),
-      type: e.event_type as any,
-      location: e.location,
-      recurrence: e.recurrence_rule ? JSON.parse(e.recurrence_rule) : undefined,
-      metadata: {
-        created_by: e.created_by,
-        meeting_url: e.meeting_url,
-      },
-    }));
+    return ((events as CalendarEventRow[] | null) ?? []).map(
+      (e: CalendarEventRow) => ({
+        id: e.id,
+        tenantId: e.tenant_id,
+        title: e.title,
+        description: e.description ?? undefined,
+        startDate: new Date(e.start_date),
+        endDate: new Date(e.end_date),
+        type: e.event_type as CalendarEvent['type'],
+        location: e.location ?? undefined,
+        recurrence: e.recurrence_rule
+          ? (JSON.parse(e.recurrence_rule) as CalendarEvent['recurrence'])
+          : undefined,
+        metadata: {
+          created_by: e.created_by,
+          meeting_url: e.meeting_url,
+        },
+      }),
+    );
   }
 
   /**
@@ -149,7 +173,7 @@ export class CalendarService {
     eventId: string,
     updates: Partial<Omit<CalendarEvent, 'id' | 'tenantId'>>,
   ): Promise<CalendarEvent> {
-    const updateData: any = {
+    const updateData: Record<string, unknown> = {
       updated_at: new Date().toISOString(),
     };
 
@@ -157,7 +181,8 @@ export class CalendarService {
     if (updates.description !== undefined)
       updateData.description = updates.description;
     if (updates.type) updateData.event_type = updates.type;
-    if (updates.startDate) updateData.start_date = updates.startDate.toISOString();
+    if (updates.startDate)
+      updateData.start_date = updates.startDate.toISOString();
     if (updates.endDate) updateData.end_date = updates.endDate.toISOString();
     if (updates.location !== undefined) updateData.location = updates.location;
     if (updates.recurrence) {
@@ -180,21 +205,22 @@ export class CalendarService {
 
     this.logger.log(`Calendar event updated: ${eventId}`);
 
+    const row = updated as CalendarEventRow;
     return {
-      id: updated.id,
-      tenantId: updated.tenant_id,
-      title: updated.title,
-      description: updated.description || undefined,
-      startDate: new Date(updated.start_date),
-      endDate: new Date(updated.end_date),
-      type: updated.event_type as any,
-      location: updated.location,
-      recurrence: updated.recurrence_rule
-        ? JSON.parse(updated.recurrence_rule)
+      id: row.id,
+      tenantId: row.tenant_id,
+      title: row.title,
+      description: row.description ?? undefined,
+      startDate: new Date(row.start_date),
+      endDate: new Date(row.end_date),
+      type: row.event_type as CalendarEvent['type'],
+      location: row.location ?? undefined,
+      recurrence: row.recurrence_rule
+        ? (JSON.parse(row.recurrence_rule) as CalendarEvent['recurrence'])
         : undefined,
       metadata: {
-        created_by: updated.created_by,
-        meeting_url: updated.meeting_url,
+        created_by: row.created_by,
+        meeting_url: row.meeting_url,
       },
     };
   }
@@ -250,7 +276,7 @@ export class CalendarService {
           startDate: term.startDate,
           endDate: term.endDate,
           type: 'academic',
-          metadata: { created_by: '00000000-0000-0000-0000-000000000000' }, // Placeholder system user
+          metadata: { created_by: '00000000-0000-0000-0000-000000000000' },
         }),
       );
     }
@@ -279,7 +305,7 @@ export class CalendarService {
   /**
    * Export calendar to iCal format
    */
-  async exportToICal(events: CalendarEvent[]): Promise<string> {
+  exportToICal(events: CalendarEvent[]): Promise<string> {
     const icalEvents = events.map((event) => {
       return [
         'BEGIN:VEVENT',
@@ -295,13 +321,15 @@ export class CalendarService {
         .join('\r\n');
     });
 
-    return [
-      'BEGIN:VCALENDAR',
-      'VERSION:2.0',
-      'PRODID:-//BrightPath//SchoolHub//EN',
-      ...icalEvents,
-      'END:VCALENDAR',
-    ].join('\r\n');
+    return Promise.resolve(
+      [
+        'BEGIN:VCALENDAR',
+        'VERSION:2.0',
+        'PRODID:-//BrightPath//SchoolHub//EN',
+        ...icalEvents,
+        'END:VCALENDAR',
+      ].join('\r\n'),
+    );
   }
 
   /**

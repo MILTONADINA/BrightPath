@@ -161,33 +161,69 @@ export function isPaymentStatus(value: unknown): value is PaymentStatus {
 
 /**
  * Type guard for app role
+ * @see backend/src/auth/app-roles.ts for canonical list
  */
 export type AppRole =
+  | 'platform_admin'
+  | 'vendor'
+  | 'owner'
+  | 'org_admin'
   | 'admin'
   | 'principal'
+  | 'deputy_principal'
+  | 'deputy_academics'
+  | 'director_of_studies'
+  | 'senior_master'
+  | 'hod'
   | 'exam_officer'
   | 'finance'
+  | 'bursar'
   | 'teacher'
-  | 'student'
+  | 'class_teacher'
+  | 'librarian'
   | 'parent'
-  | 'owner'
-  | 'hod'
-  | 'vendor';
+  | 'student'
+  // University roles
+  | 'vice_chancellor'
+  | 'deputy_vice_chancellor'
+  | 'registrar'
+  | 'dean'
+  | 'lecturer'
+  | 'professor'
+  // TVET roles
+  | 'tvet_principal'
+  | 'instructor';
+
+const VALID_APP_ROLES: AppRole[] = [
+  'platform_admin',
+  'vendor',
+  'owner',
+  'org_admin',
+  'admin',
+  'principal',
+  'deputy_principal',
+  'deputy_academics',
+  'director_of_studies',
+  'senior_master',
+  'hod',
+  'exam_officer',
+  'finance',
+  'bursar',
+  'teacher',
+  'class_teacher',
+  'librarian',
+  'parent',
+  'student',
+  'vice_chancellor',
+  'deputy_vice_chancellor',
+  'registrar',
+  'dean',
+  'lecturer',
+  'professor',
+  'tvet_principal',
+  'instructor',
+];
 
 export function isAppRole(value: unknown): value is AppRole {
-  return (
-    typeof value === 'string' &&
-    [
-      'admin',
-      'principal',
-      'exam_officer',
-      'finance',
-      'teacher',
-      'student',
-      'parent',
-      'owner',
-      'hod',
-      'vendor',
-    ].includes(value)
-  );
+  return typeof value === 'string' && VALID_APP_ROLES.includes(value as AppRole);
 }

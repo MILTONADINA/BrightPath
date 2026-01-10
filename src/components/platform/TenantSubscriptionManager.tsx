@@ -2,23 +2,20 @@ import { useState } from "react";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import CircularProgress from "@mui/material/CircularProgress";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { query } from "@/lib/supabase-query";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
-import { useToast } from "@/hooks/use-toast";
+import { useToast } from "@/hooks/useToast";
 import { formatDistanceToNow } from "date-fns";
-import type { Database } from "@/integrations/supabase/types";
-
-type SubscriptionPlan = Database["public"]["Tables"]["subscription_plans"]["Row"];
-type TenantAddon = Database["public"]["Tables"]["tenant_addons"]["Row"];
-type TenantSubscription = Database["public"]["Tables"]["tenant_subscription"]["Row"];
-
-interface TenantSubscriptionWithPlan extends TenantSubscription {
-  subscription_plans: SubscriptionPlan;
-}
+import {
+  fetchSubscriptionPlans,
+  fetchTenantSubscription,
+  upsertTenantSubscription,
+  SubscriptionPlan,
+  TenantSubscription,
+} from "@/lib/api/platform";
 
 interface TenantSubscriptionManagerProps {
   tenantId: string;
@@ -31,79 +28,25 @@ export function TenantSubscriptionManager({ tenantId }: TenantSubscriptionManage
   const queryClient = useQueryClient();
   const [selectedPlanId, setSelectedPlanId] = useState<string>("");
 
-  const { data: subscription, isLoading: isLoadingSub } = useQuery<TenantSubscriptionWithPlan | null>({
+  // Fetch subscription via backend API
+  const { data: subscription, isLoading: isLoadingSub } = useQuery<TenantSubscription | null>({
     queryKey: ["tenant-subscription", tenantId],
-    queryFn: async () => {
-      const result = await query
-        .from("tenant_subscription")
-        .select(`
-          *,
-          subscription_plans(
-            id,
-            name,
-            tier,
-            monthly_price,
-            annual_price
-          )
-        `)
-        .eq("tenant_id", tenantId)
-        .single();
-
-      if (result.error && result.error.code !== 'PGRST116') throw result.error;
-      return result.data as TenantSubscriptionWithPlan | null;
-    },
+    queryFn: () => fetchTenantSubscription(tenantId),
   });
 
+  // Fetch subscription plans via backend API
   const { data: plans } = useQuery<SubscriptionPlan[]>({
     queryKey: ["subscription-plans"],
-    queryFn: async () => {
-      const result = await query
-        .from("subscription_plans")
-        .select("id, name, tier, monthly_price, annual_price, max_schools, max_students, features")
-        .order("monthly_price", { ascending: true });
-
-      if (result.error) throw result.error;
-      return (result.data || []) as SubscriptionPlan[];
-    },
+    queryFn: fetchSubscriptionPlans,
   });
 
-  const { data: addons } = useQuery<TenantAddon[]>({
-    queryKey: ["tenant-addons", tenantId],
-    queryFn: async () => {
-      const result = await query
-        .from("tenant_addons")
-        .select("id, tenant_id, addon_key, limit_value, is_active")
-        .eq("tenant_id", tenantId)
-        .eq("is_active", true);
-
-      if (result.error) throw result.error;
-      return (result.data || []) as TenantAddon[];
-    },
-  });
-
+  // Update subscription mutation via backend API
   const updateSubscription = useMutation({
     mutationFn: async (planId: string) => {
-      if (!subscription) {
-        const result = await query
-          .from("tenant_subscription")
-          .insert({
-            tenant_id: tenantId,
-            plan_id: planId,
-            status: "active",
-            current_period_start: new Date().toISOString(),
-            current_period_end: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
-          });
-        if (result.error) throw result.error;
-      } else {
-        const result = await query
-          .from("tenant_subscription")
-          .update({
-            plan_id: planId,
-            status: "active",
-          })
-          .eq("tenant_id", tenantId);
-        if (result.error) throw result.error;
-      }
+      return upsertTenantSubscription(tenantId, {
+        plan_id: planId,
+        status: "active",
+      });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["tenant-subscription", tenantId] });
@@ -131,7 +74,7 @@ export function TenantSubscriptionManager({ tenantId }: TenantSubscriptionManage
     );
   }
 
-  const currentPlan = subscription?.subscription_plans;
+  const currentPlan = subscription?.plan_catalog;
 
   return (
     <div className="space-y-6">
@@ -142,7 +85,6 @@ export function TenantSubscriptionManager({ tenantId }: TenantSubscriptionManage
             <div className="flex items-center justify-between">
               <div>
                 <p className="font-medium text-lg">{currentPlan.name}</p>
-                <p className="text-sm text-muted-foreground capitalize">{currentPlan.tier} tier</p>
               </div>
               <Badge variant={subscription.status === "active" ? "default" : "secondary"}>
                 {subscription.status}
@@ -153,7 +95,7 @@ export function TenantSubscriptionManager({ tenantId }: TenantSubscriptionManage
               <div>
                 <p className="text-muted-foreground">Price</p>
                 <p className="font-medium">
-                  ${currentPlan.monthly_price}/mo
+                  ${currentPlan.price}/mo
                 </p>
               </div>
               {subscription.current_period_end && (
@@ -173,25 +115,6 @@ export function TenantSubscriptionManager({ tenantId }: TenantSubscriptionManage
         )}
       </div>
 
-      {addons && addons.length > 0 && (
-        <div className="space-y-2">
-          <Label className="text-base font-semibold">Active Add-ons</Label>
-          <div className="space-y-2">
-            {addons.map((addon) => (
-              <div key={addon.id} className="p-3 border rounded-lg flex items-center justify-between">
-                <div>
-                  <p className="font-medium">{addon.addon_key}</p>
-                  {addon.limit_value && (
-                    <p className="text-sm text-muted-foreground">Limit: {addon.limit_value}</p>
-                  )}
-                </div>
-                <CheckCircleIcon className="h-4 w-4 text-green-600" />
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-
       <Separator />
 
       <div className="space-y-3">
@@ -204,7 +127,7 @@ export function TenantSubscriptionManager({ tenantId }: TenantSubscriptionManage
             <SelectContent>
               {plans?.map((plan) => (
                 <SelectItem key={plan.id} value={plan.id}>
-                  {plan.name} - ${plan.monthly_price}/mo ({plan.tier})
+                  {plan.name} - ${plan.price}/mo
                 </SelectItem>
               ))}
             </SelectContent>
@@ -234,11 +157,15 @@ export function TenantSubscriptionManager({ tenantId }: TenantSubscriptionManage
               <div className="flex items-center justify-between">
                 <div>
                   <p className="font-medium">{plan.name}</p>
-                  <p className="text-xs text-muted-foreground capitalize">{plan.tier} tier</p>
+                  {currentPlan?.id === plan.id && (
+                    <div className="flex items-center text-xs text-muted-foreground">
+                      <CheckCircleIcon className="h-3 w-3 mr-1 text-green-600" />
+                      Current plan
+                    </div>
+                  )}
                 </div>
                 <div className="text-right">
-                  <p className="font-medium">${plan.monthly_price}/mo</p>
-                  <p className="text-xs text-muted-foreground">${plan.annual_price}/yr</p>
+                  <p className="font-medium">${plan.price}/mo</p>
                 </div>
               </div>
             </div>

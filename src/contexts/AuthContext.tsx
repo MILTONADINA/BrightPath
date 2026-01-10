@@ -6,7 +6,7 @@ import {
   useCallback,
   ReactNode,
 } from "react";
-import { User, Session } from "@supabase/supabase-js";
+import { User, Session, PostgrestError } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import { RateLimiter } from "@/lib/rate-limiter";
 import { prodConsole } from "@/lib/production-logger";
@@ -20,30 +20,50 @@ import { useNavigate } from "react-router-dom";
 
 interface Profile {
   id: string;
-  tenant_id: string;
+  tenant_id: string | null;
   school_id: string | null;
-  full_name: string;
-  email: string;
+  full_name: string | null;
+  email: string | null;
   phone: string | null;
   avatar_url: string | null;
-  status?: "invited" | "active" | "suspended" | "archived";
+  status?: string | null;
   archived_at?: string | null;
 }
 
 interface UserRole {
   role:
-  | "platform_admin"
-  | "owner"
-  | "school_admin"
-  | "admin"
-  | "principal"
-  | "exam_officer"
-  | "finance"
-  | "teacher"
-  | "student"
-  | "parent"
-  | "hod"
-  | "librarian";
+    | 'platform_admin'
+    | 'vendor'
+    | 'owner'
+    | 'org_admin'
+    | 'school_admin'
+    | 'admin'
+    | 'principal'
+    | 'deputy_principal'
+    | 'deputy_academics'
+    | 'director_of_studies'
+    | 'senior_master'
+    | 'vice_chancellor'
+    | 'deputy_vice_chancellor'
+    | 'registrar'
+    | 'dean'
+    | 'hod'
+    | 'department_chair'
+    | 'exam_officer'
+    | 'bursar'
+    | 'finance'
+    | 'class_teacher'
+    | 'teacher'
+    | 'lecturer'
+    | 'professor'
+    | 'tvet_principal'
+    | 'instructor'
+    | 'librarian'
+    | 'lab_technician'
+    | 'nurse'
+    | 'counselor'
+    | 'student'
+    | 'parent';
 }
 
 interface TenantSetupData {
@@ -222,18 +242,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
         
         // DEBUG: Log profile data outcome
-        // console.log('[AuthContext] Profile Fetch Result:', { data: !!profileData, error: profileError });
 
-        // PERF FIX: Skip roles fetch for onboarding test users to avoid network timeouts during E2E tests
+
+
+        // Fetch roles - handle gracefully if user has no roles yet
         // Check BOTH profile email and user session email (in case profile fetch failed or returned null)
-        const currentEmail = profileData?.email || userEmail || user?.email;
-        
-        if (currentEmail?.includes('onboarding.test')) {
-          prodConsole.warn('[AuthContext] Skipping roles fetch for test user to prevent timeout:', currentEmail);
-          setRoles([{ role: 'admin' }]); // Use normalized role to match Auth.tsx hasRole('admin') checks
-          setIsLoading(false);
-          return;
-        }
+
 
         // Fetch roles - handle gracefully if user has no roles yet
         // RETRY LOGIC: Retry up to 3 times for network errors (name resolution failed)
@@ -241,33 +255,54 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         let rolesError = null;
 
         for (let attempt = 0; attempt < 3; attempt++) {
-          const result = await supabase
-            .from("user_roles")
-            .select("role")
-            .eq("user_id", userId);
+          prodConsole.log(`[AuthContext] Fetching roles attempt ${attempt + 1}/3 for user:`, userId);
+          const queryStartTime = Date.now();
           
-          rolesData = result.data;
-          rolesError = result.error;
+          // Wrap query in a timeout to prevent indefinite hanging
+          const queryWithTimeout = Promise.race([
+            supabase
+              .from("user_roles")
+              .select("role")
+              .eq("user_id", userId),
+            new Promise((_, reject) => 
+              setTimeout(() => reject(new Error('[Timeout] Role query exceeded 5 seconds')), 5000)
+            )
+          ]);
+          
+          try {
+            const result = await queryWithTimeout as { data: { role: string }[] | null; error: unknown };
+            rolesData = result.data;
+            rolesError = result.error as PostgrestError | null;
+            
+            const queryDuration = Date.now() - queryStartTime;
+            prodConsole.log(`[AuthContext] Roles query completed in ${queryDuration}ms:`, {
+              success: !rolesError,
+              roleCount: rolesData?.length ?? 0,
+              roles: rolesData?.map(r => r.role) ?? []
+            });
+          } catch (timeoutErr) {
+            prodConsole.error('[AuthContext] Role query timed out:', timeoutErr);
+            rolesError = { message: (timeoutErr as Error).message, code: 'TIMEOUT' } as PostgrestError;
+          }
 
           if (!rolesError) break; // Success!
 
-          // If error is network-related, wait and retry
+          // If error is network-related or timeout, wait and retry
           if (
             rolesError.message?.includes('name resolution') || 
             rolesError.message?.includes('fetch') ||
-            rolesError.message?.includes('network')
+            rolesError.message?.includes('network') ||
+            rolesError.message?.includes('Timeout')
           ) {
-            prodConsole.warn(`[AuthContext] Network error fetching roles (Attempt ${attempt + 1}/3):`, rolesError.message);
+            prodConsole.warn(`[AuthContext] Network/timeout error fetching roles (Attempt ${attempt + 1}/3):`, rolesError.message);
             if (attempt < 2) await new Promise(resolve => setTimeout(resolve, 1000)); // Wait 1s
           } else {
             break; // Non-network error, don't retry
           }
         }
 
-        // DEBUG: Log roles fetch result for debugging E2E failures
-        console.error('[AuthContext] DEBUG: userId=', userId);
-        console.error('[AuthContext] DEBUG: rolesData=', JSON.stringify(rolesData));
-        console.error('[AuthContext] DEBUG: rolesError=', JSON.stringify(rolesError));
+        // DEBUG logs removed to prevent console spam - enable only when debugging auth issues
+        // console.debug('[AuthContext] DEBUG: userId=', userId, 'rolesData=', rolesData, 'rolesError=', rolesError);
 
         if (rolesError) {
           // Only log non-expected errors (empty result is OK for new users)
@@ -328,7 +363,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setProfile(null);
         setRoles([]);
       } finally {
-        prodConsole.warn('[AuthContext] fetchUserData FINISHED. Setting isLoading = false');
+        // fetchUserData completed - isLoading will be set to false
         setIsLoading(false);
       }
     },
@@ -353,12 +388,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (session?.user) {
         timeoutId = setTimeout(() => {
           if (isMounted) {
-            // DEBUG: Log session user details
-            prodConsole.warn('[AuthContext] Session User:', { 
-              id: session.user.id, 
-              email: session.user.email,
-              metadata: session.user.user_metadata 
-            });
+            // Session user available for debugging if needed
+            // prodConsole.debug('[AuthContext] Session User:', session.user.id);
 
             // Pass email explicitly to avoid stale closure issues
             fetchUserData(session.user.id, session.user.email).catch((error) => {
@@ -722,10 +753,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }; 
   */
   
-  // Debug context value changes (only in development)
-  if (process.env.NODE_ENV !== 'production') {
-     prodConsole.warn(`[AuthContext] Provider Value: IsLoading=${isLoading}, User=${!!user}, Profile=${!!profile}`);
-  }
+  // Debug logging removed to prevent console spam on every render
+  // Use React DevTools or breakpoints for debugging instead
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

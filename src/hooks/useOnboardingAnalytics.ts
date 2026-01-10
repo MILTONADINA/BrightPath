@@ -1,29 +1,9 @@
 import { useQuery } from '@tanstack/react-query';
-import { supabase } from '@/integrations/supabase/client';
+import * as analyticsApi from '@/lib/api/analytics';
+import { useAuth } from '@/contexts/AuthContext';
 
-export interface OnboardingFunnelData {
-  total_started: number;
-  step_completion: StepMetrics[];
-  overall_completion_rate: number;
-  avg_completion_time: number;
-}
-
-export interface StepMetrics {
-  step_name: string;
-  step_order: number;
-  completed: number;
-  abandoned: number;
-  avg_time_spent: number;
-  conversion_rate: number;
-}
-
-export interface EngagementMetrics {
-  date: string;
-  active_users: number;
-  engaged_users: number;
-  total_events: number;
-  avg_session_duration: number;
-}
+// Re-export types from API
+export type { OnboardingFunnelData, StepMetrics, EngagementMetrics } from '@/lib/api/analytics';
 
 /**
  * Hook to fetch onboarding funnel analytics data
@@ -32,18 +12,15 @@ export function useOnboardingFunnelData(
   startDate?: Date,
   endDate?: Date
 ) {
-  return useQuery({
-    queryKey: ['onboarding-funnel', startDate?.toISOString(), endDate?.toISOString()],
-    queryFn: async () => {
-      const { data, error } = await supabase.rpc('get_onboarding_funnel_data', {
-        p_tenant_id: (await supabase.auth.getUser()).data.user?.user_metadata?.tenant_id,
-        p_start_date: startDate?.toISOString(),
-        p_end_date: endDate?.toISOString(),
-      });
+  const { profile } = useAuth();
 
-      if (error) throw error;
-      return data as OnboardingFunnelData;
+  return useQuery({
+    queryKey: ['onboarding-funnel', profile?.tenant_id, startDate?.toISOString(), endDate?.toISOString()],
+    queryFn: async () => {
+      if (!profile?.tenant_id) return null;
+      return analyticsApi.getOnboardingFunnelData(profile.tenant_id, startDate, endDate);
     },
+    enabled: !!profile?.tenant_id,
     staleTime: 5 * 60 * 1000, // 5 minutes
   });
 }
@@ -57,22 +34,9 @@ export function useTrackOnboardingEvent() {
     stepName?: string,
     startedAt?: Date,
     completedAt?: Date,
-    metadata?: Record<string, any>
+    metadata?: Record<string, unknown>
   ) => {
-    const { data, error } = await supabase.rpc('track_onboarding_event', {
-      p_event_type: eventType,
-      p_step_name: stepName,
-      p_started_at: startedAt?.toISOString(),
-      p_completed_at: completedAt?.toISOString(),
-      p_metadata: metadata,
-    });
-
-    if (error) {
-      console.error('Failed to track onboarding event:', error);
-      return null;
-    }
-
-    return data;
+    return analyticsApi.trackOnboardingEvent(eventType, stepName, startedAt, completedAt, metadata);
   };
 }
 
@@ -83,17 +47,7 @@ export function useEngagementMetrics(days: number = 30) {
   return useQuery({
     queryKey: ['engagement-metrics', days],
     queryFn: async () => {
-      const startDate = new Date();
-      startDate.setDate(startDate.getDate() - days);
-
-      const { data, error } = await supabase
-        .from('user_engagement_metrics')
-        .select('*')
-        .gte('date', startDate.toISOString())
-        .order('date', { ascending: true });
-
-      if (error) throw error;
-      return data as EngagementMetrics[];
+      return analyticsApi.fetchEngagementMetrics(days);
     },
     staleTime: 10 * 60 * 1000, // 10 minutes
   });

@@ -4,6 +4,18 @@ import { DataExportService } from './export.service';
 import { SupabaseService } from '../supabase/supabase.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 
+/**
+ * Type-safe string extraction from unknown types.
+ * Returns fallback if value is null, undefined, or not a string.
+ */
+function asString(value: unknown, fallback = ''): string {
+  if (value === null || value === undefined) return fallback;
+  if (typeof value === 'string') return value;
+  if (typeof value === 'number' || typeof value === 'boolean')
+    return String(value);
+  return fallback;
+}
+
 @Controller('export')
 @UseGuards(SupabaseGuard)
 export class ExportController {
@@ -43,22 +55,34 @@ export class ExportController {
       return;
     }
 
-    const flattenedStudents = (students || []).map((s: any) => {
-      const enrollment = s.student_enrollments?.find(
-        (e: any) => e.status === 'enrolled',
-      );
-      return {
-        admission_number: s.admission_number,
-        first_name: s.first_name || s.profiles?.full_name?.split(' ')[0] || '',
-        last_name:
-          s.last_name ||
-          s.profiles?.full_name?.split(' ').slice(1).join(' ') ||
-          '',
-        grade_level: enrollment?.grade_levels?.name || 'N/A',
-        current_status: s.current_status,
-        enrollment_date: enrollment?.enrollment_date || null,
-      };
-    });
+    const flattenedStudents = (students || []).map(
+      (s: Record<string, unknown>) => {
+        const enrollments = s.student_enrollments as
+          | Array<Record<string, unknown>>
+          | undefined;
+        const enrollment = enrollments?.find(
+          (e: Record<string, unknown>) => e.status === 'enrolled',
+        );
+        const profiles = s.profiles as Record<string, unknown> | undefined;
+        const gradeLevels = enrollment?.grade_levels as
+          | Record<string, unknown>
+          | undefined;
+        return {
+          admission_number: s.admission_number,
+          first_name:
+            asString(s.first_name) ||
+            asString(profiles?.full_name).split(' ')[0] ||
+            '',
+          last_name:
+            asString(s.last_name) ||
+            asString(profiles?.full_name).split(' ').slice(1).join(' ') ||
+            '',
+          grade_level: asString(gradeLevels?.name, 'N/A'),
+          current_status: s.current_status,
+          enrollment_date: enrollment?.enrollment_date || null,
+        };
+      },
+    );
 
     const { data, mimeType, extension } =
       await this.exportService.exportStudents(flattenedStudents, format);
@@ -104,13 +128,16 @@ export class ExportController {
       return;
     }
 
-    const flattenedGrades = (grades || []).map((g: any) => ({
-      subject_name: g.subjects?.name || 'N/A',
-      score: Number(g.marks_obtained) || 0,
-      grade: g.grade || 'N/A',
-      teacher_name: g.teacher_name || 'N/A',
-      comments: g.remarks || '',
-    }));
+    const flattenedGrades = (grades || []).map((g: Record<string, unknown>) => {
+      const subjects = g.subjects as Record<string, unknown> | undefined;
+      return {
+        subject_name: asString(subjects?.name, 'N/A'),
+        score: Number(g.marks_obtained) || 0,
+        grade: (g.grade as string) || 'N/A',
+        teacher_name: (g.teacher_name as string) || 'N/A',
+        comments: (g.remarks as string) || '',
+      };
+    });
 
     const { data, mimeType, extension } = await this.exportService.exportGrades(
       flattenedGrades,

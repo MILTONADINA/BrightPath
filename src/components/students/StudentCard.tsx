@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useNavigate } from "react-router-dom";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Student } from "@/hooks/use-students";
+import { Student } from "@/hooks/useStudents";
 
 interface StudentCardProps {
   student: Student;
@@ -76,7 +76,7 @@ export function StudentCard({ student, isSelected, onSelect, onDelete }: Student
                 <MailIcon className="h-7 w-7 sm:h-6 sm:w-6 md:h-5 md:w-5 lg:h-4 lg:w-4 text-muted-foreground shrink-0" />
                 <a
                   href={`mailto:${student.email}`}
-                  className="text-primary hover:underline truncate touch-manipulation min-h-[44px] sm:min-h-0 flex items-center"
+                  className="text-primary hover:underline truncate touch-target-sm sm:min-h-0 flex items-center"
                   onClick={(e) => e.stopPropagation()}
                 >
                   {student.email}
@@ -89,7 +89,7 @@ export function StudentCard({ student, isSelected, onSelect, onDelete }: Student
                 <PhoneIcon className="h-7 w-7 sm:h-6 sm:w-6 md:h-5 md:w-5 lg:h-4 lg:w-4 text-muted-foreground shrink-0" />
                 <a
                   href={`tel:${student.phone}`}
-                  className="text-primary hover:underline touch-manipulation min-h-[44px] sm:min-h-0 flex items-center"
+                  className="text-primary hover:underline touch-target-sm sm:min-h-0 flex items-center"
                   onClick={(e) => e.stopPropagation()}
                 >
                   {student.phone}

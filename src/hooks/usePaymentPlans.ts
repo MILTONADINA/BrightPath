@@ -4,24 +4,14 @@
  */
 
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import * as financialApi from "@/lib/api/financial";
 import { useAuth } from "@/contexts/AuthContext";
-import { useToast } from "@/hooks/use-toast";
+import { useToast } from "@/hooks/useToast";
+import { requirePermission } from "@/lib/authorization/checkPermissions";
+import { logAuditEvent } from "@/lib/audit/auditLogger";
 
-export interface PaymentPlan {
-  id: string;
-  tenant_id: string;
-  student_id: string;
-  invoice_id: string | null;
-  total_amount: number;
-  installment_amount: number;
-  frequency: 'weekly' | 'biweekly' | 'monthly';
-  start_date: string;
-  num_installments: number;
-  installments_paid: number;
-  status: 'active' | 'completed' | 'defaulted' | 'cancelled';
-  created_at: string;
-}
+// Re-export types from API
+export type { PaymentPlan } from "@/lib/api/financial";
 
 export function usePaymentPlans(studentId?: string) {
   const { profile } = useAuth();
@@ -31,36 +21,32 @@ export function usePaymentPlans(studentId?: string) {
   const { data: plans, isLoading } = useQuery({
     queryKey: ["payment-plans", studentId, profile?.tenant_id],
     queryFn: async () => {
-      let query = supabase
-        .from("payment_plans")
-        .select("id, tenant_id, student_id, invoice_id, total_amount, installment_amount, frequency, start_date, num_installments, installments_paid, status, created_at")
-        .eq("tenant_id", profile?.tenant_id ?? "")
-        .order("created_at", { ascending: false });
-
-      if (studentId) {
-        query = query.eq("student_id", studentId);
-      }
-
-      const { data, error } = await query;
-      if (error) throw error;
-      return data as PaymentPlan[];
+      if (!profile?.tenant_id) return [];
+      return financialApi.fetchPaymentPlans(profile.tenant_id, studentId);
     },
     enabled: !!profile?.tenant_id,
   });
 
   const createMutation = useMutation({
-    mutationFn: async (planData: Omit<PaymentPlan, 'id' | 'created_at' | 'tenant_id' | 'installments_paid' | 'status'>) => {
-      const { data, error } = await supabase
-        .from("payment_plans")
-        .insert({
-          ...planData,
-          tenant_id: profile?.tenant_id ?? "",
-        })
-        .select()
-        .single();
+    mutationFn: async (planData: Omit<financialApi.PaymentPlan, 'id' | 'created_at' | 'tenant_id' | 'installments_paid' | 'status'>) => {
+      if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
 
-      if (error) throw error;
-      return data;
+      // Authorization check
+      await requirePermission(profile.id, "create", "payments");
+
+      const result = await financialApi.createPaymentPlan(planData, profile.tenant_id);
+
+      // Audit log
+      await logAuditEvent({
+        userId: profile.id,
+        tenantId: profile.tenant_id,
+        action: "payment_plan.created",
+        entityType: "payment_plan",
+        entityId: result?.id,
+        details: { studentId: planData.student_id, totalAmount: planData.total_amount, numInstallments: planData.num_installments },
+      });
+
+      return result;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["payment-plans"] });
@@ -80,21 +66,31 @@ export function usePaymentPlans(studentId?: string) {
 
   const recordPaymentMutation = useMutation({
     mutationFn: async ({ planId, amount }: { planId: string; amount: number }) => {
+      if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
+
+      // Authorization check
+      await requirePermission(profile.id, "update", "payments", planId);
+
       const plan = plans?.find(p => p.id === planId);
       if (!plan) throw new Error("Plan not found");
 
       const newInstallmentsPaid = plan.installments_paid + 1;
-      const newStatus = newInstallmentsPaid >= plan.num_installments ? 'completed' : 'active';
+      const newStatus: financialApi.PaymentPlan['status'] = 
+        newInstallmentsPaid >= plan.num_installments ? 'completed' : 'active';
 
-      const { error } = await supabase
-        .from("payment_plans")
-        .update({
-          installments_paid: newInstallmentsPaid,
-          status: newStatus,
-        })
-        .eq("id", planId);
+      const result = await financialApi.updatePaymentPlanProgress(planId, newInstallmentsPaid, newStatus);
 
-      if (error) throw error;
+      // Audit log
+      await logAuditEvent({
+        userId: profile.id,
+        tenantId: profile.tenant_id,
+        action: "payment_plan.payment_recorded",
+        entityType: "payment_plan",
+        entityId: planId,
+        details: { amount, installmentNumber: newInstallmentsPaid, newStatus },
+      });
+
+      return result;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["payment-plans"] });

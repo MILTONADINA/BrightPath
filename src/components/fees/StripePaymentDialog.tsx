@@ -11,7 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { Invoice } from "@/types/common";
 import { formatCurrency } from "@/lib/utils";
 import { useInitiateStripePayment, useStripePaymentStatus } from "@/hooks/useStripe";
-import { useToast } from "@/hooks/use-toast";
+import { useToast } from "@/hooks/useToast";
 
 interface StripePaymentDialogProps {
   open: boolean;

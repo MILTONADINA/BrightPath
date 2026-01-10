@@ -4,7 +4,7 @@ import DownloadIcon from "@mui/icons-material/Download";
 import ErrorIcon from "@mui/icons-material/Error";
 import SecurityIcon from "@mui/icons-material/Security";
 import { useMutation } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { invokeEdgeFunction } from "@/lib/services/edgeFunctionService";
 import { useAuth } from "@/contexts/AuthContext";
 import {
   Card,
@@ -37,12 +37,7 @@ export function GDPRTools() {
 
   const exportTenantData = useMutation({
     mutationFn: async () => {
-      const { data, error } = await supabase.functions.invoke(
-        "gdpr-export-data"
-      );
-
-      if (error) throw error;
-      return data;
+      return invokeEdgeFunction<Record<string, unknown>>("gdpr-export-data");
     },
     onSuccess: (data) => {
       const blob = new Blob([JSON.stringify(data, null, 2)], {
@@ -61,15 +56,7 @@ export function GDPRTools() {
 
   const deleteTenantData = useMutation({
     mutationFn: async (reason: string) => {
-      const { data, error } = await supabase.functions.invoke(
-        "gdpr-delete-data",
-        {
-          body: { reason },
-        }
-      );
-
-      if (error) throw error;
-      return data;
+      return invokeEdgeFunction<{ success: boolean }>("gdpr-delete-data", { reason });
     },
     onSuccess: () => {
       toast.success("Data deletion request submitted successfully");

@@ -4,8 +4,11 @@ import CancelIcon from "@mui/icons-material/Cancel";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import PersonIcon from "@mui/icons-material/Person";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { backendApi } from "@/lib/backend-api";
-import { supabase } from "@/integrations/supabase/client";
+import {
+  fetchTransferRequests,
+  reviewTransferRequest,
+  TransferRequest,
+} from "@/lib/api/platform";
 import {
   Card,
   CardContent,
@@ -24,67 +27,23 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
-import { useToast } from "@/hooks/use-toast";
+import { useToast } from "@/hooks/useToast";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
-
-interface TransferRequest {
-  id: string;
-  tenant_id: string;
-  school_id: string;
-  current_principal_id: string | null;
-  requested_principal_id: string;
-  requested_by: string;
-  status: string;
-  reason: string | null;
-  rejection_reason: string | null;
-  created_at: string;
-  schools: {
-    name: string;
-  };
-  current_principal: {
-    full_name: string;
-  } | null;
-  requested_principal: {
-    full_name: string;
-    email: string;
-  };
-  requester: {
-    full_name: string;
-  };
-}
 
 export function PrincipalTransferRequests() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  const [selectedRequest, setSelectedRequest] = useState<TransferRequest | null>(
-    null
-  );
-  const [reviewAction, setReviewAction] = useState<"approve" | "reject" | null>(
-    null
-  );
+  const [selectedRequest, setSelectedRequest] = useState<TransferRequest | null>(null);
+  const [reviewAction, setReviewAction] = useState<"approve" | "reject" | null>(null);
   const [rejectionReason, setRejectionReason] = useState("");
 
+  // Query: Fetch transfer requests via backend API
   const { data: requests, isLoading } = useQuery({
     queryKey: ["principal-transfer-requests"],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("principal_transfer_requests")
-        .select(
-          `
-          *,
-          schools (name),
-          current_principal:profiles!principal_transfer_requests_current_principal_id_fkey (full_name),
-          requested_principal:profiles!principal_transfer_requests_requested_principal_id_fkey (full_name, email),
-          requester:profiles!principal_transfer_requests_requested_by_fkey (full_name)
-        `
-        )
-        .order("created_at", { ascending: false });
-
-      if (error) throw error;
-      return data as TransferRequest[];
-    },
+    queryFn: fetchTransferRequests,
   });
 
+  // Mutation: Review transfer request via backend API
   const reviewMutation = useMutation({
     mutationFn: async ({
       requestId,
@@ -95,82 +54,26 @@ export function PrincipalTransferRequests() {
       action: "approve" | "reject";
       reason?: string;
     }) => {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) throw new Error("Not authenticated");
-
-      // Update request status
-      // @ts-expect-error - New table not in types yet
-      const { error: updateError } = await (supabase as Record<string, unknown>)
-        .from("principal_transfer_requests")
-        .update({
-          status: action === "approve" ? "approved" : "rejected",
-          rejection_reason: reason,
-          reviewed_by: user.id,
-          reviewed_at: new Date().toISOString(),
-        })
-        .eq("id", requestId);
-
-      if (updateError) throw updateError;
-
-      // If approved, update roles
-      if (action === "approve") {
-        const request = requests?.find((r) => r.id === requestId);
-        if (!request) throw new Error("Request not found");
-
-        // Remove principal role from current principal if exists
-        if (request.current_principal_id) {
-          await supabase
-            .from("user_roles")
-            .delete()
-            .eq("user_id", request.current_principal_id)
-            .eq("school_id", request.school_id)
-            .eq("role", "principal");
-        }
-
-        // Assign principal role to new principal via API
-        await backendApi.put(`/user-roles/${request.requested_principal_id}`, {
-          roles: ["principal"],
-          tenant_id: request.tenant_id,
-          school_id: request.school_id,
-        });
-
-        // Record in audit
-        // @ts-expect-error - New table not in types yet
-        await (supabase as Record<string, unknown>).from("role_assignment_audit").insert({
-          tenant_id: request.tenant_id,
-          user_id: request.requested_principal_id,
-          role: "principal",
-          action: "granted",
-          school_id: request.school_id,
-          granted_by: user.id,
-          reason: `Principal transfer approved - ${request.reason}`,
-        });
-      }
+      return reviewTransferRequest(requestId, { action, reason });
     },
-    onSuccess: (_, variables) => {
+    onSuccess: (result, variables) => {
       toast({
         title: variables.action === "approve" ? "Transfer Approved" : "Transfer Rejected",
-        description:
-          variables.action === "approve"
-            ? "Principal role has been transferred"
-            : "Transfer request has been rejected",
+        description: result.message,
       });
       queryClient.invalidateQueries({ queryKey: ["principal-transfer-requests"] });
       closeDialog();
     },
-    onError: (error: unknown) => {
+    onError: (error: Error) => {
       toast({
         title: "Error",
-        description: (error instanceof Error ? error.message : String(error)),
+        description: error.message,
         variant: "destructive",
       });
     },
   });
 
-  const openDialog = (
-    request: TransferRequest,
-    action: "approve" | "reject"
-  ) => {
+  const openDialog = (request: TransferRequest, action: "approve" | "reject") => {
     setSelectedRequest(request);
     setReviewAction(action);
     setRejectionReason("");
@@ -222,7 +125,7 @@ export function PrincipalTransferRequests() {
                         <div className="flex items-center gap-2">
                           <PersonIcon className="h-4 w-4 text-muted-foreground" />
                           <span className="font-medium">
-                            {request.schools.name}
+                            {request.tenant_name}
                           </span>
                           <Badge variant="outline">
                             <AccessTimeIcon className="h-3 w-3 mr-1" />
@@ -234,7 +137,7 @@ export function PrincipalTransferRequests() {
                           <div>
                             <p className="text-muted-foreground">Current Principal</p>
                             <p className="font-medium">
-                              {request.current_principal?.full_name || "None"}
+                              {request.from_principal?.full_name || "None"}
                             </p>
                           </div>
                           <div>
@@ -242,10 +145,10 @@ export function PrincipalTransferRequests() {
                               Requested Principal
                             </p>
                             <p className="font-medium">
-                              {request.requested_principal.full_name}
+                              {request.to_principal.full_name}
                             </p>
                             <p className="text-xs text-muted-foreground">
-                              {request.requested_principal.email}
+                              {request.to_principal.email}
                             </p>
                           </div>
                         </div>
@@ -258,7 +161,7 @@ export function PrincipalTransferRequests() {
                         )}
 
                         <p className="text-xs text-muted-foreground">
-                          Requested by {request.requester.full_name} on{" "}
+                          Requested on{" "}
                           {new Date(request.created_at).toLocaleDateString()}
                         </p>
                       </div>
@@ -309,9 +212,9 @@ export function PrincipalTransferRequests() {
                   className="flex items-center justify-between p-3 border rounded-lg"
                 >
                   <div>
-                    <p className="font-medium">{request.schools.name}</p>
+                    <p className="font-medium">{request.tenant_name}</p>
                     <p className="text-sm text-muted-foreground">
-                      {request.requested_principal.full_name}
+                      {request.to_principal.full_name}
                     </p>
                   </div>
                   <Badge
@@ -344,17 +247,17 @@ export function PrincipalTransferRequests() {
           {selectedRequest && (
             <div className="space-y-4">
               <div>
-                <p className="text-sm font-medium">School</p>
+                <p className="text-sm font-medium">Tenant</p>
                 <p className="text-sm text-muted-foreground">
-                  {selectedRequest.schools.name}
+                  {selectedRequest.tenant_name}
                 </p>
               </div>
 
               <div>
                 <p className="text-sm font-medium">New Principal</p>
                 <p className="text-sm text-muted-foreground">
-                  {selectedRequest.requested_principal.full_name} (
-                  {selectedRequest.requested_principal.email})
+                  {selectedRequest.to_principal.full_name} (
+                  {selectedRequest.to_principal.email})
                 </p>
               </div>
 

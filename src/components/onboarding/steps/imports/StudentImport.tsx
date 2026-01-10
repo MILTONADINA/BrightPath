@@ -7,9 +7,18 @@ import DownloadIcon from "@mui/icons-material/Download";
 import ErrorIcon from "@mui/icons-material/Error";
 import TableChartIcon from "@mui/icons-material/TableChart";
 import UploadIcon from "@mui/icons-material/Upload";
-import { supabase } from "@/integrations/supabase/client";
+import {
+  getStudentImportContext,
+  getClassSectionsForStudentImport,
+  getClassesWithPrograms,
+  checkDuplicateAdmissionNumber,
+  getClassSectionByName,
+  createStudentProfile,
+  createStudentRecord,
+  assignStudentToClass,
+} from "@/lib/api/student-import";
 import { Database } from "@/integrations/supabase/types";
-import { useToast } from "@/hooks/use-toast";
+import { useToast } from "@/hooks/useToast";
 import { Analytics } from "@/lib/analytics";
 import {
   Card,
@@ -168,34 +177,21 @@ export function StudentImport({
       
       // Try to add dropdown for class_name (column H, index 8) from database
       try {
-        const { data: { user } } = await supabase.auth.getUser();
-        if (user) {
-          const { data: profile } = await supabase
-            .from("profiles")
-            .select("tenant_id")
-            .eq("id", user.id)
-            .single();
-          
-          if (profile?.tenant_id) {
-            const { data: classes } = await supabase
-              .from("class_sections")
-              .select("name")
-              .eq("tenant_id", profile.tenant_id);
-            
-            if (classes && classes.length > 0) {
-              const classNames = classes.map(c => c.name).join(",");
-              if (classNames.length < 250) {
-                for (let i = 2; i <= 100; i++) {
-                  ws.getCell(`H${i}`).dataValidation = {
-                    type: "list",
-                    allowBlank: true,
-                    formulae: [`"${classNames}"`],
-                    showErrorMessage: true,
-                    errorTitle: "Invalid Class",
-                    error: "Select from available classes or download reference list"
-                  };
-                }
-              }
+        const { profile } = await getStudentImportContext();
+        const classes = await getClassSectionsForStudentImport(profile.tenant_id);
+        
+        if (classes && classes.length > 0) {
+          const classNames = classes.map(c => c.name).join(",");
+          if (classNames.length < 250) {
+            for (let i = 2; i <= 100; i++) {
+              ws.getCell(`H${i}`).dataValidation = {
+                type: "list",
+                allowBlank: true,
+                formulae: [`"${classNames}"`],
+                showErrorMessage: true,
+                errorTitle: "Invalid Class",
+                error: "Select from available classes or download reference list"
+              };
             }
           }
         }
@@ -214,23 +210,8 @@ export function StudentImport({
 
   const downloadReferenceData = async () => {
     try {
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-      if (!user) throw new Error("Not authenticated");
-
-      const { data: profile } = await supabase
-        .from("profiles")
-        .select("tenant_id")
-        .eq("id", user.id)
-        .single();
-
-      if (!profile?.tenant_id) throw new Error("No tenant found");
-
-      const { data: classes } = await supabase
-        .from("class_sections")
-        .select("name, program:programs(name)")
-        .eq("tenant_id", profile.tenant_id);
+      const { profile } = await getStudentImportContext();
+      const classes = await getClassesWithPrograms(profile.tenant_id);
 
       if (!classes || classes.length === 0) {
         toast({
@@ -601,18 +582,7 @@ export function StudentImport({
     setProgress(0);
 
     try {
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-      if (!user) throw new Error("Not authenticated");
-
-      const { data: profile } = await supabase
-        .from("profiles")
-        .select("tenant_id, school_id")
-        .eq("id", user.id)
-        .single();
-
-      if (!profile?.tenant_id) throw new Error("No tenant found");
+      const { profile } = await getStudentImportContext();
 
       const result: ImportResult = {
         total: parsedData.length,
@@ -627,11 +597,7 @@ export function StudentImport({
 
         try {
           // Check for duplicate admission number
-          const { data: existing } = await supabase
-            .from("students")
-            .select("id")
-            .eq("admission_number", student.admission_number)
-            .maybeSingle();
+          const existing = await checkDuplicateAdmissionNumber(student.admission_number);
 
           if (existing) {
             result.errors.push({
@@ -651,71 +617,34 @@ export function StudentImport({
               full_name: student.full_name,
               tenant_id: profile.tenant_id,
               school_id: profile.school_id,
-              // Optional fields
               email: student.email || null,
               phone: student.phone || null,
               date_of_birth: student.date_of_birth || null,
               gender: student.gender || null,
             };
 
-          const { error: profileError, data: profileData } = await supabase
-            .from("profiles")
-            .insert([profileInsert])
-            .select()
-            .single();
-
-          if (profileError) {
-            console.error('[IMPORT DEBUG] Student profile insert error:', {
-              message: profileError.message,
-              details: profileError.details,
-              hint: profileError.hint,
-              code: profileError.code,
-              profileData: profileInsert
-            });
-            throw profileError;
-          }
+          const profileData = await createStudentProfile(profileInsert);
           if (!profileData) throw new Error("Failed to create profile");
 
-          const { error: studentError } = await supabase
-            .from("students")
-            .insert({
-              profile_id: profileData.id,
-              admission_number: student.admission_number,
-              admission_date: student.admission_date || null,
-              status: "active",
-              guardian_name: student.guardian_name || null,
-              guardian_phone: student.guardian_phone || null,
-              guardian_email: student.guardian_email || null,
-              guardian_relationship: student.guardian_relationship || null,
-              medical_info: student.medical_info || null,
-              tenant_id: profile.tenant_id,
-              school_id: profile.school_id,
-            });
-
-          if (studentError) {
-            console.error('[IMPORT DEBUG] Student record insert error:', {
-              message: studentError.message,
-              details: studentError.details,
-              hint: studentError.hint,
-              code: studentError.code
-            });
-            throw studentError;
-          }
+          await createStudentRecord({
+            profile_id: profileData.id,
+            admission_number: student.admission_number,
+            admission_date: student.admission_date || null,
+            status: "active",
+            guardian_name: student.guardian_name || null,
+            guardian_phone: student.guardian_phone || null,
+            guardian_email: student.guardian_email || null,
+            guardian_relationship: student.guardian_relationship || null,
+            medical_info: student.medical_info || null,
+            tenant_id: profile.tenant_id,
+            school_id: profile.school_id,
+          });
 
           // Assign to class if provided
           if (student.class_name && student.class_name.trim()) {
-            const { data: classSection } = await supabase
-              .from("class_sections")
-              .select("id")
-              .eq("name", student.class_name.trim())
-              .eq("tenant_id", profile.tenant_id)
-              .maybeSingle();
-
+            const classSection = await getClassSectionByName(student.class_name, profile.tenant_id);
             if (classSection) {
-              await supabase
-                .from("students")
-                .update({ class_section_id: classSection.id })
-                .eq("profile_id", profileData.id);
+              await assignStudentToClass(profileData.id, classSection.id);
             }
           }
 

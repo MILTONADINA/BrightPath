@@ -18,7 +18,7 @@ import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { validator, ValidationResult } from "@/lib/productionValidation";
-import { useToast } from "@/hooks/use-toast";
+import { useToast } from "@/hooks/useToast";
 import { DeploymentReadinessPanel } from "./DeploymentReadinessPanel";
 import { getErrorMessage } from "@/lib/error-utils";
 import { downloadBlob } from "@/lib/utils/download";
@@ -183,8 +183,8 @@ function QuickValidationPanel() {
             </Alert>
 
             <div className="space-y-3">
-              {results.map((result, index) => (
-                <Card key={index}>
+              {results.map((result) => (
+                <Card key={result.category}>
                   <CardHeader className="pb-3">
                     <div className="flex items-start justify-between">
                       <div className="flex items-center gap-2">

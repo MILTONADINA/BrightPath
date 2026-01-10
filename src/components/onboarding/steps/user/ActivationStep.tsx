@@ -6,8 +6,8 @@ import PhoneIcon from "@mui/icons-material/Phone";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { supabase } from "@/integrations/supabase/client";
-import { useToast } from "@/hooks/use-toast";
+import { backendApi } from "@/lib/backend-api";
+import { useToast } from "@/hooks/useToast";
 import { Analytics } from "@/lib/analytics";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -63,14 +63,14 @@ export function ActivationStep({ onNext, correlationId }: OnboardingStepProps) {
     setIsSendingOTP(true);
     try {
       if (isEmail) {
-        const { data, error } = await supabase.functions.invoke('send-email-otp', {
-          body: { email: identifier }
-        });
+        const { data } = await backendApi.post<{ success: boolean; verificationId?: string; error?: string }>(
+          '/onboarding/otp/send',
+          { identifier }
+        );
         
-        if (error) throw error;
         if (!data.success) throw new Error(data.error || 'Failed to send OTP');
         
-        setVerificationId(data.verificationId);
+        setVerificationId(data.verificationId || null);
         setOtpSent(true);
         toast({
           title: "OTP Sent",
@@ -89,10 +89,14 @@ export function ActivationStep({ onNext, correlationId }: OnboardingStepProps) {
           variant: "destructive",
         });
       }
-    } catch (error: unknown) {
+    } catch (error) {
+      const errorMsg = error instanceof Error ? error.message : "Failed to send OTP";
+      // Check for response error if it exists (axios/custom style)
+      const detailedMsg = (error as { response?: { data?: { error?: string } } })?.response?.data?.error || errorMsg;
+      
       toast({
         title: "Error",
-        description: (error instanceof Error ? error.message : String(error)) || "Failed to send OTP",
+        description: detailedMsg,
         variant: "destructive",
       });
     } finally {
@@ -112,15 +116,15 @@ export function ActivationStep({ onNext, correlationId }: OnboardingStepProps) {
 
     setIsVerifying(true);
     try {
-      const { data: verifyData, error } = await supabase.functions.invoke('verify-email-otp', {
-        body: { 
+      const { data: verifyData } = await backendApi.post<{ success: boolean; error?: string }>(
+        '/onboarding/otp/verify',
+        { 
           verificationId,
           code: data.otp,
-          email: identifier
+          identifier
         }
-      });
+      );
       
-      if (error) throw error;
       if (!verifyData.success) throw new Error(verifyData.error || 'Invalid verification code');
 
       await Analytics.trackOnboardingStepCompleted(
@@ -136,10 +140,13 @@ export function ActivationStep({ onNext, correlationId }: OnboardingStepProps) {
       });
 
       onNext();
-    } catch (error: unknown) {
+    } catch (error) {
+      const errorMsg = error instanceof Error ? error.message : "Verification failed. Please try again.";
+      const detailedMsg = (error as { response?: { data?: { error?: string } } })?.response?.data?.error || errorMsg;
+      
       toast({
         title: "Error",
-        description: (error instanceof Error ? error.message : String(error)) || "Verification failed. Please try again.",
+        description: detailedMsg,
         variant: "destructive",
       });
     } finally {

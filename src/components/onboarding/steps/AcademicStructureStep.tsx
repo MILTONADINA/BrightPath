@@ -119,7 +119,7 @@ export function AcademicStructureStep({ onNext, onSkip, stepNumber, totalSteps }
           <div className="flex flex-col sm:flex-row gap-4 pt-4 border-t">
             <Button
               onClick={handleNext}
-              className="flex-1 min-h-[56px] sm:min-h-[44px] touch-manipulation"
+              className="flex-1 min-h-[56px] sm:touch-target-sm"
               size="lg"
             >
               Continue
@@ -129,7 +129,7 @@ export function AcademicStructureStep({ onNext, onSkip, stepNumber, totalSteps }
               <Button
                 variant="outline"
                 onClick={handleSkip}
-                className="min-h-[56px] sm:min-h-[44px] touch-manipulation"
+                className="min-h-[56px] sm:touch-target-sm"
                 size="lg"
               >
                 Skip for Now

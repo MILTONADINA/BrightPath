@@ -1,6 +1,13 @@
+/**
+ * Offline Sync Hook
+ *
+ * Manages offline operation queue with conflict resolution.
+ * Uses IndexedDB for persistent storage and syncs when back online.
+ */
+
 import React, { useState, useEffect, useCallback } from "react";
-import { useToast } from "@/hooks/use-toast";
-import { supabase } from "@/integrations/supabase/client";
+import { useToast } from "@/hooks/useToast";
+import * as offlineApi from "@/lib/api/offline";
 import { useAuth } from "@/contexts/AuthContext";
 import { offlineQueue, type QueuedOperation, type ConflictResolutionStrategy } from "@/lib/offlineQueue";
 import { isOffline } from "@/lib/offlineMode";
@@ -79,16 +86,12 @@ export function useOfflineSync() {
 
     switch (strategy) {
       case "server-wins":
-        // Use server data, discard client changes
         return serverData;
 
-      case "client-wins": {
-        // Use client data, overwrite server
+      case "client-wins":
         return operation.data;
-      }
 
       case "last-write-wins": {
-        // Compare timestamps
         const serverUpdated = (serverData as { updated_at?: string })?.updated_at
           ? new Date((serverData as { updated_at: string }).updated_at).getTime()
           : 0;
@@ -96,11 +99,9 @@ export function useOfflineSync() {
         return serverUpdated > clientTime ? serverData : operation.data;
       }
 
-      case "manual": {
-        // Mark as conflicted for manual resolution
+      case "manual":
         await offlineQueue.updateOperationStatus(operation.id, "conflicted", undefined, serverData);
         throw new Error("Conflict requires manual resolution");
-      }
 
       default:
         return operation.data;
@@ -118,7 +119,6 @@ export function useOfflineSync() {
       return;
     }
 
-    // Reload operations to get latest
     const ops = await offlineQueue.getPendingOperations(profile.tenant_id);
     if (ops.length === 0) {
       setQueuedOperations([]);
@@ -138,33 +138,27 @@ export function useOfflineSync() {
         setSyncProgress({ current: i + 1, total: ops.length });
 
         try {
-          // Mark as syncing
           await offlineQueue.updateOperationStatus(operation.id, "syncing");
 
-          // Check for conflicts
           let conflict = false;
           let serverData: unknown = null;
 
+          // Check for conflicts
           if (operation.type === "update" || operation.type === "delete") {
             const recordId = (operation.data as { id?: string })?.id;
             if (recordId) {
-              const { data: currentData, error: fetchError } = await supabase
-                .from(operation.table)
-                .select("*")
-                .eq("id", recordId)
-                .maybeSingle();
-
-              if (fetchError && fetchError.code !== "PGRST116") {
-                throw fetchError;
-              }
-
-              if (currentData && operation.timestamp) {
-                const currentUpdated = new Date(currentData.updated_at || 0).getTime();
-                const queuedTime = operation.timestamp;
-                if (currentUpdated > queuedTime) {
-                  conflict = true;
-                  serverData = currentData;
+              try {
+                const currentData = await offlineApi.fetchRecordById(operation.table, recordId);
+                if (currentData && operation.timestamp) {
+                  const currentUpdated = new Date((currentData.updated_at as string) || 0).getTime();
+                  const queuedTime = operation.timestamp;
+                  if (currentUpdated > queuedTime) {
+                    conflict = true;
+                    serverData = currentData;
+                  }
                 }
+              } catch {
+                // Record not found, continue
               }
             }
           }
@@ -173,18 +167,14 @@ export function useOfflineSync() {
           let dataToSync = operation.data;
           if (conflict && serverData) {
             try {
-              // If conflict resolution strategy is "manual", show dialog
               if (operation.conflictResolution === "manual") {
-                // Store conflict for UI resolution
                 setConflictDialog({ operation, serverData });
                 conflicted.push(operation.id);
-                continue; // Skip this operation, wait for user resolution
+                continue;
               }
-
               dataToSync = await resolveConflict(operation, serverData);
             } catch (conflictError) {
               if (conflictError instanceof Error && conflictError.message.includes("manual")) {
-                // Show conflict dialog
                 setConflictDialog({ operation, serverData });
                 conflicted.push(operation.id);
                 continue;
@@ -193,46 +183,26 @@ export function useOfflineSync() {
             }
           }
 
-          // Execute the operation
-          let error: unknown = null;
+          // Execute the operation using API
           if (operation.type === "create") {
-            const { error: insertError } = await supabase
-              .from(operation.table)
-              .insert(dataToSync);
-            error = insertError;
+            await offlineApi.insertRecord(operation.table, dataToSync as Record<string, unknown>);
           } else if (operation.type === "update") {
             const { id, ...updateData } = dataToSync as { id: string };
-            const { error: updateError } = await supabase
-              .from(operation.table)
-              .update(updateData)
-              .eq("id", id);
-            error = updateError;
+            await offlineApi.updateRecord(operation.table, id, updateData);
           } else if (operation.type === "delete") {
             const { id } = dataToSync as { id: string };
-            const { error: deleteError } = await supabase
-              .from(operation.table)
-              .delete()
-              .eq("id", id);
-            error = deleteError;
+            await offlineApi.deleteRecord(operation.table, id);
           }
 
-          if (error) {
-            throw error;
-          }
-
-          // Success - remove from queue
           await offlineQueue.removeOperation(operation.id);
           processed.push(operation.id);
         } catch (error) {
-          // Operation failed
           const errorMessage = error instanceof Error ? error.message : String(error);
 
-          // Retry logic: max 3 retries with exponential backoff
           if (operation.retries < 3) {
             await offlineQueue.updateOperationStatus(operation.id, "pending", errorMessage);
             failed.push(operation.id);
           } else {
-            // Max retries reached - mark as failed permanently
             await offlineQueue.updateOperationStatus(operation.id, "failed", errorMessage);
             failed.push(operation.id);
           }
@@ -242,10 +212,8 @@ export function useOfflineSync() {
         }
       }
 
-      // Reload queue to reflect changes
       await loadQueuedOperations();
 
-      // Show summary toast
       if (processed.length > 0) {
         toast({
           title: "Sync Complete",
@@ -285,17 +253,14 @@ export function useOfflineSync() {
   useEffect(() => {
     let isMounted = true;
 
-    // Load queued operations from IndexedDB
     loadQueuedOperations();
 
-    // Set up periodic refresh (every 5 seconds)
     const refreshInterval = setInterval(() => {
       if (isMounted) {
         loadQueuedOperations();
       }
     }, 5000);
 
-    // Listen for online/offline events
     const handleOnline = () => {
       if (!isMounted) return;
       setIsOnline(true);
@@ -303,7 +268,6 @@ export function useOfflineSync() {
         title: "Back online",
         description: "Syncing pending changes...",
       });
-      // Small delay to ensure network is stable
       setTimeout(() => {
         syncQueue();
       }, 1000);
@@ -319,7 +283,6 @@ export function useOfflineSync() {
       });
     };
 
-    // Check initial online status
     setIsOnline(navigator.onLine && !isOffline());
 
     window.addEventListener("online", handleOnline);
@@ -333,7 +296,6 @@ export function useOfflineSync() {
     };
   }, [loadQueuedOperations, syncQueue, toast]);
 
-  // Get counts for different statuses
   const [counts, setCounts] = useState({ pending: 0, failed: 0, conflicted: 0 });
 
   useEffect(() => {
@@ -365,7 +327,6 @@ export function useOfflineSync() {
         await offlineQueue.updateOperationStatus(operation.id, "pending", "server-wins");
         break;
       case "merge":
-        // For merge, combine both versions (simple merge - may need refinement)
         resolvedData = {
           ...(serverData as Record<string, unknown>),
           ...(operation.data as Record<string, unknown>),
@@ -374,10 +335,8 @@ export function useOfflineSync() {
         break;
     }
 
-    // Update operation data with resolved version
     await offlineQueue.updateOperation(operation.id, { data: resolvedData });
 
-    // Close dialog and retry sync
     setConflictDialog(null);
     await loadQueuedOperations();
     await syncQueue();
@@ -416,14 +375,12 @@ export function useOfflineSync() {
           throw new Error("Operation not found");
         }
 
-        // Update conflict resolution strategy
         await offlineQueue.updateOperationStatus(
           operationId,
           "pending",
           resolution === "server-wins" ? "server-wins" : "client-wins"
         );
 
-        // Reload and retry sync
         await loadQueuedOperations();
         await syncQueue();
 

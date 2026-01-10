@@ -59,7 +59,7 @@ export const PopoverTrigger = ({ children, asChild, ...props }: { children: Reac
   };
 
   if (asChild && React.isValidElement(children)) {
-    return React.cloneElement(children as React.ReactElement<any>, {
+    return React.cloneElement(children as React.ReactElement<React.HTMLAttributes<HTMLElement>>, {
       onClick: handleClick,
     });
   }

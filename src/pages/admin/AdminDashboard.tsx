@@ -5,7 +5,7 @@ import PersonAddIcon from "@mui/icons-material/PersonAdd";
 import SchoolIcon from "@mui/icons-material/School";
 import BadgeIcon from "@mui/icons-material/Badge";
 import { PageHeader } from "@/components/shared/PageHeader";
-import { useSchoolStats } from "@/hooks/use-school-stats";
+import { useSchoolStats } from "@/hooks/useSchoolStats";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";

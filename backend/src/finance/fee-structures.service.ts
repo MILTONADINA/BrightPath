@@ -27,7 +27,11 @@ export class FeeStructuresService {
     });
   }
 
-  async findAll(userId: string, academicYearId?: string) {
+  async findAll(
+    userId: string,
+    academicYearId?: string,
+    gradeLevelId?: string,
+  ) {
     const user = await this.prisma.public_users.findUnique({
       where: { id: userId },
       select: { tenant_id: true },
@@ -44,6 +48,13 @@ export class FeeStructuresService {
     if (academicYearId) {
       where.academic_year_id = academicYearId;
     }
+
+    if (gradeLevelId) {
+      where.OR = [{ grade_level_id: gradeLevelId }, { grade_level_id: null }];
+    }
+
+    // Default to active only? Frontend does .eq('is_active', true).
+    where.is_active = true;
 
     return this.prisma.fee_structures.findMany({
       where,
@@ -102,8 +113,9 @@ export class FeeStructuresService {
       throw new Error('User does not have a tenant assigned');
     }
 
-    return this.prisma.fee_structures.delete({
+    return this.prisma.fee_structures.update({
       where: { id, tenant_id: user.tenant_id },
+      data: { is_active: false },
     });
   }
 }

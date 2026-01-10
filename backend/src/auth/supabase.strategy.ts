@@ -4,11 +4,11 @@ import { ExtractJwt, Strategy } from 'passport-jwt';
 
 /**
  * JWT Authentication Strategy for Supabase
- * 
+ *
  * Validates JWT tokens issued by Supabase Auth.
  * The JWT secret is found in your Supabase project settings:
  * Settings > API > JWT Secret
- * 
+ *
  * Required environment variable:
  * - SUPABASE_JWT_SECRET: The JWT secret from Supabase project settings
  */
@@ -16,11 +16,11 @@ import { ExtractJwt, Strategy } from 'passport-jwt';
 export class SupabaseStrategy extends PassportStrategy(Strategy) {
   constructor() {
     const jwtSecret = process.env.SUPABASE_JWT_SECRET;
-    
+
     if (!jwtSecret) {
       console.warn(
         '[Auth] SUPABASE_JWT_SECRET not set! ' +
-        'Find it in Supabase Dashboard: Settings > API > JWT Secret'
+          'Find it in Supabase Dashboard: Settings > API > JWT Secret',
       );
     }
 
@@ -40,7 +40,7 @@ export class SupabaseStrategy extends PassportStrategy(Strategy) {
    * - app_metadata: Custom app metadata
    * - user_metadata: User profile metadata
    */
-  async validate(payload: Record<string, unknown>) {
+  validate(payload: Record<string, unknown>) {
     // Ensure the token has a subject (user ID)
     if (!payload.sub) {
       throw new UnauthorizedException('Invalid token: missing user ID');

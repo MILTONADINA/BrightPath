@@ -7,7 +7,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { backendApi } from "@/lib/backend-api";
-import { useToast } from "@/hooks/use-toast";
+import { useToast } from "@/hooks/useToast";
 import { Analytics } from "@/lib/analytics";
 import { useAuth } from "@/contexts/AuthContext";
 import {
@@ -68,7 +68,7 @@ export function AfricanPaymentGatewayIntegration({
         },
     });
 
-    const currentForm = activeProvider === "flutterwave" ? flutterwaveForm : paystackForm;
+    // Form selection is handled directly in the submit handlers
 
     const testConnection = async () => {
         setIsTestingConnection(true);
@@ -117,7 +117,7 @@ export function AfricanPaymentGatewayIntegration({
                 "integrations_flutterwave",
                 Date.now(),
                 0,
-                correlationId
+                correlationId ?? ""
             );
 
             toast({
@@ -178,7 +178,7 @@ export function AfricanPaymentGatewayIntegration({
                 "integrations_paystack",
                 Date.now(),
                 0,
-                correlationId
+                correlationId ?? ""
             );
 
             toast({

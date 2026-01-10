@@ -9,9 +9,15 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { useToast } from "@/hooks/use-toast";
-import { supabase } from "@/integrations/supabase/client";
+import { useToast } from "@/hooks/useToast";
 import { useAuth } from "@/contexts/AuthContext";
+import {
+  generateSubscriptionInvoice,
+  initiateMpesaPayment,
+  processBankTransfer,
+  createStripePaymentIntent,
+} from "@/lib/services/edgeFunctionService";
+import { getPlatformStripeSettings, getCurrentProfile } from "@/lib/api/payments";
 import { subscribeToPlan } from "@/lib/entitlements/planService";
 import { StripeProvider } from "@/components/payments/StripeProvider";
 import { StripeCardForm } from "@/components/payments/StripeCardForm";
@@ -81,15 +87,14 @@ export function PaymentStep({ onNext, onBack, planId, planDetails }: PaymentStep
         await subscribeToPlan(profile.tenant_id, planId, false);
 
         // Generate invoice for subscription
-        const { data: invoiceData, error: invoiceError } = await supabase.functions.invoke("generate-subscription-invoice", {
-          body: {
-            planInstanceId: planId, // This should be the plan instance ID
+        let invoiceData: { invoice?: { id: string } } | null = null;
+        try {
+          invoiceData = await generateSubscriptionInvoice({
+            planInstanceId: planId,
             billingPeriodStart: new Date().toISOString(),
             billingPeriodEnd: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
-          },
-        });
-
-        if (invoiceError) {
+          });
+        } catch (invoiceError) {
           // If invoice generation fails, still proceed with subscription (invoice will be generated later)
           const { prodConsole } = await import("@/lib/production-logger");
           prodConsole.warn("Invoice generation failed, proceeding with subscription:", invoiceError);
@@ -98,18 +103,17 @@ export function PaymentStep({ onNext, onBack, planId, planDetails }: PaymentStep
         // Initiate M-Pesa payment
         const invoiceId = invoiceData?.invoice?.id;
         if (invoiceId) {
-          const { data: mpesaData, error: mpesaError } = await supabase.functions.invoke("initiate-mpesa-payment", {
-            body: {
-              invoiceId,
-              phoneNumber: phone,
-              amount: Math.ceil(amount),
-            },
-            headers: {
-              "idempotency-key": `${Date.now()}-${Math.random().toString(36).substring(7)}`,
-            },
-          });
+          let mpesaData: { CheckoutRequestID?: string } | null = null;
+          try {
+            mpesaData = await initiateMpesaPayment(
+              { invoiceId, phoneNumber: phone, amount: Math.ceil(amount) },
+              `${Date.now()}-${Math.random().toString(36).substring(7)}`
+            );
+          } catch (mpesaError) {
+            // Handle mpesa error below
+          }
 
-          if (mpesaError || !mpesaData?.CheckoutRequestID) {
+          if (!mpesaData?.CheckoutRequestID) {
             // If M-Pesa fails, still subscribe (payment can be completed later)
             toast({
               title: "Subscription Created",
@@ -154,19 +158,23 @@ export function PaymentStep({ onNext, onBack, planId, planDetails }: PaymentStep
         const idempotencyKey = `bank-${Date.now()}-${Math.random().toString(36).substring(7)}`;
 
         // Process bank transfer request via Edge Function
-        const { data: transferData, error: transferError } = await supabase.functions.invoke("process-bank-transfer", {
-          body: {
-            subscriptionId: planId,
-            amount,
-            currency: "KES",
-            userBankName: bankDetails.bank,
-            userAccountName: bankDetails.accountName,
-            userAccountNumber: bankDetails.accountNumber,
-          },
-          headers: {
-            "idempotency-key": idempotencyKey,
-          },
-        });
+        let transferData: { success?: boolean; transferRequest?: { reference_number: string } } | null = null;
+        let transferError: Error | null = null;
+        try {
+          transferData = await processBankTransfer(
+            {
+              subscriptionId: planId,
+              amount,
+              currency: "KES",
+              userBankName: bankDetails.bank,
+              userAccountName: bankDetails.accountName,
+              userAccountNumber: bankDetails.accountNumber,
+            },
+            idempotencyKey
+          );
+        } catch (err) {
+          transferError = err instanceof Error ? err : new Error(String(err));
+        }
 
         if (transferError || !transferData?.success) {
           toast({
@@ -189,13 +197,17 @@ export function PaymentStep({ onNext, onBack, planId, planDetails }: PaymentStep
         await subscribeToPlan(profile.tenant_id, planId, false);
 
         // Generate invoice
-        const { data: invoiceData, error: invoiceError } = await supabase.functions.invoke("generate-subscription-invoice", {
-          body: {
+        let invoiceData: { invoice?: { id: string } } | null = null;
+        let invoiceError: Error | null = null;
+        try {
+          invoiceData = await generateSubscriptionInvoice({
             planInstanceId: planId,
             billingPeriodStart: new Date().toISOString(),
             billingPeriodEnd: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
-          },
-        });
+          });
+        } catch (err) {
+          invoiceError = err instanceof Error ? err : new Error(String(err));
+        }
 
         if (invoiceError || !invoiceData?.invoice?.id) {
           toast({
@@ -207,13 +219,17 @@ export function PaymentStep({ onNext, onBack, planId, planDetails }: PaymentStep
         }
 
         // Create Stripe payment intent
-        const { data: stripeData, error: stripeError } = await supabase.functions.invoke("create-stripe-payment-intent", {
-          body: {
+        let stripeData: { client_secret?: string } | null = null;
+        let stripeError: Error | null = null;
+        try {
+          stripeData = await createStripePaymentIntent({
             amount: Math.ceil(amount * 100), // Convert to cents
             currency: "kes",
             invoice_id: invoiceData.invoice.id,
-          },
-        });
+          });
+        } catch (err) {
+          stripeError = err instanceof Error ? err : new Error(String(err));
+        }
 
         if (stripeError || !stripeData?.client_secret) {
           toast({
@@ -257,54 +273,39 @@ export function PaymentStep({ onNext, onBack, planId, planDetails }: PaymentStep
 
       // CRITICAL: Use PLATFORM Stripe settings for subscriptions (schools pay platform admin)
       // NOT tenant stripe_settings (which are for students paying schools)
-      const { data: platformSettings, error: settingsError } = await supabase
-        .rpc("get_platform_stripe_settings");
+      const platformSettings = await getPlatformStripeSettings();
 
-      if (settingsError) {
-        throw new Error(`Failed to fetch platform payment settings: ${settingsError.message}`);
-      }
-
-      if (!platformSettings || platformSettings.length === 0 || !platformSettings[0].enabled) {
+      if (!platformSettings || !platformSettings.enabled) {
         throw new Error(
           "Card payments are not currently available. Please contact support or choose bank transfer."
         );
       }
 
-      const settings = platformSettings[0];
+      const settings = platformSettings;
 
       // Subscribe to plan first
       await subscribeToPlan(currentProfile.tenant_id, planId, false);
 
       // Generate invoice
-      const { data: invoiceData, error: invoiceError } = await supabase.functions.invoke(
-        "generate-subscription-invoice",
-        {
-          body: {
-            planInstanceId: planId,
-            billingPeriodStart: new Date().toISOString(),
-            billingPeriodEnd: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
-          },
-        }
-      );
+      const invoiceData = await generateSubscriptionInvoice({
+        planInstanceId: planId,
+        billingPeriodStart: new Date().toISOString(),
+        billingPeriodEnd: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
+      });
 
-      if (invoiceError || !invoiceData?.invoice?.id) {
+      if (!invoiceData?.invoice?.id) {
         throw new Error("Failed to generate invoice");
       }
 
       // Create payment intent using platform Stripe (schools → platform admin)
-      const { data: paymentIntentData, error: paymentIntentError} = await supabase.functions.invoke(
-        "create-stripe-payment-intent",  // Uses platform credentials server-side
-        {
-          body: {
-            invoiceId: invoiceData.invoice.id,
-            amount: Math.ceil(amount * 100), // Convert to cents
-            currency: "kes",
-            description: `${planDetails?.name} subscription`,
-          },
-        }
-      );
+      const paymentIntentData = await createStripePaymentIntent({
+        invoiceId: invoiceData.invoice.id,
+        amount: Math.ceil(amount * 100), // Convert to cents
+        currency: "kes",
+        description: `${planDetails?.name} subscription`,
+      });
 
-      if (paymentIntentError || !paymentIntentData?.clientSecret) {
+      if (!paymentIntentData?.clientSecret) {
         throw new Error("Failed to create payment intent");
       }
 

@@ -29,9 +29,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { useToast } from "@/hooks/use-toast";
+import { useToast } from "@/hooks/useToast";
 import { Textarea } from "@/components/ui/textarea";
-import { useInvoices } from "@/hooks/use-finance";
+import { useInvoices } from "@/hooks/useFees";
 import { useAuth } from "@/contexts/AuthContext";
 
 const invoiceSchema = z.object({

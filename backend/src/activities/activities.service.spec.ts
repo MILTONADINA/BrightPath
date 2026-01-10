@@ -6,17 +6,61 @@ describe('ActivitiesService', () => {
   let service: ActivitiesService;
 
   const mockPrismaService = {
-    activity: {
+    extra_curricular_activities: {
       findMany: jest.fn(),
+      findFirst: jest.fn(),
       findUnique: jest.fn(),
       create: jest.fn(),
       update: jest.fn(),
       delete: jest.fn(),
+      count: jest.fn(),
+      groupBy: jest.fn(),
     },
-    activityParticipant: {
+    activity_participation: {
+      findMany: jest.fn(),
+      findFirst: jest.fn(),
+      create: jest.fn(),
+      update: jest.fn(),
+      count: jest.fn(),
+    },
+    activity_sessions: {
+      findMany: jest.fn(),
+      findUnique: jest.fn(),
+      create: jest.fn(),
+      update: jest.fn(),
+      count: jest.fn(),
+    },
+    houses: {
       findMany: jest.fn(),
       create: jest.fn(),
-      delete: jest.fn(),
+      update: jest.fn(),
+      count: jest.fn(),
+    },
+    student_house_assignments: {
+      findFirst: jest.fn(),
+      upsert: jest.fn(),
+    },
+    house_points: {
+      create: jest.fn(),
+      findMany: jest.fn(),
+      groupBy: jest.fn(),
+    },
+    academic_years: {
+      findFirst: jest.fn(),
+    },
+    sports_teams: {
+      findMany: jest.fn(),
+      create: jest.fn(),
+      count: jest.fn(),
+    },
+    sports_team_members: {
+      count: jest.fn(),
+    },
+    sports_events: {
+      findMany: jest.fn(),
+      create: jest.fn(),
+      update: jest.fn(),
+      count: jest.fn(),
     },
   };
 
@@ -34,146 +78,52 @@ describe('ActivitiesService', () => {
     service = module.get<ActivitiesService>(ActivitiesService);
   });
 
+  afterEach(() => {
+    jest.clearAllMocks();
+  });
+
   it('should be defined', () => {
     expect(service).toBeDefined();
   });
 
-  describe('createActivity', () => {
-    it('should create an extracurricular activity', async () => {
-      const activityDto = {
-        tenantId: 'tenant-123',
-        name: 'Chess Club',
-        description: 'Weekly chess meetings',
-        category: 'Clubs',
-        schedule: 'Every Friday 3-5PM',
-        maxParticipants: 20,
-      };
-
-      mockPrismaService.activity.create.mockResolvedValue({
-        id: '1',
-        ...activityDto,
-      });
-
-      const result = await service.createActivity(activityDto);
-
-      expect(result.name).toBe('Chess Club');
-    });
-  });
-
-  describe('getActivities', () => {
+  describe('findAllActivities', () => {
     it('should return all activities for a tenant', async () => {
       const mockActivities = [
-        { id: '1', name: 'Chess Club', category: 'Clubs' },
-        { id: '2', name: 'Football', category: 'Sports' },
+        { id: '1', activity_name: 'Chess Club', activity_type: 'club' },
+        { id: '2', activity_name: 'Football', activity_type: 'sport' },
       ];
+      mockPrismaService.extra_curricular_activities.findMany.mockResolvedValue(
+        mockActivities,
+      );
 
-      mockPrismaService.activity.findMany.mockResolvedValue(mockActivities);
-
-      const result = await service.getActivities('tenant-123');
+      const result = await service.findAllActivities('tenant-1');
 
       expect(result).toHaveLength(2);
-    });
-
-    it('should filter by category', async () => {
-      const mockActivities = [
-        { id: '2', name: 'Football', category: 'Sports' },
-      ];
-
-      mockPrismaService.activity.findMany.mockResolvedValue(mockActivities);
-
-      const result = await service.getActivities('tenant-123', {
-        category: 'Sports',
-      });
-
-      expect(result[0].category).toBe('Sports');
+      expect(
+        mockPrismaService.extra_curricular_activities.findMany,
+      ).toHaveBeenCalled();
     });
   });
 
-  describe('enrollStudent', () => {
-    it('should enroll a student in an activity', async () => {
-      const enrollmentDto = {
-        activityId: 'activity-123',
-        studentId: 'student-123',
-      };
-
-      mockPrismaService.activity.findUnique.mockResolvedValue({
-        id: 'activity-123',
-        maxParticipants: 20,
-      });
-      mockPrismaService.activityParticipant.findMany.mockResolvedValue(
-        new Array(15).fill({}),
-      );
-      mockPrismaService.activityParticipant.create.mockResolvedValue({
-        id: '1',
-        ...enrollmentDto,
-      });
-
-      const result = await service.enrollStudent(enrollmentDto);
-
-      expect(result.studentId).toBe('student-123');
-    });
-
-    it('should throw error when activity is full', async () => {
-      mockPrismaService.activity.findUnique.mockResolvedValue({
-        id: 'activity-123',
-        maxParticipants: 20,
-      });
-      mockPrismaService.activityParticipant.findMany.mockResolvedValue(
-        new Array(20).fill({}),
+  describe('getActivitiesStats', () => {
+    it('should return activities statistics', async () => {
+      mockPrismaService.extra_curricular_activities.count
+        .mockResolvedValueOnce(20)
+        .mockResolvedValueOnce(15);
+      mockPrismaService.activity_participation.count.mockResolvedValue(100);
+      mockPrismaService.activity_sessions.count
+        .mockResolvedValueOnce(50)
+        .mockResolvedValueOnce(10);
+      mockPrismaService.houses.count.mockResolvedValue(4);
+      mockPrismaService.extra_curricular_activities.groupBy.mockResolvedValue(
+        [],
       );
 
-      await expect(
-        service.enrollStudent({
-          activityId: 'activity-123',
-          studentId: 'student-123',
-        }),
-      ).rejects.toThrow('Activity is at maximum capacity');
-    });
-  });
+      const result = await service.getActivitiesStats('tenant-1');
 
-  describe('unenrollStudent', () => {
-    it('should remove a student from an activity', async () => {
-      mockPrismaService.activityParticipant.delete.mockResolvedValue({
-        id: '1',
-      });
-
-      await expect(
-        service.unenrollStudent('activity-123', 'student-123'),
-      ).resolves.not.toThrow();
-    });
-  });
-
-  describe('getActivityParticipants', () => {
-    it('should return all participants for an activity', async () => {
-      const mockParticipants = [
-        { studentId: 'student-1', enrolledAt: new Date() },
-        { studentId: 'student-2', enrolledAt: new Date() },
-      ];
-
-      mockPrismaService.activityParticipant.findMany.mockResolvedValue(
-        mockParticipants,
-      );
-
-      const result = await service.getActivityParticipants('activity-123');
-
-      expect(result).toHaveLength(2);
-    });
-  });
-
-  describe('getStudentActivities', () => {
-    it('should return all activities for a student', async () => {
-      const mockEnrollments = [
-        { activity: { id: '1', name: 'Chess Club' } },
-        { activity: { id: '2', name: 'Football' } },
-      ];
-
-      mockPrismaService.activityParticipant.findMany.mockResolvedValue(
-        mockEnrollments,
-      );
-
-      const result = await service.getStudentActivities('student-123');
-
-      expect(result).toHaveLength(2);
+      expect(result.totalActivities).toBe(20);
+      expect(result.activeActivities).toBe(15);
+      expect(result.totalHouses).toBe(4);
     });
   });
 });

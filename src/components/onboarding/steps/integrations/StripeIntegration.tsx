@@ -10,25 +10,36 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Switch } from '@/components/ui/switch';
-import { supabase } from '@/integrations/supabase/client';
-import { useToast } from '@/hooks/use-toast';
+import { useToast } from '@/hooks/useToast';
+import { backendApi } from '@/lib/backend-api';
 
 interface StripeIntegrationProps {
   onComplete?: () => void;
-  correlationId?: string;
 }
 
-export function StripeIntegration({ onComplete, correlationId }: StripeIntegrationProps) {
-  const [formData, setFormData] = useState({
+interface FormData {
+  secretKey: string;
+  publishableKey: string;
+  webhookSecret: string;
+  isTestMode: boolean;
+}
+
+interface TestResult {
+  success: boolean;
+  message: string;
+}
+
+export function StripeIntegration({ onComplete }: StripeIntegrationProps) {
+  const { toast } = useToast();
+  const [formData, setFormData] = useState<FormData>({
     secretKey: '',
     publishableKey: '',
     webhookSecret: '',
     isTestMode: true,
   });
-  const [isSubmitting, setIsSubmitting] = useState(false);
   const [isTesting, setIsTesting] = useState(false);
-  const [testResult, setTestResult] = useState<{ success: boolean; message: string } | null>(null);
-  const { toast } = useToast();
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [testResult, setTestResult] = useState<TestResult | null>(null);
 
   const handleTest = async () => {
     if (!formData.secretKey || !formData.publishableKey) {
@@ -44,20 +55,22 @@ export function StripeIntegration({ onComplete, correlationId }: StripeIntegrati
     setTestResult(null);
 
     try {
-      const { data, error } = await supabase.functions.invoke('test-stripe-connection', {
-        body: {
-          secret_key: formData.secretKey,
-          publishable_key: formData.publishableKey,
-          is_test_mode: formData.isTestMode,
-        },
-      });
-
-      if (error) throw error;
+      const { data } = await backendApi.post<{ success: boolean; message: string; details?: unknown }>(
+        '/integrations/test/stripe',
+        {
+          provider: 'stripe',
+          credentials: {
+            secret_key: formData.secretKey,
+            publishable_key: formData.publishableKey,
+            is_test_mode: formData.isTestMode,
+          }
+        }
+      );
 
       if (data?.success) {
         setTestResult({
           success: true,
-          message: `Stripe connected successfully! Account: ${data.account_id}`,
+          message: 'Stripe connected successfully!',
         });
       } else {
         setTestResult({
@@ -65,10 +78,13 @@ export function StripeIntegration({ onComplete, correlationId }: StripeIntegrati
           message: data?.message || 'Connection test failed',
         });
       }
-    } catch (error) {
+    } catch (error: unknown) {
+      console.error(error);
+      const err = error as { response?: { data?: { message?: string } }; message?: string };
+      const errorMsg = err.response?.data?.message || err.message || 'Failed to test connection';
       setTestResult({
         success: false,
-        message: error instanceof Error ? error.message : 'Failed to test connection',
+        message: errorMsg,
       });
     } finally {
       setIsTesting(false);
@@ -88,34 +104,34 @@ export function StripeIntegration({ onComplete, correlationId }: StripeIntegrati
     setIsSubmitting(true);
 
     try {
-      const { data, error } = await supabase.functions.invoke('store-integration-credentials', {
-        body: {
-          integration_type: 'stripe',
+      const { data } = await backendApi.post(
+        '/integrations/credentials',
+        {
+          type: 'stripe',
+          provider: 'stripe',
           credentials: {
             secret_key: formData.secretKey,
             publishable_key: formData.publishableKey,
             webhook_secret: formData.webhookSecret,
             is_test_mode: formData.isTestMode,
-          },
-          correlation_id: correlationId,
-        },
-      });
+          }
+        }
+      );
 
-      if (error) throw error;
-
-      if (data?.success) {
+      if (data) {
         toast({
           title: 'Success',
           description: 'Stripe settings saved successfully',
         });
         onComplete?.();
-      } else {
-        throw new Error(data?.message || 'Failed to save settings');
       }
-    } catch (error) {
+    } catch (error: unknown) {
+      console.error(error);
+      const err = error as { response?: { data?: { message?: string } }; message?: string };
+      const errorMsg = err.response?.data?.message || err.message || 'Failed to save Stripe settings';
       toast({
         title: 'Error',
-        description: error instanceof Error ? error.message : 'Failed to save Stripe settings',
+        description: errorMsg,
         variant: 'destructive',
       });
     } finally {

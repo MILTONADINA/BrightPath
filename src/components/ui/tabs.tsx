@@ -67,9 +67,13 @@ export function TabsList({ children, className, ...props }: { children?: React.R
 
   const currentIndex = triggerValues.indexOf(value);
 
+  // Use false when no valid tab is found - MUI Tabs accepts false to indicate no selection
+  // This prevents the "value 0 does not match any children" warning during initial render
+  const tabValue = currentIndex >= 0 ? currentIndex : (triggerValues.length > 0 ? 0 : false);
+
   return (
     <MuiTabs 
-      value={currentIndex >= 0 ? currentIndex : 0} 
+      value={tabValue} 
       onChange={handleChange}
       className={className}
       {...props}

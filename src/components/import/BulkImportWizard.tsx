@@ -38,8 +38,19 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { useToast } from "@/hooks/use-toast";
-import { supabase } from "@/integrations/supabase/client";
+import { useToast } from "@/hooks/useToast";
+import {
+  bulkImportValidate,
+  bulkImportExecute,
+  type BulkImportValidateResult,
+  type BulkImportExecuteResult,
+} from "@/lib/services/edgeFunctionService";
+import {
+  getCurrentUserForImport,
+  getTenantIdForUser,
+  acquireImportLock,
+  releaseImportLock,
+} from "@/lib/api/imports";
 import {
   secureReadFile,
   secureSheetToJson,
@@ -271,20 +282,13 @@ export function BulkImportWizard({ onComplete }: BulkImportWizardProps) {
       });
 
       // Call edge function for validation
-      const { data, error } = await supabase.functions.invoke(
-        "bulk-import-validate",
-        {
-          body: {
-            entityType,
-            rows: mappedRows,
-            isDryRun: true,
-          },
-        }
-      );
+      const data = await bulkImportValidate({
+        entityType,
+        rows: mappedRows,
+        isDryRun: true,
+      });
 
-      if (error) throw error;
-
-      setValidationResult(data as ValidationResult);
+      setValidationResult(data as BulkImportValidateResult);
       setStep("validate");
       setProgress(100);
 
@@ -379,30 +383,14 @@ export function BulkImportWizard({ onComplete }: BulkImportWizardProps) {
       );
 
       // Get user context
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
+      const user = await getCurrentUserForImport();
       if (!user) throw new Error("Not authenticated");
 
-      const { data: profile } = await supabase
-        .from("profiles")
-        .select("tenant_id")
-        .eq("id", user.id)
-        .single();
-
-      if (!profile?.tenant_id) throw new Error("Tenant ID not found");
+      const tenantId = await getTenantIdForUser(user.id);
+      if (!tenantId) throw new Error("Tenant ID not found");
 
       // Try to acquire import lock
-      const { data: lockResultData } = await supabase.rpc(
-        "acquire_import_lock",
-        {
-          p_tenant_id: profile.tenant_id,
-          p_entity_type: entityType,
-          p_user_id: user.id,
-        }
-      );
-
-      const lockResult = lockResultData as { success: boolean; error?: string };
+      const lockResult = await acquireImportLock(tenantId, entityType, user.id);
       if (!lockResult?.success) {
         throw new Error(lockResult?.error || "Unable to acquire import lock");
       }
@@ -417,29 +405,16 @@ export function BulkImportWizard({ onComplete }: BulkImportWizardProps) {
       });
 
       // Call edge function for execution
-      const { data, error } = await supabase.functions.invoke(
-        "bulk-import-execute",
-        {
-          body: {
-            entityType,
-            rows: mappedRows,
-            idempotencyKey: fileHash,
-            mapping,
-          },
-        }
-      );
-
-      if (error) throw error;
+      const data = await bulkImportExecute({
+        entityType,
+        rows: mappedRows,
+        idempotencyKey: fileHash,
+        mapping,
+      });
 
       setProgress(100);
 
-      const result = data as {
-        success: boolean;
-        created: number;
-        updated: number;
-        failed: number;
-        errors: unknown[];
-      };
+      const result = data as BulkImportExecuteResult;
 
       safeLogger.logMetrics({
         action: "import_complete",
@@ -449,11 +424,7 @@ export function BulkImportWizard({ onComplete }: BulkImportWizardProps) {
       });
 
       // Release lock
-      await supabase.rpc("release_import_lock", {
-        p_tenant_id: profile.tenant_id,
-        p_entity_type: entityType,
-        p_user_id: user.id,
-      });
+      await releaseImportLock(tenantId, entityType, user.id);
 
       if (result.success) {
         toast({
@@ -480,22 +451,11 @@ export function BulkImportWizard({ onComplete }: BulkImportWizardProps) {
 
       // Release lock on error
       try {
-        const {
-          data: { user },
-        } = await supabase.auth.getUser();
+        const user = await getCurrentUserForImport();
         if (user) {
-          const { data: profile } = await supabase
-            .from("profiles")
-            .select("tenant_id")
-            .eq("id", user.id)
-            .single();
-
-          if (profile?.tenant_id) {
-            await supabase.rpc("release_import_lock", {
-              p_tenant_id: profile.tenant_id,
-              p_entity_type: entityType,
-              p_user_id: user.id,
-            });
+          const tenantId = await getTenantIdForUser(user.id);
+          if (tenantId) {
+            await releaseImportLock(tenantId, entityType, user.id);
           }
         }
       } catch (error) {

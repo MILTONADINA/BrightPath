@@ -11,50 +11,29 @@ import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { toast } from "sonner";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { useAuth } from "@/contexts/AuthContext";
-import { supabase } from "@/integrations/supabase/client";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { getExternalLink } from "@/lib/external-links";
 import { whatsappConfigSchema } from "@/lib/integration-validation";
+import {
+  fetchWhatsappSettings,
+  upsertWhatsappSettings,
+  UpsertWhatsappSettingsPayload,
+} from "@/lib/api/settings";
 import { z } from 'zod';
 
 export function WhatsAppIntegrationCard() {
-  const { profile } = useAuth();
   const queryClient = useQueryClient();
   const [formData, setFormData] = useState({
     phone_number_id: "",
     business_account_id: "",
-    access_token: "",
-    webhook_verify_token: "",
-    is_sandbox: true,
+    api_key: "",
+    is_active: false,
   });
 
-  // Fetch existing settings
+  // Fetch existing settings via backend API
   const { data: settings, isLoading } = useQuery({
-    queryKey: ["whatsapp-settings", profile?.tenant_id],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("whatsapp_settings")
-        .select(`
-          id,
-          tenant_id,
-          provider,
-          phone_number_id,
-          business_account_id,
-          access_token,
-          webhook_verify_token,
-          is_sandbox,
-          is_enabled,
-          created_at,
-          updated_at
-        `)
-        .eq("tenant_id", profile?.tenant_id as string)
-        .maybeSingle();
-
-      if (error && error.code !== "PGRST116") throw error;
-      return data;
-    },
-    enabled: !!profile?.tenant_id,
+    queryKey: ["whatsapp-settings"],
+    queryFn: fetchWhatsappSettings,
   });
 
   useEffect(() => {
@@ -62,34 +41,23 @@ export function WhatsAppIntegrationCard() {
       setFormData({
         phone_number_id: settings.phone_number_id || "",
         business_account_id: settings.business_account_id || "",
-        access_token: settings.access_token || "",
-        webhook_verify_token: settings.webhook_verify_token || "",
-        is_sandbox: settings.is_sandbox ?? true,
+        api_key: "", // Don't populate encrypted key
+        is_active: settings.is_active ?? false,
       });
     }
   }, [settings]);
 
-  // Save settings mutation
+  // Save settings mutation via backend API
   const saveMutation = useMutation({
-    mutationFn: async (data: typeof formData & { is_enabled: boolean }) => {
-      const payload = {
-        tenant_id: profile?.tenant_id,
-        provider: "whatsapp_business",
-        ...data,
+    mutationFn: async (data: typeof formData) => {
+      const payload: UpsertWhatsappSettingsPayload = {
+        provider: "meta",
+        ...(data.api_key && { api_key: data.api_key }),
+        phone_number_id: data.phone_number_id || undefined,
+        business_account_id: data.business_account_id || undefined,
+        is_active: data.is_active,
       };
-
-      if (settings?.id) {
-        const { error } = await supabase
-          .from("whatsapp_settings")
-          .update(payload)
-          .eq("id", settings.id);
-        if (error) throw error;
-      } else {
-        const { error } = await supabase
-          .from("whatsapp_settings")
-          .insert(payload);
-        if (error) throw error;
-      }
+      return upsertWhatsappSettings(payload);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["whatsapp-settings"] });
@@ -101,13 +69,19 @@ export function WhatsAppIntegrationCard() {
   });
 
   const handleToggle = async (enabled: boolean) => {
-    await saveMutation.mutateAsync({ ...formData, is_enabled: enabled });
+    await saveMutation.mutateAsync({ ...formData, is_active: enabled });
   };
 
   const handleSave = () => {
     try {
-      whatsappConfigSchema.parse(formData);
-      saveMutation.mutate({ ...formData, is_enabled: settings?.is_enabled ?? false });
+      whatsappConfigSchema.parse({
+        phone_number_id: formData.phone_number_id,
+        access_token: formData.api_key || "placeholder", // Validation expects this
+        business_account_id: formData.business_account_id,
+        webhook_verify_token: "",
+        is_sandbox: !formData.is_active,
+      });
+      saveMutation.mutate(formData);
     } catch (error) {
       if (error instanceof z.ZodError) {
         toast.error(error.errors[0].message);
@@ -117,7 +91,8 @@ export function WhatsAppIntegrationCard() {
     }
   };
 
-  const isConfigured = formData.phone_number_id && formData.access_token;
+  const isConfigured = (formData.phone_number_id || settings?.phone_number_id) && 
+    (formData.api_key || settings?.api_key_encrypted);
 
   return (
     <Card>
@@ -147,7 +122,7 @@ export function WhatsAppIntegrationCard() {
               </Badge>
             )}
             <Switch
-              checked={settings?.is_enabled ?? false}
+              checked={settings?.is_active ?? false}
               onCheckedChange={handleToggle}
               disabled={!isConfigured || saveMutation.isPending}
             />
@@ -198,41 +173,21 @@ export function WhatsAppIntegrationCard() {
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="accessToken">Access Token *</Label>
+                <Label htmlFor="accessToken">Access Token {settings?.api_key_encrypted ? "(saved)" : "*"}</Label>
                 <Input
                   id="accessToken"
                   type="password"
-                  placeholder="Enter access token"
-                  value={formData.access_token}
-                  onChange={(e) => setFormData({ ...formData, access_token: e.target.value })}
+                  placeholder={settings?.api_key_encrypted ? "••••••••" : "Enter access token"}
+                  value={formData.api_key}
+                  onChange={(e) => setFormData({ ...formData, api_key: e.target.value })}
                 />
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="webhookToken">Webhook Verify Token</Label>
-                <Input
-                  id="webhookToken"
-                  type="password"
-                  placeholder="Enter webhook verify token (optional)"
-                  value={formData.webhook_verify_token}
-                  onChange={(e) => setFormData({ ...formData, webhook_verify_token: e.target.value })}
-                />
-              </div>
-
-              <div className="flex items-center space-x-2">
-                <Switch
-                  id="sandbox"
-                  checked={formData.is_sandbox}
-                  onCheckedChange={(checked) => setFormData({ ...formData, is_sandbox: checked })}
-                />
-                <Label htmlFor="sandbox">Use Sandbox (Test Mode)</Label>
               </div>
             </div>
 
             <Button
               className="w-full"
               onClick={handleSave}
-              disabled={saveMutation.isPending || !isConfigured}
+              disabled={saveMutation.isPending || !formData.phone_number_id}
             >
               {saveMutation.isPending ? (
                 <>

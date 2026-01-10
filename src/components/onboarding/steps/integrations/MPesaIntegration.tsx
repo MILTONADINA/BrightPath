@@ -6,8 +6,8 @@ import InfoIcon from "@mui/icons-material/Info";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { supabase } from "@/integrations/supabase/client";
-import { useToast } from "@/hooks/use-toast";
+import { backendApi } from "@/lib/backend-api";
+import { useToast } from "@/hooks/useToast";
 import { Analytics } from "@/lib/analytics";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -66,22 +66,28 @@ export function MPesaIntegration({
     const startTime = Date.now();
     try {
       // Test M-Pesa connection using edge function
-      const { data: testResult, error } = await supabase.functions.invoke("test-mpesa-connection", {
-        body: {
-          shortcode: data.shortcode,
-          consumer_key: data.consumerKey,
-          consumer_secret: data.consumerSecret,
-          is_sandbox: data.isSandbox,
-        },
-      });
+      const response = await backendApi.post<{ success: boolean; message?: string; error?: string }>(
+        "/integrations/test/mpesa",
+        {
+          provider: "mpesa",
+          credentials: {
+            consumerKey: data.consumerKey,
+            consumerSecret: data.consumerSecret,
+            isSandbox: data.isSandbox,
+            shortcode: data.shortcode,
+            passkey: data.passkey,
+          },
+        }
+      );
+      const testResult = response.data;
 
       const durationMs = Date.now() - startTime;
-      const success = !error && testResult?.success === true;
+      const success = testResult?.success === true;
       const result: TestResult = {
         success,
         message: success
           ? testResult?.message || "Successfully connected to M-Pesa API"
-          : error?.message || testResult?.error || "Failed to authenticate. Please check your credentials",
+          : testResult?.error || testResult?.message || "Failed to authenticate. Please check your credentials",
         timestamp: new Date().toISOString(),
       };
 
@@ -127,20 +133,17 @@ export function MPesaIntegration({
     setIsSaving(true);
     try {
       // Use Edge Function for secure credential storage
-      const { error } = await supabase.functions.invoke("store-integration-credentials", {
-        body: {
-          type: "mpesa",
-          credentials: {
-            shortcode: data.shortcode,
-            consumerKey: data.consumerKey,
-            consumerSecret: data.consumerSecret,
-            passkey: data.passkey,
-            isSandbox: data.isSandbox,
-          },
+      await backendApi.post("/integrations/credentials", {
+        type: "mpesa",
+        provider: "mpesa",
+        credentials: {
+          shortcode: data.shortcode,
+          consumerKey: data.consumerKey,
+          consumerSecret: data.consumerSecret,
+          passkey: data.passkey,
+          isSandbox: data.isSandbox,
         },
       });
-
-      if (error) throw error;
 
       toast({
         title: "Success",

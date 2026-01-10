@@ -2,14 +2,19 @@ import { useQuery } from "@tanstack/react-query";
 import PeopleIcon from "@mui/icons-material/People";
 import StorageIcon from "@mui/icons-material/Storage";
 import TimelineIcon from "@mui/icons-material/Timeline";
+import ErrorOutlineIcon from "@mui/icons-material/ErrorOutline";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { getUsageSummary } from "@/lib/features/usageTracking";
 import { getPlanLimit, type PlanCode } from "@/lib/features/planMatrix";
+
+// Constants
+const QUERY_STALE_TIME = 5 * 60 * 1000; // 5 minutes
 
 type UsageMetric = {
   label: string;
@@ -69,10 +74,11 @@ export function UsageMetricsCard({ organizationId }: { organizationId: string })
       return tierMapping[tierName.toLowerCase()] || "standalone-free";
     },
     enabled: !!profile?.tenant_id,
+    staleTime: QUERY_STALE_TIME,
   });
 
   // Get real usage metrics
-  const { data: metrics, isLoading } = useQuery({
+  const { data: metrics, isLoading, isError, error } = useQuery({
     queryKey: ["usage-metrics", organizationId, profile?.tenant_id, tenantPlan],
     queryFn: async (): Promise<UsageMetric[]> => {
       if (!profile?.tenant_id || !tenantPlan) return [];
@@ -96,13 +102,14 @@ export function UsageMetricsCard({ organizationId }: { organizationId: string })
       // Get storage usage (from storage buckets or usage snapshots)
       const { data: latestSnapshot } = await supabase
         .from("usage_snapshots_daily")
-        .select("storage_gb")
+        .select("storage_used_mb")
         .eq("tenant_id", profile.tenant_id)
         .order("snapshot_date", { ascending: false })
         .limit(1)
         .maybeSingle();
 
-      const storageUsed = latestSnapshot?.storage_gb || 0;
+      const storageUsedMb = (latestSnapshot as { storage_used_mb?: number } | null)?.storage_used_mb || 0;
+      const storageUsed = storageUsedMb / 1024;
       const storageLimit = getPlanLimit(tenantPlan, "storage_gb");
 
       // Get student and staff limits
@@ -148,6 +155,8 @@ export function UsageMetricsCard({ organizationId }: { organizationId: string })
       ];
     },
     enabled: !!profile?.tenant_id && !!tenantPlan,
+    staleTime: QUERY_STALE_TIME,
+    retry: 2,
   });
 
   type BadgeVariant = "default" | "secondary" | "destructive" | "outline";
@@ -179,6 +188,26 @@ export function UsageMetricsCard({ organizationId }: { organizationId: string })
     );
   }
 
+  // Error state
+  if (isError) {
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle>Usage Metrics</CardTitle>
+          <CardDescription>Current usage against plan limits</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Alert variant="destructive">
+            <ErrorOutlineIcon className="h-4 w-4" />
+            <AlertDescription>
+              Failed to load usage metrics: {error instanceof Error ? error.message : "Unknown error"}
+            </AlertDescription>
+          </Alert>
+        </CardContent>
+      </Card>
+    );
+  }
+
   if (!metrics || metrics.length === 0) {
     return (
       <Card>
@@ -201,13 +230,13 @@ export function UsageMetricsCard({ organizationId }: { organizationId: string })
       </CardHeader>
 
       <CardContent className="space-y-6">
-        {metrics.map((metric, index) => {
+        {metrics.map((metric) => {
           const percentage = metric.limit ? (metric.current / metric.limit) * 100 : 0;
           const status = getUsageStatus(metric.current, metric.limit);
           const Icon = metric.icon;
 
           return (
-            <div key={index} className="space-y-2">
+            <div key={metric.label} className="space-y-2">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <Icon className="h-4 w-4 text-muted-foreground" />

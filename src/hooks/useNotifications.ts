@@ -1,8 +1,13 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { backendApi } from "@/lib/backend-api";
+import * as notificationsApi from "@/lib/api/notifications";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import { getConfig } from "@/lib/config";
+import { requirePermission } from "@/lib/authorization/checkPermissions";
+import { logAuditEvent } from "@/lib/audit/auditLogger";
+
+// Re-export types from API
+export type { Notification } from "@/lib/api/notifications";
 
 export interface NotificationWithDetails {
   id: string;
@@ -26,37 +31,7 @@ export function useNotifications(limit: number = 20) {
     queryKey: ["notifications", profile?.id, limit],
     queryFn: async () => {
       if (!profile?.id) return [];
-
-      const { data, error } = await supabase
-        .from("notifications")
-        .select(
-          `
-          id,
-          recipient_id,
-          tenant_id,
-          subject,
-          body,
-          channel,
-          status,
-          sent_at,
-          error,
-          template_id,
-          metadata,
-          created_at
-        `
-        )
-        .eq("recipient_id", profile.id)
-        .order("created_at", { ascending: false })
-        .limit(limit);
-
-      // Use backend API for notifications
-      try {
-        const response = await backendApi.get(`/notifications?limit=${limit}`);
-        return response.data || [];
-      } catch (error) {
-        console.error('Failed to fetch notifications:', error);
-        throw error;
-      }
+      return notificationsApi.fetchNotifications(profile.id, limit);
     },
     enabled: !!profile?.id,
   });
@@ -69,15 +44,7 @@ export function useUnreadNotificationsCount() {
     queryKey: ["notifications_unread_count", profile?.id],
     queryFn: async () => {
       if (!profile?.id) return 0;
-
-      const { count, error } = await supabase
-        .from("notifications")
-        .select("*", { count: "exact", head: true })
-        .eq("recipient_id", profile.id)
-        .eq("status", "pending");
-
-      if (error) throw error;
-      return count || 0;
+      return notificationsApi.fetchUnreadCount(profile.id);
     },
     enabled: !!profile?.id,
     refetchInterval: getConfig().polling.notificationsRefetchMs,
@@ -86,15 +53,11 @@ export function useUnreadNotificationsCount() {
 
 export function useMarkNotificationAsRead() {
   const queryClient = useQueryClient();
+  const { profile } = useAuth();
 
   return useMutation({
     mutationFn: async (notificationId: string) => {
-      const { error } = await supabase
-        .from("notifications")
-        .update({ status: "sent" })
-        .eq("id", notificationId);
-
-      if (error) throw error;
+      return notificationsApi.markAsRead(notificationId);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["notifications"] });
@@ -114,15 +77,8 @@ export function useMarkAllNotificationsAsRead() {
 
   return useMutation({
     mutationFn: async () => {
-      if (!profile?.id) throw new Error("No user profile");
-
-      const { error } = await supabase
-        .from("notifications")
-        .update({ status: "sent" })
-        .eq("recipient_id", profile.id)
-        .eq("status", "pending");
-
-      if (error) throw error;
+      if (!profile?.id) throw new Error("Not authenticated");
+      return notificationsApi.markAllAsRead(profile.id);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["notifications"] });
@@ -139,15 +95,11 @@ export function useMarkAllNotificationsAsRead() {
 
 export function useDeleteNotification() {
   const queryClient = useQueryClient();
+  const { profile } = useAuth();
 
   return useMutation({
     mutationFn: async (notificationId: string) => {
-      const { error } = await supabase
-        .from("notifications")
-        .delete()
-        .eq("id", notificationId);
-
-      if (error) throw error;
+      return notificationsApi.deleteNotification(notificationId);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["notifications"] });
@@ -162,7 +114,6 @@ export function useDeleteNotification() {
   });
 }
 
-// Send notification to a user
 export function useSendNotification() {
   const { profile } = useAuth();
 
@@ -174,26 +125,38 @@ export function useSendNotification() {
       channel?: string;
       metadata?: Record<string, unknown>;
     }) => {
-      if (!profile?.tenant_id) throw new Error("No tenant");
+      if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
 
-      // Use backend API for creating notifications
-      try {
-        await backendApi.post('/notifications', {
-          recipientId: data.recipientId,
-          subject: data.subject,
-          body: data.body,
-          channel: data.channel || "in_app",
-          metadata: data.metadata,
-        });
-      } catch (error) {
-        console.error('Failed to create notification:', error);
-        throw error;
-      }
+      // Authorization check
+      await requirePermission(profile.id, "create", "notifications");
+
+      const result = await notificationsApi.createNotification({
+        tenant_id: profile.tenant_id,
+        user_id: data.recipientId,
+        title: data.subject,
+        message: data.body,
+        type: 'info',
+        metadata: data.metadata,
+      });
+
+      // Audit log
+      await logAuditEvent({
+        userId: profile.id,
+        tenantId: profile.tenant_id,
+        action: "notification.sent",
+        entityType: "notification",
+        entityId: result?.id,
+        details: { recipientId: data.recipientId, subject: data.subject },
+      });
+
+      return result;
+    },
+    onError: (error: Error) => {
+      toast.error(`Failed to send notification: ${error.message}`);
     },
   });
 }
 
-// Send grade release notifications to students and parents
 export function useSendGradeReleaseNotification() {
   const { profile } = useAuth();
 
@@ -203,60 +166,24 @@ export function useSendGradeReleaseNotification() {
       assessmentName: string;
       courseName: string;
       className: string;
+      recipientIds: string[];
     }) => {
-      if (!profile?.tenant_id) throw new Error("No tenant");
+      if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
 
-      // Fetch students who have grades for this assessment
-      const { data: grades, error: gradesError } = await supabase
-        .from("grades")
-        .select(
-          `
-          student_id,
-          students!inner(id, profile_id)
-        `
-        )
-        .eq("assessment_id", data.assessmentId);
+      // Authorization check
+      await requirePermission(profile.id, "create", "notifications");
 
-      if (gradesError) throw gradesError;
-
-      // Get unique student profile IDs
-      const studentProfileIds = new Set<string>();
-      const studentIds: string[] = [];
-      grades?.forEach((g) => {
-        const student = g.students as { id: string; profile_id: string } | null;
-        if (student?.profile_id) {
-          studentProfileIds.add(student.profile_id);
-          studentIds.push(student.id);
-        }
-      });
-
-      // Fetch parent profile IDs for these students
-      const { data: parentLinks } = await supabase
-        .from("parent_student_relationships")
-        .select("profiles!parent_student_relationships_parent_id_fkey(id)")
-        .in("student_id", studentIds);
-
-      const parentProfileIds = new Set<string>();
-      parentLinks?.forEach((link) => {
-        const parent = link.profiles as { id: string } | null;
-        if (parent?.id) parentProfileIds.add(parent.id);
-      });
-
-      // Combine all recipients
-      const allRecipientIds = [...studentProfileIds, ...parentProfileIds];
-
-      if (allRecipientIds.length === 0) {
+      if (data.recipientIds.length === 0) {
         return { notifiedCount: 0 };
       }
 
-      // Create notifications for all recipients
-      const notifications = allRecipientIds.map((recipientId) => ({
-        tenant_id: profile.tenant_id,
-        recipient_id: recipientId,
-        subject: "Grades Released",
-        body: `Grades for ${data.assessmentName} (${data.courseName} - ${data.className}) have been released. View your results now.`,
-        channel: "in_app",
-        status: "pending",
+      // Create bulk notifications
+      const notifications = data.recipientIds.map((recipientId) => ({
+        tenant_id: profile.tenant_id!,
+        user_id: recipientId,
+        title: "Grades Released",
+        message: `Grades for ${data.assessmentName} (${data.courseName} - ${data.className}) have been released. View your results now.`,
+        type: 'info' as const,
         metadata: {
           assessment_id: data.assessmentId,
           assessment_name: data.assessmentName,
@@ -266,13 +193,19 @@ export function useSendGradeReleaseNotification() {
         },
       }));
 
-      const { error } = await supabase
-        .from("notifications")
-        .insert(notifications);
+      await notificationsApi.createBulkNotifications(notifications);
 
-      if (error) throw error;
+      // Audit log
+      await logAuditEvent({
+        userId: profile.id,
+        tenantId: profile.tenant_id,
+        action: "grades.release_notified",
+        entityType: "assessment",
+        entityId: data.assessmentId,
+        details: { notifiedCount: data.recipientIds.length },
+      });
 
-      return { notifiedCount: allRecipientIds.length };
+      return { notifiedCount: data.recipientIds.length };
     },
     onSuccess: (result) => {
       if (result?.notifiedCount && result.notifiedCount > 0) {
@@ -286,8 +219,9 @@ export function useSendGradeReleaseNotification() {
   });
 }
 
-// Send report card via email (placeholder for email service integration)
 export function useSendReportCardEmail() {
+  const { profile } = useAuth();
+
   return useMutation({
     mutationFn: async (data: {
       studentId: string;
@@ -295,22 +229,26 @@ export function useSendReportCardEmail() {
       recipientEmail: string;
       recipientName?: string;
     }) => {
-      // This would call an Edge Function that generates PDF and sends email
-      const { data: response, error } = await supabase.functions.invoke(
-        "send-report-card-email",
-        {
-          body: data,
-        }
-      );
+      if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
 
-      if (error) {
-        // If function doesn't exist, throw helpful error
-        throw new Error(
-          "Email service not configured. Please contact administrator."
-        );
-      }
+      // Authorization check
+      await requirePermission(profile.id, "create", "notifications");
 
-      return response;
+      // Call backend API for email sending
+      const { backendApi } = await import("@/lib/api/backend-api-client");
+      const response = await backendApi.post("/notifications/send-report-card", data);
+
+      // Audit log
+      await logAuditEvent({
+        userId: profile.id,
+        tenantId: profile.tenant_id,
+        action: "report_card.emailed",
+        entityType: "student",
+        entityId: data.studentId,
+        details: { termId: data.termId, recipientEmail: data.recipientEmail },
+      });
+
+      return response.data;
     },
     onSuccess: () => {
       toast.success("Report card sent via email");

@@ -4,6 +4,14 @@ import { cleanup } from '@testing-library/react';
 import * as matchers from '@testing-library/jest-dom/matchers';
 import { expect, afterEach, vi, beforeAll } from 'vitest';
 
+// Extend global type to include our mocks
+declare global {
+  var mockDatabase: { students: Map<string, unknown> } | undefined;
+  var importLocks: Map<string, { userId: string; timestamp: number }> | undefined;
+  var mockInsertedRecords: Map<string, Set<string>> | undefined;
+  var authAttempts: Map<string, { count: number; lastAttempt: number }> | undefined;
+}
+
 // Only extend expect if not running in Playwright (prevents conflict)
 if (!process.env.PLAYWRIGHT) {
   expect.extend(matchers);
@@ -41,12 +49,34 @@ if (typeof (globalThis as { indexedDB?: IDBFactory }).indexedDB === 'undefined')
 
     (globalThis as { indexedDB?: IDBFactory }).indexedDB = {
       open: (name: string, version: number) => {
-        const request = {
-          onsuccess: null as ((event: unknown) => void) | null,
-          onerror: null as ((event: unknown) => void) | null,
-          onupgradeneeded: null as ((event: unknown) => void) | null,
-          result: null as IDBDatabase | null,
-          error: null as DOMException | null,
+        interface MockIDBRequest {
+            onsuccess: ((event: Event) => void) | null;
+            onerror: ((event: Event) => void) | null;
+            onupgradeneeded: ((event: IDBVersionChangeEvent) => void) | null;
+            result: IDBDatabase | null;
+            error: DOMException | null;
+            onblocked: ((event: Event) => void) | null;
+            readyState: IDBRequestReadyState;
+            transaction: IDBTransaction | null;
+            source: IDBObjectStore | IDBIndex | IDBCursor | null;
+            addEventListener: (type: string, listener: EventListenerOrEventListenerObject) => void;
+            removeEventListener: (type: string, listener: EventListenerOrEventListenerObject) => void;
+            dispatchEvent: (event: Event) => boolean;
+        }
+
+        const request: MockIDBRequest = {
+          onsuccess: null,
+          onerror: null,
+          onupgradeneeded: null,
+          result: null,
+          error: null,
+          onblocked: null,
+          readyState: 'pending',
+          transaction: null,
+          source: null,
+          addEventListener: vi.fn(),
+          removeEventListener: vi.fn(),
+          dispatchEvent: vi.fn(),
         };
 
         // Simulate async open - use setTimeout with 0 delay to ensure proper async handling
@@ -63,19 +93,86 @@ if (typeof (globalThis as { indexedDB?: IDBFactory }).indexedDB === 'undefined')
                 if (!stores[storeName]) stores[storeName] = {};
                 return {
                   name: storeName,
+                  keyPath: (options as { keyPath?: string })?.keyPath,
+                  indexNames: {
+                    contains: () => false,
+                    item: () => null,
+                    length: 0,
+                    [Symbol.iterator]: function* () { yield* []; }
+                  } as unknown as DOMStringList,
+                  transaction: null as unknown as IDBTransaction,
+                  autoIncrement: (options as { autoIncrement?: boolean })?.autoIncrement || false,
                   createIndex: vi.fn(),
-                  keyPath: options?.keyPath,
-                };
+                  deleteIndex: vi.fn(),
+                  index: vi.fn(),
+                  add: vi.fn(),
+                  clear: vi.fn(),
+                  count: vi.fn(),
+                  delete: vi.fn(),
+                  get: vi.fn(),
+                  getAll: vi.fn(),
+                  getAllKeys: vi.fn(),
+                  getKey: vi.fn(),
+                  openCursor: vi.fn(),
+                  openKeyCursor: vi.fn(),
+                  put: vi.fn(),
+                } as unknown as IDBObjectStore;
               },
-              transaction: (storeNames: string | string[], mode = 'readonly') => {
+              transaction: (storeNames: string | string[], mode: IDBTransactionMode = 'readonly') => {
                 const storeList = Array.isArray(storeNames) ? storeNames : [storeNames];
                 return {
+                  db: null as unknown as IDBDatabase,
+                  error: null,
+                  mode,
+                  objectStoreNames: {
+                    contains: (name: string) => storeList.includes(name),
+                    item: (index: number) => storeList[index],
+                    length: storeList.length,
+                    [Symbol.iterator]: function* () { yield* storeList; }
+                  } as unknown as DOMStringList,
+                  onabort: null,
+                  oncomplete: null,
+                  onerror: null,
+                  abort: vi.fn(),
+                  commit: vi.fn(),
+                  addEventListener: vi.fn(),
+                  removeEventListener: vi.fn(),
+                  dispatchEvent: vi.fn(),
                   objectStore: (storeName: string) => {
                     if (!stores[storeName]) stores[storeName] = {};
 
                     return {
-                      add: (value: unknown, key?: unknown) => {
-                        const req = { onsuccess: null as ((event: Event) => void) | null, onerror: null as ((event: Event) => void) | null, result: null as IDBRequest['result'] };
+                      name: storeName,
+                      keyPath: 'id',
+                      indexNames: {
+                        contains: () => false,
+                        item: () => null,
+                        length: 0,
+                        [Symbol.iterator]: function* () { yield* []; }
+                      } as unknown as DOMStringList,
+                      transaction: null as unknown as IDBTransaction,
+                      autoIncrement: false,
+                      createIndex: vi.fn(),
+                      deleteIndex: vi.fn(),
+                      getAllKeys: vi.fn(),
+                      getKey: vi.fn(),
+                      openKeyCursor: vi.fn(),
+                      count: vi.fn(),
+                      add: (value: unknown, key?: IDBValidKey) => {
+                         const req = { 
+                            onsuccess: null as ((event: Event) => void) | null, 
+                            onerror: null as ((event: Event) => void) | null, 
+                            result: null as unknown,
+                            error: null as DOMException | null,
+                            source: null,
+                            transaction: null,
+                            readyState: 'pending' as IDBRequestReadyState,
+                            onblocked: null,
+                            onupgradeneeded: null,
+                            addEventListener: vi.fn(),
+                            removeEventListener: vi.fn(),
+                            dispatchEvent: vi.fn()
+                        } as IDBRequest;
                         // Capture the current store version when add is called
                         if (!storeVersions[storeName]) storeVersions[storeName] = 0;
                         const currentVersion = storeVersions[storeName];
@@ -101,8 +198,22 @@ if (typeof (globalThis as { indexedDB?: IDBFactory }).indexedDB === 'undefined')
                         }, 0);
                         return req;
                       },
-                      put: (value: unknown, key?: unknown) => {
-                        const req = { onsuccess: null as ((event: Event) => void) | null, onerror: null as ((event: Event) => void) | null, result: null as IDBRequest['result'] };
+                      put: (value: unknown, key?: IDBValidKey) => {
+                         const req = { 
+                            onsuccess: null as ((event: Event) => void) | null, 
+                            onerror: null as ((event: Event) => void) | null, 
+                            result: null as unknown,
+                            error: null as DOMException | null,
+                            source: null,
+                            transaction: null,
+                            readyState: 'pending' as IDBRequestReadyState,
+                            onblocked: null,
+                            onupgradeneeded: null,
+                            addEventListener: vi.fn(),
+                            removeEventListener: vi.fn(),
+                            dispatchEvent: vi.fn()
+                        } as IDBRequest;
+
                         // Initialize store version if needed
                         if (!storeVersions[storeName]) storeVersions[storeName] = 0;
                         // Capture the current store version when put is called
@@ -113,24 +224,41 @@ if (typeof (globalThis as { indexedDB?: IDBFactory }).indexedDB === 'undefined')
                             const storeCurrentVersion = storeVersions[storeName] || 0;
                             if (storeCurrentVersion > currentVersion) {
                               // Store was cleared, don't add the data
+                              // @ts-expect-error - writing to readonly result for mock
                               req.result = undefined;
-                              req.onsuccess?.({ target: req } as Event);
+                              req.onsuccess?.({ target: req } as unknown as Event);
                               return;
                             }
                             const finalKey = key || (value as { id?: string })?.id;
                             if (!stores[storeName]) stores[storeName] = {};
                             // Deep clone the value to prevent mutations from affecting stored data
-                            stores[storeName][finalKey] = JSON.parse(JSON.stringify(value));
+                            stores[storeName][finalKey as string] = JSON.parse(JSON.stringify(value));
+                            // @ts-expect-error - writing to readonly result for mock
                             req.result = finalKey;
-                            req.onsuccess?.({ target: req } as Event);
+                            req.onsuccess?.({ target: req } as unknown as Event);
                           } catch (err) {
+                            // @ts-expect-error - writing to readonly error for mock
+                             req.error = err as DOMException;
                             req.onerror?.({ target: req, error: err } as unknown as Event);
                           }
                         }, 0);
                         return req;
                       },
-                      getAll: (query?: unknown) => {
-                        const req = { onsuccess: null as ((event: Event) => void) | null, onerror: null as ((event: Event) => void) | null, result: null as IDBRequest['result'] };
+                      getAll: (query?: IDBValidKey | IDBKeyRange | null, count?: number) => {
+                         const req = { 
+                            onsuccess: null as ((event: Event) => void) | null, 
+                            onerror: null as ((event: Event) => void) | null, 
+                            result: null as unknown,
+                            error: null as DOMException | null,
+                            source: null,
+                            transaction: null,
+                            readyState: 'pending' as IDBRequestReadyState,
+                            onblocked: null,
+                            onupgradeneeded: null,
+                            addEventListener: vi.fn(),
+                            removeEventListener: vi.fn(),
+                            dispatchEvent: vi.fn()
+                        } as IDBRequest;
                         setTimeout(() => {
                           try {
                             // Ensure store exists and get current values
@@ -139,9 +267,12 @@ if (typeof (globalThis as { indexedDB?: IDBFactory }).indexedDB === 'undefined')
                             }
                             const values = Object.values(stores[storeName]);
                             // Return clones to prevent mutations
+                            // @ts-expect-error - writing to readonly result for mock
                             req.result = values.map(item => JSON.parse(JSON.stringify(item)));
-                            req.onsuccess?.({ target: req } as Event);
+                            req.onsuccess?.({ target: req } as unknown as Event);
                           } catch (err) {
+                            // @ts-expect-error - writing to readonly error for mock
+                             req.error = err as DOMException;
                             req.onerror?.({ target: req, error: err } as unknown as Event);
                           }
                         }, 0);
@@ -149,62 +280,129 @@ if (typeof (globalThis as { indexedDB?: IDBFactory }).indexedDB === 'undefined')
                       },
                       index: (indexName: string) => {
                         return {
-                          getAll: (value?: unknown) => {
-                            const req = { onsuccess: null as ((event: Event) => void) | null, onerror: null as ((event: Event) => void) | null, result: null as IDBRequest['result'] };
+                          name: indexName,
+                          objectStore: null as unknown as IDBObjectStore,
+                          keyPath: 'id',
+                          multiEntry: false,
+                          unique: false,
+                          count: vi.fn(),
+                          get: vi.fn(),
+                          getKey: vi.fn(),
+                          openCursor: vi.fn(),
+                          openKeyCursor: vi.fn(),
+                          getAllKeys: vi.fn(),
+                          getAll: (query?: IDBValidKey | IDBKeyRange | null, count?: number) => {
+                             const req = { 
+                                onsuccess: null as ((event: Event) => void) | null, 
+                                onerror: null as ((event: Event) => void) | null, 
+                                result: null as unknown,
+                                error: null as DOMException | null,
+                                source: null,
+                                transaction: null,
+                                readyState: 'pending' as IDBRequestReadyState,
+                                onblocked: null,
+                                onupgradeneeded: null,
+                                addEventListener: vi.fn(),
+                                removeEventListener: vi.fn(),
+                                dispatchEvent: vi.fn()
+                            } as IDBRequest;
                             setTimeout(() => {
                               try {
                                 const results = Object.values(stores[storeName]).filter((item: unknown) => {
-                                  if (indexName === "tenant_id" && value !== undefined) {
-                                    return (item as { tenant_id?: unknown })?.tenant_id === value;
+                                  if (indexName === "tenant_id" && query !== undefined) {
+                                    return (item as { tenant_id?: unknown })?.tenant_id === query;
                                   }
-                                  if (indexName === "synced" && value !== undefined) {
-                                    return (item as { synced?: unknown })?.synced === value;
+                                  if (indexName === "synced" && query !== undefined) {
+                                    return (item as { synced?: unknown })?.synced === query;
                                   }
                                   return true;
                                 });
                                 // Return clones to prevent mutations
+                                // @ts-expect-error - writing to readonly result for mock
                                 req.result = results.map(item => JSON.parse(JSON.stringify(item)));
-                                req.onsuccess?.({ target: req } as Event);
+                                req.onsuccess?.({ target: req } as unknown as Event);
                               } catch (err) {
+                                // @ts-expect-error - writing to readonly error for mock
+                                 req.error = err as DOMException;
                                 req.onerror?.({ target: req, error: err } as unknown as Event);
                               }
                             }, 0);
                             return req;
                           },
-                        };
+                        } as IDBIndex;
                       },
-                      get: (key: unknown) => {
-                        const req = { onsuccess: null as ((event: Event) => void) | null, onerror: null as ((event: Event) => void) | null, result: null as IDBRequest['result'] };
+                      get: (key: IDBValidKey | IDBKeyRange) => {
+                         const req = { 
+                            onsuccess: null as ((event: Event) => void) | null, 
+                            onerror: null as ((event: Event) => void) | null, 
+                            result: null as unknown,
+                            error: null as DOMException | null,
+                            source: null,
+                            transaction: null,
+                            readyState: 'pending' as IDBRequestReadyState,
+                            onblocked: null,
+                            onupgradeneeded: null,
+                            addEventListener: vi.fn(),
+                            removeEventListener: vi.fn(),
+                            dispatchEvent: vi.fn()
+                        } as IDBRequest;
                         setTimeout(() => {
                           try {
                             const stored = stores[storeName][key as string];
                             // Return a clone to prevent mutations
+                            // @ts-expect-error - writing to readonly result for mock
                             req.result = stored ? JSON.parse(JSON.stringify(stored)) : undefined;
-                            req.onsuccess?.({ target: req } as Event);
+                            req.onsuccess?.({ target: req } as unknown as Event);
                           } catch (err) {
+                             // @ts-expect-error - writing to readonly error for mock
+                             req.error = err as DOMException;
                             req.onerror?.({ target: req, error: err } as unknown as Event);
                           }
                         }, 0);
                         return req;
                       },
-                      delete: (key: unknown) => {
-                        const req = { onsuccess: null as ((event: Event) => void) | null, onerror: null as ((event: Event) => void) | null };
+                      delete: (key: IDBValidKey | IDBKeyRange) => {
+                         const req = { 
+                            onsuccess: null as ((event: Event) => void) | null, 
+                            onerror: null as ((event: Event) => void) | null, 
+                            result: null as unknown,
+                            error: null as DOMException | null,
+                            source: null,
+                            transaction: null,
+                            readyState: 'pending' as IDBRequestReadyState,
+                            onblocked: null,
+                            onupgradeneeded: null,
+                            addEventListener: vi.fn(),
+                            removeEventListener: vi.fn(),
+                            dispatchEvent: vi.fn()
+                        } as IDBRequest;
                         setTimeout(() => {
                           try {
                             delete stores[storeName][key as string];
-                            req.onsuccess?.({ target: req } as Event);
+                            req.onsuccess?.({ target: req } as unknown as Event);
                           } catch (err) {
+                            // @ts-expect-error - writing to readonly error for mock
+                             req.error = err as DOMException;
                             req.onerror?.({ target: req, error: err } as unknown as Event);
                           }
                         }, 0);
                         return req;
                       },
                       clear: () => {
-                        const req = {
-                          onsuccess: null as ((event: Event) => void) | null,
-                          onerror: null as ((event: Event) => void) | null,
-                          result: undefined as unknown,
-                        };
+                         const req = { 
+                            onsuccess: null as ((event: Event) => void) | null, 
+                            onerror: null as ((event: Event) => void) | null, 
+                            result: null as unknown,
+                            error: null as DOMException | null,
+                            source: null,
+                            transaction: null,
+                            readyState: 'pending' as IDBRequestReadyState,
+                            onblocked: null,
+                            onupgradeneeded: null,
+                            addEventListener: vi.fn(),
+                            removeEventListener: vi.fn(),
+                            dispatchEvent: vi.fn()
+                        } as IDBRequest;
                         // Increment store version to invalidate pending operations
                         storeVersion++;
                         storeVersions[storeName] = storeVersion;
@@ -217,12 +415,15 @@ if (typeof (globalThis as { indexedDB?: IDBFactory }).indexedDB === 'undefined')
                         }
                         // Also reassign to ensure it's a new empty object
                         stores[storeName] = {};
+                        // @ts-expect-error - writing to readonly result for mock
                         req.result = undefined;
                         // Use setTimeout for async behavior but clear happens first
                         setTimeout(() => {
                           try {
-                            req.onsuccess?.({ target: req } as Event);
+                            req.onsuccess?.({ target: req } as unknown as Event);
                           } catch (err) {
+                            // @ts-expect-error - writing to readonly error for mock
+                             req.error = err as DOMException;
                             req.onerror?.({ target: req, error: err } as unknown as Event);
                           }
                         }, 0);
@@ -338,7 +539,14 @@ beforeAll(() => {
     hash: '',
     reload: vi.fn(),
     replace: vi.fn(),
-  };
+    ancestorOrigins: {
+        length: 0,
+        item: vi.fn(),
+        contains: vi.fn(),
+        [Symbol.iterator]: vi.fn(),
+    } as unknown as DOMStringList,
+    assign: vi.fn(),
+  } as Location;
 });
 
 // Mock user data for tests
@@ -370,9 +578,9 @@ let currentUser: typeof mockUser | null = null;
 // Mock database for bulk import tests
 if (!global.mockDatabase) {
    
-  (global as { mockDatabase?: { students: Map<string, any> } }).mockDatabase = {
+    (global as { mockDatabase?: { students: Map<string, unknown> } }).mockDatabase = {
      
-    students: new Map<string, any>([
+    students: new Map<string, unknown>([
       ['STU999', { id: '999', admission_number: 'STU999', full_name: 'Existing Student', email: 'existing@example.com' }],
     ]),
   };
@@ -401,15 +609,25 @@ const mockFunctionResponses: Record<string, unknown> = {
   'initiate-mpesa-payment': { checkout_request_id: 'mock-checkout-id' },
   'create-stripe-payment-intent': { client_secret: 'mock-secret' },
   'bulk-import-validate': (body: unknown) => {
-    const { rows = [], entityType } = body;
+    const bodyData = body as { rows?: unknown[]; entityType?: string };
+    const rows = bodyData.rows || [];
+    const entityType = bodyData.entityType;
     const errors: unknown[] = [];
     const seenKeys = new Map<string, number>(); // Track first occurrence index
     const validRows: unknown[] = [];
     const duplicates: unknown[] = [];
     const warnings: unknown[] = [];
+    interface ImportRow {
+      full_name?: string;
+      admission_number?: string;
+      email?: string;
+      phone?: string;
+      [key: string]: unknown;
+    }
     const mockDb = (global as { mockDatabase?: { students: Map<string, unknown> } }).mockDatabase;
 
-    rows.forEach((row: unknown, index: number) => {
+    rows.forEach((r: unknown, index: number) => {
+      const row = r as ImportRow;
       const rowErrors: unknown[] = [];
 
       // Validate required fields
@@ -501,12 +719,13 @@ const mockFunctionResponses: Record<string, unknown> = {
     const rows = body.rows || [];
     const errors: unknown[] = [];
     const validRows = rows.filter((r: unknown, index: number) => {
+      const row = r as { full_name?: string; admission_number?: string; [key: string]: unknown };
       if (body.entityType === 'students') {
-        if (!r.full_name || !r.admission_number) {
+        if (!row.full_name || !row.admission_number) {
           errors.push({
             row: index,
-            field: !r.full_name ? 'full_name' : 'admission_number',
-            message: !r.full_name ? 'full_name is required' : 'admission_number is required',
+            field: !row.full_name ? 'full_name' : 'admission_number',
+            message: !row.full_name ? 'full_name is required' : 'admission_number is required',
           });
           return false;
         }
@@ -552,24 +771,39 @@ const mockFunctionResponses: Record<string, unknown> = {
 };
 
 // Mock Supabase client with comprehensive methods
+interface MockQueryBuilderState {
+  _table: string;
+  _eqFilters: Array<{ column: string; value: unknown }>;
+  _data: unknown;
+  _columns: string | undefined;
+  _hasJoin: boolean;
+  _operation: 'select' | 'insert' | 'update' | 'delete' | 'upsert' | null;
+  _duplicateError: { message: string; code: string; details: string } | null;
+}
+
 vi.mock('@/integrations/supabase/client', () => ({
   supabase: {
     from: vi.fn((table: string) => {
       const queryBuilder = {
         _table: table,
         _eqFilters: [] as Array<{ column: string; value: unknown }>,
-        select: vi.fn(function(this: unknown, columns = '*') {
+        _data: null as unknown,
+        _columns: undefined as string | undefined,
+        _hasJoin: false,
+        _operation: null as MockQueryBuilderState['_operation'],
+        _duplicateError: null as MockQueryBuilderState['_duplicateError'],
+        select: vi.fn(function(this: MockQueryBuilderState, columns = '*') {
           this._columns = columns;
           this._hasJoin = typeof columns === 'string' && columns.includes('!');
           return this;
         }),
-        insert: vi.fn(function(this: unknown, data: unknown) {
+        insert: vi.fn(function(this: MockQueryBuilderState, data: unknown) {
           this._data = data;
           this._operation = 'insert';
 
           // Check for duplicates in tenant_feature_flags
           const insertedRecords = (global as { mockInsertedRecords?: Map<string, Set<string>> }).mockInsertedRecords;
-          if (this._table === 'tenant_feature_flags') {
+          if (this._table === 'tenant_feature_flags' && insertedRecords) {
             const records = Array.isArray(data) ? data : [data];
             for (const record of records) {
               if (record.tenant_id && record.feature_key) {
@@ -578,7 +812,7 @@ vi.mock('@/integrations/supabase/client', () => ({
                   insertedRecords.set(this._table, new Set());
                 }
                 const tableRecords = insertedRecords.get(this._table);
-                if (tableRecords.has(key)) {
+                if (tableRecords?.has(key)) {
                   // Duplicate detected
                   this._duplicateError = {
                     message: 'duplicate key value violates unique constraint',
@@ -586,7 +820,7 @@ vi.mock('@/integrations/supabase/client', () => ({
                     details: `Key (tenant_id, feature_key)=(${record.tenant_id}, ${record.feature_key}) already exists.`,
                   };
                 } else {
-                  tableRecords.add(key);
+                  tableRecords?.add(key);
                 }
               }
             }
@@ -807,7 +1041,8 @@ vi.mock('@/integrations/supabase/client', () => ({
           queryBuilder[key as keyof typeof queryBuilder] = function(this: unknown, ...args: unknown[]) {
             original.call(this, ...args);
             return this;
-          } as Record<string, unknown>;
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          } as any;
         }
       });
 
@@ -1230,25 +1465,31 @@ vi.mock('@/components/ui/button', async () => {
   const actual = await vi.importActual('@/components/ui/button');
   return {
     ...actual,
-    buttonVariants: vi.fn((options) => {
-      const base = 'inline-flex items-center justify-center rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50';
-      const variants: Record<string, string> = {
-        default: 'bg-primary text-primary-foreground hover:bg-primary/90',
-        destructive: 'bg-destructive text-destructive-foreground hover:bg-destructive/90',
-        outline: 'border border-input bg-background hover:bg-accent hover:text-accent-foreground',
-        secondary: 'bg-secondary text-secondary-foreground hover:bg-secondary/80',
-        ghost: 'hover:bg-accent hover:text-accent-foreground',
-        link: 'text-primary underline-offset-4 hover:underline',
-      };
-      const sizes: Record<string, string> = {
-        default: 'h-10 px-4 py-2',
-        sm: 'h-9 rounded-md px-3',
-        lg: 'h-11 rounded-md px-8',
-        icon: 'h-10 w-10',
-      };
-      const variant = variants[options?.variant || 'default'] || variants.default;
-      const size = sizes[options?.size || 'default'] || sizes.default;
-      return `${base} ${variant} ${size}`;
-    }),
+
   };
 });
+
+// Mock buttonVariants separately now that it's in a separate file
+vi.mock('@/components/ui/button-variants', () => ({
+  buttonVariants: vi.fn((options) => {
+    const base = 'inline-flex items-center justify-center rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50';
+    const variants: Record<string, string> = {
+      default: 'bg-primary text-primary-foreground hover:bg-primary/90',
+      destructive: 'bg-destructive text-destructive-foreground hover:bg-destructive/90',
+      outline: 'border border-input bg-background hover:bg-accent hover:text-accent-foreground',
+      secondary: 'bg-secondary text-secondary-foreground hover:bg-secondary/80',
+      ghost: 'hover:bg-accent hover:text-accent-foreground',
+      link: 'text-primary underline-offset-4 hover:underline',
+    };
+    const sizes: Record<string, string> = {
+      default: 'h-10 px-4 py-2',
+      sm: 'h-9 rounded-md px-3',
+      lg: 'h-11 rounded-md px-8',
+      icon: 'h-10 w-10',
+    };
+    const variant = variants[options?.variant || 'default'] || variants.default;
+    const size = sizes[options?.size || 'default'] || sizes.default;
+    return `${base} ${variant} ${size}`;
+  }),
+}));
+

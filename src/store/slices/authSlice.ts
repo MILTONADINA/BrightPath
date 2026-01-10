@@ -6,7 +6,7 @@
 import { createSlice, PayloadAction } from '@reduxjs/toolkit';
 import type { User, Session } from '@supabase/supabase-js';
 
-interface AuthState {
+export interface AuthState {
     user: User | null;
     session: Session | null;
     loading: boolean;

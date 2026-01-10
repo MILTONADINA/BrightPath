@@ -15,7 +15,7 @@ import { Badge } from "@/components/ui/badge";
 import { useAuth } from "@/contexts/AuthContext";
 import { useAllowedRecipients } from "@/hooks/useCommunicationPermissions";
 import { useClassSections } from "@/hooks/useAcademicData";
-import { useDepartments } from "@/hooks/useStaff";
+import { useDepartments } from "@/hooks/queries/useStaff";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 
 interface RoleBasedAudienceSelectorProps {

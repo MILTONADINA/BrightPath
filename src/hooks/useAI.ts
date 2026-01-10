@@ -1,56 +1,19 @@
 /**
- * AI Hooks
- * Hooks for AI-powered features: message drafts, homework generation, translation
+ * AI Hooks - with authorization and audit logging
  */
 
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import * as aiApi from "@/lib/api/ai";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
-import { useQuotaCheck, QUOTA_KEYS } from "./useQuotaCheck";
+import { useQuotaCheck } from "./useQuotaCheck";
+import { requirePermission } from "@/lib/authorization/checkPermissions";
+import { logAuditEvent } from "@/lib/audit/auditLogger";
 
-// Types
-interface AISuggestionResponse {
-  text: string;
-  confidence?: number;
-}
+// Re-export types and constants from API
+export type { AISettings, AISuggestionResponse, AIHomeworkInput, AIHomeworkResponse, AITranslationInput, AITranslationResponse } from "@/lib/api/ai";
+export { SUPPORTED_LANGUAGES, MESSAGE_TYPE_PROMPTS } from "@/lib/api/ai";
 
-interface AIHomeworkInput {
-  subject: string;
-  topic: string;
-  gradeLevel: string;
-  difficulty: "easy" | "medium" | "hard";
-  questionCount?: number;
-}
-
-interface AIHomeworkResponse {
-  title: string;
-  instructions: string;
-  questions: Array<{
-    question: string;
-    type: "multiple_choice" | "short_answer" | "essay";
-    points: number;
-    options?: string[];
-    correctAnswer?: string;
-  }>;
-  totalPoints: number;
-}
-
-interface AITranslationInput {
-  text: string;
-  from: "en" | "fr" | "sw";
-  to: "en" | "fr" | "sw";
-}
-
-interface AITranslationResponse {
-  translatedText: string;
-  from: string;
-  to: string;
-}
-
-/**
- * Hook for AI settings
- */
 export function useAISettings() {
   const { profile } = useAuth();
 
@@ -58,73 +21,44 @@ export function useAISettings() {
     queryKey: ["ai-settings", profile?.tenant_id],
     queryFn: async () => {
       if (!profile?.tenant_id) return null;
-
-      const { data, error } = await supabase
-        .from("ai_settings")
-        .select("*")
-        .eq("tenant_id", profile.tenant_id)
-        .maybeSingle();
-
-      if (error && error.code !== "PGRST116") {
-        throw error;
-      }
-
-      return data;
+      return aiApi.fetchAISettings(profile.tenant_id);
     },
     enabled: !!profile?.tenant_id,
   });
 
-  return {
-    settings,
-    isLoading,
-    isAIEnabled: settings?.templates_enabled ?? false,
-  };
+  return { settings, isLoading, isAIEnabled: settings?.templates_enabled ?? false };
 }
 
-/**
- * Hook for AI message draft suggestions
- * Uses Edge Function for processing
- */
 export function useAIMessageDraft() {
   const { profile } = useAuth();
   const { checkQuota } = useQuotaCheck();
 
   const suggestMessageMutation = useMutation({
-    mutationFn: async ({
-      context,
-      recipientType,
-      messageType,
-    }: {
+    mutationFn: async ({ context, recipientType, messageType }: {
       context: string;
       recipientType: "parent" | "student" | "staff";
       messageType: "announcement" | "reminder" | "notification" | "feedback";
-    }): Promise<AISuggestionResponse> => {
-      // Check AI quota
+    }): Promise<aiApi.AISuggestionResponse> => {
+      if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
+
+      await requirePermission(profile.id, "create", "ai_messages");
+
       const quotaStatus = await checkQuota("ai_messages", 1, {
         showToast: true,
-        customMessage:
-          "You've reached your AI message limit. Upgrade for more.",
+        customMessage: "You've reached your AI message limit. Upgrade for more.",
       });
 
-      if (!quotaStatus.allowed) {
-        throw new Error("AI message quota exceeded");
-      }
+      if (!quotaStatus.allowed) throw new Error("AI message quota exceeded");
 
-      // Call Edge Function
-      const { data, error } = await supabase.functions.invoke(
-        "ai-suggest-message",
-        {
-          body: {
-            context,
-            recipientType,
-            messageType,
-            tenantId: profile?.tenant_id,
-          },
-        }
-      );
+      const result = await aiApi.suggestMessage(context, recipientType, messageType, profile?.tenant_id);
 
-      if (error) throw error;
-      return data as AISuggestionResponse;
+      await logAuditEvent({
+        userId: profile.id, tenantId: profile.tenant_id,
+        action: "ai.message_generated", entityType: "ai_message",
+        details: { recipientType, messageType },
+      });
+
+      return result;
     },
     onError: (error: Error) => {
       if (!error.message.includes("quota")) {
@@ -133,50 +67,37 @@ export function useAIMessageDraft() {
     },
   });
 
-  return {
-    suggestMessage: suggestMessageMutation.mutateAsync,
-    isLoading: suggestMessageMutation.isPending,
-    suggestion: suggestMessageMutation.data,
-  };
+  return { suggestMessage: suggestMessageMutation.mutateAsync, isLoading: suggestMessageMutation.isPending, suggestion: suggestMessageMutation.data };
 }
 
-/**
- * Hook for AI homework/assignment generation
- */
 export function useAIHomeworkCreator() {
   const { profile } = useAuth();
   const { checkQuota } = useQuotaCheck();
 
   const generateHomeworkMutation = useMutation({
-    mutationFn: async (input: AIHomeworkInput): Promise<AIHomeworkResponse> => {
-      // Check AI quota
+    mutationFn: async (input: aiApi.AIHomeworkInput): Promise<aiApi.AIHomeworkResponse> => {
+      if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
+
+      await requirePermission(profile.id, "create", "ai_homework");
+
       const quotaStatus = await checkQuota("ai_homework", 1, {
         showToast: true,
-        customMessage:
-          "You've reached your AI homework limit. Upgrade for more.",
+        customMessage: "You've reached your AI homework limit. Upgrade for more.",
       });
 
-      if (!quotaStatus.allowed) {
-        throw new Error("AI homework quota exceeded");
-      }
+      if (!quotaStatus.allowed) throw new Error("AI homework quota exceeded");
 
-      // Call Edge Function
-      const { data, error } = await supabase.functions.invoke(
-        "ai-generate-homework",
-        {
-          body: {
-            ...input,
-            tenantId: profile?.tenant_id,
-          },
-        }
-      );
+      const result = await aiApi.generateHomework(input, profile?.tenant_id);
 
-      if (error) throw error;
-      return data as AIHomeworkResponse;
+      await logAuditEvent({
+        userId: profile.id, tenantId: profile.tenant_id,
+        action: "ai.homework_generated", entityType: "ai_homework",
+        details: { subject: input.subject, gradeLevel: input.gradeLevel },
+      });
+
+      return result;
     },
-    onSuccess: () => {
-      toast.success("Homework generated successfully");
-    },
+    onSuccess: () => { toast.success("Homework generated successfully"); },
     onError: (error: Error) => {
       if (!error.message.includes("quota")) {
         toast.error(`Failed to generate homework: ${error.message}`);
@@ -184,46 +105,35 @@ export function useAIHomeworkCreator() {
     },
   });
 
-  return {
-    generateHomework: generateHomeworkMutation.mutateAsync,
-    isLoading: generateHomeworkMutation.isPending,
-    homework: generateHomeworkMutation.data,
-    reset: generateHomeworkMutation.reset,
-  };
+  return { generateHomework: generateHomeworkMutation.mutateAsync, isLoading: generateHomeworkMutation.isPending, homework: generateHomeworkMutation.data, reset: generateHomeworkMutation.reset };
 }
 
-/**
- * Hook for AI translation
- */
 export function useAITranslation() {
   const { profile } = useAuth();
   const { checkQuota } = useQuotaCheck();
 
   const translateMutation = useMutation({
-    mutationFn: async (
-      input: AITranslationInput
-    ): Promise<AITranslationResponse> => {
-      // Check AI quota
+    mutationFn: async (input: aiApi.AITranslationInput): Promise<aiApi.AITranslationResponse> => {
+      if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
+
+      await requirePermission(profile.id, "create", "ai_translations");
+
       const quotaStatus = await checkQuota("ai_translations", 1, {
         showToast: true,
-        customMessage:
-          "You've reached your AI translation limit. Upgrade for more.",
+        customMessage: "You've reached your AI translation limit. Upgrade for more.",
       });
 
-      if (!quotaStatus.allowed) {
-        throw new Error("AI translation quota exceeded");
-      }
+      if (!quotaStatus.allowed) throw new Error("AI translation quota exceeded");
 
-      // Call Edge Function
-      const { data, error } = await supabase.functions.invoke("ai-translate", {
-        body: {
-          ...input,
-          tenantId: profile?.tenant_id,
-        },
+      const result = await aiApi.translateText(input, profile?.tenant_id);
+
+      await logAuditEvent({
+        userId: profile.id, tenantId: profile.tenant_id,
+        action: "ai.translation_generated", entityType: "ai_translation",
+        details: { targetLanguage: input.targetLanguage },
       });
 
-      if (error) throw error;
-      return data as AITranslationResponse;
+      return result;
     },
     onError: (error: Error) => {
       if (!error.message.includes("quota")) {
@@ -232,25 +142,5 @@ export function useAITranslation() {
     },
   });
 
-  return {
-    translate: translateMutation.mutateAsync,
-    isLoading: translateMutation.isPending,
-    translation: translateMutation.data,
-    reset: translateMutation.reset,
-  };
+  return { translate: translateMutation.mutateAsync, isLoading: translateMutation.isPending, translation: translateMutation.data, reset: translateMutation.reset };
 }
-
-// Language options for translation
-export const SUPPORTED_LANGUAGES = [
-  { code: "en", name: "English" },
-  { code: "fr", name: "Français" },
-  { code: "sw", name: "Kiswahili" },
-] as const;
-
-// Message type templates for AI suggestions
-export const MESSAGE_TYPE_PROMPTS = {
-  announcement: "Create a formal school announcement",
-  reminder: "Create a friendly reminder message",
-  notification: "Create a brief notification",
-  feedback: "Create constructive feedback",
-} as const;

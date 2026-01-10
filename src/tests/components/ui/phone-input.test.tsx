@@ -6,7 +6,7 @@ import { lightTheme } from '@/theme/muiTheme';
 import { PhoneInput } from "@/components/ui/phone-input";
 
 // Mock useCountries hook
-vi.mock("@/hooks/use-countries", () => ({
+vi.mock("@/hooks/useCountries", () => ({
   useCountries: () => ({
     countries: [
       { code: "KE", name: "Kenya", currency: "KES", phoneCode: "+254" },

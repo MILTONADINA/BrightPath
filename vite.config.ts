@@ -30,6 +30,16 @@ export default defineConfig(({ mode }) => ({
   server: {
     host: "localhost",
     port: 8080,
+    // Explicit HMR configuration to fix WebSocket connection issues
+    hmr: {
+      host: "localhost",
+      port: 8080,
+      protocol: "ws",
+    },
+    // Watch options for better file change detection on Windows
+    watch: {
+      usePolling: false,
+    },
   },
   plugins: [
     react(),
@@ -166,6 +176,11 @@ export default defineConfig(({ mode }) => ({
       output: {
         // Let Vite handle chunking automatically to prevent initialization order issues
         // Manual chunking was causing circular dependency errors
+        // Update: Splitting standalone libraries (Recharts, PDF) should be safe
+        manualChunks: {
+          recharts: ['recharts'],
+          pdf: ['jspdf', 'jspdf-autotable'],
+        },
         // Optimize chunk file names
         chunkFileNames: "assets/js/[name]-[hash].js",
         entryFileNames: "assets/js/[name]-[hash].js",

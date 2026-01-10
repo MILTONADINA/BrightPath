@@ -2,6 +2,14 @@ import { ApolloServer } from '@apollo/server';
 import { startStandaloneServer } from '@apollo/server/standalone';
 import { createClient } from '@supabase/supabase-js';
 import { gql } from 'graphql-tag';
+import type {
+  StudentRow,
+  ProfileRow,
+  StudentsQueryArgs,
+  SearchStudentsQueryArgs,
+  StaffQueryArgs,
+  CreateStudentMutationArgs,
+} from './types.js';
 
 // Initialize Supabase client
 const supabaseUrl = process.env.VITE_SUPABASE_URL || 'http://127.0.0.1:54321';
@@ -50,7 +58,7 @@ const typeDefs = gql`
 // Resolvers
 const resolvers = {
   Query: {
-    students: async (_: any, { tenantId, limit = 10 }: { tenantId: string; limit?: number }) => {
+    students: async (_: unknown, { tenantId, limit = 10 }: StudentsQueryArgs) => {
       const { data, error } = await supabase
         .from('students')
         .select('id, profile_id, admission_number, profiles(full_name)')
@@ -59,7 +67,7 @@ const resolvers = {
 
       if (error) throw new Error(error.message);
 
-      return (data || []).map((student: any) => ({
+      return (data || []).map((student: StudentRow) => ({
         id: student.id,
         firstName: student.profiles?.full_name?.split(' ')[0] || '',
         lastName: student.profiles?.full_name?.split(' ').slice(1).join(' ') || '',
@@ -68,7 +76,7 @@ const resolvers = {
       }));
     },
 
-    searchStudents: async (_: any, { tenantId, query, limit = 5 }: { tenantId: string; query: string; limit?: number }) => {
+    searchStudents: async (_: unknown, { tenantId, query, limit = 5 }: SearchStudentsQueryArgs) => {
       const { data, error } = await supabase
         .from('students')
         .select('id, profile_id, admission_number, profiles(full_name)')
@@ -78,7 +86,7 @@ const resolvers = {
 
       if (error) throw new Error(error.message);
 
-      return (data || []).map((student: any) => ({
+      return (data || []).map((student: StudentRow) => ({
         id: student.id,
         firstName: student.profiles?.full_name?.split(' ')[0] || '',
         lastName: student.profiles?.full_name?.split(' ').slice(1).join(' ') || '',
@@ -87,7 +95,7 @@ const resolvers = {
       }));
     },
 
-    staff: async (_: any, { tenantId, limit = 10 }: { tenantId: string; limit?: number }) => {
+    staff: async (_: unknown, { tenantId, limit = 10 }: StaffQueryArgs) => {
       const { data, error } = await supabase
         .from('profiles')
         .select('id, full_name, email, user_roles(role)')
@@ -96,7 +104,7 @@ const resolvers = {
 
       if (error) throw new Error(error.message);
 
-      return (data || []).map((profile: any) => ({
+      return (data || []).map((profile: ProfileRow) => ({
         id: profile.id,
         fullName: profile.full_name,
         email: profile.email,
@@ -106,7 +114,7 @@ const resolvers = {
   },
 
   Mutation: {
-    createStudent: async (_: any, { input }: { input: any }) => {
+    createStudent: async (_: unknown, { input }: CreateStudentMutationArgs) => {
       // Create profile first
       const { data: profile, error: profileError } = await supabase
         .from('profiles')

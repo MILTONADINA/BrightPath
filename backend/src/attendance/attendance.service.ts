@@ -83,7 +83,13 @@ export class AttendanceService {
     });
   }
 
-  async findAllRecords(userId: string, classId?: string, date?: Date) {
+  async findAllRecords(
+    userId: string,
+    classId?: string,
+    date?: Date,
+    startDate?: Date,
+    endDate?: Date,
+  ) {
     const user = await this.prisma.public_users.findUnique({
       where: { id: userId },
       select: { tenant_id: true },
@@ -97,7 +103,14 @@ export class AttendanceService {
       tenant_id: user.tenant_id,
     };
     if (classId) where.class_id = classId;
-    if (date) where.date = date;
+    if (date) {
+      where.date = date;
+    } else if (startDate || endDate) {
+      where.date = {
+        ...(startDate ? { gte: startDate } : {}),
+        ...(endDate ? { lte: endDate } : {}),
+      };
+    }
 
     return this.prisma.attendance_records.findMany({
       where,
@@ -404,11 +417,68 @@ export class AttendanceService {
     const entries: Prisma.attendance_entriesUncheckedCreateInput[] =
       studentIds.map((studentId) => ({
         tenant_id: user.tenant_id!,
-        attendance_record_id: record!.id,
+        attendance_record_id: record.id,
         student_id: studentId,
         status: status,
       }));
 
     return this.bulkUpsertEntries(entries);
+  }
+  async getTrends(userId: string, days: number = 7) {
+    const user = await this.prisma.public_users.findUnique({
+      where: { id: userId },
+      select: { tenant_id: true },
+    });
+
+    if (!user || !user.tenant_id) throw new Error('Tenant not found');
+
+    const endDate = new Date();
+    const startDate = new Date();
+    startDate.setDate(startDate.getDate() - days);
+
+    const records = await this.prisma.attendance_records.findMany({
+      where: {
+        tenant_id: user.tenant_id,
+        date: { gte: startDate, lte: endDate },
+      },
+      include: {
+        attendance_entries: { select: { status: true } },
+      },
+    });
+
+    const trends = [];
+    for (let i = days - 1; i >= 0; i--) {
+      const d = new Date();
+      d.setDate(d.getDate() - i);
+      const dateStr = d.toISOString().split('T')[0];
+
+      let present = 0;
+      let absent = 0;
+      let total = 0;
+
+      // Optimized in-memory aggregation
+      records.forEach((r) => {
+        const rDate = new Date(r.date);
+        const rDateStr = rDate.toISOString().split('T')[0];
+        if (rDateStr === dateStr) {
+          r.attendance_entries.forEach((e) => {
+            total++;
+            if (e.status === 'present') present++;
+            if (e.status === 'absent') absent++;
+          });
+        }
+      });
+
+      const rate = total > 0 ? (present / total) * 100 : 0;
+
+      trends.push({
+        date: dateStr,
+        displayDate: d.toLocaleDateString('en-US', { weekday: 'short' }),
+        attendanceRate: Math.round(rate * 10) / 10,
+        present,
+        absent,
+      });
+    }
+    return trends;
   }
 }

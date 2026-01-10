@@ -46,7 +46,7 @@ export function LanguageSelector() {
           <DropdownMenuItem
             key={locale.id}
             onClick={() => handleLocaleChange(locale.locale_code)}
-            className="flex items-center justify-between min-h-[44px] touch-manipulation"
+            className="flex items-center justify-between touch-target-sm"
             aria-selected={locale.locale_code === currentLocale}
           >
             <span>{locale.locale_name}</span>

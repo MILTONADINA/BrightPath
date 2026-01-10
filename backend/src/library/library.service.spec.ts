@@ -1,24 +1,42 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { LibraryService } from './library.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { BadRequestException, NotFoundException } from '@nestjs/common';
 
 describe('LibraryService', () => {
   let service: LibraryService;
 
   const mockPrismaService = {
-    libraryBook: {
+    library_books: {
       findMany: jest.fn(),
+      findFirst: jest.fn(),
       findUnique: jest.fn(),
       create: jest.fn(),
       update: jest.fn(),
       delete: jest.fn(),
+      count: jest.fn(),
     },
-    libraryLoan: {
+    library_borrowings: {
       findMany: jest.fn(),
-      findUnique: jest.fn(),
+      findFirst: jest.fn(),
+      create: jest.fn(),
+      update: jest.fn(),
+      count: jest.fn(),
+    },
+    library_reservations: {
+      findMany: jest.fn(),
+      findFirst: jest.fn(),
       create: jest.fn(),
       update: jest.fn(),
     },
+    library_fines: {
+      findMany: jest.fn(),
+      findFirst: jest.fn(),
+      create: jest.fn(),
+      update: jest.fn(),
+      aggregate: jest.fn(),
+    },
+    $transaction: jest.fn(),
   };
 
   beforeEach(async () => {
@@ -35,163 +53,97 @@ describe('LibraryService', () => {
     service = module.get<LibraryService>(LibraryService);
   });
 
+  afterEach(() => {
+    jest.clearAllMocks();
+  });
+
   it('should be defined', () => {
     expect(service).toBeDefined();
   });
 
-  describe('addBook', () => {
-    it('should add a book to the library', async () => {
-      const bookDto = {
-        tenantId: 'tenant-123',
-        title: 'Introduction to Programming',
-        author: 'John Doe',
-        isbn: '978-3-16-148410-0',
-        category: 'Computer Science',
-        copies: 5,
-      };
-
-      mockPrismaService.libraryBook.create.mockResolvedValue({
-        id: '1',
-        ...bookDto,
-        availableCopies: 5,
-      });
-
-      const result = await service.addBook(bookDto);
-
-      expect(result.title).toBe('Introduction to Programming');
-      expect(result.availableCopies).toBe(5);
-    });
-  });
-
-  describe('searchBooks', () => {
-    it('should search books by title', async () => {
+  describe('findAllBooks', () => {
+    it('should return all books for a tenant', async () => {
       const mockBooks = [
-        { id: '1', title: 'Programming 101', author: 'Jane' },
-        { id: '2', title: 'Advanced Programming', author: 'John' },
+        { id: '1', title: 'Book 1', available_copies: 5 },
+        { id: '2', title: 'Book 2', available_copies: 3 },
       ];
+      mockPrismaService.library_books.findMany.mockResolvedValue(mockBooks);
 
-      mockPrismaService.libraryBook.findMany.mockResolvedValue(mockBooks);
-
-      const result = await service.searchBooks('tenant-123', 'Programming');
+      const result = await service.findAllBooks('tenant-1');
 
       expect(result).toHaveLength(2);
+      expect(mockPrismaService.library_books.findMany).toHaveBeenCalled();
     });
 
     it('should filter by category', async () => {
-      const mockBooks = [
-        { id: '1', title: 'Physics Fundamentals', category: 'Science' },
-      ];
+      mockPrismaService.library_books.findMany.mockResolvedValue([]);
 
-      mockPrismaService.libraryBook.findMany.mockResolvedValue(mockBooks);
+      await service.findAllBooks('tenant-1', { category: 'Science' });
 
-      const result = await service.searchBooks('tenant-123', '', {
-        category: 'Science',
-      });
-
-      expect(result[0].category).toBe('Science');
+      expect(mockPrismaService.library_books.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({ category: 'Science' }),
+        }),
+      );
     });
   });
 
-  describe('checkoutBook', () => {
-    it('should checkout a book to a student', async () => {
-      const checkoutDto = {
-        bookId: 'book-123',
-        userId: 'student-123',
-        dueDate: new Date('2025-02-01'),
-      };
+  describe('findBookById', () => {
+    it('should return a book by id', async () => {
+      const mockBook = { id: '1', title: 'Test Book' };
+      mockPrismaService.library_books.findFirst.mockResolvedValue(mockBook);
 
-      mockPrismaService.libraryBook.findUnique.mockResolvedValue({
-        id: 'book-123',
-        availableCopies: 3,
-      });
-      mockPrismaService.libraryLoan.create.mockResolvedValue({
-        id: '1',
-        ...checkoutDto,
-        checkoutDate: new Date(),
-      });
-      mockPrismaService.libraryBook.update.mockResolvedValue({
-        id: 'book-123',
-        availableCopies: 2,
-      });
+      const result = await service.findBookById('1', 'tenant-1');
 
-      const result = await service.checkoutBook(checkoutDto);
-
-      expect(result.bookId).toBe('book-123');
+      expect(result).toEqual(mockBook);
     });
 
-    it('should throw error when no copies available', async () => {
-      mockPrismaService.libraryBook.findUnique.mockResolvedValue({
-        id: 'book-123',
-        availableCopies: 0,
+    it('should throw NotFoundException when book not found', async () => {
+      mockPrismaService.library_books.findFirst.mockResolvedValue(null);
+
+      await expect(service.findBookById('invalid', 'tenant-1')).rejects.toThrow(
+        NotFoundException,
+      );
+    });
+  });
+
+  describe('borrowBook', () => {
+    it('should throw when no copies available', async () => {
+      mockPrismaService.library_books.findFirst.mockResolvedValue({
+        id: '1',
+        available_copies: 0,
       });
 
       await expect(
-        service.checkoutBook({
-          bookId: 'book-123',
-          userId: 'student-123',
+        service.borrowBook({
+          bookId: '1',
+          borrowerId: 'student-1',
+          borrowerType: 'student',
+          tenantId: 'tenant-1',
           dueDate: new Date(),
+          issuedBy: 'librarian-1',
         }),
-      ).rejects.toThrow('No copies available');
+      ).rejects.toThrow(BadRequestException);
     });
   });
 
-  describe('returnBook', () => {
-    it('should return a book', async () => {
-      const loan = { id: 'loan-123', bookId: 'book-123', returnDate: null };
-
-      mockPrismaService.libraryLoan.findUnique.mockResolvedValue(loan);
-      mockPrismaService.libraryLoan.update.mockResolvedValue({
-        ...loan,
-        returnDate: new Date(),
-      });
-      mockPrismaService.libraryBook.update.mockResolvedValue({
-        id: 'book-123',
-        availableCopies: 4,
+  describe('getLibraryStats', () => {
+    it('should return library statistics', async () => {
+      mockPrismaService.library_books.count.mockResolvedValue(100);
+      mockPrismaService.library_borrowings.count
+        .mockResolvedValueOnce(25)
+        .mockResolvedValueOnce(5);
+      mockPrismaService.library_fines.aggregate.mockResolvedValue({
+        _sum: { amount: 1500 },
+        _count: 10,
       });
 
-      const result = await service.returnBook('loan-123');
+      const result = await service.getLibraryStats('tenant-1');
 
-      expect(result.returnDate).toBeDefined();
-    });
-  });
-
-  describe('getOverdueLoans', () => {
-    it('should return overdue loans', async () => {
-      const overdueLoans = [
-        { id: '1', dueDate: new Date('2024-12-01'), returnDate: null },
-        { id: '2', dueDate: new Date('2024-12-15'), returnDate: null },
-      ];
-
-      mockPrismaService.libraryLoan.findMany.mockResolvedValue(overdueLoans);
-
-      const result = await service.getOverdueLoans('tenant-123');
-
-      expect(result).toHaveLength(2);
-    });
-  });
-
-  describe('getUserLoans', () => {
-    it('should return all loans for a user', async () => {
-      const mockLoans = [
-        {
-          id: '1',
-          bookId: 'book-1',
-          checkoutDate: new Date(),
-          returnDate: null,
-        },
-        {
-          id: '2',
-          bookId: 'book-2',
-          checkoutDate: new Date(),
-          returnDate: new Date(),
-        },
-      ];
-
-      mockPrismaService.libraryLoan.findMany.mockResolvedValue(mockLoans);
-
-      const result = await service.getUserLoans('user-123');
-
-      expect(result).toHaveLength(2);
+      expect(result.totalBooks).toBe(100);
+      expect(result.totalBorrowed).toBe(25);
+      expect(result.overdueBorrowings).toBe(5);
+      expect(result.pendingFinesCount).toBe(10);
     });
   });
 });

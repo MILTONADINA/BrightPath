@@ -20,8 +20,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { useCreateStaff, useUpdateStaff } from "@/hooks/useStaff";
-import { useDepartments } from "@/hooks/useStaff";
+import { useCreateStaff, useUpdateStaff, useDepartments } from "@/hooks/queries/useStaff";
 import { useAvailableCourses, useAvailableClasses } from "@/hooks/useTeacherCourses";
 import { prodConsole } from "@/lib/production-logger";
 import { Badge } from "@/components/ui/badge";

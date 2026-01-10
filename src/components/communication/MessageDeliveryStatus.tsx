@@ -11,6 +11,7 @@ import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import ErrorIcon from "@mui/icons-material/Error";
 import RefreshIcon from "@mui/icons-material/Refresh";
 import { supabase } from "@/integrations/supabase/client";
+import { invokeEdgeFunction } from "@/lib/services/edgeFunctionService";
 import {
   Card,
   CardContent,
@@ -30,8 +31,8 @@ import {
 } from "@/components/ui/table";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { format } from "date-fns";
-import { useToast } from "@/hooks/use-toast";
-import { useMessage } from "@/hooks/use-messages";
+import { useToast } from "@/hooks/useToast";
+import { useMessage } from "@/hooks/useMessages";
 
 interface MessageDeliveryStatusProps {
   messageId: string;
@@ -167,16 +168,12 @@ export function MessageDeliveryStatus({
         if (!profile?.phone)
           throw new Error("Recipient phone number not found");
 
-        const { error } = await supabase.functions.invoke("send-sms", {
-          body: {
-            tenant_id: notification.tenant_id,
-            to: [profile.phone],
-            message: notification.message,
-            notification_id: notificationId,
-          },
+        await invokeEdgeFunction("send-sms", {
+          tenant_id: notification.tenant_id,
+          to: [profile.phone],
+          message: notification.message,
+          notification_id: notificationId,
         });
-
-        if (error) throw error;
       } else if (notification.type === "whatsapp") {
         const { data: profile } = await supabase
           .from("profiles")
@@ -187,16 +184,12 @@ export function MessageDeliveryStatus({
         if (!profile?.phone)
           throw new Error("Recipient phone number not found");
 
-        const { error } = await supabase.functions.invoke("send-whatsapp", {
-          body: {
-            tenant_id: notification.tenant_id,
-            to: [profile.phone],
-            message: notification.message,
-            notification_id: notificationId,
-          },
+        await invokeEdgeFunction("send-whatsapp", {
+          tenant_id: notification.tenant_id,
+          to: [profile.phone],
+          message: notification.message,
+          notification_id: notificationId,
         });
-
-        if (error) throw error;
       }
 
       // Update status to pending

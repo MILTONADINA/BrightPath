@@ -13,7 +13,7 @@ interface QueuedAction {
     retries: number;
 }
 
-interface OfflineState {
+export interface OfflineState {
     isOnline: boolean;
     queue: QueuedAction[];
     syncing: boolean;

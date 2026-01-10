@@ -1,28 +1,34 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import * as financialApi from "@/lib/api/financial";
 import { toast } from "sonner";
-
-interface InvoiceWithTerms {
-  term_id: string;
-  terms: {
-    tenant_id: string;
-  } | null;
-}
+import { useAuth } from "@/contexts/AuthContext";
+import { requirePermission } from "@/lib/authorization/checkPermissions";
+import { logAuditEvent } from "@/lib/audit/auditLogger";
 
 export function usePaymentReminders() {
   const queryClient = useQueryClient();
+  const { profile } = useAuth();
 
   const sendReminder = useMutation({
     mutationFn: async ({ invoiceId, method }: { invoiceId: string; method: string }) => {
-      const { data, error } = await supabase.functions.invoke("send-payment-reminder", {
-        body: {
-          invoiceId,
-          method, // email, sms, or both
-        },
+      if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
+
+      // Authorization check
+      await requirePermission(profile.id, "create", "notifications");
+
+      const result = await financialApi.sendPaymentReminder(invoiceId, method);
+
+      // Audit log
+      await logAuditEvent({
+        userId: profile.id,
+        tenantId: profile.tenant_id,
+        action: "payment_reminder.sent",
+        entityType: "invoice",
+        entityId: invoiceId,
+        details: { method },
       });
 
-      if (error) throw error;
-      return data;
+      return result;
     },
     onSuccess: () => {
       toast.success("Payment reminder sent successfully");
@@ -47,36 +53,33 @@ export function usePaymentReminders() {
       reminderType?: string;
       daysOffset?: number;
     }) => {
+      if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
+
+      // Authorization check
+      await requirePermission(profile.id, "create", "notifications");
+
       // Get tenant_id from the invoice
-      const { data: invoice } = await supabase
-        .from("invoices")
-        .select("term_id, terms(tenant_id)")
-        .eq("id", invoiceId)
-        .maybeSingle();
+      const tenantId = await financialApi.getInvoiceTenantId(invoiceId);
+      const result = await financialApi.schedulePaymentReminder(
+        tenantId,
+        invoiceId,
+        scheduledDate,
+        method,
+        reminderType,
+        daysOffset
+      );
 
-      if (!invoice) throw new Error("Invoice not found");
+      // Audit log
+      await logAuditEvent({
+        userId: profile.id,
+        tenantId: profile.tenant_id,
+        action: "payment_reminder.scheduled",
+        entityType: "payment_reminder",
+        entityId: result?.id,
+        details: { invoiceId, scheduledDate, method, reminderType },
+      });
 
-      const typedInvoice = invoice as InvoiceWithTerms;
-      const tenantId = typedInvoice.terms?.tenant_id;
-      if (!tenantId) throw new Error("Tenant ID not found");
-
-      const { data, error } = await supabase
-        .from("reminder_schedule")
-        .insert({
-          tenant_id: tenantId,
-          invoice_id: invoiceId,
-          scheduled_date: scheduledDate,
-          reminder_type: reminderType,
-          days_offset: daysOffset,
-          method: method,
-          status: "pending",
-        })
-        .select()
-        .maybeSingle();
-
-      if (error) throw error;
-      if (!data) throw new Error("Failed to schedule reminder");
-      return data;
+      return result;
     },
     onSuccess: () => {
       toast.success("Reminder scheduled successfully");
@@ -89,12 +92,23 @@ export function usePaymentReminders() {
 
   const cancelReminder = useMutation({
     mutationFn: async (reminderId: string) => {
-      const { error } = await supabase
-        .from("reminder_schedule")
-        .update({ status: "cancelled" })
-        .eq("id", reminderId);
+      if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
 
-      if (error) throw error;
+      // Authorization check
+      await requirePermission(profile.id, "delete", "notifications", reminderId);
+
+      await financialApi.cancelPaymentReminder(reminderId);
+
+      // Audit log
+      await logAuditEvent({
+        userId: profile.id,
+        tenantId: profile.tenant_id,
+        action: "payment_reminder.cancelled",
+        entityType: "payment_reminder",
+        entityId: reminderId,
+        details: { cancelled: true },
+      });
+
       return { success: true };
     },
     onSuccess: () => {

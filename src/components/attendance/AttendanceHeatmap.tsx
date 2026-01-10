@@ -12,7 +12,7 @@ import {
   ATTENDANCE_STATUS_VALUES,
   AttendanceStatus,
 } from "@/lib/constants/attendance";
-import { useAttendance, type AttendanceRecord } from "@/hooks/use-attendance";
+import { useAttendance, type AttendanceRecord } from "@/hooks/useAttendance";
 import { useMemo } from "react";
 
 interface AttendanceHeatmapProps {

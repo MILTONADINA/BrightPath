@@ -3,8 +3,9 @@ import CircularProgress from "@mui/material/CircularProgress";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { supabase } from "@/integrations/supabase/client";
-import { useToast } from "@/hooks/use-toast";
+import { useToast } from "@/hooks/useToast";
+import { setupGradingSystems, GradingSystem } from "@/lib/api/grades";
+import { updateMyOnboardingState } from "@/lib/api/onboarding";
 import {
   Card,
   CardContent,
@@ -16,13 +17,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { OnboardingStepProps } from "@/types/onboarding";
@@ -69,85 +63,25 @@ export function PoliciesDefaultsStep({ onNext, onSkip }: OnboardingStepProps) {
   const onSubmit = async (data: PoliciesForm) => {
     setIsSaving(true);
     try {
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-      if (!user) {
-        toast({
-          title: "Authentication Required",
-          description: "Please log in to save policies.",
-          variant: "destructive",
-        });
-        setIsSaving(false);
-        return;
-      }
+      // 1. Setup Grading Systems
+      const gradingSystemsInput = {
+        grading_systems: data.gradingSystems.map((system, index) => ({
+          system_type: system as 'percentage' | 'letter' | 'points',
+          is_active: true,
+          is_default: index === 0,
+        })),
+      };
 
-      // Get tenant context
-      const { data: profile } = await supabase
-        .from('profiles')
-        .select('tenant_id')
-        .eq('id', user.id)
-        .single();
+      // 2. Update Metadata (Policies)
+      // Backend merges metadata automatically
+      const metadataUpdate = {
+        policies: data,
+      };
 
-      if (!profile?.tenant_id) {
-        throw new Error('No tenant context found. Please complete organization setup first.');
-      }
-
-      // Save grading systems to database - wrapped in try/catch to avoid blocking onboarding on RLS issues
-      try {
-        // First, delete existing grading systems for this tenant
-        const { error: deleteError } = await supabase
-          .from('grading_systems')
-          .delete()
-          .eq('tenant_id', profile.tenant_id);
-
-        if (deleteError && deleteError.code !== 'PGRST116') { // PGRST116 = no rows to delete (OK)
-          console.warn('Silent skip of grading_systems delete failure:', deleteError);
-        } else {
-          // Insert selected grading systems
-          const gradingSystemsToInsert = data.gradingSystems.map((system, index) => ({
-            tenant_id: profile.tenant_id,
-            system_type: system,
-            is_active: true,
-            is_default: index === 0, // First one is default
-          }));
-
-          const { error: insertError } = await supabase
-            .from('grading_systems')
-            .insert(gradingSystemsToInsert);
-
-          if (insertError) {
-            console.warn('Silent skip of grading_systems insert failure:', insertError);
-          }
-        }
-      } catch (gsError) {
-        console.warn('Failed to persist grading systems, continuing onboarding:', gsError);
-      }
-
-      // Fetch existing metadata first
-      const { data: existingState } = await supabase
-        .from("onboarding_state")
-        .select("metadata")
-        .eq("user_id", user.id)
-        .eq("persona", "school_admin")
-        .single();
-
-      const existingMetadata =
-        (existingState?.metadata as Record<string, unknown>) || {};
-
-      // Save policies to onboarding state metadata
-      const { error } = await supabase
-        .from("onboarding_state")
-        .update({
-          metadata: {
-            ...existingMetadata,
-            policies: data,
-          },
-        })
-        .eq("user_id", user.id)
-        .eq("persona", "school_admin");
-
-      if (error) throw error;
+      await Promise.all([
+        setupGradingSystems(gradingSystemsInput),
+        updateMyOnboardingState({ metadata: metadataUpdate }),
+      ]);
 
       toast({
         title: "Success",
@@ -156,6 +90,7 @@ export function PoliciesDefaultsStep({ onNext, onSkip }: OnboardingStepProps) {
 
       onNext();
     } catch (error: unknown) {
+      console.error('Failed to save policies:', error);
       toast({
         title: "Error",
         description:

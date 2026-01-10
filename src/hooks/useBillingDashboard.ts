@@ -1,8 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import * as financialApi from "@/lib/api/financial";
 import { useAuth } from "@/contexts/AuthContext";
-import { subDays, startOfMonth, endOfMonth } from "date-fns";
-import { SubscriptionInvoice } from "@/types/database";
+import { startOfMonth, endOfMonth } from "date-fns";
+
+// Re-export types
+export type { SubscriptionInvoice } from "@/lib/api/financial";
 
 export function useBillingDashboard() {
   const { profile } = useAuth();
@@ -11,57 +13,21 @@ export function useBillingDashboard() {
   const { data: stats, isLoading: statsLoading } = useQuery({
     queryKey: ["billing-dashboard-stats", profile?.tenant_id],
     queryFn: async () => {
-      // Fetch all invoices with pagination
-      let allInvoices: SubscriptionInvoice[] = [];
-      let from = 0;
-      const pageSize = 1000;
-      let hasMore = true;
+      const allInvoices = await financialApi.fetchAllSubscriptionInvoices(
+        profile?.tenant_id,
+        profile?.id
+      );
 
-      while (hasMore) {
-        const { data: invoices, error } = await supabase
-          .from("subscription_invoices")
-          .select(`
-            id,
-            tenant_id,
-            organization_id,
-            plan_instance_id,
-            invoice_number,
-            billing_period_start,
-            billing_period_end,
-            total_amount,
-            paid_amount,
-            status,
-            due_date,
-            paid_at,
-            created_at,
-            updated_at
-          `)
-          .or(`tenant_id.eq.${profile?.tenant_id},organization_id.in.(select organization_id from org_users where user_id=${profile?.id})`)
-          .range(from, from + pageSize - 1)
-          .order("created_at", { ascending: false });
-
-        if (error) throw error;
-
-        if (invoices) {
-          allInvoices = [...allInvoices, ...invoices];
-          hasMore = invoices.length === pageSize;
-          from += pageSize;
-        } else {
-          hasMore = false;
-        }
-      }
-
-      const typedInvoices = allInvoices;
       const now = new Date();
       const thisMonthStart = startOfMonth(now);
       const thisMonthEnd = endOfMonth(now);
 
-      const thisMonthInvoices = typedInvoices.filter((inv) => {
+      const thisMonthInvoices = allInvoices.filter((inv) => {
         const date = new Date(inv.created_at);
         return date >= thisMonthStart && date <= thisMonthEnd;
       });
 
-      const totalRevenue = typedInvoices
+      const totalRevenue = allInvoices
         .filter((inv) => inv.status === "paid")
         .reduce((sum, inv) => sum + (inv.total_amount || 0), 0);
 
@@ -69,11 +35,11 @@ export function useBillingDashboard() {
         .filter((inv) => inv.status === "paid")
         .reduce((sum, inv) => sum + (inv.total_amount || 0), 0);
 
-      const pendingAmount = typedInvoices
+      const pendingAmount = allInvoices
         .filter((inv) => inv.status === "pending" || inv.status === "overdue")
         .reduce((sum, inv) => sum + ((inv.total_amount || 0) - (inv.paid_amount || 0)), 0);
 
-      const overdueInvoices = typedInvoices.filter(
+      const overdueInvoices = allInvoices.filter(
         (inv) => inv.status === "overdue"
       ).length;
 
@@ -82,8 +48,8 @@ export function useBillingDashboard() {
         thisMonthRevenue,
         pendingAmount,
         overdueInvoices,
-        totalInvoices: typedInvoices.length,
-        paidInvoices: typedInvoices.filter((inv) => inv.status === "paid").length,
+        totalInvoices: allInvoices.length,
+        paidInvoices: allInvoices.filter((inv) => inv.status === "paid").length,
       };
     },
     enabled: !!profile?.tenant_id || !!profile?.id,
@@ -93,23 +59,11 @@ export function useBillingDashboard() {
   const { data: recentActivity } = useQuery({
     queryKey: ["billing-recent-activity", profile?.tenant_id],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("subscription_invoices")
-        .select(`
-          id,
-          invoice_number,
-          total_amount,
-          paid_amount,
-          status,
-          due_date,
-          created_at
-        `)
-        .or(`tenant_id.eq.${profile?.tenant_id},organization_id.in.(select organization_id from org_users where user_id=${profile?.id})`)
-        .order("created_at", { ascending: false })
-        .range(0, 9); // Get 10 records
-
-      if (error) throw error;
-      return data || [];
+      return financialApi.fetchRecentSubscriptionInvoices(
+        profile?.tenant_id,
+        profile?.id,
+        10
+      );
     },
     enabled: !!profile?.tenant_id || !!profile?.id,
   });
@@ -118,27 +72,12 @@ export function useBillingDashboard() {
   const { data: upcomingDue } = useQuery({
     queryKey: ["billing-upcoming-due", profile?.tenant_id],
     queryFn: async () => {
-      const sevenDaysFromNow = subDays(new Date(), -7);
-
-      const { data, error } = await supabase
-        .from("subscription_invoices")
-        .select(`
-          id,
-          invoice_number,
-          total_amount,
-          paid_amount,
-          status,
-          due_date,
-          created_at
-        `)
-        .or(`tenant_id.eq.${profile?.tenant_id},organization_id.in.(select organization_id from org_users where user_id=${profile?.id})`)
-        .eq("status", "pending")
-        .lte("due_date", sevenDaysFromNow.toISOString())
-        .order("due_date", { ascending: true })
-        .range(0, 4); // Get 5 records
-
-      if (error) throw error;
-      return data || [];
+      return financialApi.fetchUpcomingDueInvoices(
+        profile?.tenant_id,
+        profile?.id,
+        7,
+        5
+      );
     },
     enabled: !!profile?.tenant_id || !!profile?.id,
   });

@@ -1,10 +1,13 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState } from 'react';
 import BusinessIcon from "@mui/icons-material/Business";
 import CircularProgress from "@mui/material/CircularProgress";
 import CreditCardIcon from "@mui/icons-material/CreditCard";
 import DownloadIcon from "@mui/icons-material/Download";
 import SearchIcon from "@mui/icons-material/Search";
 import SmartphoneIcon from "@mui/icons-material/Smartphone";
+import Building2 from "lucide-react/dist/esm/icons/building-2"; // Assuming lucide or mui equivalent
+import CreditCard from "lucide-react/dist/esm/icons/credit-card";
+import Smartphone from "lucide-react/dist/esm/icons/smartphone";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
@@ -23,68 +26,19 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { supabase } from '@/integrations/supabase/client';
-import { useToast } from '@/hooks/use-toast';
 import { formatCurrency } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
-
-interface PaymentHistory {
-  id: string;
-  payment_type: string;
-  payment_method: string;
-  amount: number;
-  currency: string;
-  status: string;
-  transaction_id?: string;
-  transaction_ref?: string;
-  description?: string;
-  created_at: string;
-  updated_at: string;
-}
+import { usePaymentHistory } from '@/hooks/queries/usePayments';
 
 export function PaymentHistoryView() {
-  const [history, setHistory] = useState<PaymentHistory[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
   const [filterMethod, setFilterMethod] = useState('all');
   const [filterStatus, setFilterStatus] = useState('all');
   const [searchTerm, setSearchTerm] = useState('');
-  const { toast } = useToast();
 
-  const loadHistory = useCallback(async () => {
-    setIsLoading(true);
-    try {
-      let query = supabase
-        .from('payment_history')
-        .select('*')
-        .order('created_at', { ascending: false })
-        .limit(100);
-
-      if (filterMethod !== 'all') {
-        query = query.eq('payment_method', filterMethod);
-      }
-
-      if (filterStatus !== 'all') {
-        query = query.eq('status', filterStatus);
-      }
-
-      const { data, error } = await query;
-
-      if (error) throw error;
-      setHistory(data || []);
-    } catch (error) {
-      toast({
-        title: 'Error',
-        description: 'Failed to load payment history',
-        variant: 'destructive',
-      });
-    } finally {
-      setIsLoading(false);
-    }
-  }, [filterMethod, filterStatus, toast]);
-
-  useEffect(() => {
-    loadHistory();
-  }, [loadHistory]);
+  const { data: history = [], isLoading } = usePaymentHistory({ 
+    method: filterMethod, 
+    status: filterStatus 
+  });
 
   const getMethodIcon = (method: string) => {
     const icons: Record<string, typeof CreditCard> = {

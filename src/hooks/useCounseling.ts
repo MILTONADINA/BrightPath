@@ -1,43 +1,14 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import * as counselingApi from "@/lib/api/counseling";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
-import { prodConsole } from "@/lib/production-logger";
+import { requirePermission } from "@/lib/authorization/checkPermissions";
+import { logAuditEvent } from "@/lib/audit/auditLogger";
 
-interface ApiError {
-    message?: string;
-}
+// Re-export types from API
+export type { SchoolCounselingSession as CounselingSession, WelfareRecord } from "@/lib/api/counseling";
 
-export interface CounselingSession {
-  id: string;
-  student_id: string;
-  counselor_id: string | null;
-  date: string;
-  type: "academic" | "behavioral" | "career" | "personal" | "other";
-  status: "scheduled" | "completed" | "cancelled" | "no_show";
-  notes?: string | null;
-  student?: {
-    first_name: string;
-    last_name: string;
-    admission_number: string;
-  };
-}
-
-export interface WelfareRecord {
-  id: string;
-  student_id: string;
-  category: "mental_health" | "family" | "financial" | "social" | "health" | "other";
-  severity: "low" | "medium" | "high" | "critical";
-  status: "open" | "monitoring" | "resolved" | "referred";
-  description: string;
-  reported_by?: string | null;
-  reported_at: string;
-  student?: {
-    first_name: string;
-    last_name: string;
-    admission_number: string;
-  };
-}
+interface ApiError { message?: string; }
 
 export function useCounselingSessions() {
   const { profile } = useAuth();
@@ -46,22 +17,7 @@ export function useCounselingSessions() {
     queryKey: ["counseling_sessions", profile?.school_id],
     queryFn: async () => {
       if (!profile?.school_id) return [];
-
-      const { data, error } = await supabase
-        .from("counseling_sessions")
-        .select(`
-          *,
-          student:students(first_name, last_name, admission_number)
-        `)
-        .eq("school_id", profile.school_id)
-        .order("date", { ascending: false });
-
-      if (error) {
-        prodConsole.error("Failed to fetch sessions:", error);
-        throw error;
-      }
-
-      return data as CounselingSession[];
+      return counselingApi.fetchSchoolCounselingSessions(profile.school_id);
     },
     enabled: !!profile?.school_id,
   });
@@ -74,22 +30,7 @@ export function useWelfareRecords() {
     queryKey: ["welfare_records", profile?.school_id],
     queryFn: async () => {
       if (!profile?.school_id) return [];
-
-      const { data, error } = await supabase
-        .from("student_welfare_records")
-        .select(`
-          *,
-          student:students(first_name, last_name, admission_number)
-        `)
-        .eq("school_id", profile.school_id)
-        .order("reported_at", { ascending: false });
-
-      if (error) {
-        prodConsole.error("Failed to fetch welfare records:", error);
-        throw error;
-      }
-
-      return data as WelfareRecord[];
+      return counselingApi.fetchWelfareRecords(profile.school_id);
     },
     enabled: !!profile?.school_id,
   });
@@ -100,22 +41,28 @@ export function useCreateSession() {
   const { profile } = useAuth();
 
   return useMutation({
-    mutationFn: async (session: Omit<CounselingSession, "id" | "status" | "student">) => {
-      if (!profile?.school_id) throw new Error("No school ID found");
+    mutationFn: async (session: {
+      student_id: string;
+      date: string;
+      type: 'academic' | 'behavioral' | 'career' | 'personal' | 'other';
+      notes?: string;
+    }) => {
+      if (!profile?.id || !profile?.school_id || !profile?.tenant_id) throw new Error("Not authenticated");
 
-      const { data, error } = await supabase
-        .from("counseling_sessions")
-        .insert({
-          ...session,
-          school_id: profile.school_id,
-          counselor_id: profile.id,
-          status: "scheduled",
-        })
-        .select()
-        .single();
+      await requirePermission(profile.id, "create", "counseling_sessions");
 
-      if (error) throw error;
-      return data;
+      const result = await counselingApi.createSchoolCounselingSession(session, profile.school_id, profile.id);
+
+      await logAuditEvent({
+        userId: profile.id,
+        tenantId: profile.tenant_id,
+        action: "counseling_session.created",
+        entityType: "counseling_session",
+        entityId: result?.id,
+        details: { studentId: session.student_id, type: session.type },
+      });
+
+      return result;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["counseling_sessions"] });
@@ -130,15 +77,26 @@ export function useCreateSession() {
 
 export function useUpdateSessionStatus() {
   const queryClient = useQueryClient();
+  const { profile } = useAuth();
 
   return useMutation({
-    mutationFn: async ({ id, status }: { id: string; status: CounselingSession["status"] }) => {
-      const { error } = await supabase
-        .from("counseling_sessions")
-        .update({ status })
-        .eq("id", id);
+    mutationFn: async ({ id, status }: { id: string; status: 'scheduled' | 'completed' | 'cancelled' | 'no_show' }) => {
+      if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
 
-      if (error) throw error;
+      await requirePermission(profile.id, "update", "counseling_sessions", id);
+
+      const result = await counselingApi.updateSessionStatus(id, status);
+
+      await logAuditEvent({
+        userId: profile.id,
+        tenantId: profile.tenant_id,
+        action: "counseling_session.status_updated",
+        entityType: "counseling_session",
+        entityId: id,
+        details: { status },
+      });
+
+      return result;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["counseling_sessions"] });
@@ -156,21 +114,29 @@ export function useCreateWelfareRecord() {
   const { profile } = useAuth();
 
   return useMutation({
-    mutationFn: async (record: Omit<WelfareRecord, "id" | "status" | "reported_at" | "student">) => {
-      if (!profile?.school_id) throw new Error("No school ID found");
+    mutationFn: async (record: {
+      student_id: string;
+      category: 'mental_health' | 'family' | 'financial' | 'social' | 'health' | 'other';
+      severity: 'low' | 'medium' | 'high' | 'critical';
+      description: string;
+      reported_by?: string;
+    }) => {
+      if (!profile?.id || !profile?.school_id || !profile?.tenant_id) throw new Error("Not authenticated");
 
-      const { data, error } = await supabase
-        .from("student_welfare_records")
-        .insert({
-          ...record,
-          school_id: profile.school_id,
-          status: "open",
-        })
-        .select()
-        .single();
+      await requirePermission(profile.id, "create", "welfare_records");
 
-      if (error) throw error;
-      return data;
+      const result = await counselingApi.createWelfareRecord(record, profile.school_id);
+
+      await logAuditEvent({
+        userId: profile.id,
+        tenantId: profile.tenant_id,
+        action: "welfare_record.created",
+        entityType: "welfare_record",
+        entityId: result?.id,
+        details: { studentId: record.student_id, severity: record.severity },
+      });
+
+      return result;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["welfare_records"] });
@@ -188,20 +154,23 @@ export function useUpdateWelfareStatus() {
   const { profile } = useAuth();
 
   return useMutation({
-    mutationFn: async ({ id, status }: { id: string; status: WelfareRecord["status"] }) => {
-        
-      const updatePayload: Record<string, unknown> = { status };
-      if (status === 'resolved') {
-          updatePayload.resolved_at = new Date().toISOString();
-          updatePayload.resolved_by = profile?.id;
-      }
+    mutationFn: async ({ id, status }: { id: string; status: 'open' | 'monitoring' | 'resolved' | 'referred' }) => {
+      if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
 
-      const { error } = await supabase
-        .from("student_welfare_records")
-        .update(updatePayload)
-        .eq("id", id);
+      await requirePermission(profile.id, "update", "welfare_records", id);
 
-      if (error) throw error;
+      const result = await counselingApi.updateWelfareStatus(id, status, profile?.id);
+
+      await logAuditEvent({
+        userId: profile.id,
+        tenantId: profile.tenant_id,
+        action: "welfare_record.status_updated",
+        entityType: "welfare_record",
+        entityId: id,
+        details: { status },
+      });
+
+      return result;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["welfare_records"] });

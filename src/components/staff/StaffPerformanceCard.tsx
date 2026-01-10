@@ -62,10 +62,10 @@ export function StaffPerformanceCard({
         <CardDescription>Key performance indicators</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
-        {performanceMetrics.map((metric, index) => {
+        {performanceMetrics.map((metric) => {
           const Icon = metric.icon;
           return (
-            <div key={index} className="space-y-2">
+            <div key={metric.label} className="space-y-2">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <Icon className={`h-4 w-4 ${metric.color}`} />

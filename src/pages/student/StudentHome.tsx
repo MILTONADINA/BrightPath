@@ -26,8 +26,8 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useStudentTimetable } from "@/hooks/useTimetable";
 import { useStudentAssignments } from "@/hooks/useGrades";
 import { useStudentAnnouncements } from "@/hooks/useCommunication";
-import { useStudentFeeSummary } from "@/hooks/use-finance";
-import { useStudentAttendanceStats } from "@/hooks/use-attendance-stats";
+import { useStudentFeeSummary } from "@/hooks/useFees";
+import { useStudentAttendanceStats } from "@/hooks/useAttendanceStats";
 import { supabase } from "@/integrations/supabase/client";
 import { format } from "date-fns";
 

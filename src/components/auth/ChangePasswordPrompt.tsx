@@ -5,8 +5,9 @@ import { useNavigate } from "react-router-dom";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
-import { useToast } from "@/hooks/use-toast";
+import { useToast } from "@/hooks/useToast";
 import { PasswordInput } from "@/components/auth/PasswordInput";
+import { updatePassword, getUser } from "@/lib/auth/authService";
 import { supabase } from "@/integrations/supabase/client";
 
 export function ChangePasswordPrompt() {
@@ -52,15 +53,11 @@ export function ChangePasswordPrompt() {
 
     try {
       // Update password
-      const { error: updateError } = await supabase.auth.updateUser({
-        password: newPassword
-      });
-
-      if (updateError) throw updateError;
+      await updatePassword(newPassword);
 
       // Update profile to mark password as changed
-      const userData = await supabase.auth.getUser();
-      if (!userData.data.user?.id) throw new Error("User not found");
+      const user = await getUser();
+      if (!user?.id) throw new Error("User not found");
 
       const { error: profileError } = await supabase
         .from('profiles')
@@ -68,7 +65,7 @@ export function ChangePasswordPrompt() {
           must_change_password: false,
           password_changed_at: new Date().toISOString()
         })
-        .eq('id', userData.data.user.id);
+        .eq('id', user.id);
 
       if (profileError) throw profileError;
 

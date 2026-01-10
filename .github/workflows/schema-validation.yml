@@ -1,0 +1,40 @@
+name: Schema Validation
+
+on:
+  pull_request:
+    paths:
+      - 'supabase/migrations/**'
+      - 'src/lib/api/**'
+      - 'src/integrations/supabase/types.ts'
+  push:
+    branches: [main, develop]
+    paths:
+      - 'supabase/migrations/**'
+      - 'src/lib/api/**'
+
+jobs:
+  validate-schema:
+    name: Validate DB Schema Consistency
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Validate schema consistency
+        run: npm run db:validate
+
+      - name: Check types.ts is up to date
+        if: github.event_name == 'pull_request'
+        run: |
+          echo "⚠️ Reminder: If you modified migrations, ensure types.ts is regenerated"
+          echo "Run: npm run db:types"

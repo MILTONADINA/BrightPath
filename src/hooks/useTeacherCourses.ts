@@ -1,7 +1,12 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import * as timetableApi from "@/lib/api/timetable";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
+import { requirePermission } from "@/lib/authorization/checkPermissions";
+import { logAuditEvent } from "@/lib/audit/auditLogger";
+
+// Re-export types from API
+export type { Subject, ClassWithGrade } from "@/lib/api/timetable";
 
 // Hook to get all subjects for a school (for assignment)
 export function useAvailableSubjects() {
@@ -11,16 +16,7 @@ export function useAvailableSubjects() {
     queryKey: ["available_subjects", profile?.tenant_id],
     queryFn: async () => {
       if (!profile?.tenant_id) return [];
-
-      const { data, error } = await supabase
-        .from("subjects")
-        .select(`id, name, code, category`)
-        .eq("tenant_id", profile.tenant_id)
-        .eq("is_active", true)
-        .order("name");
-
-      if (error) throw error;
-      return data || [];
+      return timetableApi.fetchAvailableSubjects(profile.tenant_id);
     },
     enabled: !!profile?.tenant_id,
   });
@@ -37,21 +33,7 @@ export function useAvailableClasses() {
     queryKey: ["available_classes", profile?.tenant_id],
     queryFn: async () => {
       if (!profile?.tenant_id) return [];
-
-      const { data, error } = await supabase
-        .from("classes")
-        .select(`
-          id,
-          name,
-          code,
-          grade_levels(name)
-        `)
-        .eq("tenant_id", profile.tenant_id)
-        .eq("is_active", true)
-        .order("name");
-
-      if (error) throw error;
-      return data || [];
+      return timetableApi.fetchAvailableClasses(profile.tenant_id);
     },
     enabled: !!profile?.tenant_id,
   });
@@ -64,47 +46,7 @@ export function useTeacherCourses(userId?: string) {
     queryKey: ["teacher_subjects", userId],
     queryFn: async () => {
       if (!userId) return [];
-
-      // First, get staff record for this user
-      const { data: staffRecord, error: staffError } = await supabase
-        .from("staff")
-        .select("id")
-        .eq("user_id", userId)
-        .maybeSingle();
-
-      if (staffError || !staffRecord) {
-        console.warn("No staff record found for user:", userId);
-        return [];
-      }
-
-      // Get subjects from timetable_entries
-      const { data, error } = await supabase
-        .from("timetable_entries")
-        .select(`
-          subject_id,
-          subjects(
-            id,
-            name,
-            code,
-            category
-          )
-        `)
-        .eq("teacher_id", staffRecord.id);
-
-      if (error) throw error;
-
-      // Get unique subjects
-      const uniqueSubjects = Array.from(
-        new Map(
-          (data || [])
-            .filter((entry): entry is typeof entry & { subjects: NonNullable<typeof entry.subjects> } => 
-              entry.subjects !== null
-            )
-            .map((entry) => [entry.subjects.id, entry.subjects])
-        ).values()
-      );
-
-      return uniqueSubjects;
+      return timetableApi.fetchTeacherSubjects(userId);
     },
     enabled: !!userId,
   });
@@ -131,64 +73,36 @@ export function useAssignTeacherCourse() {
       classId: string;
       timetableId?: string;
     }) => {
+      if (!profile?.id) throw new Error("Not authenticated");
       if (!userId || !subjectId || !classId) {
         throw new Error("User, subject, and class are required");
       }
-
-      // Get staff record for user
-      const { data: staffRecord, error: staffError } = await supabase
-        .from("staff")
-        .select("id")
-        .eq("user_id", userId)
-        .maybeSingle();
-
-      if (staffError || !staffRecord) {
-        throw new Error("No staff record found for user. Please ensure the user has a staff profile.");
+      if (!profile?.tenant_id) {
+        throw new Error("Tenant context required");
       }
 
-      // If no timetable provided, try to find an active one
-      let targetTimetableId = timetableId;
-      if (!targetTimetableId && profile?.tenant_id) {
-        const { data: timetable } = await supabase
-          .from("timetables")
-          .select("id")
-          .eq("tenant_id", profile.tenant_id)
-          .eq("is_active", true)
-          .maybeSingle();
-        
-        targetTimetableId = timetable?.id;
-      }
+      // Authorization check
+      await requirePermission(profile.id, "update", "staff");
 
-      if (!targetTimetableId) {
-        throw new Error("No active timetable found. Please create a timetable first.");
-      }
+      const result = await timetableApi.assignTeacherToSubject(
+        userId,
+        subjectId,
+        classId,
+        profile.tenant_id,
+        timetableId
+      );
 
-      // Create timetable entry
-      const { data, error } = await supabase
-        .from("timetable_entries")
-        .insert({
-          tenant_id: profile?.tenant_id,
-          timetable_id: targetTimetableId,
-          teacher_id: staffRecord.id,
-          subject_id: subjectId,
-          class_id: classId,
-          day_of_week: "monday",
-          period_number: 1,
-          start_time: "08:00:00",
-          end_time: "09:00:00",
-          room: null,
-        })
-        .select()
-        .maybeSingle();
+      // Audit log
+      await logAuditEvent({
+        userId: profile.id,
+        tenantId: profile.tenant_id,
+        action: "teacher.subject_assigned",
+        entityType: "teacher_assignment",
+        entityId: result?.id,
+        details: { targetUserId: userId, subjectId, classId },
+      });
 
-      if (error) {
-        if (error.code === '23505') {
-          throw new Error("Teacher is already assigned to this subject/class/period");
-        }
-        throw error;
-      }
-
-      return data;
+      return result;
     },
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: ["teacher_subjects", variables.userId] });

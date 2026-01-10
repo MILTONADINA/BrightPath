@@ -46,7 +46,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { ImpersonateUserDialog } from "@/components/platform/ImpersonateUserDialog";
 import { formatDistanceToNow } from "date-fns";
 import { DashboardLayout } from "@/components/DashboardLayout";
-import { useToast } from "@/hooks/use-toast";
+import { useToast } from "@/hooks/useToast";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { TenantSubscriptionManager } from "@/components/platform/TenantSubscriptionManager";
 

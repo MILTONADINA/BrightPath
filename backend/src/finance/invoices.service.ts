@@ -136,6 +136,46 @@ export class InvoicesService {
     });
   }
 
+  async findRecent(userId: string, limit: number) {
+    const user = await this.prisma.public_users.findUnique({
+      where: { id: userId },
+      select: { tenant_id: true },
+    });
+    if (!user?.tenant_id) return [];
+
+    return this.prisma.invoices.findMany({
+      where: { tenant_id: user.tenant_id },
+      take: limit,
+      orderBy: { created_at: 'desc' },
+      include: {
+        students: {
+          select: { first_name: true, last_name: true, admission_number: true },
+        },
+      },
+    });
+  }
+
+  async findUnpaid(userId: string) {
+    const user = await this.prisma.public_users.findUnique({
+      where: { id: userId },
+      select: { tenant_id: true },
+    });
+    if (!user?.tenant_id) return [];
+
+    return this.prisma.invoices.findMany({
+      where: {
+        tenant_id: user.tenant_id,
+        status: { in: ['pending', 'partial', 'overdue'] },
+      },
+      include: {
+        students: {
+          select: { first_name: true, last_name: true, admission_number: true },
+        },
+      },
+      orderBy: { due_date: 'asc' },
+    });
+  }
+
   async getStats(userId: string) {
     const user = await this.prisma.public_users.findUnique({
       where: { id: userId },
@@ -192,5 +232,56 @@ export class InvoicesService {
       pendingCount,
       overdueCount,
     };
+  }
+
+  async getCollectionByGrade(userId: string) {
+    const user = await this.prisma.public_users.findUnique({
+      where: { id: userId },
+      select: { tenant_id: true },
+    });
+    if (!user?.tenant_id) return [];
+
+    const invoices = await this.prisma.invoices.findMany({
+      where: {
+        tenant_id: user.tenant_id,
+        status: { in: ['paid', 'partially_paid'] },
+      },
+      include: {
+        students: {
+          select: {
+            student_enrollments: {
+              where: { status: 'enrolled' },
+              take: 1,
+              orderBy: { enrollment_date: 'desc' },
+              select: { grade_level_id: true },
+            },
+          },
+        },
+      },
+    });
+
+    // We need grade names. Fetch all grade levels for tenant to map IDs.
+    const grades = await this.prisma.grade_levels.findMany({
+      where: { tenant_id: user.tenant_id },
+      select: { id: true, name: true },
+    });
+    const gradeMap = new Map(grades.map((g) => [g.id, g.name]));
+
+    const byGrade: Record<string, number> = {};
+    for (const inv of invoices) {
+      const enroll = inv.students?.student_enrollments?.[0];
+      const gradeId = enroll?.grade_level_id;
+      const gradeName = gradeId
+        ? gradeMap.get(gradeId) || 'Unknown'
+        : 'Unknown';
+
+      byGrade[gradeName] =
+        (byGrade[gradeName] || 0) + Number(inv.amount_paid || 0);
+    }
+
+    return Object.entries(byGrade).map(([grade, amount]) => ({
+      grade,
+      amount,
+    }));
   }
 }

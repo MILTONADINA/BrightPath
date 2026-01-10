@@ -1,9 +1,10 @@
 import { Button } from "@/components/ui/button";
+import React from "react";
 import { SvgIconComponent } from "@mui/icons-material";
 import { Card, CardContent } from "@/components/ui/card";
 
 interface EmptyStateProps {
-  icon?: SvgIconComponent;
+  icon?: React.ElementType;
   title: string;
   description?: string;
   actionLabel?: string;

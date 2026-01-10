@@ -7,7 +7,6 @@
 import { useState } from 'react';
 import DownloadIcon from "@mui/icons-material/Download";
 import GridViewIcon from "@mui/icons-material/GridView";
-import PeopleIcon from "@mui/icons-material/People";
 import ShuffleIcon from "@mui/icons-material/Shuffle";
 import {
     Dialog,
@@ -27,6 +26,7 @@ import { useGenerateExamSeating, useExamSeating } from '@/hooks/queries/useAdvan
 import { toast } from 'sonner';
 
 interface Room {
+    id: string;
     name: string;
     capacity: number;
     rows: number;
@@ -34,7 +34,7 @@ interface Room {
 }
 
 export function ExamSeatingGenerator({ examTimetableEntryId, studentIds }: { examTimetableEntryId: string; studentIds: string[] }) {
-    const [rooms, setRooms] = useState<Room[]>([{ name: 'Hall A', capacity: 100, rows: 10, columns: 10 }]);
+    const [rooms, setRooms] = useState<Room[]>([{ id: '1', name: 'Hall A', capacity: 100, rows: 10, columns: 10 }]);
     const [dialogOpen, setDialogOpen] = useState(false);
 
     const generateMutation = useGenerateExamSeating();
@@ -137,8 +137,8 @@ interface SeatingEntry {
   id: string;
   seat_number: string;
   room: string;
-  row_number?: number;
-  column_number?: number;
+  row_number?: number | null;
+  column_number?: number | null;
   students?: {
     first_name?: string;
     last_name?: string;
@@ -169,7 +169,7 @@ function SeatingGrid({ seating }: { seating: SeatingEntry[] }) {
 
                         return (
                             <div
-                                key={i}
+                                key={`${row}-${col}`}
                                 className={`p-2 rounded border text-center text-xs ${seat ? 'bg-blue-50 border-blue-200' : 'bg-gray-50 border-gray-200'
                                     }`}
                             >
@@ -213,12 +213,12 @@ function RoomConfigDialog({
     rooms: Room[];
     setRooms: (rooms: Room[]) => void;
 }) {
-    const [newRoom, setNewRoom] = useState<Room>({ name: '', capacity: 100, rows: 10, columns: 10 });
+    const [newRoom, setNewRoom] = useState<Room>({ id: '', name: '', capacity: 100, rows: 10, columns: 10 });
 
     const addRoom = () => {
         if (newRoom.name) {
-            setRooms([...rooms, newRoom]);
-            setNewRoom({ name: '', capacity: 100, rows: 10, columns: 10 });
+            setRooms([...rooms, { ...newRoom, id: crypto.randomUUID() }]);
+            setNewRoom({ id: '', name: '', capacity: 100, rows: 10, columns: 10 });
         }
     };
 
@@ -238,7 +238,7 @@ function RoomConfigDialog({
                     <div className="space-y-2">
                         <h4 className="font-medium">Current Rooms</h4>
                         {rooms.map((room, index) => (
-                            <div key={index} className="flex items-center justify-between p-3 rounded border">
+                            <div key={room.id || index} className="flex items-center justify-between p-3 rounded border">
                                 <div>
                                     <div className="font-medium">{room.name}</div>
                                     <div className="text-sm text-muted-foreground">

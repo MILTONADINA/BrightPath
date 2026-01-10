@@ -3,7 +3,22 @@ import { Logger } from '@nestjs/common';
 import { Job } from 'bullmq';
 import { QUEUE_NAMES } from '../queue.constants';
 import { ReportCardsService } from '../../academic/report-cards/report-cards.service';
-import { createClient } from '@supabase/supabase-js';
+import { createClient, SupabaseClient } from '@supabase/supabase-js';
+
+/** Job data types for type safety */
+interface GenerateReportCardData {
+  studentId: string;
+  termId: string;
+  tenantId: string;
+}
+
+interface GenerateBulkReportsData {
+  classId: string;
+  termId: string;
+  tenantId: string;
+}
+
+type ReportJobData = GenerateReportCardData | GenerateBulkReportsData;
 
 /**
  * Report Queue Processor
@@ -13,7 +28,7 @@ import { createClient } from '@supabase/supabase-js';
 @Processor(QUEUE_NAMES.REPORT)
 export class ReportProcessor extends WorkerHost {
   private readonly logger = new Logger(ReportProcessor.name);
-  private readonly supabase;
+  private readonly supabase: SupabaseClient | null = null;
 
   constructor(private readonly reportCardsService: ReportCardsService) {
     super();
@@ -32,29 +47,31 @@ export class ReportProcessor extends WorkerHost {
     }
   }
 
-  async process(job: Job): Promise<any> {
-    this.logger.log(`Processing report job ${job.id}: ${job.name}`);
+  async process(job: Job<ReportJobData>): Promise<unknown> {
+    this.logger.log(`Processing report job ${String(job.id)}: ${job.name}`);
 
     try {
       switch (job.name) {
         case 'generate-report-card':
-          return await this.generateReportCard(job.data);
+          return await this.generateReportCard(
+            job.data as GenerateReportCardData,
+          );
         case 'generate-bulk-reports':
-          return await this.generateBulkReports(job.data);
+          return await this.generateBulkReports(
+            job.data as GenerateBulkReportsData,
+          );
         default:
           throw new Error(`Unknown job type: ${job.name}`);
       }
     } catch (error) {
-      this.logger.error(`Report job ${job.id} failed:`, error);
+      this.logger.error(`Report job ${String(job.id)} failed:`, error);
       throw error;
     }
   }
 
-  private async generateReportCard(data: {
-    studentId: string;
-    termId: string;
-    tenantId: string;
-  }): Promise<{ pdfUrl: string }> {
+  private async generateReportCard(
+    data: GenerateReportCardData,
+  ): Promise<{ pdfUrl: string }> {
     this.logger.log(`Generating report card for student ${data.studentId}`);
 
     const pdfBuffer = await this.reportCardsService.generateReportCard(
@@ -69,7 +86,7 @@ export class ReportProcessor extends WorkerHost {
 
     // Upload to Supabase Storage if available
     if (this.supabase) {
-      const { data: uploadData, error } = await this.supabase.storage
+      const { error } = await this.supabase.storage
         .from('report-cards')
         .upload(filename, pdfBuffer, {
           contentType: 'application/pdf',
@@ -112,11 +129,9 @@ export class ReportProcessor extends WorkerHost {
     }
   }
 
-  private async generateBulkReports(data: {
-    classId: string;
-    termId: string;
-    tenantId: string;
-  }): Promise<{ count: number; urls: string[] }> {
+  private async generateBulkReports(
+    data: GenerateBulkReportsData,
+  ): Promise<{ count: number; urls: string[] }> {
     this.logger.log(`Generating bulk reports for class ${data.classId}`);
 
     const results = await this.reportCardsService.generateBulkReportCards(

@@ -4,41 +4,65 @@ import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
 import CancelIcon from "@mui/icons-material/Cancel";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import { Progress } from "@/components/ui/progress";
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
 
 interface AttendanceOverviewProps {
   studentId: string;
 }
 
-export function AttendanceOverview({ studentId: _studentId }: AttendanceOverviewProps) {
-  // Mock data - in real app, fetch from API
-  const attendanceData = {
-    present: 45,
-    absent: 3,
-    late: 2,
-    total: 50,
-    rate: 90,
-  };
+export function AttendanceOverview({ studentId }: AttendanceOverviewProps) {
+  
+  const { data: stats = { present: 0, absent: 0, late: 0, total: 0, rate: 0 }, isLoading } = useQuery({
+    queryKey: ["student-attendance-stats", studentId],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("attendance_records")
+        .select("status")
+        .eq("student_id", studentId);
 
-  const stats = [
+      if (error) throw error;
+
+      const total = data.length;
+      const present = data.filter(r => r.status === "present").length;
+      const absent = data.filter(r => r.status === "absent").length;
+      const late = data.filter(r => r.status === "late").length;
+      
+      const rate = total > 0 ? Math.round((present / total) * 100) : 100;
+
+      return { present, absent, late, total, rate };
+    },
+    enabled: !!studentId
+  });
+
+  const statItems = [
     {
       label: "Present",
-      value: attendanceData.present,
+      value: stats.present,
       icon: CheckCircleIcon,
       color: "text-green-500",
     },
     {
       label: "Absent",
-      value: attendanceData.absent,
+      value: stats.absent,
       icon: CancelIcon,
       color: "text-red-500",
     },
     {
       label: "Late",
-      value: attendanceData.late,
+      value: stats.late,
       icon: AccessTimeIcon,
       color: "text-yellow-500",
     },
   ];
+
+  if (isLoading) {
+    return (
+       <Card>
+         <CardContent className="p-4 text-center">Loading attendance...</CardContent>
+       </Card>
+    );
+  }
 
   return (
     <Card>
@@ -52,16 +76,16 @@ export function AttendanceOverview({ studentId: _studentId }: AttendanceOverview
         <div className="p-4 bg-muted rounded-lg">
           <div className="flex items-center justify-between mb-2">
             <p className="text-sm text-muted-foreground">Attendance Rate</p>
-            <p className="text-2xl font-bold">{attendanceData.rate}%</p>
+            <p className="text-2xl font-bold">{stats.rate}%</p>
           </div>
-          <Progress value={attendanceData.rate} className="h-2" />
+          <Progress value={stats.rate} className="h-2" />
           <p className="text-xs text-muted-foreground mt-2">
-            {attendanceData.present} out of {attendanceData.total} days
+            {stats.present} out of {stats.total} days
           </p>
         </div>
 
         <div className="grid grid-cols-3 gap-3">
-          {stats.map((stat) => {
+          {statItems.map((stat) => {
             const Icon = stat.icon;
             return (
               <div key={stat.label} className="text-center p-3 border rounded-lg">

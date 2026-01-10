@@ -1,136 +1,107 @@
 /**
- * Report Templates Hook
- * Manages reusable analytics report templates
+ * Report Templates Hook - with authorization
  */
 
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import * as reportsApi from "@/lib/api/reports";
 import { useAuth } from "@/contexts/AuthContext";
-import { useToast } from "@/hooks/use-toast";
+import { useToast } from "@/hooks/useToast";
+import { requirePermission } from "@/lib/authorization/checkPermissions";
+import { logAuditEvent } from "@/lib/audit/auditLogger";
 
-export interface ReportTemplate {
-  id: string;
-  tenant_id: string;
-  organization_id: string | null;
-  name: string;
-  description: string | null;
-  report_type: 'finance' | 'academic' | 'attendance' | 'enrollment' | 'custom';
-  query_config: unknown;
-  visualization_config: unknown;
-  filters: unknown;
-  is_public: boolean;
-  created_by: string | null;
-  created_at: string;
-  updated_at: string;
-}
+// Re-export types from API
+export type { ReportTemplate } from "@/lib/api/reports";
 
 export function useReportTemplates() {
   const { profile } = useAuth();
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  const { data: templates, isLoading } = useQuery({
+  const { data: templates, isLoading, error } = useQuery({
     queryKey: ["report-templates", profile?.tenant_id],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("report_templates")
-        .select("id, tenant_id, organization_id, name, description, report_type, query_config, visualization_config, filters, is_public, created_by, created_at, updated_at")
-        .eq("tenant_id", profile?.tenant_id ?? "")
-        .order("created_at", { ascending: false });
-
-      if (error) throw error;
-      return data as ReportTemplate[];
+      if (!profile?.tenant_id) return [];
+      return reportsApi.fetchReportTemplates(profile.tenant_id);
     },
     enabled: !!profile?.tenant_id,
   });
 
   const createMutation = useMutation({
-    mutationFn: async (templateData: Omit<ReportTemplate, 'id' | 'created_at' | 'updated_at' | 'tenant_id' | 'created_by'>) => {
-      const { data, error } = await supabase
-        .from("report_templates")
-        .insert({
-          ...templateData,
-          tenant_id: profile?.tenant_id ?? "",
-          created_by: profile?.id ?? "",
-        })
-        .select()
-        .single();
+    mutationFn: async (templateData: Omit<reportsApi.ReportTemplate, 'id' | 'created_at' | 'updated_at' | 'tenant_id' | 'created_by'>) => {
+      if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
 
-      if (error) throw error;
-      return data;
+      await requirePermission(profile.id, "create", "report_templates");
+
+      const result = await reportsApi.createReportTemplate(templateData, profile.tenant_id, profile.id);
+
+      await logAuditEvent({
+        userId: profile.id, tenantId: profile.tenant_id,
+        action: "report_template.created", entityType: "report_template", entityId: result?.id,
+        details: { name: templateData.name },
+      });
+
+      return result;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["report-templates"] });
-      toast({
-        title: "Report template created",
-        description: "You can now use this template to generate reports.",
-      });
+      toast({ title: "Report template created", description: "You can now use this template to generate reports." });
     },
     onError: (error: unknown) => {
-      toast({
-        title: "Failed to create template",
-        description: (error instanceof Error ? error.message : String(error)),
-        variant: "destructive",
-      });
+      toast({ title: "Failed to create template", description: (error instanceof Error ? error.message : String(error)), variant: "destructive" });
     },
   });
 
   const updateMutation = useMutation({
-    mutationFn: async ({ id, ...updates }: Partial<ReportTemplate> & { id: string }) => {
-      const { error } = await supabase
-        .from("report_templates")
-        .update(updates)
-        .eq("id", id);
+    mutationFn: async ({ id, ...updates }: Partial<reportsApi.ReportTemplate> & { id: string }) => {
+      if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
 
-      if (error) throw error;
+      await requirePermission(profile.id, "update", "report_templates", id);
+
+      const result = await reportsApi.updateReportTemplate(id, updates);
+
+      await logAuditEvent({
+        userId: profile.id, tenantId: profile.tenant_id,
+        action: "report_template.updated", entityType: "report_template", entityId: id,
+        details: { updates: Object.keys(updates) },
+      });
+
+      return result;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["report-templates"] });
-      toast({
-        title: "Template updated",
-      });
+      toast({ title: "Template updated" });
     },
     onError: (error: unknown) => {
-      toast({
-        title: "Failed to update template",
-        description: (error instanceof Error ? error.message : String(error)),
-        variant: "destructive",
-      });
+      toast({ title: "Failed to update template", description: (error instanceof Error ? error.message : String(error)), variant: "destructive" });
     },
   });
 
   const deleteMutation = useMutation({
     mutationFn: async (id: string) => {
-      const { error } = await supabase
-        .from("report_templates")
-        .delete()
-        .eq("id", id);
+      if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
 
-      if (error) throw error;
+      await requirePermission(profile.id, "delete", "report_templates", id);
+
+      await reportsApi.deleteReportTemplate(id);
+
+      await logAuditEvent({
+        userId: profile.id, tenantId: profile.tenant_id,
+        action: "report_template.deleted", entityType: "report_template", entityId: id,
+        details: { deleted: true },
+      });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["report-templates"] });
-      toast({
-        title: "Template deleted",
-      });
+      toast({ title: "Template deleted" });
     },
     onError: (error: unknown) => {
-      toast({
-        title: "Failed to delete template",
-        description: (error instanceof Error ? error.message : String(error)),
-        variant: "destructive",
-      });
+      toast({ title: "Failed to delete template", description: (error instanceof Error ? error.message : String(error)), variant: "destructive" });
     },
   });
 
   return {
-    templates: templates || [],
-    isLoading,
-    createTemplate: createMutation.mutate,
-    updateTemplate: updateMutation.mutate,
-    deleteTemplate: deleteMutation.mutate,
-    isCreating: createMutation.isPending,
-    isUpdating: updateMutation.isPending,
-    isDeleting: deleteMutation.isPending,
+    templates: templates || [], isLoading, error: (error as Error),
+    createTemplate: createMutation.mutate, updateTemplate: updateMutation.mutate, deleteTemplate: deleteMutation.mutate,
+    isCreating: createMutation.isPending, isUpdating: updateMutation.isPending, isDeleting: deleteMutation.isPending,
   };
 }

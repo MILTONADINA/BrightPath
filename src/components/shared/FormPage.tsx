@@ -69,7 +69,7 @@ export function FormPage({
               <nav className="mb-2 text-sm text-muted-foreground" aria-label="Breadcrumb">
                 <ol className="flex items-center gap-2">
                   {breadcrumbs.map((crumb, index) => (
-                    <li key={index} className="flex items-center gap-2">
+                    <li key={crumb.label} className="flex items-center gap-2">
                       {index > 0 && <span>/</span>}
                       {crumb.href ? (
                         <a

@@ -51,14 +51,32 @@ export function PaymentHistoryTimeline({
 
       if (error) throw error;
 
-      return (data || []).map((payment: unknown) => ({
-        id: payment.id,
-        amount: Number(payment.amount) || 0,
-        payment_method: payment.payment_method || payment.method || "unknown",
-        payment_date: payment.paid_at || new Date().toISOString(),
-        transaction_id: payment.transaction_id || payment.payment_reference || payment.id,
-        status: payment.status || "completed",
-      }));
+      interface DatabasePayment {
+        id: string;
+        amount: number;
+        payment_method: string | null;
+        paid_at: string | null;
+        transaction_id: string | null;
+        status: string | null;
+        invoices: {
+          id: string;
+          student_id: string;
+        } | null;
+        // Handle variations in returned data structure if necessary, though strict typing suggests sticking to the select
+        [key: string]: unknown;
+      }
+
+      return (data || []).map((payment: unknown) => {
+        const p = payment as DatabasePayment;
+        return {
+          id: p.id,
+          amount: Number(p.amount) || 0,
+          payment_method: p.payment_method || "unknown",
+          payment_date: p.paid_at || new Date().toISOString(),
+          transaction_id: p.transaction_id || p.id,
+          status: p.status || "completed",
+        };
+      });
     },
     enabled: !!(studentId || invoiceId),
   });
@@ -72,7 +90,7 @@ export function PaymentHistoryTimeline({
         <CardContent>
           <div className="space-y-4">
             {[...Array(3)].map((_, i) => (
-              <Skeleton key={i} className="h-20 w-full" />
+              <Skeleton key={`skeleton-${i}`} className="h-20 w-full" />
             ))}
           </div>
         </CardContent>

@@ -1,0 +1,182 @@
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { backendApi } from '@/lib/backend-api';
+import { toast } from 'sonner';
+import { useAuth } from '@/contexts/AuthContext';
+import { requirePermission } from '@/lib/authorization/checkPermissions';
+import { logAuditEvent } from '@/lib/audit/auditLogger';
+
+export interface AttendanceEntry {
+    id: string;
+    student_id: string;
+    attendance_record_id: string;
+    status: 'present' | 'absent' | 'late' | 'excused';
+    notes?: string;
+    arrival_time?: string;
+}
+
+export interface AttendanceRecord {
+    id: string;
+    class_id: string;
+    date: string;
+    classes?: {
+        id: string;
+        name: string;
+    };
+    attendance_entries?: AttendanceEntry[];
+    created_at: string;
+    updated_at: string;
+}
+
+export interface CreateAttendanceInput {
+    class_id: string;
+    date: string;
+    entries?: AttendanceEntryInput[];
+}
+
+export interface AttendanceEntryInput {
+    student_id: string;
+    status: 'present' | 'absent' | 'late' | 'excused';
+    notes?: string;
+    arrival_time?: string;
+    attendance_record_id?: string;
+}
+
+export type UpdateAttendanceInput = Partial<CreateAttendanceInput>;
+
+export function useAttendance(filters?: { classId?: string; date?: string }) {
+    const queryClient = useQueryClient();
+    const { profile } = useAuth();
+
+    const query = useQuery({
+        queryKey: ['attendance', filters],
+        queryFn: async () => {
+            const params = new URLSearchParams();
+            if (filters?.classId) params.append('class_id', filters.classId);
+            if (filters?.date) params.append('date', filters.date);
+            const response = await backendApi.get<AttendanceRecord[]>(`/attendance/records?${params.toString()}`);
+            return response.data;
+        },
+    });
+
+    const createMutation = useMutation({
+        mutationFn: async (data: CreateAttendanceInput) => {
+            if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
+
+            await requirePermission(profile.id, "create", "attendance_records");
+
+            const response = await backendApi.post<AttendanceRecord>('/attendance/records', data);
+
+            await logAuditEvent({
+                userId: profile.id,
+                tenantId: profile.tenant_id,
+                action: "attendance.created",
+                entityType: "attendance_record",
+                entityId: response.data.id,
+                details: { classId: data.class_id, date: data.date },
+            });
+
+            return response.data;
+        },
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ['attendance'] });
+            toast.success('Attendance session created successfully');
+        },
+        onError: (error: Error) => {
+            toast.error(`Failed to create attendance session: ${error.message}`);
+        },
+    });
+
+    const bulkUpsertMutation = useMutation({
+        mutationFn: async (data: AttendanceEntryInput[]) => {
+            if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
+
+            await requirePermission(profile.id, "create", "attendance_entries");
+
+            const response = await backendApi.post<AttendanceEntry[]>('/attendance/entries/bulk', data);
+
+            await logAuditEvent({
+                userId: profile.id,
+                tenantId: profile.tenant_id,
+                action: "attendance.bulk_upsert",
+                entityType: "attendance_entries",
+                details: { count: data.length },
+            });
+
+            return response.data;
+        },
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ['attendance'] });
+        },
+        onError: (error: Error) => {
+            toast.error(`Failed to save attendance entries: ${error.message}`);
+        }
+    });
+
+    const updateMutation = useMutation({
+        mutationFn: async ({ id, data }: { id: string; data: UpdateAttendanceInput }) => {
+            if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
+
+            await requirePermission(profile.id, "update", "attendance_records", id);
+
+            const response = await backendApi.patch<AttendanceRecord>(`/attendance/records/${id}`, data);
+
+            await logAuditEvent({
+                userId: profile.id,
+                tenantId: profile.tenant_id,
+                action: "attendance.updated",
+                entityType: "attendance_record",
+                entityId: id,
+                details: { updates: Object.keys(data) },
+            });
+
+            return response.data;
+        },
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ['attendance'] });
+            toast.success('Attendance updated successfully');
+        },
+        onError: (error: Error) => {
+            toast.error(`Failed to update attendance: ${error.message}`);
+        },
+    });
+
+    const deleteMutation = useMutation({
+        mutationFn: async (id: string) => {
+            if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
+
+            await requirePermission(profile.id, "delete", "attendance_records", id);
+
+            await backendApi.delete(`/attendance/records/${id}`);
+
+            await logAuditEvent({
+                userId: profile.id,
+                tenantId: profile.tenant_id,
+                action: "attendance.deleted",
+                entityType: "attendance_record",
+                entityId: id,
+                details: { deleted: true },
+            });
+        },
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ['attendance'] });
+            toast.success('Attendance session deleted successfully');
+        },
+        onError: (error: Error) => {
+            toast.error(`Failed to delete attendance session: ${error.message}`);
+        },
+    });
+
+    return {
+        attendanceRecords: Array.isArray(query.data) ? query.data : [],
+        isLoading: query.isLoading,
+        error: query.error,
+        markAttendance: createMutation.mutateAsync,
+        createAttendanceSession: createMutation.mutateAsync,
+        updateAttendance: updateMutation.mutate,
+        deleteAttendance: deleteMutation.mutateAsync,
+        bulkUpsertAttendance: bulkUpsertMutation.mutateAsync,
+        isMarking: createMutation.isPending,
+        isUpdating: updateMutation.isPending,
+        isDeleting: deleteMutation.isPending,
+    };
+}

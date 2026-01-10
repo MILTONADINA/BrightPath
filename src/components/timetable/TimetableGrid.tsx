@@ -43,24 +43,25 @@ export function TimetableGrid({ slots, viewMode: _viewMode }: TimetableGridProps
             <thead>
               <tr>
                 <th className="border p-2 bg-muted text-left font-semibold">Time</th>
-                {days.map((day, index) => (
-                  <th key={index} className="border p-2 bg-muted text-left font-semibold">
+                {days.map((day) => (
+                  <th key={day} className="border p-2 bg-muted text-left font-semibold">
                     {day}
                   </th>
                 ))}
               </tr>
             </thead>
             <tbody>
-              {timeSlots.map((time, timeIndex) => (
-                <tr key={timeIndex}>
+              {timeSlots.map((time) => (
+                <tr key={time}>
                   <td className="border p-2 text-sm font-medium bg-muted/50">
                     {time}
                   </td>
                   {days.map((_, dayIndex) => {
+                    const day = days[dayIndex];
                     const slot = getSlotForTime(dayIndex + 1, time);
                     return (
                       <td
-                        key={dayIndex}
+                        key={day}
                         className="border p-2 hover:bg-muted/50 transition-colors"
                       >
                         {slot ? (

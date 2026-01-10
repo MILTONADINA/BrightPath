@@ -1,42 +1,27 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/contexts/AuthContext";
+import * as gradesApi from "@/lib/api/grades";
 import { toast } from "sonner";
-import { logGradeRelease, logGradeVerification } from "@/lib/audit/auditLogger";
+import { logGradeRelease, logGradeVerification, logAuditEvent } from "@/lib/audit/auditLogger";
+import { requirePermission } from "@/lib/authorization/checkPermissions";
 
 export function useVerifyAsHOD() {
   const queryClient = useQueryClient();
+  const { user, profile } = useAuth();
 
   return useMutation({
     mutationFn: async (assessmentId: string) => {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) throw new Error("Not authenticated");
+      if (!user?.id) throw new Error("Not authenticated");
+      if (!profile?.tenant_id) throw new Error("User profile not found");
 
-      // Get user profile for tenant_id
-      const { data: profile } = await supabase
-        .from("profiles")
-        .select("tenant_id, school_id")
-        .eq("id", user.id)
-        .maybeSingle();
+      // Authorization check
+      await requirePermission(user.id, "update", "grades");
 
-      if (!profile?.tenant_id) {
-        throw new Error("User profile not found");
-      }
-
-      const { data, error } = await supabase
-        .from("assessments")
-        .update({
-          status: "verified",
-          hod_verified_by: user.id,
-          hod_verified_at: new Date().toISOString()
-        })
-        .eq("id", assessmentId)
-        .eq("tenant_id", profile.tenant_id)
-        .eq("status", "submitted")
-        .select()
-        .maybeSingle();
-
-      if (error) throw error;
-      if (!data) throw new Error("Assessment not found or already verified");
+      const data = await gradesApi.verifyAssessmentAsHOD(
+        assessmentId,
+        profile.tenant_id,
+        user.id
+      );
 
       // Log audit event
       await logGradeVerification(assessmentId, "hod", data.name || "Assessment");
@@ -55,26 +40,19 @@ export function useVerifyAsHOD() {
 
 export function useVerifyAsExamOfficer() {
   const queryClient = useQueryClient();
+   const { user } = useAuth();
 
   return useMutation({
     mutationFn: async (assessmentId: string) => {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) throw new Error("Not authenticated");
+      if (!user?.id) throw new Error("Not authenticated");
 
-      const { data, error } = await supabase
-        .from("assessments")
-        .update({
-          status: "verified",
-          exam_verified_by: user.id,
-          exam_verified_at: new Date().toISOString()
-        })
-        .eq("id", assessmentId)
-        .eq("status", "verified")
-        .select()
-        .maybeSingle();
+      // Authorization check
+      await requirePermission(user.id, "update", "grades");
 
-      if (error) throw error;
-      if (!data) throw new Error("Assessment not found or not in verified status");
+      const data = await gradesApi.verifyAssessmentAsExamOfficer(
+        assessmentId,
+        user.id
+      );
 
       // Log audit event
       await logGradeVerification(assessmentId, "exam_officer", data.name || "Assessment");
@@ -93,26 +71,16 @@ export function useVerifyAsExamOfficer() {
 
 export function useReleaseGrades() {
   const queryClient = useQueryClient();
+  const { user } = useAuth();
 
   return useMutation({
     mutationFn: async (assessmentId: string) => {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) throw new Error("Not authenticated");
+      if (!user?.id) throw new Error("Not authenticated");
 
-      const { data, error } = await supabase
-        .from("assessments")
-        .update({
-          status: "released",
-          released_by: user.id,
-          released_at: new Date().toISOString()
-        })
-        .eq("id", assessmentId)
-        .eq("status", "verified")
-        .select()
-        .maybeSingle();
+      // Authorization check
+      await requirePermission(user.id, "update", "grades");
 
-      if (error) throw error;
-      if (!data) throw new Error("Assessment not found or not verified");
+      const data = await gradesApi.releaseGrades(assessmentId, user.id);
 
       // Log audit event for grade release
       await logGradeRelease(
@@ -135,22 +103,29 @@ export function useReleaseGrades() {
 
 export function useRejectAssessment() {
   const queryClient = useQueryClient();
+  const { user, profile } = useAuth();
 
   return useMutation({
     mutationFn: async ({ assessmentId, reason }: { assessmentId: string; reason: string }) => {
-      const { data, error } = await supabase
-        .from("assessments")
-        .update({
-          status: "draft",
-          hod_comments: reason
-        })
-        .eq("id", assessmentId)
-        .select()
-        .maybeSingle();
+      if (!user?.id) throw new Error("Not authenticated");
+      if (!profile?.tenant_id) throw new Error("User profile not found");
 
-      if (error) throw error;
-      if (!data) throw new Error("Assessment not found");
-      return data;
+      // Authorization check
+      await requirePermission(user.id, "update", "grades");
+
+      const result = await gradesApi.rejectAssessment(assessmentId, reason);
+
+      // Audit log
+      await logAuditEvent({
+        userId: user.id,
+        tenantId: profile.tenant_id,
+        action: "assessment.rejected",
+        entityType: "assessment",
+        entityId: assessmentId,
+        details: { reason },
+      });
+
+      return result;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["assessments"] });

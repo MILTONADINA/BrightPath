@@ -103,9 +103,11 @@ export function UsernameLoginForm({ onSuccess }: UsernameLoginFormProps) {
         <Input
           id="identifier"
           {...register("identifier")}
+          name="username"
+          autoComplete="username"
           placeholder="john.doe or john@example.com"
           disabled={isSubmitting}
-          className="min-h-[44px] touch-manipulation"
+          className="touch-target-sm"
           aria-invalid={!!errors.identifier}
           aria-describedby={errors.identifier ? "identifier-error" : undefined}
         />
@@ -122,9 +124,11 @@ export function UsernameLoginForm({ onSuccess }: UsernameLoginFormProps) {
           id="password"
           type="password"
           {...register("password")}
+          name="current-password"
+          autoComplete="current-password"
           placeholder="Enter your password"
           disabled={isSubmitting}
-          className="min-h-[44px] touch-manipulation"
+          className="touch-target-sm"
           aria-invalid={!!errors.password}
           aria-describedby={errors.password ? "password-error" : undefined}
         />

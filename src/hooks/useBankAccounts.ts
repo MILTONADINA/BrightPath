@@ -1,7 +1,12 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import * as financialApi from "@/lib/api/financial";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
+import { requirePermission } from "@/lib/authorization/checkPermissions";
+import { logAuditEvent } from "@/lib/audit/auditLogger";
+
+// Re-export types from API
+export type { BankAccount } from "@/lib/api/financial";
 
 export function useBankAccounts() {
   const { profile } = useAuth();
@@ -10,16 +15,7 @@ export function useBankAccounts() {
     queryKey: ["bank-accounts", profile?.tenant_id],
     queryFn: async () => {
       if (!profile?.tenant_id) return [];
-
-      const { data, error } = await supabase
-        .from("bank_accounts")
-        .select("*")
-        .eq("tenant_id", profile.tenant_id)
-        .eq("is_active", true)
-        .order("created_at", { ascending: false });
-
-      if (error) throw error;
-      return data || [];
+      return financialApi.fetchBankAccounts(profile.tenant_id);
     },
     enabled: !!profile?.tenant_id,
   });
@@ -32,30 +28,7 @@ export function useBankTransactions(accountId?: string, limit = 50) {
     queryKey: ["bank-transactions", profile?.tenant_id, accountId, limit],
     queryFn: async () => {
       if (!profile?.tenant_id) return [];
-
-      let query = supabase
-        .from("bank_transfers")
-        .select(`
-          *,
-          bank_accounts!inner(
-            id,
-            name,
-            bank_name,
-            account_number
-          )
-        `)
-        .eq("bank_accounts.tenant_id", profile.tenant_id)
-        .order("transaction_date", { ascending: false })
-        .limit(limit);
-
-      if (accountId) {
-        query = query.eq("bank_account_id", accountId);
-      }
-
-      const { data, error } = await query;
-
-      if (error) throw error;
-      return data || [];
+      return financialApi.fetchBankTransactions(profile.tenant_id, accountId, limit);
     },
     enabled: !!profile?.tenant_id,
   });
@@ -67,24 +40,22 @@ export function useSyncBankAccount() {
 
   return useMutation({
     mutationFn: async (accountId: string) => {
-      if (!profile?.tenant_id) {
-        throw new Error("Tenant information not found");
-      }
+      if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
 
-      // Call edge function to sync bank account
-      const { data, error } = await supabase.functions.invoke("sync-bank-account", {
-        body: {
-          accountId,
-          tenantId: profile.tenant_id,
-        },
+      await requirePermission(profile.id, "update", "bank_accounts", accountId);
+
+      const result = await financialApi.syncBankAccount(accountId, profile.tenant_id);
+
+      await logAuditEvent({
+        userId: profile.id,
+        tenantId: profile.tenant_id,
+        action: "bank_account.synced",
+        entityType: "bank_account",
+        entityId: accountId,
+        details: { synced: true },
       });
 
-      if (error) throw error;
-      if (!data?.success) {
-        throw new Error(data?.error || "Failed to sync bank account");
-      }
-
-      return data;
+      return result;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["bank-accounts"] });
@@ -92,10 +63,7 @@ export function useSyncBankAccount() {
       toast.success("Bank account synced successfully");
     },
     onError: async (error: Error) => {
-      const { prodConsole } = await import("@/lib/production-logger");
-      prodConsole.error("Failed to sync bank account:", error);
       toast.error(`Failed to sync: ${error.message}`);
     },
   });
 }
-

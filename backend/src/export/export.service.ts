@@ -14,7 +14,7 @@ export class DataExportService {
   /**
    * Export data to CSV format
    */
-  async exportToCSV(data: any[], columns: string[]): Promise<string> {
+  exportToCSV(data: Record<string, unknown>[], columns: string[]): string {
     const headers = columns.join(',');
     const rows = data.map((row) =>
       columns.map((col) => this.escapeCSV(row[col])).join(','),
@@ -27,7 +27,7 @@ export class DataExportService {
    * Export data to Excel format
    */
   async exportToExcel(
-    data: any[],
+    data: Record<string, unknown>[],
     columns: { header: string; key: string; width?: number }[],
     sheetName = 'Data',
   ): Promise<Buffer> {
@@ -61,15 +61,15 @@ export class DataExportService {
   /**
    * Export data to PDF format
    */
-  async exportToPDF(
-    data: any[],
+  exportToPDF(
+    data: Record<string, unknown>[],
     columns: { header: string; dataKey: string }[],
     title: string,
     options?: {
       orientation?: 'portrait' | 'landscape';
       pageSize?: 'a4' | 'letter';
     },
-  ): Promise<Buffer> {
+  ): Buffer {
     const doc = new jsPDF({
       orientation: options?.orientation || 'portrait',
       unit: 'mm',
@@ -81,7 +81,9 @@ export class DataExportService {
     doc.text(title, 14, 15);
 
     // Add table
-    (doc as any).autoTable({
+    (
+      doc as unknown as { autoTable: (opts: Record<string, unknown>) => void }
+    ).autoTable({
       startY: 25,
       head: [columns.map((c) => c.header)],
       body: data.map((row) => columns.map((c) => row[c.dataKey] || '')),
@@ -104,7 +106,7 @@ export class DataExportService {
    * Export student data
    */
   async exportStudents(
-    students: any[],
+    students: Record<string, unknown>[],
     format: 'csv' | 'excel' | 'pdf',
   ): Promise<{ data: string | Buffer; mimeType: string; extension: string }> {
     const columns = [
@@ -149,7 +151,7 @@ export class DataExportService {
     switch (format) {
       case 'csv':
         return {
-          data: await this.exportToCSV(
+          data: this.exportToCSV(
             students,
             columns.map((c) => c.key),
           ),
@@ -167,7 +169,7 @@ export class DataExportService {
 
       case 'pdf':
         return {
-          data: await this.exportToPDF(students, columns, 'Student List'),
+          data: this.exportToPDF(students, columns, 'Student List'),
           mimeType: 'application/pdf',
           extension: 'pdf',
         };
@@ -178,7 +180,7 @@ export class DataExportService {
    * Export grades/report card
    */
   async exportGrades(
-    grades: any[],
+    grades: Record<string, unknown>[],
     format: 'csv' | 'excel' | 'pdf',
     options?: { studentName?: string; term?: string },
   ): Promise<{ data: string | Buffer; mimeType: string; extension: string }> {
@@ -205,7 +207,7 @@ export class DataExportService {
     switch (format) {
       case 'csv':
         return {
-          data: await this.exportToCSV(
+          data: this.exportToCSV(
             grades,
             columns.map((c) => c.key),
           ),
@@ -223,7 +225,7 @@ export class DataExportService {
 
       case 'pdf':
         return {
-          data: await this.exportToPDF(grades, columns, title, {
+          data: this.exportToPDF(grades, columns, title, {
             orientation: 'landscape',
           }),
           mimeType: 'application/pdf',
@@ -233,12 +235,22 @@ export class DataExportService {
   }
 
   /**
-   * Escape CSV special characters
+   * Type-safe CSV value escaping.
+   * Properly handles unknown types without triggering no-base-to-string.
    */
-  private escapeCSV(value: any): string {
+  private escapeCSV(value: unknown): string {
     if (value === null || value === undefined) return '';
 
-    const str = String(value);
+    // Type-safe string conversion
+    let str: string;
+    if (typeof value === 'string') {
+      str = value;
+    } else if (typeof value === 'number' || typeof value === 'boolean') {
+      str = String(value);
+    } else {
+      // For non-primitive types, return empty string
+      str = '';
+    }
 
     // If contains comma, quote, or newline, wrap in quotes and escape quotes
     if (str.includes(',') || str.includes('"') || str.includes('\n')) {

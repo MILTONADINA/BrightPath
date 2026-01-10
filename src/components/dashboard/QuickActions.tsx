@@ -9,7 +9,7 @@ import PersonAddIcon from "@mui/icons-material/PersonAdd";
 import { Button } from "@/components/ui/button";
 import { useNavigate } from "react-router-dom";
 import { useCapabilities } from "@/hooks/useCapabilities";
-import { toast } from "@/hooks/use-toast";
+import { toast } from "@/hooks/useToast";
 import { useState } from "react";
 import {
   Dialog,
@@ -163,11 +163,11 @@ export function QuickActions() {
             </div>
           ) : (
             <div className="grid gap-6 sm:gap-5 md:gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
-              {availableActions.map((action, index) => {
+              {availableActions.map((action) => {
                 const Icon = action.icon;
                 return (
                   <Button
-                    key={index}
+                    key={action.label}
                     variant="outline"
                     className="group h-auto flex-col items-start gap-5 sm:gap-4 md:gap-3 p-8 sm:p-7 md:p-6 lg:p-5 hover:border-primary/50 hover:bg-primary/5 hover-3d btn-interactive min-h-[140px] sm:min-h-[120px] md:min-h-[100px] lg:min-h-[88px] touch-manipulation"
                     onClick={action.onClick}

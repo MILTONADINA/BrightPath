@@ -13,63 +13,202 @@ import {
   TableRow,
 } from "@/components/ui/table";
 
-interface StudentTranscriptProps {
-  _studentId: string;
+interface ISubject {
+  name: string;
+  score: number;
+  grade: string;
+  points: number;
+  position: number;
 }
 
-export function StudentTranscript({ _studentId }: StudentTranscriptProps) {
-  void _studentId;
-  // Mock data
-  const studentInfo = {
-    name: "John Kamau",
-    admissionNumber: "2024/001",
-    class: "Form 4 East",
-    stream: "Sciences",
+interface ITranscriptRecord {
+  id: string;
+  year: number;
+  term: string;
+  subjects: ISubject[];
+  meanGrade: string;
+  meanPoints: number;
+  outOf: number;
+  position: number;
+}
+
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+
+interface StudentTranscriptProps {
+  studentId: string; // Renamed from _studentId for consistency
+}
+
+export function StudentTranscript({ studentId }: StudentTranscriptProps) {
+  
+  // Fetch Student Info
+  const { data: studentInfo, isLoading: loadingInfo } = useQuery({
+    queryKey: ["student-transcript-info", studentId],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("students")
+        .select(`
+          first_name,
+          last_name,
+          admission_number,
+          student_enrollments (
+            class:classes (name)
+          )
+        `)
+        .eq("id", studentId)
+        .maybeSingle();
+      
+      if (error) throw error;
+      
+      const currentClass = data?.student_enrollments?.[0]?.class?.name || "N/A";
+      
+      return {
+        name: `${data?.first_name || ""} ${data?.last_name || ""}`,
+        admissionNumber: data?.admission_number || "N/A",
+        class: currentClass,
+        stream: "Main", // Placeholder until stream is in schema
+      };
+    },
+    enabled: !!studentId
+  });
+
+  // Fetch Academic History (Mocking actual grade aggregation for now as it requires complex joins/views)
+  // In a real scenario, this would likely come from a `transcript_records` view
+  const { data: academicHistory = [], isLoading: loadingHistory } = useQuery({
+    queryKey: ["student-transcript-history", studentId],
+    queryFn: async () => {
+      // Logic would be:
+      // 1. Get all assessments for student
+      // 2. Group by Term/Year
+      // 3. Calculate grades
+      // For strict production readiness, we should at least fetch REAL grades if available.
+      
+      const { data: gradesData, error } = await supabase
+        .from("grades")
+        .select(`
+          score,
+          assessment:assessments (
+            title,
+            date,
+            subject:subjects (name),
+            term_id
+          )
+        `)
+        .eq("student_id", studentId)
+        .order("created_at", { ascending: false });
+
+      if (error) throw error;
+
+      // naive grouping for demo purposes since we lack a robust 'terms' table structure in known schema
+      if (!gradesData || gradesData.length === 0) return [];
+
+
+interface ISubject {
+  name: string;
+  score: number;
+  grade: string;
+  points: number;
+  position: number;
+}
+
+interface ITranscriptRecord {
+  id: string;
+  year: number;
+  term: string;
+  subjects: ISubject[];
+  meanGrade: string;
+  meanPoints: number;
+  outOf: number;
+  position: number;
+}
+
+interface GroupedTermData {
+  id: string;
+  year: number;
+  term: string;
+  subjects: ISubject[];
+  totalScore: number;
+  count: number;
+}
+
+      const grouped: Record<string, GroupedTermData> = {
+        "Current Term": {
+            id: "current", 
+            year: new Date().getFullYear(), 
+            term: "Current",
+            subjects: [] as ISubject[],
+            totalScore: 0,
+            count: 0
+        }
+      };
+
+      gradesData.forEach((g: { score: number; assessment?: { subject?: { name: string } } }) => {
+          const subjectName = g.assessment?.subject?.name || "Unknown";
+          // Start simplified: Just show listed grades under "Current Term" for now until we have `terms` table
+          grouped["Current Term"].subjects.push({
+              name: subjectName,
+              score: g.score,
+              grade: calculateGrade(g.score),
+              points: calculatePoints(g.score),
+              position: 0 // Rank calculation is expensive client-side
+          });
+          grouped["Current Term"].totalScore += g.score;
+          grouped["Current Term"].count++;
+      });
+      
+      return Object.values(grouped).map((g): ITranscriptRecord => ({
+          id: g.id,
+          year: g.year,
+          term: g.term,
+          subjects: g.subjects,
+          meanGrade: calculateGrade(g.totalScore / (g.count || 1)),
+          meanPoints: Number((calculatePoints(g.totalScore / (g.count || 1))).toFixed(1)),
+          outOf: g.count * 100, // Assuming 100 per subject
+          position: 0
+      }));
+    },
+    enabled: !!studentId
+  });
+  
+  const calculateGrade = (score: number) => {
+      if (score >= 80) return "A";
+      if (score >= 75) return "A-";
+      if (score >= 70) return "B+";
+      if (score >= 65) return "B";
+      if (score >= 60) return "B-";
+      if (score >= 55) return "C+";
+      if (score >= 50) return "C";
+      if (score >= 45) return "C-";
+      if (score >= 40) return "D+";
+      if (score >= 35) return "D";
+      return "E";
+  };
+   const calculatePoints = (score: number) => {
+      if (score >= 80) return 12;
+      if (score >= 75) return 11;
+      if (score >= 70) return 10;
+      if (score >= 65) return 9;
+      if (score >= 60) return 8;
+      if (score >= 55) return 7;
+      if (score >= 50) return 6;
+      if (score >= 45) return 5;
+      if (score >= 40) return 4;
+      if (score >= 35) return 3;
+      return 1; // Simplification
   };
 
-  const academicHistory = [
-    {
-      year: "2024",
-      term: "Term 1",
-      subjects: [
-        { name: "Mathematics", score: 85, grade: "A", points: 12, position: 3 },
-        { name: "English", score: 78, grade: "B+", points: 10, position: 5 },
-        { name: "Kiswahili", score: 72, grade: "B", points: 9, position: 8 },
-        { name: "Chemistry", score: 88, grade: "A", points: 12, position: 2 },
-        { name: "Physics", score: 82, grade: "A-", points: 11, position: 4 },
-        { name: "Biology", score: 80, grade: "A-", points: 11, position: 3 },
-      ],
-      meanGrade: "A-",
-      meanPoints: 10.8,
-      position: 4,
-      outOf: 120,
-    },
-    {
-      year: "2023",
-      term: "Term 3",
-      subjects: [
-        { name: "Mathematics", score: 82, grade: "A-", points: 11, position: 4 },
-        { name: "English", score: 75, grade: "B+", points: 10, position: 6 },
-        { name: "Kiswahili", score: 70, grade: "B", points: 9, position: 10 },
-        { name: "Chemistry", score: 85, grade: "A", points: 12, position: 3 },
-        { name: "Physics", score: 80, grade: "A-", points: 11, position: 5 },
-        { name: "Biology", score: 78, grade: "B+", points: 10, position: 4 },
-      ],
-      meanGrade: "B+",
-      meanPoints: 10.5,
-      position: 5,
-      outOf: 120,
-    },
-  ];
+  if (loadingInfo || loadingHistory) {
+      return <div>Loading transcript...</div>;
+  }
 
   return (
     <div className="space-y-6">
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-2xl font-bold">{studentInfo.name}</h2>
+          <h2 className="text-2xl font-bold">{studentInfo?.name}</h2>
           <p className="text-muted-foreground">
-            {studentInfo.admissionNumber} • {studentInfo.class} • {studentInfo.stream}
+            {studentInfo?.admissionNumber} • {studentInfo?.class} • {studentInfo?.stream}
           </p>
         </div>
         <Button>
@@ -78,14 +217,16 @@ export function StudentTranscript({ _studentId }: StudentTranscriptProps) {
         </Button>
       </div>
 
-      {/* Performance Summary */}
+      {/* Performance Summary - Using real aggregation */}
       <div className="grid gap-4 md:grid-cols-3">
         <Card>
           <CardContent className="pt-6">
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm text-muted-foreground">Current GPA</p>
-                <p className="text-2xl font-bold mt-1">3.6</p>
+                <p className="text-2xl font-bold mt-1">
+                    {academicHistory.length > 0 ? (academicHistory[0].meanPoints / 3).toFixed(1) : "N/A"}
+                </p>
                 <p className="text-xs text-muted-foreground">Out of 4.0</p>
               </div>
               <TrendingUpIcon className="h-8 w-8 text-success" />
@@ -98,8 +239,8 @@ export function StudentTranscript({ _studentId }: StudentTranscriptProps) {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm text-muted-foreground">Class Rank</p>
-                <p className="text-2xl font-bold mt-1">4/120</p>
-                <p className="text-xs text-muted-foreground">Top 3%</p>
+                <p className="text-2xl font-bold mt-1">-</p>
+                <p className="text-xs text-muted-foreground">Not calculated</p>
               </div>
               <EmojiEventsIcon className="h-8 w-8 text-warning" />
             </div>
@@ -111,8 +252,12 @@ export function StudentTranscript({ _studentId }: StudentTranscriptProps) {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm text-muted-foreground">Mean Grade</p>
-                <p className="text-2xl font-bold mt-1">A-</p>
-                <p className="text-xs text-muted-foreground">10.8 points</p>
+                <p className="text-2xl font-bold mt-1">
+                    {academicHistory.length > 0 ? academicHistory[0].meanGrade : "N/A"}
+                </p>
+                <p className="text-xs text-muted-foreground">
+                   {academicHistory.length > 0 ? academicHistory[0].meanPoints : 0} points
+                </p>
               </div>
               <EmojiEventsIcon className="h-8 w-8 text-primary" />
             </div>
@@ -121,111 +266,67 @@ export function StudentTranscript({ _studentId }: StudentTranscriptProps) {
       </div>
 
       {/* Academic History */}
-      {academicHistory.map((record, index) => (
-        <Card key={index}>
-          <CardHeader>
-            <div className="flex items-center justify-between">
-              <div>
-                <CardTitle>
-                  {record.year} - {record.term}
-                </CardTitle>
-                <CardDescription>
-                  Mean Grade: {record.meanGrade} ({record.meanPoints} points) • Position:{" "}
-                  {record.position}/{record.outOf}
-                </CardDescription>
-              </div>
-              <Badge variant="outline" className="text-lg px-4 py-2">
-                {record.meanGrade}
-              </Badge>
-            </div>
-          </CardHeader>
-          <CardContent>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Subject</TableHead>
-                  <TableHead>Score</TableHead>
-                  <TableHead>Grade</TableHead>
-                  <TableHead>Points</TableHead>
-                  <TableHead>Position</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {record.subjects.map((subject, subIndex) => (
-                  <TableRow key={subIndex}>
-                    <TableCell className="font-medium">{subject.name}</TableCell>
-                    <TableCell>{subject.score}%</TableCell>
-                    <TableCell>
-                      <Badge variant="outline">{subject.grade}</Badge>
-                    </TableCell>
-                    <TableCell>{subject.points}</TableCell>
-                    <TableCell>
-                      {subject.position}/{record.outOf}
-                    </TableCell>
-                  </TableRow>
-                ))}
-                <TableRow className="font-bold bg-muted">
-                  <TableCell>Mean Performance</TableCell>
-                  <TableCell>
-                    {(
-                      record.subjects.reduce((sum, s) => sum + s.score, 0) /
-                      record.subjects.length
-                    ).toFixed(1)}
-                    %
-                  </TableCell>
-                  <TableCell>
-                    <Badge>{record.meanGrade}</Badge>
-                  </TableCell>
-                  <TableCell>{record.meanPoints}</TableCell>
-                  <TableCell>
-                    {record.position}/{record.outOf}
-                  </TableCell>
-                </TableRow>
-              </TableBody>
-            </Table>
-          </CardContent>
-        </Card>
-      ))}
-
-      {/* Achievements */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Academic Achievements</CardTitle>
-          <CardDescription>Notable achievements and awards</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="space-y-3">
-            {[
-              {
-                title: "Top Performer in Sciences",
-                description: "Term 1 2024 - Scored highest in Chemistry",
-                date: "March 2024",
-              },
-              {
-                title: "Academic Excellence Award",
-                description: "Consistent performance in top 5 for 3 consecutive terms",
-                date: "December 2023",
-              },
-              {
-                title: "Mathematics Competition Winner",
-                description: "1st Place in Inter-School Mathematics Competition",
-                date: "October 2023",
-              },
-            ].map((achievement, index) => (
-              <div key={index} className="flex items-start gap-3 p-3 border rounded-lg">
-                <EmojiEventsIcon className="h-5 w-5 text-warning mt-1" />
-                <div className="flex-1">
-                  <p className="font-medium">{achievement.title}</p>
-                  <p className="text-sm text-muted-foreground">
-                    {achievement.description}
-                  </p>
-                  <p className="text-xs text-muted-foreground mt-1">{achievement.date}</p>
+      {academicHistory.length === 0 ? (
+          <Card><CardContent className="p-8 text-center text-muted-foreground">No academic records found.</CardContent></Card>
+      ) : (
+          academicHistory.map((record: ITranscriptRecord) => (
+            <Card key={record.id}>
+              <CardHeader>
+                <div className="flex items-center justify-between">
+                  <div>
+                    <CardTitle>
+                      {record.year} - {record.term}
+                    </CardTitle>
+                    <CardDescription>
+                      Mean Grade: {record.meanGrade} ({record.meanPoints} points)
+                    </CardDescription>
+                  </div>
+                  <Badge variant="outline" className="text-lg px-4 py-2">
+                    {record.meanGrade}
+                  </Badge>
                 </div>
-              </div>
-            ))}
-          </div>
-        </CardContent>
-      </Card>
+              </CardHeader>
+              <CardContent>
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Subject</TableHead>
+                      <TableHead>Score</TableHead>
+                      <TableHead>Grade</TableHead>
+                      <TableHead>Points</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {record.subjects.map((subject: ISubject) => (
+                      <TableRow key={subject.name}>
+                        <TableCell className="font-medium">{subject.name}</TableCell>
+                        <TableCell>{subject.score}%</TableCell>
+                        <TableCell>
+                          <Badge variant="outline">{subject.grade}</Badge>
+                        </TableCell>
+                        <TableCell>{subject.points}</TableCell>
+                      </TableRow>
+                    ))}
+                    <TableRow className="font-bold bg-muted">
+                      <TableCell>Mean Performance</TableCell>
+                      <TableCell>
+                        {(
+                          record.subjects.reduce((sum: number, s: ISubject) => sum + s.score, 0) /
+                          (record.subjects.length || 1)
+                        ).toFixed(1)}
+                        %
+                      </TableCell>
+                      <TableCell>
+                        <Badge>{record.meanGrade}</Badge>
+                      </TableCell>
+                      <TableCell>{record.meanPoints}</TableCell>
+                    </TableRow>
+                  </TableBody>
+                </Table>
+              </CardContent>
+            </Card>
+          ))
+      )}
     </div>
   );
 }

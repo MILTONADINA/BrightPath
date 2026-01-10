@@ -16,80 +16,98 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { CreateBehaviorRecordDialog } from "./BehaviorRecordDialog";
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/contexts/AuthContext";
 
 export function BehaviorTrackingTab() {
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
+  const { profile } = useAuth();
 
-  // Mock data
-  const behaviorSummary = {
-    totalRecords: 156,
-    positiveCount: 98,
-    negativeCount: 42,
-    neutralCount: 16,
-    averageScore: 7.2,
+  const { data: records = [], isLoading } = useQuery({
+    queryKey: ["behavior-records", profile?.tenant_id],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("behavior_records")
+        .select(`
+          id,
+          type,
+          category,
+          description,
+          points,
+          incident_date,
+          created_at,
+          student:students (
+            first_name,
+            last_name,
+            admission_number
+          ),
+          reporter:staff (
+            first_name,
+            last_name
+          )
+        `)
+        .eq("tenant_id", profile?.tenant_id)
+        .order("incident_date", { ascending: false })
+        .limit(50);
+
+      if (error) throw error;
+      return data;
+    },
+    enabled: !!profile?.tenant_id
+  });
+
+
+interface IBehaviorRecord {
+  id: string;
+  type: "positive" | "negative" | "neutral";
+  category: string;
+  description: string;
+  points: number;
+  incident_date: string;
+  created_at: string;
+  student: {
+    first_name: string;
+    last_name: string;
+    admission_number: string;
   };
+  reporter: {
+    first_name: string;
+    last_name: string;
+  };
+}
 
-  const recentRecords = [
-    {
-      id: "1",
-      student: "John Kamau",
-      admissionNumber: "2024/001",
-      type: "positive",
-      category: "Academic Excellence",
-      description: "Scored highest in Mathematics test",
-      points: 10,
-      recordedBy: "Mr. Ochieng",
-      date: "2024-01-15",
-    },
-    {
-      id: "2",
-      student: "Sarah Wanjiku",
-      admissionNumber: "2024/002",
-      type: "negative",
-      category: "Discipline",
-      description: "Late to class three times this week",
-      points: -5,
-      recordedBy: "Ms. Muthoni",
-      date: "2024-01-14",
-    },
-    {
-      id: "3",
-      student: "David Otieno",
-      admissionNumber: "2024/003",
-      type: "positive",
-      category: "Leadership",
-      description: "Organized successful charity drive",
-      points: 15,
-      recordedBy: "Mrs. Achieng",
-      date: "2024-01-13",
-    },
-  ];
+      const behaviorSummary = {
+        totalRecords: records.length,
+        positiveCount: records.filter((r: { type: string }) => r.type === "positive").length,
+        negativeCount: records.filter((r: { type: string }) => r.type === "negative").length,
+        neutralCount: records.filter((r: { type: string }) => r.type === "neutral").length,
+        averageScore: records.length > 0
+          ? Number((records.reduce((sum: number, r: { points: number }) => sum + (r.points || 0), 0) / records.length).toFixed(1))
+          : 0,
+      };
 
   const getTypeColor = (type: string) => {
     switch (type) {
-      case "positive":
-        return "default";
-      case "negative":
-        return "destructive";
-      case "neutral":
-        return "secondary";
-      default:
-        return "outline";
+      case "positive": return "default";
+      case "negative": return "destructive";
+      case "neutral": return "secondary";
+      default: return "outline";
     }
   };
 
   const getTypeIcon = (type: string) => {
     switch (type) {
-      case "positive":
-        return <CheckCircleIcon className="h-4 w-4 text-success" />;
-      case "negative":
-        return <WarningIcon className="h-4 w-4 text-destructive" />;
-      case "neutral":
-        return <EmojiEventsIcon className="h-4 w-4 text-muted-foreground" />;
-      default:
-        return null;
+      case "positive": return <CheckCircleIcon className="h-4 w-4 text-success" />;
+      case "negative": return <WarningIcon className="h-4 w-4 text-destructive" />;
+      case "neutral": return <EmojiEventsIcon className="h-4 w-4 text-muted-foreground" />;
+      default: return null;
     }
   };
+
+  if (isLoading) {
+    return <div className="p-8 text-center">Loading behavior records...</div>;
+  }
 
   return (
     <div className="space-y-6">
@@ -195,13 +213,15 @@ export function BehaviorTrackingTab() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {recentRecords.map((record) => (
+              {records.map((record: IBehaviorRecord) => (
                 <TableRow key={record.id}>
                   <TableCell>
                     <div>
-                      <p className="font-medium">{record.student}</p>
+                      <p className="font-medium">
+                        {record.student?.first_name} {record.student?.last_name}
+                      </p>
                       <p className="text-sm text-muted-foreground">
-                        {record.admissionNumber}
+                        {record.student?.admission_number}
                       </p>
                     </div>
                   </TableCell>
@@ -218,15 +238,15 @@ export function BehaviorTrackingTab() {
                   <TableCell>
                     <span
                       className={`font-bold ${
-                        record.points > 0 ? "text-success" : "text-destructive"
+                        record.points > 0 ? "text-success" : record.points < 0 ? "text-destructive" : ""
                       }`}
                     >
                       {record.points > 0 ? "+" : ""}
                       {record.points}
                     </span>
                   </TableCell>
-                  <TableCell>{record.recordedBy}</TableCell>
-                  <TableCell>{record.date}</TableCell>
+                  <TableCell>{record.reporter?.first_name} {record.reporter?.last_name}</TableCell>
+                  <TableCell>{new Date(record.incident_date).toLocaleDateString()}</TableCell>
                 </TableRow>
               ))}
             </TableBody>

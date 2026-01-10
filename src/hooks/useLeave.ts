@@ -1,0 +1,223 @@
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { api } from '@/lib/api';
+import { toast } from 'sonner';
+import { useAuth } from '@/contexts/AuthContext';
+import { requirePermission } from '@/lib/authorization/checkPermissions';
+import { logAuditEvent } from '@/lib/audit/auditLogger';
+
+interface ApiError {
+    response?: { data?: { message?: string } };
+}
+
+export interface LeaveRequest {
+    id: string;
+    tenant_id: string;
+    staff_id: string;
+    leave_type: 'annual' | 'sick' | 'maternity' | 'paternity' | 'bereavement' | 'study' | 'unpaid' | 'other';
+    start_date: string;
+    end_date: string;
+    days_requested: number;
+    reason: string;
+    status: 'pending' | 'approved' | 'rejected' | 'cancelled';
+    attachment_url?: string;
+    approved_by?: string;
+    approved_at?: string;
+    rejection_reason?: string;
+    created_at: string;
+    updated_at: string;
+}
+
+export interface LeaveBalance {
+    id: string;
+    tenant_id: string;
+    staff_id: string;
+    leave_type: LeaveRequest['leave_type'];
+    academic_year_id?: string;
+    total_days: number;
+    used_days: number;
+    remaining_days: number;
+    created_at: string;
+    updated_at: string;
+}
+
+export interface CreateLeaveRequestInput {
+    staff_id: string;
+    leave_type: LeaveRequest['leave_type'];
+    start_date: string;
+    end_date: string;
+    days_requested: number;
+    reason: string;
+    attachment_url?: string;
+}
+
+export function useLeaveRequests(status?: LeaveRequest['status']) {
+    return useQuery({
+        queryKey: ['leave-requests', status],
+        queryFn: async () => {
+            const params = status ? `?status=${status}` : '';
+            const response = await api.get<LeaveRequest[]>(`/staff/leave/requests${params}`);
+            return response.data;
+        },
+    });
+}
+
+export function useLeaveRequestsByStaff(staffId: string) {
+    return useQuery({
+        queryKey: ['leave-requests', 'staff', staffId],
+        queryFn: async () => {
+            const response = await api.get<LeaveRequest[]>(`/staff/leave/requests/staff/${staffId}`);
+            return response.data;
+        },
+        enabled: !!staffId,
+    });
+}
+
+export function useLeaveBalance(staffId: string) {
+    return useQuery({
+        queryKey: ['leave-balance', staffId],
+        queryFn: async () => {
+            const response = await api.get<LeaveBalance[]>(`/staff/leave/balance/${staffId}`);
+            return response.data;
+        },
+        enabled: !!staffId,
+    });
+}
+
+export function useCreateLeaveRequest() {
+    const queryClient = useQueryClient();
+    const { profile } = useAuth();
+
+    return useMutation({
+        mutationFn: async (data: CreateLeaveRequestInput) => {
+            if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
+
+            await requirePermission(profile.id, "create", "leave_requests");
+
+            const response = await api.post<LeaveRequest>('/staff/leave/requests', data);
+
+            await logAuditEvent({
+                userId: profile.id,
+                tenantId: profile.tenant_id,
+                action: "leave_request.created",
+                entityType: "leave_request",
+                entityId: response.data.id,
+                details: { leaveType: data.leave_type, daysRequested: data.days_requested },
+            });
+
+            return response.data;
+        },
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ['leave-requests'] });
+            queryClient.invalidateQueries({ queryKey: ['leave-balance'] });
+            toast.success('Leave request submitted successfully');
+        },
+        onError: (error: unknown) => {
+            const err = error as ApiError;
+            toast.error(err.response?.data?.message || 'Failed to submit leave request');
+        },
+    });
+}
+
+export function useApproveLeave() {
+    const queryClient = useQueryClient();
+    const { profile } = useAuth();
+
+    return useMutation({
+        mutationFn: async (id: string) => {
+            if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
+
+            await requirePermission(profile.id, "update", "leave_requests", id);
+
+            const response = await api.post<LeaveRequest>(`/staff/leave/requests/${id}/approve`);
+
+            await logAuditEvent({
+                userId: profile.id,
+                tenantId: profile.tenant_id,
+                action: "leave_request.approved",
+                entityType: "leave_request",
+                entityId: id,
+                details: { approved: true },
+            });
+
+            return response.data;
+        },
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ['leave-requests'] });
+            queryClient.invalidateQueries({ queryKey: ['leave-balance'] });
+            toast.success('Leave request approved');
+        },
+        onError: (error: unknown) => {
+            const err = error as ApiError;
+            toast.error(err.response?.data?.message || 'Failed to approve leave');
+        },
+    });
+}
+
+export function useRejectLeave() {
+    const queryClient = useQueryClient();
+    const { profile } = useAuth();
+
+    return useMutation({
+        mutationFn: async ({ id, reason }: { id: string; reason: string }) => {
+            if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
+
+            await requirePermission(profile.id, "update", "leave_requests", id);
+
+            const response = await api.post<LeaveRequest>(`/staff/leave/requests/${id}/reject`, { reason });
+
+            await logAuditEvent({
+                userId: profile.id,
+                tenantId: profile.tenant_id,
+                action: "leave_request.rejected",
+                entityType: "leave_request",
+                entityId: id,
+                details: { rejected: true, reason },
+            });
+
+            return response.data;
+        },
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ['leave-requests'] });
+            toast.success('Leave request rejected');
+        },
+        onError: (error: unknown) => {
+            const err = error as ApiError;
+            toast.error(err.response?.data?.message || 'Failed to reject leave');
+        },
+    });
+}
+
+export function useCancelLeave() {
+    const queryClient = useQueryClient();
+    const { profile } = useAuth();
+
+    return useMutation({
+        mutationFn: async (id: string) => {
+            if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
+
+            await requirePermission(profile.id, "update", "leave_requests", id);
+
+            const response = await api.post<LeaveRequest>(`/staff/leave/requests/${id}/cancel`);
+
+            await logAuditEvent({
+                userId: profile.id,
+                tenantId: profile.tenant_id,
+                action: "leave_request.cancelled",
+                entityType: "leave_request",
+                entityId: id,
+                details: { cancelled: true },
+            });
+
+            return response.data;
+        },
+        onSuccess: () => {
+            queryClient.invalidateQueries({ queryKey: ['leave-requests'] });
+            queryClient.invalidateQueries({ queryKey: ['leave-balance'] });
+            toast.success('Leave request cancelled');
+        },
+        onError: (error: unknown) => {
+            const err = error as ApiError;
+            toast.error(err.response?.data?.message || 'Failed to cancel leave');
+        },
+    });
+}

@@ -25,7 +25,7 @@ import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import {
   useAttendance,
-} from "@/hooks/use-attendance";
+} from "@/hooks/useAttendance";
 import { useClassEnrollments } from "@/hooks/useEnrollments";
 import { useOfflineSync } from "@/hooks/useOfflineSync";
 import { ConflictResolutionDialog } from "@/components/attendance/ConflictResolutionDialog";

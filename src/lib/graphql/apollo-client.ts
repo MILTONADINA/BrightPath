@@ -8,7 +8,8 @@ import { setContext } from '@apollo/client/link/context';
  */
 
 // GraphQL endpoint
-const GRAPHQL_URI = import.meta.env.VITE_GRAPHQL_URL || 'http://localhost:3000/graphql';
+// GraphQL endpoint
+const GRAPHQL_URI = import.meta.env.VITE_GRAPHQL_URL || '/graphql';
 
 // Error handling link
 const errorLink = onError(({ graphQLErrors, networkError }) => {

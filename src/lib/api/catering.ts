@@ -1,0 +1,104 @@
+/**
+ * Catering API Service
+ *
+ * Handles meal plans, kitchen inventory, and food orders.
+ * All endpoints are authenticated via JWT - tenant context is derived from token.
+ */
+
+import { backendApi } from './backendApi';
+
+// ============================================
+// Types
+// ============================================
+
+export interface MealPlan {
+  id: string;
+  tenant_id: string;
+  date: string;
+  meal_type: 'breakfast' | 'lunch' | 'dinner' | 'snack';
+  main_course: string;
+  sides?: string | null;
+  dessert?: string | null;
+  notes?: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface KitchenInventory {
+  id: string;
+  tenant_id: string;
+  name: string;
+  category?: string | null;
+  quantity: number;
+  unit?: string | null;
+  min_stock_level?: number | null;
+  expiry_date?: string | null;
+  last_restocked?: string | null;
+  created_at: string;
+}
+
+export interface FoodOrder {
+  id: string;
+  tenant_id: string;
+  vendor?: string | null;
+  items: string;
+  total_amount?: number | null;
+  status: 'pending' | 'approved' | 'ordered' | 'received' | 'cancelled';
+  ordered_by?: string | null;
+  created_at: string;
+}
+
+export interface CateringStats {
+  dailyMeals: number;
+  scheduledMeals: number;
+  lowStock: number;
+  pendingOrders: number;
+}
+
+// ============================================
+// Stats Functions
+// ============================================
+
+export async function fetchCateringStats(_tenantId?: string): Promise<CateringStats> {
+  const { data } = await backendApi.get<CateringStats>('/boarding/catering/stats');
+  return data;
+}
+
+// ============================================
+// Meal Plan Functions
+// ============================================
+
+export async function fetchMealPlans(
+  _tenantId?: string,
+  limit: number = 14
+): Promise<MealPlan[]> {
+  const { data } = await backendApi.get<MealPlan[]>('/boarding/catering/meal-plans', {
+    params: { limit: String(limit) },
+  });
+  return data || [];
+}
+
+export interface CreateMealPlanInput {
+  date: string;
+  meal_type: MealPlan['meal_type'];
+  main_course: string;
+  sides?: string;
+  dessert?: string;
+}
+
+export async function createMealPlan(
+  _tenantId: string,
+  input: CreateMealPlanInput
+): Promise<MealPlan> {
+  const { data } = await backendApi.post<MealPlan>('/boarding/catering/meal-plans', input);
+  return data;
+}
+
+// ============================================
+// Kitchen Inventory Functions
+// ============================================
+
+export async function fetchKitchenInventory(_tenantId?: string): Promise<KitchenInventory[]> {
+  const { data } = await backendApi.get<KitchenInventory[]>('/boarding/catering/inventory');
+  return data || [];
+}

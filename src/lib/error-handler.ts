@@ -250,10 +250,21 @@ export function shouldIgnoreError(error: unknown): boolean {
   // Check for harmless browser warnings
   if (typeof error === "object" && error !== null) {
     const message = (error as Error)?.message || String(error);
+    const errorName = (error as Error)?.name || "";
 
     // ResizeObserver loop errors are harmless - they occur when callbacks can't keep up
     // This is a browser performance optimization, not a real error
     if (message.includes("ResizeObserver loop")) {
+      return true;
+    }
+
+    // ZodError - These are form validation errors from react-hook-form
+    // They are expected during form input and should not be reported as errors
+    if (
+      errorName === "ZodError" ||
+      message.includes("ZodError") ||
+      (error as { issues?: unknown[] })?.issues !== undefined
+    ) {
       return true;
     }
   }
@@ -311,7 +322,7 @@ export function setupGlobalErrorHandlers(): void {
       const errorMessage = String(error || "");
       const errorStack = error instanceof Error ? error.stack : "";
 
-      // Check if error is from browser extension
+      // Check if error is from browser extension or should be ignored
       if (
         shouldIgnoreError(error) ||
         errorMessage.includes("chrome-extension://") ||
@@ -319,8 +330,8 @@ export function setupGlobalErrorHandlers(): void {
         errorMessage.includes("safari-extension://") ||
         errorMessage.includes("contentScript") ||
         errorMessage.includes("No resume URL") || // Specific to LinkedIn extension
-        errorStack.includes("chrome-extension://") ||
-        errorStack.includes("contentScript")
+        (errorStack || "").includes("chrome-extension://") ||
+        (errorStack || "").includes("contentScript")
       ) {
         event.preventDefault(); // Suppress browser extension errors
         return;
@@ -348,8 +359,8 @@ export function setupGlobalErrorHandlers(): void {
         errorMessage.includes("safari-extension://") ||
         errorMessage.includes("contentScript") ||
         errorMessage.includes("ERR_FILE_NOT_FOUND") ||
-        errorStack.includes("chrome-extension://") ||
-        errorStack.includes("contentScript") ||
+        (errorStack || "").includes("chrome-extension://") ||
+        (errorStack || "").includes("contentScript") ||
         // Network errors from extensions
         (errorMessage.includes("ERR_FILE_NOT_FOUND") &&
           isExtensionSource(errorSource))

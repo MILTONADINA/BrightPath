@@ -130,7 +130,7 @@ export function PaymentInsights({ startDate, endDate }: PaymentInsightsProps) {
                                     dataKey="value"
                                 >
                                     {pieData.map((entry, index) => (
-                                        <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                                        <Cell key={`cell-${entry.name}`} fill={COLORS[index % COLORS.length]} />
                                     ))}
                                 </Pie>
                                 <Tooltip
@@ -160,7 +160,7 @@ export function PaymentInsights({ startDate, endDate }: PaymentInsightsProps) {
                                 />
                                 <Bar dataKey="success_rate" fill="#10b981">
                                     {by_gateway.map((entry, index) => (
-                                        <Cell key={`cell-${index}`} fill={entry.success_rate >= 95 ? '#10b981' : '#f59e0b'} />
+                                        <Cell key={`cell-${entry.gateway_name}`} fill={entry.success_rate >= 95 ? '#10b981' : '#f59e0b'} />
                                     ))}
                                 </Bar>
                             </BarChart>
@@ -212,8 +212,8 @@ export function PaymentInsights({ startDate, endDate }: PaymentInsightsProps) {
                                 </tr>
                             </thead>
                             <tbody>
-                                {by_gateway.map((gateway, index) => (
-                                    <tr key={index} className="border-b">
+                                {by_gateway.map((gateway) => (
+                                    <tr key={gateway.gateway_name} className="border-b">
                                         <td className="py-2 font-medium">{gateway.gateway_name}</td>
                                         <td className="text-right">{formatCurrency(gateway.revenue)}</td>
                                         <td className="text-right">{gateway.transaction_count}</td>

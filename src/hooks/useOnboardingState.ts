@@ -1,8 +1,14 @@
 import { useState, useEffect, useCallback } from "react";
-import { supabase } from "@/integrations/supabase/client"; // Using Edge Functions
-import { useToast } from "@/hooks/use-toast";
+import * as analyticsApi from "@/lib/api/analytics";
+import * as authApi from "@/lib/api/auth";
+import { useToast } from "@/hooks/useToast";
 import { Analytics } from "@/lib/analytics";
-import type { OnboardingState, OnboardingPersona, SkippedStep } from "@/types/onboarding";
+import { prodConsole } from "@/lib/production-logger";
+import type { OnboardingPersona, SkippedStep } from "@/types/onboarding";
+
+// Re-export types from API
+export type { OnboardingState } from "@/lib/api/analytics";
+type OnboardingState = analyticsApi.OnboardingState;
 
 interface UseOnboardingStateOptions {
   persona: OnboardingPersona;
@@ -17,7 +23,7 @@ const getDraftState = (userId: string, persona: string): OnboardingState | null 
     const raw = localStorage.getItem(getDraftKey(userId, persona));
     return raw ? JSON.parse(raw) : null;
   } catch (e) {
-    console.error("Failed to load local draft", e);
+    prodConsole.error("Failed to load local draft", e);
     return null;
   }
 };
@@ -26,7 +32,7 @@ const saveDraftState = (userId: string, persona: string, state: OnboardingState)
   try {
     localStorage.setItem(getDraftKey(userId, persona), JSON.stringify(state));
   } catch (e) {
-    console.error("Failed to save local draft", e);
+    prodConsole.error("Failed to save local draft", e);
   }
 };
 
@@ -38,13 +44,10 @@ export function useOnboardingState({ persona, totalSteps }: UseOnboardingStateOp
 
   const loadOnboardingState = useCallback(async (isMountedRef?: { current: boolean }) => {
     try {
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
+      const user = await authApi.getCurrentUser();
       if (!user) throw new Error("Not authenticated");
 
       // Try loading local draft first for immediate UI (stale-while-revalidate pattern)
-      // FIX: Disable in Headless Chrome (Playwright) to prevent stale cache test failures
       const isHeadless = typeof navigator !== 'undefined' && /HeadlessChrome/.test(navigator.userAgent);
       const localDraft = getDraftState(user.id, persona);
       
@@ -52,54 +55,35 @@ export function useOnboardingState({ persona, totalSteps }: UseOnboardingStateOp
          setState(localDraft);
       }
 
-      const { data: profile, error: profileError } = await supabase
-        .from("profiles")
-        .select("tenant_id")
-        .eq("id", user.id)
-        .maybeSingle();
-
-      // ... (existing profile error handling omitted for brevity, logic remains same)
-      if (profileError && profileError.code !== 'PGRST116' && profileError.code !== '42P01') {
-         // Log error
-         const { prodConsole } = await import("@/lib/production-logger");
-         prodConsole.error("Error fetching profile:", profileError);
-      }
+      const profile = await authApi.fetchUserProfile(user.id);
 
       // Check for existing onboarding state
-      const { data: existingState, error: fetchError } = await supabase
-        .from("onboarding_state")
-        .select("id, user_id, tenant_id, persona, current_step, total_steps, completed_steps, skipped_steps, correlation_id, metadata, started_at, completed_at, last_updated_at, created_at")
-        .eq("user_id", user.id)
-        .eq("persona", persona)
-        .maybeSingle();
-
-      if (fetchError) {
-         // If network error and we have local draft, we are good
-         if (!isHeadless && localDraft) {
-            console.warn("Network error fetching state, using local draft:", fetchError);
-             if (!isMountedRef || isMountedRef.current) setIsLoading(false);
-            return;
-         }
-         throw fetchError;
+      let existingState: OnboardingState | null = null;
+      try {
+        existingState = await analyticsApi.fetchOnboardingState(user.id, persona);
+      } catch (fetchError) {
+        // If network error and we have local draft, we are good
+        if (!isHeadless && localDraft) {
+          prodConsole.warn("Network error fetching state, using local draft:", fetchError);
+          if (!isMountedRef || isMountedRef.current) setIsLoading(false);
+          return;
+        }
+        throw fetchError;
       }
 
       if (existingState) {
-        // ... (existing resume logic)
-        // Sync local draft with server state if server is newer? 
-        // For now, trust server if available.
         if (!isMountedRef || isMountedRef.current) {
           setState({
             ...existingState,
             completed_steps: (existingState.completed_steps as number[]) || [],
-            skipped_steps: (existingState.skipped_steps as SkippedStep[]) || [],
+            skipped_steps: (existingState.skipped_steps as unknown as SkippedStep[]) || [],
             metadata: (existingState.metadata as Record<string, unknown>) || {},
           } as OnboardingState);
           
           // Update local draft to match server
-          saveDraftState(user.id, persona, existingState as OnboardingState);
+          saveDraftState(user.id, persona, existingState);
         }
         
-        // ... (existing Analytics logic)
         const hoursSinceStart = (Date.now() - new Date(existingState.started_at).getTime()) / (1000 * 60 * 60);
         Analytics.trackOnboardingResumed(existingState.current_step.toString(), hoursSinceStart, existingState.correlation_id);
 
@@ -113,8 +97,7 @@ export function useOnboardingState({ persona, totalSteps }: UseOnboardingStateOp
          return;
       }
 
-      // Create new state (existing creation logic)
-      // ... (existing creation logic)
+      // Create new state
       const correlationId = crypto.randomUUID();
       const newState = {
         user_id: user.id,
@@ -131,57 +114,40 @@ export function useOnboardingState({ persona, totalSteps }: UseOnboardingStateOp
       // Try insert
       let createdState: OnboardingState | null = null;
       try {
-        const insertResult = await supabase
-          .from("onboarding_state")
-          .insert(newState)
-          .select()
-          .single();
-        if (insertResult.error) throw insertResult.error;
-        createdState = insertResult.data as OnboardingState;
+        createdState = await analyticsApi.createOnboardingState(newState);
       } catch (err) {
-         // handle duplicate logic
-         // ... (existing duplicate handling)
-         const isDuplicate = (err as { code?: string; message?: string })?.code === "23505" || String((err as { message?: string })?.message || "").includes("duplicate key value");
+        const isDuplicate = (err as { code?: string; message?: string })?.code === "23505" || 
+          String((err as { message?: string })?.message || "").includes("duplicate key value");
         if (isDuplicate) {
-             // Use Edge Function for onboarding state management
-             const { data: concurrentState } = await supabase.functions.invoke('onboarding-standalone', {
-               body: { action: 'get_state', user_id: newState.user_id, persona: newState.persona }
-             });
-             createdState = concurrentState;
+          createdState = await analyticsApi.getOnboardingStateViaEdgeFunction(newState.user_id, newState.persona);
         } else {
-             // If creation fails (offline), create local-only state?
-             // Since we have profile, we can make a temporary local state
-             console.warn("Failed to create server state, using local temporary state", err);
-             createdState = { ...newState, id: "temp-local-id" } as OnboardingState;
+          prodConsole.warn("Failed to create server state, using local temporary state", err);
+          createdState = { ...newState, id: "temp-local-id" } as OnboardingState;
         }
       }
 
       if (createdState) {
-          if (!isMountedRef || isMountedRef.current) {
-            setState(createdState);
-            saveDraftState(user.id, persona, createdState);
-          }
-          await Analytics.trackOnboardingStarted(persona, correlationId, "direct");
+        if (!isMountedRef || isMountedRef.current) {
+          setState(createdState);
+          saveDraftState(user.id, persona, createdState);
+        }
+        await Analytics.trackOnboardingStarted(persona, correlationId, "direct");
       }
 
     } catch (error) {
-       // ... (existing error handling)
-       if (!isMountedRef || isMountedRef.current) {
-          // If we have local draft, don't show error, just use it
-          const { data: { user } } = await supabase.auth.getUser();
-          if (user && getDraftState(user.id, persona)) {
-              console.warn("Suppressed load error due to local draft presence");
-          } else {
-             const { prodConsole } = await import("@/lib/production-logger");
-             prodConsole.error("Failed to load onboarding state:", error);
-             toast({ title: "Error", description: "Failed to load onboarding progress", variant: "destructive" });
-          }
-       }
+      if (!isMountedRef || isMountedRef.current) {
+        const user = await authApi.getCurrentUser();
+        if (user && getDraftState(user.id, persona)) {
+          prodConsole.warn("Suppressed load error due to local draft presence");
+        } else {
+          prodConsole.error("Failed to load onboarding state:", error);
+          toast({ title: "Error", description: "Failed to load onboarding progress", variant: "destructive" });
+        }
+      }
     } finally {
       if (!isMountedRef || isMountedRef.current) setIsLoading(false);
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [persona, totalSteps]); // FIX: Removed 'toast' to prevent infinite re-renders (toast stable via hook)
+  }, [persona, totalSteps, toast]);
 
   // Load effect
   useEffect(() => {
@@ -201,27 +167,12 @@ export function useOnboardingState({ persona, totalSteps }: UseOnboardingStateOp
     try {
       // Don't try to update Supabase if it's a temp local ID
       if (state.id === "temp-local-id") {
-          // Try to create it now? Or just wait for re-sync?
-          // For now, just keep local
-          return;
+        return;
       }
 
-      const { error } = await supabase
-        .from("onboarding_state")
-        .update(updates as Partial<OnboardingState>)
-        .eq("id", state.id);
-
-      if (error) {
-        console.error("DEBUG: Onboarding State Sync Failed:", {
-          code: error.code,
-          message: error.message,
-          details: error.details,
-          hint: error.hint,
-          updates
-        });
-      }
+      await analyticsApi.updateOnboardingState(state.id, updates);
     } catch (err: unknown) {
-      console.error("DEBUG: Onboarding State Sync Exception:", err);
+      prodConsole.error("DEBUG: Onboarding State Sync Exception:", err);
     }
   };
 

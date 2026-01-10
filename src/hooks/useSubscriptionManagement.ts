@@ -1,43 +1,51 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import * as financialApi from "@/lib/api/financial";
 import { toast } from "sonner";
-import type { Database } from "@/integrations/supabase/types";
-
-
-type SubscriptionPlanInsert = Database['public']['Tables']['subscription_plans']['Insert'];
-type SubscriptionPlanUpdate = Database['public']['Tables']['subscription_plans']['Update'];
-
 import { useAuth } from "@/contexts/AuthContext";
+import { requirePermission } from "@/lib/authorization/checkPermissions";
+import { logAuditEvent } from "@/lib/audit/auditLogger";
+
+// Re-export types from API
+export type {
+  SubscriptionPlan,
+  OrganizationInstitution,
+  SubscriptionAddon,
+} from "@/lib/api/financial";
 
 // Subscription Plans
 export function useSubscriptionPlans() {
   return useQuery({
     queryKey: ["subscription-plans"],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("subscription_plans")
-        .select("*")
-        .order("sort_order", { ascending: true });
-
-      if (error) throw error;
-      return data;
+      return financialApi.fetchSubscriptionPlans();
     },
   });
 }
 
 export function useCreateSubscriptionPlan() {
   const queryClient = useQueryClient();
+  const { profile } = useAuth();
 
   return useMutation({
-    mutationFn: async (plan: SubscriptionPlanInsert) => {
-      const { data, error } = await supabase
-        .from("subscription_plans")
-        .insert(plan)
-        .select()
-        .single();
+    mutationFn: async (plan: Partial<financialApi.SubscriptionPlan>) => {
+      if (!profile?.id) throw new Error("Not authenticated");
 
-      if (error) throw error;
-      return data;
+      // Authorization check
+      await requirePermission(profile.id, "create", "subscription_plans");
+
+      const result = await financialApi.createSubscriptionPlan(plan);
+
+      // Audit log
+      await logAuditEvent({
+        userId: profile.id,
+        tenantId: profile.tenant_id,
+        action: "subscription_plan.created",
+        entityType: "subscription_plan",
+        entityId: result?.id,
+        details: { name: plan.name, price: plan.price },
+      });
+
+      return result;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["subscription-plans"] });
@@ -52,18 +60,28 @@ export function useCreateSubscriptionPlan() {
 
 export function useUpdateSubscriptionPlan() {
   const queryClient = useQueryClient();
+  const { profile } = useAuth();
 
   return useMutation({
-    mutationFn: async ({ id, ...updates }: { id: string } & Partial<SubscriptionPlanUpdate>) => {
-      const { data, error } = await supabase
-        .from("subscription_plans")
-        .update(updates)
-        .eq("id", id)
-        .select()
-        .single();
+    mutationFn: async ({ id, ...updates }: { id: string } & Partial<financialApi.SubscriptionPlan>) => {
+      if (!profile?.id) throw new Error("Not authenticated");
 
-      if (error) throw error;
-      return data;
+      // Authorization check
+      await requirePermission(profile.id, "update", "subscription_plans", id);
+
+      const result = await financialApi.updateSubscriptionPlan(id, updates);
+
+      // Audit log
+      await logAuditEvent({
+        userId: profile.id,
+        tenantId: profile.tenant_id,
+        action: "subscription_plan.updated",
+        entityType: "subscription_plan",
+        entityId: id,
+        details: { updates },
+      });
+
+      return result;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["subscription-plans"] });
@@ -78,15 +96,28 @@ export function useUpdateSubscriptionPlan() {
 
 export function useDeleteSubscriptionPlan() {
   const queryClient = useQueryClient();
+  const { profile } = useAuth();
 
   return useMutation({
     mutationFn: async (planId: string) => {
-      const { error } = await supabase
-        .from("subscription_plans")
-        .delete()
-        .eq("id", planId);
+      if (!profile?.id) throw new Error("Not authenticated");
 
-      if (error) throw error;
+      // Authorization check
+      await requirePermission(profile.id, "delete", "subscription_plans", planId);
+
+      const result = await financialApi.deleteSubscriptionPlan(planId);
+
+      // Audit log
+      await logAuditEvent({
+        userId: profile.id,
+        tenantId: profile.tenant_id,
+        action: "subscription_plan.deleted",
+        entityType: "subscription_plan",
+        entityId: planId,
+        details: { deleted: true },
+      });
+
+      return result;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["subscription-plans"] });
@@ -104,22 +135,8 @@ export function useOrganizationInstitutions(organizationId?: string) {
   return useQuery({
     queryKey: ["organization-institutions", organizationId],
     queryFn: async () => {
-      let query = supabase
-        .from("organization_institutions")
-        .select(`
-          *,
-          tenant:tenants(id, name, country_code),
-          assigned_by_user:profiles!organization_institutions_assigned_by_fkey(full_name)
-        `);
-
-      if (organizationId) {
-        query = query.eq("organization_id", organizationId);
-      }
-
-      const { data, error } = await query.order("assigned_at", { ascending: false });
-
-      if (error) throw error;
-      return data;
+      if (!organizationId) return [];
+      return financialApi.fetchOrganizationInstitutions(organizationId);
     },
     enabled: !!organizationId,
   });
@@ -127,21 +144,28 @@ export function useOrganizationInstitutions(organizationId?: string) {
 
 export function useAssignInstitutionToOrg() {
   const queryClient = useQueryClient();
+  const { profile } = useAuth();
 
   return useMutation({
     mutationFn: async ({ organizationId, tenantId, notes }: { organizationId: string; tenantId: string; notes?: string }) => {
-      const { data, error } = await supabase
-        .from("organization_institutions")
-        .insert({
-          organization_id: organizationId,
-          tenant_id: tenantId,
-          notes,
-        })
-        .select()
-        .single();
+      if (!profile?.id) throw new Error("Not authenticated");
 
-      if (error) throw error;
-      return data;
+      // Authorization check
+      await requirePermission(profile.id, "create", "organization_institutions");
+
+      const result = await financialApi.assignInstitutionToOrg(organizationId, tenantId, notes);
+
+      // Audit log
+      await logAuditEvent({
+        userId: profile.id,
+        tenantId: profile.tenant_id,
+        action: "organization.institution_assigned",
+        entityType: "organization_institution",
+        entityId: result?.id,
+        details: { organizationId, tenantId },
+      });
+
+      return result;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["organization-institutions"] });
@@ -156,15 +180,28 @@ export function useAssignInstitutionToOrg() {
 
 export function useRemoveInstitutionFromOrg() {
   const queryClient = useQueryClient();
+  const { profile } = useAuth();
 
   return useMutation({
     mutationFn: async (assignmentId: string) => {
-      const { error } = await supabase
-        .from("organization_institutions")
-        .delete()
-        .eq("id", assignmentId);
+      if (!profile?.id) throw new Error("Not authenticated");
 
-      if (error) throw error;
+      // Authorization check
+      await requirePermission(profile.id, "delete", "organization_institutions", assignmentId);
+
+      const result = await financialApi.removeInstitutionFromOrg(assignmentId);
+
+      // Audit log
+      await logAuditEvent({
+        userId: profile.id,
+        tenantId: profile.tenant_id,
+        action: "organization.institution_removed",
+        entityType: "organization_institution",
+        entityId: assignmentId,
+        details: { removed: true },
+      });
+
+      return result;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["organization-institutions"] });
@@ -177,62 +214,40 @@ export function useRemoveInstitutionFromOrg() {
   });
 }
 
-// export function useUpdateInstitutionStatus() {
-//   const queryClient = useQueryClient();
-
-//   return useMutation({
-//     mutationFn: async ({ assignmentId, status }: { assignmentId: string; status: string }) => {
-//       const { data, error } = await supabase
-//         .from("organization_institutions")
-//         // @ts-expect-error - status column does not exist in schema
-//         .update({ status } as any)
-//         .eq("id", assignmentId)
-//         .select()
-//         .single();
-
-//       if (error) throw error;
-//       return data;
-//     },
-//     onSuccess: () => {
-//       queryClient.invalidateQueries({ queryKey: ["organization-institutions"] });
-//       toast.success("Institution status updated");
-//     },
-//     onError: (error: unknown) => {
-//       const message = error instanceof Error ? error.message : 'Failed to update status';
-//       toast.error(`Failed to update status: ${message}`);
-//     },
-//   });
-// }
-
 // Subscription Add-ons
 export function useSubscriptionAddons() {
   return useQuery({
     queryKey: ["subscription-addons"],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("subscription_addons")
-        .select("*")
-        .eq("is_active", true);
-
-      if (error) throw error;
-      return data;
+      return financialApi.fetchSubscriptionAddons();
     },
   });
 }
 
 export function useCreateAddon() {
   const queryClient = useQueryClient();
+  const { profile } = useAuth();
 
   return useMutation({
-    mutationFn: async (addon: Database["public"]["Tables"]["subscription_addons"]["Insert"]) => {
-      const { data, error } = await supabase
-        .from("subscription_addons")
-        .insert(addon)
-        .select()
-        .single();
+    mutationFn: async (addon: Partial<financialApi.SubscriptionAddon>) => {
+      if (!profile?.id) throw new Error("Not authenticated");
 
-      if (error) throw error;
-      return data;
+      // Authorization check
+      await requirePermission(profile.id, "create", "subscription_addons");
+
+      const result = await financialApi.createSubscriptionAddon(addon);
+
+      // Audit log
+      await logAuditEvent({
+        userId: profile.id,
+        tenantId: profile.tenant_id,
+        action: "subscription_addon.created",
+        entityType: "subscription_addon",
+        entityId: result?.id,
+        details: { name: addon.name },
+      });
+
+      return result;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["subscription-addons"] });
@@ -250,26 +265,13 @@ export function useAvailableTenants(organizationId?: string) {
   return useQuery({
     queryKey: ["available-tenants", organizationId],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("tenants")
-        .select(`
-          *,
-          organization_institutions!left(id, organization_id)
-        `)
-        .order("name");
-
-      if (error) throw error;
-
-      // Filter out tenants already assigned to this organization
-      return data.filter((tenant: { organization_institutions?: Array<{ organization_id?: string }> | null }) =>
-        !tenant.organization_institutions?.some(
-          (inst: { organization_id?: string }) => inst.organization_id === organizationId
-        )
-      );
+      if (!organizationId) return [];
+      return financialApi.fetchAvailableTenantsForOrg(organizationId);
     },
     enabled: !!organizationId,
   });
 }
+
 // Get current user's organization
 export function useUserOrganization() {
   const { user } = useAuth();
@@ -278,16 +280,7 @@ export function useUserOrganization() {
     queryKey: ["user-organization", user?.id],
     queryFn: async () => {
       if (!user?.id) return null;
-      
-      const { data, error } = await supabase
-        .from("org_users")
-        .select("organization_id")
-        .eq("user_id", user.id)
-        .eq("is_active", true)
-        .maybeSingle();
-
-      if (error) throw error;
-      return data?.organization_id || null;
+      return financialApi.fetchUserOrganization(user.id);
     },
     enabled: !!user?.id,
   });

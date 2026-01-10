@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { supabase } from "@/integrations/supabase/client";
+import * as storageApi from "@/lib/api/storage";
 import { toast } from "sonner";
 
 export function useFileUpload() {
@@ -37,33 +37,17 @@ export function useFileUpload() {
         return null;
       }
 
-      const fileExt = file.name.split(".").pop();
-      const fileName = `${path}/${Date.now()}.${fileExt}`;
-
       // Create abort controller for timeout
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 300000); // 5 minute timeout
 
       try {
-        const { data, error } = await supabase.storage
-          .from(bucket)
-          .upload(fileName, file, {
-            cacheControl: "3600",
-            upsert: false,
-          });
-
+        const result = await storageApi.uploadFile(file, bucket, path);
         clearTimeout(timeoutId);
-
-        if (error) throw error;
-
-      // Get public URL
-      const { data: urlData } = supabase.storage
-        .from(bucket)
-        .getPublicUrl(data.path);
 
         setUploadProgress(100);
         toast.success("File uploaded successfully");
-        return urlData.publicUrl;
+        return result.publicUrl;
       } catch (uploadError: unknown) {
         clearTimeout(timeoutId);
         throw uploadError;
@@ -85,17 +69,13 @@ export function useFileUpload() {
       return null;
     } finally {
       setIsUploading(false);
-      // Reset progress immediately since we're not tracking it
       setUploadProgress(0);
     }
   };
 
   const deleteFile = async (bucket: string, path: string): Promise<boolean> => {
     try {
-      const { error } = await supabase.storage.from(bucket).remove([path]);
-
-      if (error) throw error;
-
+      await storageApi.deleteFile(bucket, path);
       toast.success("File deleted successfully");
       return true;
     } catch (error: unknown) {
@@ -106,10 +86,7 @@ export function useFileUpload() {
 
   const downloadFile = async (bucket: string, path: string): Promise<Blob | null> => {
     try {
-      const { data, error } = await supabase.storage.from(bucket).download(path);
-
-      if (error) throw error;
-
+      const data = await storageApi.downloadFile(bucket, path);
       return data;
     } catch (error: unknown) {
       toast.error(`Download failed: ${(error instanceof Error ? error.message : String(error))}`);

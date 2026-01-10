@@ -18,7 +18,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useState } from "react";
 import { ManageRolesDialog } from "./ManageRolesDialog";
 import { useAuth } from "@/contexts/AuthContext";
-import { useIsMobile } from "@/hooks/use-mobile";
+import { useIsMobile } from "@/hooks/useMobile";
+import { useStaff } from "@/hooks/queries/useStaff";
 import { StaffCard } from "./StaffCard";
 
 interface StaffTableProps {
@@ -33,18 +34,18 @@ export function StaffTable({ searchQuery, roleFilter }: StaffTableProps) {
   const { profile } = useAuth();
   const isMobile = useIsMobile();
 
-  const { staff, isLoading } = useStaff();
+  const { data: staff, isLoading } = useStaff();
 
   // Transform staff data for the table
   const staffList = (staff || []).map(member => ({
     id: member.id,
-    full_name: `${member.first_name} ${member.last_name}`,
-    username: member.employee_number || "—", // Using employee number as username proxy if needed
-    email: member.email,
-    phone: member.phone,
-    roles: [member.role || 'staff'], // Default role
-    temp_password: null, // Not available in standard list
-    isPending: false, // Standard staff are not pending
+    full_name: member.users?.profiles?.full_name || "Unknown",
+    username: member.staff_number || "—",
+    email: member.users?.email || "No Email",
+    phone: member.users?.profiles?.phone || "—",
+    roles: [member.designation || 'staff'], // Using designation as role proxy or fetch roles separately
+    temp_password: null, 
+    isPending: member.employment_status === 'on_leave', // Example logic or false
     created_at: member.created_at
   }));
 
@@ -77,7 +78,7 @@ export function StaffTable({ searchQuery, roleFilter }: StaffTableProps) {
     return (
       <div className="space-y-3">
         {[...Array(5)].map((_, i) => (
-          <Skeleton key={i} className="h-16 w-full" />
+          <Skeleton key={`skeleton-${i}`} className="h-16 w-full" />
         ))}
       </div>
     );

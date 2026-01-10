@@ -4,8 +4,8 @@ import DownloadIcon from "@mui/icons-material/Download";
 import MenuBookIcon from "@mui/icons-material/MenuBook";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { useToast } from "@/hooks/use-toast";
-import { supabase } from "@/integrations/supabase/client";
+import { useToast } from "@/hooks/useToast";
+import { invokeEdgeFunction } from "@/lib/services/edgeFunctionService";
 
 export function UserGuideSection() {
   const [isGenerating, setIsGenerating] = useState(false);
@@ -15,11 +15,7 @@ export function UserGuideSection() {
     setIsGenerating(true);
 
     try {
-      const { data, error } = await supabase.functions.invoke("generate-user-guide", {
-        method: "POST",
-      });
-
-      if (error) throw error;
+      const data = await invokeEdgeFunction<Blob | ArrayBuffer>("generate-user-guide");
 
       // The response should be the PDF blob
       if (data) {

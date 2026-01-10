@@ -96,8 +96,8 @@ export function StudentEngagementCard() {
       </CardHeader>
       <CardContent className="space-y-8 sm:space-y-7 md:space-y-6">
         <div className="space-y-6 sm:space-y-5 md:space-y-4">
-          {engagementMetrics.map((metric, index) => (
-            <div key={index} className="space-y-2.5 sm:space-y-2">
+          {engagementMetrics.map((metric) => (
+            <div key={metric.category} className="space-y-2.5 sm:space-y-2">
               <div className="flex items-center justify-between gap-4 sm:gap-3">
                 <div className="flex items-center gap-3 sm:gap-2">
                   <span className="font-medium text-lg sm:text-base">{metric.category}</span>

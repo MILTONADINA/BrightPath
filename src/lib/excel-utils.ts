@@ -3,13 +3,13 @@
  * Replaces the vulnerable xlsx package with the secure exceljs library
  */
 
-import ExcelJS from "exceljs";
+import type { Workbook, Worksheet } from "exceljs";
 
 /**
  * Helper function to download a workbook as an Excel file
  */
 export async function downloadWorkbook(
-  workbook: ExcelJS.Workbook,
+  workbook: Workbook,
   filename: string
 ) {
   const buffer = await workbook.xlsx.writeBuffer();
@@ -38,7 +38,8 @@ export async function exportToExcel(
     throw new Error("No data to export");
   }
 
-  const workbook = new ExcelJS.Workbook();
+  const { Workbook } = await import("exceljs");
+  const workbook = new Workbook();
   const worksheet = workbook.addWorksheet(sheetName);
 
   // Add headers
@@ -73,7 +74,8 @@ export async function exportAOAToExcel(
   filename: string,
   sheetName: string = "Sheet1"
 ) {
-  const workbook = new ExcelJS.Workbook();
+  const { Workbook } = await import("exceljs");
+  const workbook = new Workbook();
   const worksheet = workbook.addWorksheet(sheetName);
 
   // Add all rows
@@ -95,8 +97,9 @@ export async function readExcelFile(file: File): Promise<{
   sheetNames: string[];
   data: Record<string, unknown>[];
 }> {
+  const { Workbook } = await import("exceljs");
   const arrayBuffer = await file.arrayBuffer();
-  const workbook = new ExcelJS.Workbook();
+  const workbook = new Workbook();
   await workbook.xlsx.load(arrayBuffer);
 
   const sheetNames = workbook.worksheets.map((ws) => ws.name);
@@ -135,9 +138,9 @@ export async function readExcelFile(file: File): Promise<{
 /**
  * Create a new ExcelJS workbook
  */
-export function createWorkbook(): ExcelJS.Workbook {
-  return new ExcelJS.Workbook();
+export async function createWorkbook(): Promise<Workbook> {
+  const { Workbook } = await import("exceljs");
+  return new Workbook();
 }
 
-// Re-export ExcelJS for advanced use cases
-export { ExcelJS };
+export type { Workbook, Worksheet };

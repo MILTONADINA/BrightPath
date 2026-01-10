@@ -5,7 +5,7 @@
 
 import { createSlice, PayloadAction } from '@reduxjs/toolkit';
 
-interface UIState {
+export interface UIState {
     sidebarOpen: boolean;
     theme: 'light' | 'dark' | 'system';
     notifications: Array<{

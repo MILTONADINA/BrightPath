@@ -1,11 +1,13 @@
 import 'dotenv/config';
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
-import { ValidationPipe } from '@nestjs/common';
+import { ValidationPipe, Logger } from '@nestjs/common';
+import * as express from 'express';
 
 async function bootstrap() {
+  const logger = new Logger('Bootstrap');
   const app = await NestFactory.create(AppModule);
-  
+
   // Enable CORS for frontend development and production
   app.enableCors({
     origin: [
@@ -13,6 +15,8 @@ async function bootstrap() {
       'http://localhost:8080', // Alternative dev port
       'http://127.0.0.1:5173',
       'http://127.0.0.1:8080',
+      'http://localhost:8081',
+      'http://127.0.0.1:8081',
       process.env.FRONTEND_URL, // Production frontend URL
     ].filter(Boolean) as string[],
     credentials: true,
@@ -30,18 +34,13 @@ async function bootstrap() {
   );
 
   // Ensure body parsing is enabled for Apollo Server 4
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
-  const express = require('express');
   app.use(express.json({ limit: '10mb' }));
   app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 
   const port = process.env.PORT ?? 3000;
   await app.listen(port);
-  
-  // Server startup logs are acceptable
-  // eslint-disable-next-line no-console
-  console.log(`🚀 Backend server running on http://localhost:${port}`);
-  // eslint-disable-next-line no-console
-  console.log(`📊 GraphQL Playground: http://localhost:${port}/graphql`);
+
+  logger.log(`🚀 Backend server running on http://localhost:${port}`);
+  logger.log(`📊 GraphQL Playground: http://localhost:${port}/graphql`);
 }
-bootstrap();
+void bootstrap();

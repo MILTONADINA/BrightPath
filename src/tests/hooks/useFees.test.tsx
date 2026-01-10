@@ -22,9 +22,45 @@ vi.mock('@/integrations/supabase/client', () => ({
   },
 }));
 
+vi.mock('@/lib/authorization/checkPermissions', () => ({
+  requirePermission: vi.fn().mockResolvedValue(true),
+}));
+
+vi.mock('@/lib/audit/auditLogger', () => ({
+  logPaymentProcessing: vi.fn(),
+  logAuditEvent: vi.fn(),
+}));
+
+vi.mock('@/lib/api/financial', () => ({
+  getFeeStats: vi.fn().mockResolvedValue({
+    totalInvoiced: 0,
+    totalCollected: 0,
+    totalOutstanding: 0,
+    collectionRate: 0,
+    invoiceCount: 0,
+    paidInvoices: 0,
+    pendingInvoices: 0,
+    overdueInvoices: 0,
+  }),
+  recordPaymentFromHook: vi.fn().mockResolvedValue({
+    id: 'payment1',
+    amount: 500,
+    tenant_id: 'tenant1',
+    status: 'completed',
+    invoice_id: 'inv1'
+  }),
+  fetchInvoiceById: vi.fn().mockResolvedValue({
+     id: 'inv1',
+     tenant_id: 'tenant1',
+     paid_amount: 0,
+     total_amount: 1000
+  }),
+  // Add other methods used in useFees.ts if needed
+}));
+
 vi.mock('@/contexts/AuthContext', () => ({
   useAuth: () => ({
-    profile: { tenant_id: 'tenant1', school_id: 'school1' },
+    profile: { id: 'user1', tenant_id: 'tenant1', school_id: 'school1' },
     user: { id: 'user1' },
   }),
 }));
@@ -145,14 +181,24 @@ describe('useFees Hooks', () => {
       await result.current.mutateAsync({
         invoice_id: 'inv1',
         amount: 500,
-        method: 'mpesa',
+        payment_method: 'mpesa',
+        student_id: 'student1',
         status: 'completed',
         reference: 'MPESA123',
-      });
+      } as unknown as any); // eslint-disable-line @typescript-eslint/no-explicit-any
 
-      expect(mockPaymentInsert.insert).toHaveBeenCalled();
-      expect(mockInvoice.select).toHaveBeenCalled();
-      expect(mockInvoice.update).toHaveBeenCalled();
+      const { recordPaymentFromHook } = await import('@/lib/api/financial');
+      expect(recordPaymentFromHook).toHaveBeenCalledWith(
+        expect.objectContaining({
+          invoice_id: 'inv1',
+          amount: 500,
+          payment_method: 'mpesa',
+          status: 'completed',
+          reference: 'MPESA123',
+        }),
+        'tenant1',
+        'user1'
+      );
     });
 
     it('should calculate invoice balance correctly', () => {

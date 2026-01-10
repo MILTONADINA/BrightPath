@@ -1,8 +1,3 @@
-/**
- * Phone OTP Signup Component
- * New signup flow: Phone (required) + Email (optional) → OTP verify
- */
-
 import { useState } from "react";
 import CircularProgress from "@mui/material/CircularProgress";
 import MailIcon from "@mui/icons-material/Mail";
@@ -15,9 +10,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
-import { useToast } from "@/hooks/use-toast";
+import { useToast } from "@/hooks/useToast";
 import { otpService } from "@/lib/auth/otpService";
-import { supabase } from "@/integrations/supabase/client";
+import { signUpWithPhone } from "@/lib/services/authService";
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
 
 const phoneSchema = z.object({
@@ -83,23 +78,17 @@ export function PhoneOTPSignup() {
       const result = await otpService.verifyOTP(verificationId, otpCode);
 
       if (result.success) {
-        // Create account
+        // Create account using authService
         const email = form.getValues("email");
         const password = Math.random().toString(36).slice(-12); // Generate temp password
 
-        const { data: authData, error: signUpError } = await supabase.auth.signUp({
+        const authData = await signUpWithPhone({
           email: email || `${phoneNumber.replace(/\D/g, "")}@temp.local`,
           password,
-          options: {
-            data: {
-              full_name: form.getValues("fullName"),
-              phone: phoneNumber,
-              phone_verified: true,
-            },
-          },
+          fullName: form.getValues("fullName"),
+          phone: phoneNumber,
+          phoneVerified: true,
         });
-
-        if (signUpError) throw signUpError;
 
         if (authData.user) {
           // Mark phone as verified

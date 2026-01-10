@@ -28,7 +28,7 @@ export class ClassesController {
     @Req() req: Request,
     @Body() data: Prisma.classesUncheckedCreateInput,
   ) {
-    return this.classesService.create(req.user!.sub, data);
+    return this.classesService.create(data);
   }
 
   @Get()
@@ -38,7 +38,10 @@ export class ClassesController {
     @Query('academic_year_id') academicYearId?: string,
     @Query('class_teacher_id') teacherId?: string,
   ) {
-    return this.classesService.findAll(req.user!.sub, academicYearId, teacherId);
+    return this.classesService.findAll(req.user!.sub, {
+      academicYearId,
+      teacherId,
+    });
   }
 
   @Get(':id')
@@ -56,9 +59,50 @@ export class ClassesController {
     return this.classesService.update(id, data);
   }
 
+  @Get(':id/student-count')
+  @Roles(UserRole.ADMIN, UserRole.TEACHER)
+  getStudentCount(@Param('id') id: string) {
+    return this.classesService.getStudentCount(id);
+  }
+
+  @Get(':id/timetable')
+  @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.STUDENT, UserRole.PARENT)
+  getTimetable(@Param('id') id: string) {
+    return this.classesService.getTimetable(id);
+  }
+
   @Delete(':id')
   @Roles(UserRole.ADMIN)
   remove(@Param('id') id: string) {
     return this.classesService.remove(id);
+  }
+  @Get('grade-levels')
+  @Roles(UserRole.ADMIN, UserRole.TEACHER)
+  findAllGradeLevels(@Req() req: Request) {
+    return this.classesService.findAllGradeLevels(req.user!.sub);
+  }
+
+  @Post('grade-levels')
+  @Roles(UserRole.ADMIN)
+  createGradeLevel(
+    @Req() req: Request,
+    @Body() data: Prisma.grade_levelsUncheckedCreateInput,
+  ) {
+    return this.classesService.createGradeLevel(req.user!.sub, data);
+  }
+
+  @Patch('grade-levels/:id')
+  @Roles(UserRole.ADMIN)
+  updateGradeLevel(
+    @Param('id') id: string,
+    @Body() data: Prisma.grade_levelsUncheckedUpdateInput,
+  ) {
+    return this.classesService.updateGradeLevel(id, data);
+  }
+
+  @Delete('grade-levels/:id')
+  @Roles(UserRole.ADMIN)
+  removeGradeLevel(@Param('id') id: string) {
+    return this.classesService.removeGradeLevel(id);
   }
 }

@@ -9,7 +9,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { backendApi } from "@/lib/backend-api";
-import { useToast } from "@/hooks/use-toast";
+import { useToast } from "@/hooks/useToast";
 import { Analytics } from "@/lib/analytics";
 import {
   Card,
@@ -44,6 +44,15 @@ import { BulkUserImportDialog } from "@/components/admin/BulkUserImportDialog";
 import type { OnboardingStepProps } from "@/types/onboarding";
 import { USER_ROLES } from "@/lib/constants/roles";
 import { InviteUserWizard, type InviteFormData } from "./InviteUserWizard";
+import {
+  getCurrentUserForOnboarding,
+  getUserOnboardingContext,
+  getDepartments,
+  getClassSections,
+  getImportedStaffWithoutAuth,
+  createInvitationProfile,
+} from "@/lib/api/onboarding-reference";
+
 
 const inviteSchema = z.object({
   email: z.string().email("Invalid email address"),
@@ -133,34 +142,19 @@ export function RolesInvitesStep({
   useEffect(() => {
     const loadReferenceData = async () => {
       try {
-        const { data: { user } } = await supabase.auth.getUser();
+        const user = await getCurrentUserForOnboarding();
         if (!user) return;
 
-        const { data: profile } = await supabase
-          .from('profiles')
-          .select('tenant_id')
-          .eq('id', user.id)
-          .single();
+        const context = await getUserOnboardingContext(user.id);
+        if (!context?.tenant_id) return;
 
-        if (profile?.tenant_id) {
-          // Load departments
-          const { data: depts } = await supabase
-            .from('departments')
-            .select('id, name')
-            .eq('tenant_id', profile.tenant_id)
-            .order('name');
-          
-          if (depts) setDepartments(depts);
+        // Load departments
+        const depts = await getDepartments(context.tenant_id);
+        setDepartments(depts);
 
-          // Load classes
-          const { data: cls } = await supabase
-            .from('class_sections')
-            .select('id, name')
-            .eq('tenant_id', profile.tenant_id)
-            .order('name');
-          
-          if (cls) setClasses(cls);
-        }
+        // Load classes
+        const cls = await getClassSections(context.tenant_id);
+        setClasses(cls);
       } catch (error) {
         console.error('Failed to load reference data:', error);
       }
@@ -223,9 +217,7 @@ export function RolesInvitesStep({
     let successCount = 0;
 
     try {
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
+      const user = await getCurrentUserForOnboarding();
       if (!user) {
         toast({
           title: "Authentication Required",
@@ -238,34 +230,23 @@ export function RolesInvitesStep({
       for (const invite of invites) {
         try {
           // Get current tenant context
-          const { data: profile } = await supabase
-            .from('profiles')
-            .select('tenant_id, school_id')
-            .eq('id', user.id)
-            .single();
-
-          if (!profile?.tenant_id) {
+          const context = await getUserOnboardingContext(user.id);
+          if (!context?.tenant_id) {
             throw new Error('No tenant context');
           }
 
           // STEP 1: Create complete profile record (like bulk import!)
           const profileId = crypto.randomUUID();
-          const { error: profileError } = await supabase
-            .from('profiles')
-           .insert({
-              id: profileId,
-              tenant_id: profile.tenant_id,
-              school_id: profile.school_id,
-              full_name: invite.full_name || invite.email.split('@')[0],
-              email: invite.email,
-              phone: invite.phone,
-              date_of_birth: invite.date_of_birth,
-              gender: invite.gender,
-            });
-
-          if (profileError) {
-            throw new Error(`Profile creation failed: ${profileError.message}`);
-          }
+          await createInvitationProfile({
+            id: profileId,
+            tenant_id: context.tenant_id,
+            school_id: context.school_id,
+            full_name: invite.full_name || invite.email.split('@')[0],
+            email: invite.email,
+            phone: invite.phone,
+            date_of_birth: invite.date_of_birth,
+            gender: invite.gender,
+          });
 
           // STEP 2: Create staff record if applicable (teachers, admin, etc.)
           const staffRoles = ['teacher', 'admin', 'principal', 'hod', 'exam_officer', 'finance', 'school_admin'];
@@ -302,27 +283,18 @@ export function RolesInvitesStep({
             Math.random().toString(36).slice(-8).toUpperCase() +
             "!@#";
 
-          const { data, error: inviteError } = await supabase.functions.invoke(
-            "create-invitation",
-            {
-              body: {
-                email: invite.email,
-                role: invite.role,
-                display_name: invite.full_name || invite.email.split("@")[0],
-                temp_password: tempPassword,
-                phone: invite.phone,
-                channel: invite.channel,
-                expires_in_hours: 168, // 7 days
-              },
-            }
-          );
+          const result = await backendApi.post('/onboarding/invitations', {
+            email: invite.email,
+            role: invite.role,
+            display_name: invite.full_name || invite.email.split("@")[0],
+            temp_password: tempPassword,
+            phone: invite.phone,
+            channel: invite.channel,
+            expires_in_hours: 168, // 7 days
+          });
 
-          if (inviteError || !data?.success) {
-            throw new Error(
-              data?.error ||
-                inviteError?.message ||
-                "Failed to create invitation"
-            );
+          if (!result?.success) {
+            throw new Error(result?.error || "Failed to create invitation");
           }
 
           setInvites((prev) =>
@@ -378,31 +350,13 @@ export function RolesInvitesStep({
 
   const loadImportedStaff = async () => {
     try {
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
+      const user = await getCurrentUserForOnboarding();
       if (!user) return;
 
-      const { data: profile } = await supabase
-        .from("profiles")
-        .select("tenant_id")
-        .eq("id", user.id)
-        .single();
+      const context = await getUserOnboardingContext(user.id);
+      if (!context?.tenant_id) return;
 
-      if (!profile?.tenant_id) return;
-
-      const { data: staff, error } = await supabase.rpc(
-        "get_imported_staff_without_auth",
-        {
-          p_tenant_id: profile.tenant_id,
-        }
-      );
-
-      if (error) {
-        console.error("Error loading imported staff:", error);
-        return;
-      }
-
+      const staff = await getImportedStaffWithoutAuth(context.tenant_id);
       setImportedStaff(staff || []);
     } catch (error) {
       console.error("Error in loadImportedStaff:", error);
@@ -459,25 +413,18 @@ export function RolesInvitesStep({
           Math.random().toString(36).slice(-8).toUpperCase() +
           "!@#";
 
-        const { data, error } = await supabase.functions.invoke(
-          "create-invitation",
-          {
-            body: {
-              email: user.email,
-              role: user.role,
-              username: user.email.split("@")[0],
-              display_name: user.full_name,
-              temp_password: tempPassword,
-              invitation_token: invitationToken,
-              expires_at: new Date(
-                Date.now() + 7 * 24 * 60 * 60 * 1000
-              ).toISOString(),
-              channel: bulkChannel,
-            },
-          }
-        );
+        const { data: result } = await backendApi.post('/onboarding/invitations', {
+          email: user.email,
+          role: user.role,
+          username: user.email.split("@")[0],
+          display_name: user.full_name,
+          temp_password: tempPassword,
+          // invitation_token generated by backend now
+          expires_in_hours: 168,
+          channel: bulkChannel,
+        });
 
-        if (!error && data?.success) {
+        if (result?.success) {
           success++;
         } else {
           failed++;

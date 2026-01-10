@@ -4,24 +4,11 @@
  */
 
 import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import * as tenantApi from "@/lib/api/tenant";
 import { useAuth } from "@/contexts/AuthContext";
 
-export interface PlanEntitlement {
-  feature_key: string;
-  limit_value: number | null;
-  is_enabled: boolean;
-}
-
-export interface TenantPlan {
-  id: string;
-  tenant_id: string;
-  plan_tier: string;
-  status: string;
-  started_at: string;
-  expires_at: string | null;
-  billing_cycle: string;
-}
+// Re-export types from API
+export type { PlanEntitlement, TenantPlan, PlanDefinition } from "@/lib/api/tenant";
 
 export function useTenantPlan() {
   const { profile } = useAuth();
@@ -30,18 +17,7 @@ export function useTenantPlan() {
     queryKey: ["tenant-plan", profile?.tenant_id],
     queryFn: async () => {
       if (!profile?.tenant_id) return null;
-
-      const { data, error } = await supabase
-        .from("tenant_plans")
-        .select("id, tenant_id, plan_tier, status, started_at, expires_at, billing_cycle")
-        .eq("tenant_id", profile.tenant_id)
-        .eq("status", "active")
-        .order("started_at", { ascending: false })
-        .limit(1)
-        .maybeSingle();
-
-      if (error) throw error;
-      return data as TenantPlan | null;
+      return tenantApi.fetchTenantPlan(profile.tenant_id);
     },
     enabled: !!profile?.tenant_id,
     staleTime: 5 * 60 * 1000, // 5 minutes
@@ -55,16 +31,7 @@ export function useEntitlements() {
     queryKey: ["entitlements", profile?.tenant_id],
     queryFn: async () => {
       if (!profile?.tenant_id) return [];
-
-      const { data, error } = await supabase.rpc(
-        "get_tenant_entitlements",
-        {
-          p_tenant_id: profile.tenant_id,
-        }
-      );
-
-      if (error) throw error;
-      return (data || []) as PlanEntitlement[];
+      return tenantApi.fetchTenantEntitlements(profile.tenant_id);
     },
     enabled: !!profile?.tenant_id,
     staleTime: 5 * 60 * 1000,
@@ -131,13 +98,7 @@ export function usePlanDefinitions() {
   return useQuery({
     queryKey: ["plan-definitions"],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("plan_definitions")
-        .select("*")
-        .order("monthly_price", { ascending: true });
-
-      if (error) throw error;
-      return data;
+      return tenantApi.fetchPlanDefinitions();
     },
     staleTime: 10 * 60 * 1000, // 10 minutes
   });

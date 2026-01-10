@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
+import { Request, Response } from 'express';
 
 /**
  * Standard API Response Format
@@ -24,23 +25,27 @@ export interface ApiResponse<T> {
 }
 
 @Injectable()
-export class ResponseInterceptor<T> implements NestInterceptor<T, ApiResponse<T>> {
+export class ResponseInterceptor<T> implements NestInterceptor<
+  T,
+  ApiResponse<T>
+> {
   intercept(
     context: ExecutionContext,
-    next: CallHandler,
+    next: CallHandler<T>,
   ): Observable<ApiResponse<T>> {
-    const request = context.switchToHttp().getRequest();
-    const response = context.switchToHttp().getResponse();
+    const request = context.switchToHttp().getRequest<Request>();
+    const response = context.switchToHttp().getResponse<Response>();
 
     return next.handle().pipe(
-      map((data) => {
+      map((data: T): ApiResponse<T> => {
         // If data is already in the expected format, return as-is
-        if (data && typeof data === 'object' && 'success' in data) {
-          return data;
+        if (data && typeof data === 'object' && 'success' in (data as object)) {
+          return data as unknown as ApiResponse<T>;
         }
 
         // Determine if this is a list response (has pagination metadata)
-        const isListResponse = Array.isArray(data) || (data && 'items' in data);
+        const isListResponse =
+          Array.isArray(data) || (data && 'items' in (data as object));
 
         // Build standard response
         const apiResponse: ApiResponse<T> = {
@@ -76,4 +81,3 @@ export class ResponseInterceptor<T> implements NestInterceptor<T, ApiResponse<T>
     );
   }
 }
-

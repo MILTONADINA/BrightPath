@@ -6,8 +6,9 @@ import SecurityIcon from "@mui/icons-material/Security";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { supabase } from "@/integrations/supabase/client";
-import { useToast } from "@/hooks/use-toast";
+import { getUser, updateUser } from "@/lib/auth/authService";
+import { updateMyConsents } from "@/lib/api/profile";
+import { useToast } from "@/hooks/useToast";
 import { Analytics } from "@/lib/analytics";
 import {
     Card,
@@ -66,42 +67,21 @@ export function ConsentStep({ onNext, correlationId }: OnboardingStepProps) {
     const onSubmit = async (data: ConsentForm) => {
         setIsSaving(true);
         try {
-            const {
-                data: { user },
-            } = await supabase.auth.getUser();
+            const user = await getUser();
             if (!user) throw new Error("No user found");
 
+            const consentsData = {
+                terms_accepted_at: new Date().toISOString(),
+                privacy_accepted_at: new Date().toISOString(),
+                data_processing_accepted_at: new Date().toISOString(),
+                communications_opt_in: data.communicationsOptIn ?? true,
+            };
+
             // Save consent preferences to user metadata
-            const { error: updateError } = await supabase.auth.updateUser({
-                data: {
-                    consents: {
-                        terms_accepted_at: new Date().toISOString(),
-                        privacy_accepted_at: new Date().toISOString(),
-                        data_processing_accepted_at: new Date().toISOString(),
-                        communications_opt_in: data.communicationsOptIn ?? true,
-                    },
-                },
-            });
+            await updateUser({ data: { consents: consentsData } });
 
-            if (updateError) throw updateError;
-
-            // Also save to profiles table for easier querying
-            const { error: profileError } = await supabase
-                .from("profiles")
-                .update({
-                    consents: {
-                        terms_accepted_at: new Date().toISOString(),
-                        privacy_accepted_at: new Date().toISOString(),
-                        data_processing_accepted_at: new Date().toISOString(),
-                        communications_opt_in: data.communicationsOptIn ?? true,
-                    },
-                })
-                .eq("id", user.id);
-
-            if (profileError) {
-                console.error("Failed to update profile consents:", profileError);
-                // Don't throw - prefer auth metadata over profile table
-            }
+            // Save to profiles table via backend API
+            await updateMyConsents(consentsData);
 
             await Analytics.trackOnboardingStepCompleted(
                 "consent",
@@ -128,6 +108,7 @@ export function ConsentStep({ onNext, correlationId }: OnboardingStepProps) {
             setIsSaving(false);
         }
     };
+
 
     return (
         <Card className="max-w-2xl mx-auto">

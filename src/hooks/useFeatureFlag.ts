@@ -22,3 +22,24 @@ export function useFeatureFlag(key: FeatureFlagKey) {
     gcTime: 300000, // 5 minutes
   });
 }
+
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+
+export function useFeatureFlags() {
+  return useQuery({
+    queryKey: ["platform-feature-flags"],
+    queryFn: () => featureFlags.getAll(),
+  });
+}
+
+export function useToggleFeatureFlag() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ key, value }: { key: FeatureFlagKey; value: boolean }) =>
+      featureFlags.toggle(key, value),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["platform-feature-flags"] });
+      queryClient.invalidateQueries({ queryKey: ["feature-flag"] });
+    },
+  });
+}

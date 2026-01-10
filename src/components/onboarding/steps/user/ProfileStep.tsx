@@ -3,8 +3,9 @@ import CircularProgress from "@mui/material/CircularProgress";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { supabase } from "@/integrations/supabase/client";
-import { useToast } from "@/hooks/use-toast";
+import { updateMyProfile } from "@/lib/api/profile";
+import { updateMyOnboardingState } from "@/lib/api/onboarding";
+import { useToast } from "@/hooks/useToast";
 import {
   Card,
   CardContent,
@@ -56,35 +57,19 @@ export function ProfileStep({ onNext }: OnboardingStepProps) {
   const onSubmit = async (data: ProfileForm) => {
     setIsSaving(true);
     try {
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-      if (!user) throw new Error("Not authenticated");
+      // Update profile via backend API
+      await updateMyProfile({
+        full_name: data.fullName,
+        phone: data.phone || undefined,
+      });
 
-      // Update profile
-      const { error } = await supabase
-        .from("profiles")
-        .update({
-          full_name: data.fullName,
-          phone: data.phone || null,
-        })
-        .eq("id", user.id);
-
-      if (error) throw error;
-
-      // Save additional preferences to onboarding state
-      const { error: stateError } = await supabase
-        .from("onboarding_state")
-        .update({
-          metadata: {
-            timezone: data.timezone,
-            locale: data.locale,
-          },
-        })
-        .eq("user_id", user.id)
-        .eq("persona", "end_user");
-
-      if (stateError) throw stateError;
+      // Save additional preferences to onboarding state via backend API
+      await updateMyOnboardingState({
+        metadata: {
+          timezone: data.timezone,
+          locale: data.locale,
+        },
+      });
 
       toast({
         title: "Success",

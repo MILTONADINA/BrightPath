@@ -1,43 +1,16 @@
 /**
- * Shared Resources Hook
- * Manages multi-school resource sharing
+ * Shared Resources Hook - with authorization
  */
 
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import * as libraryApi from "@/lib/api/library";
 import { useAuth } from "@/contexts/AuthContext";
-import { useToast } from "@/hooks/use-toast";
+import { useToast } from "@/hooks/useToast";
+import { requirePermission } from "@/lib/authorization/checkPermissions";
+import { logAuditEvent } from "@/lib/audit/auditLogger";
 
-export interface SharedResource {
-  id: string;
-  organization_id: string;
-  owner_tenant_id: string;
-  resource_type: 'course_material' | 'assessment' | 'lesson_plan' | 'policy' | 'template';
-  title: string;
-  description: string | null;
-  content: Record<string, unknown> | string;
-  file_paths: string[];
-  tags: string[];
-  version: number;
-  is_published: boolean;
-  published_at: string | null;
-  download_count: number;
-  rating_avg: number;
-  created_by: string | null;
-  created_at: string;
-  updated_at: string;
-}
-
-export interface ResourcePermission {
-  id: string;
-  resource_id: string;
-  tenant_id: string | null;
-  school_id: string | null;
-  access_level: 'view' | 'download' | 'edit' | 'admin';
-  granted_by: string | null;
-  granted_at: string;
-  expires_at: string | null;
-}
+// Re-export types from API
+export type { SharedResource, ResourcePermission } from "@/lib/api/library";
 
 export function useSharedResources(resourceType?: string) {
   const { profile } = useAuth();
@@ -47,156 +20,103 @@ export function useSharedResources(resourceType?: string) {
   const { data: resources, isLoading } = useQuery({
     queryKey: ["shared-resources", resourceType, profile?.tenant_id],
     queryFn: async () => {
-      let query = supabase
-        .from("library_books")
-        .select("id, tenant_id, school_id, resource_type, title, description, file_url, file_size, mime_type, is_published, published_at, download_count, created_at, updated_at")
-        .eq("is_published", true)
-        .order("created_at", { ascending: false });
-
-      if (resourceType) {
-        query = query.eq("resource_type", resourceType);
-      }
-
-      const { data, error } = await query;
-      if (error) throw error;
-      return data || [];
+      return libraryApi.fetchSharedResources(resourceType);
     },
     enabled: !!profile?.tenant_id,
   });
 
   const createMutation = useMutation({
-    mutationFn: async (resourceData: Omit<SharedResource, 'id' | 'created_at' | 'updated_at' | 'download_count' | 'rating_avg' | 'version' | 'published_at' | 'owner_tenant_id' | 'created_by'>) => {
-      if (!profile?.tenant_id) throw new Error("User must belong to a tenant to create a resource.");
+    mutationFn: async (resourceData: {
+      organization_id: string; resource_type: string; title: string; description?: string | null;
+      content?: Record<string, unknown> | string; file_paths?: string[]; tags?: string[]; is_published: boolean;
+    }) => {
+      if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
 
-      const { data, error } = await supabase
-        .from("library_books")
-        .insert({
-          ...resourceData,
-          owner_tenant_id: profile.tenant_id,
-          created_by: profile?.id ?? null,
-        })
-        .select()
-        .single();
+      await requirePermission(profile.id, "create", "shared_resources");
 
-      if (error) throw error;
-      return data;
+      const result = await libraryApi.createSharedResource(resourceData, profile.tenant_id, profile.id);
+
+      await logAuditEvent({
+        userId: profile.id, tenantId: profile.tenant_id,
+        action: "shared_resource.created", entityType: "shared_resource", entityId: result?.id,
+        details: { title: resourceData.title },
+      });
+
+      return result;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["shared-resources"] });
-      toast({
-        title: "Resource created",
-        description: "Resource is ready to be shared with other schools.",
-      });
+      toast({ title: "Resource created", description: "Resource is ready to be shared with other schools." });
     },
     onError: (error: unknown) => {
-      const message = error instanceof Error ? error.message : 'Failed to create resource';
-      toast({
-        title: "Failed to create resource",
-        description: message,
-        variant: "destructive",
-      });
+      toast({ title: "Failed to create resource", description: error instanceof Error ? error.message : 'Failed', variant: "destructive" });
     },
   });
 
   const publishMutation = useMutation({
     mutationFn: async (resourceId: string) => {
-      const { error } = await supabase
-        .from("library_books")
-        .update({
-          is_published: true,
-          published_at: new Date().toISOString(),
-        })
-        .eq("id", resourceId);
+      if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
 
-      if (error) throw error;
+      await requirePermission(profile.id, "update", "shared_resources", resourceId);
+
+      const result = await libraryApi.publishSharedResource(resourceId);
+
+      await logAuditEvent({
+        userId: profile.id, tenantId: profile.tenant_id,
+        action: "shared_resource.published", entityType: "shared_resource", entityId: resourceId,
+        details: { published: true },
+      });
+
+      return result;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["shared-resources"] });
-      toast({
-        title: "Resource published",
-        description: "Other schools in your organization can now access this resource.",
-      });
+      toast({ title: "Resource published", description: "Other schools in your organization can now access this resource." });
     },
     onError: (error: unknown) => {
-      const message = error instanceof Error ? error.message : 'Failed to publish resource';
-      toast({
-        title: "Failed to publish resource",
-        description: message,
-        variant: "destructive",
-      });
+      toast({ title: "Failed to publish resource", description: error instanceof Error ? error.message : 'Failed', variant: "destructive" });
     },
   });
 
   const grantPermissionMutation = useMutation({
-    mutationFn: async (permissionData: Omit<ResourcePermission, 'id' | 'granted_at' | 'granted_by'>) => {
-      if (!profile?.id) throw new Error("User must be authenticated to grant permissions.");
+    mutationFn: async (permissionData: {
+      resource_id: string; tenant_id?: string | null; school_id?: string | null;
+      access_level: 'view' | 'download' | 'edit' | 'admin'; expires_at?: string | null;
+    }) => {
+      if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
 
-      const { error } = await supabase
-        .from("resource_permissions")
-        .insert({
-          ...permissionData,
-          granted_by: profile.id,
-        });
+      await requirePermission(profile.id, "create", "resource_permissions");
 
-      if (error) throw error;
+      const result = await libraryApi.grantResourcePermission(permissionData, profile.id);
+
+      await logAuditEvent({
+        userId: profile.id, tenantId: profile.tenant_id,
+        action: "resource_permission.granted", entityType: "resource_permission",
+        details: { resourceId: permissionData.resource_id, accessLevel: permissionData.access_level },
+      });
+
+      return result;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["resource-permissions"] });
-      toast({
-        title: "Permission granted",
-        description: "The school can now access this resource.",
-      });
+      toast({ title: "Permission granted", description: "The school can now access this resource." });
     },
     onError: (error: unknown) => {
-      const message = error instanceof Error ? error.message : 'Failed to grant permission';
-      toast({
-        title: "Failed to grant permission",
-        description: message,
-        variant: "destructive",
-      });
+      toast({ title: "Failed to grant permission", description: error instanceof Error ? error.message : 'Failed', variant: "destructive" });
     },
   });
 
   const logUsageMutation = useMutation({
     mutationFn: async ({ resourceId, action, metadata }: { resourceId: string; action: string; metadata?: Record<string, unknown> }) => {
-      if (!profile?.tenant_id || !profile?.id) throw new Error("User and tenant context is required to log usage.");
-
-      const { error } = await supabase
-        .from("resource_usage_log")
-        .insert({
-          resource_id: resourceId,
-          tenant_id: profile.tenant_id,
-          user_id: profile.id,
-          action,
-          metadata: metadata || {},
-        });
-
-      if (error) throw error;
-
-      // Increment download count if action is download
-      if (action === 'download') {
-        // Atomic increment using RPC function
-        const { error } = await supabase.rpc('increment_resource_download', {
-          p_resource_id: resourceId
-        });
-
-        if (error) {
-          prodConsole.error('Failed to increment download count:', error);
-          // Don't throw - download tracking failure shouldn't block the operation
-        }
-      }
+      if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
+      return libraryApi.logResourceUsage(resourceId, profile.tenant_id, profile.id, action, metadata);
     },
   });
 
   return {
-    resources: resources || [],
-    isLoading,
-    createResource: createMutation.mutate,
-    publishResource: publishMutation.mutate,
-    grantPermission: grantPermissionMutation.mutate,
-    logUsage: logUsageMutation.mutate,
-    isCreating: createMutation.isPending,
-    isPublishing: publishMutation.isPending,
-    isGranting: grantPermissionMutation.isPending,
+    resources: resources || [], isLoading,
+    createResource: createMutation.mutate, publishResource: publishMutation.mutate,
+    grantPermission: grantPermissionMutation.mutate, logUsage: logUsageMutation.mutate,
+    isCreating: createMutation.isPending, isPublishing: publishMutation.isPending, isGranting: grantPermissionMutation.isPending,
   };
 }

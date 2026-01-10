@@ -30,12 +30,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { useClasses, CreateClassInput, Class as ClassType } from "@/hooks/use-classes";
+import { useClasses, CreateClassInput, Class as ClassType } from "@/hooks/useClasses";
 import { useAcademicYears } from "@/hooks/useAcademicData";
-import { useGradeLevels } from "@/hooks/use-grade-levels";
-import { useStaff } from "@/hooks/use-staff";
+import { useGradeLevels } from "@/hooks/useGradeLevels";
+import { useStaff } from "@/hooks/queries/useStaff";
 import { toast } from "sonner";
-import type { Class } from "@/hooks/use-classes";
+import type { Class } from "@/hooks/useClasses";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 
 export function ClassSectionsTab() {
@@ -45,7 +45,7 @@ export function ClassSectionsTab() {
   // Auxiliary data
   const { data: academicYears } = useAcademicYears();
   const { gradeLevels } = useGradeLevels();
-  const { staff } = useStaff();
+  const { data: staff } = useStaff();
 
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingClass, setEditingClass] = useState<Class | null>(null);
@@ -278,7 +278,7 @@ export function ClassSectionsTab() {
                     <SelectItem value="none">None</SelectItem>
                     {staff?.map((teacher) => (
                       <SelectItem key={teacher.id} value={teacher.id}>
-                        {teacher.first_name} {teacher.last_name}
+                        {teacher.users?.profiles?.full_name || "Unknown Teacher"}
                       </SelectItem>
                     ))}
                   </SelectContent>

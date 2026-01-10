@@ -37,16 +37,24 @@ export function PasswordInput({
   const inputRef = useRef<HTMLInputElement>(null);
 
   // SECURITY: Explicit memory clearing on unmount (defense in depth)
+  // SECURITY: Explicit memory clearing on unmount (defense in depth)
+  // Use refs to track latest values without triggering re-runs
+  const valueRef = useRef(value);
+  const onClearRef = useRef(onClear);
+
   useEffect(() => {
-    // Capture ref value at mount to avoid stale closure
+    valueRef.current = value;
+    onClearRef.current = onClear;
+  }, [value, onClear]);
+
+  useEffect(() => {
+    // Capture ref value at mount to avoid stale closure (actually, we use refs now)
     const currentInput = inputRef.current;
-    const clearCallback = onClear;
-    const hasValue = value;
 
     return () => {
       // Clear password from state on unmount
-      if (hasValue && clearCallback) {
-        clearCallback();
+      if (valueRef.current && onClearRef.current) {
+        onClearRef.current();
       }
       // Clear input field value from DOM
       if (currentInput) {
@@ -55,7 +63,7 @@ export function PasswordInput({
         currentInput.type = 'password'; // Restore type
       }
     };
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, []);
 
   // Password requirements
   const hasMinLength = value.length >= 8;

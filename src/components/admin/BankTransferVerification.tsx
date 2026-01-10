@@ -26,27 +26,14 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
-import { supabase } from '@/integrations/supabase/client';
-import { useToast } from '@/hooks/use-toast';
+import {
+  loadBankTransferRequests,
+  verifyBankTransferRequest,
+  logBankTransferPaymentEvent,
+  type BankTransferRequest,
+} from '@/lib/api/bank-transfer';
+import { useToast } from '@/hooks/useToast';
 import { formatCurrency } from '@/lib/utils';
-
-interface BankTransferRequest {
-  id: string;
-  reference_number: string;
-  amount: number;
-  currency: string;
-  user_bank_name: string;
-  user_account_name: string;
-  user_account_number: string;
-  recipient_bank_name: string;
-  recipient_account_name: string;
-  recipient_account_number: string;
-  status: string;
-  created_at: string;
-  expires_at: string;
-  payment_proof_url?: string;
-  verification_notes?: string;
-}
 
 export function BankTransferVerification() {
   const [requests, setRequests] = useState<BankTransferRequest[]>([]);
@@ -61,19 +48,8 @@ export function BankTransferVerification() {
   const loadRequests = useCallback(async () => {
     setIsLoading(true);
     try {
-      let query = supabase
-        .from('bank_transfer_requests')
-        .select('*')
-        .order('created_at', { ascending: false });
-
-      if (filter !== 'all') {
-        query = query.eq('status', filter);
-      }
-
-      const { data, error } = await query;
-
-      if (error) throw error;
-      setRequests(data || []);
+      const data = await loadBankTransferRequests(filter);
+      setRequests(data);
     } catch (error) {
       toast({
         title: 'Error',
@@ -92,33 +68,15 @@ export function BankTransferVerification() {
   const handleVerify = async (requestId: string, action: 'verify' | 'reject') => {
     setIsVerifying(true);
     try {
-      const newStatus = action === 'verify' ? 'verified' : 'rejected';
-
-      const { error } = await supabase
-        .from('bank_transfer_requests')
-        .update({
-          status: newStatus,
-          verified_at: new Date().toISOString(),
-          verified_by: (await supabase.auth.getUser()).data.user?.id,
-          verification_notes: verificationNotes,
-        })
-        .eq('id', requestId);
-
-      if (error) throw error;
+      const newStatus = await verifyBankTransferRequest(requestId, action, verificationNotes);
 
       // Log to payment history
       const request = requests.find((r) => r.id === requestId);
       if (request) {
-        await supabase.rpc('log_payment_event', {
-          p_tenant_id: (await supabase.auth.getUser()).data.user?.user_metadata?.tenant_id,
-          p_payment_type: 'subscription',
-          p_payment_method: 'bank_transfer',
-          p_amount: request.amount,
-          p_currency: request.currency,
-          p_status: newStatus === 'verified' ? 'completed' : 'failed',
-          p_transaction_id: request.reference_number,
-          p_description: `Bank transfer ${newStatus} - ${request.reference_number}`,
-        });
+        await logBankTransferPaymentEvent(
+          request,
+          newStatus === 'verified' ? 'completed' : 'failed'
+        );
       }
 
       toast({

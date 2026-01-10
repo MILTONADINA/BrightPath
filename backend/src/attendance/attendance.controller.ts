@@ -72,11 +72,15 @@ export class AttendanceController {
     @Req() req: Request,
     @Query('class_id') classId?: string,
     @Query('date') date?: string,
+    @Query('startDate') startDate?: string,
+    @Query('endDate') endDate?: string,
   ) {
     return this.attendanceService.findAllRecords(
       req.user!.sub,
       classId,
       date ? new Date(date) : undefined,
+      startDate ? new Date(startDate) : undefined,
+      endDate ? new Date(endDate) : undefined,
     );
   }
 
@@ -138,6 +142,15 @@ export class AttendanceController {
   @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.PRINCIPAL)
   getTeacherStats(@Req() req: Request, @Param('teacherId') teacherId: string) {
     return this.attendanceService.getTeacherStats(req.user!.sub, teacherId);
+  }
+
+  @Get('trends')
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  getTrends(@Req() req: Request, @Query('days') days?: string) {
+    return this.attendanceService.getTrends(
+      req.user!.sub,
+      days ? parseInt(days) : 7,
+    );
   }
 
   @Delete('records/:id')

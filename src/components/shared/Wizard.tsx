@@ -101,7 +101,7 @@ export function Wizard({
                 <Button
                   variant="ghost"
                   onClick={onSkip}
-                  className="min-h-[44px] touch-manipulation"
+                  className="touch-target-sm"
                 >
                   {COPY.onboarding.skipStep}
                 </Button>
@@ -110,7 +110,7 @@ export function Wizard({
                 <Button
                   variant="outline"
                   onClick={onBack}
-                  className="min-h-[44px] touch-manipulation"
+                  className="touch-target-sm"
                 >
                   <ArrowBackIcon className="mr-2 h-4 w-4" />
                   {COPY.actions.back}
@@ -119,7 +119,7 @@ export function Wizard({
               {canGoNext && onNext && (
                 <Button
                   onClick={onNext}
-                  className="min-h-[44px] touch-manipulation"
+                  className="touch-target-sm"
                 >
                   {COPY.actions.next}
                   <ArrowForwardIcon className="ml-2 h-4 w-4" />

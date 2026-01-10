@@ -7,8 +7,7 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import { supabase } from '@/integrations/supabase/client';
 
 describe('Stage 2-3: Authentication & RBAC', () => {
-  const testAccounts: unknown[] = [];
-  const tenantIds: string[] = [];
+
 
   beforeAll(async () => {
     // Fetch test accounts created by seed
@@ -169,11 +168,7 @@ describe('Stage 2-3: Authentication & RBAC', () => {
       expect(expiresAt).toBeGreaterThan(Date.now() / 1000);
     });
 
-    it('should prevent concurrent sessions from different locations (optional)', async () => {
-      // This would require session tracking in database
-      // Not implemented in basic auth
-      expect(true).toBe(true);
-    });
+
   });
 
   describe('Error Codes', () => {
@@ -216,7 +211,7 @@ describe('Stage 6: Multi-Tenancy Isolation', () => {
     expect(a1Students).toBeDefined();
     if (a1Students && a1Students.length > 0) {
       // All should belong to same tenant
-      const allSameTenant = a1Students.every((s: unknown) => s.profiles.tenant_id === a1TenantId);
+      const allSameTenant = a1Students.every((s: { profiles: { tenant_id: string } }) => s.profiles.tenant_id === a1TenantId);
       expect(allSameTenant).toBe(true);
     }
 
@@ -245,16 +240,12 @@ describe('Stage 6: Multi-Tenancy Isolation', () => {
       .limit(5);
 
     if (b1Students && b1Students.length > 0) {
-      const noA1Students = b1Students.every((s: unknown) => s.profiles.tenant_id !== a1TenantId);
+      const noA1Students = b1Students.every((s: { profiles: { tenant_id: string } }) => s.profiles.tenant_id !== a1TenantId);
       expect(noA1Students).toBe(true);
     }
   });
 
-  it('should scope PDFs and downloads to tenant', async () => {
-    // This would require generating a PDF and checking the signed URL
-    // Placeholder for now
-    expect(true).toBe(true);
-  });
+
 });
 
 describe('Stage 6: Security Audit', () => {
@@ -273,8 +264,5 @@ describe('Stage 6: Security Audit', () => {
     }
   });
 
-  it('should enforce HTTPS on all API calls', () => {
-    // Verify Supabase client uses HTTPS
-    expect(true).toBe(true); // Supabase enforces HTTPS by default
-  });
+
 });

@@ -8,37 +8,43 @@ import { Badge } from "@/components/ui/badge";
 import { MpesaPaymentDialog } from "@/components/fees/MpesaPaymentDialog";
 import { formatCurrency } from "@/lib/utils";
 import { Invoice } from "@/types/common";
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
 
 interface FeePaymentCardProps {
   studentId: string;
 }
 
-export function FeePaymentCard({ studentId: _studentId }: FeePaymentCardProps) {
+export function FeePaymentCard({ studentId }: FeePaymentCardProps) {
   const [showPaymentDialog, setShowPaymentDialog] = useState(false);
 
-  // Mock data - in real app, fetch from API
-  const invoices = [
-    {
-      id: "1",
-      invoice_number: "INV-2025-001",
-      total_amount: 50000,
-      paid_amount: 30000,
-      balance: 20000,
-      due_date: "2025-10-15",
-      status: "partial",
-    },
-    {
-      id: "2",
-      invoice_number: "INV-2025-002",
-      total_amount: 25000,
-      paid_amount: 0,
-      balance: 25000,
-      due_date: "2025-10-30",
-      status: "pending",
-    },
-  ];
+  const { data: invoices = [], isLoading } = useQuery({
+    queryKey: ["student-invoices", studentId],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("invoices")
+        .select("*")
+        .eq("student_id", studentId)
+        .order("due_date", { ascending: true });
 
-  const totalBalance = invoices.reduce((sum, inv) => sum + inv.balance, 0);
+      if (error) throw error;
+      return data as Invoice[];
+    },
+    enabled: !!studentId,
+  });
+
+  const totalBalance = invoices.reduce((sum, inv) => sum + (inv.balance || 0), 0);
+  const earliestUnpaidInvoice = invoices.find(inv => inv.status !== "paid");
+
+  if (isLoading) {
+    return (
+      <Card>
+        <CardContent className="p-8 text-center text-muted-foreground">
+          Loading fee details...
+        </CardContent>
+      </Card>
+    );
+  }
 
   return (
     <>
@@ -55,43 +61,52 @@ export function FeePaymentCard({ studentId: _studentId }: FeePaymentCardProps) {
               <p className="text-sm text-muted-foreground">Total Outstanding</p>
               <p className="text-2xl font-bold">{formatCurrency(totalBalance)}</p>
             </div>
-            <Button onClick={() => setShowPaymentDialog(true)}>
+            <Button 
+              onClick={() => setShowPaymentDialog(true)}
+              disabled={totalBalance <= 0}
+            >
               <CreditCardIcon className="mr-2 h-4 w-4" />
               Make Payment
             </Button>
           </div>
 
           <div className="space-y-3">
-            {invoices.map((invoice) => (
-              <div key={invoice.id} className="flex items-center justify-between p-3 border rounded-lg">
-                <div className="space-y-1">
-                  <div className="flex items-center gap-2">
-                    <p className="font-medium">{invoice.invoice_number}</p>
-                    <Badge variant={invoice.status === "paid" ? "default" : "secondary"}>
-                      {invoice.status}
-                    </Badge>
-                  </div>
-                  <p className="text-sm text-muted-foreground">Due: {invoice.due_date}</p>
-                  <p className="text-sm">
-                    Balance: <span className="font-bold">{formatCurrency(invoice.balance)}</span>
-                  </p>
-                </div>
-                <Button variant="outline" size="sm">
-                  <DownloadIcon className="mr-2 h-4 w-4" />
-                  Download
-                </Button>
+            {invoices.length === 0 ? (
+              <div className="text-center py-4 text-muted-foreground text-sm">
+                No invoices found
               </div>
-            ))}
+            ) : (
+              invoices.map((invoice) => (
+                <div key={invoice.id} className="flex items-center justify-between p-3 border rounded-lg">
+                  <div className="space-y-1">
+                    <div className="flex items-center gap-2">
+                      <p className="font-medium">{invoice.invoice_number}</p>
+                      <Badge variant={invoice.status === "paid" ? "default" : "secondary"}>
+                        {invoice.status}
+                      </Badge>
+                    </div>
+                    <p className="text-sm text-muted-foreground">Due: {new Date(invoice.due_date).toLocaleDateString()}</p>
+                    <p className="text-sm">
+                      Balance: <span className="font-bold">{formatCurrency(invoice.balance)}</span>
+                    </p>
+                  </div>
+                  <Button variant="outline" size="sm">
+                    <DownloadIcon className="mr-2 h-4 w-4" />
+                    Download
+                  </Button>
+                </div>
+              ))
+            )}
           </div>
         </CardContent>
       </Card>
 
-      {invoices[0] && (
+      {earliestUnpaidInvoice && (
         <MpesaPaymentDialog
           open={showPaymentDialog}
           onOpenChange={setShowPaymentDialog}
-          invoice={invoices[0] as Invoice}
-          balance={invoices[0].balance}
+          invoice={earliestUnpaidInvoice}
+          balance={earliestUnpaidInvoice.balance}
         />
       )}
     </>

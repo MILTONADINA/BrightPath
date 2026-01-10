@@ -4,8 +4,13 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { useToast } from "@/hooks/use-toast";
-import { supabase } from "@/integrations/supabase/client";
+import { useToast } from "@/hooks/useToast";
+import {
+  getCurrentParentUser,
+  createOtpCode,
+  verifyOtpCode,
+  createParentVerification,
+} from "@/lib/api/parent-verification";
 
 interface VerifyParentDialogProps {
   open: boolean;
@@ -34,21 +39,10 @@ export function VerifyParentDialog({ open, onOpenChange, onVerified, studentId }
 
     setLoading(true);
     try {
-      await supabase.auth.getUser();
-
-      const { data: { user } } = await supabase.auth.getUser();
+      const user = await getCurrentParentUser();
       if (!user) throw new Error("Not authenticated");
 
-      const { error } = await supabase
-        .from('otp_codes')
-        .insert({
-          parent_id: user.id,
-          code: Math.random().toString().slice(2, 8),
-          verification_method: method,
-          expires_at: new Date(Date.now() + 10 * 60 * 1000).toISOString(),
-        });
-
-      if (error) throw error;
+      await createOtpCode(user.id, method);
 
       toast({
         title: "OTP Sent",
@@ -78,43 +72,11 @@ export function VerifyParentDialog({ open, onOpenChange, onVerified, studentId }
 
     setLoading(true);
     try {
-      const { data: { user } } = await supabase.auth.getUser();
+      const user = await getCurrentParentUser();
+      if (!user) throw new Error("Not authenticated");
 
-      const { data: otpRecord, error: otpError } = await supabase
-        .from('otp_codes')
-        .select(`
-          id,
-          code,
-          expires_at,
-          used,
-          verification_method,
-          created_at
-        `)
-        .eq('parent_id', user?.id ?? "")
-        .eq('code', otp)
-        .eq('used', false)
-        .gt('expires_at', new Date().toISOString())
-        .maybeSingle();
-
-      if (otpError) throw otpError;
-      if (!otpRecord) {
-        throw new Error("Invalid or expired OTP. Please request a new code.");
-      }
-
-      await supabase
-        .from('otp_codes')
-        .update({ used: true })
-        .eq('id', otpRecord.id);
-
-      await supabase
-        .from('parent_verifications')
-        .insert({
-          parent_id: user?.id ?? "",
-          student_id: studentId,
-          verification_method: method,
-          verified_at: new Date().toISOString(),
-          expires_at: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString(),
-        });
+      await verifyOtpCode(user.id, otp);
+      await createParentVerification(user.id, studentId, method);
 
       toast({
         title: "Verification Successful",

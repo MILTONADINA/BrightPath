@@ -23,13 +23,13 @@ export function PageHeader({
           <BreadcrumbList className="flex-wrap">
             <BreadcrumbItem>
               <BreadcrumbLink asChild>
-                <Link to="/dashboard" className="touch-manipulation min-h-[44px] sm:min-h-0 flex items-center">
+                <Link to="/dashboard" className="touch-target-sm sm:min-h-0 flex items-center">
                   <HomeIcon className="h-5 w-5 sm:h-4.5 sm:w-4.5 md:h-4 md:w-4" />
                 </Link>
               </BreadcrumbLink>
             </BreadcrumbItem>
-            {breadcrumbs.map((crumb, index) => (
-              <div key={index} className="flex items-center gap-2 sm:gap-1.5 md:gap-2">
+            {breadcrumbs.map((crumb) => (
+              <div key={crumb.label} className="flex items-center gap-2 sm:gap-1.5 md:gap-2">
                 <BreadcrumbSeparator className="text-sm sm:text-xs md:text-sm" />
                 <BreadcrumbItem>
                   {crumb.href ? (

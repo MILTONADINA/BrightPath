@@ -1,5 +1,5 @@
 import { Card, CardContent } from "@/components/ui/card";
-import SvgIconComponent from "@mui/icons-material/SvgIcon";
+import { SvgIconComponent } from "@mui/icons-material";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 
@@ -34,10 +34,10 @@ export function QuickStats({ stats, isLoading }: QuickStatsProps) {
 
   return (
     <div className="grid gap-6 sm:gap-5 md:gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
-      {stats.map((stat, index) => {
+      {stats.map((stat) => {
         const Icon = stat.icon;
         return (
-          <Card key={index} className="hover:shadow-md transition-shadow touch-manipulation">
+          <Card key={stat.label} className="hover:shadow-md transition-shadow touch-manipulation">
             <CardContent className="p-7 sm:p-6 md:p-5 lg:p-6">
               <div className="flex items-center justify-between gap-5 sm:gap-4 md:gap-3">
                 <div className="space-y-3 sm:space-y-2.5 md:space-y-2 min-w-0 flex-1">

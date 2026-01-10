@@ -11,8 +11,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { format } from 'date-fns';
 import { Calendar } from '@/components/ui/calendar';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { supabase } from '@/integrations/supabase/client';
-import { useToast } from '@/hooks/use-toast';
+import { createPaymentPlanWithInstallments } from '@/lib/services/rpcService';
+import { useToast } from '@/hooks/useToast';
 import { cn } from '@/lib/utils';
 
 const paymentPlanSchema = z.object({
@@ -55,16 +55,14 @@ export function PaymentPlans({ studentId }: PaymentPlansProps) {
     const onSubmit = async (data: PaymentPlanForm) => {
         setIsCreating(true);
         try {
-            const { data: planId, error } = await supabase.rpc('create_payment_plan_with_installments', {
-                p_student_id: data.student_id,
-                p_total_amount: data.total_amount,
-                p_installments_count: data.installments_count,
-                p_frequency: data.frequency,
-                p_start_date: format(data.start_date, 'yyyy-MM-dd'),
-                p_currency: data.currency,
+            await createPaymentPlanWithInstallments({
+                studentId: data.student_id,
+                totalAmount: data.total_amount,
+                installmentsCount: data.installments_count,
+                frequency: data.frequency,
+                startDate: format(data.start_date, 'yyyy-MM-dd'),
+                currency: data.currency,
             });
-
-            if (error) throw error;
 
             toast({
                 title: 'Payment plan created',

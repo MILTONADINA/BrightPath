@@ -129,8 +129,8 @@ export function PlanTemplateDiffViewer({ oldVersion, newVersion }: PlanTemplateD
       <CardContent>
         <ScrollArea className="h-[400px] pr-4">
           <div className="space-y-4">
-            {diffs.map((diff, index) => (
-              <div key={index} className="space-y-2">
+            {diffs.map((diff) => (
+              <div key={diff.field} className="space-y-2">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     {getChangeIcon(diff.changeType)}

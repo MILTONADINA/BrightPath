@@ -14,94 +14,68 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { formatCurrency } from "@/lib/utils";
 
 interface FeeStatusProps {
   studentId: string;
 }
 
-export function FeeStatus({ studentId: _studentId }: FeeStatusProps) {
-  // Mock data for demonstration
-  const feeSummary = {
-    totalFees: 150000,
-    paidFees: 120000,
-    pendingFees: 30000,
-    paymentPercentage: 80,
-  };
+export function FeeStatus({ studentId }: FeeStatusProps) {
+  // Fetch Invoices
+  const { data: invoices = [] } = useQuery({
+    queryKey: ["student-invoices-status", studentId],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("invoices")
+        .select("*")
+        .eq("student_id", studentId)
+        .order("due_date", { ascending: false });
 
-  const feeBreakdown = [
-    {
-      term: "Term 1 2024",
-      amount: 50000,
-      paid: 50000,
-      status: "Paid",
-      dueDate: "2024-01-15",
-      paymentDate: "2024-01-10",
+      if (error) throw error;
+      return data;
     },
-    {
-      term: "Term 2 2024",
-      amount: 50000,
-      paid: 40000,
-      status: "Partial",
-      dueDate: "2024-04-15",
-      paymentDate: "2024-04-05",
-    },
-    {
-      term: "Term 3 2024",
-      amount: 50000,
-      paid: 30000,
-      status: "Pending",
-      dueDate: "2024-07-15",
-      paymentDate: null,
-    },
-  ];
+    enabled: !!studentId,
+  });
 
-  const recentPayments = [
-    {
-      date: "2024-04-05",
-      amount: 20000,
-      method: "M-Pesa",
-      reference: "MP240405001",
-      status: "Completed",
+  // Fetch Payments
+  const { data: payments = [] } = useQuery({
+    queryKey: ["student-payments-status", studentId],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("payments")
+        .select("*")
+        .eq("student_id", studentId)
+        .order("payment_date", { ascending: false })
+        .limit(5);
+
+      if (error) throw error;
+      return data;
     },
-    {
-      date: "2024-03-15",
-      amount: 30000,
-      method: "Bank Transfer",
-      reference: "BT240315001",
-      status: "Completed",
-    },
-    {
-      date: "2024-02-10",
-      amount: 50000,
-      method: "M-Pesa",
-      reference: "MP240210001",
-      status: "Completed",
-    },
-  ];
+    enabled: !!studentId,
+  });
+
+  const totalFees = invoices.reduce((sum, inv) => sum + Number(inv.total_amount), 0);
+  const paidFees = invoices.reduce((sum, inv) => sum + Number(inv.paid_amount), 0);
+  const pendingFees = invoices.reduce((sum, inv) => sum + Number(inv.balance), 0);
+  const paymentPercentage = totalFees > 0 ? Math.round((paidFees / totalFees) * 100) : 0;
 
   const getStatusColor = (status: string) => {
     switch (status) {
-      case "Paid":
-        return "default";
-      case "Partial":
-        return "secondary";
-      case "Pending":
-        return "destructive";
-      default:
-        return "outline";
+      case "paid": return "default";
+      case "partial": return "secondary";
+      case "pending": return "destructive";
+      default: return "outline";
     }
   };
 
   const getStatusIcon = (status: string) => {
     switch (status) {
-      case "Paid":
-        return <CheckCircleIcon className="h-4 w-4 text-green-500" />;
-      case "Partial":
-        return <ErrorIcon className="h-4 w-4 text-yellow-500" />;
-      case "Pending":
-        return <ErrorIcon className="h-4 w-4 text-red-500" />;
-      default:
-        return null;
+      case "paid": return <CheckCircleIcon className="h-4 w-4 text-green-500" />;
+      case "partial": return <ErrorIcon className="h-4 w-4 text-yellow-500" />;
+      case "pending": return <ErrorIcon className="h-4 w-4 text-red-500" />;
+      default: return null;
     }
   };
 
@@ -117,7 +91,7 @@ export function FeeStatus({ studentId: _studentId }: FeeStatusProps) {
             </div>
           </CardHeader>
           <CardContent>
-            <p className="text-2xl font-bold">KES {feeSummary.totalFees.toLocaleString()}</p>
+            <p className="text-2xl font-bold">{formatCurrency(totalFees)}</p>
             <p className="text-xs text-muted-foreground">Annual amount</p>
           </CardContent>
         </Card>
@@ -130,8 +104,8 @@ export function FeeStatus({ studentId: _studentId }: FeeStatusProps) {
             </div>
           </CardHeader>
           <CardContent>
-            <p className="text-2xl font-bold text-success">KES {feeSummary.paidFees.toLocaleString()}</p>
-            <p className="text-xs text-muted-foreground">{feeSummary.paymentPercentage}% paid</p>
+            <p className="text-2xl font-bold text-success">{formatCurrency(paidFees)}</p>
+            <p className="text-xs text-muted-foreground">{paymentPercentage}% paid</p>
           </CardContent>
         </Card>
 
@@ -143,7 +117,7 @@ export function FeeStatus({ studentId: _studentId }: FeeStatusProps) {
             </div>
           </CardHeader>
           <CardContent>
-            <p className="text-2xl font-bold text-warning">KES {feeSummary.pendingFees.toLocaleString()}</p>
+            <p className="text-2xl font-bold text-warning">{formatCurrency(pendingFees)}</p>
             <p className="text-xs text-muted-foreground">Outstanding</p>
           </CardContent>
         </Card>
@@ -158,12 +132,12 @@ export function FeeStatus({ studentId: _studentId }: FeeStatusProps) {
           <div className="space-y-4">
             <div className="flex justify-between text-sm">
               <span>Overall Progress</span>
-              <span>{feeSummary.paymentPercentage}%</span>
+              <span>{paymentPercentage}%</span>
             </div>
-            <Progress value={feeSummary.paymentPercentage} className="h-3" />
+            <Progress value={paymentPercentage} className="h-3" />
             <div className="flex justify-between text-xs text-muted-foreground">
-              <span>KES {feeSummary.paidFees.toLocaleString()} paid</span>
-              <span>KES {feeSummary.totalFees.toLocaleString()} total</span>
+              <span>{formatCurrency(paidFees)} paid</span>
+              <span>{formatCurrency(totalFees)} total</span>
             </div>
           </div>
         </CardContent>
@@ -175,37 +149,39 @@ export function FeeStatus({ studentId: _studentId }: FeeStatusProps) {
           <CardTitle>Fee Breakdown by Term</CardTitle>
         </CardHeader>
         <CardContent>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Term</TableHead>
-                <TableHead>Amount</TableHead>
-                <TableHead>Paid</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead>Due Date</TableHead>
-                <TableHead>Payment Date</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {feeBreakdown.map((fee, index) => (
-                <TableRow key={index}>
-                  <TableCell className="font-medium">{fee.term}</TableCell>
-                  <TableCell>KES {fee.amount.toLocaleString()}</TableCell>
-                  <TableCell>KES {fee.paid.toLocaleString()}</TableCell>
-                  <TableCell>
-                    <div className="flex items-center gap-2">
-                      {getStatusIcon(fee.status)}
-                      <Badge variant={getStatusColor(fee.status)}>
-                        {fee.status}
-                      </Badge>
-                    </div>
-                  </TableCell>
-                  <TableCell>{fee.dueDate}</TableCell>
-                  <TableCell>{fee.paymentDate || "Not paid"}</TableCell>
+          {invoices.length === 0 ? (
+             <div className="text-center py-4 text-muted-foreground">No fee records found</div>
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Invoice</TableHead>
+                  <TableHead>Amount</TableHead>
+                  <TableHead>Paid</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead>Due Date</TableHead>
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+              </TableHeader>
+              <TableBody>
+                {invoices.map((inv) => (
+                  <TableRow key={inv.id}>
+                    <TableCell className="font-medium">{inv.invoice_number}</TableCell>
+                    <TableCell>{formatCurrency(inv.total_amount)}</TableCell>
+                    <TableCell>{formatCurrency(inv.paid_amount)}</TableCell>
+                    <TableCell>
+                      <div className="flex items-center gap-2">
+                        {getStatusIcon(inv.status)}
+                        <Badge variant={getStatusColor(inv.status)}>
+                          {inv.status}
+                        </Badge>
+                      </div>
+                    </TableCell>
+                    <TableCell>{new Date(inv.due_date).toLocaleDateString()}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}
         </CardContent>
       </Card>
 
@@ -216,25 +192,29 @@ export function FeeStatus({ studentId: _studentId }: FeeStatusProps) {
         </CardHeader>
         <CardContent>
           <div className="space-y-4">
-            {recentPayments.map((payment, index) => (
-              <div key={index} className="flex items-center justify-between p-4 border rounded-lg">
-                <div className="flex items-center gap-3">
-                  <div className="h-10 w-10 rounded-full bg-green-100 flex items-center justify-center">
-                    <CheckCircleIcon className="h-5 w-5 text-green-600" />
+            {payments.length === 0 ? (
+               <div className="text-center py-4 text-muted-foreground">No recent payments</div>
+            ) : (
+              payments.map((payment) => (
+                <div key={payment.id} className="flex items-center justify-between p-4 border rounded-lg">
+                  <div className="flex items-center gap-3">
+                    <div className="h-10 w-10 rounded-full bg-green-100 flex items-center justify-center">
+                      <CheckCircleIcon className="h-5 w-5 text-green-600" />
+                    </div>
+                    <div>
+                      <p className="font-medium">{formatCurrency(payment.amount)}</p>
+                      <p className="text-sm text-muted-foreground">
+                        {payment.payment_method} • {payment.transaction_reference || "N/A"}
+                      </p>
+                    </div>
                   </div>
-                  <div>
-                    <p className="font-medium">KES {payment.amount.toLocaleString()}</p>
-                    <p className="text-sm text-muted-foreground">
-                      {payment.method} • {payment.reference}
-                    </p>
+                  <div className="text-right">
+                    <p className="text-sm text-muted-foreground">{new Date(payment.payment_date).toLocaleDateString()}</p>
+                    <Badge variant="default">{payment.status}</Badge>
                   </div>
                 </div>
-                <div className="text-right">
-                  <p className="text-sm text-muted-foreground">{payment.date}</p>
-                  <Badge variant="default">{payment.status}</Badge>
-                </div>
-              </div>
-            ))}
+              ))
+            )}
           </div>
         </CardContent>
       </Card>

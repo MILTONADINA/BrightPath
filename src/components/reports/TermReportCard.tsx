@@ -50,8 +50,8 @@ export function TermReportCard({ studentId, termId }: TermReportCardProps) {
         </CardHeader>
         <CardContent>
           <div className="space-y-4">
-            {[1, 2, 3, 4].map((i) => (
-              <Skeleton key={i} className="h-20 w-full" />
+            {['s1', 's2', 's3', 's4'].map((id) => (
+              <Skeleton key={id} className="h-20 w-full" />
             ))}
           </div>
         </CardContent>
@@ -156,9 +156,9 @@ export function TermReportCard({ studentId, termId }: TermReportCardProps) {
 
           <div className="space-y-3">
             {report.academics.subjectPerformance.map(
-              (subject: SubjectPerformance, index: number) => (
+              (subject: SubjectPerformance) => (
                 <div
-                  key={index}
+                  key={subject.subject}
                   className="flex items-center justify-between p-3 border rounded-lg"
                 >
                   <div className="flex-1">

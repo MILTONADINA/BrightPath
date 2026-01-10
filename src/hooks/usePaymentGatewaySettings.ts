@@ -4,26 +4,12 @@
  */
 
 import React, { useState, useEffect } from "react";
-import { supabase } from "@/integrations/supabase/client";
+import * as financialApi from "@/lib/api/financial";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 
-export interface MPesaSettings {
-  shortcode: string;
-  consumer_key: string;
-  consumer_secret: string;
-  passkey: string;
-  is_sandbox: boolean;
-  is_enabled: boolean;
-}
-
-export interface StripeSettings {
-  secret_key: string;
-  publishable_key: string;
-  webhook_secret: string;
-  is_test_mode: boolean;
-  is_enabled: boolean;
-}
+// Re-export types from API
+export type { MPesaSettings, StripeSettings } from "@/lib/api/financial";
 
 export function usePaymentGatewaySettings() {
   const { profile } = useAuth();
@@ -31,7 +17,7 @@ export function usePaymentGatewaySettings() {
   const [isSaving, setIsSaving] = useState(false);
   const [isTesting, setIsTesting] = useState<"mpesa" | "stripe" | null>(null);
 
-  const [mpesaSettings, setMpesaSettings] = useState<MPesaSettings>({
+  const [mpesaSettings, setMpesaSettings] = useState<financialApi.MPesaSettings>({
     shortcode: "",
     consumer_key: "",
     consumer_secret: "",
@@ -40,7 +26,7 @@ export function usePaymentGatewaySettings() {
     is_enabled: false
   });
 
-  const [stripeSettings, setStripeSettings] = useState<StripeSettings>({
+  const [stripeSettings, setStripeSettings] = useState<financialApi.StripeSettings>({
     secret_key: "",
     publishable_key: "",
     webhook_secret: "",
@@ -55,38 +41,15 @@ export function usePaymentGatewaySettings() {
       setIsLoading(true);
 
       // Load M-Pesa settings
-      const { data: mpesa } = await supabase
-        .from("mpesa_settings")
-        .select("id, tenant_id, callback_url, consumer_key, consumer_secret, created_at, is_enabled, is_sandbox, passkey, provider, shortcode, updated_at")
-        .eq("tenant_id", profile.tenant_id)
-        .maybeSingle();
-
-      if (mpesa && !Array.isArray(mpesa)) {
-        setMpesaSettings({
-          shortcode: mpesa.shortcode || "",
-          consumer_key: mpesa.consumer_key || "",
-          consumer_secret: mpesa.consumer_secret || "",
-          passkey: mpesa.passkey || "",
-          is_sandbox: mpesa.is_sandbox ?? true,
-          is_enabled: mpesa.is_enabled ?? false
-        });
+      const mpesa = await financialApi.fetchMpesaSettings(profile.tenant_id);
+      if (mpesa) {
+        setMpesaSettings(mpesa);
       }
 
       // Load Stripe settings
-      const { data: stripe } = await supabase
-        .from("stripe_settings")
-        .select("id, tenant_id, created_at, is_enabled, is_test_mode, publishable_key, secret_key, updated_at, webhook_secret")
-        .eq("tenant_id", profile.tenant_id)
-        .maybeSingle();
-
-      if (stripe && !Array.isArray(stripe)) {
-        setStripeSettings({
-          secret_key: stripe.secret_key || "",
-          publishable_key: stripe.publishable_key || "",
-          webhook_secret: stripe.webhook_secret || "",
-          is_test_mode: stripe.is_test_mode ?? true,
-          is_enabled: stripe.is_enabled ?? false
-        });
+      const stripe = await financialApi.fetchStripeSettings(profile.tenant_id);
+      if (stripe) {
+        setStripeSettings(stripe);
       }
     } catch (error) {
       const { prodConsole } = await import("@/lib/production-logger");
@@ -100,7 +63,7 @@ export function usePaymentGatewaySettings() {
     loadSettings();
   }, [profile?.tenant_id, loadSettings]);
 
-  const saveMpesaSettings = async (settings: MPesaSettings) => {
+  const saveMpesaSettings = async (settings: financialApi.MPesaSettings) => {
     if (!profile?.tenant_id) {
       toast.error("No tenant found");
       return { success: false };
@@ -108,15 +71,7 @@ export function usePaymentGatewaySettings() {
 
     setIsSaving(true);
     try {
-      const { error } = await supabase
-        .from("mpesa_settings")
-        .upsert({
-          tenant_id: profile.tenant_id,
-          ...settings
-        });
-
-      if (error) throw error;
-
+      await financialApi.upsertMpesaSettings(profile.tenant_id, settings);
       setMpesaSettings(settings);
       toast.success("M-Pesa settings saved successfully");
       return { success: true };
@@ -129,7 +84,7 @@ export function usePaymentGatewaySettings() {
     }
   };
 
-  const saveStripeSettings = async (settings: StripeSettings) => {
+  const saveStripeSettings = async (settings: financialApi.StripeSettings) => {
     if (!profile?.tenant_id) {
       toast.error("No tenant found");
       return { success: false };
@@ -137,15 +92,7 @@ export function usePaymentGatewaySettings() {
 
     setIsSaving(true);
     try {
-      const { error } = await supabase
-        .from("stripe_settings")
-        .upsert({
-          tenant_id: profile.tenant_id,
-          ...settings
-        });
-
-      if (error) throw error;
-
+      await financialApi.upsertStripeSettings(profile.tenant_id, settings);
       setStripeSettings(settings);
       toast.success("Stripe settings saved successfully");
       return { success: true };
@@ -158,21 +105,17 @@ export function usePaymentGatewaySettings() {
     }
   };
 
-  const testMpesaConnection = async (settings?: MPesaSettings) => {
+  const testMpesaConnection = async (settings?: financialApi.MPesaSettings) => {
     const settingsToTest = settings || mpesaSettings;
     setIsTesting("mpesa");
     try {
-      const { data, error } = await supabase.functions.invoke("test-mpesa-connection", {
-        body: settingsToTest
-      });
-
-      if (error) throw error;
-      if (data.success) {
+      const result = await financialApi.testMpesaConnection(settingsToTest);
+      if (result.success) {
         toast.success("M-Pesa connection successful!");
         return { success: true };
       } else {
-        toast.error("M-Pesa connection failed: " + data.error);
-        return { success: false, error: data.error };
+        toast.error("M-Pesa connection failed: " + result.error);
+        return { success: false, error: result.error };
       }
     } catch (error: unknown) {
       const errorMessage = (error instanceof Error ? error.message : String(error)) || "Unknown error";
@@ -183,21 +126,17 @@ export function usePaymentGatewaySettings() {
     }
   };
 
-  const testStripeConnection = async (settings?: StripeSettings) => {
+  const testStripeConnection = async (settings?: financialApi.StripeSettings) => {
     const settingsToTest = settings || stripeSettings;
     setIsTesting("stripe");
     try {
-      const { data, error } = await supabase.functions.invoke("test-stripe-connection", {
-        body: settingsToTest
-      });
-
-      if (error) throw error;
-      if (data.success) {
+      const result = await financialApi.testStripeConnection(settingsToTest);
+      if (result.success) {
         toast.success("Stripe connection successful!");
         return { success: true };
       } else {
-        toast.error("Stripe connection failed: " + data.error);
-        return { success: false, error: data.error };
+        toast.error("Stripe connection failed: " + result.error);
+        return { success: false, error: result.error };
       }
     } catch (error: unknown) {
       const errorMessage = (error instanceof Error ? error.message : String(error)) || "Unknown error";
@@ -231,4 +170,3 @@ export function usePaymentGatewaySettings() {
     reloadSettings: loadSettings,
   };
 }
-

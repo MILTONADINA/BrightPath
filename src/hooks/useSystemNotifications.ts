@@ -1,75 +1,41 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
-import { useToast } from "@/hooks/use-toast";
+import * as notificationsApi from "@/lib/api/notifications";
+import { useToast } from "@/hooks/useToast";
+import { useAuth } from "@/contexts/AuthContext";
+import { requirePermission } from "@/lib/authorization/checkPermissions";
 
-export interface SystemNotification {
-  id: string;
-  tenant_id?: string;
-  title: string;
-  message: string;
-  notification_type: "info" | "warning" | "error" | "maintenance";
-  priority: "low" | "medium" | "high" | "urgent";
-  is_read: boolean;
-  expires_at?: string;
-  action_url?: string;
-  metadata: Record<string, unknown>;
-  created_at: string;
-}
+// Re-export types from API
+export type { SystemNotification } from "@/lib/api/notifications";
 
 export const useSystemNotifications = (tenantId?: string) => {
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const { profile } = useAuth();
 
   const { data: notifications, isLoading } = useQuery({
     queryKey: ["system-notifications", tenantId],
     queryFn: async () => {
-      const query = supabase
-        .from("system_notifications")
-        .select("id, tenant_id, title, message, notification_type, priority, is_read, expires_at, action_url, metadata, created_at")
-        .order("priority", { ascending: false })
-        .order("created_at", { ascending: false })
-        .limit(50);
-
-      if (tenantId) {
-        query.eq("tenant_id", tenantId);
-      }
-
-      const { data, error } = await query;
-      if (error) throw error;
-      return data as SystemNotification[];
+      return notificationsApi.fetchSystemNotifications(tenantId);
     },
   });
 
   const markAsRead = useMutation({
     mutationFn: async (notificationId: string) => {
-      const { data, error } = await supabase
-        .from("system_notifications")
-        .update({ is_read: true })
-        .eq("id", notificationId)
-        .select()
-        .single();
+      if (!profile?.id) throw new Error("Not authenticated");
 
-      if (error) throw error;
-      return data;
+      await requirePermission(profile.id, "update", "system_notifications", notificationId);
+
+      return notificationsApi.markSystemNotificationAsRead(notificationId);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["system-notifications"] });
     },
     onError: (error: Error) => {
-      toast({
-        title: "Error",
-        description: `Failed to mark notification as read: ${error.message}`,
-        variant: "destructive",
-      });
+      toast({ title: "Error", description: `Failed to mark notification as read: ${error.message}`, variant: "destructive" });
     },
   });
 
   const unreadCount = notifications?.filter((n) => !n.is_read).length || 0;
 
-  return {
-    notifications,
-    isLoading,
-    markAsRead: markAsRead.mutate,
-    unreadCount,
-  };
+  return { notifications, isLoading, markAsRead: markAsRead.mutate, unreadCount };
 };

@@ -5,52 +5,14 @@
  */
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { supabase } from '@/integrations/supabase/client';
+import * as subjectsApi from '@/lib/api/subjects';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from 'sonner';
+import { requirePermission } from '@/lib/authorization/checkPermissions';
+import { logAuditEvent } from '@/lib/audit/auditLogger';
 
-// Types matching existing database schema
-export interface Subject {
-    id: string;
-    tenant_id: string;
-    code: string; // Maps to subject_code in UI
-    name: string;
-    description?: string;
-    category: 'core' | 'elective' | 'co-curricular';
-    is_active: boolean;
-    created_at: string;
-    updated_at: string;
-}
-
-// Mapped type for UI
-export interface SubjectWithUI extends Subject {
-    subject_code: string; // Alias for code
-    is_core: boolean; // Derived from category === 'core'
-    applicable_levels?: string[]; // Not in DB yet, placeholder
-}
-
-// Simplified Option Group - uses existing category system
-export interface OptionGroup {
-    id: string;
-    category: string;
-    subjects_count: number;
-}
-
-export interface CreateSubjectInput {
-    code: string;
-    name: string;
-    description?: string;
-    category: 'core' | 'elective' | 'co-curricular';
-    is_active?: boolean;
-}
-
-// Alias for UI compatibility - now includes full category support
-export interface CreateSubjectUIInput {
-    subject_code: string;
-    name: string;
-    description?: string;
-    category: 'core' | 'elective' | 'co-curricular';
-}
+// Re-export types from API
+export type { Subject, SubjectWithUI, OptionGroup, CreateSubjectInput, CreateSubjectUIInput } from '@/lib/api/subjects';
 
 // ============ SUBJECTS ============
 
@@ -60,21 +22,8 @@ export const useSubjects = () => {
     return useQuery({
         queryKey: ['subjects', profile?.tenant_id],
         queryFn: async () => {
-            const { data, error } = await supabase
-                .from('subjects')
-                .select('*')
-                .eq('tenant_id', profile?.tenant_id)
-                .order('name');
-
-            if (error) throw error;
-            
-            // Transform to UI format
-            return (data || []).map((subject) => ({
-                ...subject,
-                subject_code: subject.code, // Alias
-                is_core: subject.category === 'core',
-                applicable_levels: [], // Placeholder for future
-            })) as SubjectWithUI[];
+            if (!profile?.tenant_id) return [];
+            return subjectsApi.fetchSubjects(profile.tenant_id);
         },
         enabled: !!profile?.tenant_id,
     });
@@ -85,22 +34,23 @@ export const useCreateSubject = () => {
     const { profile } = useAuth();
 
     return useMutation({
-        mutationFn: async (input: CreateSubjectUIInput) => {
-            const { data, error } = await supabase
-                .from('subjects')
-                .insert({
-                    code: input.subject_code,
-                    name: input.name,
-                    description: input.description,
-                    category: input.category,
-                    is_active: true,
-                    tenant_id: profile?.tenant_id,
-                })
-                .select()
-                .single();
+        mutationFn: async (input: subjectsApi.CreateSubjectUIInput) => {
+            if (!profile?.id || !profile?.tenant_id) throw new Error('Not authenticated');
 
-            if (error) throw error;
-            return data;
+            await requirePermission(profile.id, "create", "subjects");
+
+            const result = await subjectsApi.createSubject(input, profile.tenant_id);
+
+            await logAuditEvent({
+                userId: profile.id,
+                tenantId: profile.tenant_id,
+                action: "subject.created",
+                entityType: "subject",
+                entityId: result?.id,
+                details: { name: input.name, code: input.code },
+            });
+
+            return result;
         },
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ['subjects'] });
@@ -114,23 +64,25 @@ export const useCreateSubject = () => {
 
 export const useUpdateSubject = () => {
     const queryClient = useQueryClient();
+    const { profile } = useAuth();
 
     return useMutation({
-        mutationFn: async ({ id, data }: { id: string; data: Partial<CreateSubjectUIInput> }) => {
-            const updateData: Record<string, unknown> = {};
-            if (data.subject_code) updateData.code = data.subject_code;
-            if (data.name) updateData.name = data.name;
-            if (data.description !== undefined) updateData.description = data.description;
-            if (data.category) updateData.category = data.category;
+        mutationFn: async ({ id, data }: { id: string; data: Partial<subjectsApi.CreateSubjectUIInput> }) => {
+            if (!profile?.id || !profile?.tenant_id) throw new Error('Not authenticated');
 
-            const { data: result, error } = await supabase
-                .from('subjects')
-                .update(updateData)
-                .eq('id', id)
-                .select()
-                .single();
+            await requirePermission(profile.id, "update", "subjects", id);
 
-            if (error) throw error;
+            const result = await subjectsApi.updateSubject(id, data);
+
+            await logAuditEvent({
+                userId: profile.id,
+                tenantId: profile.tenant_id,
+                action: "subject.updated",
+                entityType: "subject",
+                entityId: id,
+                details: { updates: Object.keys(data) },
+            });
+
             return result;
         },
         onSuccess: () => {
@@ -145,15 +97,26 @@ export const useUpdateSubject = () => {
 
 export const useDeleteSubject = () => {
     const queryClient = useQueryClient();
+    const { profile } = useAuth();
 
     return useMutation({
         mutationFn: async (id: string) => {
-            const { error } = await supabase
-                .from('subjects')
-                .delete()
-                .eq('id', id);
+            if (!profile?.id || !profile?.tenant_id) throw new Error('Not authenticated');
 
-            if (error) throw error;
+            await requirePermission(profile.id, "delete", "subjects", id);
+
+            const result = await subjectsApi.deleteSubject(id);
+
+            await logAuditEvent({
+                userId: profile.id,
+                tenantId: profile.tenant_id,
+                action: "subject.deleted",
+                entityType: "subject",
+                entityId: id,
+                details: { deleted: true },
+            });
+
+            return result;
         },
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ['subjects'] });
@@ -174,27 +137,8 @@ export const useOptionGroups = () => {
     return useQuery({
         queryKey: ['subject-categories', profile?.tenant_id],
         queryFn: async () => {
-            // Get distinct categories and their counts
-            const { data, error } = await supabase
-                .from('subjects')
-                .select('category')
-                .eq('tenant_id', profile?.tenant_id);
-
-            if (error) throw error;
-            
-            // Aggregate by category
-            const categoryMap = new Map<string, number>();
-            (data || []).forEach((s) => {
-                if (s.category) {
-                    categoryMap.set(s.category, (categoryMap.get(s.category) || 0) + 1);
-                }
-            });
-
-            return Array.from(categoryMap.entries()).map(([category, count]) => ({
-                id: category,
-                category,
-                subjects_count: count,
-            })) as OptionGroup[];
+            if (!profile?.tenant_id) return [];
+            return subjectsApi.fetchOptionGroups(profile.tenant_id);
         },
         enabled: !!profile?.tenant_id,
     });
@@ -230,4 +174,3 @@ export const useDeleteOptionGroup = () => {
         },
     });
 };
-

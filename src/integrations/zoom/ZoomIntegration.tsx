@@ -10,7 +10,7 @@ import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { supabase } from '@/integrations/supabase/client';
-import { useToast } from '@/hooks/use-toast';
+import { useToast } from '@/hooks/useToast';
 
 interface ZoomMeeting {
     id: string;
@@ -30,7 +30,7 @@ export function ZoomIntegration() {
         queryFn: async () => {
             const { data, error } = await supabase
                 .from('integrations')
-                .select('*')
+                .select('access_token')
                 .eq('provider', 'zoom')
                 .single();
 

@@ -5,17 +5,13 @@ import { MessagesService } from './messages.service';
 import { MessagesController } from './messages.controller';
 import { CommunicationService } from './communication.service';
 import { CommunicationController } from './communication.controller';
-import { NotificationService } from '../notifications/notification.service';
+// NotificationService import removed - provided via NotificationModule
 import { NotificationModule } from '../notifications/notification.module';
 import { PrismaModule } from '../prisma/prisma.module';
 
 @Module({
   imports: [NotificationModule, PrismaModule],
-  providers: [
-    AnnouncementsService,
-    MessagesService,
-    CommunicationService,
-  ],
+  providers: [AnnouncementsService, MessagesService, CommunicationService],
   controllers: [
     AnnouncementsController,
     MessagesController,

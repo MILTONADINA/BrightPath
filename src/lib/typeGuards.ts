@@ -80,23 +80,69 @@ export function isEmail(value: unknown): value is string {
 // Domain Type Guards
 // ============================================
 
+/**
+ * User roles - matches backend app-roles.ts
+ * @see backend/src/auth/app-roles.ts for canonical list
+ */
 export type UserRole =
-  | "super_admin"
+  | "platform_admin"
+  | "vendor"
+  | "owner"
+  | "org_admin"
   | "admin"
   | "principal"
-  | "teacher"
+  | "deputy_principal"
+  | "deputy_academics"
+  | "director_of_studies"
+  | "senior_master"
+  | "hod"
+  | "exam_officer"
   | "finance"
+  | "bursar"
+  | "teacher"
+  | "class_teacher"
+  | "librarian"
   | "parent"
-  | "student";
+  | "student"
+  // University roles
+  | "vice_chancellor"
+  | "deputy_vice_chancellor"
+  | "registrar"
+  | "dean"
+  | "lecturer"
+  | "professor"
+  // TVET roles
+  | "tvet_principal"
+  | "instructor";
 
 const VALID_ROLES: UserRole[] = [
-  "super_admin",
+  "platform_admin",
+  "vendor",
+  "owner",
+  "org_admin",
   "admin",
   "principal",
-  "teacher",
+  "deputy_principal",
+  "deputy_academics",
+  "director_of_studies",
+  "senior_master",
+  "hod",
+  "exam_officer",
   "finance",
+  "bursar",
+  "teacher",
+  "class_teacher",
+  "librarian",
   "parent",
   "student",
+  "vice_chancellor",
+  "deputy_vice_chancellor",
+  "registrar",
+  "dean",
+  "lecturer",
+  "professor",
+  "tvet_principal",
+  "instructor",
 ];
 
 export function isUserRole(value: unknown): value is UserRole {

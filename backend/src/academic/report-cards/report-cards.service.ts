@@ -40,7 +40,7 @@ export class ReportCardsService {
       include: {
         student_enrollments: {
           include: {
-            classes: true,
+            class_sections: true,
           },
           orderBy: { created_at: 'desc' },
           take: 1,
@@ -86,7 +86,7 @@ export class ReportCardsService {
 
     // Get current class name from enrollment
     const currentClass =
-      student.student_enrollments?.[0]?.classes?.name || 'N/A';
+      student.student_enrollments?.[0]?.class_sections?.name || 'N/A';
 
     const reportData: ReportCardData = {
       student: {
@@ -123,7 +123,7 @@ export class ReportCardsService {
     // Get students enrolled in the class
     const enrollments = await this.prisma.student_enrollments.findMany({
       where: {
-        class_id: classId,
+        class_section_id: classId,
         tenant_id: tenantId,
         status: 'enrolled',
       },
@@ -299,7 +299,7 @@ export class ReportCardsService {
 
         doc.end();
       } catch (error) {
-        reject(error);
+        reject(error instanceof Error ? error : new Error(String(error)));
       }
     });
   }

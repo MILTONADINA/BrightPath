@@ -155,7 +155,7 @@ export class MpesaClient {
         const timestamp = this.generateTimestamp();
         const password = this.generatePassword(timestamp);
 
-        const payload: MpesaQueryRequest & any = {
+        const payload: MpesaQueryRequest = {
             BusinessShortCode: mpesaConfig.shortcode,
             Password: password,
             Timestamp: timestamp,

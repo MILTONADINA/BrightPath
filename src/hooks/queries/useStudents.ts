@@ -1,142 +1,92 @@
-/**
- * React Query Hooks for Students
- * 
- * Provides data fetching and mutation hooks for student management
- */
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { useAuth } from '@/contexts/AuthContext';
-import {
-    fetchStudents,
-    fetchStudentById,
-    createStudent,
-    updateStudent,
-    deleteStudent,
-    getStudentStats,
-    bulkImportStudents,
-    type StudentsListParams,
-    type CreateStudentInput,
-    type UpdateStudentInput,
-} from '@/lib/api/students';
+import { api } from '@/lib/api';
+import { getStudentStats } from '@/lib/api/students';
+// Import models from types/models
+import { CreateStudentInput, UpdateStudentInput } from '@/lib/api/students';
+import type { Student } from '@/types/models';
 
-// Query Keys
-export const studentKeys = {
-    all: ['students'] as const,
-    lists: () => [...studentKeys.all, 'list'] as const,
-    list: (params: StudentsListParams) => [...studentKeys.lists(), params] as const,
-    details: () => [...studentKeys.all, 'detail'] as const,
-    detail: (id: string) => [...studentKeys.details(), id] as const,
-    stats: (orgId?: string) => [...studentKeys.all, 'stats', orgId] as const,
+export const useStudents = (organizationId?: string) => {
+  return useQuery({
+    queryKey: ['students', organizationId],
+    queryFn: async () => {
+      // Logic from studentsApi.ts: "students?organization_id=eq.${organizationId}"
+      if (!organizationId) return [];
+      
+      // Use api.students.find to filter
+      const { data, error } = await api.students.find({ tenantId: organizationId });
+      if (error) throw error;
+      return data || [];
+    },
+    enabled: !!organizationId,
+  });
 };
 
-/**
- * Fetch list of students with filters
- */
-export function useStudents(params: StudentsListParams = {}) {
-    return useQuery({
-        queryKey: studentKeys.list(params),
-        queryFn: () => fetchStudents(params),
-        staleTime: 5 * 60 * 1000, // 5 minutes
-    });
-}
+export const useStudent = (id: string) => {
+  return useQuery({
+    queryKey: ['students', id],
+    queryFn: async () => {
+      const { data, error } = await api.students.get(id);
+      if (error) throw error;
+      return data;
+    },
+    enabled: !!id,
+  });
+};
 
-/**
- * Fetch single student by ID
- */
-export function useStudent(id: string | undefined, enabled = true) {
-    return useQuery({
-        queryKey: studentKeys.detail(id!),
-        queryFn: () => fetchStudentById(id!),
-        enabled: !!id && enabled,
-    });
-}
+export const useCreateStudent = () => {
+  const queryClient = useQueryClient();
+  return useMutation<Student, Error, CreateStudentInput>({
+    mutationFn: async (data) => {
+      const { data: created, error } = await api.students.create(data);
+      if (error) throw error;
+      if (!created) throw new Error('Failed to create student');
+      return created;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['students'] });
+    },
+  });
+};
 
-/**
- * Fetch student statistics
- */
-export function useStudentStats(organizationId?: string) {
-    return useQuery({
-        queryKey: studentKeys.stats(organizationId),
-        queryFn: () => getStudentStats(organizationId),
-        staleTime: 10 * 60 * 1000, // 10 minutes
-    });
-}
+export const useUpdateStudent = () => {
+  const queryClient = useQueryClient();
+  return useMutation<Student, Error, { id: string; data: UpdateStudentInput }>({
+    mutationFn: async ({ id, data }) => {
+      const { data: updated, error } = await api.students.update(id, data);
+      if (error) throw error;
+      if (!updated) throw new Error('Failed to update student');
+      return updated;
+    },
+    onSuccess: (_data, variables) => {
+      queryClient.invalidateQueries({ queryKey: ['students'] });
+      queryClient.invalidateQueries({ queryKey: ['students', variables.id] });
+    },
+  });
+};
 
-/**
- * Create new student
- */
-export function useCreateStudent() {
-    const queryClient = useQueryClient();
+export const useDeleteStudent = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await api.students.delete(id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['students'] });
+    },
+  });
+};
 
-    return useMutation({
-        mutationFn: createStudent,
-        onSuccess: () => {
-            // Invalidate student lists to refresh data
-            queryClient.invalidateQueries({ queryKey: studentKeys.lists() });
-            queryClient.invalidateQueries({ queryKey: studentKeys.all });
-        },
-    });
-}
-
-/**
- * Update existing student
- */
-export function useUpdateStudent() {
-    const queryClient = useQueryClient();
-
-    return useMutation({
-        mutationFn: ({ id, data }: { id: string; data: UpdateStudentInput }) =>
-            updateStudent(id, data),
-        onSuccess: (_, variables) => {
-            // Invalidate specific student and lists
-            queryClient.invalidateQueries({ queryKey: studentKeys.detail(variables.id) });
-            queryClient.invalidateQueries({ queryKey: studentKeys.lists() });
-        },
-    });
-}
-
-/**
- * Delete student (soft delete)
- */
-export function useDeleteStudent() {
-    const queryClient = useQueryClient();
-
-    return useMutation({
-        mutationFn: deleteStudent,
-        onSuccess: () => {
-            // Invalidate all student queries
-            queryClient.invalidateQueries({ queryKey: studentKeys.all });
-        },
-    });
-}
-
-/**
- * Bulk import students
- */
-export function useBulkImportStudents() {
-    const queryClient = useQueryClient();
-
-    return useMutation({
-        mutationFn: bulkImportStudents,
-        onSuccess: () => {
-            // Invalidate all student queries
-            queryClient.invalidateQueries({ queryKey: studentKeys.all });
-        },
-    });
-}
-
-/**
- * Prefetch student details
- * Useful for hover cards or predictive loading
- */
-export function usePrefetchStudent() {
-    const queryClient = useQueryClient();
-
-    return (id: string) => {
-        queryClient.prefetchQuery({
-            queryKey: studentKeys.detail(id),
-            queryFn: () => fetchStudentById(id),
-            staleTime: 5 * 60 * 1000,
-        });
-    };
-}
+export const useSchoolStudentStats = (organizationId?: string) => {
+  return useQuery({
+    queryKey: ['student-stats-aggregate', organizationId],
+    queryFn: async () => {
+      // Use the API function we imported
+      if (!organizationId) return { total: 0, active: 0 };
+      const stats = await getStudentStats(organizationId);
+      return { active: stats.total, ...stats }; // Map 'total' to 'active' for dashboard compatibility if needed
+    },
+    enabled: true, // Always enabled, returns 0 if no ID
+  });
+};

@@ -4,6 +4,7 @@ import { Button } from "./ui/button";
 import { Alert, AlertDescription, AlertTitle } from "./ui/alert";
 import { prodConsole } from "@/lib/production-logger";
 import { supabase } from "@/integrations/supabase/client";
+import { getCurrentUser } from "@/lib/services/authService";
 
 interface Props {
   children: ReactNode;
@@ -31,9 +32,7 @@ export class ErrorBoundary extends Component<Props, State> {
     // Use logger for consistent error handling with database logging
     try {
       const { logger } = await import("@/lib/logger");
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
+      const user = await getCurrentUser();
       const { data: profile } = user?.id
         ? await supabase
             .from("profiles")

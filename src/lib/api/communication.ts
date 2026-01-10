@@ -1,356 +1,719 @@
 /**
  * Communication API Service
- * 
- * Handles messaging, announcements, and notifications
+ *
+ * Handles messaging, announcements, notifications, and broadcast operations.
+ * All endpoints are authenticated via JWT - tenant context is derived from token.
  */
 
-import { supabase } from '@/integrations/supabase/client';
+import { backendApi } from './backendApi';
+
+// ============================================================================
+// TYPES
+// ============================================================================
 
 export interface Message {
-    id: string;
-    tenant_id: string;
-    sender_id: string;
-    subject: string;
-    body: string;
-    parent_message_id?: string | null;
-    sent_at: string;
-    created_at: string;
+  id: string;
+  tenant_id: string;
+  sender_id: string;
+  subject: string;
+  body: string;
+  parent_message_id?: string | null;
+  sent_at: string;
+  created_at: string;
 }
 
 export interface MessageRecipient {
-    id: string;
-    message_id: string;
-    recipient_id: string;
-    read_at?: string | null;
-    deleted_at?: string | null;
-    created_at: string;
+  id: string;
+  message_id: string;
+  recipient_id: string;
+  read_at?: string | null;
+  deleted_at?: string | null;
+  created_at: string;
 }
 
 export interface Announcement {
-    id: string;
-    tenant_id: string;
-    title: string;
-    content: string;
-    author_id: string;
-    target_audience: 'all' | 'all_parents' | 'all_staff' | 'all_students' | 'specific_grade' | 'specific_class' | 'custom';
-    target_grade_id?: string | null;
-    target_class_id?: string | null;
-    priority: 'low' | 'normal' | 'high' | 'urgent';
-    publish_at: string;
-    expires_at?: string | null;
-    is_published: boolean;
-    channels: string[]; // in_app, sms, email, push
-    created_at: string;
-    updated_at: string;
+  id: string;
+  tenant_id: string;
+  title: string;
+  content: string;
+  author_id: string;
+  target_audience:
+    | 'all'
+    | 'all_parents'
+    | 'all_staff'
+    | 'all_students'
+    | 'specific_grade'
+    | 'specific_class'
+    | 'custom';
+  target_grade_id?: string | null;
+  target_class_id?: string | null;
+  priority: 'low' | 'normal' | 'high' | 'urgent';
+  publish_at: string;
+  expires_at?: string | null;
+  is_published: boolean;
+  channels: string[];
+  created_at: string;
+  updated_at: string;
 }
 
 export interface Notification {
-    id: string;
-    tenant_id?: string | null;
-    user_id: string;
-    title: string;
-    message: string;
-    type: 'info' | 'success' | 'warning' | 'error' | 'announcement' | 'payment' | 'grade' | 'attendance';
-    link_url?: string | null;
-    read_at?: string | null;
-    created_at: string;
+  id: string;
+  tenant_id?: string | null;
+  user_id: string;
+  title: string;
+  message: string;
+  type:
+    | 'info'
+    | 'success'
+    | 'warning'
+    | 'error'
+    | 'announcement'
+    | 'payment'
+    | 'grade'
+    | 'attendance';
+  link_url?: string | null;
+  read_at?: string | null;
+  created_at: string;
 }
 
 export interface SendMessageInput {
-    recipient_ids: string[];
-    subject: string;
-    body: string;
-    parent_message_id?: string;
+  recipient_ids: string[];
+  subject: string;
+  body: string;
+  parent_message_id?: string;
 }
 
 export interface CreateAnnouncementInput {
-    title: string;
-    content: string;
-    target_audience: Announcement['target_audience'];
-    target_grade_id?: string;
-    target_class_id?: string;
-    priority?: Announcement['priority'];
-    publish_at?: string;
-    expires_at?: string;
-    channels?: string[];
+  title: string;
+  content: string;
+  target_audience: Announcement['target_audience'];
+  target_grade_id?: string;
+  target_class_id?: string;
+  priority?: Announcement['priority'];
+  publish_at?: string;
+  expires_at?: string;
+  channels?: string[];
 }
+
+// ============================================================================
+// MESSAGING
+// ============================================================================
 
 /**
  * Send a message to multiple recipients
  */
-export async function sendMessage(input: SendMessageInput, senderId: string) {
-    // Create message
-    const { data: message, error: messageError } = await supabase
-        .from('messages')
-        .insert({
-            sender_id: senderId,
-            subject: input.subject,
-            body: input.body,
-            parent_message_id: input.parent_message_id,
-            sent_at: new Date().toISOString(),
-        })
-        .select()
-        .single();
-
-    if (messageError) throw messageError;
-
-    // Create message recipients
-    const { data: recipients, error: recipientsError } = await supabase
-        .from('message_recipients')
-        .insert(
-            input.recipient_ids.map(recipientId => ({
-                message_id: message.id,
-                recipient_id: recipientId,
-            }))
-        )
-        .select();
-
-    if (recipientsError) throw recipientsError;
-
-    return { message, recipients };
+export async function sendMessage(input: SendMessageInput, _senderId?: string) {
+  const { data } = await backendApi.post<{ message: Message; recipients: MessageRecipient[] }>(
+    '/communication/messages',
+    input
+  );
+  return data;
 }
 
 /**
  * Fetch inbox messages for a user
  */
 export async function fetchInbox(userId: string, limit = 50) {
-    const { data, error } = await supabase
-        .from('message_recipients')
-        .select(`
-      *,
-      messages (
-        *,
-        sender:users!messages_sender_id_fkey (
-          id,
-          email,
-          profiles (
-            full_name,
-            avatar_url
-          )
-        )
-      )
-    `)
-        .eq('recipient_id', userId)
-        .is('deleted_at', null)
-        .order('created_at', { ascending: false })
-        .limit(limit);
-
-    if (error) throw error;
-    return data;
+  const { data } = await backendApi.get('/communication/messages/inbox', {
+    params: { userId, limit },
+  });
+  return data;
 }
 
 /**
  * Fetch sent messages by a user
  */
 export async function fetchSentMessages(userId: string, limit = 50) {
-    const { data, error } = await supabase
-        .from('messages')
-        .select(`
-      *,
-      message_recipients (
-        recipient:users!message_recipients_recipient_id_fkey (
-          id,
-          email,
-          profiles (
-            full_name
-          )
-        ),
-        read_at
-      )
-    `)
-        .eq('sender_id', userId)
-        .order('sent_at', { ascending: false })
-        .limit(limit);
-
-    if (error) throw error;
-    return data;
+  const { data } = await backendApi.get('/communication/messages/sent', {
+    params: { userId, limit },
+  });
+  return data;
 }
 
 /**
  * Mark message as read
  */
-export async function markMessageRead(recipientRecordId: string) {
-    const { error } = await supabase
-        .from('message_recipients')
-        .update({ read_at: new Date().toISOString() })
-        .eq('id', recipientRecordId);
-
-    if (error) throw error;
+export async function markMessageRead(recipientRecordId: string): Promise<void> {
+  await backendApi.post(`/communication/messages/${recipientRecordId}/read`);
 }
 
 /**
  * Delete message (soft delete)
  */
-export async function deleteMessage(recipientRecordId: string) {
-    const { error } = await supabase
-        .from('message_recipients')
-        .update({ deleted_at: new Date().toISOString() })
-        .eq('id', recipientRecordId);
-
-    if (error) throw error;
+export async function deleteMessage(recipientRecordId: string): Promise<void> {
+  await backendApi.delete(`/communication/messages/${recipientRecordId}`);
 }
+
+// ============================================================================
+// ANNOUNCEMENTS
+// ============================================================================
 
 /**
  * Create announcement
  */
-export async function createAnnouncement(input: CreateAnnouncementInput, authorId: string) {
-    const { data, error } = await supabase
-        .from('announcements')
-        .insert({
-            author_id: authorId,
-            title: input.title,
-            content: input.content,
-            target_audience: input.target_audience,
-            target_grade_id: input.target_grade_id,
-            target_class_id: input.target_class_id,
-            priority: input.priority || 'normal',
-            publish_at: input.publish_at || new Date().toISOString(),
-            expires_at: input.expires_at,
-            channels: input.channels || ['in_app'],
-            is_published: true,
-        })
-        .select()
-        .single();
-
-    if (error) throw error;
-    return data as Announcement;
+export async function createAnnouncement(
+  input: CreateAnnouncementInput,
+  _authorId?: string
+): Promise<Announcement> {
+  const { data } = await backendApi.post<Announcement>('/communication/announcements', input);
+  return data;
 }
 
 /**
  * Fetch announcements
  */
-export async function fetchAnnouncements(params: {
+export async function fetchAnnouncements(
+  params: {
     targetAudience?: string[];
     isPublished?: boolean;
     limit?: number;
-} = {}) {
-    let query = supabase
-        .from('announcements')
-        .select(`
-      *,
-      author:users!announcements_author_id_fkey (
-        id,
-        email,
-        profiles (
-          full_name,
-          avatar_url
-        )
-      )
-    `)
-        .order('publish_at', { ascending: false });
-
-    if (params.targetAudience) {
-        query = query.in('target_audience', params.targetAudience);
-    }
-
-    if (params.isPublished !== undefined) {
-        query = query.eq('is_published', params.isPublished);
-    }
-
-    if (params.limit) {
-        query = query.limit(params.limit);
-    }
-
-    // Only show non-expired announcements
-    query = query.or(`expires_at.is.null,expires_at.gt.${new Date().toISOString()}`);
-
-    const { data, error } = await query;
-
-    if (error) throw error;
-    return data as Announcement[];
+  } = {}
+): Promise<Announcement[]> {
+  const { data } = await backendApi.get<Announcement[]>('/communication/announcements', {
+    params: {
+      targetAudience: params.targetAudience?.join(','),
+      isPublished: params.isPublished,
+      limit: params.limit,
+    },
+  });
+  return data;
 }
 
 /**
  * Update announcement
  */
-export async function updateAnnouncement(id: string, input: Partial<CreateAnnouncementInput>) {
-    const { data, error } = await supabase
-        .from('announcements')
-        .update(input)
-        .eq('id', id)
-        .select()
-        .single();
-
-    if (error) throw error;
-    return data as Announcement;
+export async function updateAnnouncement(
+  id: string,
+  input: Partial<CreateAnnouncementInput>
+): Promise<Announcement> {
+  const { data } = await backendApi.patch<Announcement>(
+    `/communication/announcements/${id}`,
+    input
+  );
+  return data;
 }
 
 /**
  * Delete announcement
  */
-export async function deleteAnnouncement(id: string) {
-    const { error } = await supabase
-        .from('announcements')
-        .delete()
-        .eq('id', id);
-
-    if (error) throw error;
+export async function deleteAnnouncement(id: string): Promise<void> {
+  await backendApi.delete(`/communication/announcements/${id}`);
 }
+
+// ============================================================================
+// NOTIFICATIONS
+// ============================================================================
 
 /**
  * Fetch user notifications
  */
-export async function fetchNotifications(userId: string, limit = 50) {
-    const { data, error } = await supabase
-        .from('notifications')
-        .select('*')
-        .eq('user_id', userId)
-        .order('created_at', { ascending: false })
-        .limit(limit);
-
-    if (error) throw error;
-    return data as Notification[];
+export async function fetchNotifications(userId: string, limit = 50): Promise<Notification[]> {
+  const { data } = await backendApi.get<Notification[]>('/communication/notifications', {
+    params: { userId, limit },
+  });
+  return data;
 }
 
 /**
  * Mark notification as read
  */
-export async function markNotificationRead(id: string) {
-    const { error } = await supabase
-        .from('notifications')
-        .update({ read_at: new Date().toISOString() })
-        .eq('id', id);
-
-    if (error) throw error;
+export async function markNotificationRead(id: string): Promise<void> {
+  await backendApi.post(`/communication/notifications/${id}/read`);
 }
 
 /**
  * Mark all notifications as read
  */
-export async function markAllNotificationsRead(userId: string) {
-    const { error } = await supabase
-        .from('notifications')
-        .update({ read_at: new Date().toISOString() })
-        .eq('user_id', userId)
-        .is('read_at', null);
-
-    if (error) throw error;
+export async function markAllNotificationsRead(userId: string): Promise<void> {
+  await backendApi.post('/communication/notifications/read-all', { userId });
 }
 
 /**
  * Create notification
  */
-export async function createNotification(input: Omit<Notification, 'id' | 'created_at'>) {
-    const { data, error } = await supabase
-        .from('notifications')
-        .insert(input)
-        .select()
-        .single();
-
-    if (error) throw error;
-    return data as Notification;
+export async function createNotification(
+  input: Omit<Notification, 'id' | 'created_at'>
+): Promise<Notification> {
+  const { data } = await backendApi.post<Notification>('/communication/notifications', input);
+  return data;
 }
 
 /**
  * Get unread notification count
  */
-export async function getUnreadNotificationCount(userId: string) {
-    const { count, error } = await supabase
-        .from('notifications')
-        .select('*', { count: 'exact', head: true })
-        .eq('user_id', userId)
-        .is('read_at', null);
+export async function getUnreadNotificationCount(userId: string): Promise<number> {
+  const { data } = await backendApi.get<{ count: number }>(
+    '/communication/notifications/unread-count',
+    { params: { userId } }
+  );
+  return data.count;
+}
 
-    if (error) throw error;
-    return count || 0;
+// ============================================================================
+// COMMUNICATION SETTINGS & PERMISSIONS
+// ============================================================================
+
+export interface CommunicationSettings {
+  id: string;
+  tenant_id: string;
+  sms_enabled: boolean;
+  email_enabled: boolean;
+  push_enabled: boolean;
+  whatsapp_enabled: boolean;
+  default_channel: string;
+  require_approval: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface CommunicationPermission {
+  id: string;
+  tenant_id: string;
+  role: string;
+  channel: string;
+  can_send: boolean;
+  can_broadcast: boolean;
+  requires_approval: boolean;
+  daily_limit?: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export async function fetchCommunicationSettings(
+  _tenantId?: string
+): Promise<CommunicationSettings | null> {
+  const { data } = await backendApi.get<CommunicationSettings | null>('/communication/settings');
+  return data;
+}
+
+export async function updateCommunicationSettings(
+  _tenantId: string,
+  settings: Partial<CommunicationSettings>
+): Promise<CommunicationSettings> {
+  const { data } = await backendApi.post<CommunicationSettings>(
+    '/communication/settings',
+    settings
+  );
+  return data;
+}
+
+export async function fetchCommunicationPermissions(
+  _tenantId?: string
+): Promise<CommunicationPermission[]> {
+  const { data } = await backendApi.get<CommunicationPermission[]>(
+    '/communication/permissions'
+  );
+  return data;
+}
+
+export async function updateCommunicationPermission(
+  _tenantId: string,
+  role: string,
+  channel: string,
+  permissions: Partial<{ can_send: boolean; can_broadcast: boolean; requires_approval: boolean }>
+) {
+  const { data } = await backendApi.post('/communication/permissions', {
+    role,
+    channel,
+    ...permissions,
+  });
+  return data;
+}
+
+export async function fetchAllowedRecipients(userId: string, _tenantId?: string) {
+  const { data } = await backendApi.get('/communication/allowed-recipients', {
+    params: { userId },
+  });
+  return data;
+}
+
+// ============================================================================
+// MESSAGE APPROVALS
+// ============================================================================
+
+export interface MessageApproval {
+  id: string;
+  tenant_id: string;
+  message_id: string;
+  status: 'pending' | 'approved' | 'rejected';
+  requested_by: string;
+  reviewed_by?: string;
+  reviewed_at?: string;
+  rejection_reason?: string;
+  created_at: string;
+}
+
+export async function fetchMessageApprovals(_tenantId?: string) {
+  const { data } = await backendApi.get('/communication/approvals');
+  return data;
+}
+
+export async function approveOrRejectMessage(
+  approvalId: string,
+  status: 'approved' | 'rejected',
+  rejectionReason?: string
+) {
+  const { data } = await backendApi.post(`/communication/approvals/${approvalId}/review`, {
+    status,
+    rejectionReason,
+  });
+  return data;
+}
+
+// ============================================================================
+// BROADCAST LOGS
+// ============================================================================
+
+export interface BroadcastLog {
+  id: string;
+  tenant_id: string;
+  organization_id: string | null;
+  broadcast_type: 'single_tenant' | 'multi_tenant' | 'organization_wide';
+  template_id: string | null;
+  subject: string;
+  content: string;
+  channels: string[];
+  recipient_count: number;
+  sent_count: number;
+  delivered_count: number;
+  failed_count: number;
+  initiated_by: string;
+  approved_by: string | null;
+  sent_at: string | null;
+  created_at: string;
+}
+
+export async function fetchBroadcastLogs(_tenantId?: string): Promise<BroadcastLog[]> {
+  const { data } = await backendApi.get<BroadcastLog[]>('/communication/broadcasts');
+  return data;
+}
+
+export async function createBroadcastLog(
+  broadcastData: {
+    broadcastType: string;
+    templateId?: string;
+    subject: string;
+    content: string;
+    channels: string[];
+    recipientCount: number;
+  },
+  _tenantId?: string,
+  _userId?: string
+) {
+  const { data } = await backendApi.post('/communication/broadcasts', broadcastData);
+  return data;
+}
+
+export async function updateBroadcastLog(
+  id: string,
+  _tenantId: string,
+  updates: {
+    sentCount?: number;
+    deliveredCount?: number;
+    failedCount?: number;
+  }
+): Promise<void> {
+  await backendApi.patch(`/communication/broadcasts/${id}`, updates);
+}
+
+// ============================================================================
+// DELIVERY TRACKING
+// ============================================================================
+
+export interface DeliveryStatus {
+  id: string;
+  messageId: string;
+  channel: 'email' | 'sms' | 'whatsapp';
+  status: 'sent' | 'delivered' | 'read' | 'failed';
+  deliveredAt?: string;
+  readAt?: string;
+  errorMessage?: string;
+}
+
+export async function getDeliveryStatus(messageId: string): Promise<DeliveryStatus> {
+  const { data } = await backendApi.get<DeliveryStatus>(
+    `/communication/delivery/${messageId}`
+  );
+  return data;
+}
+
+export async function updateDeliveryTracking(update: Partial<DeliveryStatus>) {
+  const { data } = await backendApi.post('/communication/delivery/track', update);
+  return data;
+}
+
+// ============================================================================
+// TEMPLATES (ONBOARDING)
+// ============================================================================
+
+export interface SetupTemplate {
+  name: string;
+  category: string;
+  subject?: string;
+  body: string;
+  channel: string[];
+  variables: string[];
+  is_default?: boolean;
+  is_active?: boolean;
+  language?: string;
+}
+
+export interface SetupTemplatesInput {
+  templates: SetupTemplate[];
+}
+
+export async function setupDefaultTemplates(input: SetupTemplatesInput) {
+  const { data } = await backendApi.post('/communication/templates/defaults', input);
+  return data;
+}
+
+// ============================================================================
+// WHATSAPP
+// ============================================================================
+
+export interface SendWhatsAppParams {
+  tenant_id: string;
+  to: string | string[];
+  message: string;
+  notification_id?: string;
+  media_url?: string;
+}
+
+export async function sendWhatsAppMessage(params: SendWhatsAppParams) {
+  const { data } = await backendApi.post('/communication/whatsapp/send', params);
+  return data;
+}
+
+// ============================================================================
+// WEBHOOK ENDPOINTS
+// ============================================================================
+
+export interface WebhookEndpoint {
+  id: string;
+  tenant_id: string;
+  name: string;
+  url: string;
+  secret?: string;
+  events: string[];
+  is_active: boolean;
+  retry_config: {
+    max_retries: number;
+    backoff_multiplier: number;
+  };
+  created_at: string;
+  updated_at: string;
+}
+
+export interface WebhookDelivery {
+  id: string;
+  webhook_endpoint_id: string;
+  event_type: string;
+  payload: Record<string, unknown>;
+  status: 'pending' | 'success' | 'failed' | 'retrying';
+  response_code?: number;
+  response_body?: string;
+  attempts: number;
+  next_retry_at?: string;
+  created_at: string;
+  delivered_at?: string;
+}
+
+export async function fetchWebhookEndpoints(): Promise<WebhookEndpoint[]> {
+  const { data } = await backendApi.get<WebhookEndpoint[]>('/communication/webhooks');
+  return data;
+}
+
+export async function createWebhookEndpoint(params: {
+  name: string;
+  url: string;
+  events: string[];
+  secret: string;
+}): Promise<WebhookEndpoint> {
+  const { data } = await backendApi.post<WebhookEndpoint>('/communication/webhooks', params);
+  return data;
+}
+
+export async function updateWebhookEndpoint(
+  id: string,
+  updates: Partial<Omit<WebhookEndpoint, 'id' | 'tenant_id' | 'created_at' | 'updated_at'>>
+): Promise<WebhookEndpoint> {
+  const { data } = await backendApi.patch<WebhookEndpoint>(
+    `/communication/webhooks/${id}`,
+    updates
+  );
+  return data;
+}
+
+export async function deleteWebhookEndpoint(id: string): Promise<void> {
+  await backendApi.delete(`/communication/webhooks/${id}`);
+}
+
+export async function fetchWebhookDeliveries(
+  webhookId: string,
+  limit = 50
+): Promise<WebhookDelivery[]> {
+  const { data } = await backendApi.get<WebhookDelivery[]>(
+    `/communication/webhooks/${webhookId}/deliveries`,
+    { params: { limit } }
+  );
+  return data;
+}
+
+export async function retryWebhookDelivery(deliveryId: string): Promise<WebhookDelivery> {
+  const { data } = await backendApi.post<WebhookDelivery>(
+    `/communication/webhooks/deliveries/${deliveryId}/retry`
+  );
+  return data;
+}
+
+// ============================================================================
+// INTEGRATION STATUS CHECKS
+// ============================================================================
+
+/**
+ * Check if M-Pesa is configured for the tenant.
+ */
+export async function checkMpesaConfigured(): Promise<boolean> {
+  try {
+    const { data } = await backendApi.get<{ configured: boolean }>('/integrations/mpesa/status');
+    return data?.configured ?? false;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Check if SMS is configured for the tenant.
+ */
+export async function checkSmsConfigured(): Promise<boolean> {
+  try {
+    const { data } = await backendApi.get<{ configured: boolean }>('/integrations/sms/status');
+    return data?.configured ?? false;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Check if WhatsApp is configured for the tenant.
+ */
+export async function checkWhatsappConfigured(): Promise<boolean> {
+  try {
+    const { data } = await backendApi.get<{ configured: boolean }>('/integrations/whatsapp/status');
+    return data?.configured ?? false;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Check if Airtel Money is configured for the tenant.
+ */
+export async function checkAirtelConfigured(): Promise<boolean> {
+  try {
+    const { data } = await backendApi.get<{ configured: boolean }>('/integrations/airtel/status');
+    return data?.configured ?? false;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Check if MTN Money is configured for the tenant.
+ */
+export async function checkMtnConfigured(): Promise<boolean> {
+  try {
+    const { data } = await backendApi.get<{ configured: boolean }>('/integrations/mtn/status');
+    return data?.configured ?? false;
+  } catch {
+    return false;
+  }
+}
+
+// ============================================================================
+// BROADCAST RECIPIENT COUNTS
+// ============================================================================
+
+export interface BroadcastRecipientCounts {
+  all: number;
+  all_parents: number;
+  all_staff: number;
+  all_students: number;
+}
+
+export async function fetchBroadcastRecipientCounts(_tenantId?: string): Promise<BroadcastRecipientCounts> {
+  const { data } = await backendApi.get<BroadcastRecipientCounts>('/communication/broadcast/recipient-counts');
+  return data;
+}
+
+// ============================================================================
+// AUTOMATION WORKFLOWS
+// ============================================================================
+
+export interface AutomationWorkflow {
+  id: string;
+  tenant_id: string;
+  name: string;
+  description?: string;
+  trigger_type: 'event' | 'schedule' | 'manual';
+  trigger_config: Record<string, unknown>;
+  actions: Array<{ type: string; config: Record<string, unknown> }>;
+  is_enabled: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface WorkflowExecution {
+  id: string;
+  workflow_id: string;
+  status: 'pending' | 'running' | 'completed' | 'failed';
+  triggered_at: string;
+  completed_at?: string;
+  result?: Record<string, unknown>;
+  error?: string;
+}
+
+export async function fetchAutomationWorkflows(): Promise<AutomationWorkflow[]> {
+  const { data } = await backendApi.get<AutomationWorkflow[]>('/communication/workflows');
+  return data;
+}
+
+export async function createAutomationWorkflow(
+  workflow: Omit<AutomationWorkflow, 'id' | 'tenant_id' | 'created_at' | 'updated_at'>
+): Promise<AutomationWorkflow> {
+  const { data } = await backendApi.post<AutomationWorkflow>('/communication/workflows', workflow);
+  return data;
+}
+
+export async function updateAutomationWorkflow(
+  workflowId: string,
+  updates: Partial<AutomationWorkflow>
+): Promise<AutomationWorkflow> {
+  const { data } = await backendApi.patch<AutomationWorkflow>(
+    `/communication/workflows/${workflowId}`,
+    updates
+  );
+  return data;
+}
+
+export async function toggleAutomationWorkflow(
+  workflowId: string,
+  enabled: boolean
+): Promise<void> {
+  await backendApi.post(`/communication/workflows/${workflowId}/toggle`, { enabled });
+}
+
+export async function deleteAutomationWorkflow(workflowId: string): Promise<void> {
+  await backendApi.delete(`/communication/workflows/${workflowId}`);
+}
+
+export async function fetchWorkflowExecutions(
+  workflowId: string,
+  limit = 50
+): Promise<WorkflowExecution[]> {
+  const { data } = await backendApi.get<WorkflowExecution[]>(
+    `/communication/workflows/${workflowId}/executions`,
+    { params: { limit } }
+  );
+  return data;
 }

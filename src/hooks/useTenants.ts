@@ -1,7 +1,10 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { backendApi } from "@/lib/backend-api";
-import { useToast } from "@/hooks/use-toast";
+import { useToast } from "@/hooks/useToast";
 import { getErrorMessage } from "@/lib/error-utils";
+import { useAuth } from "@/contexts/AuthContext";
+import { requirePermission } from "@/lib/authorization/checkPermissions";
+import { logAuditEvent } from "@/lib/audit/auditLogger";
 
 export type Tenant = {
   id: string;
@@ -22,6 +25,7 @@ export type Tenant = {
 export function useTenants() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const { profile } = useAuth();
 
   const { data: tenants, isLoading } = useQuery({
     queryKey: ["tenants"],
@@ -39,15 +43,24 @@ export function useTenants() {
 
   const createTenant = useMutation({
     mutationFn: async (newTenant: Omit<Tenant, "id" | "created_at" | "updated_at">) => {
-      const { data, error } = await supabase
-        .from("tenants")
-        .insert([newTenant])
-        .select()
-        .maybeSingle();
+      if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
 
-      if (error) throw error;
-      if (!data) throw new Error("Failed to create tenant");
-      return data;
+      // Authorization check - platform admin only
+      await requirePermission(profile.id, "create", "tenants");
+
+      const response = await backendApi.post('/tenants', newTenant);
+
+      // Audit log
+      await logAuditEvent({
+        userId: profile.id,
+        tenantId: profile.tenant_id,
+        action: "tenant.created",
+        entityType: "tenant",
+        entityId: response.data?.id,
+        details: { name: newTenant.name, tier: newTenant.tier },
+      });
+
+      return response.data;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["tenants"] });
@@ -67,16 +80,24 @@ export function useTenants() {
 
   const updateTenant = useMutation({
     mutationFn: async ({ id, updates }: { id: string; updates: Partial<Tenant> }) => {
-      const { data, error } = await supabase
-        .from("tenants")
-        .update(updates)
-        .eq("id", id)
-        .select()
-        .maybeSingle();
+      if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
 
-      if (error) throw error;
-      if (!data) throw new Error("Tenant not found");
-      return data;
+      // Authorization check - platform admin only
+      await requirePermission(profile.id, "update", "tenants", id);
+
+      const response = await backendApi.patch(`/tenants/${id}`, updates);
+
+      // Audit log
+      await logAuditEvent({
+        userId: profile.id,
+        tenantId: profile.tenant_id,
+        action: "tenant.updated",
+        entityType: "tenant",
+        entityId: id,
+        details: { updates },
+      });
+
+      return response.data;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["tenants"] });
@@ -96,13 +117,22 @@ export function useTenants() {
 
   const deleteTenant = useMutation({
     mutationFn: async (id: string) => {
-      // Use backend API for tenant deletion (platform admin only)
-      try {
-        await backendApi.delete(`/tenants/${id}`);
-      } catch (error) {
-        console.error('Failed to delete tenant:', error);
-        throw error;
-      }
+      if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
+
+      // Authorization check - platform admin only
+      await requirePermission(profile.id, "delete", "tenants", id);
+
+      await backendApi.delete(`/tenants/${id}`);
+
+      // Audit log - critical operation
+      await logAuditEvent({
+        userId: profile.id,
+        tenantId: profile.tenant_id,
+        action: "tenant.deleted",
+        entityType: "tenant",
+        entityId: id,
+        details: { deleted: true },
+      });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["tenants"] });

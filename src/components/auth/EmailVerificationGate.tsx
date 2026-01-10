@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import MailIcon from "@mui/icons-material/Mail";
 import RefreshIcon from "@mui/icons-material/Refresh";
 import { useAuth } from "@/contexts/AuthContext";
-import { supabase } from "@/integrations/supabase/client";
+import { resendVerificationEmail } from "@/lib/auth/authService";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { toast } from "sonner";
@@ -26,12 +26,7 @@ export function EmailVerificationGate() {
 
     setIsResending(true);
     try {
-      const { error } = await supabase.auth.resend({
-        type: 'signup',
-        email: user.email,
-      });
-
-      if (error) throw error;
+      await resendVerificationEmail(user.email);
 
       toast.success("Verification email sent! Please check your inbox.");
       setCountdown(60); // 60 second cooldown

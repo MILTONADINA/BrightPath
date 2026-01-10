@@ -1,286 +1,269 @@
 /**
  * Health Services / Clinic API
- * 
- * Manage clinic visits, immunizations, and health screening
+ *
+ * Manage clinic visits, immunizations, and health screening.
+ * All endpoints are authenticated via JWT - tenant context is derived from token.
  */
 
-import { supabase } from '@/integrations/supabase/client';
+import { backendApi } from './backendApi';
 
 // ============= INTERFACES =============
 
 export interface ClinicVisit {
-    id: string;
-    tenant_id: string;
-    student_id: string;
-    visit_date: string;
-    visit_time: string;
-    complaint: string;
-    diagnosis?: string;
-    treatment?: string;
-    prescription?: string;
-    temperature?: number;
-    blood_pressure?: string;
-    weight?: number;
-    referred_to?: string;
-    return_to_class: boolean;
-    attended_by?: string;
-    notes?: string;
-    created_at: string;
-    updated_at: string;
+  id: string;
+  tenant_id: string;
+  student_id: string;
+  visit_date: string;
+  visit_time: string;
+  complaint: string;
+  diagnosis?: string;
+  treatment?: string;
+  prescription?: string;
+  temperature?: number;
+  blood_pressure?: string;
+  weight?: number;
+  referred_to?: string;
+  return_to_class: boolean;
+  attended_by?: string;
+  notes?: string;
+  created_at: string;
+  updated_at: string;
 }
 
 export interface ImmunizationRecord {
-    id: string;
-    tenant_id: string;
-    student_id: string;
-    vaccine_name: string;
-    vaccine_code?: string;
-    dose_number?: number;
-    administration_date: string;
-    next_dose_date?: string;
-    administered_by?: string;
-    clinic_facility?: string;
-    batch_number?: string;
-    side_effects?: string;
-    verified: boolean;
-    created_at: string;
-    updated_at: string;
+  id: string;
+  tenant_id: string;
+  student_id: string;
+  vaccine_name: string;
+  vaccine_code?: string;
+  dose_number?: number;
+  administration_date: string;
+  next_dose_date?: string;
+  administered_by?: string;
+  clinic_facility?: string;
+  batch_number?: string;
+  side_effects?: string;
+  verified: boolean;
+  created_at: string;
+  updated_at: string;
 }
 
 // ============= CLINIC VISITS =============
 
 export async function recordClinicVisit(input: {
-    student_id: string;
-    complaint: string;
-    diagnosis?: string;
-    treatment?: string;
-    prescription?: string;
-    temperature?: number;
-    blood_pressure?: string;
-    weight?: number;
-    referred_to?: string;
-    return_to_class?: boolean;
-    attended_by?: string;
-    notes?: string;
-}) {
-    const { data, error } = await supabase
-        .from('clinic_visits')
-        .insert({
-            ...input,
-            visit_date: new Date().toISOString().split('T')[0],
-            visit_time: new Date().toTimeString().split(' ')[0],
-            return_to_class: input.return_to_class !== undefined ? input.return_to_class : true,
-        })
-        .select()
-        .single();
-
-    if (error) throw error;
-    return data as ClinicVisit;
+  student_id: string;
+  complaint: string;
+  diagnosis?: string;
+  treatment?: string;
+  prescription?: string;
+  temperature?: number;
+  blood_pressure?: string;
+  weight?: number;
+  referred_to?: string;
+  return_to_class?: boolean;
+  attended_by?: string;
+  notes?: string;
+}): Promise<ClinicVisit> {
+  const { data } = await backendApi.post<ClinicVisit>('/health/clinic-visits', input);
+  return data;
 }
 
-export async function updateClinicVisit(id: string, input: Partial<ClinicVisit>) {
-    const { data, error } = await supabase
-        .from('clinic_visits')
-        .update(input)
-        .eq('id', id)
-        .select()
-        .single();
-
-    if (error) throw error;
-    return data;
+export async function updateClinicVisit(
+  id: string,
+  input: Partial<ClinicVisit>
+): Promise<ClinicVisit> {
+  const { data } = await backendApi.patch<ClinicVisit>(`/health/clinic-visits/${id}`, input);
+  return data;
 }
 
 export async function fetchClinicVisits(params: {
-    studentId?: string;
-    startDate?: string;
-    endDate?: string;
-    attendedBy?: string;
-}) {
-    let query = supabase
-        .from('clinic_visits')
-        .select(`
-      *,
-      students (
-        id,
-        first_name,
-        last_name,
-        classes (
-          name
-        )
-      ),
-      nurse:users!clinic_visits_attended_by_fkey (
-        profiles (
-          full_name
-        )
-      )
-    `)
-        .order('visit_date', { ascending: false })
-        .order('visit_time', { ascending: false });
-
-    if (params.studentId) query = query.eq('student_id', params.studentId);
-    if (params.startDate) query = query.gte('visit_date', params.startDate);
-    if (params.endDate) query = query.lte('visit_date', params.endDate);
-    if (params.attendedBy) query = query.eq('attended_by', params.attendedBy);
-
-    const { data, error } = await query;
-    if (error) throw error;
-    return data;
+  studentId?: string;
+  startDate?: string;
+  endDate?: string;
+  attendedBy?: string;
+}): Promise<ClinicVisit[]> {
+  const { data } = await backendApi.get<ClinicVisit[]>('/health/clinic-visits', { params });
+  return data;
 }
 
-export async function getStudentClinicHistory(studentId: string) {
-    const { data, error } = await supabase
-        .from('clinic_visits')
-        .select('*')
-        .eq('student_id', studentId)
-        .order('visit_date', { ascending: false })
-        .order('visit_time', { ascending: false });
-
-    if (error) throw error;
-    return data as ClinicVisit[];
+export async function getStudentClinicHistory(studentId: string): Promise<ClinicVisit[]> {
+  const { data } = await backendApi.get<ClinicVisit[]>(
+    `/health/students/${studentId}/clinic-history`
+  );
+  return data;
 }
 
-export async function getClinicStatistics(startDate?: string, endDate?: string) {
-    let query = supabase
-        .from('clinic_visits')
-        .select('return_to_class, referred_to');
-
-    if (startDate) query = query.gte('visit_date', startDate);
-    if (endDate) query = query.lte('visit_date', endDate);
-
-    const { data, error } = await query;
-    if (error) throw error;
-
-    const stats = {
-        totalVisits: data?.length || 0,
-        returnedToClass: data?.filter(v => v.return_to_class).length || 0,
-        referrals: data?.filter(v => v.referred_to).length || 0,
-    };
-
-    return stats;
+export async function getClinicStatistics(
+  startDate?: string,
+  endDate?: string
+): Promise<{
+  totalVisits: number;
+  byComplaint: Record<string, number>;
+  referrals: number;
+}> {
+  const { data } = await backendApi.get<{
+    totalVisits: number;
+    byComplaint: Record<string, number>;
+    referrals: number;
+  }>('/health/clinic-visits/statistics', { params: { startDate, endDate } });
+  return data;
 }
 
 // ============= IMMUNIZATION RECORDS =============
 
 export async function recordImmunization(input: {
+  student_id: string;
+  vaccine_name: string;
+  vaccine_code?: string;
+  dose_number?: number;
+  administration_date: string;
+  next_dose_date?: string;
+  administered_by?: string;
+  clinic_facility?: string;
+  batch_number?: string;
+  side_effects?: string;
+}): Promise<ImmunizationRecord> {
+  const { data } = await backendApi.post<ImmunizationRecord>('/health/immunizations', input);
+  return data;
+}
+
+export async function verifyImmunization(id: string): Promise<void> {
+  await backendApi.post(`/health/immunizations/${id}/verify`);
+}
+
+export async function fetchImmunizationRecords(
+  studentId: string
+): Promise<ImmunizationRecord[]> {
+  const { data } = await backendApi.get<ImmunizationRecord[]>(
+    `/health/students/${studentId}/immunizations`
+  );
+  return data;
+}
+
+export async function getUpcomingVaccinations(
+  daysAhead = 30
+): Promise<
+  Array<{
     student_id: string;
     vaccine_name: string;
-    vaccine_code?: string;
-    dose_number?: number;
-    administration_date: string;
-    next_dose_date?: string;
-    administered_by?: string;
-    clinic_facility?: string;
-    batch_number?: string;
-    side_effects?: string;
-}) {
-    const { data, error } = await supabase
-        .from('immunization_records')
-        .insert({ ...input, verified: false })
-        .select()
-        .single();
-
-    if (error) throw error;
-    return data as ImmunizationRecord;
+    next_dose_date: string;
+    student_name?: string;
+  }>
+> {
+  const { data } = await backendApi.get<
+    Array<{
+      student_id: string;
+      vaccine_name: string;
+      next_dose_date: string;
+      student_name?: string;
+    }>
+  >('/health/immunizations/upcoming', { params: { daysAhead } });
+  return data;
 }
 
-export async function verifyImmunization(id: string) {
-    const { data, error } = await supabase
-        .from('immunization_records')
-        .update({ verified: true })
-        .eq('id', id)
-        .select()
-        .single();
-
-    if (error) throw error;
-    return data;
-}
-
-export async function fetchImmunizationRecords(studentId: string) {
-    const { data, error } = await supabase
-        .from('immunization_records')
-        .select('*')
-        .eq('student_id', studentId)
-        .order('administration_date', { ascending: false });
-
-    if (error) throw error;
-    return data as ImmunizationRecord[];
-}
-
-export async function getUpcomingVaccinations(daysAhead = 30) {
-    const futureDate = new Date();
-    futureDate.setDate(futureDate.getDate() + daysAhead);
-
-    const { data, error } = await supabase
-        .from('immunization_records')
-        .select(`
-      *,
-      students (
-        id,
-        first_name,
-        last_name
-      )
-    `)
-        .not('next_dose_date', 'is', null)
-        .lte('next_dose_date', futureDate.toISOString().split('T')[0])
-        .gte('next_dose_date', new Date().toISOString().split('T')[0])
-        .order('next_dose_date');
-
-    if (error) throw error;
-    return data;
-}
-
-export async function getImmunizationCoverage(vaccineNames?: string[]) {
-    let query = supabase
-        .from('immunization_records')
-        .select('vaccine_name, student_id');
-
-    if (vaccineNames && vaccineNames.length > 0) {
-        query = query.in('vaccine_name', vaccineNames);
-    }
-
-    const { data, error } = await query;
-    if (error) throw error;
-
-    // Count unique students per vaccine
-    const coverage: Record<string, number> = {};
-    data?.forEach(record => {
-        if (!coverage[record.vaccine_name]) {
-            coverage[record.vaccine_name] = 0;
-        }
-        coverage[record.vaccine_name]++;
-    });
-
-    return coverage;
+export async function getImmunizationCoverage(
+  vaccineNames?: string[]
+): Promise<Record<string, { total: number; vaccinated: number; rate: number }>> {
+  const { data } = await backendApi.get<
+    Record<string, { total: number; vaccinated: number; rate: number }>
+  >('/health/immunizations/coverage', {
+    params: { vaccines: vaccineNames?.join(',') },
+  });
+  return data;
 }
 
 // ============= HEALTH SCREENING =============
 
-export async function getStudentHealthProfile(studentId: string) {
-    // Get medical records
-    const { data: medical } = await supabase
-        .from('student_medical_records')
-        .select('*')
-        .eq('student_id', studentId)
-        .single();
+export async function getStudentHealthProfile(studentId: string): Promise<{
+  clinicVisits: ClinicVisit[];
+  immunizations: ImmunizationRecord[];
+  medicalRecord: MedicalRecord | null;
+}> {
+  const { data } = await backendApi.get<{
+    clinicVisits: ClinicVisit[];
+    immunizations: ImmunizationRecord[];
+    medicalRecord: MedicalRecord | null;
+  }>(`/health/students/${studentId}/profile`);
+  return data;
+}
 
-    // Get recent clinic visits
-    const { data: recentVisits } = await supabase
-        .from('clinic_visits')
-        .select('*')
-        .eq('student_id', studentId)
-        .order('visit_date', { ascending: false })
-        .limit(5);
+// ============= MEDICAL RECORDS =============
 
-    // Get immunizations
-    const { data: immunizations } = await supabase
-        .from('immunization_records')
-        .select('*')
-        .eq('student_id', studentId)
-        .order('administration_date', { ascending: false });
+export interface MedicalRecord {
+  id: string;
+  student_id: string;
+  tenant_id: string;
+  blood_type?: string;
+  allergies?: string[];
+  medications?: string[];
+  conditions?: string[];
+  emergency_contact?: string;
+  emergency_phone?: string;
+  notes?: string;
+  created_at: string;
+  updated_at: string;
+}
 
-    return {
-        medicalRecords: medical,
-        recentClinicVisits: recentVisits,
-        immunizations: immunizations,
-    };
+export async function fetchMedicalRecords(_tenantId?: string): Promise<MedicalRecord[]> {
+  const { data } = await backendApi.get<MedicalRecord[]>('/health/medical-records');
+  return data;
+}
+
+export async function fetchMedicalRecordByStudent(
+  studentId: string
+): Promise<MedicalRecord | null> {
+  const { data } = await backendApi.get<MedicalRecord | null>(
+    `/health/students/${studentId}/medical-record`
+  );
+  return data;
+}
+
+export async function createMedicalRecord(
+  input: Record<string, unknown>,
+  _tenantId?: string
+): Promise<MedicalRecord> {
+  const { data } = await backendApi.post<MedicalRecord>('/health/medical-records', input);
+  return data;
+}
+
+export async function updateMedicalRecord(
+  studentId: string,
+  updates: Record<string, unknown>
+): Promise<MedicalRecord> {
+  const { data } = await backendApi.patch<MedicalRecord>(
+    `/health/students/${studentId}/medical-record`,
+    updates
+  );
+  return data;
+}
+
+export async function deleteMedicalRecord(studentId: string): Promise<void> {
+  await backendApi.delete(`/health/students/${studentId}/medical-record`);
+}
+
+// ============= TENANT-SCOPED CLINIC VISITS (for hooks) =============
+
+export async function fetchClinicVisitsForTenant(
+  _tenantId?: string
+): Promise<ClinicVisit[]> {
+  const { data } = await backendApi.get<ClinicVisit[]>('/health/clinic-visits');
+  return data;
+}
+
+export async function createClinicVisitWithTenant(
+  input: {
+    student_id: string;
+    visit_date?: string;
+    visit_time?: string;
+    reason?: string;
+    complaint?: string;
+    treatment?: string;
+    status?: string;
+    notes?: string;
+  },
+  _tenantId?: string,
+  _attendedBy?: string
+): Promise<ClinicVisit> {
+  const { data } = await backendApi.post<ClinicVisit>('/health/clinic-visits', input);
+  return data;
 }

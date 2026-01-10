@@ -9,8 +9,9 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { supabase } from '@/integrations/supabase/client';
-import { useToast } from '@/hooks/use-toast';
+import { toast } from 'sonner';
+import { useAuth } from '@/contexts/AuthContext';
+import { useBankAccountSettings, useSaveBankAccountSettings } from '@/hooks/useIntegrations';
 
 interface BankAccountIntegrationProps {
   onComplete?: () => void;
@@ -18,6 +19,10 @@ interface BankAccountIntegrationProps {
 }
 
 export function BankAccountIntegration({ onComplete, correlationId }: BankAccountIntegrationProps) {
+  const { profile } = useAuth();
+  const { data: existingSettings } = useBankAccountSettings(profile?.tenant_id);
+  const saveSettings = useSaveBankAccountSettings();
+  
   const [formData, setFormData] = useState({
     bankName: '',
     accountName: '',
@@ -26,89 +31,50 @@ export function BankAccountIntegration({ onComplete, correlationId }: BankAccoun
     branchName: '',
     paymentInstructions: '',
   });
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  
   const [hasExisting, setHasExisting] = useState(false);
-  const { toast } = useToast();
 
   useEffect(() => {
-    loadExistingSettings();
-  }, []);
-
-  const loadExistingSettings = async () => {
-    try {
-      const { data, error } = await supabase
-        .from('bank_account_settings')
-        .select('*')
-        .eq('is_default', true)
-        .eq('currency', 'KES')
-        .single();
-
-      if (data && !error) {
-        setFormData({
-          bankName: data.bank_name || '',
-          accountName: data.account_name || '',
-          accountNumber: data.account_number || '',
-          swiftCode: data.swift_code || '',
-          branchName: data.branch_name || '',
-          paymentInstructions: data.payment_instructions || '',
-        });
-        setHasExisting(true);
-      }
-    } catch (error) {
-      // No existing settings, that's fine
+    if (existingSettings) {
+      setFormData({
+        bankName: existingSettings.bank_name || '',
+        accountName: existingSettings.account_name || '',
+        accountNumber: existingSettings.account_number || '',
+        swiftCode: existingSettings.swift_code || '',
+        branchName: existingSettings.branch_name || '',
+        paymentInstructions: existingSettings.payment_instructions || '',
+      });
+      setHasExisting(true);
     }
-  };
+  }, [existingSettings]);
 
   const handleSave = async () => {
     if (!formData.bankName || !formData.accountName || !formData.accountNumber) {
-      toast({
-        title: 'Missing information',
-        description: 'Please fill in all required fields',
-        variant: 'destructive',
-      });
+      toast.error('Please fill in all required fields');
       return;
     }
 
-    setIsSubmitting(true);
-
     try {
-      const { error } = await supabase
-        .from('bank_account_settings')
-        .upsert(
-          {
-            bank_name: formData.bankName,
-            account_name: formData.accountName,
-            account_number: formData.accountNumber,
-            swift_code: formData.swiftCode || null,
-            branch_name: formData.branchName || null,
-            payment_instructions: formData.paymentInstructions || null,
-            currency: 'KES',
-            country_code: 'KE',
-            is_active: true,
-            is_default: true,
-          },
-          {
-            onConflict: 'currency,is_default',
-          }
-        );
-
-      if (error) throw error;
-
-      toast({
-        title: 'Success',
-        description: 'Bank account details saved successfully',
+      await saveSettings.mutateAsync({
+        bank_name: formData.bankName,
+        account_name: formData.accountName,
+        account_number: formData.accountNumber,
+        swift_code: formData.swiftCode || undefined,
+        branch_name: formData.branchName || undefined,
+        payment_instructions: formData.paymentInstructions || undefined,
+        currency: 'KES',
+        country_code: 'KE',
+        is_active: true,
+        is_default: true,
+        tenant_id: profile?.tenant_id // Pass tenant context explicitly if needed by API
       });
       onComplete?.();
     } catch (error) {
-      toast({
-        title: 'Error',
-        description: error instanceof Error ? error.message : 'Failed to save bank account details',
-        variant: 'destructive',
-      });
-    } finally {
-      setIsSubmitting(false);
+      // Toast handled by mutation
     }
   };
+
+  const isSubmitting = saveSettings.isPending;
 
   return (
     <Card>

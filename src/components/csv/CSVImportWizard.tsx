@@ -20,7 +20,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { useToast } from "@/hooks/use-toast";
+import { useToast } from "@/hooks/useToast";
 import { Progress } from "@/components/ui/progress";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import {
@@ -302,7 +302,7 @@ export function CSVImportWizard() {
                       <div className="space-y-0.5">
                         {result.errors.map((error, i) => (
                           <p
-                            key={i}
+                            key={`${i}-${error.substring(0, 10)}`}
                             className="text-xs text-muted-foreground font-mono leading-tight"
                           >
                             {error}
@@ -320,9 +320,9 @@ export function CSVImportWizard() {
                       </p>
                       <ScrollArea className="h-20 w-full rounded border p-1 mt-1">
                         <div className="space-y-0.5">
-                          {result.credentials.map((c, i) => (
+                          {result.credentials.map((c) => (
                             <p
-                              key={i}
+                              key={c.email}
                               className="text-xs text-muted-foreground font-mono leading-tight"
                             >
                               {c.name} — {c.email}: {c.temporaryPassword}

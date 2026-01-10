@@ -1,11 +1,10 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect } from 'react';
 import BusinessIcon from "@mui/icons-material/Business";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import CircularProgress from "@mui/material/CircularProgress";
 import CreditCardIcon from "@mui/icons-material/CreditCard";
 import ErrorIcon from "@mui/icons-material/Error";
 import SaveIcon from "@mui/icons-material/Save";
-import SmartphoneIcon from "@mui/icons-material/Smartphone";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -14,70 +13,28 @@ import { Switch } from '@/components/ui/switch';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Separator } from '@/components/ui/separator';
-import { supabase } from '@/integrations/supabase/client';
-import { useToast } from '@/hooks/use-toast';
-
-interface PlatformPaymentSettings {
-  stripe_secret_key?: string;
-  stripe_publishable_key?: string;
-  stripe_webhook_secret?: string;
-  stripe_is_test_mode?: boolean;
-  stripe_enabled?: boolean;
-  bank_name?: string;
-  bank_account_name?: string;
-  bank_account_number?: string;
-  bank_swift_code?: string;
-  bank_branch_name?: string;
-  bank_currency?: string;
-  bank_payment_instructions?: string;
-  bank_enabled?: boolean;
-}
+import { toast } from 'sonner';
+import { usePlatformPaymentSettings, useUpdatePlatformPaymentSettings, type PlatformPaymentSettings } from '@/hooks/usePlatform';
 
 export function PlatformPaymentSettings() {
-  const [settings, setSettings] = useState<PlatformPaymentSettings>({});
-  const [isLoading, setIsLoading] = useState(true);
-  const [isSaving, setIsSaving] = useState(false);
+  const { data: settings, isLoading, refetch } = usePlatformPaymentSettings();
+  const updateSettings = useUpdatePlatformPaymentSettings();
+  
   const [testingStripe, setTestingStripe] = useState(false);
   const [stripeTestResult, setStripeTestResult] = useState<{ success: boolean; message: string } | null>(null);
-  const { toast } = useToast();
-
-  const loadSettings = useCallback(async () => {
-    setIsLoading(true);
-    try {
-      const { data, error } = await supabase
-        .from('platform_payment_settings')
-        .select('*')
-        .single();
-
-      if (error && error.code !== 'PGRST116') {
-        throw error;
-      }
-
-      if (data) {
-        setSettings(data);
-      }
-    } catch (error) {
-      toast({
-        title: 'Error',
-        description: 'Failed to load platform payment settings',
-        variant: 'destructive',
-      });
-    } finally {
-      setIsLoading(false);
-    }
-  }, [toast]);
+  
+  // Local state to handle form inputs before saving
+  const [formData, setFormData] = useState<PlatformPaymentSettings>({});
 
   useEffect(() => {
-    loadSettings();
-  }, [loadSettings]);
+    if (settings) {
+      setFormData(settings);
+    }
+  }, [settings]);
 
   const handleTestStripe = async () => {
-    if (!settings.stripe_secret_key || !settings.stripe_publishable_key) {
-      toast({
-        title: 'Missing Credentials',
-        description: 'Please enter both secret and publishable keys',
-        variant: 'destructive',
-      });
+    if (!formData.stripe_secret_key || !formData.stripe_publishable_key) {
+      toast.error('Please enter both secret and publishable keys');
       return;
     }
 
@@ -87,8 +44,8 @@ export function PlatformPaymentSettings() {
     try {
       // In a real implementation, this would call an Edge Function to test the Stripe connection
       // For now, we'll just validate the key format
-      const isTestKey = settings.stripe_secret_key.startsWith('sk_test_');
-      const isLiveKey = settings.stripe_secret_key.startsWith('sk_live_');
+      const isTestKey = formData.stripe_secret_key.startsWith('sk_test_');
+      const isLiveKey = formData.stripe_secret_key.startsWith('sk_live_');
 
       if (!isTestKey && !isLiveKey) {
         setStripeTestResult({
@@ -112,48 +69,15 @@ export function PlatformPaymentSettings() {
   };
 
   const handleSave = async () => {
-    setIsSaving(true);
-
     try {
-      // Check if record exists
-      const { data: existing } = await supabase
-        .from('platform_payment_settings')
-        .select('id')
-        .single();
-
-      if (existing) {
-        // Update
-        const { error } = await supabase
-          .from('platform_payment_settings')
-          .update(settings)
-          .eq('id', existing.id);
-
-        if (error) throw error;
-      } else {
-        // Insert
-        const { error } = await supabase
-          .from('platform_payment_settings')
-          .insert([settings]);
-
-        if (error) throw error;
-      }
-
-      toast({
-        title: 'Success',
-        description: 'Platform payment settings saved successfully',
-      });
-
-      loadSettings();
+       await updateSettings.mutateAsync(formData);
+       refetch();
     } catch (error) {
-      toast({
-        title: 'Error',
-        description: error instanceof Error ? error.message : 'Failed to save settings',
-        variant: 'destructive',
-      });
-    } finally {
-      setIsSaving(false);
+      // Toast handled by mutation
     }
   };
+
+  const isSaving = updateSettings.isPending;
 
   if (isLoading) {
     return (
@@ -207,8 +131,8 @@ export function PlatformPaymentSettings() {
                   id="stripe-secret-key"
                   type="password"
                   placeholder="sk_test_... or sk_live_..."
-                  value={settings.stripe_secret_key || ''}
-                  onChange={(e) => setSettings({ ...settings, stripe_secret_key: e.target.value })}
+                  value={formData.stripe_secret_key || ''}
+                  onChange={(e) => setFormData({ ...formData, stripe_secret_key: e.target.value })}
                 />
                 <p className="text-sm text-muted-foreground">
                   Get from: https://dashboard.stripe.com/apikeys
@@ -220,8 +144,8 @@ export function PlatformPaymentSettings() {
                 <Input
                   id="stripe-publishable-key"
                   placeholder="pk_test_... or pk_live_..."
-                  value={settings.stripe_publishable_key || ''}
-                  onChange={(e) => setSettings({ ...settings, stripe_publishable_key: e.target.value })}
+                  value={formData.stripe_publishable_key || ''}
+                  onChange={(e) => setFormData({ ...formData, stripe_publishable_key: e.target.value })}
                 />
               </div>
 
@@ -231,8 +155,8 @@ export function PlatformPaymentSettings() {
                   id="stripe-webhook-secret"
                   type="password"
                   placeholder="whsec_..."
-                  value={settings.stripe_webhook_secret || ''}
-                  onChange={(e) => setSettings({ ...settings, stripe_webhook_secret: e.target.value })}
+                  value={formData.stripe_webhook_secret || ''}
+                  onChange={(e) => setFormData({ ...formData, stripe_webhook_secret: e.target.value })}
                 />
                 <p className="text-sm text-muted-foreground">
                   Configure webhooks: https://dashboard.stripe.com/webhooks
@@ -248,8 +172,8 @@ export function PlatformPaymentSettings() {
                 </div>
                 <Switch
                   id="stripe-test-mode"
-                  checked={settings.stripe_is_test_mode || false}
-                  onCheckedChange={(checked) => setSettings({ ...settings, stripe_is_test_mode: checked })}
+                  checked={formData.stripe_is_test_mode || false}
+                  onCheckedChange={(checked) => setFormData({ ...formData, stripe_is_test_mode: checked })}
                 />
               </div>
 
@@ -260,8 +184,8 @@ export function PlatformPaymentSettings() {
                 </div>
                 <Switch
                   id="stripe-enabled"
-                  checked={settings.stripe_enabled || false}
-                  onCheckedChange={(checked) => setSettings({ ...settings, stripe_enabled: checked })}
+                  checked={formData.stripe_enabled || false}
+                  onCheckedChange={(checked) => setFormData({ ...formData, stripe_enabled: checked })}
                 />
               </div>
 
@@ -319,8 +243,8 @@ export function PlatformPaymentSettings() {
                 <Input
                   id="bank-name"
                   placeholder="e.g., Kenya Commercial Bank (KCB)"
-                  value={settings.bank_name || ''}
-                  onChange={(e) => setSettings({ ...settings, bank_name: e.target.value })}
+                  value={formData.bank_name || ''}
+                  onChange={(e) => setFormData({ ...formData, bank_name: e.target.value })}
                 />
               </div>
 
@@ -329,8 +253,8 @@ export function PlatformPaymentSettings() {
                 <Input
                   id="bank-account-name"
                   placeholder="e.g., BrightPath Platform Ltd"
-                  value={settings.bank_account_name || ''}
-                  onChange={(e) => setSettings({ ...settings, bank_account_name: e.target.value })}
+                  value={formData.bank_account_name || ''}
+                  onChange={(e) => setFormData({ ...formData, bank_account_name: e.target.value })}
                 />
               </div>
 
@@ -339,8 +263,8 @@ export function PlatformPaymentSettings() {
                 <Input
                   id="bank-account-number"
                   placeholder="e.g., 1234567890"
-                  value={settings.bank_account_number || ''}
-                  onChange={(e) => setSettings({ ...settings, bank_account_number: e.target.value })}
+                  value={formData.bank_account_number || ''}
+                  onChange={(e) => setFormData({ ...formData, bank_account_number: e.target.value })}
                 />
               </div>
 
@@ -350,8 +274,8 @@ export function PlatformPaymentSettings() {
                   <Input
                     id="bank-swift"
                     placeholder="e.g., KCBLKENXXXX"
-                    value={settings.bank_swift_code || ''}
-                    onChange={(e) => setSettings({ ...settings, bank_swift_code: e.target.value })}
+                    value={formData.bank_swift_code || ''}
+                    onChange={(e) => setFormData({ ...formData, bank_swift_code: e.target.value })}
                   />
                 </div>
 
@@ -360,8 +284,8 @@ export function PlatformPaymentSettings() {
                   <Input
                     id="bank-branch"
                     placeholder="e.g., Westlands Branch"
-                    value={settings.bank_branch_name || ''}
-                    onChange={(e) => setSettings({ ...settings, bank_branch_name: e.target.value })}
+                    value={formData.bank_branch_name || ''}
+                    onChange={(e) => setFormData({ ...formData, bank_branch_name: e.target.value })}
                   />
                 </div>
               </div>
@@ -375,8 +299,8 @@ export function PlatformPaymentSettings() {
                 </div>
                 <Switch
                   id="bank-enabled"
-                  checked={settings.bank_enabled || false}
-                  onCheckedChange={(checked) => setSettings({ ...settings, bank_enabled: checked })}
+                  checked={formData.bank_enabled || false}
+                  onCheckedChange={(checked) => setFormData({ ...formData, bank_enabled: checked })}
                 />
               </div>
 

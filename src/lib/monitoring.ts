@@ -64,7 +64,7 @@ class MonitoringService {
 
       this.initialized = true;
     } catch (error) {
-      // Monitoring initialization failed
+      if (import.meta.env.DEV) console.warn('[Monitoring] Initialization failed:', error);
     }
   }
 
@@ -82,7 +82,7 @@ class MonitoringService {
         tracesSampleRate: config.sampleRate || 0.1,
       });
     } catch (e) {
-      // Sentry not available
+      if (import.meta.env.DEV) console.warn('[Monitoring] Sentry not available');
     }
   }
 
@@ -97,7 +97,7 @@ class MonitoringService {
         LogRocket.default.init(config.dsn);
       }
     } catch (e) {
-      // LogRocket not available
+      if (import.meta.env.DEV) console.warn('[Monitoring] LogRocket not available');
     }
   }
 
@@ -118,7 +118,7 @@ class MonitoringService {
         sessionSampleRate: config.sampleRate ? config.sampleRate * 100 : 10,
       });
     } catch (e) {
-      // Datadog not available
+      if (import.meta.env.DEV) console.warn('[Monitoring] Datadog not available');
     }
   }
 
@@ -134,7 +134,7 @@ class MonitoringService {
         releaseStage: config.environment || "production",
       });
     } catch (e) {
-      // Bugsnag not available
+      if (import.meta.env.DEV) console.warn('[Monitoring] Bugsnag not available');
     }
   }
 
@@ -162,7 +162,7 @@ class MonitoringService {
           break;
       }
     } catch (e) {
-      // Failed to capture error
+      if (import.meta.env.DEV) console.warn('[Monitoring] Failed to capture error:', e);
     }
   }
 
@@ -179,7 +179,7 @@ class MonitoringService {
         Sentry.setExtras(context.extra);
       }
       Sentry.captureException(error);
-    }).catch(() => {});
+    }).catch((e) => { if (import.meta.env.DEV) console.warn('[Monitoring] Sentry capture failed:', e); });
   }
 
   private captureLogRocketError(error: Error, context?: ErrorContext) {
@@ -195,7 +195,7 @@ class MonitoringService {
         tags: context?.tags,
         extra: context?.extra,
       });
-    }).catch(() => {});
+    }).catch((e) => { if (import.meta.env.DEV) console.warn('[Monitoring] LogRocket capture failed:', e); });
   }
 
   private captureDatadogError(error: Error, context?: ErrorContext) {
@@ -212,7 +212,7 @@ class MonitoringService {
         ...context?.tags,
         ...context?.extra,
       });
-    }).catch(() => {});
+    }).catch((e) => { if (import.meta.env.DEV) console.warn('[Monitoring] Datadog capture failed:', e); });
   }
 
   private captureBugsnagError(error: Error, context?: ErrorContext) {
@@ -229,7 +229,7 @@ class MonitoringService {
           event.addMetadata("extra", context.extra);
         }
       });
-    }).catch(() => {});
+    }).catch((e) => { if (import.meta.env.DEV) console.warn('[Monitoring] Bugsnag capture failed:', e); });
   }
 
   /**
@@ -245,7 +245,7 @@ class MonitoringService {
         case "sentry":
           {
             const moduleName = `@${"sentry"}/react`;
-            import(/* @vite-ignore */ moduleName).then((Sentry) => Sentry.setUser(user || null)).catch(() => {});
+            import(/* @vite-ignore */ moduleName).then((Sentry) => Sentry.setUser(user || null)).catch((e) => { if (import.meta.env.DEV) console.warn('[Monitoring] setUser failed:', e); });
           }
           break;
         case "logrocket":
@@ -256,7 +256,7 @@ class MonitoringService {
                 name: user.name,
                 email: user.email,
               })
-            ).catch(() => {});
+            ).catch((e) => { if (import.meta.env.DEV) console.warn('[Monitoring] setUser failed:', e); });
           }
           break;
         case "datadog":
@@ -264,7 +264,7 @@ class MonitoringService {
             const moduleName = `@${"datadog"}/browser-rum`;
             import(/* @vite-ignore */ moduleName).then(({ datadogRum }) =>
               datadogRum.setUser(user || {})
-            ).catch(() => {});
+            ).catch((e) => { if (import.meta.env.DEV) console.warn('[Monitoring] setUser failed:', e); });
           }
           break;
         case "bugsnag":
@@ -272,12 +272,12 @@ class MonitoringService {
             const moduleName = `@${"bugsnag"}/js`;
             import(/* @vite-ignore */ moduleName).then((Bugsnag) =>
               Bugsnag.default.setUser(user.id, user.email, user.name)
-            ).catch(() => {});
+            ).catch((e) => { if (import.meta.env.DEV) console.warn('[Monitoring] setUser failed:', e); });
           }
           break;
       }
     } catch (e) {
-      // Failed to set user
+      if (import.meta.env.DEV) console.warn('[Monitoring] Failed to set user:', e);
     }
   }
 
@@ -299,7 +299,7 @@ class MonitoringService {
                 level: "info",
                 extra: properties,
               })
-            ).catch(() => {});
+            ).catch((e) => { if (import.meta.env.DEV) console.warn('[Monitoring] trackEvent failed:', e); });
           }
           break;
         case "logrocket":
@@ -307,7 +307,7 @@ class MonitoringService {
             const moduleName = "logrocket";
             import(/* @vite-ignore */ moduleName).then((LogRocket) =>
               LogRocket.default.track(name, properties)
-            ).catch(() => {});
+            ).catch((e) => { if (import.meta.env.DEV) console.warn('[Monitoring] trackEvent failed:', e); });
           }
           break;
         case "datadog":
@@ -315,7 +315,7 @@ class MonitoringService {
             const moduleName = `@${"datadog"}/browser-rum`;
             import(/* @vite-ignore */ moduleName).then(({ datadogRum }) =>
               datadogRum.addAction(name, properties)
-            ).catch(() => {});
+            ).catch((e) => { if (import.meta.env.DEV) console.warn('[Monitoring] trackEvent failed:', e); });
           }
           break;
         case "bugsnag":
@@ -323,7 +323,7 @@ class MonitoringService {
           break;
       }
     } catch (e) {
-      // Failed to track event
+      if (import.meta.env.DEV) console.warn('[Monitoring] Failed to track event:', e);
     }
   }
 }

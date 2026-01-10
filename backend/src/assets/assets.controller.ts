@@ -61,9 +61,24 @@ export class AssetsController {
   @Roles(UserRole.ADMIN, UserRole.TEACHER)
   findAll(
     @Request() req: { user: { sub: string } },
-    @Query() query: any,
+    @Query()
+    query: {
+      category_id?: string;
+      status?: string;
+      assigned_to?: string;
+      search?: string;
+      page?: string;
+      limit?: string;
+    },
   ) {
-    const { category_id, status, assigned_to, search, page = 1, limit = 20 } = query;
+    const {
+      category_id,
+      status,
+      assigned_to,
+      search,
+      page = '1',
+      limit = '20',
+    } = query;
     return this.assetsService.findAll({
       userId: req.user.sub,
       categoryId: category_id,
@@ -77,10 +92,7 @@ export class AssetsController {
 
   @Get(':id')
   @Roles(UserRole.ADMIN, UserRole.TEACHER)
-  findOne(
-    @Param('id') id: string,
-    @Request() req: { user: { sub: string } },
-  ) {
+  findOne(@Param('id') id: string, @Request() req: { user: { sub: string } }) {
     return this.assetsService.findOne(id, req.user.sub);
   }
 
@@ -105,10 +117,7 @@ export class AssetsController {
 
   @Delete(':id')
   @Roles(UserRole.ADMIN)
-  remove(
-    @Param('id') id: string,
-    @Request() req: { user: { sub: string } },
-  ) {
+  remove(@Param('id') id: string, @Request() req: { user: { sub: string } }) {
     return this.assetsService.remove(id, req.user.sub);
   }
 
@@ -135,7 +144,14 @@ export class AssetsController {
   @Post('transfer')
   @Roles(UserRole.ADMIN)
   transferAssets(
-    @Body() data: { transfers: Array<{ asset_id: string; to_user: string; to_location?: string }> },
+    @Body()
+    data: {
+      transfers: Array<{
+        asset_id: string;
+        to_user: string;
+        to_location?: string;
+      }>;
+    },
     @Request() req: { user: { sub: string } },
   ) {
     return this.assetsService.transferAssets(data.transfers, req.user.sub);

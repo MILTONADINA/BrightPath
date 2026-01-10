@@ -57,6 +57,6 @@ export const BreadcrumbPage = ({ children, className }: { children: React.ReactN
 
 export const BreadcrumbCurrentLink = BreadcrumbPage;
 
-export const BreadcrumbSeparator = ({ children }: { children?: React.ReactNode }) => (
-  <span>{children || "/"}</span>
+export const BreadcrumbSeparator = ({ children, className }: { children?: React.ReactNode; className?: string }) => (
+  <span className={className}>{children || "/"}</span>
 );

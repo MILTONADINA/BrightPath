@@ -24,7 +24,7 @@ precacheAndRoute(self.__WB_MANIFEST || []);
 // ============================================
 
 self.addEventListener("sync", (event) => {
-  console.log("[SW] Background sync event:", event.tag);
+  // console.log("[SW] Background sync event:", event.tag);
 
   if (event.tag === "attendance-sync") {
     event.waitUntil(syncAttendance());
@@ -39,7 +39,7 @@ self.addEventListener("sync", (event) => {
  * Sync attendance records
  */
 async function syncAttendance() {
-  console.log("[SW] Syncing attendance...");
+  // console.log("[SW] Syncing attendance...");
 
   try {
     const db = await openIndexedDB();
@@ -62,7 +62,7 @@ async function syncAttendance() {
         if (response.ok) {
           // Remove from queue
           await db.delete("syncQueue", item.id);
-          console.log("[SW] ✓ Attendance synced:", item.id);
+          // console.log("[SW] ✓ Attendance synced:", item.id);
         }
       } catch (error) {
         console.error("[SW] ✗ Attendance sync failed:", error);
@@ -77,7 +77,7 @@ async function syncAttendance() {
  * Sync grades
  */
 async function syncGrades() {
-  console.log("[SW] Syncing grades...");
+  // console.log("[SW] Syncing grades...");
 
   try {
     const db = await openIndexedDB();
@@ -99,7 +99,7 @@ async function syncGrades() {
 
         if (response.ok) {
           await db.delete("syncQueue", item.id);
-          console.log("[SW] ✓ Grade synced:", item.id);
+          // console.log("[SW] ✓ Grade synced:", item.id);
         }
       } catch (error) {
         console.error("[SW] ✗ Grade sync failed:", error);
@@ -114,7 +114,7 @@ async function syncGrades() {
  * Sync messages
  */
 async function syncMessages() {
-  console.log("[SW] Syncing messages...");
+  // console.log("[SW] Syncing messages...");
 
   try {
     const db = await openIndexedDB();
@@ -136,7 +136,7 @@ async function syncMessages() {
 
         if (response.ok) {
           await db.delete("syncQueue", item.id);
-          console.log("[SW] ✓ Message synced:", item.id);
+          // console.log("[SW] ✓ Message synced:", item.id);
         }
       } catch (error) {
         console.error("[SW] ✗ Message sync failed:", error);
@@ -147,6 +147,19 @@ async function syncMessages() {
   }
 }
 
+// ... (rest of the file)
+
+self.addEventListener("install", (event) => {
+  // console.log("[SW] Service Worker installing...");
+  self.skipWaiting();
+});
+
+self.addEventListener("activate", (event) => {
+  // console.log("[SW] Service Worker activating...");
+  event.waitUntil(clients.claim());
+});
+
+// console.log("[SW] Service Worker loaded");
 /**
  * Open IndexedDB in Service Worker context
  */
@@ -244,13 +257,13 @@ self.addEventListener("notificationclick", (event) => {
 // ============================================
 
 self.addEventListener("install", (event) => {
-  console.log("[SW] Service Worker installing...");
+  // console.log("[SW] Service Worker installing...");
   self.skipWaiting();
 });
 
 self.addEventListener("activate", (event) => {
-  console.log("[SW] Service Worker activating...");
+  // console.log("[SW] Service Worker activating...");
   event.waitUntil(clients.claim());
 });
 
-console.log("[SW] Service Worker loaded");
+// console.log("[SW] Service Worker loaded");

@@ -1,11 +1,15 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import CircularProgress from "@mui/material/CircularProgress";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { backendApi } from "@/lib/backend-api";
-import { supabase } from "@/integrations/supabase/client";
-import { useToast } from "@/hooks/use-toast";
+import { getUser as getCurrentUser } from "@/lib/auth/authService";
+import {
+  loadCountryPresets as apiLoadCountryPresets,
+  getCountryPresetDetails,
+  initializeOrganization,
+} from "@/lib/api/org-basics";
+import { useToast } from "@/hooks/useToast";
 import {
   Card,
   CardContent,
@@ -27,7 +31,6 @@ import type { OnboardingStepProps } from "@/types/onboarding";
 import { TIMEZONES } from "@/lib/constants/timezones";
 import { LOCALES } from "@/lib/constants/locales";
 
-// ... (Schema update)
 const orgBasicsSchema = z.object({
   // Basic info
   orgName: z
@@ -114,42 +117,46 @@ export function OrgBasicsStep({ onNext }: OnboardingStepProps) {
       locale: "en-US",
       timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
     },
-    mode: "onChange", // Validate on change to update isValid
+    mode: "onTouched", // Validate on blur for touched fields, always validate on submit
   });
 
-  // Handler for when form validation fails
+  // Handler for when form validation fails - MUST be synchronous for react-hook-form
   const onInvalid = (formErrors: typeof errors) => {
+    // Log all validation errors (synchronous version)
+    const errorMessages = Object.entries(formErrors).reduce((acc, [key, value]) => {
+      acc[key] = (value as { message?: string })?.message || 'Unknown error';
+      return acc;
+    }, {} as Record<string, string>);
+    
+    // Use console.warn directly for immediate feedback (prodConsole requires async import)
+    console.warn("[OrgBasicsStep] Form validation failed:", errorMessages);
+    
+    // Get first error message for toast
     const firstError = Object.values(formErrors)[0];
     let errorMessage = "Please fill in all required fields correctly.";
     
     if (firstError && "message" in firstError) {
       errorMessage = (firstError as { message: string }).message || errorMessage;
     }
+    
+    // List which fields have errors
+    const fieldNames = Object.keys(formErrors).join(", ");
 
     toast({
       title: "Validation Error",
-      description: errorMessage,
+      description: `${errorMessage} (Fields: ${fieldNames})`,
       variant: "destructive",
     });
   };
 
   const selectedCountry = watch("countryPresetId") ?? "";
 
-  const loadCountryPresets = async () => {
+  const loadData = useCallback(async () => {
     try {
-      const { data, error } = await supabase
-        .from("country_presets")
-        .select("id, name")
-        .order("name");
-
-      if (error) throw error;
-      setCountryPresets(
-        (data || []).map((p) => ({
-          id: p.id,
-          name: p.name || "Unknown Country",
-        }))
-      );
-    } catch (error: unknown) {
+      // Use API call instead of direct Supabase
+      const presets = await apiLoadCountryPresets();
+      setCountryPresets(presets);
+    } catch (error) {
       const { prodConsole } = await import("@/lib/production-logger");
       prodConsole.error("Failed to load country presets:", error);
       toast({
@@ -160,12 +167,11 @@ export function OrgBasicsStep({ onNext }: OnboardingStepProps) {
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [toast]);
 
   useEffect(() => {
-    loadCountryPresets();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    loadData();
+  }, [loadData]);
 
   // Auto-load timezone and locale when country is selected
   useEffect(() => {
@@ -173,18 +179,7 @@ export function OrgBasicsStep({ onNext }: OnboardingStepProps) {
 
     const loadCountryDetails = async () => {
       try {
-        // Use actual DB columns: timezone, date_format, academic_structure (not 'formats')
-        const { data: countryPreset, error } = await supabase
-          .from("country_presets")
-          .select("currency, timezone")
-          .eq("id", selectedCountry)
-          .maybeSingle();
-
-        if (error) {
-          const { prodConsole } = await import("@/lib/production-logger");
-          prodConsole.error("Failed to load country preset details:", error);
-          return;
-        }
+        const countryPreset = await getCountryPresetDetails(selectedCountry);
 
         if (!countryPreset) {
           const { prodConsole } = await import("@/lib/production-logger");
@@ -195,18 +190,16 @@ export function OrgBasicsStep({ onNext }: OnboardingStepProps) {
         // Auto-set timezone if available
         if (countryPreset.timezone) {
           setValue("timezone", countryPreset.timezone, {
-            shouldValidate: true,
+            shouldValidate: false,
           });
         }
 
         // Auto-set currency if available
         if (countryPreset.currency) {
           setValue("currency", countryPreset.currency, {
-            shouldValidate: true,
+            shouldValidate: false,
           });
         }
-
-        // Locale is already set to default 'en-US' in defaultValues
       } catch (error) {
         const { prodConsole } = await import("@/lib/production-logger");
         prodConsole.error("Error loading country details:", error);
@@ -226,37 +219,18 @@ export function OrgBasicsStep({ onNext }: OnboardingStepProps) {
           .trim()
           .replace(/[^a-z0-9]+/g, "-")
           .replace(/^-+|-+$/g, ""); // Remove leading/trailing hyphens
-        setValue("slug", slug, { shouldValidate: true });
+        setValue("slug", slug, { shouldValidate: false }); // Don't validate while typing
       }
     });
     return () => subscription.unsubscribe();
   }, [watch, setValue]);
-
-  useEffect(() => {
-    if (Object.keys(errors).length > 0) {
-      // Log error messages to avoid circular JSON structure issues
-      const errorMessages = Object.entries(errors).reduce((acc, [key, value]) => {
-        acc[key] = value?.message || 'Unknown error';
-        return acc;
-      }, {} as Record<string, string>);
-      console.error("DEBUG: Form Validation Errors:", errorMessages);
-    }
-  }, [errors]);
-
-  // When country changes, update currency if preset has it
-  // This logic is already partly in loadCountryDetails but we need to ensure it persists
-  // The loadCountryDetails effect above handles it via setValue("currency"...) if found.
-  // We just need to ensure the form has a default currency if nothing selected.
-
 
   const onSubmit = async (data: OrgBasicsForm) => {
     const { prodConsole } = await import("@/lib/production-logger");
     prodConsole.info("onSubmit called with data:", data);
     setIsSaving(true);
     try {
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
+      const user = await getCurrentUser();
       if (!user) {
         toast({
           title: "Authentication Required",
@@ -276,385 +250,48 @@ export function OrgBasicsStep({ onNext }: OnboardingStepProps) {
       const setupType = (user.user_metadata as UserMetadata)?.setup_type;
       const isGroupSignup = setupType === "group";
 
-      // Check if profile exists
-      const { data: profile, error: profileError } = await supabase
-        .from("profiles")
-        .select("tenant_id, full_name, email")
-        .eq("id", user.id)
-        .maybeSingle();
+      const payload = {
+        setupType: isGroupSignup ? 'group' : 'standalone' as 'group' | 'standalone',
+        orgName: data.orgName,
+        slug: data.slug,
+        countryPresetId: data.countryPresetId,
+        currency: data.currency,
+        timezone: data.timezone,
+        locale: data.locale,
+        address: data.address,
+        city: data.city,
+        postalCode: data.postalCode,
+        phone: data.phone,
+        email: data.email,
+        website: data.website,
+        principalName: data.principalName,
+        establishedYear: data.establishedYear,
+        curriculum: data.curriculum,
+        boardingType: data.boardingType,
+        gender: data.gender,
+        capacity: data.capacity,
+      };
 
-      let tenantId: string;
-
-      // If no profile exists, create tenant and profile first
-      if (
-        !profile ||
-        (profileError &&
-          "code" in profileError &&
-          profileError.code === "PGRST116")
-      ) {
-        // Get user metadata for name/email
-        const fullName =
-          (user.user_metadata as UserMetadata)?.full_name ||
-          user.email?.split("@")[0] ||
-          "User";
-        const userEmail = user.email || "";
-
-        // Get country preset details
-        const { data: countryPreset, error: countryPresetError } =
-          await supabase
-            .from("country_presets")
-            .select("id, currency")
-            .eq("id", data.countryPresetId)
-            .maybeSingle();
-
-        if (countryPresetError) {
-          const { prodConsole } = await import("@/lib/production-logger");
-          prodConsole.error(
-            "Error fetching country preset:",
-            countryPresetError
-          );
-          throw new Error(
-            `Failed to load country preset: ${countryPresetError.message}`
-          );
-        }
-
-        if (!countryPreset) {
-          throw new Error("Selected country preset not found");
-        }
-
-        // Currency is now from the form
-        const currencyCode = data.currency || countryPreset?.currency || "KES";
-
-        // Extract country code from id (e.g. "KE")
-        const countryCode = countryPreset.id || "KE";
-
-        // Use different RPC for group vs standalone signup
-        // RPC returns JSON object with: { success, tenant_id, organization_id?, user_id, message }
-        let initData: {
-          success?: boolean;
-          tenant_id?: string;
-          organization_id?: string;
-          school_id?: string;
-          user_id?: string;
-          message?: string;
-        } | null;
-        let initError: {
-          code?: string;
-          message?: string;
-          details?: string;
-          hint?: string;
-        } | null;
-
-        if (isGroupSignup) {
-          // Group signup: Create tenant WITHOUT school initially
-          const result = await supabase.rpc(
-            "initialize_tenant_for_group_signup",
-            {
-              p_organization_name: data.orgName,  // FIXED: was p_org_name
-              p_country_code: countryCode,
-              p_currency: currencyCode,
-              p_full_name: fullName,
-              p_email: userEmail,
-            }
-          );
-          initData = result.data;
-          initError = result.error;
-
-          // NEW: Auto-create first school for group users during onboarding
-          // This ensures they can complete onboarding steps (like academic structure)
-          // They can add more schools later from owner dashboard
-          if (!initError && initData?.tenant_id) {  // FIXED: was initData[0]?.tenant_id
-            const { prodConsole } = await import("@/lib/production-logger");
-            prodConsole.info("Creating first school for group user during onboarding");
-
-            const { data: schoolData, error: schoolError } = await supabase
-              .from("organizations")
-              .insert({
-                tenant_id: initData.tenant_id,  // FIXED: was initData[0].tenant_id
-                name: data.orgName,
-                type: "secondary", // Maps to institution_level type
-                is_active: true,
-              })
-              .select("id")
-              .single();
-
-            if (schoolError) {
-              prodConsole.error("Failed to create first school for group user:", schoolError);
-              // Don't throw - user can add schools later from owner dashboard
-            } else if (schoolData) {
-              // Add school_id to result so it gets assigned to profile
-              initData.school_id = schoolData.id;  // FIXED: was initData[0].school_id
-              prodConsole.info("Successfully created first school for group user:", schoolData.id);
-            }
-          }
-        } else {
-          // Standalone signup: Create tenant WITH school
-          const result = await supabase.rpc("initialize_tenant_for_signup", {
-            p_school_name: data.orgName,
-            p_country_code: countryCode,
-            p_currency: currencyCode,
-            p_school_type: "secondary", // Default, can be changed later
-            p_full_name: fullName,
-            p_email: userEmail,
-          });
-          initData = result.data;
-          initError = result.error;
-
-          // Map organization_id to school_id for consistency
-          if (initData?.organization_id) {
-            initData.school_id = initData.organization_id;
-          }
-        }
-
-        if (initError || !initData) {
-          // Provide more helpful error message for database type issues
-          let errorMessage =
-            initError?.message || "Failed to create organization";
-
-          // Handle specific error cases with user-friendly messages
-          if (
-            errorMessage.includes("institution_level") ||
-            errorMessage.includes("does not exist")
-          ) {
-            errorMessage =
-              "Database configuration error: The institution_level type is missing. Please contact support or check database migrations.";
-          } else if (
-            errorMessage.includes("Not authenticated") ||
-            initError?.code === "PGRST301"
-          ) {
-            errorMessage =
-              "Your session has expired. Please refresh the page and try again.";
-          } else if (
-            errorMessage.includes("tenant_id") ||
-            errorMessage.includes("NOT NULL")
-          ) {
-            errorMessage =
-              "Failed to create organization due to missing required data. Please try again or contact support.";
-          } else if (initError?.code === "23505") {
-            // Unique constraint violation
-            errorMessage =
-              "An organization with this name already exists. Please use a different name.";
-          } else if (initError?.code === "23503") {
-            // Foreign key violation
-            errorMessage = "Database integrity error. Please contact support.";
-          }
-
-          // Log full error details for debugging
-          const { prodConsole } = await import("@/lib/production-logger");
-          prodConsole.error("Failed to initialize tenant for signup:", {
-            code: initError?.code,
-            message: initError?.message,
-            details: initError?.details,
-            hint: initError?.hint,
-            isGroupSignup,
-          });
-
-          throw new Error(errorMessage);
-        }
-
-        tenantId = initData?.tenant_id;  // FIXED: was initData[0]?.tenant_id
-        if (!tenantId) {
-          throw new Error("Failed to get tenant ID after creation");
-        }
-
-        // CRITICAL: Assign user role after tenant creation
-        // This is required for the dashboard to know where to redirect the user
-        const roleToAssign = isGroupSignup ? "owner" : "school_admin";
-        try {
-          await backendApi.post('/user-roles/upsert', {
-            user_id: user.id,
-            role: roleToAssign,
-            tenant_id: tenantId,
-          });
-        } catch (roleErr) {
-          const { prodConsole } = await import("@/lib/production-logger");
-          prodConsole.error("Failed to assign user role:", roleErr);
-          // Don't throw - role may have been created by trigger, continue anyway
-        }
-
-        // CRITICAL: Update user profile with tenant_id (and school_id for standalone)
-        const schoolId = initData?.school_id || null;
-        try {
-          await backendApi.post('/profiles/upsert', {
-            id: user.id,
-            tenant_id: tenantId,
-            school_id: schoolId,
-            full_name: fullName,
-            email: userEmail,
-          });
-        } catch (profileErr) {
-          const { prodConsole } = await import("@/lib/production-logger");
-          prodConsole.error("Failed to update profile:", profileErr);
-          // Don't throw - profile may exist, continue anyway
-        }
-
-        // Wait a moment for profile to be available
-        await new Promise((resolve) => setTimeout(resolve, 500));
-      } else {
-        if (!profile.tenant_id) {
-          throw new Error("No tenant found in profile");
-        }
-        tenantId = profile.tenant_id as string;
-      }
-
-      // Update tenant slug if it changed
-      // This is allowed since we enabled RLS on tenants table for authenticated users
-      if (tenantId && data.slug) {
-        const { error: slugError } = await supabase
-          .from("tenants")
-          .update({ slug: data.slug })
-          .eq("id", tenantId);
-
-        if (slugError) {
-          const { prodConsole } = await import("@/lib/production-logger");
-          prodConsole.error("Failed to update tenant slug:", slugError);
-          // We don't block progress on this, as the tenant is created/valid
-        }
-      }
-
-      // Update tenant with selected country code and org name
-      // Safely fetch country code first
-      let countryCode: string | undefined;
-      if (data.countryPresetId) {
-        const { data: preset } = await supabase
-          .from("country_presets")
-          .select("id")
-          .eq("id", data.countryPresetId)
-          .maybeSingle();
-        countryCode = preset?.id;
-      }
-
-      // We intentionally update country_code, as country_preset_id does not exist on tenants table
-      // Don't throw if this fails - it might be an RLS issue
-      const { error: tenantError } = await supabase
-        .from("tenants")
-        .update({
-          name: data.orgName,
-          country_code: countryCode,
-        })
-        .eq("id", tenantId);
-
-      if (tenantError) {
-        const { prodConsole } = await import("@/lib/production-logger");
-        prodConsole.error("Failed to update tenant details:", tenantError);
-        // Continue even if tenant update fails
-      }
-
-      // Update organization with all the collected details
-      // Get the organization ID from the tenant's default/first organization
-      const { data: orgs, error: orgsError } = await supabase
-        .from("organizations")
-        .select("id")
-        .eq("tenant_id", tenantId)
-        .limit(1);
-
-      if (orgsError) throw orgsError;
-
-      if (orgs && orgs.length > 0) {
-        const orgId = orgs[0].id;
-
-        // Update organization with comprehensive details
-        // Don't throw if this fails - it might be an RLS issue or constraint
-        const { error: orgUpdateError } = await supabase
-          .from("organizations")
-          .update({
-            name: data.orgName,
-            address: data.address || null,
-            city: data.city || null,
-            postal_code: data.postalCode || null,
-            phone: data.phone || null,
-            email: data.email || null,
-            website: data.website || null,
-            principal_name: data.principalName || null,
-            established_year: data.establishedYear || null,
-            settings: {
-              curriculum: data.curriculum || null,
-              boarding_type: data.boardingType || null,
-              gender: data.gender || null,
-              capacity: data.capacity || null,
-              // Preserve existing settings
-              ...((orgs[0] as { settings?: Record<string, unknown> }).settings || {}),
-            },
-          })
-          .eq("id", orgId);
-
-        if (orgUpdateError) {
-          const { prodConsole } = await import("@/lib/production-logger");
-          prodConsole.error("Failed to update organization:", orgUpdateError);
-          // Don't throw - this is enhancement data, continue anyway
-        }
-      }
-
-      // Save additional metadata to onboarding state
-      // Update or create onboarding state with tenant_id
-      const { data: existingState } = await supabase
-        .from("onboarding_state")
-        .select("id, metadata")
-        .eq("user_id", user.id)
-        .eq("persona", "school_admin")
-        .maybeSingle();
-
-      if (existingState) {
-        // Update existing state
-        const { error: stateError } = await supabase
-          .from("onboarding_state")
-          .update({
-            tenant_id: tenantId, // Ensure tenant_id is set
-            metadata: {
-              ...((existingState.metadata as Record<string, unknown>) || {}),
-              timezone: data.timezone,
-              locale: data.locale,
-              country_preset_id: data.countryPresetId,
-            },
-          })
-          .eq("id", existingState.id);
-
-        if (stateError) {
-          const { prodConsole } = await import("@/lib/production-logger");
-          prodConsole.error("Failed to update onboarding state:", stateError);
-          // Don't throw -- allow flow to proceed
-        }
-      } else {
-        // Create new onboarding state if it doesn't exist
-        // Set current_step to 1 since user just completed step 0 (org basics)
-        const { error: stateError } = await supabase
-          .from("onboarding_state")
-          .insert({
-            user_id: user.id,
-            tenant_id: tenantId,
-            persona: "school_admin",
-            current_step: 1, // User completed step 0, so move to step 1
-            total_steps: 9,
-            completed_steps: [0], // Mark step 0 as completed (INTEGER array)
-            skipped_steps: [],
-            metadata: {
-              timezone: data.timezone,
-              locale: data.locale,
-              country_preset_id: data.countryPresetId,
-            },
-          });
-
-        if (stateError) {
-          const { prodConsole } = await import("@/lib/production-logger");
-          prodConsole.error("Failed to create onboarding state:", stateError);
-          // Don't throw -- allow flow to proceed
-        }
-      }
+       // @ts-expect-error - setupType mismatch string literal 'group' vs 'standalone' | 'group' if inference fails
+      await initializeOrganization({
+        ...payload,
+        setupType: isGroupSignup ? 'group' : 'standalone'
+      });
 
       toast({
         title: "Success",
         description: "Organization basics saved successfully",
       });
 
-      onNext();
-    } catch (error: unknown) {
-      const { prodConsole } = await import("@/lib/production-logger");
+      // Refresh to load new tenant context
+      window.location.reload();
+      
+    } catch (error) {
       prodConsole.error("Failed to save org basics:", error);
+      const errorMessage = error instanceof Error ? error.message : "Failed to save organization basics";
       toast({
         title: "Error",
-        description:
-          (error instanceof Error ? error.message : String(error)) ||
-          "Failed to save organization basics",
+        description: errorMessage,
         variant: "destructive",
       });
     } finally {
@@ -723,7 +360,7 @@ export function OrgBasicsStep({ onNext }: OnboardingStepProps) {
             <Select
               value={selectedCountry || ""}
               onValueChange={(value: string) => {
-                setValue("countryPresetId", value, { shouldValidate: true });
+                setValue("countryPresetId", value);
               }}
               disabled={isLoading || countryPresets.length === 0}
             >
@@ -765,7 +402,7 @@ export function OrgBasicsStep({ onNext }: OnboardingStepProps) {
             <Label htmlFor="currency">Currency *</Label>
             <Select
               value={watch("currency") || ""}
-              onValueChange={(value) => setValue("currency", value, { shouldValidate: true })}
+              onValueChange={(value) => setValue("currency", value)}
             >
               <SelectTrigger id="currency">
                 <SelectValue placeholder="Select currency" />
@@ -791,7 +428,7 @@ export function OrgBasicsStep({ onNext }: OnboardingStepProps) {
             <Select
               value={watch("timezone") ?? undefined}
               onValueChange={(value: string) => {
-                setValue("timezone", value, { shouldValidate: true });
+                setValue("timezone", value);
               }}
             >
               <SelectTrigger id="timezone">
@@ -815,7 +452,7 @@ export function OrgBasicsStep({ onNext }: OnboardingStepProps) {
             <Select
               value={watch("locale") ?? undefined}
               onValueChange={(value: string) => {
-                setValue("locale", value, { shouldValidate: true });
+                setValue("locale", value);
               }}
             >
               <SelectTrigger id="locale">
@@ -929,7 +566,7 @@ export function OrgBasicsStep({ onNext }: OnboardingStepProps) {
               <Select
                 value={watch("curriculum") ?? ""}
                 onValueChange={(value: string) => {
-                  setValue("curriculum", value, { shouldValidate: true });
+                  setValue("curriculum", value);
                 }}
               >
                 <SelectTrigger id="curriculum">
@@ -962,7 +599,7 @@ export function OrgBasicsStep({ onNext }: OnboardingStepProps) {
                 <Select
                   value={watch("boardingType") ?? ""}
                   onValueChange={(value: "day" | "boarding" | "mixed") => {
-                    setValue("boardingType", value, { shouldValidate: true });
+                    setValue("boardingType", value);
                   }}
                 >
                   <SelectTrigger id="boardingType">
@@ -984,7 +621,7 @@ export function OrgBasicsStep({ onNext }: OnboardingStepProps) {
                 <Select
                   value={watch("gender") ?? ""}
                   onValueChange={(value: "co-ed" | "boys" | "girls") => {
-                    setValue("gender", value, { shouldValidate: true });
+                    setValue("gender", value);
                   }}
                 >
                   <SelectTrigger id="gender">

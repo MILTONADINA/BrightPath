@@ -4,7 +4,8 @@ import DeleteIcon from "@mui/icons-material/Delete";
 import DownloadIcon from "@mui/icons-material/Download";
 import SmartphoneIcon from "@mui/icons-material/Smartphone";
 import VisibilityIcon from "@mui/icons-material/Visibility";
-import { useInvoices } from "@/hooks/use-finance";
+import DescriptionIcon from "@mui/icons-material/Description";
+import { useInvoices, useDeleteInvoice } from "@/hooks/useFees";
 import {
   Table,
   TableBody,
@@ -15,12 +16,13 @@ import {
 } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { useToast } from "@/hooks/use-toast";
+import { EmptyState } from "@/components/shared/EmptyState";
+import { useToast } from "@/hooks/useToast";
 import { format } from "date-fns";
-import { useIsMobile } from "@/hooks/use-mobile";
+import { useIsMobile } from "@/hooks/useMobile";
 import { useNavigate } from "react-router-dom";
 import { InvoiceCard } from "./InvoiceCard";
-import { useGenerateInvoicePDF } from "@/hooks/use-pdf";
+import { useGenerateInvoicePDF } from "@/hooks/usePdf";
 import { INVOICE_STATUS } from "@/lib/constants/finance";
 import { MpesaPaymentDialog } from "@/components/fees/MpesaPaymentDialog";
 import { StripePaymentDialog } from "@/components/fees/StripePaymentDialog";
@@ -36,7 +38,8 @@ export default function InvoicesTable({ searchQuery }: InvoicesTableProps) {
   const navigate = useNavigate();
   const generateInvoicePDF = useGenerateInvoicePDF();
 
-  const { invoices: allInvoices, isLoading, deleteInvoice } = useInvoices();
+  const { data: allInvoices = [], isLoading } = useInvoices();
+  const { mutate: deleteInvoice } = useDeleteInvoice();
   
   // Payment dialog state
   const [selectedInvoice, setSelectedInvoice] = useState<Invoice | null>(null);
@@ -49,7 +52,7 @@ export default function InvoicesTable({ searchQuery }: InvoicesTableProps) {
     const searchLower = searchQuery.toLowerCase();
     return (
       invoice.invoice_number.toLowerCase().includes(searchLower) ||
-      invoice.students?.profiles?.full_name?.toLowerCase().includes(searchLower) ||
+      `${invoice.students?.first_name} ${invoice.students?.last_name}`.toLowerCase().includes(searchLower) ||
       invoice.students?.admission_number?.toLowerCase().includes(searchLower)
     );
   });
@@ -96,7 +99,7 @@ export default function InvoicesTable({ searchQuery }: InvoicesTableProps) {
       student_id: inv.student_id,
       term_id: inv.term_id || "",
       total_amount: inv.total_amount,
-      paid_amount: inv.paid_amount || 0,
+      paid_amount: inv.amount_paid || 0,
       status: inv.status as Invoice["status"],
       due_date: inv.due_date,
       created_at: inv.created_at,
@@ -124,7 +127,7 @@ export default function InvoicesTable({ searchQuery }: InvoicesTableProps) {
       <>
         <div className="space-y-3">
           {invoices?.map((invoice) => {
-            const balance = invoice.total_amount - (invoice.paid_amount || 0);
+            const balance = invoice.total_amount - (invoice.amount_paid || 0);
             const hasBalance = balance > 0 && invoice.status !== "paid" && invoice.status !== "cancelled";
             
             return (
@@ -132,6 +135,9 @@ export default function InvoicesTable({ searchQuery }: InvoicesTableProps) {
                 key={invoice.id}
                 invoice={{
                   ...invoice,
+                  paid_amount: invoice.amount_paid,
+                  // @ts-expect-error - Handling compat with InvoiceCard type
+                  student: invoice.students,
                   balance
                 }}
                 onView={(id) => {
@@ -162,9 +168,11 @@ export default function InvoicesTable({ searchQuery }: InvoicesTableProps) {
             );
           })}
           {(!invoices || invoices.length === 0) && (
-            <div className="text-center py-12 border rounded-lg">
-              <p className="text-muted-foreground">No invoices found</p>
-            </div>
+            <EmptyState
+              icon={DescriptionIcon}
+              title="No invoices found"
+              description="No invoices match your search criteria."
+            />
           )}
         </div>
         
@@ -209,116 +217,122 @@ export default function InvoicesTable({ searchQuery }: InvoicesTableProps) {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {invoices?.map((invoice) => {
-              const balance = invoice.total_amount - (invoice.paid_amount || 0);
-              const hasBalance = balance > 0 && invoice.status !== "paid" && invoice.status !== "cancelled";
-              
-              return (
-                <TableRow key={invoice.id} data-testid="invoice-row">
-                  <TableCell className="font-medium">
-                    {invoice.invoice_number}
-                  </TableCell>
-                  <TableCell>
-                    {invoice.students?.profiles?.full_name}
-                    <br />
-                    <span className="text-xs text-muted-foreground">
-                      {invoice.students?.admission_number}
-                    </span>
-                  </TableCell>
-                  <TableCell>${invoice.total_amount.toLocaleString()}</TableCell>
-                  <TableCell>
-                    ${(invoice.paid_amount || 0).toLocaleString()}
-                  </TableCell>
-                  <TableCell>
-                    $
-                    {balance.toLocaleString()}
-                  </TableCell>
-                  <TableCell>
-                    {invoice.due_date
-                      ? format(new Date(invoice.due_date), "PP")
-                      : "-"}
-                  </TableCell>
-                  <TableCell>{getStatusBadge(invoice.status)}</TableCell>
-                  <TableCell className="text-right">
-                    <div className="flex justify-end gap-2 flex-wrap">
-                      {hasBalance && (
-                        <>
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => handleMpesaPayment(invoice)}
-                            aria-label="Pay with M-Pesa"
-                            data-testid="pay-with-mpesa-button"
-                          >
-                            <SmartphoneIcon className="h-4 w-4 mr-1" />
-                            Pay with M-Pesa
-                          </Button>
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => handleStripePayment(invoice)}
-                            aria-label="Pay with Card"
-                            data-testid="pay-with-card-button"
-                          >
-                            <CreditCardIcon className="h-4 w-4 mr-1" />
-                            Pay with Card
-                          </Button>
-                        </>
-                      )}
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        aria-label="View invoice"
-                        onClick={() => navigate(`/invoice/${invoice.id}`)}
-                      >
-                        <VisibilityIcon className="h-4 w-4" aria-hidden="true" />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        aria-label="Download invoice"
-                        onClick={() => {
-                          generateInvoicePDF.mutate(invoice.id, {
-                            onSuccess: () => {
-                              toast({
-                                title: "Success",
-                                description: "Invoice PDF generated successfully",
-                              });
-                            },
-                            onError: (error: Error) => {
-                              toast({
-                                title: "Error",
-                                description:
-                                  error.message ||
-                                  "Failed to generate invoice PDF",
-                                variant: "destructive",
-                              });
-                            },
-                          });
-                        }}
-                      >
-                        <DownloadIcon className="h-4 w-4" aria-hidden="true" />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        onClick={() => handleDelete(invoice.id)}
-                        aria-label="Delete invoice"
-                      >
-                        <DeleteIcon className="h-4 w-4" aria-hidden="true" />
-                      </Button>
-                    </div>
-                  </TableCell>
-                </TableRow>
-              );
-            })}
-            {invoices?.length === 0 && (
+            {invoices?.length > 0 ? (
+              invoices.map((invoice) => {
+                const balance = invoice.total_amount - (invoice.amount_paid || 0);
+                const hasBalance = balance > 0 && invoice.status !== "paid" && invoice.status !== "cancelled";
+                
+                return (
+                  <TableRow key={invoice.id} data-testid="invoice-row">
+                    <TableCell className="font-medium">
+                      {invoice.invoice_number}
+                    </TableCell>
+                    <TableCell>
+                      {invoice.students?.first_name} {invoice.students?.last_name}
+                      <br />
+                      <span className="text-xs text-muted-foreground">
+                        {invoice.students?.admission_number}
+                      </span>
+                    </TableCell>
+                    <TableCell>${invoice.total_amount.toLocaleString()}</TableCell>
+                    <TableCell>
+                      ${(invoice.amount_paid || 0).toLocaleString()}
+                    </TableCell>
+                    <TableCell>
+                      $
+                      {balance.toLocaleString()}
+                    </TableCell>
+                    <TableCell>
+                      {invoice.due_date
+                        ? format(new Date(invoice.due_date), "PP")
+                        : "-"}
+                    </TableCell>
+                    <TableCell>{getStatusBadge(invoice.status)}</TableCell>
+                    <TableCell className="text-right">
+                      <div className="flex justify-end gap-2 flex-wrap">
+                        {hasBalance && (
+                          <>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => handleMpesaPayment(invoice)}
+                              aria-label="Pay with M-Pesa"
+                              data-testid="pay-with-mpesa-button"
+                            >
+                              <SmartphoneIcon className="h-4 w-4 mr-1" />
+                              Pay with M-Pesa
+                            </Button>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => handleStripePayment(invoice)}
+                              aria-label="Pay with Card"
+                              data-testid="pay-with-card-button"
+                            >
+                              <CreditCardIcon className="h-4 w-4 mr-1" />
+                              Pay with Card
+                            </Button>
+                          </>
+                        )}
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          aria-label="View invoice"
+                          onClick={() => navigate(`/invoice/${invoice.id}`)}
+                        >
+                          <VisibilityIcon className="h-4 w-4" aria-hidden="true" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          aria-label="Download invoice"
+                          onClick={() => {
+                            generateInvoicePDF.mutate(invoice.id, {
+                              onSuccess: () => {
+                                toast({
+                                  title: "Success",
+                                  description: "Invoice PDF generated successfully",
+                                });
+                              },
+                              onError: (error: Error) => {
+                                toast({
+                                  title: "Error",
+                                  description:
+                                    error.message ||
+                                    "Failed to generate invoice PDF",
+                                  variant: "destructive",
+                                });
+                              },
+                            });
+                          }}
+                        >
+                          <DownloadIcon className="h-4 w-4" aria-hidden="true" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => handleDelete(invoice.id)}
+                          aria-label="Delete invoice"
+                        >
+                          <DeleteIcon className="h-4 w-4" aria-hidden="true" />
+                        </Button>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                );
+              })
+            ) : (
               <TableRow>
                 <TableCell
                   colSpan={8}
-                  className="text-center py-8 text-muted-foreground"
+                  className="p-0"
                 >
-                  No invoices found
+                  <EmptyState
+                    icon={DescriptionIcon}
+                    title="No invoices found"
+                    description="No invoices match your search criteria."
+                    className="border-none"
+                  />
                 </TableCell>
               </TableRow>
             )}

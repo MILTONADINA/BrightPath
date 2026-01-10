@@ -18,9 +18,9 @@ import {
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { useToast } from "@/hooks/use-toast";
+import { useToast } from "@/hooks/useToast";
 import { backendApi } from "@/lib/backend-api";
-import { supabase } from "@/integrations/supabase/client";
+import { invokeEdgeFunction } from "@/lib/services/edgeFunctionService";
 import { useAuth } from "@/contexts/AuthContext";
 import { useQueryClient } from "@tanstack/react-query";
 
@@ -78,15 +78,11 @@ export function SendInvoiceReminder({
           throw new Error("No phone numbers found for SMS");
         }
 
-        const { error } = await supabase.functions.invoke("send-sms", {
-          body: {
-            tenant_id: profile.tenant_id || userProfile?.tenant_id,
-            to: phoneNumbers,
-            message,
-          },
+        await invokeEdgeFunction("send-sms", {
+          tenant_id: profile.tenant_id || userProfile?.tenant_id,
+          to: phoneNumbers,
+          message,
         });
-
-        if (error) throw error;
       } else if (channel === "whatsapp") {
         const phoneNumbers: string[] = [];
         if (profile.phone) phoneNumbers.push(profile.phone);
@@ -99,15 +95,11 @@ export function SendInvoiceReminder({
           throw new Error("No phone numbers found for WhatsApp");
         }
 
-        const { error } = await supabase.functions.invoke("send-whatsapp", {
-          body: {
-            tenant_id: profile.tenant_id || userProfile?.tenant_id,
-            to: phoneNumbers,
-            message,
-          },
+        await invokeEdgeFunction("send-whatsapp", {
+          tenant_id: profile.tenant_id || userProfile?.tenant_id,
+          to: phoneNumbers,
+          message,
         });
-
-        if (error) throw error;
       } else {
         // Email - collect all emails and send via API
         const emails: string[] = [];

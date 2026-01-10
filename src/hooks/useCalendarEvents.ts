@@ -1,10 +1,11 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import * as calendarApi from "@/lib/api/calendar";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import { backendApi } from "@/lib/backend-api";
-import { prodConsole } from "@/lib/logger";
 import type { CalendarEvent, EventAttendee } from "@/types/calendar";
+import { requirePermission } from "@/lib/authorization/checkPermissions";
+import { logAuditEvent } from "@/lib/audit/auditLogger";
 
 // Re-export for backwards compatibility
 export type { CalendarEvent, EventAttendee };
@@ -17,48 +18,25 @@ export function useCalendarEvents(startDate?: string, endDate?: string) {
     queryFn: async () => {
       if (!profile?.tenant_id) return [];
 
-      const params = new URLSearchParams({
-        tenantId: profile.tenant_id,
-      });
+      const params = new URLSearchParams({ tenantId: profile.tenant_id });
       if (startDate) params.append("startDate", startDate);
       if (endDate) params.append("endDate", endDate);
 
       const response = await backendApi.get<Array<{
-        id: string;
-        tenantId: string;
-        title: string;
-        description?: string;
-        startDate: Date;
-        endDate: Date;
-        type: string;
+        id: string; tenantId: string; title: string; description?: string;
+        startDate: Date; endDate: Date; type: string;
       }>>(`/calendar/events?${params.toString()}`);
 
-      // Backend returns CalendarEvent[] with Date objects, map to frontend format
       return response.data.map((e) => {
         const startDate = e.startDate instanceof Date ? e.startDate : new Date(e.startDate);
         const endDate = e.endDate instanceof Date ? e.endDate : new Date(e.endDate);
         return {
-          id: e.id,
-          tenant_id: e.tenantId,
-          title: e.title,
-          description: e.description || null,
-          event_type: e.type,
-          start_date: startDate.toISOString(),
-          end_date: endDate.toISOString(),
-          is_recurring: false,
-          recurrence_rule: null,
-          color: null,
-          is_public_holiday: false,
-          country_code: null,
-          class_id: null,
-          created_by: "",
-          created_at: new Date().toISOString(),
-          updated_at: new Date().toISOString(),
-          meeting_url: null,
-          meeting_platform: null,
-          sync_to_calendar: false,
-          reminder_enabled: false,
-          reminder_hours_before: null,
+          id: e.id, tenant_id: e.tenantId, title: e.title, description: e.description || null,
+          event_type: e.type, start_date: startDate.toISOString(), end_date: endDate.toISOString(),
+          is_recurring: false, recurrence_rule: null, color: null, is_public_holiday: false,
+          country_code: null, class_id: null, created_by: "", created_at: new Date().toISOString(),
+          updated_at: new Date().toISOString(), meeting_url: null, meeting_platform: null,
+          sync_to_calendar: false, reminder_enabled: false, reminder_hours_before: null,
         };
       }) as CalendarEvent[];
     },
@@ -73,17 +51,7 @@ export function useCalendarSettings() {
     queryKey: ["calendar_settings", profile?.tenant_id],
     queryFn: async () => {
       if (!profile?.tenant_id) return null;
-
-      const { data, error } = await supabase
-        .from("country_calendar_settings")
-        .select(
-          "id, tenant_id, country_code, weekend_days, work_week_start, academic_year_start_month, created_at, updated_at"
-        )
-        .eq("tenant_id", profile.tenant_id)
-        .maybeSingle();
-
-      if (error) throw error;
-      return data;
+      return calendarApi.fetchCalendarSettings(profile.tenant_id);
     },
     enabled: !!profile?.tenant_id,
   });
@@ -94,80 +62,47 @@ export function useCreateCalendarEvent() {
   const { profile } = useAuth();
 
   return useMutation({
-    mutationFn: async (
-      event: Omit<
-        CalendarEvent,
-        "id" | "tenant_id" | "created_at" | "updated_at" | "created_by"
-      >
-    ) => {
-      if (!profile?.tenant_id || !profile?.id) {
-        throw new Error("No tenant ID");
-      }
+    mutationFn: async (event: Omit<CalendarEvent, "id" | "tenant_id" | "created_at" | "updated_at" | "created_by">) => {
+      if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
 
-      // Map frontend event format to backend format
+      await requirePermission(profile.id, "create", "calendar_events");
+
       const backendEvent = {
-        tenantId: profile.tenant_id,
-        title: event.title,
-        description: event.description || undefined,
-        startDate: new Date(event.start_date),
-        endDate: new Date(event.end_date),
+        tenantId: profile.tenant_id, title: event.title, description: event.description || undefined,
+        startDate: new Date(event.start_date), endDate: new Date(event.end_date),
         type: event.event_type as 'academic' | 'holiday' | 'exam' | 'event' | 'meeting',
-        location: undefined, // Add if needed
-        metadata: {
-          created_by: profile.id,
-          meeting_url: event.meeting_url || undefined,
-        },
-        recurrence: event.recurrence_rule
-          ? JSON.parse(event.recurrence_rule)
-          : undefined,
+        location: undefined, metadata: { created_by: profile.id, meeting_url: event.meeting_url || undefined },
+        recurrence: event.recurrence_rule ? JSON.parse(event.recurrence_rule) : undefined,
       };
 
       const response = await backendApi.post<{
-        id: string;
-        tenantId: string;
-        title: string;
-        description?: string;
-        startDate: Date;
-        endDate: Date;
-        type: string;
+        id: string; tenantId: string; title: string; description?: string; startDate: Date; endDate: Date; type: string;
       }>("/calendar/events", backendEvent);
 
-      // Map backend response to frontend format
+      await logAuditEvent({
+        userId: profile.id, tenantId: profile.tenant_id,
+        action: "calendar_event.created", entityType: "calendar_event", entityId: response.data.id,
+        details: { title: event.title, type: event.event_type },
+      });
+
       const createdEvent: CalendarEvent = {
-        id: response.data.id,
-        tenant_id: response.data.tenantId,
-        title: response.data.title,
-        description: response.data.description || null,
-        event_type: response.data.type,
-        start_date: new Date(response.data.startDate).toISOString(),
-        end_date: new Date(response.data.endDate).toISOString(),
-        is_recurring: !!backendEvent.recurrence,
-        recurrence_rule: backendEvent.recurrence
-          ? JSON.stringify(backendEvent.recurrence)
-          : null,
-        color: null,
-        is_public_holiday: false,
-        country_code: null,
-        class_id: null,
-        created_by: profile.id,
-        created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString(),
-        meeting_url: event.meeting_url || null,
-        meeting_platform: event.meeting_platform || null,
-        sync_to_calendar: event.sync_to_calendar || false,
-        reminder_enabled: event.reminder_enabled || false,
+        id: response.data.id, tenant_id: response.data.tenantId, title: response.data.title,
+        description: response.data.description || null, event_type: response.data.type,
+        start_date: new Date(response.data.startDate).toISOString(), end_date: new Date(response.data.endDate).toISOString(),
+        is_recurring: !!backendEvent.recurrence, recurrence_rule: backendEvent.recurrence ? JSON.stringify(backendEvent.recurrence) : null,
+        color: null, is_public_holiday: false, country_code: null, class_id: null, created_by: profile.id,
+        created_at: new Date().toISOString(), updated_at: new Date().toISOString(),
+        meeting_url: event.meeting_url || null, meeting_platform: event.meeting_platform || null,
+        sync_to_calendar: event.sync_to_calendar || false, reminder_enabled: event.reminder_enabled || false,
         reminder_hours_before: event.reminder_hours_before || null,
       };
-
       return createdEvent;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["calendar_events"] });
       toast.success("Event created successfully");
     },
-    onError: (error: Error) => {
-      toast.error(`Failed to create event: ${error.message}`);
-    },
+    onError: (error: Error) => { toast.error(`Failed to create event: ${error.message}`); },
   });
 }
 
@@ -176,37 +111,32 @@ export function useUpdateCalendarEvent() {
   const { profile } = useAuth();
 
   return useMutation({
-    mutationFn: async ({
-      id,
-      ...updates
-    }: Partial<CalendarEvent> & { id: string }) => {
-      if (!profile?.tenant_id || !profile?.id) {
-        throw new Error("No tenant ID");
-      }
+    mutationFn: async ({ id, ...updates }: Partial<CalendarEvent> & { id: string }) => {
+      if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
 
-      // Map frontend updates to backend format
+      await requirePermission(profile.id, "update", "calendar_events", id);
+
       const backendUpdates: Record<string, unknown> = {};
       if (updates.title) backendUpdates.title = updates.title;
-      if (updates.description !== undefined)
-        backendUpdates.description = updates.description;
-      if (updates.event_type)
-        backendUpdates.type = updates.event_type;
-      if (updates.start_date)
-        backendUpdates.startDate = new Date(updates.start_date);
-      if (updates.end_date)
-        backendUpdates.endDate = new Date(updates.end_date);
-      if (updates.recurrence_rule)
-        backendUpdates.recurrence = JSON.parse(updates.recurrence_rule);
+      if (updates.description !== undefined) backendUpdates.description = updates.description;
+      if (updates.event_type) backendUpdates.type = updates.event_type;
+      if (updates.start_date) backendUpdates.startDate = new Date(updates.start_date);
+      if (updates.end_date) backendUpdates.endDate = new Date(updates.end_date);
+      if (updates.recurrence_rule) backendUpdates.recurrence = JSON.parse(updates.recurrence_rule);
 
       await backendApi.put(`/calendar/events/${id}`, backendUpdates);
+
+      await logAuditEvent({
+        userId: profile.id, tenantId: profile.tenant_id,
+        action: "calendar_event.updated", entityType: "calendar_event", entityId: id,
+        details: { updates: Object.keys(updates) },
+      });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["calendar_events"] });
       toast.success("Event updated successfully");
     },
-    onError: (error: Error) => {
-      toast.error(`Failed to update event: ${error.message}`);
-    },
+    onError: (error: Error) => { toast.error(`Failed to update event: ${error.message}`); },
   });
 }
 
@@ -216,73 +146,34 @@ export function useDeleteCalendarEvent() {
 
   return useMutation({
     mutationFn: async (id: string) => {
-      if (!profile?.tenant_id || !profile?.id) {
-        throw new Error("No tenant ID");
-      }
+      if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
+
+      await requirePermission(profile.id, "delete", "calendar_events", id);
 
       await backendApi.delete(`/calendar/events/${id}`);
+
+      await logAuditEvent({
+        userId: profile.id, tenantId: profile.tenant_id,
+        action: "calendar_event.deleted", entityType: "calendar_event", entityId: id,
+        details: { deleted: true },
+      });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["calendar_events"] });
       toast.success("Event deleted successfully");
     },
-    onError: (error: Error) => {
-      toast.error(`Failed to delete event: ${error.message}`);
-    },
+    onError: (error: Error) => { toast.error(`Failed to delete event: ${error.message}`); },
   });
 }
 
-/**
- * Get upcoming events for a student
- */
-export function useStudentUpcomingEvents(
-  studentId: string,
-  limit: number = 10
-) {
+export function useStudentUpcomingEvents(studentId: string, limit: number = 10) {
   const { profile } = useAuth();
 
   return useQuery({
     queryKey: ["student_upcoming_events", studentId, limit],
     queryFn: async () => {
       if (!studentId || !profile?.tenant_id) return [];
-
-      // Get student's class
-      const { data: enrollment } = await supabase
-        .from("student_enrollments")
-        .select("class_id")
-        .eq("student_id", studentId)
-        .eq("status", "active")
-        .maybeSingle();
-
-      if (!enrollment) return [];
-
-      const today = new Date().toISOString().split("T")[0];
-
-      // Get events for the class or general events
-      const { data: events, error } = await supabase
-        .from("calendar_events")
-        .select(
-          `
-          id,
-          title,
-          description,
-          event_type,
-          start_date,
-          end_date,
-          color,
-          meeting_url
-        `
-        )
-        .eq("tenant_id", profile.tenant_id)
-        .gte("start_date", today)
-        .or(
-          `class_id.eq.${enrollment.class_id},class_id.is.null`
-        )
-        .order("start_date", { ascending: true })
-        .limit(limit);
-
-      if (error) throw error;
-      return (events || []) as CalendarEvent[];
+      return calendarApi.fetchStudentUpcomingEvents(studentId, profile.tenant_id, limit) as unknown as CalendarEvent[];
     },
     enabled: !!studentId && !!profile?.tenant_id,
   });
@@ -293,30 +184,24 @@ export function useSaveCalendarSettings() {
   const { profile } = useAuth();
 
   return useMutation({
-    mutationFn: async (settings: {
-      weekend_days: number[];
-      work_week_start: number;
-      academic_year_start_month: number;
-    }) => {
-      if (!profile?.tenant_id) throw new Error("No tenant ID");
+    mutationFn: async (settings: { weekend_days: number[]; work_week_start: number; academic_year_start_month: number; }) => {
+      if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
 
-      const { error } = await supabase
-        .from("country_calendar_settings")
-        .upsert({
-          tenant_id: profile.tenant_id,
-          country_code: profile.tenant_id, // Will get actual country code
-          ...settings,
-        });
+      await requirePermission(profile.id, "update", "calendar_settings");
 
-      if (error) throw error;
+      await calendarApi.saveCalendarSettings(profile.tenant_id, settings);
+
+      await logAuditEvent({
+        userId: profile.id, tenantId: profile.tenant_id,
+        action: "calendar_settings.updated", entityType: "calendar_settings",
+        details: { settings },
+      });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["calendar_settings"] });
       toast.success("Calendar settings saved");
     },
-    onError: (error: Error) => {
-      toast.error(`Failed to save settings: ${error.message}`);
-    },
+    onError: (error: Error) => { toast.error(`Failed to save settings: ${error.message}`); },
   });
 }
 
@@ -327,15 +212,7 @@ export function useEventAttendees(eventId?: string) {
     queryKey: ["event_attendees", eventId, profile?.tenant_id],
     queryFn: async () => {
       if (!eventId || !profile?.tenant_id) return [];
-
-      const { data, error } = await supabase
-        .from("calendar_event_attendees")
-        .select("*")
-        .eq("event_id", eventId)
-        .eq("tenant_id", profile.tenant_id);
-
-      if (error) throw error;
-      return (data || []) as EventAttendee[];
+      return calendarApi.fetchEventAttendees(eventId, profile.tenant_id) as unknown as EventAttendee[];
     },
     enabled: !!eventId && !!profile?.tenant_id,
   });
@@ -346,34 +223,26 @@ export function useAddEventAttendees() {
   const { profile } = useAuth();
 
   return useMutation({
-    mutationFn: async ({
-      eventId,
-      attendees,
-    }: {
+    mutationFn: async ({ eventId, attendees }: {
       eventId: string;
-      attendees: Omit<
-        EventAttendee,
-        "id" | "event_id" | "tenant_id" | "created_at" | "updated_at"
-      >[];
+      attendees: Omit<EventAttendee, "id" | "event_id" | "tenant_id" | "created_at" | "updated_at">[];
     }) => {
-      if (!profile?.tenant_id) throw new Error("No tenant ID");
+      if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
 
-      // Use backend API for attendee management
-      try {
-        await backendApi.post(`/calendar/events/${eventId}/attendees`, { attendees });
-      } catch (error) {
-        prodConsole.error("Failed to add attendees:", error);
-        throw error;
-      }
+      await requirePermission(profile.id, "update", "calendar_events", eventId);
 
-      if (error) throw error;
+      await backendApi.post(`/calendar/events/${eventId}/attendees`, { attendees });
+
+      await logAuditEvent({
+        userId: profile.id, tenantId: profile.tenant_id,
+        action: "event_attendees.added", entityType: "event_attendee",
+        details: { eventId, count: attendees.length },
+      });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["event_attendees"] });
       toast.success("Attendees added successfully");
     },
-    onError: (error: Error) => {
-      toast.error(`Failed to add attendees: ${error.message}`);
-    },
+    onError: (error: Error) => { toast.error(`Failed to add attendees: ${error.message}`); },
   });
 }

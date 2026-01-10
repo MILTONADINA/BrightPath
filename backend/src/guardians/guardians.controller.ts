@@ -31,7 +31,10 @@ export class GuardiansController {
   }
 
   @Get()
-  findAll(@Query('organizationId') organizationId: string, @Req() req: Request) {
+  findAll(
+    @Query('organizationId') organizationId: string,
+    @Req() req: Request,
+  ) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.guardiansService.findAll(tenantId, organizationId);
   }
@@ -71,7 +74,10 @@ export class GuardiansController {
   }
 
   @Post('link')
-  linkToStudent(@Body() linkDto: LinkGuardianToStudentDto, @Req() req: Request) {
+  linkToStudent(
+    @Body() linkDto: LinkGuardianToStudentDto,
+    @Req() req: Request,
+  ) {
     const tenantId = req.user?.tenant_id;
     if (tenantId) linkDto.tenant_id = tenantId;
     return this.guardiansService.linkToStudent(linkDto);

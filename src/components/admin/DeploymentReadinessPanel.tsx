@@ -205,8 +205,8 @@ export function DeploymentReadinessPanel() {
         <div className="space-y-4">
           <h3 className="text-lg font-semibold">Test Results</h3>
 
-          {results.map((result, index) => (
-            <Card key={index}>
+          {results.map((result) => (
+            <Card key={result.category}>
               <CardHeader className="pb-3">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-3">

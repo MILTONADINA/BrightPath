@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import CircularProgress from "@mui/material/CircularProgress";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
-import { supabase } from "@/integrations/supabase/client";
+import { initializeTenantForSignup } from "@/lib/services/rpcService";
 import { backendApi } from "@/lib/backend-api";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -142,19 +142,14 @@ export function SetupWizard() {
       const schoolName = formData.schoolName; // Use actual name for both standalone and group setups
       const schoolType = isGroup ? "secondary" : formData.schoolType;
 
-      const { data, error } = await supabase.rpc(
-        "initialize_tenant_for_signup",
-        {
-          p_school_name: schoolName,
-          p_country_code: selectedCountry,
-          p_currency: currency,
-          p_school_type: schoolType,
-          p_full_name: fullName,
-          p_email: user.email || "",
-        }
-      );
-
-      if (error) throw error;
+      const data = await initializeTenantForSignup({
+        schoolName: schoolName,
+        countryCode: selectedCountry,
+        currency: currency,
+        schoolType: schoolType,
+        fullName: fullName,
+        email: user.email || "",
+      });
 
       // Apply country-specific settings
       const result = Array.isArray(data) ? data[0] : data;
@@ -215,10 +210,9 @@ export function SetupWizard() {
         }
 
         // 3. Update tenant with country preset reference
-        await supabase
-          .from("tenants")
-          .update({ country_preset_id: selectedCountry })
-          .eq("id", result.tenant_id);
+        await backendApi.patch(`/tenants/${result.tenant_id}`, {
+          country_preset_id: selectedCountry
+        });
       }
 
       // Wait a moment for database to propagate

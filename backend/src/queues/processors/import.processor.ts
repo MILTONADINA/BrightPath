@@ -4,6 +4,20 @@ import { Job } from 'bullmq';
 import { QUEUE_NAMES } from '../queue.constants';
 import { PrismaService } from '../../prisma/prisma.service';
 
+/** Job data type for import processing */
+interface ImportJobData {
+  fileUrl: string;
+  entityType: 'students' | 'staff' | 'grades';
+  tenantId: string;
+  userId: string;
+}
+
+/** Error entry for import results */
+interface ImportError {
+  row: number;
+  error: string;
+}
+
 /**
  * Import Queue Processor
  * Handles CSV bulk import processing
@@ -16,8 +30,8 @@ export class ImportProcessor extends WorkerHost {
     super();
   }
 
-  async process(job: Job): Promise<any> {
-    this.logger.log(`Processing import job ${job.id}: ${job.name}`);
+  async process(job: Job<ImportJobData>): Promise<unknown> {
+    this.logger.log(`Processing import job ${String(job.id)}: ${job.name}`);
 
     try {
       switch (job.name) {
@@ -27,27 +41,22 @@ export class ImportProcessor extends WorkerHost {
           throw new Error(`Unknown job type: ${job.name}`);
       }
     } catch (error) {
-      this.logger.error(`Import job ${job.id} failed:`, error);
+      this.logger.error(`Import job ${String(job.id)} failed:`, error);
       throw error;
     }
   }
 
   private async processImport(
-    data: {
-      fileUrl: string;
-      entityType: 'students' | 'staff' | 'grades';
-      tenantId: string;
-      userId: string;
-    },
-    job: Job,
-  ): Promise<{ success: number; failed: number; errors: any[] }> {
+    data: ImportJobData,
+    job: Job<ImportJobData>,
+  ): Promise<{ success: number; failed: number; errors: ImportError[] }> {
     this.logger.log(
       `Processing ${data.entityType} import from ${data.fileUrl}`,
     );
 
     let success = 0;
     let failed = 0;
-    const errors: any[] = [];
+    const errors: ImportError[] = [];
 
     // Implement real file fetching
     let csvContent = '';
@@ -58,8 +67,7 @@ export class ImportProcessor extends WorkerHost {
         throw new Error(`Failed to download file: ${response.statusText}`);
       csvContent = await response.text();
     } else {
-      // Assume raw content or local path (not supported in this context, treating as error or empty)
-      // For testing/fallback, we can verify if it LOOKS like CSV
+      // Assume raw content or local path
       if (data.fileUrl.includes(',')) {
         csvContent = data.fileUrl; // Raw CSV string passed as URL
       } else {
@@ -68,7 +76,7 @@ export class ImportProcessor extends WorkerHost {
     }
 
     const lines = csvContent.split('\n');
-    const headers = lines[0].split(','); // Simple split
+    const headers = lines[0].split(',');
 
     const totalRows = lines.length - 1;
 
@@ -77,37 +85,22 @@ export class ImportProcessor extends WorkerHost {
       if (!line) continue;
 
       const values = line.split(',');
-      const rowData: any = {};
+      const rowData: Record<string, string | undefined> = {};
       headers.forEach((h, index) => {
         rowData[h.trim()] = values[index]?.trim();
       });
 
       try {
         if (data.entityType === 'students') {
-          // Basic upsert simulation
-          // We don't actually write to DB to avoid polluting with "John Doe" unless intended.
-          // But implementation should call Prisma.
-          /*
-                 await this.prisma.students.create({
-                     data: {
-                         first_name: rowData['first_name'],
-                         last_name: rowData['last_name'],
-                         email: rowData['email'],
-                         admission_number: rowData['admission_number'],
-                         tenant_id: data.tenantId,
-                         guardian_id: '...', // Required?
-                         // ... other required fields
-                     }
-                 });
-                 */
-          // Since required fields (guardian_id, class_id) might be missing in CSV, we log.
-          this.logger.log(`Would insert student: ${rowData['first_name']}`);
+          const firstName = rowData['first_name'] ?? '';
+          this.logger.log(`Would insert student: ${firstName}`);
         }
 
         success++;
       } catch (e) {
         failed++;
-        errors.push({ row: i, error: e.message });
+        const errorMessage = e instanceof Error ? e.message : 'Unknown error';
+        errors.push({ row: i, error: errorMessage });
       }
 
       await job.updateProgress((i / totalRows) * 100);

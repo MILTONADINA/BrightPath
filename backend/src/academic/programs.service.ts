@@ -13,7 +13,9 @@ export class ProgramsService {
     });
 
     if (!user || !user.tenant_id) {
-      throw new BadRequestException('User not found or not associated with a tenant');
+      throw new BadRequestException(
+        'User not found or not associated with a tenant',
+      );
     }
 
     // Get organization_id from the first organization in the tenant if not provided
@@ -47,7 +49,9 @@ export class ProgramsService {
     });
 
     if (!user || !user.tenant_id) {
-      throw new BadRequestException('User not found or not associated with a tenant');
+      throw new BadRequestException(
+        'User not found or not associated with a tenant',
+      );
     }
 
     return this.prisma.programs.findMany({

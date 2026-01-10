@@ -6,8 +6,8 @@ import InfoIcon from "@mui/icons-material/Info";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { supabase } from "@/integrations/supabase/client";
-import { useToast } from "@/hooks/use-toast";
+import { backendApi } from "@/lib/backend-api";
+import { useToast } from "@/hooks/useToast";
 import { Analytics } from "@/lib/analytics";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -61,22 +61,28 @@ export function SMSIntegration({
     const startTime = Date.now();
     try {
       // Call real SMS test Edge Function
-      const { data: testResult, error } = await supabase.functions.invoke("test-sms-connection", {
-        body: {
-          api_key: data.apiKey,
-          sender_id: data.senderId,
-          test_phone: data.testPhone,
-          test_message: data.testMessage,
-        },
-      });
+      // Call backend SMS test endpoint
+      const response = await backendApi.post<{ success: boolean; message?: string }>(
+        "/integrations/test/sms",
+        {
+          provider: "africas_talking",
+          credentials: {
+            apiKey: data.apiKey,
+            senderId: data.senderId,
+            testPhone: data.testPhone,
+            testMessage: data.testMessage,
+          }
+        }
+      );
+      const testResult = response.data;
 
       const durationMs = Date.now() - startTime;
-      const success = !error && testResult?.success === true;
+      const success = testResult?.success === true;
       const result: TestResult = {
         success,
         message: success
           ? testResult?.message || `Test SMS sent successfully to ${data.testPhone}`
-          : error?.message || testResult?.message || "Failed to send SMS. Please check your credentials",
+          : testResult?.message || "Failed to send SMS. Please check your credentials",
         timestamp: new Date().toISOString(),
       };
 
@@ -115,18 +121,16 @@ export function SMSIntegration({
     setIsSaving(true);
     try {
       // Use Edge Function for secure credential storage
-      const { error } = await supabase.functions.invoke("store-integration-credentials", {
-        body: {
-          type: "sms",
-          credentials: {
-            provider: "africas_talking", // Default provider
-            apiKey: data.apiKey,
-            senderId: data.senderId,
-          },
+      await backendApi.post("/integrations/credentials", {
+        type: "sms",
+        provider: "africas_talking", 
+        credentials: {
+          apiKey: data.apiKey,
+          senderId: data.senderId,
+          // provider is embedded in the body.provider but logic might require it in credentials too depending on implementation
+          // keeping it consistent with previous logic
         },
       });
-
-      if (error) throw error;
 
       toast({
         title: "Success",

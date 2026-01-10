@@ -88,7 +88,7 @@ export function InvoiceListCard({ invoices }: { invoices: BillingInvoice[] }) {
                             size="sm"
                             onClick={() => setSelectedInvoice(invoice)}
                             title="View Details"
-                            className="touch-manipulation min-h-[44px] min-w-[44px] sm:min-h-[40px] sm:min-w-[40px]"
+                            className="touch-target-sm min-w-[44px] sm:min-h-[40px] sm:min-w-[40px]"
                           >
                             <VisibilityIcon className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4" />
                           </Button>
@@ -99,7 +99,7 @@ export function InvoiceListCard({ invoices }: { invoices: BillingInvoice[] }) {
                                 size="sm"
                                 onClick={() => setPaymentDialogInvoice(invoice)}
                                 title="Record Payment"
-                                className="touch-manipulation min-h-[44px] min-w-[44px] sm:min-h-[40px] sm:min-w-[40px]"
+                                className="touch-target-sm min-w-[44px] sm:min-h-[40px] sm:min-w-[40px]"
                               >
                                 <AttachMoneyIcon className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4" />
                               </Button>
@@ -108,7 +108,7 @@ export function InvoiceListCard({ invoices }: { invoices: BillingInvoice[] }) {
                                 size="sm"
                                 onClick={() => setMpesaDialogInvoice(invoice)}
                                 title="Pay with M-Pesa"
-                                className="touch-manipulation min-h-[44px] min-w-[44px] sm:min-h-[40px] sm:min-w-[40px]"
+                                className="touch-target-sm min-w-[44px] sm:min-h-[40px] sm:min-w-[40px]"
                               >
                                 <SmartphoneIcon className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4" />
                               </Button>
@@ -120,7 +120,7 @@ export function InvoiceListCard({ invoices }: { invoices: BillingInvoice[] }) {
                             onClick={() => generatePDF.mutate(invoice.id)}
                             disabled={generatePDF.isPending}
                             title="Download PDF"
-                            className="touch-manipulation min-h-[44px] min-w-[44px] sm:min-h-[40px] sm:min-w-[40px]"
+                            className="touch-target-sm min-w-[44px] sm:min-h-[40px] sm:min-w-[40px]"
                           >
                             <DownloadIcon className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4" />
                           </Button>

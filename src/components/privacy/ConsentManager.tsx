@@ -4,7 +4,7 @@
  * GDPR/African Data Protection compliance
  */
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import DeleteIcon from "@mui/icons-material/Delete";
 import DownloadIcon from "@mui/icons-material/Download";
 import ErrorIcon from "@mui/icons-material/Error";
@@ -16,107 +16,95 @@ import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { useToast } from '@/hooks/use-toast';
-import { supabase } from '@/integrations/supabase/client';
+import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from '@/components/ui/dialog';
+import { useToast } from '@/hooks/useToast';
+import {
+    getCurrentUserForConsent,
+    loadUserConsents,
+    updateExistingConsent,
+    createConsent,
+    requestDataExport as apiRequestDataExport,
+    requestDataErasure as apiRequestDataErasure,
+    type Consent,
+} from '@/lib/api/consent';
 import { format } from 'date-fns';
-
-interface Consent {
-    id: string;
-    consent_type: string;
-    granted: boolean;
-    granted_at: string | null;
-    legal_basis: string;
-    version: number;
-}
 
 export function ConsentManager() {
     const [consents, setConsents] = useState<Consent[]>([]);
     const [loading, setLoading] = useState(true);
     const [dataExportRequested, setDataExportRequested] = useState(false);
+    const [erasureDialogOpen, setErasureDialogOpen] = useState(false);
+    const [erasureReason, setErasureReason] = useState('');
+    const [erasureProcessing, setErasureProcessing] = useState(false);
     const { toast } = useToast();
 
     useEffect(() => {
         loadConsents();
-    }, []);
+    }, [loadConsents]);
 
-    const loadConsents = async () => {
-        const { data: { user } } = await supabase.auth.getUser();
+    const loadConsents = useCallback(async () => {
+        const user = await getCurrentUserForConsent();
         if (!user) return;
 
-        const { data, error } = await supabase
-            .from('data_processing_consents')
-            .select('*')
-            .eq('user_id', user.id)
-            .order('consent_type');
-
-        if (!error && data) {
+        try {
+            const data = await loadUserConsents(user.id);
             setConsents(data);
+        } catch (error) {
+            console.error('Failed to load consents:', error);
         }
-
         setLoading(false);
-    };
+    }, []);
 
-    const updateConsent = async (consentType: string, granted: boolean) => {
-        const { data: { user } } = await supabase.auth.getUser();
+    const updateConsent = useCallback(async (consentType: string, granted: boolean) => {
+        const user = await getCurrentUserForConsent();
         if (!user) return;
 
         const consent = consents.find(c => c.consent_type === consentType);
 
-        if (consent) {
-            // Update existing
-            const { error } = await supabase
-                .from('data_processing_consents')
-                .update({
-                    granted,
-                    granted_at: granted ? new Date().toISOString() : null,
-                    withdrawn_at: !granted ? new Date().toISOString() : null,
-                })
-                .eq('id', consent.id);
-
-            if (!error) {
-                await loadConsents();
-                toast({
-                    title: granted ? 'Consent Granted' : 'Consent Withdrawn',
-                    description: `Your ${consentType.replace('_', ' ')} preference has been updated.`,
-                });
+        try {
+            if (consent) {
+                await updateExistingConsent(consent.id, granted);
+            } else {
+                await createConsent(user.id, consentType, granted);
             }
-        } else {
-            // Create new
-            const { error } = await supabase
-                .from('data_processing_consents')
-                .insert({
-                    user_id: user.id,
-                    consent_type: consentType,
-                    granted,
-                    granted_at: granted ? new Date().toISOString() : null,
-                });
-
-            if (!error) {
-                await loadConsents();
-            }
+            await loadConsents();
+            toast({
+                title: granted ? 'Consent Granted' : 'Consent Withdrawn',
+                description: `Your ${consentType.replace('_', ' ')} preference has been updated.`,
+            });
+        } catch (error) {
+            console.error('Failed to update consent:', error);
+            toast({
+                title: 'Update Failed',
+                description: 'Failed to update consent preference. Please try again.',
+                variant: 'destructive',
+            });
         }
-    };
+    }, [consents, loadConsents, toast]);
 
-    const requestDataExport = async () => {
-        const { data: { user } } = await supabase.auth.getUser();
+    const requestDataExport = useCallback(async () => {
+        const user = await getCurrentUserForConsent();
         if (!user) return;
 
         setDataExportRequested(true);
 
-        const { error } = await supabase
-            .from('data_export_requests')
-            .insert({
-                user_id: user.id,
-                export_format: 'json',
-                status: 'pending',
-            });
-
-        if (!error) {
+        try {
+            await apiRequestDataExport(user.id);
             toast({
                 title: 'Data Export Requested',
                 description: 'You will receive an email when your data is ready to download (usually within 24 hours).',
             });
-        } else {
+        } catch (error) {
+            console.error('Failed to request data export:', error);
             setDataExportRequested(false);
             toast({
                 title: 'Request Failed',
@@ -124,52 +112,51 @@ export function ConsentManager() {
                 variant: 'destructive',
             });
         }
-    };
+    }, [toast]);
 
-    const requestDataErasure = async () => {
-        const { data: { user } } = await supabase.auth.getUser();
+    const handleErasureClick = useCallback(() => {
+        setErasureReason('');
+        setErasureDialogOpen(true);
+    }, []);
+
+    const confirmDataErasure = useCallback(async () => {
+        const user = await getCurrentUserForConsent();
         if (!user) return;
 
-        if (!confirm('Are you sure you want to request deletion of your data? This action cannot be undone after the 30-day grace period.')) {
-            return;
-        }
+        setErasureProcessing(true);
 
-        const reason = prompt('Please provide a reason for data deletion (optional):');
-
-        const gracePeriodEnd = new Date();
-        gracePeriodEnd.setDate(gracePeriodEnd.getDate() + 30);
-
-        const { error } = await supabase
-            .from('data_erasure_requests')
-            .insert({
-                user_id: user.id,
-                status: 'pending_confirmation',
-                grace_period_ends_at: gracePeriodEnd.toISOString(),
-                erasure_reason: reason || null,
-                confirmation_token: crypto.randomUUID(),
-            });
-
-        if (!error) {
+        try {
+            await apiRequestDataErasure(user.id, erasureReason || undefined);
             toast({
                 title: 'Deletion Requested',
                 description: 'You will receive a confirmation email. Your data will be deleted after 30 days unless you cancel the request.',
             });
-        } else {
+            setErasureDialogOpen(false);
+            setErasureReason('');
+        } catch (error) {
+            console.error('Failed to request data erasure:', error);
             toast({
                 title: 'Request Failed',
                 description: 'Unable to request data deletion. Please contact support.',
                 variant: 'destructive',
             });
+        } finally {
+            setErasureProcessing(false);
         }
-    };
+    }, [erasureReason, toast]);
 
-    const getConsentValue = (type: string): boolean => {
+    const cancelErasure = useCallback(() => {
+        setErasureDialogOpen(false);
+        setErasureReason('');
+    }, []);
+
+    const getConsentValue = useCallback((type: string): boolean => {
         const consent = consents.find(c => c.consent_type === type);
         return consent?.granted || false;
-    };
+    }, [consents]);
 
     if (loading) {
-        return <div>Loading consents...</div>;
+        return <div className="text-center py-8 text-muted-foreground">Loading consents...</div>;
     }
 
     return (
@@ -212,6 +199,7 @@ export function ConsentManager() {
                                 id="data_processing"
                                 checked={true}
                                 disabled
+                                aria-describedby="data_processing_desc"
                             />
                         </div>
 
@@ -299,7 +287,7 @@ export function ConsentManager() {
                             <Button
                                 variant="destructive"
                                 className="justify-start"
-                                onClick={requestDataErasure}
+                                onClick={handleErasureClick}
                             >
                                 <DeleteIcon className="mr-2 h-4 w-4" />
                                 Request Data Deletion
@@ -339,6 +327,57 @@ export function ConsentManager() {
                     </p>
                 </CardContent>
             </Card>
+
+            {/* Data Erasure Confirmation Dialog */}
+            <Dialog open={erasureDialogOpen} onOpenChange={setErasureDialogOpen}>
+                <DialogContent>
+                    <DialogHeader>
+                        <DialogTitle>Request Data Deletion</DialogTitle>
+                        <DialogDescription>
+                            Are you sure you want to request deletion of your data? 
+                            This action cannot be undone after the 30-day grace period.
+                        </DialogDescription>
+                    </DialogHeader>
+                    
+                    <div className="space-y-4 py-4">
+                        <div className="space-y-2">
+                            <Label htmlFor="erasure-reason">Reason for deletion (optional)</Label>
+                            <Textarea
+                                id="erasure-reason"
+                                placeholder="Please provide a reason for your request..."
+                                value={erasureReason}
+                                onChange={(e) => setErasureReason(e.target.value)}
+                                rows={3}
+                            />
+                        </div>
+                        
+                        <Alert variant="destructive">
+                            <ErrorIcon className="h-4 w-4" />
+                            <AlertDescription>
+                                You will lose access to all your data including academic records, 
+                                certificates, and account history after the 30-day grace period.
+                            </AlertDescription>
+                        </Alert>
+                    </div>
+
+                    <DialogFooter>
+                        <Button
+                            variant="outline"
+                            onClick={cancelErasure}
+                            disabled={erasureProcessing}
+                        >
+                            Cancel
+                        </Button>
+                        <Button
+                            variant="destructive"
+                            onClick={confirmDataErasure}
+                            disabled={erasureProcessing}
+                        >
+                            {erasureProcessing ? 'Processing...' : 'Confirm Deletion Request'}
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
         </div>
     );
 }

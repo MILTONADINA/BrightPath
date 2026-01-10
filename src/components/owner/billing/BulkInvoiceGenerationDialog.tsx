@@ -6,6 +6,7 @@ import { Label } from "@/components/ui/label";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { invokeEdgeFunction } from "@/lib/services/edgeFunctionService";
 import { toast } from "sonner";
 import { Checkbox } from "@/components/ui/checkbox";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -57,19 +58,13 @@ export function BulkInvoiceGenerationDialog({
       
       for (const instanceId of selectedInstances) {
         try {
-          const { data, error } = await supabase.functions.invoke("generate-subscription-invoice", {
-            body: {
-              planInstanceId: instanceId,
-              billingPeriodStart: _billingPeriod.start,
-              billingPeriodEnd: _billingPeriod.end,
-            },
+          const data = await invokeEdgeFunction<{ invoiceId?: string }>("generate-subscription-invoice", {
+            planInstanceId: instanceId,
+            billingPeriodStart: _billingPeriod.start,
+            billingPeriodEnd: _billingPeriod.end,
           });
 
-          if (error) {
-            results.push({ instanceId, success: false, error: error.message });
-          } else {
-            results.push({ instanceId, success: true, invoiceId: data.invoiceId });
-          }
+          results.push({ instanceId, success: true, invoiceId: data.invoiceId });
         } catch (err) {
           const errorMessage = err instanceof Error ? err.message : 'Unknown error';
           results.push({ instanceId, success: false, error: errorMessage });

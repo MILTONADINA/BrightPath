@@ -41,7 +41,7 @@ export function PageTemplate({
       {breadcrumbs && breadcrumbs.length > 0 && (
         <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-sm text-muted-foreground">
           {breadcrumbs.map((crumb, index) => (
-            <div key={index} className="flex items-center gap-2">
+            <div key={crumb.label} className="flex items-center gap-2">
               {index > 0 && <span>/</span>}
               {crumb.url ? (
                 <button

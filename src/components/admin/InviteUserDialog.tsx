@@ -29,7 +29,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { useToast } from "@/hooks/use-toast";
+import { useToast } from "@/hooks/useToast";
 import { createInvitation } from "@/lib/auth/invitations";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 
@@ -227,7 +227,7 @@ export function InviteUserDialog({ open, onOpenChange, onSuccess }: InviteUserDi
                   {...register("username")}
                   placeholder="john.doe"
                   disabled={isSubmitting}
-                  className="text-base sm:text-sm min-h-[48px] sm:min-h-[44px] touch-manipulation"
+                  className="text-base sm:text-sm min-h-[48px] sm:touch-target-sm"
                   onChange={(e) => {
                     setUsernameValue(e.target.value);
                     register("username").onChange(e);
@@ -259,7 +259,7 @@ export function InviteUserDialog({ open, onOpenChange, onSuccess }: InviteUserDi
                   {...register("display_name")}
                   placeholder="John Doe"
                   disabled={isSubmitting}
-                  className="text-base sm:text-sm min-h-[48px] sm:min-h-[44px] touch-manipulation"
+                  className="text-base sm:text-sm min-h-[48px] sm:touch-target-sm"
                 />
                 {errors.display_name && (
                   <p className="text-sm sm:text-xs text-destructive">{errors.display_name.message}</p>
@@ -276,7 +276,7 @@ export function InviteUserDialog({ open, onOpenChange, onSuccess }: InviteUserDi
                   {...register("email")}
                   placeholder="john@example.com"
                   disabled={isSubmitting}
-                  className="text-base sm:text-sm min-h-[48px] sm:min-h-[44px] touch-manipulation"
+                  className="text-base sm:text-sm min-h-[48px] sm:touch-target-sm"
                 />
                 {errors.email && (
                   <p className="text-sm sm:text-xs text-destructive">{errors.email.message}</p>
@@ -293,7 +293,7 @@ export function InviteUserDialog({ open, onOpenChange, onSuccess }: InviteUserDi
                   {...register("phone")}
                   placeholder="+254..."
                   disabled={isSubmitting}
-                  className="text-base sm:text-sm min-h-[48px] sm:min-h-[44px] touch-manipulation"
+                  className="text-base sm:text-sm min-h-[48px] sm:touch-target-sm"
                 />
               </div>
             </div>

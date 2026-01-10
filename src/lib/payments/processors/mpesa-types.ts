@@ -43,7 +43,10 @@ export interface MpesaCallback {
 }
 
 export interface MpesaQueryRequest {
-    checkoutRequestID: string;
+    BusinessShortCode: string;
+    Password: string;
+    Timestamp: string;
+    CheckoutRequestID: string;
 }
 
 export interface MpesaQueryResponse {

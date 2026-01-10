@@ -14,7 +14,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
-import { useCountries } from "@/hooks/use-countries";
+import { useCountries } from "@/hooks/useCountries";
 
 interface PhoneInputProps extends Omit<React.ComponentProps<"input">, "type"> {
   label?: string;
@@ -55,7 +55,7 @@ export const PhoneInput = forwardRef<HTMLInputElement, PhoneInputProps>(
         {label && <Label htmlFor={props.id}>{label}</Label>}
         <div className="flex gap-2">
           <Select value={selectedCode} onValueChange={handleCodeChange}>
-            <SelectTrigger className="w-[120px] min-h-[48px] sm:min-h-[44px] touch-manipulation">
+            <SelectTrigger className="w-[120px] min-h-[48px] sm:touch-target-sm">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -70,7 +70,7 @@ export const PhoneInput = forwardRef<HTMLInputElement, PhoneInputProps>(
             ref={ref}
             type="tel"
             className={cn(
-              "flex-1 min-h-[48px] sm:min-h-[44px] touch-manipulation",
+              "flex-1 min-h-[48px] sm:touch-target-sm",
               error && "border-destructive",
               className
             )}

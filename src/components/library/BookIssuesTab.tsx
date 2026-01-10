@@ -6,16 +6,38 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { format } from "date-fns";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { AlertCircle } from "lucide-react";
+
+interface LibraryTransactionWithDetails {
+  id: string;
+  transaction_type: string;
+  issue_date: string;
+  due_date: string | null;
+  return_date: string | null;
+  status: string;
+  student_name: string;
+  library_books: {
+    id: string;
+    title: string;
+    isbn: string;
+  } | null;
+  students: {
+    id: string;
+    admission_number: string;
+    profile_id: string;
+  } | null;
+}
 
 export function BookIssuesTab() {
   const { profile } = useAuth();
 
-  const { data: transactions, isLoading } = useQuery({
-    queryKey: ["library-transactions", profile?.school_id],
+  const { data: transactions, isLoading, isError, error } = useQuery({
+    queryKey: ["library-transactions", profile?.tenant_id], // Used tenant_id instead of school_id
     queryFn: async () => {
-      if (!profile?.school_id) return [];
+      if (!profile?.tenant_id) return [];
 
-      const { data: transactions, error } = await supabase
+      const { data, error } = await supabase
         .from("library_transactions")
         .select(`
           id,
@@ -27,26 +49,46 @@ export function BookIssuesTab() {
           library_books(id, title, isbn),
           students(id, admission_number, profile_id)
         `)
+        .eq('tenant_id', profile.tenant_id) // Filter by tenant_id
         .order("issue_date", { ascending: false })
         .limit(100);
 
       if (error) throw error;
 
+      // Type the raw data using defined interface
+      interface RawTransaction {
+        id: string;
+        transaction_type: string;
+        issue_date: string;
+        due_date: string | null;
+        return_date: string | null;
+        status: string;
+        library_books: { id: string; title: string; isbn: string } | null;
+        students: { id: string; admission_number: string; profile_id: string } | null;
+      }
+      const rawTransactions = data as RawTransaction[];
+
       // Get student profiles
-      const studentIds = transactions?.map((t: unknown) => t.students?.profile_id).filter(Boolean) || [];
-      const { data: profiles } = await supabase
-        .from("profiles")
-        .select("id, full_name")
-        .in("id", studentIds);
+      const studentIds = rawTransactions.map(t => t.students?.profile_id).filter(Boolean);
+      
+      let profileMap = new Map<string, string>();
+      if (studentIds.length > 0) {
+        const { data: profiles } = await supabase
+          .from("profiles")
+          .select("id, full_name")
+          .in("id", studentIds);
+          
+        if (profiles) {
+          profileMap = new Map(profiles.map(p => [p.id, p.full_name]));
+        }
+      }
 
-      const profileMap = new Map(profiles?.map((p: unknown) => [p.id, p.full_name]) || []);
-
-      return transactions?.map((t: unknown) => ({
+      return rawTransactions.map(t => ({
         ...t,
-        student_name: profileMap.get(t.students?.profile_id) || 'N/A'
-      })) || [];
+        student_name: t.students?.profile_id ? (profileMap.get(t.students.profile_id) || 'Unknown') : 'N/A'
+      })) as LibraryTransactionWithDetails[];
     },
-    enabled: !!profile?.school_id
+    enabled: !!profile?.tenant_id
   });
 
   const getStatusBadge = (status: string) => {
@@ -61,6 +103,22 @@ export function BookIssuesTab() {
         return <Badge variant="outline">{status}</Badge>;
     }
   };
+
+  if (isError) {
+    return (
+      <Card>
+        <CardContent className="pt-6">
+          <Alert variant="destructive">
+            <AlertCircle className="h-4 w-4" />
+            <AlertTitle>Error</AlertTitle>
+            <AlertDescription>
+              {error instanceof Error ? error.message : "Failed to load library transactions."}
+            </AlertDescription>
+          </Alert>
+        </CardContent>
+      </Card>
+    );
+  }
 
   return (
     <Card>
@@ -98,7 +156,7 @@ export function BookIssuesTab() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {transactions.map((transaction: unknown) => (
+                {transactions.map((transaction) => (
                   <TableRow key={transaction.id}>
                     <TableCell className="font-medium">
                       {transaction.library_books?.title || 'N/A'}

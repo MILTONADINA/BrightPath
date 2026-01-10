@@ -96,7 +96,7 @@ export const CurrencyInput = forwardRef<HTMLInputElement, CurrencyInputProps>(
             onBlur={handleBlur}
             className={cn(
               showSymbol && "pl-12",
-              "min-h-[48px] sm:min-h-[44px] touch-manipulation",
+              "min-h-[48px] sm:touch-target-sm",
               error && "border-destructive",
               className
             )}

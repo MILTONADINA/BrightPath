@@ -4,11 +4,10 @@ import {
   IsEmail,
   IsDateString,
   IsUUID,
-  IsEnum,
 } from 'class-validator';
 
 // Enums matching DB constraints
-enum BloodGroup {
+export enum BloodGroup {
   'A+' = 'A+',
   'A-' = 'A-',
   'B+' = 'B+',
@@ -19,7 +18,7 @@ enum BloodGroup {
   'O-' = 'O-',
 }
 
-enum Genotype {
+export enum Genotype {
   AA = 'AA',
   AS = 'AS',
   AC = 'AC',

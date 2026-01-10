@@ -18,9 +18,9 @@ declare global {
 
   // Allow unknown for record types in legacy analytics/reports
    
-  type LegacyChartData = Record<string, any>;
+  type LegacyChartData = Record<string, unknown>;
    
-  type LegacyAnalyticsData = Record<string, any>;
+  type LegacyAnalyticsData = Record<string, unknown>;
 }
 
 export {};

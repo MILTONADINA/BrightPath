@@ -6,8 +6,8 @@ import InfoIcon from "@mui/icons-material/Info";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { supabase } from "@/integrations/supabase/client";
-import { useToast } from "@/hooks/use-toast";
+import { backendApi } from "@/lib/backend-api";
+import { useToast } from "@/hooks/useToast";
 import { Analytics } from "@/lib/analytics";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -61,24 +61,29 @@ export function WhatsAppIntegration({
 
     const startTime = Date.now();
     try {
-      // Call real WhatsApp test Edge Function
-      const { data: testResult, error } = await supabase.functions.invoke("test-whatsapp-connection", {
-        body: {
-          business_id: data.businessId,
-          access_token: data.accessToken,
-          phone_number_id: data.phoneNumberId,
-          test_phone: data.testPhone,
-          test_message: data.testMessage,
-        },
-      });
+      // Call backend WhatsApp test endpoint
+      const response = await backendApi.post<{ success: boolean; message?: string }>(
+        "/integrations/test/whatsapp",
+        {
+          provider: "meta",
+          credentials: {
+            businessId: data.businessId,
+            accessToken: data.accessToken,
+            phoneNumberId: data.phoneNumberId,
+            testPhone: data.testPhone,
+            testMessage: data.testMessage,
+          }
+        }
+      );
+      const testResult = response.data;
 
       const durationMs = Date.now() - startTime;
-      const success = !error && testResult?.success === true;
+      const success = testResult?.success === true;
       const result: TestResult = {
         success,
         message: success
           ? testResult?.message || `Test WhatsApp message sent successfully to ${data.testPhone}`
-          : error?.message || testResult?.message || "Failed to send WhatsApp message. Please verify your credentials",
+          : testResult?.message || "Failed to send WhatsApp message. Please verify your credentials",
         timestamp: new Date().toISOString(),
       };
 
@@ -117,18 +122,15 @@ export function WhatsAppIntegration({
     setIsSaving(true);
     try {
       // Use Edge Function for secure credential storage
-      const { error } = await supabase.functions.invoke("store-integration-credentials", {
-        body: {
-          type: "whatsapp",
-          credentials: {
-            businessId: data.businessId,
-            accessToken: data.accessToken,
-            phoneNumberId: data.phoneNumberId,
-          },
+      await backendApi.post("/integrations/credentials", {
+        type: "whatsapp",
+        provider: "meta",
+        credentials: {
+          businessId: data.businessId,
+          accessToken: data.accessToken,
+          phoneNumberId: data.phoneNumberId,
         },
       });
-
-      if (error) throw error;
 
       toast({
         title: "Success",

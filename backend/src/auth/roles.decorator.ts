@@ -1,34 +1,27 @@
 import { SetMetadata } from '@nestjs/common';
+import { APP_ROLES, type AppRole } from './app-roles';
 
 /**
- * User roles matching the frontend RBAC system
- * @see src/lib/rbac-constants.ts in frontend
+ * Re-export APP_ROLES as UserRole for backward compatibility
+ * Controllers can use either UserRole.ADMIN or APP_ROLES.ADMIN
+ *
+ * @see app-roles.ts for the complete role definitions
  */
-export enum UserRole {
-  PLATFORM_ADMIN = 'platform_admin',
-  OWNER = 'owner',
-  SCHOOL_ADMIN = 'school_admin',
-  ADMIN = 'admin',
-  PRINCIPAL = 'principal',
-  HOD = 'hod',
-  EXAM_OFFICER = 'exam_officer',
-  FINANCE = 'finance',
-  TEACHER = 'teacher',
-  LIBRARIAN = 'librarian',
-  STUDENT = 'student',
-  PARENT = 'parent',
-  // Legacy alias - use FINANCE instead
-  // ACCOUNTANT = 'finance', // Removed: duplicate of FINANCE
-}
+export const UserRole = APP_ROLES;
+
+/**
+ * Type alias for backward compatibility
+ */
+export type UserRoleType = AppRole;
 
 export const ROLES_KEY = 'roles';
 
 /**
  * Decorator to specify required roles for a route
- * 
+ *
  * @example
  * @Roles(UserRole.ADMIN, UserRole.TEACHER)
  * @Get('students')
  * getStudents() { ... }
  */
-export const Roles = (...roles: UserRole[]) => SetMetadata(ROLES_KEY, roles);
+export const Roles = (...roles: AppRole[]) => SetMetadata(ROLES_KEY, roles);

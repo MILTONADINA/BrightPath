@@ -1,7 +1,10 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import * as lmsApi from "@/lib/api/lms";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
+
+// Re-export types from API
+export type { CourseMaterialWithDetails } from "@/lib/api/lms";
 
 export interface CourseMaterial {
   id: string;
@@ -31,20 +34,7 @@ export function useCourseMaterials() {
     queryKey: ["course_materials", profile?.tenant_id],
     queryFn: async () => {
       if (!profile?.tenant_id) return [];
-
-      const { data, error } = await supabase
-        .from("course_materials")
-        .select(`
-          *,
-          courses(name, code),
-          classes(name),
-          profiles!course_materials_uploaded_by_fkey(full_name)
-        `)
-        .eq("tenant_id", profile.tenant_id)
-        .order("created_at", { ascending: false });
-
-      if (error) throw error;
-      return data || [];
+      return lmsApi.fetchCourseMaterialsWithDetails(profile.tenant_id);
     },
     enabled: !!profile?.tenant_id,
   });
@@ -98,54 +88,35 @@ export function useUploadCourseMaterial() {
         throw new Error("You're offline. Please check your connection and try again.");
       }
 
-      // Generate unique file path
-      const fileExt = file.name.split(".").pop();
-      const fileName = `${Date.now()}-${Math.random().toString(36).substring(7)}.${fileExt}`;
-      const filePath = `${profile.tenant_id}/${fileName}`;
-
-      // Create abort controller for timeout
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 600000); // 10 minute timeout for large files
-
+      let filePath: string | null = null;
       try {
         // Upload file to storage
-        const { error: uploadError } = await supabase.storage
-          .from("course_materials")
-          .upload(filePath, file, {
-            cacheControl: "3600",
-            upsert: false,
-          });
+        filePath = await lmsApi.uploadCourseMaterialFile(profile.tenant_id, file);
 
-        clearTimeout(timeoutId);
-
-        if (uploadError) throw uploadError;
-
-      // Create metadata record
-      const { data, error: insertError } = await supabase
-        .from("course_materials")
-        .insert({
-          ...metadata,
-          tenant_id: profile.tenant_id,
-          uploaded_by: profile.id,
-          file_name: file.name,
-          file_path: filePath,
-          file_size: file.size,
-          file_type: file.type,
-        })
-        .select()
-        .single();
-
-        if (insertError) {
-          // Clean up uploaded file if metadata insert fails
-          await supabase.storage.from("course_materials").remove([filePath]).catch(() => {
-            // Ignore cleanup errors
-          });
-          throw insertError;
-        }
+        // Create metadata record
+        const data = await lmsApi.createCourseMaterialRecord(
+          profile.tenant_id,
+          profile.id,
+          file,
+          filePath,
+          {
+            title: metadata.title,
+            description: metadata.description,
+            course_id: metadata.course_id,
+            class_id: metadata.class_id,
+            category: metadata.category,
+            term_id: metadata.term_id,
+            is_published: metadata.is_published,
+            published_at: metadata.published_at,
+          }
+        );
 
         return data;
       } catch (uploadError: unknown) {
-        clearTimeout(timeoutId);
+        // Clean up uploaded file if metadata insert fails
+        if (filePath) {
+          await lmsApi.removeCourseMaterialFile(filePath);
+        }
         throw uploadError;
       }
     },
@@ -177,15 +148,7 @@ export function usePublishCourseMaterial() {
 
   return useMutation({
     mutationFn: async ({ id, isPublished }: { id: string; isPublished: boolean }) => {
-      const { error } = await supabase
-        .from("course_materials")
-        .update({
-          is_published: isPublished,
-          published_at: isPublished ? new Date().toISOString() : null,
-        })
-        .eq("id", id);
-
-      if (error) throw error;
+      return lmsApi.updateCourseMaterialPublishStatus(id, isPublished);
     },
     onSuccess: (_, { isPublished }) => {
       queryClient.invalidateQueries({ queryKey: ["course_materials"] });
@@ -202,20 +165,7 @@ export function useDeleteCourseMaterial() {
 
   return useMutation({
     mutationFn: async ({ id, filePath }: { id: string; filePath: string }) => {
-      // Delete from storage
-      const { error: storageError } = await supabase.storage
-        .from("course_materials")
-        .remove([filePath]);
-
-      if (storageError) throw storageError;
-
-      // Delete metadata
-      const { error: dbError } = await supabase
-        .from("course_materials")
-        .delete()
-        .eq("id", id);
-
-      if (dbError) throw dbError;
+      return lmsApi.deleteCourseMaterialWithStorage(id, filePath);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["course_materials"] });
@@ -232,30 +182,11 @@ export function useDownloadCourseMaterial() {
 
   return useMutation({
     mutationFn: async ({ id, filePath, fileName }: { id: string; filePath: string; fileName: string }) => {
-      // Get signed URL for download
-      const { data, error } = await supabase.storage
-        .from("course_materials")
-        .createSignedUrl(filePath, 60); // 60 seconds expiry
-
-      if (error) throw error;
-
-      // Increment download count
-      const { data: material } = await supabase
-        .from("course_materials")
-        .select("download_count")
-        .eq("id", id)
-        .single();
-
-      if (material) {
-        await supabase
-          .from("course_materials")
-          .update({ download_count: (material.download_count || 0) + 1 })
-          .eq("id", id);
-      }
+      const signedUrl = await lmsApi.downloadCourseMaterial(id, filePath);
 
       // Trigger download
       const link = document.createElement("a");
-      link.href = data.signedUrl;
+      link.href = signedUrl;
       link.download = fileName;
       document.body.appendChild(link);
       link.click();

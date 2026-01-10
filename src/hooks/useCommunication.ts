@@ -1,7 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/contexts/AuthContext";
 import { backendApi } from "@/lib/backend-api";
-import { toast } from "@/hooks/use-toast";
+import { toast } from "@/hooks/useToast";
 import type {
   CommunicationWithDetails,
   CommunicationRecipient,

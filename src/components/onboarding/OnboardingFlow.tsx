@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import CircularProgress from "@mui/material/CircularProgress";
 import { useNavigate } from "react-router-dom";
-import { supabase } from "@/integrations/supabase/client";
+import { refreshSession } from "@/lib/services/authService";
 import { useOnboardingState } from "@/hooks/useOnboardingState";
 import { OnboardingLayout } from "./OnboardingLayout";
 import { useTrackOnboardingEvent } from "@/hooks/useOnboardingAnalytics";
@@ -74,7 +74,7 @@ export function OnboardingFlow({
     if (state && !currentStepConfig && !state.completed_at && !hasRedirectedForInvalidStep.current) {
       hasRedirectedForInvalidStep.current = true;
       // Force session refresh to ensure roles/profile are updated in AuthContext
-      supabase.auth.refreshSession().finally(() => {
+      refreshSession().finally(() => {
         navigate(completionRoute);
       });
     }

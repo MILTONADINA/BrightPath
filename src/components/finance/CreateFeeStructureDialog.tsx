@@ -27,7 +27,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
-import { useFeeStructures } from "@/hooks/use-finance";
+import { useFeeStructures } from "@/hooks/useFees";
 
 const feeStructureSchema = z.object({
   name: z.string().min(2, "Name is required"),

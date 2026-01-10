@@ -6,7 +6,10 @@ import { Prisma } from '@prisma/client';
 export class CoursesService {
   constructor(private prisma: PrismaService) {}
 
-  async create(userId: string, data: Prisma.coursesUncheckedCreateInput & { program_id?: string }) {
+  async create(
+    userId: string,
+    data: Prisma.coursesUncheckedCreateInput & { program_id?: string },
+  ) {
     const user = await this.prisma.public_users.findUnique({
       where: { id: userId },
       select: { tenant_id: true },
@@ -107,7 +110,10 @@ export class CoursesService {
     });
   }
 
-  async update(id: string, data: Prisma.coursesUncheckedUpdateInput & { program_id?: string }) {
+  async update(
+    id: string,
+    data: Prisma.coursesUncheckedUpdateInput & { program_id?: string },
+  ) {
     const { program_id, ...courseData } = data;
 
     if (program_id) {

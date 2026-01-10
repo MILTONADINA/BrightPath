@@ -22,7 +22,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { bulkImportStaff } from "@/lib/csvParser";
-import { useToast } from "@/hooks/use-toast";
+import { useToast } from "@/hooks/useToast";
 import { useQueryClient } from "@tanstack/react-query";
 import { exportToExcel } from "@/lib/excel-utils";
 import { prodConsole } from "@/lib/production-logger";

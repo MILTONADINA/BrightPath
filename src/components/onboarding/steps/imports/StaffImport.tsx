@@ -7,9 +7,18 @@ import DownloadIcon from "@mui/icons-material/Download";
 import ErrorIcon from "@mui/icons-material/Error";
 import TableChartIcon from "@mui/icons-material/TableChart";
 import UploadIcon from "@mui/icons-material/Upload";
-import { supabase } from "@/integrations/supabase/client";
+import {
+  getStaffImportContext,
+  getDepartmentsForImport,
+  getClassesForImport,
+  checkDuplicateEmail,
+  checkDuplicateEmployeeNumber,
+  createImportProfile,
+  assignClassTeacher,
+  assignHOD,
+} from "@/lib/api/staff-import";
 import { backendApi } from "@/lib/backend-api";
-import { useToast } from "@/hooks/use-toast";
+import { useToast } from "@/hooks/useToast";
 import { Analytics } from "@/lib/analytics";
 import {
   Card,
@@ -173,34 +182,21 @@ export function StaffImport({
       
       // Try to add dropdown for department (column G, index 7) from database
       try {
-        const { data: { user } } = await supabase.auth.getUser();
-        if (user) {
-          const { data: profile } = await supabase
-            .from("profiles")
-            .select("tenant_id")
-            .eq("id", user.id)
-            .single();
-          
-          if (profile?.tenant_id) {
-            const { data: departments } = await supabase
-              .from("departments")
-              .select("name")
-              .eq("tenant_id", profile.tenant_id);
-            
-            if (departments && departments.length > 0) {
-              const deptNames = departments.map(d => d.name).join(",");
-              if (deptNames.length < 250) {
-                for (let i = 2; i <= 100; i++) {
-                  ws.getCell(`G${i}`).dataValidation = {
-                    type: "list",
-                    allowBlank: true,
-                    formulae: [`"${deptNames}"`],
-                    showErrorMessage: true,
-                    errorTitle: "Invalid Department",
-                    error: "Select from available departments or download reference list"
-                  };
-                }
-              }
+        const { profile } = await getStaffImportContext();
+        const departments = await getDepartmentsForImport(profile.tenant_id);
+        
+        if (departments && departments.length > 0) {
+          const deptNames = departments.map(d => d.name).join(",");
+          if (deptNames.length < 250) {
+            for (let i = 2; i <= 100; i++) {
+              ws.getCell(`G${i}`).dataValidation = {
+                type: "list",
+                allowBlank: true,
+                formulae: [`"${deptNames}"`],
+                showErrorMessage: true,
+                errorTitle: "Invalid Department",
+                error: "Select from available departments or download reference list"
+              };
             }
           }
         }
@@ -219,23 +215,8 @@ export function StaffImport({
 
   const downloadDepartments = async () => {
     try {
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-      if (!user) throw new Error("Not authenticated");
-
-      const { data: profile } = await supabase
-        .from("profiles")
-        .select("tenant_id")
-        .eq("id", user.id)
-        .single();
-
-      if (!profile?.tenant_id) throw new Error("No tenant found");
-
-      const { data: departments } = await supabase
-        .from("departments")
-        .select("name")
-        .eq("tenant_id", profile.tenant_id);
+      const { profile } = await getStaffImportContext();
+      const departments = await getDepartmentsForImport(profile.tenant_id);
 
       if (!departments || departments.length === 0) {
         toast({
@@ -293,23 +274,8 @@ export function StaffImport({
 
   const downloadAvailableClasses = async () => {
     try {
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-      if (!user) throw new Error("Not authenticated");
-
-      const { data: profile } = await supabase
-        .from("profiles")
-        .select("tenant_id")
-        .eq("id", user.id)
-        .single();
-
-      if (!profile?.tenant_id) throw new Error("No tenant found");
-
-      const { data: classes } = await supabase
-        .from("class_sections")
-        .select("name, program:programs(name)")
-        .eq("tenant_id", profile.tenant_id);
+      const { profile } = await getStaffImportContext();
+      const classes = await getClassesForImport(profile.tenant_id);
 
       if (!classes || classes.length === 0) {
         toast({
@@ -631,18 +597,7 @@ export function StaffImport({
     setProgress(0);
 
     try {
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-      if (!user) throw new Error("Not authenticated");
-
-      const { data: profile } = await supabase
-        .from("profiles")
-        .select("tenant_id, school_id")
-        .eq("id", user.id)
-        .single();
-
-      if (!profile?.tenant_id) throw new Error("No tenant found");
+      const { profile } = await getStaffImportContext();
 
       const result: ImportResult = {
         total: parsedData.length,
@@ -657,12 +612,7 @@ export function StaffImport({
 
         try {
           // Check for duplicate email
-          const { data: existingEmail } = await supabase
-            .from("profiles")
-            .select("id")
-            .eq("email", staff.email)
-            .eq("tenant_id", profile.tenant_id)
-            .maybeSingle();
+          const existingEmail = await checkDuplicateEmail(staff.email, profile.tenant_id);
 
           if (existingEmail) {
             result.errors.push({
@@ -676,11 +626,7 @@ export function StaffImport({
           }
 
           // Check for duplicate employee number
-          const { data: existingEmpNo } = await supabase
-            .from("staff")
-            .select("id")
-            .eq("employee_number", staff.employee_number)
-            .maybeSingle();
+          const existingEmpNo = await checkDuplicateEmployeeNumber(staff.employee_number);
 
           if (existingEmpNo) {
             result.errors.push({
@@ -693,35 +639,18 @@ export function StaffImport({
             continue;
           }
 
-          // Create profile
-          const profileInsert: Record<string, unknown> = {
-            id: crypto.randomUUID(), // Explicit UUID as fallback until DB default is applied
+          const profileInsert = {
+            id: crypto.randomUUID(),
             full_name: staff.full_name,
             tenant_id: profile.tenant_id,
             school_id: profile.school_id,
+            email: staff.email || undefined,
+            phone: staff.phone || undefined,
+            date_of_birth: staff.date_of_birth || undefined,
+            gender: staff.gender || undefined,
           };
-          if (staff.email) profileInsert.email = staff.email;
-          if (staff.phone) profileInsert.phone = staff.phone;
-          if (staff.date_of_birth)
-            profileInsert.date_of_birth = staff.date_of_birth;
-          if (staff.gender) profileInsert.gender = staff.gender;
 
-          const { error: profileError, data: profileData } = await supabase
-            .from("profiles")
-            .insert([profileInsert])
-            .select()
-            .single();
-
-          if (profileError) {
-            console.error('[IMPORT DEBUG] Profile insert error:', {
-              message: profileError.message,
-              details: profileError.details,
-              hint: profileError.hint,
-              code: profileError.code,
-              profileData: profileInsert
-            });
-            throw profileError;
-          }
+          const profileData = await createImportProfile(profileInsert);
           if (!profileData) throw new Error("Failed to create profile");
 
           // Create staff record via API
@@ -762,36 +691,12 @@ export function StaffImport({
 
           // Assign as class teacher if provided
           if (staff.class_teacher_for && staff.class_teacher_for.trim()) {
-            const { data: classSection } = await supabase
-              .from("class_sections")
-              .select("id")
-              .eq("name", staff.class_teacher_for.trim())
-              .eq("tenant_id", profile.tenant_id)
-              .maybeSingle();
-
-            if (classSection) {
-              await supabase
-                .from("class_sections")
-                .update({ class_teacher_id: profileData.id })
-                .eq("id", classSection.id);
-            }
+            await assignClassTeacher(staff.class_teacher_for, profileData.id, profile.tenant_id);
           }
 
           // Assign as HOD if provided
           if (staff.hod_for && staff.hod_for.trim()) {
-            const { data: department } = await supabase
-              .from("departments")
-              .select("id")
-              .eq("name", staff.hod_for.trim())
-              .eq("tenant_id", profile.tenant_id)
-              .maybeSingle();
-
-            if (department) {
-              await supabase
-                .from("departments")
-                .update({ hod_id: profileData.id })
-                .eq("id", department.id);
-            }
+            await assignHOD(staff.hod_for, profileData.id, profile.tenant_id);
           }
 
           // Note: subjects_taught would require a teacher_subjects junction table

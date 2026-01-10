@@ -22,6 +22,7 @@ import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
+import { invokeEdgeFunction } from "@/lib/services/edgeFunctionService";
 
 interface EmailConfigDialogProps {
   open: boolean;
@@ -147,20 +148,16 @@ export function EmailConfigDialog({ open, onOpenChange }: EmailConfigDialogProps
 
     setIsTesting(true);
     try {
-      const { data, error } = await supabase.functions.invoke("test-email-connection", {
-        body: {
-          tenant_id: profile?.tenant_id,
-          smtp_host: formData.smtp_host,
-          smtp_port: formData.smtp_port,
-          smtp_username: formData.smtp_username,
-          smtp_password: formData.smtp_password,
-          from_email: formData.from_email,
-          use_tls: formData.use_tls,
-          use_ssl: formData.use_ssl,
-        },
+      const data = await invokeEdgeFunction<{ success: boolean; message?: string }>("test-email-connection", {
+        tenant_id: profile?.tenant_id,
+        smtp_host: formData.smtp_host,
+        smtp_port: formData.smtp_port,
+        smtp_username: formData.smtp_username,
+        smtp_password: formData.smtp_password,
+        from_email: formData.from_email,
+        use_tls: formData.use_tls,
+        use_ssl: formData.use_ssl,
       });
-
-      if (error) throw error;
 
       if (data?.success) {
         toast.success(data.message || "Email connection test successful");

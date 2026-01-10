@@ -16,10 +16,10 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { verifyReceiptUniqueness } from "@/lib/services/rpcService";
 import { useAuth } from "@/contexts/AuthContext";
 import type { PaymentMethod } from "@/types/supabase-helpers";
-import { usePayments } from "@/hooks/use-finance";
+import { usePayments } from "@/hooks/useFees";
 
 const manualPaymentSchema = z.object({
   receipt_number: z.string().min(3, "Receipt number must be at least 3 characters"),
@@ -70,18 +70,14 @@ export function ManualPaymentDialog({
     if (!receiptNumber || receiptNumber.length < 3) return;
 
     setVerificationStatus('checking');
-    const { data, error } = await supabase.rpc('verify_receipt_uniqueness', {
-      p_receipt_number: receiptNumber,
-    });
-
-    if (error) {
+    try {
+      const isUnique = await verifyReceiptUniqueness(receiptNumber);
+      setVerificationStatus(isUnique ? 'valid' : 'duplicate');
+    } catch (error) {
       const { prodConsole } = await import("@/lib/production-logger");
       prodConsole.error("Receipt verification error:", error);
       setVerificationStatus(null);
-      return;
     }
-
-    setVerificationStatus(data ? 'valid' : 'duplicate');
   };
 
   /* 

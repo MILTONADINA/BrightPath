@@ -120,7 +120,7 @@ export function InvoiceCard({
             {onMpesaPayment && (
               <Button
                 size="sm"
-                className="flex-1 min-h-[44px] touch-manipulation"
+                className="flex-1 touch-target-sm"
                 onClick={onMpesaPayment}
               >
                 <SmartphoneIcon className="h-4 w-4 sm:mr-2" />
@@ -132,7 +132,7 @@ export function InvoiceCard({
               <Button
                 size="sm"
                 variant="outline"
-                className="flex-1 min-h-[44px] touch-manipulation"
+                className="flex-1 touch-target-sm"
                 onClick={onStripePayment}
               >
                 <CreditCardIcon className="h-4 w-4 sm:mr-2" />
@@ -149,7 +149,7 @@ export function InvoiceCard({
             <Button
               size="sm"
               variant="outline"
-              className="flex-1 min-h-[44px] touch-manipulation"
+              className="flex-1 touch-target-sm"
               onClick={() => onView(invoice.id)}
             >
               <VisibilityIcon className="h-4 w-4 sm:mr-2" />
@@ -160,7 +160,7 @@ export function InvoiceCard({
             <Button
               size="sm"
               variant="outline"
-              className="flex-1 min-h-[44px] touch-manipulation"
+              className="flex-1 touch-target-sm"
               onClick={() => onDownload(invoice.id)}
             >
               <DownloadIcon className="h-4 w-4 sm:mr-2" />
@@ -171,7 +171,7 @@ export function InvoiceCard({
             <Button
               size="sm"
               variant="outline"
-              className="min-h-[44px] touch-manipulation"
+              className="touch-target-sm"
               onClick={() => onDelete(invoice.id)}
             >
               <DeleteIcon className="h-4 w-4" />

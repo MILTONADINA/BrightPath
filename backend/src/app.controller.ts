@@ -47,7 +47,7 @@ export class AppController {
         database: 'connected',
         timestamp: new Date().toISOString(),
       };
-    } catch (error) {
+    } catch {
       return {
         status: 'degraded',
         database: 'disconnected',

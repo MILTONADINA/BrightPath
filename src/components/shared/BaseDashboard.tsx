@@ -109,8 +109,8 @@ export function BaseDashboard({
       {/* Stats Grid */}
       {stats && stats.length > 0 && (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {stats.map((stat, index) => (
-            <StatCard key={index} {...stat} />
+          {stats.map((stat) => (
+            <StatCard key={stat.title} {...stat} />
           ))}
         </div>
       )}
@@ -120,7 +120,7 @@ export function BaseDashboard({
         <div className="space-y-6">
           {sections.map((section, index) => (
             <DashboardSection
-              key={index}
+              key={section.title || index}
               title={section.title}
               description={section.description}
               action={section.action}

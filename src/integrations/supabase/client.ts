@@ -92,10 +92,6 @@ export const supabase = createClient<Database>(
     global: {
       fetch: async (url, options) => {
         try {
-          // DEBUG: Log URL to see what's being fetched
-          if (import.meta.env.DEV) {
-            prodConsole.log(`[SupabaseClient] Fetching: ${url.toString().substring(0, 50)}...`);
-          }
           const response = await fetch(url, options);
           return response;
         } catch (error) {

@@ -27,6 +27,7 @@ import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { invokeEdgeFunction } from "@/lib/services/edgeFunctionService";
 import { useAuth } from "@/contexts/AuthContext";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
@@ -67,14 +68,10 @@ export function ConnectBankAccountDialog({
       }
 
       // Invoke edge function to initiate OAuth flow
-      const { data, error } = await supabase.functions.invoke("connect-bank-account-oauth", {
-        body: {
-          tenant_id: profile.tenant_id,
-          provider: provider,
-        },
+      const data = await invokeEdgeFunction<{ redirectUrl?: string }>("connect-bank-account-oauth", {
+        tenant_id: profile.tenant_id,
+        provider: provider,
       });
-
-      if (error) throw error;
 
       // If we get a redirect URL, open it in a new window
       if (data?.redirectUrl) {

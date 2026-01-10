@@ -1,11 +1,15 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import * as financialApi from "@/lib/api/financial";
 import { toast } from "sonner";
 import { getConfig } from "@/lib/config";
 import { getErrorMessage } from "@/lib/error-utils";
+import { useAuth } from "@/contexts/AuthContext";
+import { requirePermission } from "@/lib/authorization/checkPermissions";
+import { logAuditEvent } from "@/lib/audit/auditLogger";
 
 export function useInitiateStripePayment() {
   const queryClient = useQueryClient();
+  const { profile } = useAuth();
 
   return useMutation({
     mutationFn: async ({
@@ -15,50 +19,43 @@ export function useInitiateStripePayment() {
       invoiceId: string;
       amount: number;
     }) => {
+      if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
+
+      // Authorization check
+      await requirePermission(profile.id, "create", "payments");
+
       // Create payment intent via edge function
-      const { data, error } = await supabase.functions.invoke('create-stripe-payment-intent', {
-        body: {
-          invoice_id: invoiceId,
-          amount: Math.round(amount * 100), // Convert to cents
-          currency: 'kes',
-        },
-      });
+      const data = await financialApi.createStripePaymentIntent(invoiceId, amount, 'kes');
 
-      if (error) throw error;
-      if (data?.error) {
-        throw new Error(data.error);
-      }
-
-      // Create pending payment record
-      const { data: invoice } = await supabase
-        .from("invoices")
-        .select("id, tenant_id")
-        .eq("id", invoiceId)
-        .single();
-
+      // Get invoice tenant_id
+      const invoice = await financialApi.getInvoiceTenantId(invoiceId);
       if (!invoice) {
         throw new Error("Invoice not found");
       }
 
-      const { data: payment, error: paymentError } = await supabase
-        .from("payments")
-        .insert({
-          invoice_id: invoiceId,
-          tenant_id: invoice.tenant_id,
-          amount: amount,
-          method: "stripe",
-          provider: "stripe",
-          status: "pending",
-          payment_reference: data?.payment_intent_id || `STRIPE-${Date.now()}`,
-          metadata: {
-            payment_intent_id: data?.payment_intent_id,
-            client_secret: data?.client_secret,
-          },
-        })
-        .select()
-        .single();
+      // Create pending payment record
+      const payment = await financialApi.createPendingPayment(
+        invoiceId,
+        invoice.tenant_id,
+        amount,
+        'stripe',
+        'stripe',
+        data?.payment_intent_id || `STRIPE-${Date.now()}`,
+        {
+          payment_intent_id: data?.payment_intent_id,
+          client_secret: data?.client_secret,
+        }
+      );
 
-      if (paymentError) throw paymentError;
+      // Audit log
+      await logAuditEvent({
+        userId: profile.id,
+        tenantId: profile.tenant_id,
+        action: "stripe_payment.initiated",
+        entityType: "payment",
+        entityId: payment.id,
+        details: { invoiceId, amount, paymentIntentId: data?.payment_intent_id },
+      });
 
       return {
         success: true,
@@ -95,28 +92,7 @@ export function useStripePaymentStatus(paymentId: string | null) {
     queryKey: ["stripe-payment-status", paymentId],
     queryFn: async () => {
       if (!paymentId) return null;
-
-      const { data, error } = await supabase
-        .from("payments")
-        .select(`
-          id,
-          invoice_id,
-          amount,
-          status,
-          method,
-          payment_reference,
-          transaction_ref,
-          metadata,
-          provider,
-          created_at,
-          updated_at,
-          paid_at,
-          processed_at
-        `)
-        .eq("id", paymentId)
-        .maybeSingle();
-
-      if (error) throw error;
+      const data = await financialApi.getPaymentById(paymentId);
       if (!data) throw new Error("Payment not found");
       return data;
     },
@@ -127,4 +103,3 @@ export function useStripePaymentStatus(paymentId: string | null) {
     },
   });
 }
-

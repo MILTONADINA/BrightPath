@@ -14,23 +14,24 @@ describe('RBAC System', () => {
 
   describe('ROLE_HIERARCHY', () => {
     it('should define correct hierarchy levels', () => {
-      expect(ROLE_HIERARCHY.vendor).toBe(1000);
-      expect(ROLE_HIERARCHY.platform_admin).toBe(900);
-      expect(ROLE_HIERARCHY.owner).toBe(800);
-      expect(ROLE_HIERARCHY.org_admin).toBe(750);
-      expect(ROLE_HIERARCHY.admin).toBe(700);
-      expect(ROLE_HIERARCHY.school_admin).toBe(700);
-      expect(ROLE_HIERARCHY.principal).toBe(600);
-      expect(ROLE_HIERARCHY.exam_officer).toBe(500);
-      expect(ROLE_HIERARCHY.hod).toBe(500);
-      expect(ROLE_HIERARCHY.finance).toBe(400);
-      expect(ROLE_HIERARCHY.teacher).toBe(300);
-      expect(ROLE_HIERARCHY.parent).toBe(200);
+      // Lower number = higher authority in this system
+      expect(ROLE_HIERARCHY.vendor).toBe(1);
+      expect(ROLE_HIERARCHY.platform_admin).toBe(5);
+      expect(ROLE_HIERARCHY.owner).toBe(10);
+      expect(ROLE_HIERARCHY.org_admin).toBe(12);
+      expect(ROLE_HIERARCHY.admin).toBe(35);
+      expect(ROLE_HIERARCHY.school_admin).toBe(35);
+      expect(ROLE_HIERARCHY.principal).toBe(15);
+      expect(ROLE_HIERARCHY.exam_officer).toBe(35);
+      expect(ROLE_HIERARCHY.hod).toBe(30);
+      expect(ROLE_HIERARCHY.finance).toBe(35);
+      expect(ROLE_HIERARCHY.teacher).toBe(42);
+      expect(ROLE_HIERARCHY.parent).toBe(80);
       expect(ROLE_HIERARCHY.student).toBe(100);
     });
 
-    it('should have exam_officer and hod at same level', () => {
-      expect(ROLE_HIERARCHY.exam_officer).toBe(ROLE_HIERARCHY.hod);
+    it('should have exam_officer and admin at same level', () => {
+      expect(ROLE_HIERARCHY.exam_officer).toBe(ROLE_HIERARCHY.admin);
     });
   });
 

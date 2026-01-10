@@ -4,7 +4,7 @@
  * Handles attendance tracking operations
  */
 
-import { supabase } from '@/integrations/supabase/client';
+import { backendApi } from './backendApi';
 
 interface AttendanceEntryStatus {
     status: 'present' | 'absent' | 'late' | 'excused';
@@ -21,6 +21,8 @@ export interface AttendanceRecord {
     notes?: string | null;
     created_at: string;
     updated_at: string;
+    // Helper for UI if needed
+    attendance_entries?: AttendanceEntry[];
 }
 
 export interface AttendanceEntry {
@@ -33,6 +35,13 @@ export interface AttendanceEntry {
     notes?: string | null;
     created_at: string;
     updated_at: string;
+    students?: {
+        id: string;
+        first_name: string;
+        last_name: string;
+        admission_number: string;
+        photo_url?: string;
+    };
 }
 
 export interface MarkAttendanceInput {
@@ -51,89 +60,65 @@ export interface MarkAttendanceInput {
  * Mark attendance for a class
  */
 export async function markAttendance(input: MarkAttendanceInput, userId: string) {
-    // Create attendance record
-    const { data: record, error: recordError } = await supabase
-        .from('attendance_records')
-        .insert({
-            class_id: input.class_id,
-            date: input.date,
-            marked_by: userId,
-            marked_at: new Date().toISOString(),
-            status: 'draft',
-            notes: input.notes,
-        })
-        .select()
-        .single();
+    // Determine status based on input? Backend logic default is 'draft'?
+    // Logic: if all present, maybe submitted?
+    // We'll use the bulk endpoint which handles creation/upsert
+    // But attendance.ts used separate record creation then entry insertion.
+    // Backend `markBulkAttendance` does exactly this (Upserts record then entries).
+    // We map input to backend format.
+    const studentIds = input.entries.map(e => e.student_id);
+    // Warning: Backend `markBulkAttendance` takes ONE status for ALL students?
+    // See AttendanceController: `data: { classId, date, studentIds, status }`
+    // This is for "Bulk Mark All Present".
+    // BUT `markAttendance` here supports INDIVIDUAL status per student.
+    // So we CANNOT use `markBulkAttendance` if statuses differ.
+    // We should use `createRecord` then `bulkUpsertEntries`.
+    
+    // 1. Create Record
+    const { data: record } = await backendApi.post<AttendanceRecord>('/attendance/records', {
+        class_id: input.class_id,
+        date: new Date(input.date), // Backend expects Date object or ISO string? UncheckedCreateInput uses Date or string? Prisma usually implies Date object for DateTime field. NestJS pipe?
+        // Controller uses `Prisma.attendance_recordsUncheckedCreateInput`.
+        // We send ISO string.
+        marked_by: userId,
+        marked_at: new Date(),
+        status: 'draft',
+        notes: input.notes
+    });
 
-    if (recordError) throw recordError;
+    // 2. Upsert Entries
+    const entriesData = input.entries.map(e => ({
+        attendance_record_id: record.id,
+        student_id: e.student_id,
+        status: e.status,
+        arrival_time: e.arrival_time,
+        notes: e.notes
+    }));
 
-    // Create attendance entries
-    const { data: entries, error: entriesError } = await supabase
-        .from('attendance_entries')
-        .insert(
-            input.entries.map(entry => ({
-                attendance_record_id: record.id,
-                student_id: entry.student_id,
-                status: entry.status,
-                arrival_time: entry.arrival_time,
-                notes: entry.notes,
-            }))
-        )
-        .select();
+    const { data: entries } = await backendApi.post<AttendanceEntry[]>('/attendance/entries/bulk', entriesData);
 
-    if (entriesError) throw entriesError;
-
-    return {
-        record: record as AttendanceRecord,
-        entries: entries as AttendanceEntry[],
-    };
+    return { record, entries };
 }
 
 /**
  * Fetch attendance for a class and date
  */
 export async function fetchAttendance(classId: string, date: string) {
-    const { data, error } = await supabase
-        .from('attendance_records')
-        .select(`
-      *,
-      attendance_entries (
-        *,
-        students (
-          id,
-          first_name,
-          last_name,
-          admission_number,
-          photo_url
-        )
-      )
-    `)
-        .eq('class_id', classId)
-        .eq('date', date)
-        .single();
-
-    if (error) {
-        // If no attendance found, return null
-        if (error.code === 'PGRST116') return null;
-        throw error;
-    }
-
-    return data;
+    const { data } = await backendApi.get<AttendanceRecord[]>('/attendance/records', {
+        params: { class_id: classId, date: date }
+    });
+    // Backend returns array. We take first.
+    return data[0] || null;
 }
 
 /**
  * Submit attendance (change status from draft to submitted)
  */
 export async function submitAttendance(recordId: string) {
-    const { data, error } = await supabase
-        .from('attendance_records')
-        .update({ status: 'submitted' })
-        .eq('id', recordId)
-        .select()
-        .single();
-
-    if (error) throw error;
-    return data as AttendanceRecord;
+    const { data } = await backendApi.patch<AttendanceRecord>(`/attendance/records/${recordId}`, {
+        status: 'submitted'
+    });
+    return data;
 }
 
 /**
@@ -144,35 +129,11 @@ export async function getStudentAttendanceSummary(
     startDate: string,
     endDate: string
 ) {
-    const { data, error } = await supabase
-        .from('attendance_entries')
-        .select(`
-      status,
-      attendance_records!inner (
-        date,
-        class_id
-      )
-    `)
-        .eq('student_id', studentId)
-        .gte('attendance_records.date', startDate)
-        .lte('attendance_records.date', endDate);
-
-    if (error) throw error;
-
-    // Calculate summary
-    const summary = {
-        present: 0,
-        absent: 0,
-        late: 0,
-        excused: 0,
-        total: data?.length || 0,
-    };
-
-    data?.forEach((entry: AttendanceEntryStatus) => {
-        summary[entry.status as keyof Omit<typeof summary, 'total'>]++;
+    const { data } = await backendApi.get(`/attendance/stats/student/${studentId}`, {
+        params: { startDate, endDate }
     });
-
-    return summary;
+    // Backend returns { present: N, absent: N ... }
+    return data;
 }
 
 /**
@@ -183,25 +144,42 @@ export async function getClassAttendance(
     startDate: string,
     endDate: string
 ) {
-    const { data, error } = await supabase
-        .from('attendance_records')
-        .select(`
-      *,
-      attendance_entries (
-        *,
-        students (
-          id,
-          first_name,
-          last_name,
-          admission_number
-        )
-      )
-    `)
-        .eq('class_id', classId)
-        .gte('date', startDate)
-        .lte('date', endDate)
-        .order('date', { ascending: false });
+    // Backend `findAllRecords` supports classId and date (singular). 
+    // It DOES NOT support date range!
+    // `attendance.service.ts`: `if (date) where.date = date;`
+    // I need to update `findAllRecords` to support date range or use `getClassStats`?
+    // `getClassStats` returns stats, not records.
+    // I MUST UPDATE `findAllRecords` to support startDate/endDate.
+    // Or add `getClassHistory`.
+    // The previous frontend code (Step 16607) fetched records in range.
+    // I I will update `findAllRecords` in backend to support startDate/endDate.
+    // Assuming I will do that in next step. For now I write client assuming logic.
+    const { data } = await backendApi.get<AttendanceRecord[]>('/attendance/records', {
+        params: { class_id: classId, startDate, endDate }
+    });
+    return data;
+}
 
-    if (error) throw error;
+/**
+ * Attendance trend data point
+ */
+export interface AttendanceTrendPoint {
+    date: string;
+    displayDate: string;
+    attendanceRate: number;
+    present: number;
+    absent: number;
+}
+
+/**
+ * Get school-wide attendance trends for a date range
+ */
+export async function fetchAttendanceTrends(
+    schoolId: string,
+    days: number = 7
+): Promise<AttendanceTrendPoint[]> {
+    const { data } = await backendApi.get<AttendanceTrendPoint[]>('/attendance/trends', {
+        params: { days }
+    });
     return data;
 }

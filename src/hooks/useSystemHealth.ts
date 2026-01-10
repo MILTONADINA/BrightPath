@@ -1,18 +1,11 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
-import { useToast } from "@/hooks/use-toast";
+import * as analyticsApi from "@/lib/api/analytics";
+import { useToast } from "@/hooks/useToast";
 import { useAuth } from "@/contexts/AuthContext";
+import { requirePermission } from "@/lib/authorization/checkPermissions";
+import { logAuditEvent } from "@/lib/audit/auditLogger";
 
-export interface SystemHealthMetric {
-  id: string;
-  tenant_id: string;
-  metric_type: string;
-  value: number;
-  unit: string;
-  metadata: Record<string, unknown>;
-  recorded_at: string;
-  created_at: string;
-}
+export type { SystemHealthMetric } from "@/lib/api/analytics";
 
 export const useSystemHealth = (tenantId?: string) => {
   const { toast } = useToast();
@@ -21,49 +14,20 @@ export const useSystemHealth = (tenantId?: string) => {
 
   const { data: metrics, isLoading } = useQuery({
     queryKey: ["system-health", tenantId],
-    queryFn: async () => {
-      const query = supabase
-        .from("system_health_metrics")
-        .select("id, tenant_id, metric_type, value, unit, metadata, recorded_at, created_at")
-        .order("recorded_at", { ascending: false })
-        .limit(100);
-
-      if (tenantId) {
-        query.eq("tenant_id", tenantId);
-      }
-
-      const { data, error } = await query;
-      if (error) throw error;
-      return data as SystemHealthMetric[];
-    },
+    queryFn: async () => analyticsApi.fetchSystemHealthMetrics(tenantId),
   });
 
   const recordMetric = useMutation({
-    mutationFn: async (metric: Omit<SystemHealthMetric, "id" | "created_at">) => {
-      const { data, error } = await supabase
-        .from("system_health_metrics")
-        .insert({ ...metric, tenant_id: metric.tenant_id || profile?.tenant_id || "" })
-        .select()
-        .single();
-
-      if (error) throw error;
-      return data;
+    mutationFn: async (metric: Omit<analyticsApi.SystemHealthMetric, "id" | "created_at">) => {
+      if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
+      await requirePermission(profile.id, "create", "system_health_metrics");
+      const result = await analyticsApi.recordSystemHealthMetric(metric, profile.tenant_id);
+      await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "system_health_metric.recorded", entityType: "system_health_metric", details: { metric_type: metric.metric_type } });
+      return result;
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["system-health"] });
-    },
-    onError: (error: Error) => {
-      toast({
-        title: "Error",
-        description: `Failed to record metric: ${error.message}`,
-        variant: "destructive",
-      });
-    },
+    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["system-health"] }); },
+    onError: (error: Error) => { toast({ title: "Error", description: `Failed to record metric: ${error.message}`, variant: "destructive" }); },
   });
 
-  return {
-    metrics,
-    isLoading,
-    recordMetric: recordMetric.mutate,
-  };
+  return { metrics, isLoading, recordMetric: recordMetric.mutate };
 };

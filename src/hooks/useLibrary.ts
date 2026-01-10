@@ -1,313 +1,294 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { backendApi } from "@/lib/backend-api";
+import { useToast } from "@/hooks/useToast";
 import { useAuth } from "@/contexts/AuthContext";
-import { toast } from "sonner";
-import { getErrorMessage } from "@/lib/error-utils";
+import { requirePermission } from "@/lib/authorization/checkPermissions";
+import { logAuditEvent } from "@/lib/audit/auditLogger";
 
-export interface LibraryBook {
+// Types
+interface LibraryBook {
   id: string;
-  tenant_id: string;
-  school_id: string;
-  isbn?: string;
   title: string;
   author: string;
-  publisher?: string;
-  publication_year?: number;
-  category: string;
+  isbn?: string;
+  category?: string;
   total_copies: number;
   available_copies: number;
+  publisher?: string;
+  publication_year?: number;
   location?: string;
-  description?: string;
-  cover_url?: string;
-  created_at: string;
-  updated_at: string;
-}
-
-export interface LibraryTransaction {
-  id: string;
   tenant_id: string;
-  book_id: string;
-  student_id: string;
-  issued_by?: string;
-  returned_by?: string;
-  issue_date: string;
-  due_date: string;
-  return_date?: string;
-  status: "issued" | "returned" | "overdue" | "lost";
-  fine_amount?: number;
-  notes?: string;
   created_at: string;
   updated_at: string;
 }
 
-export function useLibraryBooks() {
-  const { profile } = useAuth();
+interface LibraryBorrowing {
+  id: string;
+  book_id: string;
+  borrower_id: string;
+  borrower_type: 'student' | 'staff';
+  borrowed_at: string;
+  due_date: string;
+  returned_at?: string;
+  fine_amount?: number;
+  library_books?: LibraryBook;
+}
 
+interface LibraryStats {
+  totalBooks: number;
+  totalBorrowed: number;
+  overdueBorrowings: number;
+  pendingFinesCount: number;
+  pendingFinesAmount: number;
+}
+
+// ========== BOOKS ==========
+export function useLibraryBooks(filters?: {
+  category?: string;
+  available?: boolean;
+  search?: string;
+}) {
   return useQuery({
-    queryKey: ["library-books", profile?.tenant_id],
+    queryKey: ["library-books", filters],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("library_books")
-        .select(`
-          id,
-          tenant_id,
-          school_id,
-          isbn,
-          title,
-          author,
-          publisher,
-          publication_year,
-          category,
-          total_copies,
-          available_copies,
-          location,
-          description,
-          cover_url,
-          created_at,
-          updated_at
-        `)
-        .eq("tenant_id", profile?.tenant_id)
-        .order("title")
-        .limit(1000);
-
-      if (error) throw error;
-      return data as LibraryBook[];
+      const params = new URLSearchParams();
+      if (filters?.category) params.append("category", filters.category);
+      if (filters?.available !== undefined) params.append("available", String(filters.available));
+      if (filters?.search) params.append("search", filters.search);
+      
+      const { data } = await backendApi.get(`/library/books?${params}`);
+      return data.data as LibraryBook[];
     },
-    enabled: !!profile?.tenant_id,
   });
 }
 
-export function useAddBook() {
+export function useLibraryBook(id: string) {
+  return useQuery({
+    queryKey: ["library-book", id],
+    queryFn: async () => {
+      const { data } = await backendApi.get(`/library/books/${id}`);
+      return data.data as LibraryBook;
+    },
+    enabled: !!id,
+  });
+}
+
+export function useCreateBook() {
   const queryClient = useQueryClient();
+  const { toast } = useToast();
   const { profile } = useAuth();
 
   return useMutation({
-    mutationFn: async (book: Omit<LibraryBook, "id" | "tenant_id" | "created_at" | "updated_at">) => {
-      const { data, error } = await supabase
-        .from("library_books")
-        .insert({
-          ...book,
-          tenant_id: profile?.tenant_id,
-        })
-        .select()
-        .maybeSingle();
+    mutationFn: async (book: Partial<LibraryBook>) => {
+      if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
 
-      if (error) throw error;
-      if (!data) throw new Error("Failed to add book");
-      return data;
+      await requirePermission(profile.id, "create", "library_books");
+
+      const { data } = await backendApi.post("/library/books", book);
+
+      await logAuditEvent({
+        userId: profile.id,
+        tenantId: profile.tenant_id,
+        action: "book.created",
+        entityType: "library_book",
+        entityId: data.data?.id,
+        details: { title: book.title, author: book.author },
+      });
+
+      return data.data;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["library-books"] });
-      toast.success("Book added successfully");
+      toast({ title: "Book added successfully" });
     },
-    onError: (error: unknown) => {
-      toast.error(getErrorMessage(error));
+    onError: () => {
+      toast({ title: "Failed to add book", variant: "destructive" });
     },
   });
 }
 
 export function useUpdateBook() {
   const queryClient = useQueryClient();
+  const { toast } = useToast();
+  const { profile } = useAuth();
 
   return useMutation({
-    mutationFn: async ({ id, ...updates }: Partial<LibraryBook> & { id: string }) => {
-      const { data, error } = await supabase
-        .from("library_books")
-        .update(updates)
-        .eq("id", id)
-        .select()
-        .maybeSingle();
+    mutationFn: async ({ id, ...data }: Partial<LibraryBook> & { id: string }) => {
+      if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
 
-      if (error) throw error;
-      if (!data) throw new Error("Book not found");
-      return data;
+      await requirePermission(profile.id, "update", "library_books", id);
+
+      const response = await backendApi.patch(`/library/books/${id}`, data);
+
+      await logAuditEvent({
+        userId: profile.id,
+        tenantId: profile.tenant_id,
+        action: "book.updated",
+        entityType: "library_book",
+        entityId: id,
+        details: { updates: Object.keys(data) },
+      });
+
+      return response.data.data;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["library-books"] });
-      toast.success("Book updated successfully");
+      toast({ title: "Book updated successfully" });
     },
-    onError: (error: unknown) => {
-      toast.error(getErrorMessage(error));
+    onError: () => {
+      toast({ title: "Failed to update book", variant: "destructive" });
     },
   });
 }
 
 export function useDeleteBook() {
   const queryClient = useQueryClient();
+  const { toast } = useToast();
+  const { profile } = useAuth();
 
   return useMutation({
     mutationFn: async (id: string) => {
-      const { error } = await supabase
-        .from("library_books")
-        .delete()
-        .eq("id", id);
+      if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
 
-      if (error) throw error;
+      await requirePermission(profile.id, "delete", "library_books", id);
+
+      await backendApi.delete(`/library/books/${id}`);
+
+      await logAuditEvent({
+        userId: profile.id,
+        tenantId: profile.tenant_id,
+        action: "book.deleted",
+        entityType: "library_book",
+        entityId: id,
+        details: { deleted: true },
+      });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["library-books"] });
-      toast.success("Book deleted successfully");
+      toast({ title: "Book deleted successfully" });
     },
-    onError: (error: unknown) => {
-      toast.error(getErrorMessage(error));
+    onError: () => {
+      toast({ title: "Failed to delete book", variant: "destructive" });
     },
   });
 }
 
-export function useLibraryTransactions() {
-  const { profile } = useAuth();
-
+// ========== BORROWINGS ==========
+export function useLibraryBorrowings(filters?: {
+  borrowerId?: string;
+  bookId?: string;
+  status?: 'borrowed' | 'returned' | 'overdue';
+}) {
   return useQuery({
-    queryKey: ["library-transactions", profile?.tenant_id],
+    queryKey: ["library-borrowings", filters],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("library_transactions")
-        .select(`
-          *,
-          book:library_books(*),
-          student:students(
-            *,
-            profile:profiles(*)
-          )
-        `)
-        .eq("tenant_id", profile?.tenant_id)
-        .order("issue_date", { ascending: false });
-
-      if (error) throw error;
-      return data;
+      const params = new URLSearchParams();
+      if (filters?.borrowerId) params.append("borrowerId", filters.borrowerId);
+      if (filters?.bookId) params.append("bookId", filters.bookId);
+      if (filters?.status) params.append("status", filters.status);
+      
+      const { data } = await backendApi.get(`/library/borrowings?${params}`);
+      return data.data as LibraryBorrowing[];
     },
-    enabled: !!profile?.tenant_id,
   });
 }
 
-export function useIssueBook() {
+export function useBorrowBook() {
   const queryClient = useQueryClient();
+  const { toast } = useToast();
   const { profile } = useAuth();
 
   return useMutation({
-    mutationFn: async ({
-      bookId,
-      studentId,
-      dueDate,
-      notes,
-    }: {
+    mutationFn: async (data: {
       bookId: string;
-      studentId: string;
+      borrowerId: string;
+      borrowerType: 'student' | 'staff';
       dueDate: string;
-      notes?: string;
     }) => {
-      // Start transaction - reduce available copies
-      const { data: book, error: fetchError } = await supabase
-        .from("library_books")
-        .select("available_copies")
-        .eq("id", bookId)
-        .maybeSingle();
+      if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
 
-      if (fetchError) throw fetchError;
-      if (!book || book.available_copies <= 0) {
-        throw new Error("Book not available");
-      }
+      await requirePermission(profile.id, "create", "library_borrowings");
 
-      // Create transaction
-      const { data, error: insertError } = await supabase
-        .from("library_transactions")
-        .insert({
-          tenant_id: profile?.tenant_id,
-          book_id: bookId,
-          student_id: studentId,
-          issued_by: profile?.id,
-          due_date: dueDate,
-          notes,
-          status: "issued",
-        })
-        .select()
-        .maybeSingle();
+      const response = await backendApi.post("/library/borrow", data);
 
-      if (insertError) throw insertError;
-      if (!data) throw new Error("Failed to create transaction");
+      await logAuditEvent({
+        userId: profile.id,
+        tenantId: profile.tenant_id,
+        action: "book.borrowed",
+        entityType: "library_borrowing",
+        entityId: response.data.data?.id,
+        details: { bookId: data.bookId, borrowerId: data.borrowerId },
+      });
 
-      // Update available copies
-      const { error: updateError } = await supabase
-        .from("library_books")
-        .update({ available_copies: book.available_copies - 1 })
-        .eq("id", bookId);
-
-      if (updateError) throw updateError;
-
-      return data;
+      return response.data.data;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["library-transactions"] });
       queryClient.invalidateQueries({ queryKey: ["library-books"] });
-      toast.success("Book issued successfully");
+      queryClient.invalidateQueries({ queryKey: ["library-borrowings"] });
+      toast({ title: "Book borrowed successfully" });
     },
-    onError: (error: unknown) => {
-      toast.error(getErrorMessage(error));
+    onError: () => {
+      toast({ title: "Failed to borrow book", variant: "destructive" });
     },
   });
 }
 
 export function useReturnBook() {
   const queryClient = useQueryClient();
+  const { toast } = useToast();
   const { profile } = useAuth();
 
   return useMutation({
-    mutationFn: async ({
-      transactionId,
-      fineAmount,
-      notes,
-    }: {
-      transactionId: string;
-      fineAmount?: number;
-      notes?: string;
-    }) => {
-      // Get transaction details
-      const { data: transaction, error: fetchError } = await supabase
-        .from("library_transactions")
-        .select("book_id, status")
-        .eq("id", transactionId)
-        .maybeSingle();
+    mutationFn: async (borrowingId: string) => {
+      if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
 
-      if (fetchError) throw fetchError;
-      if (!transaction || transaction.status !== "issued") {
-        throw new Error("Invalid transaction");
-      }
+      await requirePermission(profile.id, "update", "library_borrowings", borrowingId);
 
-      // Update transaction
-      const { error: updateError } = await supabase
-        .from("library_transactions")
-        .update({
-          return_date: new Date().toISOString(),
-          returned_by: profile?.id,
-          status: "returned",
-          fine_amount: fineAmount || 0,
-          notes,
-        })
-        .eq("id", transactionId);
+      const { data } = await backendApi.post(`/library/return/${borrowingId}`);
 
-      if (updateError) throw updateError;
+      await logAuditEvent({
+        userId: profile.id,
+        tenantId: profile.tenant_id,
+        action: "book.returned",
+        entityType: "library_borrowing",
+        entityId: borrowingId,
+        details: { fineAmount: data.data?.fineAmount },
+      });
 
-      // Increment available copies
-      const { data: book } = await supabase
-        .from("library_books")
-        .select("available_copies")
-        .eq("id", transaction.book_id)
-        .maybeSingle();
-
-      if (book) {
-        await supabase
-          .from("library_books")
-          .update({ available_copies: book.available_copies + 1 })
-          .eq("id", transaction.book_id);
-      }
+      return data.data;
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["library-transactions"] });
+    onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ["library-books"] });
-      toast.success("Book returned successfully");
+      queryClient.invalidateQueries({ queryKey: ["library-borrowings"] });
+      if (data.fineAmount > 0) {
+        toast({ 
+          title: "Book returned with fine", 
+          description: `Fine amount: ${data.fineAmount}` 
+        });
+      } else {
+        toast({ title: "Book returned successfully" });
+      }
     },
-    onError: (error: unknown) => {
-      toast.error(getErrorMessage(error));
+    onError: () => {
+      toast({ title: "Failed to return book", variant: "destructive" });
     },
   });
 }
+
+// ========== STATS ==========
+export function useLibraryStats() {
+  return useQuery({
+    queryKey: ["library-stats"],
+    queryFn: async () => {
+      const { data } = await backendApi.get("/library/stats");
+      return data.data as LibraryStats;
+    },
+  });
+}
+
+// ========== ALIASES ==========
+// Alias for backwards compatibility
+export const useAddBook = useCreateBook;
+export const useLibraryTransactions = useLibraryBorrowings;
+
+

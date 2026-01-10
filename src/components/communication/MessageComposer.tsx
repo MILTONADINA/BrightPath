@@ -19,6 +19,7 @@ import {
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { backendApi } from "@/lib/backend-api";
+import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import {
   checkRateLimit,
@@ -28,6 +29,7 @@ import { useSMS } from "@/hooks/useSMS";
 import { useWhatsApp } from "@/hooks/useWhatsApp";
 import { useAuth } from "@/contexts/AuthContext";
 import { useFeatureAccess } from "@/hooks/useFeatureAccess";
+import { invokeEdgeFunction } from "@/lib/services/edgeFunctionService";
 
 interface MessageComposerProps {
   onSent?: () => void;
@@ -63,17 +65,13 @@ export function MessageComposer({ onSent }: MessageComposerProps) {
     setAiSuggestion(null);
     
     try {
-      const { data, error } = await supabase.functions.invoke('ai-suggest-message', {
-        body: {
-          context: subject,
-          message_type: channel === 'sms' ? 'sms' : 'email',
-          recipient_type: recipientType,
-          tone: 'professional',
-          language: 'en',
-        }
+      const data = await invokeEdgeFunction<{ suggestion?: string }>('ai-suggest-message', {
+        context: subject,
+        message_type: channel === 'sms' ? 'sms' : 'email',
+        recipient_type: recipientType,
+        tone: 'professional',
+        language: 'en',
       });
-      
-      if (error) throw error;
       
       if (data?.suggestion) {
         setAiSuggestion(data.suggestion);

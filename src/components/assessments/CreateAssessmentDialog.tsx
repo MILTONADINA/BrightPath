@@ -1,7 +1,7 @@
 import { useState } from "react";
 import AddIcon from "@mui/icons-material/Add";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { backendApi } from "@/lib/backend-api";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
@@ -30,7 +30,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { useToast } from "@/hooks/use-toast";
+import { useToast } from "@/hooks/useToast";
 
 const assessmentSchema = z.object({
   name: z.string().min(1, "Name is required"),
@@ -64,45 +64,39 @@ export default function CreateAssessmentDialog() {
     },
   });
 
-  const { data: classes } = useQuery({
+  const { data: classSections } = useQuery({
     queryKey: ["class-sections"],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("class_sections")
-        .select("id, name")
-        .order("name");
-      if (error) throw error;
-      return data;
+      const response = await backendApi.get("/class-sections", {
+        params: { select: "id,name", orderBy: "name" }
+      });
+      return response.data;
     },
   });
 
   const { data: courses } = useQuery({
     queryKey: ["courses"],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("courses")
-        .select("id, name, code")
-        .order("name");
-      if (error) throw error;
-      return data;
+      const response = await backendApi.get("/courses", {
+        params: { select: "id,name,code", orderBy: "name" }
+      });
+      return response.data;
     },
   });
 
   const { data: terms } = useQuery({
     queryKey: ["academic-years"],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("academic_years")
-        .select("id, name")
-        .order("name");
-      if (error) throw error;
-      return data;
+      const response = await backendApi.get("/academic-years", {
+        params: { select: "id,name", orderBy: "name" }
+      });
+      return response.data;
     },
   });
 
   const createMutation = useMutation({
     mutationFn: async (values: AssessmentFormData) => {
-      const { error } = await supabase.from("assessments").insert({
+      await backendApi.post("/assessments", {
         name: values.name,
         assessment_type: values.assessment_type,
         class_section_id: values.class_section_id,
@@ -114,7 +108,6 @@ export default function CreateAssessmentDialog() {
         status: ASSESSMENT_STATUS.DRAFT,
         workflow_status: ASSESSMENT_STATUS.DRAFT,
       });
-      if (error) throw error;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["assessments"] });
@@ -197,7 +190,7 @@ export default function CreateAssessmentDialog() {
                     </FormLabel>
                     <Select onValueChange={field.onChange} value={field.value}>
                       <FormControl>
-                        <SelectTrigger className="text-base sm:text-sm min-h-[48px] sm:min-h-[44px] touch-manipulation">
+                        <SelectTrigger className="text-base sm:text-sm min-h-[48px] sm:touch-target-sm">
                           <SelectValue placeholder="Select class" />
                         </SelectTrigger>
                       </FormControl>
@@ -224,7 +217,7 @@ export default function CreateAssessmentDialog() {
                     </FormLabel>
                     <Select onValueChange={field.onChange} value={field.value}>
                       <FormControl>
-                        <SelectTrigger className="text-base sm:text-sm min-h-[48px] sm:min-h-[44px] touch-manipulation">
+                        <SelectTrigger className="text-base sm:text-sm min-h-[48px] sm:touch-target-sm">
                           <SelectValue placeholder="Select course" />
                         </SelectTrigger>
                       </FormControl>
@@ -251,7 +244,7 @@ export default function CreateAssessmentDialog() {
                     <FormLabel className="text-base sm:text-sm">Term</FormLabel>
                     <Select onValueChange={field.onChange} value={field.value}>
                       <FormControl>
-                        <SelectTrigger className="text-base sm:text-sm min-h-[48px] sm:min-h-[44px] touch-manipulation">
+                        <SelectTrigger className="text-base sm:text-sm min-h-[48px] sm:touch-target-sm">
                           <SelectValue placeholder="Select term" />
                         </SelectTrigger>
                       </FormControl>
@@ -278,7 +271,7 @@ export default function CreateAssessmentDialog() {
                       <Input
                         type="date"
                         {...field}
-                        className="text-base sm:text-sm min-h-[48px] sm:min-h-[44px] touch-manipulation"
+                        className="text-base sm:text-sm min-h-[48px] sm:touch-target-sm"
                       />
                     </FormControl>
                     <FormMessage />
@@ -301,7 +294,7 @@ export default function CreateAssessmentDialog() {
                         type="number"
                         placeholder="100"
                         {...field}
-                        className="text-base sm:text-sm min-h-[48px] sm:min-h-[44px] touch-manipulation"
+                        className="text-base sm:text-sm min-h-[48px] sm:touch-target-sm"
                       />
                     </FormControl>
                     <FormMessage />
@@ -322,7 +315,7 @@ export default function CreateAssessmentDialog() {
                         type="number"
                         placeholder="40"
                         {...field}
-                        className="text-base sm:text-sm min-h-[48px] sm:min-h-[44px] touch-manipulation"
+                        className="text-base sm:text-sm min-h-[48px] sm:touch-target-sm"
                       />
                     </FormControl>
                     <FormMessage />

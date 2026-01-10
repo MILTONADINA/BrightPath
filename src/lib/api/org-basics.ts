@@ -1,0 +1,165 @@
+/**
+ * Organization Basics API
+ *
+ * Handles org setup operations for onboarding.
+ * All endpoints are authenticated via JWT - tenant context is derived from token.
+ */
+
+import { backendApi } from './backendApi';
+import { getUser } from '@/lib/auth/authService';
+
+// ============================================================================
+// TYPES
+// ============================================================================
+
+export interface CountryPreset {
+  id: string;
+  name: string;
+  currency?: string | { code: string; symbol?: string; name?: string };
+  timezone?: string;
+}
+
+export interface UserProfile {
+  tenant_id: string;
+  full_name: string;
+  email: string;
+}
+
+export interface OnboardingState {
+  id: string;
+  metadata: Record<string, unknown>;
+}
+
+// ============================================================================
+// USER CONTEXT
+// ============================================================================
+
+/**
+ * Get current user for org basics.
+ */
+export async function getCurrentOrgBasicsUser() {
+  return getUser();
+}
+
+// ============================================================================
+// COUNTRY PRESETS
+// ============================================================================
+
+/**
+ * Load country presets.
+ */
+export async function loadCountryPresets(): Promise<
+  { id: string; name: string }[]
+> {
+  const { data } = await backendApi.get<CountryPreset[]>(
+    '/settings/countries'
+  );
+  return data.map((p) => ({ id: p.id, name: p.name || 'Unknown Country' }));
+}
+
+/**
+ * Get country preset details.
+ */
+export async function getCountryPresetDetails(
+  presetId: string
+): Promise<{ currency?: string; timezone?: string } | null> {
+    // Optimization: Fetch all and find, or assume caller has list. 
+    // Since we don't have get-one endpoint, reusing fetch all or assuming usage pattern.
+    // Better: Add specific endpoint if needed. But for now, let's fetch all (cached usually) or filtered.
+    // Actually, let's just use the /settings/countries endpoint.
+    const { data } = await backendApi.get<CountryPreset[]>('/settings/countries');
+    const preset = data.find(p => p.id === presetId);
+    
+    // Handle both string and object currency formats
+    let currencyCode: string | undefined;
+    if (typeof preset?.currency === 'string') {
+      currencyCode = preset.currency;
+    } else if (typeof preset?.currency === 'object') {
+      currencyCode = preset.currency.code;
+    }
+
+    return preset ? { currency: currencyCode, timezone: preset.timezone } : null;
+}
+
+/**
+ * Get country preset with id and currency.
+ */
+export async function getCountryPresetWithCurrency(
+  presetId: string
+): Promise<{ id: string; currency?: string } | null> {
+    const { data } = await backendApi.get<CountryPreset[]>('/settings/countries');
+    const preset = data.find(p => p.id === presetId);
+    
+    // Handle both string and object currency formats
+    let currencyCode: string | undefined;
+    if (typeof preset?.currency === 'string') {
+      currencyCode = preset.currency;
+    } else if (typeof preset?.currency === 'object') {
+      currencyCode = preset.currency.code;
+    }
+
+    return preset ? { id: preset.id, currency: currencyCode } : null;
+}
+
+// ============================================================================
+// PROFILE & TENANT
+// ============================================================================
+
+/**
+ * Get user profile.
+ */
+export async function getUserProfileForOrg(
+  _userId: string
+): Promise<UserProfile | null> {
+  const { data } = await backendApi.get<UserProfile | null>('/users/profile');
+  return data;
+}
+
+// ============================================================================
+// INITIALIZATION
+// ============================================================================
+
+/**
+ * Initialize Organization (Full Flow)
+ */
+ export async function initializeOrganization(payload: {
+    setupType: 'standalone' | 'group';
+    orgName: string;
+    slug: string;
+    countryPresetId: string;
+    currency: string;
+    timezone: string;
+    locale: string;
+    address?: string;
+    city?: string;
+    postalCode?: string;
+    phone?: string;
+    email?: string;
+    website?: string;
+    principalName?: string;
+    establishedYear?: number;
+    curriculum?: string;
+    boardingType?: string;
+    gender?: string;
+    capacity?: number;
+ }): Promise<{ success: boolean; tenant_id: string }> {
+     const { data } = await backendApi.post<{ success: boolean; tenant_id: string }>('/organization/initialize', payload);
+     return data;
+ }
+
+// ============================================================================
+// ONBOARDING STATE
+// ============================================================================
+
+/**
+ * Get onboarding state for org basics.
+ */
+export async function getOrgBasicsOnboardingState(
+  _userId: string
+): Promise<OnboardingState | null> {
+  const { data } = await backendApi.get<OnboardingState | null>(
+    '/organization/onboarding-state'
+  );
+  return data;
+}
+

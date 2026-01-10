@@ -16,7 +16,7 @@ import {
 import { useTeacherTimetable, DAYS_OF_WEEK } from "@/hooks/useTimetable";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/AuthContext";
-import { useToast } from "@/hooks/use-toast";
+import { useToast } from "@/hooks/useToast";
 
 export function TeacherTimetableTab() {
   const { profile, hasRole } = useAuth();

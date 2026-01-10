@@ -122,6 +122,80 @@ export class PaymentsService {
     });
   }
 
+  async findRecent(userId: string, limit: number) {
+    const user = await this.prisma.public_users.findUnique({
+      where: { id: userId },
+      select: { tenant_id: true },
+    });
+    if (!user?.tenant_id) return [];
+
+    return this.prisma.payments.findMany({
+      where: { tenant_id: user.tenant_id },
+      take: limit,
+      orderBy: { created_at: 'desc' },
+      include: {
+        students: {
+          select: { first_name: true, last_name: true, admission_number: true },
+        },
+      },
+    });
+  }
+
+  async findUnmatched(userId: string) {
+    const user = await this.prisma.public_users.findUnique({
+      where: { id: userId },
+      select: { tenant_id: true },
+    });
+    if (!user?.tenant_id) return [];
+
+    return this.prisma.payments.findMany({
+      where: {
+        tenant_id: user.tenant_id,
+        status: { not: 'completed' }, // Assuming 'completed' means reconciled/verified
+        // OR invoices: { none: {} } ?
+        // The reconciliation logic links payment to invoice. If not linked, it's unmatched?
+        // But the schema implies payment has `invoices` relation if linked?
+        // Let's assume unmatched means status != 'completed' or 'reconciled'.
+      },
+      include: {
+        students: {
+          select: { first_name: true, last_name: true, admission_number: true },
+        },
+      },
+      orderBy: { payment_date: 'desc' },
+    });
+  }
+
+  async getPaymentsByMethod(
+    userId: string,
+    startDate?: string,
+    endDate?: string,
+  ) {
+    const user = await this.prisma.public_users.findUnique({
+      where: { id: userId },
+      select: { tenant_id: true },
+    });
+    if (!user?.tenant_id) return [];
+
+    const dateFilter: Prisma.DateTimeFilter = {};
+    if (startDate) dateFilter.gte = new Date(startDate);
+    if (endDate) dateFilter.lte = new Date(endDate);
+
+    const payments = await this.prisma.payments.groupBy({
+      by: ['payment_method'],
+      where: {
+        tenant_id: user.tenant_id,
+        created_at: startDate || endDate ? dateFilter : undefined,
+      },
+      _sum: { amount: true },
+    });
+
+    return payments.map((p) => ({
+      method: p.payment_method,
+      amount: Number(p._sum.amount || 0),
+    }));
+  }
+
   async reconcile(userId: string, paymentId: string, receiptNumber: string) {
     const user = await this.prisma.public_users.findUnique({
       where: { id: userId },

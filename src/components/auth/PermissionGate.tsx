@@ -175,40 +175,4 @@ export function ConditionalRender({
     return condition ? <>{children}</> : <>{fallback}</>;
 }
 
-/**
- * Higher-order component to wrap components with permission check
- */
-// eslint-disable-next-line react-refresh/only-export-components
-export function withPermission<P extends object>(
-    Component: React.ComponentType<P>,
-    permission: Permission,
-    fallback?: React.ReactNode
-) {
-    return function PermissionWrappedComponent(props: P) {
-        const { hasPermission, isLoading } = usePermissions();
 
-        if (isLoading) return null;
-        if (!hasPermission(permission)) return <>{fallback}</>;
-
-        return <Component {...props} />;
-    };
-}
-
-/**
- * Higher-order component to wrap components with role check
- */
-// eslint-disable-next-line react-refresh/only-export-components
-export function withRole<P extends object>(
-    Component: React.ComponentType<P>,
-    role: Role,
-    fallback?: React.ReactNode
-) {
-    return function RoleWrappedComponent(props: P) {
-        const { hasRole, isLoading } = usePermissions();
-
-        if (isLoading) return null;
-        if (!hasRole(role)) return <>{fallback}</>;
-
-        return <Component {...props} />;
-    };
-}

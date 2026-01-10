@@ -19,12 +19,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { useInvoices, useFeeProfiles } from "@/hooks/use-finance";
+import { useInvoices, useFeeProfiles } from "@/hooks/useFees";
 import { prodConsole } from "@/lib/production-logger";
 import { useStudents } from "@/hooks/useStudents";
 import { useTerms } from "@/hooks/useAcademicData";
 import { supabase } from "@/integrations/supabase/client";
-import type { InvoiceItemInput } from "@/hooks/use-finance";
+import type { InvoiceItemInput } from "@/hooks/useFees";
 // Define FeeProfile locally or import if exported, use-finance defines FeeStructure but we aliased useFeeProfiles
 // Let's rely on inferred types from useFeeProfiles hook
 interface FeeProfile {
@@ -51,12 +51,12 @@ export function CreateInvoiceDialog({ open, onOpenChange }: CreateInvoiceDialogP
     notes: "",
   });
 
-  const [items, setItems] = useState<Array<{ description: string; amount: number; fee_profile_id?: string }>>([
-    { description: "", amount: 0 },
+  const [items, setItems] = useState<Array<{ description: string; amount: number; fee_profile_id?: string; id: string }>>([
+    { description: "", amount: 0, id: crypto.randomUUID() },
   ]);
 
   const addItem = () => {
-    setItems([...items, { description: "", amount: 0 }]);
+    setItems([...items, { description: "", amount: 0, id: crypto.randomUUID() }]);
   };
 
   const removeItem = (index: number) => {
@@ -218,7 +218,7 @@ export function CreateInvoiceDialog({ open, onOpenChange }: CreateInvoiceDialogP
               </div>
 
               {items.map((item, index) => (
-                <div key={index} className="flex gap-2 items-start border rounded-lg p-3">
+                <div key={item.id} className="flex gap-2 items-start border rounded-lg p-3">
                   <div className="flex-1 space-y-2">
                     <Select
                       value={item.fee_profile_id || ""}

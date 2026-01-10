@@ -3,8 +3,8 @@ import CircularProgress from "@mui/material/CircularProgress";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { supabase } from "@/integrations/supabase/client";
-import { useToast } from "@/hooks/use-toast";
+import { updateNotificationPreferences } from "@/lib/api/notifications";
+import { useToast } from "@/hooks/useToast";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
@@ -13,7 +13,7 @@ import type { OnboardingStepProps } from "@/types/onboarding";
 
 const preferencesSchema = z.object({
   emailNotifications: z.boolean(),
-  smsNotifications: z.boolean(),
+  smsNotications: z.boolean(),
   whatsappNotifications: z.boolean(),
   pushNotifications: z.boolean(),
   gradesNotifications: z.boolean(),
@@ -37,7 +37,7 @@ export function PreferencesStep({ onNext, onSkip }: OnboardingStepProps) {
     resolver: zodResolver(preferencesSchema),
     defaultValues: {
       emailNotifications: true,
-      smsNotifications: false,
+      smsNotications: false,
       whatsappNotifications: false,
       pushNotifications: true,
       gradesNotifications: true,
@@ -53,34 +53,19 @@ export function PreferencesStep({ onNext, onSkip }: OnboardingStepProps) {
   const onSubmit = async (data: PreferencesForm) => {
     setIsSaving(true);
     try {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) throw new Error("Not authenticated");
-
-      // Save preferences to notification_preferences table
-      const { data: profile } = await supabase
-        .from("profiles")
-        .select("tenant_id")
-        .eq("id", user.id)
-        .single();
-
-      if (!profile) throw new Error("Profile not found");
-
-      const { error } = await supabase
-        .from("notification_preferences")
-        .upsert({
-          user_id: user.id,
-          tenant_id: profile.tenant_id,
-          email_enabled: data.emailNotifications,
-          sms_enabled: data.smsNotifications,
-          whatsapp_enabled: data.whatsappNotifications,
-          push_enabled: data.pushNotifications,
-          grades_notifications: data.gradesNotifications,
-          attendance_notifications: data.attendanceNotifications,
-          fee_notifications: data.feeNotifications,
-          quiet_hours_enabled: data.quietHoursEnabled,
-        });
-
-      if (error) throw error;
+      // Save preferences via backend API
+      await updateNotificationPreferences({
+        email: data.emailNotifications,
+        sms: data.smsNotications,
+        whatsapp: data.whatsappNotifications,
+        push: data.pushNotifications,
+        categories: {
+          grades: data.gradesNotifications,
+          attendance: data.attendanceNotifications,
+          fees: data.feeNotifications,
+          announcements: true,
+        },
+      });
 
       toast({
         title: "Success",

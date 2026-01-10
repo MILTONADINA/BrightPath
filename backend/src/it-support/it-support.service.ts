@@ -1,0 +1,191 @@
+import { Injectable } from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service';
+
+@Injectable()
+export class ItSupportService {
+  constructor(private prisma: PrismaService) {}
+
+  // ============================================
+  // Stats (using tenant_settings to track IT tickets)
+  // ============================================
+
+  async getStats(tenantId: string) {
+    // Use tenant_settings to store IT support data
+    const tickets = await this.prisma.tenant_settings.findMany({
+      where: {
+        tenant_id: tenantId,
+        setting_category: { startsWith: 'it_ticket_' },
+      },
+    });
+
+    const ticketData = tickets.map(
+      (t) => t.settings as Record<string, unknown>,
+    );
+
+    const openTickets = ticketData.filter((t) =>
+      ['open', 'in_progress'].includes(String((t?.status as string) ?? '')),
+    ).length;
+
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const resolvedToday = ticketData.filter(
+      (t) =>
+        t?.status === 'resolved' &&
+        new Date(String((t?.resolved_at as string) ?? '')) >= today,
+    ).length;
+
+    const criticalIssues = ticketData.filter(
+      (t) => t?.priority === 'critical' && t?.status === 'open',
+    ).length;
+
+    // Count devices from tenant_settings
+    const devices = await this.prisma.tenant_settings.count({
+      where: {
+        tenant_id: tenantId,
+        setting_category: { startsWith: 'it_device_' },
+      },
+    });
+
+    return {
+      openTickets,
+      resolvedToday,
+      activeDevices: devices,
+      criticalIssues,
+    };
+  }
+
+  // ============================================
+  // Tickets
+  // ============================================
+
+  async findTickets(tenantId: string, limit: number) {
+    const records = await this.prisma.tenant_settings.findMany({
+      where: {
+        tenant_id: tenantId,
+        setting_category: { startsWith: 'it_ticket_' },
+      },
+      orderBy: { created_at: 'desc' },
+      take: limit,
+    });
+
+    return records.map((r) => {
+      const data = r.settings as Record<string, unknown>;
+      return {
+        id: r.id,
+        tenant_id: r.tenant_id,
+        title: String((data?.title as string) ?? ''),
+        description: data?.description ?? null,
+        category: String((data?.category as string) ?? ''),
+        priority: String((data?.priority as string) ?? 'normal'),
+        status: String((data?.status as string) ?? 'open'),
+        requested_by: data?.requested_by ?? null,
+        assigned_to: data?.assigned_to ?? null,
+        resolved_at: data?.resolved_at ?? null,
+        created_at: r.created_at?.toISOString() ?? '',
+        updated_at: r.updated_at?.toISOString() ?? '',
+      };
+    });
+  }
+
+  async createTicket(
+    tenantId: string,
+    userId: string,
+    data: {
+      title: string;
+      description?: string;
+      category: string;
+      priority: string;
+      requested_by?: string;
+    },
+  ) {
+    const ticketId = `it_ticket_${Date.now()}`;
+
+    const record = await this.prisma.tenant_settings.create({
+      data: {
+        tenant_id: tenantId,
+        setting_category: ticketId,
+        settings: {
+          title: data.title,
+          description: data.description ?? null,
+          category: data.category,
+          priority: data.priority,
+          status: 'open',
+          requested_by: data.requested_by ?? userId,
+        },
+      },
+    });
+
+    return {
+      id: record.id,
+      tenant_id: tenantId,
+      ...data,
+      status: 'open',
+      created_at: record.created_at?.toISOString() ?? '',
+    };
+  }
+
+  async updateTicketStatus(ticketId: string, status: string) {
+    const ticket = await this.prisma.tenant_settings.findUnique({
+      where: { id: ticketId },
+    });
+
+    if (!ticket) {
+      return { error: 'Ticket not found' };
+    }
+
+    const currentData = ticket.settings as Record<string, unknown>;
+    const updateData: Record<string, unknown> = {
+      ...currentData,
+      status,
+    };
+
+    if (status === 'resolved') {
+      updateData.resolved_at = new Date().toISOString();
+    }
+
+    const updated = await this.prisma.tenant_settings.update({
+      where: { id: ticketId },
+      data: {
+        settings: updateData as object,
+        updated_at: new Date(),
+      },
+    });
+
+    return {
+      id: updated.id,
+      ...updateData,
+    };
+  }
+
+  // ============================================
+  // Devices
+  // ============================================
+
+  async findDevices(tenantId: string) {
+    const records = await this.prisma.tenant_settings.findMany({
+      where: {
+        tenant_id: tenantId,
+        setting_category: { startsWith: 'it_device_' },
+      },
+      orderBy: { created_at: 'desc' },
+    });
+
+    return records.map((r) => {
+      const data = r.settings as Record<string, unknown>;
+      return {
+        id: r.id,
+        tenant_id: r.tenant_id,
+        name: String((data?.name as string) ?? ''),
+        type: String((data?.type as string) ?? ''),
+        asset_tag: data?.asset_tag ?? null,
+        serial_number: data?.serial_number ?? null,
+        manufacturer: data?.manufacturer ?? null,
+        model: data?.model ?? null,
+        status: String((data?.status as string) ?? 'active'),
+        assigned_to: data?.assigned_to ?? null,
+        location: data?.location ?? null,
+        created_at: r.created_at?.toISOString() ?? '',
+      };
+    });
+  }
+}

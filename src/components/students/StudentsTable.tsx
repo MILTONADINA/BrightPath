@@ -25,8 +25,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { VirtualizedList } from "@/components/shared/VirtualizedList";
-import { useAuth } from "@/contexts/AuthContext";
-import { useStudents } from "@/hooks/use-students";
+import { useStudents, useDeleteStudent } from "@/hooks/useStudents";
 
 interface StudentsTableProps {
   searchQuery: string;
@@ -42,10 +41,11 @@ export function StudentsTable({
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const isMobile = useIsMobile();
-  const { profile } = useAuth();
+
   const [localSelected, setLocalSelected] = useState<string[]>(selectedStudents);
 
-  const { students, isLoading, error, deleteStudent, isDeleting } = useStudents();
+  const { data: students = [], isLoading, error } = useStudents();
+  const { mutate: deleteStudent, isPending: isDeleting } = useDeleteStudent();
 
   // Filter locally for now as useStudents fetches all. 
   // Ideally backend should support filtering/search params as done in useAnnouncements/useMessages.
@@ -53,10 +53,10 @@ export function StudentsTable({
   const filteredStudents = students.filter(student => {
     if (!searchQuery) return true;
     const query = searchQuery.toLowerCase();
-    const fullName = `${student.first_name} ${student.last_name}`.toLowerCase();
+    const fullName = `${student.firstName} ${student.lastName}`.toLowerCase();
     return (
       fullName.includes(query) ||
-      student.admission_number.toLowerCase().includes(query)
+      student.admissionNumber?.toLowerCase().includes(query)
     );
   });
 
@@ -225,7 +225,7 @@ export function StudentsTable({
             {studentsList.map((student) => (
               <TableRow
                 key={student.id}
-                className="hover:bg-muted/50 min-h-[72px] sm:min-h-[64px] md:min-h-[auto]"
+                className="hover:bg-muted/50 min-h-[72px] sm:min-h-[64px] md:min-h-auto"
               >
                 {onSelectionChange && (
                   <TableCell>
@@ -240,21 +240,24 @@ export function StudentsTable({
                   </TableCell>
                 )}
                 <TableCell className="font-medium text-lg sm:text-base md:text-sm">
-                  {student.admission_number}
+                      #{student.admissionNumber}
                 </TableCell>
                 <TableCell className="text-lg sm:text-base md:text-sm">
-                  {student.first_name} {student.last_name}
+                    {student.firstName} {student.lastName}
                 </TableCell>
                 <TableCell className="max-w-[200px] truncate text-lg sm:text-base md:text-sm">
+                  {/* @ts-expect-error - email missing on type */}
                   {student.email || '-'}
                 </TableCell>
                 <TableCell className="hidden lg:table-cell text-lg sm:text-base md:text-sm">
+                  {/* @ts-expect-error - phone missing on type */}
                   {student.phone || '-'}
                 </TableCell>
                 <TableCell className="text-lg sm:text-base md:text-sm">
+                  {/* @ts-expect-error - enrollments missing on type */}
                   {student.student_enrollments?.[0]?.classes?.name || "N/A"}
                 </TableCell>
-                <TableCell>{getStatusBadge(student.status || 'active')}</TableCell>
+                <TableCell>{getStatusBadge((student as unknown as { status: string }).status || 'active')}</TableCell>
                 <TableCell className="text-right">
                   <TooltipProvider>
                     <div className="flex justify-end gap-2 sm:gap-1.5 md:gap-1">

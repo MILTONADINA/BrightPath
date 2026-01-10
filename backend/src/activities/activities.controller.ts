@@ -335,4 +335,75 @@ export class ActivitiesController {
     const tenantId = req.user?.tenant_id ?? '';
     return this.activitiesService.getActivitiesStats(tenantId);
   }
+
+  // ========== SPORTS TEAMS ==========
+  @Get('sports/stats')
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
+  getSportsStats(@Req() req: Request) {
+    const tenantId = req.user?.tenant_id ?? '';
+    return this.activitiesService.getSportsStats(tenantId);
+  }
+
+  @Get('sports/teams')
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
+  getSportsTeams(@Req() req: Request) {
+    const tenantId = req.user?.tenant_id ?? '';
+    return this.activitiesService.getSportsTeams(tenantId);
+  }
+
+  @Post('sports/teams')
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  createSportsTeam(
+    @Body()
+    data: { name: string; sport: string; category?: string; coach_id?: string },
+    @Req() req: Request,
+  ) {
+    const tenantId = req.user?.tenant_id ?? '';
+    return this.activitiesService.createSportsTeam(tenantId, data);
+  }
+
+  // ========== SPORTS EVENTS ==========
+  @Get('sports/events')
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER, UserRole.STUDENT)
+  getSportsEvents(
+    @Req() req: Request,
+    @Query('upcoming') upcoming?: string,
+    @Query('limit') limit?: string,
+  ) {
+    const tenantId = req.user?.tenant_id ?? '';
+    return this.activitiesService.getSportsEvents(tenantId, {
+      upcoming: upcoming === 'true',
+      limit: limit ? parseInt(limit, 10) : 15,
+    });
+  }
+
+  @Post('sports/events')
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
+  createSportsEvent(
+    @Body()
+    data: {
+      name: string;
+      sport: string;
+      opponent?: string;
+      location?: string;
+      event_date: string;
+      notes?: string;
+    },
+    @Req() req: Request,
+  ) {
+    const tenantId = req.user?.tenant_id ?? '';
+    return this.activitiesService.createSportsEvent(tenantId, data);
+  }
+
+  @Patch('sports/events/:id')
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
+  updateSportsEvent(
+    @Param('id') id: string,
+    @Body()
+    data: { result?: string; score?: string },
+    @Req() req: Request,
+  ) {
+    const tenantId = req.user?.tenant_id ?? '';
+    return this.activitiesService.updateSportsEvent(id, tenantId, data);
+  }
 }

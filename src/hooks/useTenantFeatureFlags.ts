@@ -1,99 +1,45 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
-import { useToast } from "@/hooks/use-toast";
+import * as tenantApi from "@/lib/api/tenant";
+import { useToast } from "@/hooks/useToast";
+import { useAuth } from "@/contexts/AuthContext";
+import { requirePermission } from "@/lib/authorization/checkPermissions";
+import { logAuditEvent } from "@/lib/audit/auditLogger";
 
-export interface TenantFeatureFlag {
-  id: string;
-  tenant_id: string;
-  feature_key: string;
-  is_enabled: boolean;
-  rollout_percentage?: number;
-  metadata: Record<string, unknown>;
-  created_at: string;
-  updated_at: string;
-}
+export type { TenantFeatureFlag } from "@/lib/api/tenant";
 
 export const useTenantFeatureFlags = (tenantId?: string) => {
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const { profile } = useAuth();
 
   const { data: flags, isLoading } = useQuery({
     queryKey: ["tenant-feature-flags", tenantId],
-    queryFn: async () => {
-      const query = supabase
-        .from("tenant_feature_flags")
-        .select("id, tenant_id, feature_key, is_enabled, rollout_percentage, metadata, created_at, updated_at")
-        .order("feature_key", { ascending: true });
-
-      if (tenantId) {
-        query.eq("tenant_id", tenantId);
-      }
-
-      const { data, error } = await query;
-      if (error) throw error;
-      return data as TenantFeatureFlag[];
-    },
+    queryFn: async () => { return tenantApi.fetchTenantFeatureFlags(tenantId); },
   });
 
   const toggleFlag = useMutation({
     mutationFn: async ({ id, is_enabled }: { id: string; is_enabled: boolean }) => {
-      const { data, error } = await supabase
-        .from("tenant_feature_flags")
-        .update({ is_enabled })
-        .eq("id", id)
-        .select()
-        .single();
-
-      if (error) throw error;
-      return data;
+      if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
+      await requirePermission(profile.id, "update", "feature_flags", id);
+      const result = await tenantApi.toggleFeatureFlag(id, is_enabled);
+      await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "feature_flag.toggled", entityType: "feature_flag", entityId: id, details: { is_enabled } });
+      return result;
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["tenant-feature-flags"] });
-      toast({
-        title: "Success",
-        description: "Feature flag updated",
-      });
-    },
-    onError: (error: Error) => {
-      toast({
-        title: "Error",
-        description: `Failed to update flag: ${error.message}`,
-        variant: "destructive",
-      });
-    },
+    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["tenant-feature-flags"] }); toast({ title: "Success", description: "Feature flag updated" }); },
+    onError: (error: Error) => { toast({ title: "Error", description: `Failed to update flag: ${error.message}`, variant: "destructive" }); },
   });
 
   const createFlag = useMutation({
-    mutationFn: async (flag: Omit<TenantFeatureFlag, "id" | "created_at" | "updated_at">) => {
-      const { data, error } = await supabase
-        .from("tenant_feature_flags")
-        .insert(flag)
-        .select()
-        .single();
-
-      if (error) throw error;
-      return data;
+    mutationFn: async (flag: Omit<tenantApi.TenantFeatureFlag, "id" | "created_at" | "updated_at">) => {
+      if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
+      await requirePermission(profile.id, "create", "feature_flags");
+      const result = await tenantApi.createFeatureFlag(flag);
+      await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "feature_flag.created", entityType: "feature_flag", entityId: result?.id, details: { flag_key: flag.flag_key } });
+      return result;
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["tenant-feature-flags"] });
-      toast({
-        title: "Success",
-        description: "Feature flag created",
-      });
-    },
-    onError: (error: Error) => {
-      toast({
-        title: "Error",
-        description: `Failed to create flag: ${error.message}`,
-        variant: "destructive",
-      });
-    },
+    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["tenant-feature-flags"] }); toast({ title: "Success", description: "Feature flag created" }); },
+    onError: (error: Error) => { toast({ title: "Error", description: `Failed to create flag: ${error.message}`, variant: "destructive" }); },
   });
 
-  return {
-    flags,
-    isLoading,
-    toggleFlag: toggleFlag.mutate,
-    createFlag: createFlag.mutate,
-  };
+  return { flags, isLoading, toggleFlag: toggleFlag.mutate, createFlag: createFlag.mutate };
 };

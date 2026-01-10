@@ -306,7 +306,7 @@ export function SchoolSettings() {
 
       {/* Save Button */}
       <div className="flex justify-end sticky bottom-0 py-4 sm:py-3 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-        <Button onClick={handleSave} className="w-full sm:w-auto h-11 sm:h-10 md:h-10 min-h-[52px] sm:min-h-[44px] touch-manipulation">
+        <Button onClick={handleSave} className="w-full sm:w-auto h-11 sm:h-10 md:h-10 min-h-[52px] sm:touch-target-sm">
           <SaveIcon className="h-4 w-4 sm:h-3 sm:w-3 mr-2" />
           Save Settings
         </Button>

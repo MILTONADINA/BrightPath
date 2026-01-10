@@ -3,7 +3,7 @@ import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
 import CloseIcon from "@mui/icons-material/Close";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { supabase } from "@/integrations/supabase/client";
+import { getMyOnboardingState } from "@/lib/api/onboarding";
 import { cn } from "@/lib/utils";
 
 interface ContinueSetupBannerProps {
@@ -21,30 +21,21 @@ export function ContinueSetupBanner({
 
   const checkOnboardingStatus = useCallback(async () => {
     try {
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-      if (!user) return;
+      // Use backend API instead of direct Supabase
+      const state = await getMyOnboardingState();
 
-      const { data: state } = await supabase
-        .from("onboarding_state")
-        .select("current_step, total_steps, completed_at")
-        .eq("user_id", user.id)
-        .eq("persona", persona)
-        .maybeSingle();
-
-      if (state && !state.completed_at && state.current_step < state.total_steps) {
+      if (state && !state.completed_at && (state.current_step || 0) < (state.total_steps || 0)) {
         setShow(true);
         setProgress({
-          current: state.current_step,
-          total: state.total_steps,
+          current: state.current_step || 0,
+          total: state.total_steps || 0,
         });
       }
     } catch (error) {
       const { prodConsole } = await import("@/lib/production-logger");
       prodConsole.error("Failed to check onboarding status:", error);
     }
-  }, [persona]);
+  }, []);
 
   useEffect(() => {
     checkOnboardingStatus();

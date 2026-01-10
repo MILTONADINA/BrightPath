@@ -172,7 +172,7 @@ describe('Regression Tests - All Features', () => {
         signOut: vi.fn(),
       });
 
-      const { useAttendance } = await import('@/hooks/use-attendance');
+      const { useAttendance } = await import('@/hooks/useAttendance');
       const { result } = renderHook(() => useAttendance(), { wrapper });
 
       expect(result.current).toBeDefined();

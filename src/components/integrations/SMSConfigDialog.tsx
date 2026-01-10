@@ -27,6 +27,7 @@ import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
+import { invokeEdgeFunction } from "@/lib/services/edgeFunctionService";
 
 interface SMSConfigDialogProps {
   open: boolean;
@@ -139,19 +140,15 @@ export function SMSConfigDialog({ open, onOpenChange }: SMSConfigDialogProps) {
     setIsTesting(true);
     try {
       // Test by sending a test SMS to a test number (if sandbox) or checking API credentials
-      const { data, error } = await supabase.functions.invoke("test-sms-connection", {
-        body: {
-          provider: formData.provider,
-          api_key: formData.api_key,
-          username: formData.username,
-          sender_id: formData.sender_id,
-          account_sid: formData.account_sid,
-          auth_token: formData.auth_token,
-          is_sandbox: formData.is_sandbox,
-        },
+      const data = await invokeEdgeFunction<{ success: boolean; error?: string }>("test-sms-connection", {
+        provider: formData.provider,
+        api_key: formData.api_key,
+        username: formData.username,
+        sender_id: formData.sender_id,
+        account_sid: formData.account_sid,
+        auth_token: formData.auth_token,
+        is_sandbox: formData.is_sandbox,
       });
-
-      if (error) throw error;
 
       if (data?.success) {
         toast.success("SMS connection test successful!");

@@ -6,20 +6,45 @@ describe('BoardingService', () => {
   let service: BoardingService;
 
   const mockPrismaService = {
-    dormitory: {
+    dormitories: {
+      findMany: jest.fn(),
+      findFirst: jest.fn(),
+      findUnique: jest.fn(),
+      create: jest.fn(),
+      update: jest.fn(),
+      delete: jest.fn(),
+      count: jest.fn(),
+    },
+    dormitory_rooms: {
       findMany: jest.fn(),
       findUnique: jest.fn(),
       create: jest.fn(),
       update: jest.fn(),
+      delete: jest.fn(),
+      count: jest.fn(),
+      aggregate: jest.fn(),
     },
-    dormitoryAssignment: {
+    bed_allocations: {
+      findMany: jest.fn(),
+      findFirst: jest.fn(),
+      create: jest.fn(),
+      update: jest.fn(),
+      count: jest.fn(),
+    },
+    exeat_requests: {
+      findMany: jest.fn(),
+      findFirst: jest.fn(),
+      create: jest.fn(),
+      update: jest.fn(),
+      count: jest.fn(),
+    },
+    mess_bills: {
       findMany: jest.fn(),
       create: jest.fn(),
-      delete: jest.fn(),
-    },
-    dormitoryRoom: {
-      findMany: jest.fn(),
       update: jest.fn(),
+    },
+    academic_years: {
+      findFirst: jest.fn(),
     },
   };
 
@@ -37,141 +62,45 @@ describe('BoardingService', () => {
     service = module.get<BoardingService>(BoardingService);
   });
 
+  afterEach(() => {
+    jest.clearAllMocks();
+  });
+
   it('should be defined', () => {
     expect(service).toBeDefined();
   });
 
-  describe('createDormitory', () => {
-    it('should create a new dormitory', async () => {
-      const dormitoryDto = {
-        tenantId: 'tenant-123',
-        name: 'Boys Dormitory A',
-        capacity: 100,
-        wardenId: 'staff-123',
-        gender: 'male',
-      };
-
-      mockPrismaService.dormitory.create.mockResolvedValue({
-        id: '1',
-        ...dormitoryDto,
-      });
-
-      const result = await service.createDormitory(dormitoryDto);
-
-      expect(result.name).toBe('Boys Dormitory A');
-    });
-  });
-
-  describe('getDormitories', () => {
+  describe('findAllDormitories', () => {
     it('should return all dormitories for a tenant', async () => {
       const mockDorms = [
         { id: '1', name: 'Boys Dorm A', capacity: 100 },
         { id: '2', name: 'Girls Dorm A', capacity: 100 },
       ];
+      mockPrismaService.dormitories.findMany.mockResolvedValue(mockDorms);
 
-      mockPrismaService.dormitory.findMany.mockResolvedValue(mockDorms);
-
-      const result = await service.getDormitories('tenant-123');
+      const result = await service.findAllDormitories('tenant-1');
 
       expect(result).toHaveLength(2);
     });
   });
 
-  describe('assignStudent', () => {
-    it('should assign a student to a dormitory room', async () => {
-      const assignmentDto = {
-        studentId: 'student-123',
-        dormitoryId: 'dorm-123',
-        roomId: 'room-123',
-        bedNumber: 'A1',
-      };
-
-      mockPrismaService.dormitory.findUnique.mockResolvedValue({
-        id: 'dorm-123',
-        capacity: 100,
+  describe('getBoardingStats', () => {
+    it('should return boarding statistics', async () => {
+      mockPrismaService.dormitories.count.mockResolvedValue(4);
+      mockPrismaService.dormitory_rooms.count.mockResolvedValue(20);
+      mockPrismaService.dormitory_rooms.aggregate.mockResolvedValue({
+        _sum: { capacity: 200 },
       });
-      mockPrismaService.dormitoryAssignment.findMany.mockResolvedValue(
-        new Array(50).fill({}),
-      );
-      mockPrismaService.dormitoryAssignment.create.mockResolvedValue({
-        id: '1',
-        ...assignmentDto,
-      });
+      mockPrismaService.bed_allocations.count.mockResolvedValue(150);
+      mockPrismaService.exeat_requests.count
+        .mockResolvedValueOnce(5)
+        .mockResolvedValueOnce(3);
 
-      const result = await service.assignStudent(assignmentDto);
+      const result = await service.getBoardingStats('tenant-1');
 
-      expect(result.bedNumber).toBe('A1');
-    });
-
-    it('should throw error when dormitory is full', async () => {
-      mockPrismaService.dormitory.findUnique.mockResolvedValue({
-        id: 'dorm-123',
-        capacity: 50,
-      });
-      mockPrismaService.dormitoryAssignment.findMany.mockResolvedValue(
-        new Array(50).fill({}),
-      );
-
-      await expect(
-        service.assignStudent({
-          studentId: 'student-123',
-          dormitoryId: 'dorm-123',
-          roomId: 'room-123',
-          bedNumber: 'A1',
-        }),
-      ).rejects.toThrow('Dormitory is at full capacity');
-    });
-  });
-
-  describe('unassignStudent', () => {
-    it('should remove a student from dormitory', async () => {
-      mockPrismaService.dormitoryAssignment.delete.mockResolvedValue({
-        id: '1',
-      });
-
-      await expect(
-        service.unassignStudent('student-123'),
-      ).resolves.not.toThrow();
-    });
-  });
-
-  describe('getOccupancyReport', () => {
-    it('should return occupancy statistics', async () => {
-      const mockDorms = [
-        { id: '1', name: 'Boys Dorm', capacity: 100 },
-        { id: '2', name: 'Girls Dorm', capacity: 100 },
-      ];
-
-      mockPrismaService.dormitory.findMany.mockResolvedValue(mockDorms);
-      mockPrismaService.dormitoryAssignment.findMany.mockResolvedValueOnce(
-        new Array(75).fill({}),
-      );
-      mockPrismaService.dormitoryAssignment.findMany.mockResolvedValueOnce(
-        new Array(80).fill({}),
-      );
-
-      const report = await service.getOccupancyReport('tenant-123');
-
-      expect(report.totalCapacity).toBe(200);
-      expect(report.totalOccupied).toBe(155);
-    });
-  });
-
-  describe('getRoomAvailability', () => {
-    it('should return available beds in a room', async () => {
-      const mockRoom = { id: 'room-123', totalBeds: 4 };
-      const mockAssignments = [{ bedNumber: 'A1' }, { bedNumber: 'A2' }];
-
-      mockPrismaService.dormitoryRoom.findUnique.mockResolvedValue(mockRoom);
-      mockPrismaService.dormitoryAssignment.findMany.mockResolvedValue(
-        mockAssignments,
-      );
-
-      const availability = await service.getRoomAvailability('room-123');
-
-      expect(availability.totalBeds).toBe(4);
-      expect(availability.occupiedBeds).toBe(2);
-      expect(availability.availableBeds).toBe(2);
+      expect(result.totalDormitories).toBe(4);
+      expect(result.totalRooms).toBe(20);
+      expect(result.totalCapacity).toBe(200);
     });
   });
 });

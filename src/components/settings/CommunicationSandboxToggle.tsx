@@ -12,7 +12,8 @@ import WarningIcon from "@mui/icons-material/Warning";
 import { Badge } from "@/components/ui/badge";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { useToast } from "@/hooks/use-toast";
+import { getCurrentUser } from "@/lib/services/authService";
+import { useToast } from "@/hooks/useToast";
 import { useState } from "react";
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 
@@ -24,9 +25,7 @@ export function CommunicationSandboxToggle() {
   const { data: tenant } = useQuery({
     queryKey: ["tenant-settings"],
     queryFn: async () => {
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
+      const user = await getCurrentUser();
       if (!user) throw new Error("Not authenticated");
 
       const { data: profile, error: profileError } = await supabase
@@ -54,9 +53,7 @@ export function CommunicationSandboxToggle() {
 
   const toggleSandbox = useMutation({
     mutationFn: async (enabled: boolean) => {
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
+      const user = await getCurrentUser();
       if (!user) throw new Error("Not authenticated");
 
       const { data: profile, error: profileError } = await supabase

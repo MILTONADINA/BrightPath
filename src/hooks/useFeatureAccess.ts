@@ -5,9 +5,9 @@
 
 import { useAuth } from "@/contexts/AuthContext";
 import { useEntitlements } from "./useEntitlements";
-import { Database } from "@/integrations/supabase/types";
 
-type AppRole = Database["public"]["Enums"]["app_role"];
+// Local type definition for app roles
+type AppRole = 'super_admin' | 'school_admin' | 'admin' | 'hod' | 'teacher' | 'staff' | 'student' | 'parent' | 'guardian' | 'bursar' | 'nurse' | 'counselor' | 'principal' | 'org_owner' | 'org_admin' | 'reader';
 
 export interface FeatureAccessCheck {
   allowed: boolean;

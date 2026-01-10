@@ -27,7 +27,7 @@ export function StudentListSkeleton() {
     return (
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
             {Array.from({ length: 6 }).map((_, i) => (
-                <StudentCardSkeleton key={i} />
+                <StudentCardSkeleton key={`skeleton-${i}`} />
             ))}
         </div>
     );
@@ -40,9 +40,9 @@ export function TableSkeleton({ rows = 5, columns = 4 }) {
                 <Skeleton className="h-10 w-full" />
             </div>
             {Array.from({ length: rows }).map((_, i) => (
-                <div key={i} className="flex items-center gap-4 p-4 border-b last:border-0">
+                <div key={`row-${i}`} className="flex items-center gap-4 p-4 border-b last:border-0">
                     {Array.from({ length: columns }).map((_, j) => (
-                        <Skeleton key={j} className="h-8 flex-1" />
+                        <Skeleton key={`col-${j}`} className="h-8 flex-1" />
                     ))}
                 </div>
             ))}
@@ -62,7 +62,7 @@ export function DashboardSkeleton() {
             {/* Stats Cards */}
             <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
                 {Array.from({ length: 4 }).map((_, i) => (
-                    <Card key={i}>
+                    <Card key={`stat-${i}`}>
                         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                             <Skeleton className="h-4 w-24" />
                             <Skeleton className="h-4 w-4 rounded-full" />

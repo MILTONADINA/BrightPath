@@ -8,7 +8,8 @@ import ErrorIcon from "@mui/icons-material/Error";
 import TableChartIcon from "@mui/icons-material/TableChart";
 import UploadIcon from "@mui/icons-material/Upload";
 import { supabase } from "@/integrations/supabase/client";
-import { useToast } from "@/hooks/use-toast";
+import { getCurrentUser } from "@/lib/services/authService";
+import { useToast } from "@/hooks/useToast";
 import { Analytics } from "@/lib/analytics";
 import {
   Card,
@@ -344,9 +345,7 @@ export function CourseUnitsImport({
     setProgress(0);
 
     try {
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
+      const user = await getCurrentUser();
       if (!user) throw new Error("Not authenticated");
 
       const { data: profile } = await supabase
@@ -550,8 +549,8 @@ export function CourseUnitsImport({
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {validationErrors.map((error, index) => (
-                      <TableRow key={index}>
+                    {validationErrors.map((error) => (
+                      <TableRow key={`${error.row}-${error.field}`}>
                         <TableCell>{error.row}</TableCell>
                         <TableCell className="font-mono text-sm">
                           {error.field}
@@ -635,8 +634,8 @@ export function CourseUnitsImport({
               {importResult.failed} failed
               {importResult.errors.length > 0 && (
                 <div className="mt-2 text-xs space-y-1">
-                  {importResult.errors.slice(0, 3).map((error, idx) => (
-                    <div key={idx}>
+                  {importResult.errors.slice(0, 3).map((error) => (
+                    <div key={`${error.row}-${error.field || 'err'}`}>
                       Row {error.row}: {error.message}
                     </div>
                   ))}

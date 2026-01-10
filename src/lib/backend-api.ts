@@ -18,7 +18,16 @@ import { getConfig } from './config';
 const config = getConfig();
 
 // Backend API URL - defaults to port 3000 where NestJS runs
-const baseURL = import.meta.env.VITE_API_BASE_URL || import.meta.env.VITE_API_URL || 'http://localhost:3000';
+// Backend API URL - matches environment configuration
+const baseURL = import.meta.env.VITE_API_URL || import.meta.env.VITE_API_BASE_URL;
+
+if (!baseURL) {
+  console.warn('VITE_API_URL not set, defaulting to relative path /api');
+}
+
+// Fallback to relative path to allow proxying or same-origin in production if var is missing
+// rather than assuming localhost:3000
+const finalBaseURL = baseURL || '/api';
 
 export const backendApi = axios.create({
     baseURL,

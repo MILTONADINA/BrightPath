@@ -4,31 +4,24 @@
  */
 
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import * as rubricsApi from "@/lib/api/rubrics";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
-import type { Database } from "@/integrations/supabase/types";
+import { requirePermission } from "@/lib/authorization/checkPermissions";
+import { logAuditEvent } from "@/lib/audit/auditLogger";
 
-type GradingRubric = Database["public"]["Tables"]["grading_rubrics"]["Row"];
-type RubricCriteria = Database["public"]["Tables"]["rubric_criteria"]["Row"];
-type RubricLevel = Database["public"]["Tables"]["rubric_levels"]["Row"];
-type SubmissionRubricScore =
-  Database["public"]["Tables"]["submission_rubric_scores"]["Row"];
-
-export interface RubricWithDetails extends GradingRubric {
-  criteria?: (RubricCriteria & { levels?: RubricLevel[] })[];
-}
-
-export interface RubricScoreWithDetails extends SubmissionRubricScore {
-  criteria?: RubricCriteria;
-  level?: RubricLevel;
-}
+// Re-export types from API
+export type {
+  GradingRubric,
+  RubricCriteria,
+  RubricLevel,
+  RubricWithDetails,
+  RubricScoreWithDetails,
+  SubmissionRubricScore,
+} from "@/lib/api/rubrics";
 
 // ==================== RUBRIC QUERIES ====================
 
-/**
- * Get all rubrics for the current tenant
- */
 export function useRubrics(options?: { activeOnly?: boolean }) {
   const { profile } = useAuth();
 
@@ -36,66 +29,18 @@ export function useRubrics(options?: { activeOnly?: boolean }) {
     queryKey: ["rubrics", profile?.tenant_id, options?.activeOnly],
     queryFn: async () => {
       if (!profile?.tenant_id) return [];
-
-      let query = supabase
-        .from("grading_rubrics")
-        .select("*")
-        .eq("tenant_id", profile.tenant_id)
-        .order("name");
-
-      if (options?.activeOnly) {
-        query = query.eq("is_active", true);
-      }
-
-      const { data, error } = await query;
-      if (error) throw error;
-      return data as GradingRubric[];
+      return rubricsApi.fetchRubrics(profile.tenant_id, options?.activeOnly);
     },
     enabled: !!profile?.tenant_id,
   });
 }
 
-/**
- * Get a single rubric with all its criteria and levels
- */
 export function useRubricDetails(rubricId: string) {
   return useQuery({
     queryKey: ["rubric-details", rubricId],
     queryFn: async () => {
       if (!rubricId) return null;
-
-      // Fetch rubric
-      const { data: rubric, error: rubricError } = await supabase
-        .from("grading_rubrics")
-        .select("*")
-        .eq("id", rubricId)
-        .single();
-
-      if (rubricError) throw rubricError;
-
-      // Fetch criteria with levels
-      const { data: criteria, error: criteriaError } = await supabase
-        .from("rubric_criteria")
-        .select(
-          `
-          *,
-          levels:rubric_levels(*)
-        `
-        )
-        .eq("rubric_id", rubricId)
-        .order("sort_order");
-
-      if (criteriaError) throw criteriaError;
-
-      return {
-        ...rubric,
-        criteria: criteria.map((c) => ({
-          ...c,
-          levels:
-            (c.levels as RubricLevel[])?.sort((a, b) => b.points - a.points) ||
-            [],
-        })),
-      } as RubricWithDetails;
+      return rubricsApi.fetchRubricDetails(rubricId);
     },
     enabled: !!rubricId,
   });
@@ -103,106 +48,45 @@ export function useRubricDetails(rubricId: string) {
 
 // ==================== RUBRIC MUTATIONS ====================
 
-/**
- * Create a new rubric
- */
 export function useCreateRubric() {
   const queryClient = useQueryClient();
   const { profile } = useAuth();
 
   return useMutation({
-    mutationFn: async (data: {
-      name: string;
-      description?: string;
-      max_points: number;
-      is_template?: boolean;
-      criteria?: {
-        name: string;
-        description?: string;
-        points: number;
-        sort_order: number;
-        levels: {
-          name: string;
-          description?: string;
-          points: number;
-          sort_order: number;
-        }[];
-      }[];
-    }) => {
+    mutationFn: async (data: rubricsApi.CreateRubricInput) => {
       if (!profile?.tenant_id || !profile?.id)
         throw new Error("Not authenticated");
 
-      // Create rubric
-      const { data: rubric, error: rubricError } = await supabase
-        .from("grading_rubrics")
-        .insert({
-          tenant_id: profile.tenant_id,
-          created_by: profile.id,
-          name: data.name,
-          description: data.description,
-          max_points: data.max_points,
-          is_template: data.is_template || false,
-        })
-        .select()
-        .single();
+      // Authorization check
+      await requirePermission(profile.id, "create", "rubrics");
 
-      if (rubricError) throw rubricError;
+      const result = await rubricsApi.createRubric(data, profile.tenant_id, profile.id);
 
-      // Create criteria and levels
-      if (data.criteria && data.criteria.length > 0) {
-        for (const criteriaData of data.criteria) {
-          const { data: criteria, error: criteriaError } = await supabase
-            .from("rubric_criteria")
-            .insert({
-              rubric_id: rubric.id,
-              tenant_id: profile.tenant_id,
-              name: criteriaData.name,
-              description: criteriaData.description,
-              points: criteriaData.points,
-              sort_order: criteriaData.sort_order,
-            })
-            .select()
-            .single();
+      // Audit log
+      await logAuditEvent({
+        userId: profile.id,
+        tenantId: profile.tenant_id,
+        action: "rubric.created",
+        entityType: "rubric",
+        entityId: result?.id,
+        details: { name: data.name, maxPoints: data.max_points },
+      });
 
-          if (criteriaError) throw criteriaError;
-
-          // Create levels for this criteria
-          if (criteriaData.levels && criteriaData.levels.length > 0) {
-            const { error: levelsError } = await supabase
-              .from("rubric_levels")
-              .insert(
-                criteriaData.levels.map((level) => ({
-                  criteria_id: criteria.id,
-                  tenant_id: profile.tenant_id,
-                  name: level.name,
-                  description: level.description,
-                  points: level.points,
-                  sort_order: level.sort_order,
-                }))
-              );
-
-            if (levelsError) throw levelsError;
-          }
-        }
-      }
-
-      return rubric;
+      return result;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["rubrics"] });
       toast.success("Rubric created successfully");
     },
-    onError: (error) => {
+    onError: (error: Error) => {
       toast.error("Failed to create rubric: " + error.message);
     },
   });
 }
 
-/**
- * Update a rubric
- */
 export function useUpdateRubric() {
   const queryClient = useQueryClient();
+  const { profile } = useAuth();
 
   return useMutation({
     mutationFn: async ({
@@ -216,15 +100,25 @@ export function useUpdateRubric() {
       is_active?: boolean;
       is_template?: boolean;
     }) => {
-      const { data: rubric, error } = await supabase
-        .from("grading_rubrics")
-        .update(data)
-        .eq("id", id)
-        .select()
-        .single();
+      if (!profile?.id || !profile?.tenant_id)
+        throw new Error("Not authenticated");
 
-      if (error) throw error;
-      return rubric;
+      // Authorization check
+      await requirePermission(profile.id, "update", "rubrics", id);
+
+      const result = await rubricsApi.updateRubric(id, data);
+
+      // Audit log
+      await logAuditEvent({
+        userId: profile.id,
+        tenantId: profile.tenant_id,
+        action: "rubric.updated",
+        entityType: "rubric",
+        entityId: id,
+        details: { updates: data },
+      });
+
+      return result;
     },
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: ["rubrics"] });
@@ -233,31 +127,43 @@ export function useUpdateRubric() {
       });
       toast.success("Rubric updated successfully");
     },
-    onError: (error) => {
+    onError: (error: Error) => {
       toast.error("Failed to update rubric: " + error.message);
     },
   });
 }
 
-/**
- * Delete a rubric
- */
 export function useDeleteRubric() {
   const queryClient = useQueryClient();
+  const { profile } = useAuth();
 
   return useMutation({
     mutationFn: async (id: string) => {
-      const { error } = await supabase
-        .from("grading_rubrics")
-        .delete()
-        .eq("id", id);
-      if (error) throw error;
+      if (!profile?.id || !profile?.tenant_id)
+        throw new Error("Not authenticated");
+
+      // Authorization check
+      await requirePermission(profile.id, "delete", "rubrics", id);
+
+      const result = await rubricsApi.deleteRubric(id);
+
+      // Audit log
+      await logAuditEvent({
+        userId: profile.id,
+        tenantId: profile.tenant_id,
+        action: "rubric.deleted",
+        entityType: "rubric",
+        entityId: id,
+        details: { deleted: true },
+      });
+
+      return result;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["rubrics"] });
       toast.success("Rubric deleted successfully");
     },
-    onError: (error) => {
+    onError: (error: Error) => {
       toast.error("Failed to delete rubric: " + error.message);
     },
   });
@@ -265,36 +171,17 @@ export function useDeleteRubric() {
 
 // ==================== RUBRIC SCORING ====================
 
-/**
- * Get rubric scores for a submission
- */
 export function useSubmissionRubricScores(submissionId: string) {
   return useQuery({
     queryKey: ["submission-rubric-scores", submissionId],
     queryFn: async () => {
       if (!submissionId) return [];
-
-      const { data, error } = await supabase
-        .from("submission_rubric_scores")
-        .select(
-          `
-          *,
-          criteria:rubric_criteria(*),
-          level:rubric_levels(*)
-        `
-        )
-        .eq("submission_id", submissionId);
-
-      if (error) throw error;
-      return data as RubricScoreWithDetails[];
+      return rubricsApi.fetchSubmissionRubricScores(submissionId);
     },
     enabled: !!submissionId,
   });
 }
 
-/**
- * Save rubric score for a criteria
- */
 export function useSaveRubricScore() {
   const queryClient = useQueryClient();
   const { profile } = useAuth();
@@ -307,53 +194,40 @@ export function useSaveRubricScore() {
       points_awarded: number;
       feedback?: string;
     }) => {
-      if (!profile?.tenant_id) throw new Error("Not authenticated");
+      if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
 
-      // Upsert the score
-      const { data: score, error } = await supabase
-        .from("submission_rubric_scores")
-        .upsert(
-          {
-            submission_id: data.submission_id,
-            criteria_id: data.criteria_id,
-            level_id: data.level_id,
-            points_awarded: data.points_awarded,
-            feedback: data.feedback,
-            tenant_id: profile.tenant_id,
-          },
-          {
-            onConflict: "submission_id,criteria_id",
-          }
-        )
-        .select()
-        .single();
+      // Authorization check
+      await requirePermission(profile.id, "create", "grades");
 
-      if (error) throw error;
-      return score;
+      const result = await rubricsApi.saveRubricScore(data, profile.tenant_id);
+
+      // Audit log
+      await logAuditEvent({
+        userId: profile.id,
+        tenantId: profile.tenant_id,
+        action: "rubric_score.saved",
+        entityType: "rubric_score",
+        entityId: data.submission_id,
+        details: { criteriaId: data.criteria_id, pointsAwarded: data.points_awarded },
+      });
+
+      return result;
     },
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({
         queryKey: ["submission-rubric-scores", variables.submission_id],
       });
     },
-    onError: (error) => {
+    onError: (error: Error) => {
       toast.error("Failed to save score: " + error.message);
     },
   });
 }
 
-/**
- * Calculate total rubric score (calls RPC)
- */
 export function useCalculateRubricScore() {
   return useMutation({
     mutationFn: async (submissionId: string) => {
-      const { data, error } = await supabase.rpc("calculate_rubric_score", {
-        p_submission_id: submissionId,
-      });
-
-      if (error) throw error;
-      return data as number;
+      return rubricsApi.calculateRubricScore(submissionId);
     },
   });
 }

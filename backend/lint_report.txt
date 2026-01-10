@@ -1,0 +1,146 @@
+
+> backend@0.0.1 lint
+> eslint "{src,apps,libs,test}/**/*.ts" --fix
+
+
+D:\BrightPath\backend\src\assets\assets.service.ts
+  184:7   warning  Unsafe assignment of an `any` value                        @typescript-eslint/no-unsafe-assignment
+  192:9   warning  Unsafe assignment of an `any` value                        @typescript-eslint/no-unsafe-assignment
+  193:25  warning  Unsafe member access .purchase_price on an `any` value     @typescript-eslint/no-unsafe-member-access
+  193:57  warning  Unsafe member access .purchase_cost on an `any` value      @typescript-eslint/no-unsafe-member-access
+  197:9   warning  Unsafe assignment of an `any` value                        @typescript-eslint/no-unsafe-assignment
+  198:25  warning  Unsafe member access .condition on an `any` value          @typescript-eslint/no-unsafe-member-access
+  198:52  warning  Unsafe member access .condition_rating on an `any` value   @typescript-eslint/no-unsafe-member-access
+  199:9   warning  Unsafe assignment of an `any` value                        @typescript-eslint/no-unsafe-assignment
+  199:42  warning  Unsafe member access .asset_category_id on an `any` value  @typescript-eslint/no-unsafe-member-access
+  200:9   warning  Unsafe assignment of an `any` value                        @typescript-eslint/no-unsafe-assignment
+  201:25  warning  Unsafe member access .organization_id on an `any` value    @typescript-eslint/no-unsafe-member-access
+
+D:\BrightPath\backend\src\assignments\assignments.service.ts
+   23:7  warning  Unsafe assignment of an `any` value  @typescript-eslint/no-unsafe-assignment
+  124:7  warning  Unsafe assignment of an `any` value  @typescript-eslint/no-unsafe-assignment
+
+D:\BrightPath\backend\src\attendance\attendance.resolver.ts
+  21:7   warning  Unsafe argument of type `any` assigned to a parameter of type `string`  @typescript-eslint/no-unsafe-argument
+  21:12  warning  Unsafe member access .sub on an `any` value                             @typescript-eslint/no-unsafe-member-access
+
+D:\BrightPath\backend\src\calendar\calendar.service.ts
+   62:19  warning  Unsafe object destructuring of a property with an `any` value  @typescript-eslint/no-unsafe-assignment
+  193:19  warning  Unsafe object destructuring of a property with an `any` value  @typescript-eslint/no-unsafe-assignment
+
+D:\BrightPath\backend\src\communication\email\email.service.ts
+  80:15  warning  Unsafe assignment of an `any` value                @typescript-eslint/no-unsafe-assignment
+  90:58  warning  Unsafe member access .messageId on an `any` value  @typescript-eslint/no-unsafe-member-access
+  94:11  warning  Unsafe assignment of an `any` value                @typescript-eslint/no-unsafe-assignment
+  94:27  warning  Unsafe member access .messageId on an `any` value  @typescript-eslint/no-unsafe-member-access
+
+D:\BrightPath\backend\src\communication\sms\sms.service.ts
+  32:13  warning  Unsafe assignment of an `any` value                     @typescript-eslint/no-unsafe-assignment
+  33:7   warning  Unsafe assignment of an `any` value                     @typescript-eslint/no-unsafe-assignment
+  33:29  warning  Unsafe call of a(n) `any` typed value                   @typescript-eslint/no-unsafe-call
+  52:17  warning  Unsafe assignment of an `any` value                     @typescript-eslint/no-unsafe-assignment
+  52:43  warning  Unsafe member access .SMS on an `any` value             @typescript-eslint/no-unsafe-member-access
+  53:17  warning  Unsafe assignment of an `any` value                     @typescript-eslint/no-unsafe-assignment
+  53:32  warning  Unsafe call of a(n) `any` typed value                   @typescript-eslint/no-unsafe-call
+  53:36  warning  Unsafe member access .send on an `any` value            @typescript-eslint/no-unsafe-member-access
+  63:31  warning  Unsafe member access .SMSMessageData on an `any` value  @typescript-eslint/no-unsafe-member-access
+
+D:\BrightPath\backend\src\finance.controller.ts
+  66:31  warning  Unsafe member access .gte on an `any` value  @typescript-eslint/no-unsafe-member-access
+  67:29  warning  Unsafe member access .lte on an `any` value  @typescript-eslint/no-unsafe-member-access
+  74:11  warning  Unsafe assignment of an `any` value          @typescript-eslint/no-unsafe-assignment
+  81:11  warning  Unsafe assignment of an `any` value          @typescript-eslint/no-unsafe-assignment
+
+D:\BrightPath\backend\src\finance\reconciliation.service.ts
+  163:40  warning  Unsafe member access .total_amount on an `any` value                    @typescript-eslint/no-unsafe-member-access
+  166:22  warning  Unsafe assignment of an `any` value                                     @typescript-eslint/no-unsafe-assignment
+  177:54  warning  Unsafe argument of type `any` assigned to a parameter of type `string`  @typescript-eslint/no-unsafe-argument
+  177:62  warning  Unsafe member access .id on an `any` value                              @typescript-eslint/no-unsafe-member-access
+  177:66  warning  Unsafe argument of type `any` assigned to a parameter of type `number`  @typescript-eslint/no-unsafe-argument
+  178:30  warning  Unsafe argument of type `any` assigned to a parameter of type `string`  @typescript-eslint/no-unsafe-argument
+  178:38  warning  Unsafe member access .id on an `any` value                              @typescript-eslint/no-unsafe-member-access
+  202:11  warning  Unsafe assignment of an `any` value                                     @typescript-eslint/no-unsafe-assignment
+  203:27  warning  Unsafe member access .total_amount on an `any` value                    @typescript-eslint/no-unsafe-member-access
+  209:9   warning  Unsafe argument of type `any` assigned to a parameter of type `string`  @typescript-eslint/no-unsafe-argument
+  209:25  warning  Unsafe member access .id on an `any` value                              @typescript-eslint/no-unsafe-member-access
+  215:9   warning  Unsafe assignment of type `any[]` to a variable of type `string[]`      @typescript-eslint/no-unsafe-assignment
+  215:44  warning  Unsafe member access .id on an `any` value                              @typescript-eslint/no-unsafe-member-access
+  359:43  warning  Unsafe member access .message on an `any` value                         @typescript-eslint/no-unsafe-member-access
+
+D:\BrightPath\backend\src\graphql\graphql.module.ts
+  25:37  warning  Unsafe assignment of an `any` value                 @typescript-eslint/no-unsafe-assignment
+  29:11  warning  Unsafe assignment of an `any` value                 @typescript-eslint/no-unsafe-assignment
+  29:26  warning  Unsafe member access .message on an `any` value     @typescript-eslint/no-unsafe-member-access
+  30:11  warning  Unsafe assignment of an `any` value                 @typescript-eslint/no-unsafe-assignment
+  30:23  warning  Unsafe member access .extensions on an `any` value  @typescript-eslint/no-unsafe-member-access
+  31:11  warning  Unsafe assignment of an `any` value                 @typescript-eslint/no-unsafe-assignment
+  31:23  warning  Unsafe member access .path on an `any` value        @typescript-eslint/no-unsafe-member-access
+
+D:\BrightPath\backend\src\graphql\resolvers\class.resolver.ts
+  39:39  warning  Unsafe argument of type `any` assigned to a parameter of type `classesUncheckedCreateInput`  @typescript-eslint/no-unsafe-argument
+
+D:\BrightPath\backend\src\graphql\resolvers\grade.resolver.ts
+  28:11  warning  Unsafe assignment of an `any` value                                             @typescript-eslint/no-unsafe-assignment
+  29:15  warning  Unsafe member access .req on an `any` value                                     @typescript-eslint/no-unsafe-member-access
+  32:7   warning  Unsafe assignment of an `any` value                                             @typescript-eslint/no-unsafe-assignment
+  44:38  warning  Unsafe argument of type `any` assigned to a parameter of type `CreateGradeDto`  @typescript-eslint/no-unsafe-argument
+
+D:\BrightPath\backend\src\institution\services\secondary.service.ts
+  268:9  warning  Unsafe assignment of an `any` value  @typescript-eslint/no-unsafe-assignment
+
+D:\BrightPath\backend\src\integrations\integrations.service.ts
+  120:7   warning  Unsafe return of a value of type `any`                                                   @typescript-eslint/no-unsafe-return
+  133:11  warning  Unsafe assignment of an `any` value                                                      @typescript-eslint/no-unsafe-assignment
+  139:29  warning  Unsafe argument of type `any` assigned to a parameter of type `Record<string, unknown>`  @typescript-eslint/no-unsafe-argument
+  141:37  warning  Unsafe argument of type `any` assigned to a parameter of type `Record<string, unknown>`  @typescript-eslint/no-unsafe-argument
+  143:29  warning  Unsafe argument of type `any` assigned to a parameter of type `Record<string, unknown>`  @typescript-eslint/no-unsafe-argument
+  145:32  warning  Unsafe argument of type `any` assigned to a parameter of type `Record<string, unknown>`  @typescript-eslint/no-unsafe-argument
+  147:30  warning  Unsafe argument of type `any` assigned to a parameter of type `Record<string, unknown>`  @typescript-eslint/no-unsafe-argument
+  177:26  warning  Unsafe member access .access_token on an `any` value                                     @typescript-eslint/no-unsafe-member-access
+  185:13  warning  Unsafe assignment of an `any` value                                                      @typescript-eslint/no-unsafe-assignment
+  186:11  warning  Unsafe member access .response on an `any` value                                         @typescript-eslint/no-unsafe-member-access
+  186:45  warning  Unsafe member access .message on an `any` value                                          @typescript-eslint/no-unsafe-member-access
+  218:13  warning  Unsafe assignment of an `any` value                                                      @typescript-eslint/no-unsafe-assignment
+  219:11  warning  Unsafe member access .response on an `any` value                                         @typescript-eslint/no-unsafe-member-access
+  219:47  warning  Unsafe member access .message on an `any` value                                          @typescript-eslint/no-unsafe-member-access
+
+D:\BrightPath\backend\src\medical-records\medical-records.service.ts
+   39:7  warning  Unsafe assignment of an `any` value  @typescript-eslint/no-unsafe-assignment
+  125:7  warning  Unsafe assignment of an `any` value  @typescript-eslint/no-unsafe-assignment
+
+D:\BrightPath\backend\src\onboarding\onboarding.service.ts
+   82:9   warning  Unsafe assignment of an `any` value  @typescript-eslint/no-unsafe-assignment
+   90:11  warning  Unsafe assignment of an `any` value  @typescript-eslint/no-unsafe-assignment
+  131:11  warning  Unsafe assignment of an `any` value  @typescript-eslint/no-unsafe-assignment
+
+D:\BrightPath\backend\src\queues\processors\email.processor.ts
+  29:39  warning  Unsafe argument of type `any` assigned to a parameter of type `{ to: string | string[]; subject: string; html?: string | undefined; text?: string | undefined; tenantId?: string | undefined; }`  @typescript-eslint/no-unsafe-argument
+  31:47  warning  Unsafe argument of type `any` assigned to a parameter of type `{ to: string | string[]; template: string; context: Record<string, any>; subject: string; tenantId?: string | undefined; }`        @typescript-eslint/no-unsafe-argument
+  33:43  warning  Unsafe argument of type `any` assigned to a parameter of type `{ recipients: { email: string; name?: string | undefined; }[]; subject: string; html: string; tenantId?: string | undefined; }`    @typescript-eslint/no-unsafe-argument
+
+D:\BrightPath\backend\src\queues\processors\import.processor.ts
+   25:43  warning  Unsafe argument of type `any` assigned to a parameter of type `{ fileUrl: string; entityType: "staff" | "grades" | "students"; tenantId: string; userId: string; }`  @typescript-eslint/no-unsafe-argument
+   82:17  warning  Unsafe member access [h.trim()] on an `any` value                                                                                                                    @typescript-eslint/no-unsafe-member-access
+  104:60  warning  Unsafe member access ['first_name'] on an `any` value                                                                                                                @typescript-eslint/no-unsafe-member-access
+  110:31  warning  Unsafe assignment of an `any` value                                                                                                                                  @typescript-eslint/no-unsafe-assignment
+  110:40  warning  Unsafe member access .message on an `any` value                                                                                                                      @typescript-eslint/no-unsafe-member-access
+
+D:\BrightPath\backend\src\queues\processors\report.processor.ts
+  41:48  warning  Unsafe argument of type `any` assigned to a parameter of type `{ studentId: string; termId: string; tenantId: string; }`  @typescript-eslint/no-unsafe-argument
+  43:49  warning  Unsafe argument of type `any` assigned to a parameter of type `{ classId: string; termId: string; tenantId: string; }`    @typescript-eslint/no-unsafe-argument
+
+D:\BrightPath\backend\src\queues\processors\sms.processor.ts
+  25:37  warning  Unsafe argument of type `any` assigned to a parameter of type `{ to: string | string[]; message: string; tenantId: string; }`             @typescript-eslint/no-unsafe-argument
+  27:41  warning  Unsafe argument of type `any` assigned to a parameter of type `{ recipients: { phone: string; message: string; }[]; tenantId: string; }`  @typescript-eslint/no-unsafe-argument
+
+D:\BrightPath\backend\src\redis\redis.service.ts
+  244:17  warning  Unsafe assignment of an `any` value  @typescript-eslint/no-unsafe-assignment
+
+D:\BrightPath\backend\src\students\students.service.ts
+  501:7  warning  Unsafe assignment of an `any` value  @typescript-eslint/no-unsafe-assignment
+
+D:\BrightPath\backend\src\supabase\supabase.service.ts
+  33:5  warning  Unsafe assignment of type `SupabaseClient<any, any, "public", any, any>` to a variable of type `SupabaseClient<any, "public", "public", any, any>`  @typescript-eslint/no-unsafe-assignment
+
+Γ£û 95 problems (0 errors, 95 warnings)
+

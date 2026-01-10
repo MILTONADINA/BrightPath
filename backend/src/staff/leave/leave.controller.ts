@@ -48,7 +48,11 @@ export class LeaveController {
   }
 
   @Post('requests/:id/reject')
-  reject(@Param('id') id: string, @Body('reason') reason: string, @Req() req: Request) {
+  reject(
+    @Param('id') id: string,
+    @Body('reason') reason: string,
+    @Req() req: Request,
+  ) {
     const tenantId = req.user?.tenant_id ?? '';
     const approverId = req.user!.sub;
     return this.leaveService.reject(id, tenantId, approverId, reason);

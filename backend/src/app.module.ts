@@ -27,7 +27,9 @@ import { MedicalRecordsModule } from './medical-records/medical-records.module';
 import { GradesModule } from './grades/grades.module';
 import { LeaveModule } from './staff/leave/leave.module';
 import { SmsModule } from './communication/sms/sms.module';
+import { OnboardingModule } from './onboarding/onboarding.module';
 import { ReportCardsModule } from './academic/report-cards/report-cards.module';
+import { IntegrationsModule } from './integrations/integrations.module';
 // New modules for 100% BLUEPRINT coverage
 import { LibraryModule } from './library/library.module';
 import { TransportModule } from './transport/transport.module';
@@ -39,6 +41,27 @@ import { ActivitiesModule } from './activities/activities.module';
 import { AssetsModule } from './assets/assets.module';
 import { CommonModule } from './common/common.module';
 import { SupabaseModule } from './supabase/supabase.module';
+import { InstitutionModule } from './institution/institution.module';
+import { OrganizationModule } from './organization/organization.module';
+import { PlatformModule } from './platform/platform.module';
+import { AssessmentsModule } from './assessments/assessments.module';
+import { TeacherModule } from './teacher/teacher.module';
+import { DepartmentsModule } from './departments/departments.module';
+import { AssignmentsModule } from './assignments/assignments.module';
+import { ExamsModule } from './exams/exams.module';
+import { UniversityModule } from './university/university.module';
+import { TimetableModule } from './timetable/timetable.module';
+import { LabModule } from './lab/lab.module';
+import { SettingsModule } from './settings/settings.module';
+import { HodModule } from './hod/hod.module';
+import { OwnerModule } from './owner/owner.module';
+import { FinancialModule } from './financial/financial.module';
+import { SecurityModule } from './security/security.module';
+import { ParentsModule } from './parents/parents.module';
+import { EnrollmentsModule } from './enrollments/enrollments.module';
+import { GdprModule } from './gdpr/gdpr.module';
+import { AiModule } from './ai/ai.module';
+import { ItSupportModule } from './it-support/it-support.module';
 
 @Module({
   imports: [
@@ -78,6 +101,30 @@ import { SupabaseModule } from './supabase/supabase.module';
     TvetModule,
     ActivitiesModule,
     AssetsModule,
+    InstitutionModule,
+    OrganizationModule,
+    PlatformModule,
+    TeacherModule,
+    AssessmentsModule,
+    DepartmentsModule,
+    AssignmentsModule,
+    ExamsModule,
+    UniversityModule,
+    TimetableModule,
+    LabModule,
+    SettingsModule,
+    HodModule,
+    OwnerModule,
+    OnboardingModule,
+    IntegrationsModule,
+    FinancialModule,
+    SecurityModule,
+    ParentsModule,
+    EnrollmentsModule,
+    // New modules for full endpoint coverage
+    GdprModule,
+    AiModule,
+    ItSupportModule,
   ],
   controllers: [AppController, AcademicController, FinanceController],
   providers: [AppService],

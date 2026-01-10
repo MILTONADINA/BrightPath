@@ -16,15 +16,15 @@ export function TableSkeletonLoader({ rows = 5, columns = 5 }: { rows?: number; 
       {/* Table header skeleton */}
       <div className="flex gap-4 pb-2 border-b">
         {Array.from({ length: columns }).map((_, i) => (
-          <Skeleton key={i} className="h-4 flex-1" />
+          <Skeleton key={`header-${i}`} className="h-4 flex-1" />
         ))}
       </div>
 
       {/* Table rows skeleton */}
       {Array.from({ length: rows }).map((_, rowIndex) => (
-        <div key={rowIndex} className="flex gap-4 py-3">
+        <div key={`row-${rowIndex}`} className="flex gap-4 py-3">
           {Array.from({ length: columns }).map((_, colIndex) => (
-            <Skeleton key={colIndex} className="h-4 flex-1" />
+            <Skeleton key={`col-${colIndex}`} className="h-4 flex-1" />
           ))}
         </div>
       ))}
@@ -56,7 +56,7 @@ export function DashboardSkeletonLoader() {
       {/* Stats cards skeleton */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {Array.from({ length: 4 }).map((_, i) => (
-          <Card key={i}>
+          <Card key={`stat-${i}`}>
             <CardContent className="pt-6 space-y-2">
               <Skeleton className="h-4 w-1/2" />
               <Skeleton className="h-8 w-1/3" />
@@ -91,7 +91,7 @@ export function FormSkeletonLoader({ fields = 4 }: { fields?: number }) {
   return (
     <div className="space-y-4" role="status" aria-label="Loading form">
       {Array.from({ length: fields }).map((_, i) => (
-        <div key={i} className="space-y-2">
+        <div key={`field-${i}`} className="space-y-2">
           <Skeleton className="h-4 w-1/4" />
           <Skeleton className="h-10 w-full" />
         </div>
@@ -111,7 +111,7 @@ export function ListSkeletonLoader({ items = 5 }: { items?: number }) {
   return (
     <div className="space-y-3" role="status" aria-label="Loading list">
       {Array.from({ length: items }).map((_, i) => (
-        <div key={i} className="flex items-center gap-4 p-4 border rounded-lg">
+        <div key={`item-${i}`} className="flex items-center gap-4 p-4 border rounded-lg">
           <Skeleton className="h-12 w-12 rounded-full" />
           <div className="flex-1 space-y-2">
             <Skeleton className="h-4 w-1/3" />
@@ -136,7 +136,7 @@ export function ChartSkeletonLoader() {
       <CardContent>
         <div className="h-[300px] flex items-end gap-2" role="status" aria-label="Loading chart">
           {Array.from({ length: 7 }).map((_, i) => (
-            <Skeleton key={i} className="flex-1" style={{ height: `${30 + Math.random() * 70}%` }} />
+            <Skeleton key={`bar-${i}`} className="flex-1" style={{ height: `${30 + Math.random() * 70}%` }} />
           ))}
         </div>
         <span className="sr-only">Loading chart data, please wait...</span>

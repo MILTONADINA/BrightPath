@@ -299,7 +299,7 @@ export function ImportDetailsDialog({
                       </TableHeader>
                       <TableBody>
                         {errors.map((error, index) => (
-                          <TableRow key={index}>
+                          <TableRow key={`${error.row}-${error.field || 'unknown'}-${index}`}>
                             <TableCell className="font-mono text-sm">
                               {error.row}
                             </TableCell>

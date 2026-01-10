@@ -32,7 +32,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { useToast } from "@/hooks/use-toast";
+import { useToast } from "@/hooks/useToast";
 import { useOrganizations, useOrganizationTenants } from "@/hooks/useNetworkAnalytics";
 
 type TemplateType = "grading_scale" | "attendance_rules" | "fee_structure";

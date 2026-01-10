@@ -3,7 +3,7 @@ import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
 import ErrorIcon from "@mui/icons-material/Error";
 import PeopleIcon from "@mui/icons-material/People";
 import SchoolIcon from "@mui/icons-material/School";
-import { supabase } from "@/integrations/supabase/client";
+import { invokeEdgeFunction } from "@/lib/services/edgeFunctionService";
 import { useAuth } from "@/contexts/AuthContext";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -28,17 +28,16 @@ export function UsageMonitoringTab() {
     queryFn: async () => {
       if (!profile?.tenant_id) return [];
 
-      const { data, error } = await supabase.functions.invoke("get-network-usage", {
-        body: { tenant_id: profile.tenant_id },
-      });
-
-      if (error) {
+      try {
+        const data = await invokeEdgeFunction<UsageData[]>("get-network-usage", {
+          tenant_id: profile.tenant_id,
+        });
+        return data || [];
+      } catch (error) {
         const { prodConsole } = await import("@/lib/production-logger");
         prodConsole.error("Usage fetch error:", error);
         return [];
       }
-
-      return (data || []) as UsageData[];
     },
     enabled: !!profile?.tenant_id,
   });

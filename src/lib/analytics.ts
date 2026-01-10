@@ -66,24 +66,24 @@ class AnalyticsService {
         if (!rpcError) return;
       }
 
-      // Use Edge Function for analytics event tracking
-      try {
-        await supabase.functions.invoke('track-analytics-event', {
-          body: {
-            eventName,
-            properties: options,
-            sessionId: options.sessionId || this.sessionId,
-          }
-        });
-      } catch (error) {
-        console.error('Analytics tracking failed:', error);
-        // Don't throw - analytics failures shouldn't break user experience
-      }
-
-      // Only log in development
+      // Use Edge Function for analytics event tracking (if deployed)
+      // Skip if in production and edge function is not deployed to avoid CORS errors
+      // The edge function 'track-analytics-event' must be deployed to Supabase for this to work
       if (import.meta.env.DEV) {
+        try {
+          await supabase.functions.invoke('track-analytics-event', {
+            body: {
+              eventName,
+              properties: options,
+              sessionId: options.sessionId || this.sessionId,
+            }
+          });
+        } catch {
+          // Silently fail - edge function may not be deployed
+        }
         prodConsole.info(`[Analytics] ${eventName}`, properties);
       }
+      // In production, analytics events are tracked via RPC only (above)
     } catch {
       // Silently fail - analytics should never break the app
     }

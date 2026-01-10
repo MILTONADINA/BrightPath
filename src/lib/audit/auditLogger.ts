@@ -8,16 +8,22 @@ import { prodConsole } from "@/lib/production-logger";
 
 export interface AuditLogEntry {
   action: string;
-  entity_type: string;
+  entity_type?: string;
+  entityType?: string; // Alias for entity_type
   entity_id?: string | null;
+  entityId?: string | null; // Alias for entity_id
   old_values?: Record<string, unknown> | null;
   new_values?: Record<string, unknown> | null;
   metadata?: Record<string, unknown> | null;
+  details?: Record<string, unknown> | null; // Alias for metadata
   user_id?: string | null;
+  userId?: string | null; // Alias for user_id
   tenant_id?: string | null;
+  tenantId?: string | null; // Alias for tenant_id
   ip_address?: string | null;
   user_agent?: string | null;
 }
+
 
 /**
  * Log an audit event
@@ -25,13 +31,23 @@ export interface AuditLogEntry {
  */
 export async function logAuditEvent(entry: AuditLogEntry): Promise<void> {
   try {
+    // Normalize camelCase aliases to snake_case
+    const normalizedEntry = {
+      ...entry,
+      user_id: entry.user_id || entry.userId,
+      tenant_id: entry.tenant_id || entry.tenantId,
+      entity_type: entry.entity_type || entry.entityType || "unknown",
+      entity_id: entry.entity_id || entry.entityId,
+      metadata: entry.metadata || entry.details,
+    };
+
     // Get current user context if not provided
     const authResult = await supabase.auth.getUser();
     const user = authResult?.data?.user;
-    const userId = entry.user_id || user?.id;
+    const userId = normalizedEntry.user_id || user?.id;
 
     // Get tenant ID from profile if not provided
-    let tenantId = entry.tenant_id;
+    let tenantId = normalizedEntry.tenant_id;
     if (userId && !tenantId) {
       const { data: profile } = await supabase
         .from("profiles")
@@ -42,17 +58,25 @@ export async function logAuditEvent(entry: AuditLogEntry): Promise<void> {
       tenantId = profile?.tenant_id;
     }
 
+
     // Get client info
     const ipAddress = entry.ip_address || null;
     const userAgent = entry.user_agent || (typeof window !== 'undefined' ? navigator.userAgent : null);
 
     // Prepare metadata
     const metadata = {
-      ...entry.metadata,
+      ...normalizedEntry.metadata,
       timestamp: new Date().toISOString(),
       ...(typeof window !== 'undefined' && {
         url: window.location.href,
       }),
+    };
+
+    // Prepare changes object
+    const changes = {
+      old_values: normalizedEntry.old_values,
+      new_values: normalizedEntry.new_values,
+      metadata,
     };
 
     // Insert audit log
@@ -61,15 +85,15 @@ export async function logAuditEvent(entry: AuditLogEntry): Promise<void> {
       .insert({
         tenant_id: tenantId,
         user_id: userId,
-        action: entry.action,
-        entity_type: entry.entity_type,
-        entity_id: entry.entity_id,
-        old_values: entry.old_values,
-        new_values: entry.new_values,
-        metadata,
+        action: normalizedEntry.action,
+        resource_type: normalizedEntry.entity_type, // Map entity_type to resource_type
+        resource_id: normalizedEntry.entity_id,     // Map entity_id to resource_id
+        changes: changes as unknown, // Cast to unknown -> Json compatibility
+        status: 'success', // Default status required by schema
         ip_address: ipAddress,
         user_agent: userAgent,
       });
+
 
     if (error) {
       // Log error but don't throw - audit logging should not break the app

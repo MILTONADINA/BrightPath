@@ -4,6 +4,20 @@ import { Job } from 'bullmq';
 import { QUEUE_NAMES } from '../queue.constants';
 import { PrismaService } from '../../prisma/prisma.service';
 
+/** Job data types for type safety */
+interface SendSmsData {
+  to: string | string[];
+  message: string;
+  tenantId: string;
+}
+
+interface SendBulkSmsData {
+  recipients: Array<{ phone: string; message: string }>;
+  tenantId: string;
+}
+
+type SmsJobData = SendSmsData | SendBulkSmsData;
+
 /**
  * SMS Queue Processor
  * Handles SMS sending asynchronously
@@ -16,30 +30,26 @@ export class SmsProcessor extends WorkerHost {
     super();
   }
 
-  async process(job: Job): Promise<any> {
-    this.logger.log(`Processing SMS job ${job.id}: ${job.name}`);
+  async process(job: Job<SmsJobData>): Promise<unknown> {
+    this.logger.log(`Processing SMS job ${String(job.id)}: ${job.name}`);
 
     try {
       switch (job.name) {
         case 'send-sms':
-          return await this.sendSMS(job.data);
+          return await this.sendSMS(job.data as SendSmsData);
         case 'send-bulk-sms':
-          return await this.sendBulkSMS(job.data);
+          return await this.sendBulkSMS(job.data as SendBulkSmsData);
         default:
           throw new Error(`Unknown job type: ${job.name}`);
       }
     } catch (error) {
-      this.logger.error(`SMS job ${job.id} failed:`, error);
+      this.logger.error(`SMS job ${String(job.id)} failed:`, error);
       throw error;
     }
   }
 
-  private async sendSMS(data: {
-    to: string | string[];
-    message: string;
-    tenantId: string;
-  }): Promise<void> {
-    this.logger.log(`Sending SMS to ${data.to}`);
+  private async sendSMS(data: SendSmsData): Promise<void> {
+    this.logger.log(`Sending SMS to ${String(data.to)}`);
 
     // Simulate Sending
     await new Promise((resolve) => setTimeout(resolve, 500));
@@ -61,13 +71,13 @@ export class SmsProcessor extends WorkerHost {
       },
     });
 
-    this.logger.log(`SMS sent and logged for ${data.to}`);
+    this.logger.log(`SMS sent and logged for ${String(data.to)}`);
   }
 
-  private async sendBulkSMS(data: {
-    recipients: Array<{ phone: string; message: string }>;
-    tenantId: string;
-  }): Promise<{ sent: number; failed: number }> {
+  private async sendBulkSMS(data: SendBulkSmsData): Promise<{
+    sent: number;
+    failed: number;
+  }> {
     this.logger.log(`Sending bulk SMS to ${data.recipients.length} recipients`);
 
     let sent = 0;
@@ -81,31 +91,18 @@ export class SmsProcessor extends WorkerHost {
       await Promise.allSettled(
         batch.map(async (recipient) => {
           try {
-            // We reuse sendSMS but skip double logging?
-            // Or log individually? sendSMS logs individually.
-            // But sendBulkSMS might want one big log?
-            // For now, let's just log individually via sendSMS call
-            // Logic in sendSMS includes logging.
-            // We can just call a simpler helper if we want agg log.
-            // But re-using sendSMS is fine for now, gives detailed logs.
-            // Wait, sendSMS creates 'broadcast_logs'.
-            // If we send 1000 SMS, we create 1000 logs.
-            // Maybe acceptable for now.
             await this.sendSMS({
               to: recipient.phone,
               message: recipient.message,
               tenantId: data.tenantId,
             });
             sent++;
-          } catch (error) {
+          } catch {
             failed++;
           }
         }),
       );
     }
-
-    // Optional: aggregated log
-    // await this.prisma.broadcast_logs.create({...})
 
     this.logger.log(`Bulk SMS complete: ${sent} sent, ${failed} failed`);
     return { sent, failed };

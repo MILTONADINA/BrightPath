@@ -1,292 +1,796 @@
 /**
- * Grades API Service
- * 
- * Handles grade entry, retrieval, and report generation
+ * Grades and Assessments API Service
+ *
+ * Handles grade entry, retrieval, and report generation.
+ * All endpoints are authenticated via JWT and tenant-scoped.
  */
 
-import { supabase } from '@/integrations/supabase/client';
+import { backendApi } from './backendApi';
 
-interface GradeWithSubject {
-    subject_id: string;
-    subjects: { id: string; name: string; code?: string; category?: string };
-    marks_obtained: number;
-    max_marks: number;
+// ============================================================================
+// TYPES
+// ============================================================================
+
+export interface GradeSubjectInfo {
+  id: string;
+  name: string;
+  code?: string;
+  category?: string;
+}
+
+export interface GradeWithSubject {
+  id: string;
+  term_id?: string;
+  subject_id: string;
+  marks_obtained: number;
+  max_marks: number;
+  percentage?: number;
+  letter_grade?: string | null;
+  remarks?: string | null;
+  subjects: GradeSubjectInfo;
+  // Flattened subject fields for convenience
+  name?: string;
+  code?: string;
+  category?: string;
 }
 
 export interface Grade {
-    id: string;
-    tenant_id: string;
-    student_id: string;
-    subject_id: string;
-    assessment_id: string;
-    class_id: string;
-    term_id: string;
-    marks_obtained: number;
-    max_marks: number;
-    percentage: number; // Auto-calculated
-    letter_grade?: string | null;
-    points?: number | null;
-    remarks?: string | null;
-    entered_by: string;
-    entered_at: string;
-    verified_by?: string | null;
-    verified_at?: string | null;
-    created_at: string;
-    updated_at: string;
+  id: string;
+  tenant_id: string;
+  student_id: string;
+  subject_id: string;
+  assessment_id: string;
+  class_id: string;
+  term_id: string;
+  marks_obtained: number;
+  max_marks: number;
+  percentage: number;
+  letter_grade?: string | null;
+  points?: number | null;
+  remarks?: string | null;
+  entered_by: string;
+  entered_at: string;
+  verified_by?: string | null;
+  verified_at?: string | null;
+  created_at: string;
+  updated_at: string;
 }
 
+export type AssessmentType =
+  | 'cat'
+  | 'exam'
+  | 'assignment'
+  | 'project'
+  | 'practical'
+  | 'quiz';
+
+export type AssessmentStatus =
+  | 'draft'
+  | 'published'
+  | 'submitted'
+  | 'verified'
+  | 'released';
+
 export interface Assessment {
-    id: string;
-    tenant_id: string;
-    term_id?: string | null;
-    name: string;
-    type: 'cat' | 'exam' | 'assignment' | 'project' | 'practical' | 'quiz';
-    weight: number;
-    max_marks: number;
-    due_date?: string | null;
-    is_published: boolean;
-    created_at: string;
-    updated_at: string;
+  id: string;
+  tenant_id: string;
+  term_id?: string | null;
+  name: string;
+  type: AssessmentType;
+  weight: number;
+  max_marks: number;
+  due_date?: string | null;
+  status: AssessmentStatus;
+  subject_id?: string;
+  class_section_id?: string;
+  created_at: string;
+  updated_at: string;
 }
 
 export interface EnterGradeInput {
-    student_id: string;
-    subject_id: string;
-    assessment_id: string;
-    class_id: string;
-    term_id: string;
-    marks_obtained: number;
-    max_marks: number;
-    letter_grade?: string;
-    points?: number;
-    remarks?: string;
+  student_id: string;
+  subject_id: string;
+  assessment_id: string;
+  class_id: string;
+  term_id: string;
+  marks_obtained: number;
+  max_marks: number;
+  letter_grade?: string;
+  points?: number;
+  remarks?: string;
 }
 
+export interface GradeStatistics {
+  count: number;
+  average: number;
+  passRate: number;
+  failRate?: number;
+  highest?: number;
+  lowest?: number;
+}
+
+// ============================================================================
+// GRADE ENTRY & MANAGEMENT
+// ============================================================================
+
 /**
- * Enter grade for a student
+ * Enter or update a grade for a student.
+ * Uses upsert to create or update based on unique constraints.
  */
-export async function enterGrade(input: EnterGradeInput, userId: string) {
-    const { data, error } = await supabase
-        .from('grades')
-        .insert({
-            ...input,
-            entered_by: userId,
-            entered_at: new Date().toISOString(),
-        })
-        .select()
-        .single();
-
-    if (error) throw error;
-    return data as Grade;
+export async function enterGrade(input: EnterGradeInput): Promise<Grade> {
+  const { data } = await backendApi.post<Grade>('/grades/upsert', input);
+  return data;
 }
 
 /**
- * Bulk enter grades (e.g., for entire class)
+ * Bulk enter or update grades.
  */
-export async function bulkEnterGrades(grades: EnterGradeInput[], userId: string) {
-    const { data, error } = await supabase
-        .from('grades')
-        .insert(
-            grades.map(grade => ({
-                ...grade,
-                entered_by: userId,
-                entered_at: new Date().toISOString(),
-            }))
-        )
-        .select();
-
-    if (error) throw error;
-    return data as Grade[];
+export async function bulkEnterGrades(
+  grades: EnterGradeInput[]
+): Promise<Grade[]> {
+  const { data } = await backendApi.post<Grade[]>('/grades/bulk-upsert', grades);
+  return data;
 }
 
 /**
- * Update an existing grade
+ * Update an existing grade by ID.
  */
-export async function updateGrade(gradeId: string, input: Partial<EnterGradeInput>) {
-    const { data, error } = await supabase
-        .from('grades')
-        .update(input)
-        .eq('id', gradeId)
-        .select()
-        .single();
-
-    if (error) throw error;
-    return data as Grade;
+export async function updateGrade(
+  gradeId: string,
+  input: Partial<EnterGradeInput>
+): Promise<Grade> {
+  const { data } = await backendApi.patch<Grade>(`/grades/${gradeId}`, input);
+  return data;
 }
 
 /**
- * Fetch grades for a student in a term
+ * Upsert a single grade (explicit version with tenant_id).
  */
-export async function fetchStudentGrades(studentId: string, termId: string) {
-    const { data, error } = await supabase
-        .from('grades')
-        .select(`
-      *,
-      subjects (
-        id,
-        name,
-        code
-      ),
-      assessments (
-        id,
-        name,
-        type,
-        max_marks
-      )
-    `)
-        .eq('student_id', studentId)
-        .eq('term_id', termId)
-        .order('subject_id')
-        .order('assessments.created_at');
-
-    if (error) throw error;
-    return data;
+export async function upsertGrade(
+  input: EnterGradeInput & { tenant_id: string }
+): Promise<Grade> {
+  const { data } = await backendApi.post<Grade>('/grades/upsert', input);
+  return data;
 }
 
 /**
- * Fetch grades for a class, subject, and assessment
+ * Bulk upsert grades with tenant_id.
+ */
+export async function bulkUpsertGrades(
+  grades: (EnterGradeInput & { tenant_id: string })[]
+): Promise<Grade[]> {
+  const { data } = await backendApi.post<Grade[]>('/grades/bulk-upsert', grades);
+  return data;
+}
+
+/**
+ * Publish/verify a grade (marks it as verified).
+ */
+export async function verifyGrade(gradeId: string): Promise<Grade> {
+  const { data } = await backendApi.post<Grade>(`/grades/${gradeId}/publish`);
+  return data;
+}
+
+/**
+ * Delete a grade by ID.
+ */
+export async function deleteGrade(gradeId: string): Promise<void> {
+  await backendApi.delete(`/grades/${gradeId}`);
+}
+
+// ============================================================================
+// DATA FETCHING
+// ============================================================================
+
+interface RawGradeWithSubject extends Grade {
+  subjects?: GradeSubjectInfo;
+}
+
+/**
+ * Fetch grades for a student in a specific term.
+ */
+export async function fetchStudentGrades(
+  studentId: string,
+  termId: string
+): Promise<GradeWithSubject[]> {
+  const { data } = await backendApi.get<RawGradeWithSubject[]>(
+    `/grades/student/${studentId}`,
+    { params: { termId } }
+  );
+
+  return data.map((g) => ({
+    ...g,
+    subjects: g.subjects ?? { id: g.subject_id, name: 'Unknown' },
+    name: g.subjects?.name,
+    code: g.subjects?.code,
+    category: g.subjects?.category,
+  }));
+}
+
+/**
+ * Fetch grades for a class filtered by subject and assessment.
  */
 export async function fetchClassGrades(
-    classId: string,
-    subjectId: string,
-    assessmentId: string
-) {
-    const { data, error } = await supabase
-        .from('grades')
-        .select(`
-      *,
-      students (
-        id,
-        first_name,
-        last_name,
-        admission_number
-      )
-    `)
-        .eq('class_id', classId)
-        .eq('subject_id', subjectId)
-        .eq('assessment_id', assessmentId)
-        .order('students.first_name');
-
-    if (error) throw error;
-    return data;
+  classId: string,
+  subjectId: string,
+  assessmentId: string
+): Promise<Grade[]> {
+  const { data } = await backendApi.get<Grade[]>('/grades', {
+    params: { classId, subjectId, assessmentId },
+  });
+  return data;
 }
 
 /**
- * Get grade statistics for a class/subject/assessment
+ * Fetch grades for a specific assessment.
+ */
+export async function fetchAssessmentGrades(
+  assessmentId: string
+): Promise<Grade[]> {
+  const { data } = await backendApi.get<Grade[]>(
+    `/assessments/${assessmentId}/grades`
+  );
+  return data;
+}
+
+/**
+ * Get grade statistics for a class/subject/assessment combination.
  */
 export async function getGradeStatistics(
-    classId: string,
-    subjectId: string,
-    assessmentId: string
-) {
-    const { data, error } = await supabase
-        .from('grades')
-        .select('marks_obtained, percentage')
-        .eq('class_id', classId)
-        .eq('subject_id', subjectId)
-        .eq('assessment_id', assessmentId);
+  classId: string,
+  subjectId: string,
+  assessmentId: string
+): Promise<GradeStatistics> {
+  const { data } = await backendApi.get<GradeStatistics>('/grades/statistics', {
+    params: { classId, subjectId, assessmentId },
+  });
+  return data;
+}
 
-    if (error) throw error;
+// ============================================================================
+// ASSESSMENTS
+// ============================================================================
 
-    if (!data || data.length === 0) {
-        return {
-            count: 0,
-            average: 0,
-            highest: 0,
-            lowest: 0,
-        };
-    }
+type CreateAssessmentInput = Omit<
+  Assessment,
+  'id' | 'tenant_id' | 'created_at' | 'updated_at'
+>;
 
-    const marks = data.map(g => g.marks_obtained);
-    return {
-        count: data.length,
-        average: marks.reduce((a, b) => a + b, 0) / marks.length,
-        highest: Math.max(...marks),
-        lowest: Math.min(...marks),
-    };
+type UpdateAssessmentInput = Partial<
+  Omit<Assessment, 'id' | 'tenant_id' | 'created_at'>
+>;
+
+/**
+ * Create a new assessment.
+ */
+export async function createAssessment(
+  input: CreateAssessmentInput
+): Promise<Assessment> {
+  const { data } = await backendApi.post<Assessment>('/assessments', input);
+  return data;
 }
 
 /**
- * Create new assessment
+ * Fetch all assessments, optionally filtered by term.
  */
-export async function createAssessment(input: Omit<Assessment, 'id' | 'tenant_id' | 'created_at' | 'updated_at'>) {
-    const { data, error } = await supabase
-        .from('assessments')
-        .insert(input)
-        .select()
-        .single();
-
-    if (error) throw error;
-    return data as Assessment;
+export async function fetchAssessments(termId?: string): Promise<Assessment[]> {
+  const { data } = await backendApi.get<Assessment[]>('/assessments', {
+    params: termId ? { termId } : undefined,
+  });
+  return data;
 }
 
 /**
- * Fetch assessments for a term
+ * Fetch a single assessment by ID.
  */
-export async function fetchAssessments(termId?: string) {
-    let query = supabase
-        .from('assessments')
-        .select('*')
-        .order('created_at', { ascending: false });
-
-    if (termId) {
-        query = query.eq('term_id', termId);
-    }
-
-    const { data, error } = await query;
-
-    if (error) throw error;
-    return data as Assessment[];
+export async function fetchAssessmentById(id: string): Promise<Assessment> {
+  const { data } = await backendApi.get<Assessment>(`/assessments/${id}`);
+  return data;
 }
 
 /**
- * Generate report card for a student
+ * Update an assessment.
  */
-export async function generateReportCard(studentId: string, termId: string) {
-    const { data, error } = await supabase
-        .from('grades')
-        .select(`
-      *,
-      subjects (
-        id,
-        name,
-        code,
-        category
-      ),
-      assessments (
-        id,
-        name,
-        type,
-        weight,
-        max_marks
-      )
-    `)
-        .eq('student_id', studentId)
-        .eq('term_id', termId)
-        .order('subjects.name');
+export async function updateAssessment(
+  id: string,
+  input: UpdateAssessmentInput
+): Promise<Assessment> {
+  const { data } = await backendApi.patch<Assessment>(
+    `/assessments/${id}`,
+    input
+  );
+  return data;
+}
 
-    if (error) throw error;
+/**
+ * Update assessment status (draft, published, released, etc.).
+ */
+export async function updateAssessmentStatus(
+  id: string,
+  status: AssessmentStatus
+): Promise<Assessment> {
+  const { data } = await backendApi.patch<Assessment>(
+    `/assessments/${id}/status`,
+    { status }
+  );
+  return data;
+}
 
-    // Group by subject
-    const bySubject = new Map();
-    data?.forEach((grade: GradeWithSubject) => {
-        const subjectId = grade.subject_id;
-        if (!bySubject.has(subjectId)) {
-            bySubject.set(subjectId, {
-                subject: grade.subjects,
-                grades: [],
-                totalMarks: 0,
-                maxMarks: 0,
-            });
-        }
-        const subject = bySubject.get(subjectId);
-        subject.grades.push(grade);
-        subject.totalMarks += grade.marks_obtained;
-        subject.maxMarks += grade.max_marks;
-    });
+/**
+ * Delete an assessment.
+ */
+export async function deleteAssessment(id: string): Promise<void> {
+  await backendApi.delete(`/assessments/${id}`);
+}
 
-    return Array.from(bySubject.values()).map(subject => ({
-        ...subject,
-        percentage: (subject.totalMarks / subject.maxMarks) * 100,
-    }));
+/**
+ * Get statistics for a specific assessment.
+ */
+export async function getAssessmentStatistics(
+  assessmentId: string
+): Promise<GradeStatistics> {
+  const { data } = await backendApi.get<GradeStatistics>(
+    `/assessments/${assessmentId}/statistics`
+  );
+  return data;
+}
+
+// ============================================================================
+// REPORTS
+// ============================================================================
+
+/**
+ * Generate and download a student's report card as a PDF blob.
+ */
+export async function generateReportCard(
+  studentId: string,
+  termId: string
+): Promise<Blob> {
+  const response = await backendApi.get(`/report-cards/student/${studentId}`, {
+    params: { termId },
+    responseType: 'blob',
+  });
+  return response.data;
+}
+
+// ============================================================================
+// GRADING SYSTEMS (ONBOARDING)
+// ============================================================================
+
+export interface GradingSystem {
+  system_type: 'percentage' | 'letter' | 'points';
+  is_active?: boolean;
+  is_default?: boolean;
+}
+
+export interface SetupGradingSystemsInput {
+  grading_systems: GradingSystem[];
+}
+
+export async function setupGradingSystems(input: SetupGradingSystemsInput) {
+  const { data } = await backendApi.post('/grades/grading-systems', input);
+  return data;
+}
+
+// ============================================================================
+// BULK OPERATIONS
+// ============================================================================
+
+export interface BulkGradeUpdate {
+  gradeId: string;
+  marks_obtained: number;
+  letter_grade?: string;
+  remarks?: string;
+}
+
+export async function bulkUpdateGrades(
+  updates: BulkGradeUpdate[]
+): Promise<{ success: number; failed: number }> {
+  const { data } = await backendApi.post<{ success: number; failed: number }>(
+    '/grades/bulk-update',
+    { updates }
+  );
+  return data;
+}
+
+// ============================================================================
+// ACADEMIC PERFORMANCE & GPA
+// ============================================================================
+
+export interface AcademicPerformance {
+  average: number;
+  averageGrade: string;
+  totalSubjects: number;
+  passedSubjects: number;
+  rank?: number;
+  classAverage?: number;
+}
+
+export async function fetchStudentAcademicPerformance(
+  studentId: string,
+  termId: string,
+  _tenantId: string
+): Promise<AcademicPerformance> {
+  const { data } = await backendApi.get<AcademicPerformance>(
+    `/grades/students/${studentId}/performance`,
+    { params: { termId } }
+  );
+  return data;
+}
+
+export interface GPARecord {
+  id: string;
+  term_id: string;
+  term_name?: string;
+  gpa: number;
+  credits: number;
+  academic_standing?: string;
+}
+
+export async function fetchStudentGPARecords(userId: string): Promise<GPARecord[]> {
+  const { data } = await backendApi.get<GPARecord[]>(`/grades/students/${userId}/gpa`);
+  return data;
+}
+
+// ============================================================================
+// ASSESSMENT DETAIL & STATS
+// ============================================================================
+
+export interface AssessmentDetailWithStats extends Assessment {
+  class_name?: string;
+  subject_name?: string;
+  term_name?: string;
+  grade_count?: number;
+  average_score?: number;
+}
+
+export async function fetchAssessmentDetailWithStats(
+  assessmentId: string
+): Promise<AssessmentDetailWithStats | null> {
+  const { data } = await backendApi.get<AssessmentDetailWithStats | null>(
+    `/grades/assessments/${assessmentId}/detail`
+  );
+  return data;
+}
+
+export interface AssessmentGradeStats {
+  total_students: number;
+  graded_students: number;
+  average_marks: number;
+  highest_marks: number;
+  lowest_marks: number;
+  pass_count: number;
+  fail_count: number;
+  pass_rate: number;
+}
+
+export async function fetchAssessmentGradeStats(
+  assessmentId: string,
+  passingMarks: number = 0
+): Promise<AssessmentGradeStats> {
+  const { data } = await backendApi.get<AssessmentGradeStats>(
+    `/grades/assessments/${assessmentId}/stats`,
+    { params: { passingMarks } }
+  );
+  return data;
+}
+
+// ============================================================================
+// COURSE ENROLLMENTS
+// ============================================================================
+
+export interface StudentEnrollment {
+  id: string;
+  student_id: string;
+  course_id: string;
+  course_name?: string;
+  course_code?: string;
+  credit_hours: number;
+  grade?: string;
+  grade_points?: number;
+  status: 'enrolled' | 'completed' | 'withdrawn' | 'failed';
+  enrolled_at: string;
+  completed_at?: string;
+}
+
+export async function fetchStudentEnrollments(
+  studentId: string
+): Promise<StudentEnrollment[]> {
+  const { data } = await backendApi.get<StudentEnrollment[]>(
+    `/grades/students/${studentId}/enrollments`
+  );
+  return data;
+}
+
+export async function createCourseEnrollment(
+  studentId: string,
+  courseId: string,
+  termId?: string
+): Promise<StudentEnrollment> {
+  const { data } = await backendApi.post<StudentEnrollment>(
+    `/grades/students/${studentId}/enrollments`,
+    { courseId, termId }
+  );
+  return data;
+}
+
+export async function updateEnrollmentGrade(
+  enrollmentId: string,
+  grade: string,
+  gradePoints: number
+): Promise<StudentEnrollment> {
+  const { data } = await backendApi.patch<StudentEnrollment>(
+    `/grades/enrollments/${enrollmentId}`,
+    { grade, gradePoints }
+  );
+  return data;
+}
+
+// ============================================================================
+// GPA CALCULATIONS
+// ============================================================================
+
+export interface StudentGPA {
+  student_id: string;
+  cumulative_gpa: number;
+  term_gpa?: number;
+  total_credits: number;
+  total_grade_points: number;
+}
+
+export async function fetchStudentGPA(studentId: string): Promise<StudentGPA> {
+  const { data } = await backendApi.get<StudentGPA>(
+    `/grades/students/${studentId}/gpa/current`
+  );
+  return data;
+}
+
+export async function calculateStudentGPA(
+  studentId: string,
+  termId?: string
+): Promise<StudentGPA> {
+  const { data } = await backendApi.post<StudentGPA>(
+    `/grades/students/${studentId}/gpa/calculate`,
+    { termId }
+  );
+  return data;
+}
+
+// ============================================================================
+// TRANSCRIPTS
+// ============================================================================
+
+export interface TranscriptRequest {
+  id: string;
+  student_id: string;
+  request_date: string;
+  status: 'pending' | 'processing' | 'ready' | 'delivered' | 'rejected';
+  transcript_type: 'official' | 'unofficial';
+  delivery_method: 'email' | 'pickup' | 'mail';
+  processed_at?: string;
+  notes?: string;
+}
+
+export async function fetchTranscriptRequests(
+  studentId?: string
+): Promise<TranscriptRequest[]> {
+  const { data } = await backendApi.get<TranscriptRequest[]>(
+    '/grades/transcripts/requests',
+    { params: studentId ? { studentId } : undefined }
+  );
+  return data;
+}
+
+export async function createTranscriptRequest(
+  studentId: string,
+  transcriptType: 'official' | 'unofficial',
+  deliveryMethod: 'email' | 'pickup' | 'mail'
+): Promise<TranscriptRequest> {
+  const { data } = await backendApi.post<TranscriptRequest>(
+    '/grades/transcripts/requests',
+    { studentId, transcriptType, deliveryMethod }
+  );
+  return data;
+}
+
+export async function updateTranscriptStatus(
+  requestId: string,
+  status: TranscriptRequest['status']
+): Promise<TranscriptRequest> {
+  const { data } = await backendApi.patch<TranscriptRequest>(
+    `/grades/transcripts/requests/${requestId}`,
+    { status }
+  );
+  return data;
+}
+
+// ============================================================================
+// PROGRAM REQUIREMENTS
+// ============================================================================
+
+export interface ProgramRequirement {
+  id: string;
+  program_id: string;
+  program_name?: string;
+  category: string;
+  min_credits: number;
+  required_courses: string[];
+  elective_courses: string[];
+}
+
+export async function fetchProgramRequirements(
+  programId?: string
+): Promise<ProgramRequirement[]> {
+  const { data } = await backendApi.get<ProgramRequirement[]>(
+    '/grades/programs/requirements',
+    { params: programId ? { programId } : undefined }
+  );
+  return data;
+}
+
+// ============================================================================
+// STUDENT STATS
+// ============================================================================
+
+export interface StudentStats {
+  student_id: string;
+  total_courses: number;
+  completed_courses: number;
+  current_gpa: number;
+  attendance_rate: number;
+  assignments_completed: number;
+  assignments_pending: number;
+  average_grade: number;
+}
+
+export async function fetchStudentStats(studentId: string): Promise<StudentStats> {
+  const { data } = await backendApi.get<StudentStats>(`/grades/students/${studentId}/stats`);
+  return data;
+}
+
+// ============================================================================
+// GRADE VERIFICATION
+// ============================================================================
+
+export async function verifyAssessmentAsHOD(
+  assessmentId: string,
+  approved: boolean,
+  notes?: string
+): Promise<void> {
+  await backendApi.post(`/grades/assessments/${assessmentId}/verify-hod`, {
+    approved,
+    notes,
+  });
+}
+
+export async function verifyAssessmentAsExamOfficer(
+  assessmentId: string,
+  approved: boolean,
+  notes?: string
+): Promise<void> {
+  await backendApi.post(`/grades/assessments/${assessmentId}/verify-exam-officer`, {
+    approved,
+    notes,
+  });
+}
+
+export async function releaseGrades(
+  assessmentId: string
+): Promise<void> {
+  await backendApi.post(`/grades/assessments/${assessmentId}/release`);
+}
+
+export async function rejectAssessment(
+  assessmentId: string,
+  reason: string
+): Promise<void> {
+  await backendApi.post(`/grades/assessments/${assessmentId}/reject`, { reason });
+}
+
+// ============================================================================
+// MEAN SCORES
+// ============================================================================
+
+export interface MeanScore {
+  subject_id: string;
+  subject_name: string;
+  class_id: string;
+  class_name: string;
+  mean_score: number;
+  total_students: number;
+  pass_rate: number;
+}
+
+export interface AssessmentCoverage {
+  subject_id: string;
+  subject_name: string;
+  total_assessments: number;
+  graded_count: number;
+  coverage_rate: number;
+}
+
+export async function fetchMeanScores(
+  classId?: string,
+  termId?: string
+): Promise<MeanScore[]> {
+  const { data } = await backendApi.get<MeanScore[]>('/grades/mean-scores', {
+    params: { classId, termId },
+  });
+  return data;
+}
+
+export async function computeMeanScoresRPC(
+  classId: string,
+  termId: string
+): Promise<MeanScore[]> {
+  const { data } = await backendApi.post<MeanScore[]>('/grades/mean-scores/compute', {
+    classId,
+    termId,
+  });
+  return data;
+}
+
+export async function fetchAssessmentCoverage(
+  classId?: string
+): Promise<AssessmentCoverage[]> {
+  const { data } = await backendApi.get<AssessmentCoverage[]>('/grades/assessment-coverage', {
+    params: classId ? { classId } : undefined,
+  });
+  return data;
+}
+
+// ============================================================================
+// GRADE SCALE SNAPSHOTS
+// ============================================================================
+
+export interface GradeScaleSnapshot {
+  id: string;
+  tenant_id: string;
+  name: string;
+  snapshot_date: string;
+  scale_data: Record<string, unknown>;
+  created_by: string;
+  created_at: string;
+}
+
+export async function createGradeScaleSnapshot(
+  name: string
+): Promise<GradeScaleSnapshot> {
+  const { data } = await backendApi.post<GradeScaleSnapshot>('/grades/scale-snapshots', { name });
+  return data;
+}
+
+export async function fetchGradeScaleSnapshot(
+  snapshotId: string
+): Promise<GradeScaleSnapshot | null> {
+  try {
+    const { data } = await backendApi.get<GradeScaleSnapshot>(
+      `/grades/scale-snapshots/${snapshotId}`
+    );
+    return data;
+  } catch {
+    return null;
+  }
+}
+
+// ============================================================================
+// GRADE IMPORT
+// ============================================================================
+
+export interface GradeImportResult {
+  success: boolean;
+  imported_count: number;
+  error_count: number;
+  errors?: Array<{ row: number; message: string }>;
+}
+
+export async function importGrades(
+  assessmentId: string,
+  grades: Array<{ student_id: string; score: number }>
+): Promise<GradeImportResult> {
+  const { data } = await backendApi.post<GradeImportResult>(
+    `/grades/assessments/${assessmentId}/import`,
+    { grades }
+  );
+  return data;
 }

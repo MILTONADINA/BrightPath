@@ -8,6 +8,8 @@ import { backendApi } from '@/lib/backend-api';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from 'sonner';
 import { prodConsole } from '@/lib/production-logger';
+import { requirePermission } from '@/lib/authorization/checkPermissions';
+import { logAuditEvent } from '@/lib/audit/auditLogger';
 
 interface ApiError {
     response?: { status?: number };
@@ -154,17 +156,24 @@ export const useCreateActivity = () => {
     
     return useMutation({
         mutationFn: async (input: CreateActivityInput): Promise<Activity> => {
-            if (!profile?.tenant_id) {
-                throw new Error('No tenant context');
+            if (!profile?.id || !profile?.tenant_id) {
+                throw new Error('Not authenticated');
             }
             
-            try {
-                const response = await backendApi.post<Activity>('/activities', input);
-                return response.data;
-            } catch (error) {
-                prodConsole.error('Failed to create activity:', error);
-                throw error;
-            }
+            await requirePermission(profile.id, "create", "extra_curricular_activities");
+            
+            const response = await backendApi.post<Activity>('/activities', input);
+            
+            await logAuditEvent({
+                userId: profile.id,
+                tenantId: profile.tenant_id,
+                action: "activity.created",
+                entityType: "activity",
+                entityId: response.data.id,
+                details: { name: input.activity_name, type: input.activity_type },
+            });
+            
+            return response.data;
         },
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ['extra-curricular-activities'] });
@@ -178,16 +187,26 @@ export const useCreateActivity = () => {
 
 export const useUpdateActivity = () => {
     const queryClient = useQueryClient();
+    const { profile } = useAuth();
     
     return useMutation({
         mutationFn: async ({ id, data }: { id: string; data: UpdateActivityInput }): Promise<Activity> => {
-            try {
-                const response = await backendApi.patch<Activity>(`/activities/${id}`, data);
-                return response.data;
-            } catch (error) {
-                prodConsole.error('Failed to update activity:', error);
-                throw error;
-            }
+            if (!profile?.id || !profile?.tenant_id) throw new Error('Not authenticated');
+            
+            await requirePermission(profile.id, "update", "extra_curricular_activities", id);
+            
+            const response = await backendApi.patch<Activity>(`/activities/${id}`, data);
+            
+            await logAuditEvent({
+                userId: profile.id,
+                tenantId: profile.tenant_id,
+                action: "activity.updated",
+                entityType: "activity",
+                entityId: id,
+                details: { updates: Object.keys(data) },
+            });
+            
+            return response.data;
         },
         onSuccess: (result) => {
             queryClient.invalidateQueries({ queryKey: ['extra-curricular-activities'] });
@@ -202,16 +221,26 @@ export const useUpdateActivity = () => {
 
 export const useDeleteActivity = () => {
     const queryClient = useQueryClient();
+    const { profile } = useAuth();
     
     return useMutation({
         mutationFn: async (id: string): Promise<{ id: string }> => {
-            try {
-                await backendApi.delete(`/activities/${id}`);
-                return { id };
-            } catch (error) {
-                prodConsole.error('Failed to delete activity:', error);
-                throw error;
-            }
+            if (!profile?.id || !profile?.tenant_id) throw new Error('Not authenticated');
+            
+            await requirePermission(profile.id, "delete", "extra_curricular_activities", id);
+            
+            await backendApi.delete(`/activities/${id}`);
+            
+            await logAuditEvent({
+                userId: profile.id,
+                tenantId: profile.tenant_id,
+                action: "activity.deleted",
+                entityType: "activity",
+                entityId: id,
+                details: { deleted: true },
+            });
+            
+            return { id };
         },
         onSuccess: (result) => {
             queryClient.invalidateQueries({ queryKey: ['extra-curricular-activities'] });
@@ -230,6 +259,7 @@ export const useDeleteActivity = () => {
 
 export const useEnrollStudent = () => {
     const queryClient = useQueryClient();
+    const { profile } = useAuth();
     
     return useMutation({
         mutationFn: async ({ 
@@ -241,16 +271,25 @@ export const useEnrollStudent = () => {
             studentId: string; 
             role?: string; 
         }) => {
-            try {
-                const response = await backendApi.post(`/activities/${activityId}/enroll`, {
-                    studentId,
-                    role,
-                });
-                return response.data;
-            } catch (error) {
-                prodConsole.error('Failed to enroll student:', error);
-                throw error;
-            }
+            if (!profile?.id || !profile?.tenant_id) throw new Error('Not authenticated');
+            
+            await requirePermission(profile.id, "create", "activity_participation");
+            
+            const response = await backendApi.post(`/activities/${activityId}/enroll`, {
+                studentId,
+                role,
+            });
+            
+            await logAuditEvent({
+                userId: profile.id,
+                tenantId: profile.tenant_id,
+                action: "activity.student_enrolled",
+                entityType: "activity_participation",
+                entityId: response.data?.id,
+                details: { activityId, studentId },
+            });
+            
+            return response.data;
         },
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ['extra-curricular-activities'] });
@@ -265,16 +304,26 @@ export const useEnrollStudent = () => {
 
 export const useUnenrollStudent = () => {
     const queryClient = useQueryClient();
+    const { profile } = useAuth();
     
     return useMutation({
         mutationFn: async (participationId: string) => {
-            try {
-                await backendApi.delete(`/activities/participation/${participationId}`);
-                return { participationId };
-            } catch (error) {
-                prodConsole.error('Failed to unenroll student:', error);
-                throw error;
-            }
+            if (!profile?.id || !profile?.tenant_id) throw new Error('Not authenticated');
+            
+            await requirePermission(profile.id, "delete", "activity_participation", participationId);
+            
+            await backendApi.delete(`/activities/participation/${participationId}`);
+            
+            await logAuditEvent({
+                userId: profile.id,
+                tenantId: profile.tenant_id,
+                action: "activity.student_unenrolled",
+                entityType: "activity_participation",
+                entityId: participationId,
+                details: { unenrolled: true },
+            });
+            
+            return { participationId };
         },
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ['extra-curricular-activities'] });
@@ -317,6 +366,7 @@ export const useActivitySessions = (activityId?: string, upcoming?: boolean) => 
 
 export const useCreateSession = () => {
     const queryClient = useQueryClient();
+    const { profile } = useAuth();
     
     return useMutation({
         mutationFn: async ({ 
@@ -326,13 +376,22 @@ export const useCreateSession = () => {
             activityId: string; 
             sessionData: SessionData; 
         }) => {
-            try {
-                const response = await backendApi.post(`/activities/${activityId}/sessions`, sessionData);
-                return response.data;
-            } catch (error) {
-                prodConsole.error('Failed to create session:', error);
-                throw error;
-            }
+            if (!profile?.id || !profile?.tenant_id) throw new Error('Not authenticated');
+            
+            await requirePermission(profile.id, "create", "activity_sessions");
+            
+            const response = await backendApi.post(`/activities/${activityId}/sessions`, sessionData);
+            
+            await logAuditEvent({
+                userId: profile.id,
+                tenantId: profile.tenant_id,
+                action: "activity.session_created",
+                entityType: "activity_session",
+                entityId: response.data?.id,
+                details: { activityId, date: sessionData.session_date },
+            });
+            
+            return response.data;
         },
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ['activity-sessions'] });
@@ -393,6 +452,7 @@ export const useHousePointsLeaderboard = (academicYearId?: string) => {
 
 export const useAwardHousePoints = () => {
     const queryClient = useQueryClient();
+    const { profile } = useAuth();
     
     return useMutation({
         mutationFn: async ({ 
@@ -407,13 +467,22 @@ export const useAwardHousePoints = () => {
                 category?: string; 
             }; 
         }) => {
-            try {
-                const response = await backendApi.post(`/activities/houses/${houseId}/points`, data);
-                return response.data;
-            } catch (error) {
-                prodConsole.error('Failed to award house points:', error);
-                throw error;
-            }
+            if (!profile?.id || !profile?.tenant_id) throw new Error('Not authenticated');
+            
+            await requirePermission(profile.id, "create", "house_points");
+            
+            const response = await backendApi.post(`/activities/houses/${houseId}/points`, data);
+            
+            await logAuditEvent({
+                userId: profile.id,
+                tenantId: profile.tenant_id,
+                action: "house.points_awarded",
+                entityType: "house_points",
+                entityId: response.data?.id,
+                details: { houseId, points: data.points, reason: data.reason },
+            });
+            
+            return response.data;
         },
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ['house-leaderboard'] });

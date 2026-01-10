@@ -1,11 +1,18 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import * as financialApi from "@/lib/api/financial";
 import { toast } from "sonner";
 import { getConfig } from "@/lib/config";
 import { getErrorMessage } from "@/lib/error-utils";
+import { useAuth } from "@/contexts/AuthContext";
+import { requirePermission } from "@/lib/authorization/checkPermissions";
+import { logAuditEvent } from "@/lib/audit/auditLogger";
+
+// Re-export types from API
+export type { PaymentRecord } from "@/lib/api/financial";
 
 export function useInitiateMpesaPayment() {
   const queryClient = useQueryClient();
+  const { profile } = useAuth();
 
   return useMutation({
     mutationFn: async ({ 
@@ -17,16 +24,24 @@ export function useInitiateMpesaPayment() {
       phoneNumber: string; 
       amount: number;
     }) => {
-      const { data, error } = await supabase.functions.invoke('initiate-mpesa-payment', {
-        body: {
-          invoice_id: invoiceId,
-          phone_number: phoneNumber,
-          amount
-        }
+      if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
+
+      // Authorization check
+      await requirePermission(profile.id, "create", "payments");
+
+      const result = await financialApi.initiateMpesaPayment(invoiceId, phoneNumber, amount);
+
+      // Audit log
+      await logAuditEvent({
+        userId: profile.id,
+        tenantId: profile.tenant_id,
+        action: "mpesa_payment.initiated",
+        entityType: "payment",
+        entityId: result?.payment_id,
+        details: { invoiceId, amount, phoneNumber: phoneNumber.slice(-4) }, // Only last 4 digits for privacy
       });
 
-      if (error) throw error;
-      return data;
+      return result;
     },
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ["payments"] });
@@ -51,29 +66,7 @@ export function usePaymentStatus(paymentId: string | null) {
     queryKey: ["payment-status", paymentId],
     queryFn: async () => {
       if (!paymentId) return null;
-      
-      const { data, error} = await supabase
-        .from("payments")
-        .select(`
-          id,
-          invoice_id,
-          amount,
-          status,
-          method,
-          payment_reference,
-          transaction_ref,
-          phone_number,
-          metadata,
-          provider,
-          created_at,
-          updated_at,
-          paid_at,
-          processed_at
-        `)
-        .eq("id", paymentId)
-        .maybeSingle();
-
-      if (error) throw error;
+      const data = await financialApi.getPaymentById(paymentId);
       if (!data) throw new Error("Payment not found");
       return data;
     },
@@ -90,31 +83,7 @@ export function useInvoicePayments(invoiceId: string | undefined) {
     queryKey: ["invoice-payments", invoiceId],
     queryFn: async () => {
       if (!invoiceId) return [];
-      
-      const { data, error } = await supabase
-        .from("payments")
-        .select(`
-          id,
-          invoice_id,
-          amount,
-          status,
-          method,
-          payment_reference,
-          transaction_ref,
-          phone_number,
-          metadata,
-          provider,
-          created_at,
-          updated_at,
-          paid_at,
-          processed_at
-        `)
-        .eq("invoice_id", invoiceId)
-        .order("created_at", { ascending: false })
-        .limit(100);
-
-      if (error) throw error;
-      return data;
+      return financialApi.getPaymentsByInvoice(invoiceId);
     },
     enabled: !!invoiceId,
   });

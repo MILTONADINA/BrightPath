@@ -1,4 +1,3 @@
-import ExcelJS from "exceljs";
 import { format } from "date-fns";
 
 /**
@@ -14,7 +13,8 @@ export async function exportToExcel<T extends Record<string, unknown>>(
   }
 
   // Create workbook and worksheet
-  const workbook = new ExcelJS.Workbook();
+  const { Workbook } = await import("exceljs");
+  const workbook = new Workbook();
   const worksheet = workbook.addWorksheet(sheetName);
 
   // Add headers
@@ -244,7 +244,8 @@ export async function exportAssessmentGrades(
     failed: number;
   }
 ) {
-  const workbook = new ExcelJS.Workbook();
+  const { Workbook } = await import("exceljs");
+  const workbook = new Workbook();
 
   // Add grades sheet
   const gradesSheet = workbook.addWorksheet("Grades");

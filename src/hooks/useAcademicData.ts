@@ -1,26 +1,88 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import * as enrollmentsApi from "@/lib/api/enrollments";
 import { useAuth } from "@/contexts/AuthContext";
-import { Database } from "@/integrations/supabase/types";
 import { toast } from "sonner";
 import { backendApi } from "@/lib/api/backend-api-client";
+import { requirePermission } from "@/lib/authorization/checkPermissions";
+import { logAuditEvent } from "@/lib/audit/auditLogger";
 
 interface ApiError {
     message?: string;
 }
 
-type AcademicYear = Database["public"]["Tables"]["academic_years"]["Row"];
-type AcademicYearInsert =
-  Database["public"]["Tables"]["academic_years"]["Insert"];
-type Term = Database["public"]["Tables"]["terms"]["Row"];
-type TermInsert = Database["public"]["Tables"]["terms"]["Insert"];
-type Program = Database["public"]["Tables"]["programs"]["Row"];
-type ProgramInsert = Database["public"]["Tables"]["programs"]["Insert"];
-type ClassSection = Database["public"]["Tables"]["classes"]["Row"];
-type ClassSectionInsert =
-  Database["public"]["Tables"]["classes"]["Insert"];
-type Course = Database["public"]["Tables"]["courses"]["Row"];
-type CourseInsert = Database["public"]["Tables"]["courses"]["Insert"];
+// Local type definitions (derived from database schema)
+interface AcademicYear {
+  id: string;
+  tenant_id: string;
+  school_id: string;
+  name: string;
+  start_date: string;
+  end_date: string;
+  is_current: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+type AcademicYearInsert = Omit<AcademicYear, 'id' | 'created_at' | 'updated_at'>;
+
+interface Term {
+  id: string;
+  tenant_id: string;
+  academic_year_id: string;
+  name: string;
+  start_date: string;
+  end_date: string;
+  is_current: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+type TermInsert = Omit<Term, 'id' | 'created_at' | 'updated_at'>;
+
+interface Program {
+  id: string;
+  tenant_id: string;
+  school_id: string;
+  name: string;
+  code: string | null;
+  level: string;
+  description: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+type ProgramInsert = Omit<Program, 'id' | 'created_at' | 'updated_at'>;
+
+interface ClassSection {
+  id: string;
+  tenant_id: string;
+  school_id: string;
+  name: string;
+  code: string | null;
+  grade_level_id: string | null;
+  program_id: string | null;
+  capacity: number | null;
+  academic_year_id: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+type ClassSectionInsert = Omit<ClassSection, 'id' | 'created_at' | 'updated_at'>;
+
+interface Course {
+  id: string;
+  tenant_id: string;
+  school_id: string;
+  name: string;
+  code: string;
+  description: string | null;
+  credits: number | null;
+  department_id: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+type CourseInsert = Omit<Course, 'id' | 'created_at' | 'updated_at'>;
 
 // ============================================================================
 // ACADEMIC YEARS
@@ -52,29 +114,26 @@ export function useCreateAcademicYear() {
         throw new Error("Missing tenant information");
       }
 
-      // Get school_id from profile or fetch from schools table (legacy logic preserved for payload)
+      await requirePermission(profile.id, "create", "academic_years");
+
       let schoolId = profile.school_id;
-
       if (!schoolId) {
-        const { data: schoolData, error: schoolError } = await supabase
-          .from("schools")
-          .select("id")
-          .eq("tenant_id", profile.tenant_id)
-          .maybeSingle();
-
-        if (schoolError) throw new Error(`Failed to fetch school: ${schoolError.message}`);
-        if (!schoolData) throw new Error("No school found for this tenant. Please complete organization setup first.");
-        schoolId = schoolData.id;
+        schoolId = await enrollmentsApi.fetchSchoolIdByTenant(profile.tenant_id);
+        if (!schoolId) throw new Error("No school found for this tenant.");
       }
 
-      // Construct payload with manual injection as backend years service doesn't auto-scope fully yet
-      const payload = {
-        ...data,
-        tenant_id: profile.tenant_id,
-        school_id: schoolId,
-      };
-
+      const payload = { ...data, tenant_id: profile.tenant_id, school_id: schoolId };
       const { data: result } = await backendApi.post("/academic/years", payload);
+
+      await logAuditEvent({
+        userId: profile.id,
+        tenantId: profile.tenant_id,
+        action: "academic_year.created",
+        entityType: "academic_year",
+        entityId: (result as { id?: string })?.id,
+        details: { name: data.name },
+      });
+
       return result;
     },
     onSuccess: () => {
@@ -93,16 +152,22 @@ export function useUpdateAcademicYear() {
   const { profile } = useAuth();
 
   return useMutation({
-    mutationFn: async ({
-      id,
-      data,
-    }: {
-      id: string;
-      data: Partial<AcademicYear>;
-    }) => {
-      if (!profile?.tenant_id) throw new Error("User profile not loaded");
+    mutationFn: async ({ id, data }: { id: string; data: Partial<AcademicYear> }) => {
+      if (!profile?.id || !profile?.tenant_id) throw new Error("User profile not loaded");
+
+      await requirePermission(profile.id, "update", "academic_years", id);
 
       const { data: result } = await backendApi.patch(`/academic/years/${id}`, data);
+
+      await logAuditEvent({
+        userId: profile.id,
+        tenantId: profile.tenant_id,
+        action: "academic_year.updated",
+        entityType: "academic_year",
+        entityId: id,
+        details: { updates: Object.keys(data) },
+      });
+
       return result;
     },
     onSuccess: () => {
@@ -122,9 +187,20 @@ export function useDeleteAcademicYear() {
 
   return useMutation({
     mutationFn: async (id: string) => {
-      if (!profile?.tenant_id) throw new Error("User profile not loaded");
+      if (!profile?.id || !profile?.tenant_id) throw new Error("User profile not loaded");
+
+      await requirePermission(profile.id, "delete", "academic_years", id);
 
       await backendApi.delete(`/academic/years/${id}`);
+
+      await logAuditEvent({
+        userId: profile.id,
+        tenantId: profile.tenant_id,
+        action: "academic_year.deleted",
+        entityType: "academic_year",
+        entityId: id,
+        details: { deleted: true },
+      });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["academic_years"] });
@@ -165,10 +241,22 @@ export function useCreateTerm() {
 
   return useMutation({
     mutationFn: async (data: Omit<TermInsert, "tenant_id">) => {
-      if (!profile?.tenant_id) throw new Error("Missing tenant information");
+      if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
+
+      await requirePermission(profile.id, "create", "terms");
 
       const payload = { ...data, tenant_id: profile.tenant_id };
       const { data: result } = await backendApi.post("/academic/terms", payload);
+
+      await logAuditEvent({
+        userId: profile.id,
+        tenantId: profile.tenant_id,
+        action: "term.created",
+        entityType: "term",
+        entityId: (result as { id?: string })?.id,
+        details: { name: data.name },
+      });
+
       return result;
     },
     onSuccess: () => {
@@ -187,9 +275,21 @@ export function useUpdateTerm() {
 
   return useMutation({
     mutationFn: async ({ id, data }: { id: string; data: Partial<Term> }) => {
-      if (!profile?.tenant_id) throw new Error("User profile not loaded");
+      if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
+
+      await requirePermission(profile.id, "update", "terms", id);
 
       const { data: result } = await backendApi.patch(`/academic/terms/${id}`, data);
+
+      await logAuditEvent({
+        userId: profile.id,
+        tenantId: profile.tenant_id,
+        action: "term.updated",
+        entityType: "term",
+        entityId: id,
+        details: { updates: Object.keys(data) },
+      });
+
       return result;
     },
     onSuccess: () => {
@@ -208,9 +308,20 @@ export function useDeleteTerm() {
 
   return useMutation({
     mutationFn: async (id: string) => {
-      if (!profile?.tenant_id) throw new Error("User profile not loaded");
+      if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
+
+      await requirePermission(profile.id, "delete", "terms", id);
 
       await backendApi.delete(`/academic/terms/${id}`);
+
+      await logAuditEvent({
+        userId: profile.id,
+        tenantId: profile.tenant_id,
+        action: "term.deleted",
+        entityType: "term",
+        entityId: id,
+        details: { deleted: true },
+      });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["terms"] });
@@ -244,13 +355,22 @@ export function useCreateProgram() {
   const { profile } = useAuth();
 
   return useMutation({
-    mutationFn: async (
-      data: Omit<ProgramInsert, "school_id" | "tenant_id">
-    ) => {
-      if (!profile?.tenant_id) throw new Error("Missing tenant information");
+    mutationFn: async (data: Omit<ProgramInsert, "school_id" | "tenant_id">) => {
+      if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
 
-      // Backend will handle school_id lookup from profile/user
+      await requirePermission(profile.id, "create", "programs");
+
       const { data: result } = await backendApi.post("/academic/programs", data);
+
+      await logAuditEvent({
+        userId: profile.id,
+        tenantId: profile.tenant_id,
+        action: "program.created",
+        entityType: "program",
+        entityId: (result as { id?: string })?.id,
+        details: { name: data.name, level: data.level },
+      });
+
       return result;
     },
     onSuccess: () => {
@@ -269,16 +389,22 @@ export function useUpdateProgram() {
   const { profile } = useAuth();
 
   return useMutation({
-    mutationFn: async ({
-      id,
-      data,
-    }: {
-      id: string;
-      data: Partial<Program>;
-    }) => {
-      if (!profile?.tenant_id) throw new Error("User profile not loaded");
+    mutationFn: async ({ id, data }: { id: string; data: Partial<Program> }) => {
+      if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
+
+      await requirePermission(profile.id, "update", "programs", id);
 
       const { data: result } = await backendApi.patch(`/academic/programs/${id}`, data);
+
+      await logAuditEvent({
+        userId: profile.id,
+        tenantId: profile.tenant_id,
+        action: "program.updated",
+        entityType: "program",
+        entityId: id,
+        details: { updates: Object.keys(data) },
+      });
+
       return result;
     },
     onSuccess: () => {
@@ -298,9 +424,20 @@ export function useDeleteProgram() {
 
   return useMutation({
     mutationFn: async (id: string) => {
-      if (!profile?.tenant_id) throw new Error("User profile not loaded");
+      if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
+
+      await requirePermission(profile.id, "delete", "programs", id);
 
       await backendApi.delete(`/academic/programs/${id}`);
+
+      await logAuditEvent({
+        userId: profile.id,
+        tenantId: profile.tenant_id,
+        action: "program.deleted",
+        entityType: "program",
+        entityId: id,
+        details: { deleted: true },
+      });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["programs"] });
@@ -343,9 +480,21 @@ export function useCreateClassSection() {
 
   return useMutation({
     mutationFn: async (data: Omit<ClassSectionInsert, "tenant_id">) => {
-      if (!profile?.tenant_id) throw new Error("Missing tenant information");
+      if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
+
+      await requirePermission(profile.id, "create", "class_sections");
 
       const { data: result } = await backendApi.post("/classes", data);
+
+      await logAuditEvent({
+        userId: profile.id,
+        tenantId: profile.tenant_id,
+        action: "class_section.created",
+        entityType: "class_section",
+        entityId: (result as { id?: string })?.id,
+        details: { name: data.name },
+      });
+
       return result;
     },
     onSuccess: () => {
@@ -364,16 +513,22 @@ export function useUpdateClassSection() {
   const { profile } = useAuth();
 
   return useMutation({
-    mutationFn: async ({
-      id,
-      data,
-    }: {
-      id: string;
-      data: Partial<ClassSection>;
-    }) => {
-      if (!profile?.tenant_id) throw new Error("User profile not loaded");
+    mutationFn: async ({ id, data }: { id: string; data: Partial<ClassSection> }) => {
+      if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
+
+      await requirePermission(profile.id, "update", "class_sections", id);
 
       const { data: result } = await backendApi.patch(`/classes/${id}`, data);
+
+      await logAuditEvent({
+        userId: profile.id,
+        tenantId: profile.tenant_id,
+        action: "class_section.updated",
+        entityType: "class_section",
+        entityId: id,
+        details: { updates: Object.keys(data) },
+      });
+
       return result;
     },
     onSuccess: () => {
@@ -393,9 +548,20 @@ export function useDeleteClassSection() {
 
   return useMutation({
     mutationFn: async (id: string) => {
-      if (!profile?.tenant_id) throw new Error("User profile not loaded");
+      if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
+
+      await requirePermission(profile.id, "delete", "class_sections", id);
 
       await backendApi.delete(`/classes/${id}`);
+
+      await logAuditEvent({
+        userId: profile.id,
+        tenantId: profile.tenant_id,
+        action: "class_section.deleted",
+        entityType: "class_section",
+        entityId: id,
+        details: { deleted: true },
+      });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["class_sections"] });
@@ -436,9 +602,21 @@ export function useCreateCourse() {
 
   return useMutation({
     mutationFn: async (data: Omit<CourseInsert, "tenant_id">) => {
-      if (!profile?.tenant_id) throw new Error("Missing tenant information");
+      if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
+
+      await requirePermission(profile.id, "create", "courses");
 
       const { data: result } = await backendApi.post("/academic/courses", data);
+
+      await logAuditEvent({
+        userId: profile.id,
+        tenantId: profile.tenant_id,
+        action: "course.created",
+        entityType: "course",
+        entityId: (result as { id?: string })?.id,
+        details: { name: data.name, code: data.code },
+      });
+
       return result;
     },
     onSuccess: () => {
@@ -458,9 +636,21 @@ export function useUpdateCourse() {
 
   return useMutation({
     mutationFn: async ({ id, data }: { id: string; data: Partial<Course> }) => {
-      if (!profile?.tenant_id) throw new Error("User profile not loaded");
+      if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
+
+      await requirePermission(profile.id, "update", "courses", id);
 
       const { data: result } = await backendApi.patch(`/academic/courses/${id}`, data);
+
+      await logAuditEvent({
+        userId: profile.id,
+        tenantId: profile.tenant_id,
+        action: "course.updated",
+        entityType: "course",
+        entityId: id,
+        details: { updates: Object.keys(data) },
+      });
+
       return result;
     },
     onSuccess: () => {
@@ -480,9 +670,20 @@ export function useDeleteCourse() {
 
   return useMutation({
     mutationFn: async (id: string) => {
-      if (!profile?.tenant_id) throw new Error("User profile not loaded");
+      if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
+
+      await requirePermission(profile.id, "delete", "courses", id);
 
       await backendApi.delete(`/academic/courses/${id}`);
+
+      await logAuditEvent({
+        userId: profile.id,
+        tenantId: profile.tenant_id,
+        action: "course.deleted",
+        entityType: "course",
+        entityId: id,
+        details: { deleted: true },
+      });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["courses"] });

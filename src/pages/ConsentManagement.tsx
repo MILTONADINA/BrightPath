@@ -14,7 +14,7 @@ import { consentService, MessageChannel } from "@/lib/consents/consentService";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
-import { useToast } from "@/hooks/use-toast";
+import { useToast } from "@/hooks/useToast";
 
 const channelConfig: Record<
   MessageChannel,

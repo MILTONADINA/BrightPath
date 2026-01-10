@@ -8,6 +8,8 @@ import { backendApi } from '@/lib/backend-api';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from 'sonner';
 import { prodConsole } from '@/lib/production-logger';
+import { requirePermission } from '@/lib/authorization/checkPermissions';
+import { logAuditEvent } from '@/lib/audit/auditLogger';
 
 interface ApiError {
     response?: { status?: number };
@@ -136,16 +138,26 @@ export const useAssetCategories = () => {
 
 export const useCreateAssetCategory = () => {
     const queryClient = useQueryClient();
+    const { profile } = useAuth();
 
     return useMutation({
         mutationFn: async (category: AssetCategoryInsert): Promise<AssetCategory> => {
-            try {
-                const response = await backendApi.post<AssetCategory>('/assets/categories', category);
-                return response.data;
-            } catch (error) {
-                prodConsole.error('Failed to create asset category:', error);
-                throw error;
-            }
+            if (!profile?.id || !profile?.tenant_id) throw new Error('Not authenticated');
+            
+            await requirePermission(profile.id, "create", "asset_categories");
+            
+            const response = await backendApi.post<AssetCategory>('/assets/categories', category);
+            
+            await logAuditEvent({
+                userId: profile.id,
+                tenantId: profile.tenant_id,
+                action: "asset_category.created",
+                entityType: "asset_category",
+                entityId: response.data.id,
+                details: { name: category.category_name },
+            });
+            
+            return response.data;
         },
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ['asset-categories'] });
@@ -236,16 +248,26 @@ export const useAsset = (id: string) => {
 
 export const useCreateAsset = () => {
     const queryClient = useQueryClient();
+    const { profile } = useAuth();
 
     return useMutation({
         mutationFn: async (asset: AssetInsert): Promise<Asset> => {
-            try {
-                const response = await backendApi.post<Asset>('/assets', asset);
-                return response.data;
-            } catch (error) {
-                prodConsole.error('Failed to create asset:', error);
-                throw error;
-            }
+            if (!profile?.id || !profile?.tenant_id) throw new Error('Not authenticated');
+            
+            await requirePermission(profile.id, "create", "assets");
+            
+            const response = await backendApi.post<Asset>('/assets', asset);
+            
+            await logAuditEvent({
+                userId: profile.id,
+                tenantId: profile.tenant_id,
+                action: "asset.created",
+                entityType: "asset",
+                entityId: response.data.id,
+                details: { name: asset.asset_name },
+            });
+            
+            return response.data;
         },
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ['assets'] });
@@ -259,16 +281,26 @@ export const useCreateAsset = () => {
 
 export const useUpdateAsset = () => {
     const queryClient = useQueryClient();
+    const { profile } = useAuth();
 
     return useMutation({
         mutationFn: async ({ id, updates }: { id: string; updates: AssetUpdate }): Promise<Asset> => {
-            try {
-                const response = await backendApi.patch<Asset>(`/assets/${id}`, updates);
-                return response.data;
-            } catch (error) {
-                prodConsole.error('Failed to update asset:', error);
-                throw error;
-            }
+            if (!profile?.id || !profile?.tenant_id) throw new Error('Not authenticated');
+            
+            await requirePermission(profile.id, "update", "assets", id);
+            
+            const response = await backendApi.patch<Asset>(`/assets/${id}`, updates);
+            
+            await logAuditEvent({
+                userId: profile.id,
+                tenantId: profile.tenant_id,
+                action: "asset.updated",
+                entityType: "asset",
+                entityId: id,
+                details: { updates: Object.keys(updates) },
+            });
+            
+            return response.data;
         },
         onSuccess: (result) => {
             queryClient.invalidateQueries({ queryKey: ['assets'] });
@@ -283,16 +315,26 @@ export const useUpdateAsset = () => {
 
 export const useDeleteAsset = () => {
     const queryClient = useQueryClient();
+    const { profile } = useAuth();
 
     return useMutation({
         mutationFn: async (id: string): Promise<{ id: string }> => {
-            try {
-                await backendApi.delete(`/assets/${id}`);
-                return { id };
-            } catch (error) {
-                prodConsole.error('Failed to delete asset:', error);
-                throw error;
-            }
+            if (!profile?.id || !profile?.tenant_id) throw new Error('Not authenticated');
+            
+            await requirePermission(profile.id, "delete", "assets", id);
+            
+            await backendApi.delete(`/assets/${id}`);
+            
+            await logAuditEvent({
+                userId: profile.id,
+                tenantId: profile.tenant_id,
+                action: "asset.deleted",
+                entityType: "asset",
+                entityId: id,
+                details: { deleted: true },
+            });
+            
+            return { id };
         },
         onSuccess: (result) => {
             queryClient.invalidateQueries({ queryKey: ['assets'] });
@@ -311,6 +353,7 @@ export const useDeleteAsset = () => {
 
 export const useAssignAsset = () => {
     const queryClient = useQueryClient();
+    const { profile } = useAuth();
 
     return useMutation({
         mutationFn: async ({ 
@@ -322,16 +365,25 @@ export const useAssignAsset = () => {
             assignedTo: string; 
             notes?: string; 
         }): Promise<Asset> => {
-            try {
-                const response = await backendApi.post<Asset>(`/assets/${assetId}/assign`, {
-                    assigned_to: assignedTo,
-                    notes,
-                });
-                return response.data;
-            } catch (error) {
-                prodConsole.error('Failed to assign asset:', error);
-                throw error;
-            }
+            if (!profile?.id || !profile?.tenant_id) throw new Error('Not authenticated');
+            
+            await requirePermission(profile.id, "update", "assets", assetId);
+            
+            const response = await backendApi.post<Asset>(`/assets/${assetId}/assign`, {
+                assigned_to: assignedTo,
+                notes,
+            });
+            
+            await logAuditEvent({
+                userId: profile.id,
+                tenantId: profile.tenant_id,
+                action: "asset.assigned",
+                entityType: "asset",
+                entityId: assetId,
+                details: { assignedTo },
+            });
+            
+            return response.data;
         },
         onSuccess: (result) => {
             queryClient.invalidateQueries({ queryKey: ['assets'] });
@@ -346,16 +398,26 @@ export const useAssignAsset = () => {
 
 export const useUnassignAsset = () => {
     const queryClient = useQueryClient();
+    const { profile } = useAuth();
 
     return useMutation({
         mutationFn: async (assetId: string): Promise<Asset> => {
-            try {
-                const response = await backendApi.post<Asset>(`/assets/${assetId}/unassign`, {});
-                return response.data;
-            } catch (error) {
-                prodConsole.error('Failed to unassign asset:', error);
-                throw error;
-            }
+            if (!profile?.id || !profile?.tenant_id) throw new Error('Not authenticated');
+            
+            await requirePermission(profile.id, "update", "assets", assetId);
+            
+            const response = await backendApi.post<Asset>(`/assets/${assetId}/unassign`, {});
+            
+            await logAuditEvent({
+                userId: profile.id,
+                tenantId: profile.tenant_id,
+                action: "asset.unassigned",
+                entityType: "asset",
+                entityId: assetId,
+                details: { unassigned: true },
+            });
+            
+            return response.data;
         },
         onSuccess: (result) => {
             queryClient.invalidateQueries({ queryKey: ['assets'] });
@@ -370,6 +432,7 @@ export const useUnassignAsset = () => {
 
 export const useTransferAssets = () => {
     const queryClient = useQueryClient();
+    const { profile } = useAuth();
 
     return useMutation({
         mutationFn: async (transfers: Array<{ 
@@ -377,13 +440,21 @@ export const useTransferAssets = () => {
             to_user: string; 
             to_location?: string; 
         }>): Promise<Asset[]> => {
-            try {
-                const response = await backendApi.post<Asset[]>('/assets/transfer', { transfers });
-                return response.data;
-            } catch (error) {
-                prodConsole.error('Failed to transfer assets:', error);
-                throw error;
-            }
+            if (!profile?.id || !profile?.tenant_id) throw new Error('Not authenticated');
+            
+            await requirePermission(profile.id, "update", "assets");
+            
+            const response = await backendApi.post<Asset[]>('/assets/transfer', { transfers });
+            
+            await logAuditEvent({
+                userId: profile.id,
+                tenantId: profile.tenant_id,
+                action: "assets.transferred",
+                entityType: "assets",
+                details: { count: transfers.length },
+            });
+            
+            return response.data;
         },
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ['assets'] });
@@ -425,7 +496,5 @@ export const useAssetStats = () => {
 export type {
     Asset,
     AssetCategory,
-    AssetInsert,
-    AssetUpdate,
     AssetStats,
 };

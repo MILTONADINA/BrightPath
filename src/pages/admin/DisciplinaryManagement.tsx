@@ -59,7 +59,7 @@ import {
     useHearings,
     useSanctions,
     useDisciplinaryStats,
-} from '@/hooks/use-disciplinary';
+} from '@/hooks/useDisciplinary';
 import { useStudents } from '@/hooks/useStudents';
 import { useAuth } from '@/contexts/AuthContext';
 import { LoadingSpinner } from '@/components/shared/LoadingSpinner';

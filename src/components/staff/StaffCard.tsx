@@ -56,7 +56,7 @@ export function StaffCard({ member, onManageRoles }: StaffCardProps) {
               <MailIcon className="h-4 w-4 text-muted-foreground shrink-0" />
               <a
                 href={`mailto:${member.email}`}
-                className="text-primary hover:underline truncate touch-manipulation min-h-[44px] flex items-center"
+                className="text-primary hover:underline truncate touch-target-sm flex items-center"
                 onClick={(e) => e.stopPropagation()}
               >
                 {member.email}
@@ -68,7 +68,7 @@ export function StaffCard({ member, onManageRoles }: StaffCardProps) {
               <PhoneIcon className="h-4 w-4 text-muted-foreground shrink-0" />
               <a
                 href={`tel:${member.phone}`}
-                className="text-primary hover:underline touch-manipulation min-h-[44px] flex items-center"
+                className="text-primary hover:underline touch-target-sm flex items-center"
                 onClick={(e) => e.stopPropagation()}
               >
                 {member.phone}
@@ -110,7 +110,7 @@ export function StaffCard({ member, onManageRoles }: StaffCardProps) {
             <Button
               size="sm"
               variant="outline"
-              className="flex-1 min-h-[44px] touch-manipulation"
+              className="flex-1 touch-target-sm"
               onClick={() => onManageRoles(member.id)}
             >
               <SecurityIcon className="h-4 w-4 sm:mr-2" />
@@ -120,7 +120,7 @@ export function StaffCard({ member, onManageRoles }: StaffCardProps) {
           <Button
             size="sm"
             variant="outline"
-            className="flex-1 min-h-[44px] touch-manipulation"
+            className="flex-1 touch-target-sm"
             onClick={() => navigate(`/staff/${member.id}`)}
             disabled={member.isPending}
           >
@@ -130,7 +130,7 @@ export function StaffCard({ member, onManageRoles }: StaffCardProps) {
           <Button
             size="sm"
             variant="outline"
-            className="flex-1 min-h-[44px] touch-manipulation"
+            className="flex-1 touch-target-sm"
             onClick={() => navigate(`/staff/${member.id}/edit`)}
             disabled={member.isPending}
           >

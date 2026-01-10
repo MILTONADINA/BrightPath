@@ -2,8 +2,9 @@ import { useState } from "react";
 import CircularProgress from "@mui/material/CircularProgress";
 import InfoIcon from "@mui/icons-material/Info";
 import SendIcon from "@mui/icons-material/Send";
-import { useToast } from "@/hooks/use-toast";
-import { supabase } from "@/integrations/supabase/client";
+import { useToast } from "@/hooks/useToast";
+import { setupDefaultTemplates, SetupTemplate } from "@/lib/api/communication";
+import { updateMyOnboardingState } from "@/lib/api/onboarding";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -131,37 +132,13 @@ export function TemplatesStep({ onNext, onSkip }: OnboardingStepProps) {
         return;
       }
 
-      // Get authenticated user
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) {
-        toast({
-          title: "Authentication Required",
-          description: "Please log in to save templates.",
-          variant: "destructive",
-        });
-        setIsSaving(false);
-        return;
-      }
-
-      // Get tenant context
-      const { data: profile } = await supabase
-        .from('profiles')
-        .select('tenant_id')
-        .eq('id', user.id)
-        .single();
-
-      if (!profile?.tenant_id) {
-        throw new Error('No tenant context found. Please complete organization setup first.');
-      }
-
-      // Prepare templates for database
-      const templatesToSave = [
+      // Prepare templates for API
+      const templatesToSave: SetupTemplate[] = [
         // Fee Reminder SMS
         {
-          tenant_id: profile.tenant_id,
           name: 'Fee Reminder SMS',
           category: 'fee_reminder',
-          subject: null,
+          subject: undefined,
           body: templates.feeReminder.sms,
           channel: ['sms'],
           variables: ['guardian_name', 'student_name', 'amount', 'due_date', 'school_paybill', 'school_name'],
@@ -171,7 +148,6 @@ export function TemplatesStep({ onNext, onSkip }: OnboardingStepProps) {
         },
         // Fee Reminder Email
         {
-          tenant_id: profile.tenant_id,
           name: 'Fee Reminder Email',
           category: 'fee_reminder',
           subject: templates.feeReminder.email.subject,
@@ -184,10 +160,9 @@ export function TemplatesStep({ onNext, onSkip }: OnboardingStepProps) {
         },
         // Grade Published SMS
         {
-          tenant_id: profile.tenant_id,
           name: 'Grade Published SMS',
           category: 'grade_release',
-          subject: null,
+          subject: undefined,
           body: templates.gradePublished.sms,
           channel: ['sms'],
           variables: ['guardian_name', 'student_name', 'assessment_name', 'school_name'],
@@ -197,7 +172,6 @@ export function TemplatesStep({ onNext, onSkip }: OnboardingStepProps) {
         },
         // Grade Published Email
         {
-          tenant_id: profile.tenant_id,
           name: 'Grade Published Email',
           category: 'grade_release',
           subject: templates.gradePublished.email.subject,
@@ -210,10 +184,9 @@ export function TemplatesStep({ onNext, onSkip }: OnboardingStepProps) {
         },
         // Absence Alert SMS
         {
-          tenant_id: profile.tenant_id,
           name: 'Absence Alert SMS',
           category: 'attendance',
-          subject: null,
+          subject: undefined,
           body: templates.absenceAlert.sms,
           channel: ['sms'],
           variables: ['student_name', 'date', 'school_name'],
@@ -223,7 +196,6 @@ export function TemplatesStep({ onNext, onSkip }: OnboardingStepProps) {
         },
         // Absence Alert Email
         {
-          tenant_id: profile.tenant_id,
           name: 'Absence Alert Email',
           category: 'attendance',
           subject: templates.absenceAlert.email.subject,
@@ -236,59 +208,24 @@ export function TemplatesStep({ onNext, onSkip }: OnboardingStepProps) {
         },
       ];
 
-      // Save templates to database using upsert (insert or update)
-      // Wrapped in try/catch to avoid blocking onboarding on RLS issues
-      try {
-        for (const template of templatesToSave) {
-          const { error } = await supabase
-            .from('message_templates')
-            .upsert(template, {
-              onConflict: 'tenant_id,name,language',
-              ignoreDuplicates: false,
-            });
+      // Save templates via API
+      await setupDefaultTemplates({ templates: templatesToSave });
 
-          if (error) {
-            console.warn(`Silent skip of message_templates upsert failure for ${template.name}:`, error);
-          }
-        }
-      } catch (mtError) {
-        console.warn('Failed to persist message templates, continuing onboarding:', mtError);
-      }
-
-      // Also save to onboarding state metadata for reference
-      const { data: existingState } = await supabase
-        .from("onboarding_state")
-        .select("metadata")
-        .eq("user_id", user.id)
-        .eq("persona", "school_admin")
-        .single();
-
-      const existingMetadata = (existingState?.metadata as Record<string, unknown>) || {};
-
-      const { error: metadataError } = await supabase
-        .from("onboarding_state")
-        .update({
-          metadata: {
-            ...existingMetadata,
-            templates: {
-              feeReminder: templates.feeReminder,
-              gradePublished: templates.gradePublished,
-              absenceAlert: templates.absenceAlert,
-              savedAt: new Date().toISOString(),
-            },
+      // Save metadata to onboarding state
+      await updateMyOnboardingState({
+        metadata: {
+          templates: {
+            feeReminder: templates.feeReminder,
+            gradePublished: templates.gradePublished,
+            absenceAlert: templates.absenceAlert,
+            savedAt: new Date().toISOString(),
           },
-        })
-        .eq("user_id", user.id)
-        .eq("persona", "school_admin");
-
-      if (metadataError) {
-        // Non-critical error, log but don't fail
-        console.warn('Failed to update onboarding metadata:', metadataError);
-      }
+        },
+      });
 
       toast({
         title: "Success",
-        description: "Communication templates saved successfully. 6 templates created.",
+        description: "Communication templates saved successfully.",
       });
 
       onNext();

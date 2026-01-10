@@ -5,7 +5,7 @@
  */
 
 import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import * as tenantApi from "@/lib/api/tenant";
 
 export interface CurrencyConfig {
   code: string;
@@ -92,56 +92,36 @@ const DEFAULT_CONFIG: TenantConfig = {
 };
 
 export function useTenantConfig() {
-  // Get tenant_id from current user's profile
-  const getTenantId = async () => {
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-    if (!user) return null;
-
-    const { data } = await supabase
-      .from("profiles")
-      .select("tenant_id")
-      .eq("id", user.id)
-      .maybeSingle();
-
-    return data?.tenant_id || null;
-  };
-
   const { data: config, isLoading } = useQuery({
     queryKey: ["tenant-config"],
     queryFn: async () => {
-      const tenantId = await getTenantId();
+      const tenantId = await tenantApi.getTenantIdFromAuth();
 
       if (!tenantId) {
         return DEFAULT_CONFIG;
       }
 
-      const { data, error } = await supabase
-        .from("tenant_config")
-        .select("config")
-        .eq("tenant_id", tenantId)
-        .maybeSingle();
+      try {
+        const configData = await tenantApi.fetchTenantConfigTable(tenantId);
 
-      if (error) {
+        if (!configData) {
+          return DEFAULT_CONFIG;
+        }
+
+        // Merge with defaults to ensure all fields present
+        const tenantConfig = configData as Record<string, unknown>;
+        return {
+          currency: { ...DEFAULT_CONFIG.currency, ...(tenantConfig.currency as object) },
+          phone: { ...DEFAULT_CONFIG.phone, ...(tenantConfig.phone as object) },
+          locale: { ...DEFAULT_CONFIG.locale, ...(tenantConfig.locale as object) },
+          grading: { ...DEFAULT_CONFIG.grading, ...(tenantConfig.grading as object) },
+        };
+      } catch {
         // Use prodConsole for production safety
         const { prodConsole } = await import("@/lib/production-logger");
-        prodConsole.error("Error fetching tenant config:", error);
+        prodConsole.error("Error fetching tenant config");
         return DEFAULT_CONFIG;
       }
-
-      if (!data || !data.config) {
-        return DEFAULT_CONFIG;
-      }
-
-      // Merge with defaults to ensure all fields present
-      const tenantConfig = data.config as Record<string, unknown>;
-      return {
-        currency: { ...DEFAULT_CONFIG.currency, ...tenantConfig.currency },
-        phone: { ...DEFAULT_CONFIG.phone, ...tenantConfig.phone },
-        locale: { ...DEFAULT_CONFIG.locale, ...tenantConfig.locale },
-        grading: { ...DEFAULT_CONFIG.grading, ...tenantConfig.grading },
-      };
     },
     staleTime: 1000 * 60 * 60, // 1 hour
   });

@@ -10,17 +10,19 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { toast } from "sonner";
-import { useAuth } from "@/contexts/AuthContext";
-import { supabase } from "@/integrations/supabase/client";
+import { invokeEdgeFunction } from "@/lib/services/edgeFunctionService";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { getExternalLink } from "@/lib/external-links";
 import { mpesaConfigSchema } from "@/lib/integration-validation";
-import { getConfig } from "@/lib/config";
+import {
+  fetchMpesaSettings,
+  upsertMpesaSettings,
+  UpsertMpesaSettingsPayload,
+} from "@/lib/api/settings";
 import { z } from 'zod';
 
 export function MpesaIntegrationCard() {
-  const { profile } = useAuth();
   const queryClient = useQueryClient();
   const [formData, setFormData] = useState({
     shortcode: "",
@@ -30,69 +32,35 @@ export function MpesaIntegrationCard() {
     is_sandbox: true,
   });
 
-  // Fetch existing settings
+  // Fetch existing settings via backend API
   const { data: settings, isLoading } = useQuery({
-    queryKey: ["mpesa-settings", profile?.tenant_id],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("mpesa_settings")
-        .select(`
-          id,
-          tenant_id,
-          shortcode,
-          consumer_key,
-          consumer_secret,
-          passkey,
-          callback_url,
-          provider,
-          is_sandbox,
-          is_enabled,
-          created_at,
-          updated_at
-        `)
-        .eq("tenant_id", profile?.tenant_id as string)
-        .maybeSingle();
-
-      if (error && error.code !== "PGRST116") throw error;
-      return data;
-    },
-    enabled: !!profile?.tenant_id,
+    queryKey: ["mpesa-settings"],
+    queryFn: fetchMpesaSettings,
   });
 
   useEffect(() => {
     if (settings) {
       setFormData({
         shortcode: settings.shortcode || "",
-        consumer_key: settings.consumer_key || "",
-        consumer_secret: settings.consumer_secret || "",
+        consumer_key: "", // Don't populate sensitive keys
+        consumer_secret: "", // Don't populate sensitive keys
         passkey: settings.passkey || "",
-        is_sandbox: settings.is_sandbox ?? true,
+        is_sandbox: settings.environment === "sandbox",
       });
     }
   }, [settings]);
 
-  // Save settings mutation
+  // Save settings mutation via backend API
   const saveMutation = useMutation({
-    mutationFn: async (data: typeof formData & { is_enabled: boolean }) => {
-      const config = getConfig();
-      const payload = {
-        tenant_id: profile?.tenant_id,
-        ...data,
-        callback_url: `${window.location.origin}${config.integrations.mpesa.callbackPath}`,
+    mutationFn: async (data: typeof formData) => {
+      const payload: UpsertMpesaSettingsPayload = {
+        consumer_key: data.consumer_key || settings?.consumer_key || "",
+        consumer_secret: data.consumer_secret || settings?.consumer_secret || "",
+        passkey: data.passkey || undefined,
+        environment: data.is_sandbox ? "sandbox" : "production",
+        shortcode: data.shortcode || undefined,
       };
-
-      if (settings?.id) {
-        const { error } = await supabase
-          .from("mpesa_settings")
-          .update(payload)
-          .eq("id", settings.id);
-        if (error) throw error;
-      } else {
-        const { error } = await supabase
-          .from("mpesa_settings")
-          .insert(payload);
-        if (error) throw error;
-      }
+      return upsertMpesaSettings(payload);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["mpesa-settings"] });
@@ -103,23 +71,15 @@ export function MpesaIntegrationCard() {
     },
   });
 
-  const handleToggle = async (enabled: boolean) => {
-    await saveMutation.mutateAsync({ ...formData, is_enabled: enabled });
-  };
-
   // Test connection mutation
   const testMutation = useMutation({
     mutationFn: async () => {
-      const { data, error } = await supabase.functions.invoke("test-mpesa-connection", {
-        body: {
-          shortcode: formData.shortcode,
-          consumer_key: formData.consumer_key,
-          consumer_secret: formData.consumer_secret,
-          is_sandbox: formData.is_sandbox,
-        },
+      const data = await invokeEdgeFunction<{ success: boolean; error?: string }>("test-mpesa-connection", {
+        shortcode: formData.shortcode,
+        consumer_key: formData.consumer_key,
+        consumer_secret: formData.consumer_secret,
+        is_sandbox: formData.is_sandbox,
       });
-
-      if (error) throw error;
       return data;
     },
     onSuccess: (data) => {
@@ -137,7 +97,7 @@ export function MpesaIntegrationCard() {
   const handleSave = () => {
     try {
       mpesaConfigSchema.parse(formData);
-      saveMutation.mutate({ ...formData, is_enabled: settings?.is_enabled ?? false });
+      saveMutation.mutate(formData);
     } catch (error) {
       if (error instanceof z.ZodError) {
         toast.error(error.errors[0].message);
@@ -160,7 +120,8 @@ export function MpesaIntegrationCard() {
     }
   };
 
-  const isConfigured = formData.shortcode && formData.consumer_key && formData.consumer_secret && formData.passkey;
+  const isConfigured = (formData.shortcode || settings?.shortcode) && 
+    ((formData.consumer_key && formData.consumer_secret) || settings?.consumer_key);
 
   return (
     <Card>
@@ -189,11 +150,6 @@ export function MpesaIntegrationCard() {
                 Not Configured
               </Badge>
             )}
-            <Switch
-              checked={settings?.is_enabled ?? false}
-              onCheckedChange={handleToggle}
-              disabled={!isConfigured || saveMutation.isPending}
-            />
           </div>
         </div>
       </CardHeader>
@@ -231,29 +187,29 @@ export function MpesaIntegrationCard() {
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="consumerKey">Consumer Key *</Label>
+                <Label htmlFor="consumerKey">Consumer Key {settings?.consumer_key ? "(saved)" : "*"}</Label>
                 <Input
                   id="consumerKey"
                   type="password"
-                  placeholder="Enter consumer key"
+                  placeholder={settings?.consumer_key ? "••••••••" : "Enter consumer key"}
                   value={formData.consumer_key}
                   onChange={(e) => setFormData({ ...formData, consumer_key: e.target.value })}
                 />
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="consumerSecret">Consumer Secret *</Label>
+                <Label htmlFor="consumerSecret">Consumer Secret {settings?.consumer_secret ? "(saved)" : "*"}</Label>
                 <Input
                   id="consumerSecret"
                   type="password"
-                  placeholder="Enter consumer secret"
+                  placeholder={settings?.consumer_secret ? "••••••••" : "Enter consumer secret"}
                   value={formData.consumer_secret}
                   onChange={(e) => setFormData({ ...formData, consumer_secret: e.target.value })}
                 />
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="passkey">Passkey *</Label>
+                <Label htmlFor="passkey">Passkey</Label>
                 <Input
                   id="passkey"
                   type="password"

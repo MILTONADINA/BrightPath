@@ -1,7 +1,7 @@
-import { useToast } from "@/hooks/use-toast";
+import { useToast } from "@/hooks/useToast";
 import { pdfGenerator } from "@/lib/pdf/pdf-generator";
 import { downloadFile } from "@/lib/utils/download";
-import { supabase } from "@/integrations/supabase/client";
+import * as lmsApi from "@/lib/api/lms";
 import JSZip from "jszip";
 
 export function usePDFGeneration() {
@@ -142,10 +142,7 @@ export function usePDFGeneration() {
       });
 
       // Fetch all students in class with their profiles
-      const { data: enrollments } = await supabase
-        .from('student_enrollments')
-        .select('student_id, students(id, profiles(full_name))')
-        .eq('class_id', classId);
+      const enrollments = await lmsApi.fetchClassEnrollmentsForReports(classId);
 
       if (!enrollments || enrollments.length === 0) {
         throw new Error('No students found in class');
@@ -155,7 +152,7 @@ export function usePDFGeneration() {
       const pdfResults = await Promise.all(
         enrollments.map(async (enrollment) => {
           const studentId = enrollment.student_id;
-          const fullName = (enrollment.students as { profiles: { full_name: string } | null })?.profiles?.full_name || studentId;
+          const fullName = enrollment.students?.profiles?.full_name || studentId;
           const blob = await pdfGenerator.generateReportCard(studentId, termId);
           return { name: `${fullName.replace(/[^a-zA-Z0-9]/g, '_')}_report.pdf`, blob };
         })

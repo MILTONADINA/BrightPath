@@ -5,7 +5,8 @@
 
 import { useState, useEffect } from "react";
 import { useAuth } from "@/contexts/AuthContext";
-import { supabase } from "@/integrations/supabase/client";
+import * as tenantApi from "@/lib/api/tenant";
+import * as staffApi from "@/lib/api/staff";
 import { getFeature, isFeatureAllowedForRole, type AppRole } from "@/lib/features/featureRegistry";
 import { isPlanFeatureIncluded, type PlanCode } from "@/lib/features/planMatrix";
 import { checkQuota } from "@/lib/features/usageTracking";
@@ -53,11 +54,8 @@ export function useFeatureGate(
           return;
         }
 
-        // Check role
-        const { data: roles } = await supabase
-          .from("user_roles")
-          .select("role")
-          .eq("user_id", profile.id);
+        // Check role using API
+        const roles = await staffApi.fetchUserRoles(profile.id);
 
         const userRole = roles?.[0]?.role as AppRole | undefined;
         if (!userRole || !isFeatureAllowedForRole(featureId, userRole)) {
@@ -148,10 +146,7 @@ export function useMultipleFeatureGates(featureIds: string[]): Record<string, bo
           const feature = getFeature(id);
           if (!feature) return [id, false];
 
-          const { data: roles } = await supabase
-            .from("user_roles")
-            .select("role")
-            .eq("user_id", profile.id);
+          const roles = await staffApi.fetchUserRoles(profile.id);
 
           const userRole = roles?.[0]?.role as AppRole | undefined;
           if (!userRole || !isFeatureAllowedForRole(id, userRole)) {

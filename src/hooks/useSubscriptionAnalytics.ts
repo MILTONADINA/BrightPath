@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import * as financialApi from "@/lib/api/financial";
 import { useAuth } from "@/contexts/AuthContext";
 import { subMonths, startOfMonth, endOfMonth, format } from "date-fns";
 
@@ -19,31 +19,11 @@ export function useSubscriptionAnalytics() {
         };
       });
 
-      const results = await Promise.all(
-        months.map(async (month) => {
-          const { data, error } = await supabase
-            .from("subscription_invoices")
-            .select("total_amount")
-            .eq("status", "paid")
-            .gte("paid_at", month.start)
-            .lte("paid_at", month.end)
-            .or(`tenant_id.eq.${profile?.tenant_id},organization_id.in.(select organization_id from org_users where user_id=${profile?.id})`);
-
-          if (error) throw error;
-
-          const revenue = data?.reduce(
-            (sum, inv) => sum + (inv.total_amount || 0),
-            0
-          );
-
-          return {
-            month: month.label,
-            revenue: revenue || 0,
-          };
-        })
+      return financialApi.fetchMonthlyRevenueTrend(
+        profile?.tenant_id,
+        profile?.id,
+        months
       );
-
-      return results;
     },
     enabled: !!profile?.tenant_id || !!profile?.id,
   });
@@ -52,15 +32,7 @@ export function useSubscriptionAnalytics() {
   const { data: mrr } = useQuery({
     queryKey: ["subscription-mrr", profile?.tenant_id],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("plan_instances")
-        .select("monthly_price, status")
-        .or(`tenant_id.eq.${profile?.tenant_id},organization_id.in.(select organization_id from org_users where user_id=${profile?.id})`)
-        .eq("status", "active");
-
-      if (error) throw error;
-
-      return data?.reduce((sum, plan) => sum + (plan.monthly_price || 0), 0) || 0;
+      return financialApi.fetchMRR(profile?.tenant_id);
     },
     enabled: !!profile?.tenant_id || !!profile?.id,
   });
@@ -72,18 +44,7 @@ export function useSubscriptionAnalytics() {
   const { data: avgInvoice } = useQuery({
     queryKey: ["subscription-avg-invoice", profile?.tenant_id],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("subscription_invoices")
-        .select("total_amount")
-        .eq("status", "paid")
-        .or(`tenant_id.eq.${profile?.tenant_id},organization_id.in.(select organization_id from org_users where user_id=${profile?.id})`);
-
-      if (error) throw error;
-
-      if (!data || data.length === 0) return 0;
-
-      const total = data.reduce((sum, inv) => sum + (inv.total_amount || 0), 0);
-      return total / data.length;
+      return financialApi.fetchAvgInvoice(profile?.tenant_id);
     },
     enabled: !!profile?.tenant_id || !!profile?.id,
   });
@@ -92,52 +53,28 @@ export function useSubscriptionAnalytics() {
   const { data: collectionRate } = useQuery({
     queryKey: ["subscription-collection-rate", profile?.tenant_id],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("subscription_invoices")
-        .select("total_amount, paid_amount")
-        .or(`tenant_id.eq.${profile?.tenant_id},organization_id.in.(select organization_id from org_users where user_id=${profile?.id})`);
+      return financialApi.fetchCollectionRate(profile?.tenant_id);
+    },
+    enabled: !!profile?.tenant_id || !!profile?.id,
+  });
 
-      if (error) throw error;
-
-      if (!data || data.length === 0) return 100;
-
-      const totalInvoiced = data.reduce(
-        (sum, inv) => sum + (inv.total_amount || 0),
-        0
-      );
-      const totalCollected = data.reduce(
-        (sum, inv) => sum + (inv.paid_amount || 0),
-        0
-      );
-
-      return totalInvoiced > 0 ? (totalCollected / totalInvoiced) * 100 : 100;
+  // Fetch invoices first to get IDs for payment method distribution
+  const { data: invoices } = useQuery({
+    queryKey: ["subscription-invoices-for-analytics", profile?.tenant_id],
+    queryFn: async () => {
+      return financialApi.fetchSubscriptionInvoices(profile?.tenant_id, profile?.id);
     },
     enabled: !!profile?.tenant_id || !!profile?.id,
   });
 
   // Payment method distribution
   const { data: paymentMethods } = useQuery({
-    queryKey: ["subscription-payment-methods", profile?.tenant_id],
+    queryKey: ["subscription-payment-methods", profile?.tenant_id, invoices?.map(i => i.id)],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("subscription_payments")
-        .select("payment_method, amount")
-        .or(`subscription_invoice_id.in.(select id from subscription_invoices where tenant_id=${profile?.tenant_id} or organization_id in (select organization_id from org_users where user_id=${profile?.id}))`);
-
-      if (error) throw error;
-
-      const methodTotals = (data || []).reduce((acc: Record<string, number>, payment) => {
-        const method = payment.payment_method || "unknown";
-        acc[method] = (acc[method] || 0) + (payment.amount || 0);
-        return acc;
-      }, {});
-
-      return Object.entries(methodTotals).map(([method, amount]) => ({
-        method,
-        amount,
-      }));
+      const invoiceIds = invoices?.map((inv) => inv.id) || [];
+      return financialApi.fetchPaymentMethodDistribution(profile?.tenant_id, invoiceIds);
     },
-    enabled: !!profile?.tenant_id || !!profile?.id,
+    enabled: (!!profile?.tenant_id || !!profile?.id) && !!invoices,
   });
 
   return {
@@ -147,5 +84,35 @@ export function useSubscriptionAnalytics() {
     avgInvoice,
     collectionRate,
     paymentMethods,
+  };
+}
+
+/**
+ * Hook for platform churn analysis dashboard
+ * Fetches subscription and tenant data for churn metrics
+ */
+export function useChurnAnalytics() {
+  const { profile } = useAuth();
+
+  const { data: subscriptions, isLoading: subsLoading } = useQuery({
+    queryKey: ["churn-subscriptions"],
+    queryFn: async () => {
+      return financialApi.fetchAllPlanInstances();
+    },
+    enabled: !!profile?.id,
+  });
+
+  const { data: tenants, isLoading: tenantsLoading } = useQuery({
+    queryKey: ["churn-tenants"],
+    queryFn: async () => {
+      return financialApi.fetchAllTenants();
+    },
+    enabled: !!profile?.id,
+  });
+
+  return {
+    subscriptions,
+    tenants,
+    isLoading: subsLoading || tenantsLoading,
   };
 }

@@ -34,7 +34,7 @@ export class HttpExceptionFilter implements ExceptionFilter {
       } else if (typeof exceptionResponse === 'object') {
         const responseObj = exceptionResponse as Record<string, unknown>;
         message = (responseObj.message as string) || message;
-        
+
         // Handle validation errors (from class-validator)
         if (Array.isArray(responseObj.message)) {
           message = 'Validation failed';
@@ -43,7 +43,7 @@ export class HttpExceptionFilter implements ExceptionFilter {
       }
     } else if (exception instanceof Error) {
       message = exception.message;
-      
+
       // Log unexpected errors
       this.logger.error(
         `Unexpected error: ${exception.message}`,
@@ -53,7 +53,10 @@ export class HttpExceptionFilter implements ExceptionFilter {
     }
 
     // Don't expose internal error details in production
-    if (process.env.NODE_ENV === 'production' && status === HttpStatus.INTERNAL_SERVER_ERROR) {
+    if (
+      process.env.NODE_ENV === 'production' &&
+      status === HttpStatus.INTERNAL_SERVER_ERROR
+    ) {
       message = 'An unexpected error occurred. Please try again later.';
     }
 
@@ -92,4 +95,3 @@ export class HttpExceptionFilter implements ExceptionFilter {
     return codeMap[status] || 'UNKNOWN_ERROR';
   }
 }
-

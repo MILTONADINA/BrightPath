@@ -16,6 +16,7 @@ import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { invokeEdgeFunction } from "@/lib/services/edgeFunctionService";
 import { backendApi } from "@/lib/backend-api";
 import { readExcelFile, exportToExcel } from "@/lib/excel-utils";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -356,15 +357,13 @@ export function BulkUserImportDialog({
           });
 
           // Call Edge Function to create invitations with hashed passwords
-          const { data, error: functionError } =
-            await supabase.functions.invoke("create-bulk-invitations", {
-              body: {
-                users: batchData.map(({ globalIndex, ...user }) => user),
-                tenant_id: profile.tenant_id,
-                school_id: profile.school_id,
-                invited_by: profile.id,
-              },
-            });
+          const data = await invokeEdgeFunction<{ results?: Array<{ success?: boolean; credentials?: { email: string; name: string; username: string; temporaryPassword: string }; error?: string; email?: string }> }>("create-bulk-invitations", {
+            users: batchData.map(({ globalIndex, ...user }) => user),
+            tenant_id: profile.tenant_id,
+            school_id: profile.school_id,
+            invited_by: profile.id,
+          });
+          const functionError = null;
 
           if (functionError) {
             // If entire batch fails, add errors for all users

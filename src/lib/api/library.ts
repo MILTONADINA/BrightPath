@@ -1,10 +1,10 @@
 /**
  * Library Management API Service
  * 
- * Handles library inventory and borrowing operations
+ * Handles library inventory and borrowing operations via NestJS backend
  */
 
-import { supabase } from '@/integrations/supabase/client';
+import { backendApi } from './backendApi';
 
 export interface LibraryBook {
     id: string;
@@ -57,218 +57,291 @@ export interface LibraryBorrowing {
  */
 export async function addBook(
     input: Omit<LibraryBook, 'id' | 'tenant_id' | 'created_at' | 'updated_at'>
-) {
-    const { data, error } = await supabase
-        .from('library_books')
-        .insert(input)
-        .select()
-        .single();
-
-    if (error) throw error;
-    return data as LibraryBook;
+): Promise<LibraryBook> {
+    const { data } = await backendApi.post('/library/books', input);
+    return data;
 }
 
 /**
- * Search books
+ * Update book details
  */
-export async function searchBooks(params: {
-    query?: string;
+export async function updateBook(id: string, updates: Partial<LibraryBook>): Promise<LibraryBook> {
+    const { data } = await backendApi.patch(`/library/books/${id}`, updates);
+    return data;
+}
+
+/**
+ * Search books (fetchBooks)
+ */
+export async function fetchBooks(params?: {
+    search?: string;
     category?: string;
     organizationId?: string;
-    availableOnly?: boolean;
-}) {
-    let query = supabase
-        .from('library_books')
-        .select('*')
-        .eq('is_active', true);
+    available?: boolean;
+}): Promise<LibraryBook[]> {
+    const { data } = await backendApi.get('/library/books', {
+        params: {
+            search: params?.search,
+            category: params?.category,
+            available: params?.available,
+        }
+    });
+    return data;
+}
 
-    if (params.organizationId) {
-        query = query.eq('organization_id', params.organizationId);
-    }
+// Alias for searchBooks to maintain compatibility if needed
+export const searchBooks = fetchBooks;
 
-    if (params.category) {
-        query = query.eq('category', params.category);
-    }
+/**
+ * Fetch book by ID
+ */
+export async function fetchBookById(id: string): Promise<LibraryBook> {
+    const { data } = await backendApi.get(`/library/books/${id}`);
+    return data;
+}
 
-    if (params.query) {
-        query = query.or(`title.ilike.%${params.query}%,author.ilike.%${params.query}%,isbn.eq.${params.query}`);
-    }
+/**
+ * Fetch categories
+ */
+export async function fetchCategories() {
+    // Return preset categories - could be enhanced with backend endpoint
+    return [
+        { id: 'textbook', name: 'Textbook' },
+        { id: 'fiction', name: 'Fiction' },
+        { id: 'non_fiction', name: 'Non-Fiction' },
+        { id: 'reference', name: 'Reference' },
+        { id: 'periodical', name: 'Periodical' },
+        { id: 'multimedia', name: 'Multimedia' },
+    ];
+}
 
-    if (params.availableOnly) {
-        query = query.gt('available_copies', 0);
-    }
-
-    query = query.order('title');
-
-    const { data, error } = await query;
-    if (error) throw error;
-    return data as LibraryBook[];
+/**
+ * Delete a book
+ */
+export async function deleteBook(id: string): Promise<void> {
+    await backendApi.delete(`/library/books/${id}`);
 }
 
 /**
  * Borrow book
  */
 export async function borrowBook(
-    bookId: string,
-    borrowerType: 'student' | 'staff',
-    borrowerId: string,
-    dueDate: string,
-    issuedBy: string
-) {
-    // Check if book is available
-    const { data: book } = await supabase
-        .from('library_books')
-        .select('available_copies')
-        .eq('id', bookId)
-        .single();
-
-    if (!book || book.available_copies <= 0) {
-        throw new Error('Book is not available');
+    input: {
+        book_id: string;
+        borrower_type: 'student' | 'staff';
+        student_id?: string;
+        borrower_id?: string;
+        due_date: string;
+        issued_by?: string;
     }
+): Promise<LibraryBorrowing> {
+    const borrowerId = input.borrower_id || input.student_id;
+    if (!borrowerId) throw new Error("Borrower ID required");
 
-    // Create borrowing record
-    const { data, error } = await supabase
-        .from('library_borrowings')
-        .insert({
-            book_id: bookId,
-            borrower_type: borrowerType,
-            borrower_id: borrowerId,
-            borrowed_date: new Date().toISOString().split('T')[0],
-            due_date: dueDate,
-            status: 'borrowed',
-            fine_amount: 0,
-            fine_paid: false,
-            issued_by: issuedBy,
-        })
-        .select()
-        .single();
-
-    if (error) throw error;
-
-    // Decrease available copies
-    await supabase
-        .from('library_books')
-        .update({ available_copies: book.available_copies - 1 })
-        .eq('id', bookId);
-
-    return data as LibraryBorrowing;
+    const { data } = await backendApi.post('/library/borrow', {
+        bookId: input.book_id,
+        borrowerId: borrowerId,
+        borrowerType: input.borrower_type,
+        dueDate: input.due_date,
+    });
+    return data;
 }
 
 /**
  * Return book
  */
 export async function returnBook(
-    borrowingId: string,
-    condition: LibraryBorrowing['condition_at_return'],
-    returnedTo: string
-) {
-    // Get borrowing record
-    const { data: borrowing } = await supabase
-        .from('library_borrowings')
-        .select('*')
-        .eq('id', borrowingId)
-        .single();
-
-    if (!borrowing) throw new Error('Borrowing record not found');
-
-    // Calculate fine if overdue
-    const today = new Date();
-    const dueDate = new Date(borrowing.due_date);
-    let fine = 0;
-
-    if (today > dueDate) {
-        const daysOverdue = Math.ceil((today.getTime() - dueDate.getTime()) / (1000 * 60 * 60 * 24));
-        fine = daysOverdue * 10; // KES 10 per day
-    }
-
-    // Update borrowing record
-    const { data, error } = await supabase
-        .from('library_borrowings')
-        .update({
-            returned_date: new Date().toISOString().split('T')[0],
-            status: 'returned',
-            condition_at_return: condition,
-            fine_amount: fine,
-            returned_to: returnedTo,
-        })
-        .eq('id', borrowingId)
-        .select()
-        .single();
-
-    if (error) throw error;
-
-    // Increase available copies
-    const { data: book } = await supabase
-        .from('library_books')
-        .select('available_copies')
-        .eq('id', borrowing.book_id)
-        .single();
-
-    if (book) {
-        await supabase
-            .from('library_books')
-            .update({ available_copies: book.available_copies + 1 })
-            .eq('id', borrowing.book_id);
-    }
-
-    return data as LibraryBorrowing;
+    borrowingId: string, 
+    _condition?: string, 
+    _returnedTo?: string
+): Promise<LibraryBorrowing> {
+    const { data } = await backendApi.post(`/library/return/${borrowingId}`);
+    return data;
 }
 
 /**
- * Get borrowing history
+ * Renew borrowing (extend due date)
  */
-export async function getBorrowingHistory(params: {
-    borrowerType?: 'student' | 'staff';
+export async function renewBorrowing(
+  borrowingId: string,
+  days = 14
+): Promise<LibraryBorrowing> {
+  const { data } = await backendApi.patch<LibraryBorrowing>(
+    `/library/borrowings/${borrowingId}/renew`,
+    { days }
+  );
+  return data;
+}
+
+/**
+ * Get borrowing history (fetchBorrowings)
+ */
+export async function fetchBorrowings(params?: {
+    studentId?: string;
     borrowerId?: string;
+    borrowerType?: 'student' | 'staff';
     status?: LibraryBorrowing['status'];
-}) {
-    let query = supabase
-        .from('library_borrowings')
-        .select(`
-      *,
-      library_books (
-        title,
-        author,
-        isbn
-      )
-    `)
-        .order('borrowed_date', { ascending: false });
-
-    if (params.borrowerType) {
-        query = query.eq('borrower_type', params.borrowerType);
-    }
-
-    if (params.borrowerId) {
-        query = query.eq('borrower_id', params.borrowerId);
-    }
-
-    if (params.status) {
-        query = query.eq('status', params.status);
-    }
-
-    const { data, error } = await query;
-    if (error) throw error;
+}): Promise<LibraryBorrowing[]> {
+    const borrowerId = params?.borrowerId || params?.studentId;
+    const { data } = await backendApi.get('/library/borrowings', {
+        params: {
+            borrowerId,
+            status: params?.status,
+        }
+    });
     return data;
 }
 
+// Alias for getBorrowingHistory
+export const getBorrowingHistory = fetchBorrowings;
+
 /**
- * Get overdue books
+ * Get overdue books (fetchOverdueBooks)
  */
-export async function getOverdueBooks() {
-    const today = new Date().toISOString().split('T')[0];
-
-    const { data, error } = await supabase
-        .from('library_borrowings')
-        .select(`
-      *,
-      library_books (
-        title,
-        author
-      )
-    `)
-        .eq('status', 'borrowed')
-        .lt('due_date', today);
-
-    if (error) throw error;
+export async function fetchOverdueBooks(): Promise<LibraryBorrowing[]> {
+    const { data } = await backendApi.get('/library/borrowings', {
+        params: { status: 'overdue' }
+    });
     return data;
+}
+
+export const getOverdueBooks = fetchOverdueBooks;
+
+/**
+ * Get Library Stats
+ */
+export async function getLibraryStats() {
+    const { data } = await backendApi.get('/library/stats');
+    return data;
+}
+
+// ============================================================================
+// RESERVATIONS
+// ============================================================================
+
+export async function createReservation(bookId: string, studentId: string) {
+    const { data } = await backendApi.post('/library/reservations', {
+        bookId,
+        studentId
+    });
+    return data;
+}
+
+export async function cancelReservation(reservationId: string): Promise<void> {
+    await backendApi.delete(`/library/reservations/${reservationId}`);
+}
+
+export async function fetchReservations(studentId?: string) {
+    const { data } = await backendApi.get('/library/reservations', {
+        params: { studentId }
+    });
+    return data;
+}
+
+// ============================================================================
+// FINES
+// ============================================================================
+
+export async function fetchFines(params?: {
+    studentId?: string;
+    status?: 'pending' | 'paid' | 'waived';
+}) {
+    const { data } = await backendApi.get('/library/fines', {
+        params
+    });
+    return data;
+}
+
+export async function payFine(fineId: string) {
+    const { data } = await backendApi.post(`/library/fines/${fineId}/pay`);
+    return data;
+}
+
+export async function waiveFine(fineId: string, reason: string) {
+    const { data } = await backendApi.post(`/library/fines/${fineId}/waive`, { reason });
+    return data;
+}
+
+// ============================================================================
+// SHARED RESOURCES
+// ============================================================================
+
+export interface SharedResource {
+    id: string;
+    tenant_id: string;
+    school_id: string;
+    resource_type: string;
+    title: string;
+    description: string | null;
+    file_url: string | null;
+    file_size: number | null;
+    mime_type: string | null;
+    is_published: boolean;
+    published_at: string | null;
+    download_count: number;
+    created_at: string;
+    updated_at: string;
+}
+
+export interface ResourcePermission {
+    id: string;
+    resource_id: string;
+    tenant_id: string | null;
+    school_id: string | null;
+    access_level: 'view' | 'download' | 'edit' | 'admin';
+    granted_by: string | null;
+    granted_at: string;
+    expires_at: string | null;
+}
+
+export async function fetchSharedResources(resourceType?: string): Promise<SharedResource[]> {
+  const { data } = await backendApi.get<SharedResource[]>('/library/resources', {
+    params: { resourceType },
+  });
+  return data;
+}
+
+export async function createSharedResource(
+  resourceData: {
+    organization_id: string;
+    resource_type: string;
+    title: string;
+    description?: string | null;
+    content?: Record<string, unknown> | string;
+    file_paths?: string[];
+    tags?: string[];
+    is_published: boolean;
+  },
+  _tenantId?: string,
+  _userId?: string
+): Promise<SharedResource | null> {
+  const { data } = await backendApi.post<SharedResource>('/library/resources', resourceData);
+  return data;
+}
+
+export async function publishSharedResource(resourceId: string): Promise<void> {
+  await backendApi.post(`/library/resources/${resourceId}/publish`);
+}
+
+export async function grantResourcePermission(
+  permissionData: {
+    resource_id: string;
+    tenant_id?: string | null;
+    school_id?: string | null;
+    access_level: 'view' | 'download' | 'edit' | 'admin';
+    expires_at?: string | null;
+  },
+  _userId?: string
+): Promise<void> {
+  await backendApi.post('/library/resources/permissions', permissionData);
+}
+
+export async function logResourceUsage(
+  resourceId: string,
+  _tenantId?: string,
+  _userId?: string,
+  action?: string,
+  metadata?: Record<string, unknown>
+): Promise<void> {
+  await backendApi.post(`/library/resources/${resourceId}/usage`, { action, metadata });
 }

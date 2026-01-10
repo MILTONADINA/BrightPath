@@ -102,7 +102,7 @@ export function NotificationsPanel() {
         <Separator />
         <Button
           variant="outline"
-          className="w-full text-2xl sm:text-xl md:text-lg lg:text-base min-h-[68px] sm:min-h-[60px] md:min-h-[52px] lg:min-h-[44px] touch-manipulation"
+          className="w-full text-2xl sm:text-xl md:text-lg lg:text-base min-h-[68px] sm:min-h-[60px] md:min-h-[52px] lg:touch-target-sm"
           onClick={handleViewAll}
         >
           <SendIcon className="mr-4 sm:mr-3 md:mr-2.5 lg:mr-2 h-8 w-8 sm:h-7 sm:w-7 md:h-6 md:w-6 lg:h-5 lg:w-5" />
@@ -208,7 +208,7 @@ export function NotificationsPanel() {
         <div className="flex gap-6 sm:gap-5 md:gap-4 lg:gap-3">
           <Button
             variant="outline"
-            className="flex-1 text-2xl sm:text-xl md:text-lg lg:text-base min-h-[68px] sm:min-h-[60px] md:min-h-[52px] lg:min-h-[44px] touch-manipulation"
+            className="flex-1 text-2xl sm:text-xl md:text-lg lg:text-base min-h-[68px] sm:min-h-[60px] md:min-h-[52px] lg:touch-target-sm"
             onClick={handleViewAll}
           >
             <ChatIcon className="mr-4 sm:mr-3 md:mr-2.5 lg:mr-2 h-8 w-8 sm:h-7 sm:w-7 md:h-6 md:w-6 lg:h-5 lg:w-5" />
@@ -216,7 +216,7 @@ export function NotificationsPanel() {
             <span className="md:hidden">All</span>
           </Button>
           <Button
-            className="flex-1 text-2xl sm:text-xl md:text-lg lg:text-base min-h-[68px] sm:min-h-[60px] md:min-h-[52px] lg:min-h-[44px] touch-manipulation"
+            className="flex-1 text-2xl sm:text-xl md:text-lg lg:text-base min-h-[68px] sm:min-h-[60px] md:min-h-[52px] lg:touch-target-sm"
             onClick={() => setShowReplyDialog(true)}
           >
             <SendIcon className="mr-4 sm:mr-3 md:mr-2.5 lg:mr-2 h-8 w-8 sm:h-7 sm:w-7 md:h-6 md:w-6 lg:h-5 lg:w-5" />

@@ -20,24 +20,24 @@ import { useAuth } from "@/contexts/AuthContext";
 export function GradeScaleSettings() {
   const { profile } = useAuth();
   const [gradeScale, setGradeScale] = useState([
-    { grade: "A", minScore: 80, maxScore: 100, points: 12, description: "Excellent" },
-    { grade: "A-", minScore: 75, maxScore: 79, points: 11, description: "Very Good" },
-    { grade: "B+", minScore: 70, maxScore: 74, points: 10, description: "Good" },
-    { grade: "B", minScore: 65, maxScore: 69, points: 9, description: "Above Average" },
-    { grade: "B-", minScore: 60, maxScore: 64, points: 8, description: "Average" },
-    { grade: "C+", minScore: 55, maxScore: 59, points: 7, description: "Below Average" },
-    { grade: "C", minScore: 50, maxScore: 54, points: 6, description: "Fair" },
-    { grade: "C-", minScore: 45, maxScore: 49, points: 5, description: "Pass" },
-    { grade: "D+", minScore: 40, maxScore: 44, points: 4, description: "Weak Pass" },
-    { grade: "D", minScore: 35, maxScore: 39, points: 3, description: "Poor" },
-    { grade: "D-", minScore: 30, maxScore: 34, points: 2, description: "Very Poor" },
-    { grade: "E", minScore: 0, maxScore: 29, points: 1, description: "Fail" },
+    { id: "1", grade: "A", minScore: 80, maxScore: 100, points: 12, description: "Excellent" },
+    { id: "2", grade: "A-", minScore: 75, maxScore: 79, points: 11, description: "Very Good" },
+    { id: "3", grade: "B+", minScore: 70, maxScore: 74, points: 10, description: "Good" },
+    { id: "4", grade: "B", minScore: 65, maxScore: 69, points: 9, description: "Above Average" },
+    { id: "5", grade: "B-", minScore: 60, maxScore: 64, points: 8, description: "Average" },
+    { id: "6", grade: "C+", minScore: 55, maxScore: 59, points: 7, description: "Below Average" },
+    { id: "7", grade: "C", minScore: 50, maxScore: 54, points: 6, description: "Fair" },
+    { id: "8", grade: "C-", minScore: 45, maxScore: 49, points: 5, description: "Pass" },
+    { id: "9", grade: "D+", minScore: 40, maxScore: 44, points: 4, description: "Weak Pass" },
+    { id: "10", grade: "D", minScore: 35, maxScore: 39, points: 3, description: "Poor" },
+    { id: "11", grade: "D-", minScore: 30, maxScore: 34, points: 2, description: "Very Poor" },
+    { id: "12", grade: "E", minScore: 0, maxScore: 29, points: 1, description: "Fail" },
   ]);
 
   const addGrade = () => {
     setGradeScale([
       ...gradeScale,
-      { grade: "", minScore: 0, maxScore: 0, points: 0, description: "" },
+      { id: crypto.randomUUID(), grade: "", minScore: 0, maxScore: 0, points: 0, description: "" },
     ]);
   };
 
@@ -126,7 +126,7 @@ export function GradeScaleSettings() {
           </TableHeader>
           <TableBody>
             {gradeScale.map((item, index) => (
-              <TableRow key={index}>
+              <TableRow key={item.id}>
                 <TableCell>
                   <Input
                     value={item.grade}
@@ -191,7 +191,7 @@ export function GradeScaleSettings() {
           <div className="grid grid-cols-4 gap-2">
             {gradeScale.map((item, index) => (
               <div
-                key={index}
+                key={item.id}
                 className="p-2 bg-background rounded text-center border"
               >
                 <div className="font-bold">{item.grade}</div>

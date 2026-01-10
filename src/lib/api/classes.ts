@@ -1,0 +1,125 @@
+/**
+ * Classes API Service
+ * 
+ * Handles class/section management
+ */
+
+import { backendApi } from './backendApi';
+
+// ============================================
+// Types
+// ============================================
+
+export interface Class {
+    id: string;
+    tenant_id: string;
+    name: string;
+    grade_level_id: string;
+    class_teacher_id?: string;
+    capacity?: number;
+    room?: string;
+    academic_year_id: string;
+    is_active: boolean;
+    created_at: string;
+    updated_at: string;
+    grade_level?: { id: string; name: string; level: number };
+    class_teacher?: { id: string; first_name: string; last_name: string };
+    student_count?: number;
+    // Backend returns _count object
+    _count?: { student_enrollments: number };
+}
+
+export interface GradeLevel {
+    id: string;
+    tenant_id: string;
+    name: string;
+    level: number;
+    description?: string;
+    is_active: boolean;
+    created_at: string;
+    updated_at: string;
+}
+
+export interface CreateClassInput {
+    name: string;
+    grade_level_id: string;
+    class_teacher_id?: string;
+    capacity?: number;
+    room?: string;
+    academic_year_id: string;
+}
+
+// ============================================
+// API Functions
+// ============================================
+
+export async function fetchClasses(academicYearId?: string) {
+    const { data } = await backendApi.get<Class[]>('/classes', {
+        params: { academic_year_id: academicYearId }
+    });
+    // Map backend _count to student_count if needed by UI
+    return data.map(c => ({
+        ...c,
+        student_count: c._count?.student_enrollments
+    }));
+}
+
+export async function fetchClassById(id: string) {
+    const { data } = await backendApi.get<Class>(`/classes/${id}`);
+    return {
+        ...data,
+        student_count: data._count?.student_enrollments
+    };
+}
+
+export async function fetchGradeLevels() {
+    const { data } = await backendApi.get<GradeLevel[]>('/classes/grade-levels');
+    return data;
+}
+
+export async function createClass(input: CreateClassInput) {
+    const { data } = await backendApi.post<Class>('/classes', input);
+    return data;
+}
+
+export async function updateClass(id: string, input: Partial<CreateClassInput>) {
+    const { data } = await backendApi.patch<Class>(`/classes/${id}`, input);
+    return data;
+}
+
+export async function deleteClass(id: string) {
+    await backendApi.delete(`/classes/${id}`);
+}
+
+export async function getClassStudentCount(classId: string) {
+    const { data } = await backendApi.get<number>(`/classes/${classId}/student-count`);
+    return data;
+}
+
+/**
+ * Create grade level
+ */
+export async function createGradeLevel(input: {
+    tenant_id?: string;
+    name: string;
+    level: number;
+    description?: string;
+}) {
+    const { data } = await backendApi.post<GradeLevel>('/classes/grade-levels', input);
+    return data;
+}
+
+/**
+ * Update grade level
+ */
+export async function updateGradeLevel(id: string, input: Partial<GradeLevel>) {
+    const { data } = await backendApi.patch<GradeLevel>(`/classes/grade-levels/${id}`, input);
+    return data;
+}
+
+/**
+ * Delete grade level (soft delete)
+ */
+export async function deleteGradeLevel(id: string) {
+    await backendApi.delete(`/classes/grade-levels/${id}`);
+}

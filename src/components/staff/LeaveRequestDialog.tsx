@@ -20,7 +20,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
-import { useCreateLeaveRequest, type CreateLeaveRequestInput } from '@/hooks/use-leave';
+import { useCreateLeaveRequest, type CreateLeaveRequestInput } from '@/hooks/useLeave';
 
 const leaveSchema = z.object({
     staff_id: z.string().uuid(),

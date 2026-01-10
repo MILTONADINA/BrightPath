@@ -1,106 +1,44 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
-import { useToast } from "@/hooks/use-toast";
+import * as sessionsApi from "@/lib/api/sessions";
+import { useToast } from "@/hooks/useToast";
+import { useAuth } from "@/contexts/AuthContext";
+import { requirePermission } from "@/lib/authorization/checkPermissions";
+import { logAuditEvent } from "@/lib/audit/auditLogger";
 
-export interface SecurityEvent {
-  id: string;
-  tenant_id?: string;
-  user_id?: string;
-  event_type: string;
-  severity: "info" | "warning" | "critical";
-  description: string;
-  ip_address?: string;
-  metadata?: Record<string, unknown>;
-  resolved: boolean;
-  resolved_by?: string;
-  resolved_at?: string;
-  created_at: string;
-}
+export type { SecurityAuditEvent as SecurityEvent } from "@/lib/api/sessions";
 
-export function useSecurityEvents(filters?: {
-  severity?: "info" | "warning" | "critical";
-  resolved?: boolean;
-}) {
+export function useSecurityEvents(filters?: { severity?: "info" | "warning" | "critical"; resolved?: boolean }) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const { profile } = useAuth();
 
   const { data: events, isLoading } = useQuery({
     queryKey: ["security-events", filters],
-    queryFn: async () => {
-      let query = (supabase as Record<string, unknown>)
-        .from("security_audit_log")
-        .select("id, tenant_id, user_id, event_type, severity, description, ip_address, metadata, resolved, resolved_by, resolved_at, created_at")
-        .order("created_at", { ascending: false })
-        .limit(50);
-
-      if (filters?.severity) {
-        query = query.eq("severity", filters.severity);
-      }
-      if (filters?.resolved !== undefined) {
-        query = query.eq("resolved", filters.resolved);
-      }
-
-      const { data, error } = await query;
-
-      if (error) throw error;
-      return (data || []) as SecurityEvent[];
-    },
+    queryFn: async () => sessionsApi.fetchSecurityAuditEvents(filters),
   });
 
   const createEvent = useMutation({
-    mutationFn: async (event: Partial<SecurityEvent>) => {
-      const { data, error } = await (supabase as Record<string, unknown>)
-        .from("security_audit_log")
-        .insert([event])
-        .select()
-        .single();
-
-      if (error) throw error;
-      return data;
+    mutationFn: async (event: Partial<sessionsApi.SecurityAuditEvent>) => {
+      if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
+      await requirePermission(profile.id, "create", "security_events");
+      const result = await sessionsApi.createSecurityAuditEvent(event);
+      await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "security_event.created", entityType: "security_event", entityId: result?.id, details: { event_type: event.event_type } });
+      return result;
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["security-events"] });
-    },
+    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["security-events"] }); },
   });
 
   const resolveEvent = useMutation({
     mutationFn: async (id: string) => {
-      const { data: user } = await supabase.auth.getUser();
-
-      const { data, error } = await (supabase as Record<string, unknown>)
-        .from("security_audit_log")
-        .update({
-          resolved: true,
-          resolved_by: user.user?.id,
-          resolved_at: new Date().toISOString(),
-        })
-        .eq("id", id)
-        .select()
-        .single();
-
-      if (error) throw error;
-      return data;
+      if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
+      await requirePermission(profile.id, "update", "security_events", id);
+      const result = await sessionsApi.resolveSecurityAuditEvent(id);
+      await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "security_event.resolved", entityType: "security_event", entityId: id, details: { resolved: true } });
+      return result;
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["security-events"] });
-      toast({
-        title: "Event Resolved",
-        description: "Security event has been marked as resolved",
-      });
-    },
-    onError: (error: Error) => {
-      toast({
-        title: "Error resolving event",
-        description: error.message,
-        variant: "destructive",
-      });
-    },
+    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["security-events"] }); toast({ title: "Event Resolved", description: "Security event has been marked as resolved" }); },
+    onError: (error: Error) => { toast({ title: "Error resolving event", description: error.message, variant: "destructive" }); },
   });
 
-  return {
-    events,
-    isLoading,
-    createEvent: createEvent.mutate,
-    resolveEvent: resolveEvent.mutate,
-  };
+  return { events, isLoading, createEvent: createEvent.mutate, resolveEvent: resolveEvent.mutate };
 }

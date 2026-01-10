@@ -16,20 +16,77 @@ import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { AuthenticatedRequest } from '../types/express';
 
+// ============================================================================
+// DTOs
+// ============================================================================
+
+interface MessagesQueryDto {
+  type?: string;
+  status?: 'read' | 'unread';
+  limit?: number;
+  offset?: number;
+}
+
+interface CreateMessageDto {
+  recipient_id: string;
+  subject: string;
+  body: string;
+  priority?: 'low' | 'normal' | 'high';
+}
+
+interface UpdateMessageDto {
+  subject?: string;
+  body?: string;
+}
+
+interface AnnouncementsQueryDto {
+  type?: string;
+  target_audience?: string;
+  classId?: string;
+  limit?: number;
+}
+
+interface CreateAnnouncementDto {
+  title: string;
+  content: string;
+  target_audience?: 'all' | 'students' | 'parents' | 'teachers';
+  class_id?: string;
+  priority?: 'low' | 'normal' | 'high';
+  expires_at?: string;
+}
+
+interface UpdateAnnouncementDto {
+  title?: string;
+  content?: string;
+  is_active?: boolean;
+}
+
+interface CreateBroadcastDto {
+  message: string;
+  recipient_type: string;
+  filter_ids?: string[];
+}
+
 @Controller('communication')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class CommunicationController {
   constructor(private readonly communicationService: CommunicationService) {}
 
   @Get('messages')
-  async getMessages(@Request() req: AuthenticatedRequest, @Query() query: any) {
+  async getMessages(
+    @Request() req: AuthenticatedRequest,
+    @Query() query: MessagesQueryDto,
+  ) {
     const tenantId = req.user?.tenant_id || '';
     const userId = req.user?.sub || req.user?.userId || '';
     return this.communicationService.getMessages(tenantId, userId, query);
   }
 
   @Post('messages')
-  async sendMessage(@Request() req: AuthenticatedRequest, @Body() createMessageDto: any) {
+  async sendMessage(
+    @Request() req: AuthenticatedRequest,
+    @Body() createMessageDto: CreateMessageDto,
+  ) {
     const tenantId = req.user?.tenant_id || '';
     const senderId = req.user?.sub || req.user?.userId || '';
     return this.communicationService.sendMessage({
@@ -40,7 +97,10 @@ export class CommunicationController {
   }
 
   @Get('messages/:id')
-  async getMessage(@Request() req: AuthenticatedRequest, @Param('id') id: string) {
+  async getMessage(
+    @Request() req: AuthenticatedRequest,
+    @Param('id') id: string,
+  ) {
     const tenantId = req.user?.tenant_id || '';
     const userId = req.user?.sub || req.user?.userId || '';
     return this.communicationService.getMessage(id, tenantId, userId);
@@ -50,7 +110,7 @@ export class CommunicationController {
   async updateMessage(
     @Request() req: AuthenticatedRequest,
     @Param('id') id: string,
-    @Body() updateMessageDto: any,
+    @Body() updateMessageDto: UpdateMessageDto,
   ) {
     const tenantId = req.user?.tenant_id || '';
     const userId = req.user?.sub || req.user?.userId || '';
@@ -63,21 +123,30 @@ export class CommunicationController {
   }
 
   @Delete('messages/:id')
-  async deleteMessage(@Request() req: AuthenticatedRequest, @Param('id') id: string) {
+  async deleteMessage(
+    @Request() req: AuthenticatedRequest,
+    @Param('id') id: string,
+  ) {
     const tenantId = req.user?.tenant_id || '';
     const userId = req.user?.sub || req.user?.userId || '';
     return this.communicationService.deleteMessage(id, tenantId, userId);
   }
 
   @Get('announcements')
-  async getAnnouncements(@Request() req: AuthenticatedRequest, @Query() query: any) {
+  async getAnnouncements(
+    @Request() req: AuthenticatedRequest,
+    @Query() query: AnnouncementsQueryDto,
+  ) {
     const tenantId = req.user?.tenant_id || '';
     return this.communicationService.getAnnouncements(tenantId, query);
   }
 
   @Post('announcements')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
-  async createAnnouncement(@Request() req: AuthenticatedRequest, @Body() createAnnouncementDto: any) {
+  async createAnnouncement(
+    @Request() req: AuthenticatedRequest,
+    @Body() createAnnouncementDto: CreateAnnouncementDto,
+  ) {
     const tenantId = req.user?.tenant_id || '';
     const createdBy = req.user?.sub || req.user?.userId || '';
     return this.communicationService.createAnnouncement({
@@ -88,7 +157,10 @@ export class CommunicationController {
   }
 
   @Get('announcements/:id')
-  async getAnnouncement(@Request() req: AuthenticatedRequest, @Param('id') id: string) {
+  async getAnnouncement(
+    @Request() req: AuthenticatedRequest,
+    @Param('id') id: string,
+  ) {
     const tenantId = req.user?.tenant_id || '';
     return this.communicationService.getAnnouncement(id, tenantId);
   }
@@ -98,7 +170,7 @@ export class CommunicationController {
   async updateAnnouncement(
     @Request() req: AuthenticatedRequest,
     @Param('id') id: string,
-    @Body() updateAnnouncementDto: any,
+    @Body() updateAnnouncementDto: UpdateAnnouncementDto,
   ) {
     const tenantId = req.user?.tenant_id || '';
     return this.communicationService.updateAnnouncement(
@@ -110,7 +182,10 @@ export class CommunicationController {
 
   @Delete('announcements/:id')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
-  async deleteAnnouncement(@Request() req: AuthenticatedRequest, @Param('id') id: string) {
+  async deleteAnnouncement(
+    @Request() req: AuthenticatedRequest,
+    @Param('id') id: string,
+  ) {
     const tenantId = req.user?.tenant_id || '';
     return this.communicationService.deleteAnnouncement(id, tenantId);
   }
@@ -122,20 +197,28 @@ export class CommunicationController {
   }
 
   @Post('notifications/mark-read')
-  async markNotificationsRead(@Request() req: AuthenticatedRequest, @Body() body: { ids: string[] }) {
+  async markNotificationsRead(
+    @Request() req: AuthenticatedRequest,
+    @Body() body: { ids: string[] },
+  ) {
     const userId = req.user?.sub || req.user?.userId || '';
     return this.communicationService.markNotificationsRead(body.ids, userId);
   }
 
   @Post('broadcasts')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
-  async sendBroadcast(@Request() req: AuthenticatedRequest, @Body() createBroadcastDto: any) {
+  sendBroadcast(
+    @Request() req: AuthenticatedRequest,
+    @Body() createBroadcastDto: CreateBroadcastDto,
+  ) {
     const tenantId = req.user?.tenant_id || '';
     const senderId = req.user?.sub || req.user?.userId || '';
     return this.communicationService.sendBroadcast({
-      ...createBroadcastDto,
       tenant_id: tenantId,
       sender_id: senderId,
+      message: createBroadcastDto.message,
+      recipient_type: createBroadcastDto.recipient_type,
+      filter_ids: createBroadcastDto.filter_ids,
     });
   }
 

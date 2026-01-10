@@ -1,35 +1,37 @@
 import { useMutation } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import * as communicationApi from "@/lib/api/communication";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
-import { incrementUsage } from "@/lib/entitlements/quotaService";
+import { requirePermission } from "@/lib/authorization/checkPermissions";
+import { logAuditEvent } from "@/lib/audit/auditLogger";
 
-interface SendWhatsAppParams {
-  tenant_id: string;
-  to: string | string[];
-  message: string;
-  notification_id?: string;
-  media_url?: string;
-}
+// Re-export types from API
+export type { SendWhatsAppParams } from "@/lib/api/communication";
 
 export function useWhatsApp() {
   const { profile } = useAuth();
 
   const sendWhatsApp = useMutation({
-    mutationFn: async (params: SendWhatsAppParams) => {
-      const { data, error } = await supabase.functions.invoke('send-whatsapp', {
-        body: params,
+    mutationFn: async (params: communicationApi.SendWhatsAppParams) => {
+      if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
+
+      // Authorization check
+      await requirePermission(profile.id, "create", "notifications");
+
+      const result = await communicationApi.sendWhatsAppMessage(params);
+
+      // Audit log
+      await logAuditEvent({
+        userId: profile.id,
+        tenantId: profile.tenant_id,
+        action: "whatsapp.message_sent",
+        entityType: "whatsapp_message",
+        details: { to: params.to.slice(-4), templateName: params.templateName }, // Last 4 digits for privacy
       });
 
-      if (error) throw error;
-      if (!data?.success) throw new Error(data?.error || 'Failed to send WhatsApp message');
-
-      // Usage tracking is handled by the edge function
-      // No need to track here as it's already done server-side
-
-      return data;
+      return result;
     },
-    onSuccess: (data) => {
+    onSuccess: () => {
       toast.success('WhatsApp message sent successfully');
     },
     onError: (error: Error) => {

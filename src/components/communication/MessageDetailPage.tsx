@@ -7,7 +7,7 @@ import { useParams, useNavigate } from "react-router-dom";
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { useMessage } from "@/hooks/use-messages";
+import { useMessage } from "@/hooks/useMessages";
 import {
   Card,
   CardContent,

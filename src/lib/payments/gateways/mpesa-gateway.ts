@@ -25,12 +25,21 @@ export class MpesaGateway implements PaymentGateway {
                 transactionDesc: request.description,
             });
 
+            if (!request.metadata?.studentId) {
+                throw new Error('Student ID is required for payment');
+            }
+            if (!request.metadata?.tenantId) {
+                throw new Error('Tenant ID is required for payment');
+            }
+
             // Create pending payment record in database
             const { data: payment, error } = await supabase
                 .from('payments')
                 .insert({
-                    student_id: request.metadata?.studentId,
-                    invoice_id: request.metadata?.invoiceId,
+                    student_id: request.metadata.studentId as string,
+                    tenant_id: request.metadata.tenantId as string,
+                    receipt_number: response.CheckoutRequestID, // Use CheckoutRequestID as ephemeral receipt until completion
+                    invoice_id: request.metadata?.invoiceId as string | undefined, // Cast to undefined to match optional
                     amount: request.amount,
                     payment_method: 'mpesa',
                     payment_reference: response.CheckoutRequestID,
@@ -38,7 +47,7 @@ export class MpesaGateway implements PaymentGateway {
                     payment_date: new Date().toISOString(),
                     status: 'pending',
                 })
-                .select()
+                .select('id')
                 .single();
 
             if (error) {
@@ -67,7 +76,7 @@ export class MpesaGateway implements PaymentGateway {
         // Query database for payment
         const { data: payment, error } = await supabase
             .from('payments')
-            .select('*')
+            .select('id, status, amount, payment_reference, updated_at')
             .eq('id', transactionId)
             .single();
 
@@ -113,7 +122,7 @@ export class MpesaGateway implements PaymentGateway {
             status: payment.status as PaymentStatusResponse['status'],
             amount: payment.amount,
             currency: 'KES',
-            providerReference: payment.payment_reference,
+            providerReference: payment.payment_reference || undefined,
             paidAt: payment.status === 'completed' ? new Date(payment.updated_at) : undefined,
         };
     }

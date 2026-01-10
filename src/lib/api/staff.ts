@@ -1,459 +1,425 @@
 /**
- * Staff Management API Service
- * 
- * Handles staff CRUD operations, leave management, and department assignments
+ * Staff API Service
+ *
+ * Handles staff management, assignments, leave requests, and department operations.
+ * All endpoints are authenticated via JWT - tenant context is derived from token.
  */
 
-import { supabase } from '@/integrations/supabase/client';
+import { backendApi } from './backendApi';
+
+// ============================================
+// Types
+// ============================================
 
 export interface Staff {
+  id: string;
+  tenant_id: string;
+  organization_id: string;
+  user_id: string;
+  staff_number: string;
+  employee_type: 'full_time' | 'part_time' | 'contract' | 'intern' | 'consultant';
+  designation: string;
+  department: string;
+  date_of_birth: string;
+  gender: 'male' | 'female' | 'other';
+  national_id?: string;
+  phone: string;
+  phone_secondary?: string;
+  address?: string;
+  emergency_contact_name?: string;
+  emergency_contact_phone?: string;
+  emergency_contact_relationship?: string;
+  hire_date: string;
+  probation_end_date?: string;
+  employment_status: 'active' | 'on_leave' | 'suspended' | 'terminated' | 'probation';
+  contract_end_date?: string;
+  resignation_date?: string;
+  termination_date?: string;
+  termination_reason?: string;
+  tsc_number?: string;
+  bank_name?: string;
+  bank_account_number?: string;
+  bank_branch?: string;
+  tax_pin?: string;
+  nssf_number?: string;
+  nhif_number?: string;
+  salary?: number;
+  created_at: string;
+  updated_at: string;
+  users?: {
+    first_name?: string;
+    last_name?: string;
+    avatar_url?: string;
+    email?: string;
+  };
+  profiles?: {
+    full_name?: string;
+    avatar_url?: string;
+    email?: string;
+  };
+  subject_assignments?: StaffAssignment[];
+}
+
+export interface StaffAssignment {
+  id: string;
+  staff_id: string;
+  subject_id: string;
+  class_id: string;
+  academic_year_id: string;
+  term_id?: string;
+  is_class_teacher: boolean;
+  created_at: string;
+  subjects?: {
     id: string;
-    tenant_id: string;
-    organization_id: string;
-    user_id: string;
-    staff_number: string;
-    employment_type: 'full_time' | 'part_time' | 'contract' | 'intern' | 'volunteer';
-    employment_status: 'active' | 'on_leave' | 'suspended' | 'terminated' | 'retired';
-    department?: string | null;
-    designation?: string | null;
-    date_of_joining: string;
-    contract_end_date?: string | null;
-    is_teaching_staff: boolean;
-    salary?: number | null;
-    bank_account_number?: string | null;
-    bank_name?: string | null;
-    emergency_contact_name?: string | null;
-    emergency_contact_phone?: string | null;
-    created_at: string;
-    updated_at: string;
+    name: string;
+    code: string;
+  };
+  classes?: {
+    id: string;
+    name: string;
+    level: number;
+    stream: string;
+  };
 }
 
 export interface LeaveRequest {
-    id: string;
-    tenant_id: string;
-    staff_id: string;
-    leave_type: 'annual' | 'sick' | 'maternity' | 'paternity' | 'unpaid' | 'compassionate' | 'study';
-    start_date: string;
-    end_date: string;
-    days_count: number;
-    reason: string;
-    status: 'pending' | 'approved' | 'rejected' | 'canceled';
-    approved_by?: string | null;
-    approved_at?: string | null;
-    rejection_reason?: string | null;
-    created_at: string;
-    updated_at: string;
+  id: string;
+  staff_id: string;
+  leave_type: 'annual' | 'sick' | 'maternity' | 'paternity' | 'compassionate' | 'study' | 'unpaid';
+  start_date: string;
+  end_date: string;
+  days_count: number;
+  reason: string;
+  status: 'pending' | 'approved' | 'rejected' | 'cancelled';
+  approved_by?: string;
+  approved_at?: string;
+  rejection_reason?: string;
+  created_at: string;
+  staff?: Staff;
 }
 
-export interface StaffSubjectAssignment {
-    id: string;
-    tenant_id: string;
-    staff_id: string;
-    subject_id: string;
-    class_id: string;
-    academic_year_id: string;
-    is_class_teacher: boolean;
-    created_at: string;
+// ============================================
+// Staff CRUD
+// ============================================
+
+export async function fetchStaff(params: {
+  page?: number;
+  limit?: number;
+  search?: string;
+  status?: string;
+  department?: string;
+  employmentType?: string;
+  isTeaching?: boolean;
+  organizationId?: string;
+}) {
+  const { data } = await backendApi.get('/staff', {
+    params: {
+      page: params.page,
+      limit: params.limit,
+      search: params.search,
+      employmentStatus: params.status,
+      department: params.department,
+      employmentType: params.employmentType,
+      organizationId: params.organizationId,
+    },
+  });
+  return data;
 }
 
-export interface CreateStaffInput {
-    organization_id: string;
-    user_id: string;
-    staff_number: string;
-    employment_type: Staff['employment_type'];
-    employment_status?: Staff['employment_status'];
-    department?: string;
-    designation?: string;
-    date_of_joining: string;
-    contract_end_date?: string;
-    is_teaching_staff?: boolean;
-    salary?: number;
-    bank_account_number?: string;
-    bank_name?: string;
-    emergency_contact_name?: string;
-    emergency_contact_phone?: string;
+export async function fetchStaffById(id: string): Promise<Staff> {
+  const { data } = await backendApi.get<Staff>(`/staff/${id}`);
+  return data;
 }
 
-export type UpdateStaffInput = Partial<CreateStaffInput>;
-
-export interface StaffListParams {
-    organizationId?: string;
-    employmentType?: Staff['employment_type'];
-    employmentStatus?: Staff['employment_status'];
-    department?: string;
-    isTeachingStaff?: boolean;
-    search?: string;
-    limit?: number;
-    offset?: number;
+export async function createStaff(
+  input: Partial<Staff> & { fullName: string; email: string; departmentId?: string }
+) {
+  const { data } = await backendApi.post('/staff', input);
+  return data;
 }
 
-/**
- * Fetch staff members with filters
- */
-export async function fetchStaff(params: StaffListParams = {}) {
-    let query = supabase
-        .from('staff')
-        .select(`
-      *,
-      users (
-        id,
-        email,
-        profiles (
-          full_name,
-          phone,
-          avatar_url
-        )
-      )
-    `)
-        .order('created_at', { ascending: false });
-
-    if (params.organizationId) {
-        query = query.eq('organization_id', params.organizationId);
-    }
-
-    if (params.employmentType) {
-        query = query.eq('employment_type', params.employmentType);
-    }
-
-    if (params.employmentStatus) {
-        query = query.eq('employment_status', params.employmentStatus);
-    }
-
-    if (params.department) {
-        query = query.eq('department', params.department);
-    }
-
-    if (params.isTeachingStaff !== undefined) {
-        query = query.eq('is_teaching_staff', params.isTeachingStaff);
-    }
-
-    if (params.search) {
-        query = query.or(`staff_number.ilike.%${params.search}%,designation.ilike.%${params.search}%`);
-    }
-
-    if (params.limit) {
-        query = query.limit(params.limit);
-    }
-
-    if (params.offset) {
-        query = query.range(params.offset, params.offset + (params.limit || 50) - 1);
-    }
-
-    const { data, error } = await query;
-
-    if (error) throw error;
-    return data as Staff[];
+export async function updateStaff(id: string, input: Partial<Staff>) {
+  const { data } = await backendApi.patch(`/staff/${id}`, input);
+  return data;
 }
 
-/**
- * Fetch staff member by ID
- */
-export async function fetchStaffById(id: string) {
-    const { data, error } = await supabase
-        .from('staff')
-        .select(`
-      *,
-      users (
-        id,
-        email,
-        profiles (
-          full_name,
-          phone,
-          avatar_url,
-          date_of_birth,
-          gender,
-          address
-        )
-      ),
-      staff_subject_assignments (
-        *,
-        subjects (*),
-        classes (*)
-      )
-    `)
-        .eq('id', id)
-        .single();
-
-    if (error) throw error;
-    return data;
-}
-
-/**
- * Create staff member
- */
-export async function createStaff(input: CreateStaffInput) {
-    const { data, error } = await supabase
-        .from('staff')
-        .insert({
-            ...input,
-            employment_status: input.employment_status || 'active',
-            is_teaching_staff: input.is_teaching_staff || false,
-        })
-        .select()
-        .single();
-
-    if (error) throw error;
-    return data as Staff;
-}
-
-/**
- * Update staff member
- */
-export async function updateStaff(id: string, input: UpdateStaffInput) {
-    const { data, error } = await supabase
-        .from('staff')
-        .update(input)
-        .eq('id', id)
-        .select()
-        .single();
-
-    if (error) throw error;
-    return data as Staff;
-}
-
-/**
- * Delete staff member (soft delete)
- */
 export async function deleteStaff(id: string) {
-    const { error } = await supabase
-        .from('staff')
-        .update({ employment_status: 'terminated' })
-        .eq('id', id);
-
-    if (error) throw error;
+  return updateStaff(id, {
+    employment_status: 'terminated',
+    termination_date: new Date().toISOString(),
+  });
 }
 
-/**
- * Assign subject to staff
- */
+// ============================================
+// Assignments
+// ============================================
+
 export async function assignSubjectToStaff(input: {
-    staff_id: string;
-    subject_id: string;
-    class_id: string;
-    academic_year_id: string;
-    is_class_teacher?: boolean;
+  staffId: string;
+  subjectId: string;
+  classId: string;
+  academicYearId: string;
+  isClassTeacher?: boolean;
 }) {
-    const { data, error } = await supabase
-        .from('staff_subject_assignments')
-        .insert({
-            ...input,
-            is_class_teacher: input.is_class_teacher || false,
-        })
-        .select()
-        .single();
-
-    if (error) throw error;
-    return data as StaffSubjectAssignment;
+  const { data } = await backendApi.post('/staff/assignments', input);
+  return data;
 }
 
-/**
- * Remove subject assignment
- */
 export async function removeSubjectAssignment(assignmentId: string) {
-    const { error } = await supabase
-        .from('staff_subject_assignments')
-        .delete()
-        .eq('id', assignmentId);
-
-    if (error) throw error;
+  const { data } = await backendApi.delete(`/staff/assignments/${assignmentId}`);
+  return data;
 }
 
-/**
- * Fetch staff subject assignments
- */
-export async function fetchStaffAssignments(staffId: string, academicYearId?: string) {
-    let query = supabase
-        .from('staff_subject_assignments')
-        .select(`
-      *,
-      subjects (*),
-      classes (*)
-    `)
-        .eq('staff_id', staffId);
-
-    if (academicYearId) {
-        query = query.eq('academic_year_id', academicYearId);
-    }
-
-    const { data, error } = await query;
-
-    if (error) throw error;
-    return data;
+export async function fetchStaffAssignments(
+  staffId: string,
+  academicYearId?: string
+): Promise<StaffAssignment[]> {
+  const { data } = await backendApi.get<StaffAssignment[]>(`/staff/${staffId}/assignments`, {
+    params: { academicYearId },
+  });
+  return data;
 }
 
-/**
- * Create leave request
- */
+// ============================================
+// Leave Management
+// ============================================
+
 export async function createLeaveRequest(input: {
-    staff_id: string;
-    leave_type: LeaveRequest['leave_type'];
-    start_date: string;
-    end_date: string;
-    reason: string;
-}) {
-    // Calculate days count
-    const start = new Date(input.start_date);
-    const end = new Date(input.end_date);
-    const days_count = Math.ceil((end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24)) + 1;
-
-    const { data, error } = await supabase
-        .from('staff_leave_requests')
-        .insert({
-            ...input,
-            days_count,
-            status: 'pending',
-        })
-        .select()
-        .single();
-
-    if (error) throw error;
-    return data as LeaveRequest;
+  staff_id: string;
+  leave_type: string;
+  start_date: string;
+  end_date: string;
+  reason: string;
+}): Promise<LeaveRequest> {
+  const { data } = await backendApi.post<LeaveRequest>('/staff/leave/requests', {
+    staffId: input.staff_id,
+    leaveType: input.leave_type,
+    startDate: input.start_date,
+    endDate: input.end_date,
+    reason: input.reason,
+  });
+  return data;
 }
 
-/**
- * Approve leave request
- */
-export async function approveLeaveRequest(requestId: string, approvedBy: string) {
-    const { data, error } = await supabase
-        .from('staff_leave_requests')
-        .update({
-            status: 'approved',
-            approved_by: approvedBy,
-            approved_at: new Date().toISOString(),
-        })
-        .eq('id', requestId)
-        .select()
-        .single();
-
-    if (error) throw error;
-    return data as LeaveRequest;
+export async function approveLeaveRequest(
+  requestId: string,
+  _approvedBy?: string
+): Promise<LeaveRequest> {
+  const { data } = await backendApi.post<LeaveRequest>(
+    `/staff/leave/requests/${requestId}/approve`
+  );
+  return data;
 }
 
-/**
- * Reject leave request
- */
-export async function rejectLeaveRequest(requestId: string, approvedBy: string, reason: string) {
-    const { data, error } = await supabase
-        .from('staff_leave_requests')
-        .update({
-            status: 'rejected',
-            approved_by: approvedBy,
-            approved_at: new Date().toISOString(),
-            rejection_reason: reason,
-        })
-        .eq('id', requestId)
-        .select()
-        .single();
-
-    if (error) throw error;
-    return data as LeaveRequest;
+export async function rejectLeaveRequest(
+  requestId: string,
+  _approvedBy: string,
+  reason: string
+): Promise<LeaveRequest> {
+  const { data } = await backendApi.post<LeaveRequest>(
+    `/staff/leave/requests/${requestId}/reject`,
+    { reason }
+  );
+  return data;
 }
 
-/**
- * Fetch leave requests
- */
 export async function fetchLeaveRequests(params: {
-    staffId?: string;
-    status?: LeaveRequest['status'];
-    year?: number;
+  staffId?: string;
+  status?: LeaveRequest['status'];
+  year?: number;
 }) {
-    let query = supabase
-        .from('staff_leave_requests')
-        .select(`
-      *,
-      staff (
-        *,
-        users (
-          profiles (
-            full_name
-          )
-        )
-      )
-    `)
-        .order('created_at', { ascending: false });
-
-    if (params.staffId) {
-        query = query.eq('staff_id', params.staffId);
-    }
-
+  if (params.staffId) {
+    const { data } = await backendApi.get<LeaveRequest[]>(
+      `/staff/leave/requests/staff/${params.staffId}`
+    );
     if (params.status) {
-        query = query.eq('status', params.status);
+      return data.filter((r) => r.status === params.status);
     }
-
-    if (params.year) {
-        const startOfYear = `${params.year}-01-01`;
-        const endOfYear = `${params.year}-12-31`;
-        query = query.gte('start_date', startOfYear).lte('end_date', endOfYear);
-    }
-
-    const { data, error } = await query;
-
-    if (error) throw error;
     return data;
-}
-
-/**
- * Get staff leave balance
- */
-export async function getStaffLeaveBalance(staffId: string, year: number) {
-    // Fetch all approved leave for the year
-    const startOfYear = `${year}-01-01`;
-    const endOfYear = `${year}-12-31`;
-
-    const { data, error } = await supabase
-        .from('staff_leave_requests')
-        .select('leave_type, days_count')
-        .eq('staff_id', staffId)
-        .eq('status', 'approved')
-        .gte('start_date', startOfYear)
-        .lte('end_date', endOfYear);
-
-    if (error) throw error;
-
-    // Calculate balance by leave type
-    const balance: Record<string, { taken: number; remaining: number }> = {
-        annual: { taken: 0, remaining: 21 }, // 21 days annual leave (Kenya standard)
-        sick: { taken: 0, remaining: 14 },   // 14 days sick leave
-        maternity: { taken: 0, remaining: 90 }, // 90 days maternity
-        paternity: { taken: 0, remaining: 14 }, // 14 days paternity
-    };
-
-    data?.forEach(leave => {
-        if (balance[leave.leave_type]) {
-            balance[leave.leave_type].taken += leave.days_count;
-            balance[leave.leave_type].remaining -= leave.days_count;
-        }
+  } else {
+    const { data } = await backendApi.get('/staff/leave/requests', {
+      params: { status: params.status },
     });
-
-    return balance;
+    return data;
+  }
 }
 
-/**
- * Get staff statistics
- */
-export async function getStaffStatistics(organizationId?: string) {
-    let query = supabase
-        .from('staff')
-        .select('employment_status, employment_type, is_teaching_staff');
+export async function getStaffLeaveBalance(staffId: string, _year?: number) {
+  const { data } = await backendApi.get(`/staff/leave/balance/${staffId}`);
+  return data;
+}
 
-    if (organizationId) {
-        query = query.eq('organization_id', organizationId);
-    }
+// ============================================
+// User Roles
+// ============================================
 
-    const { data, error } = await query;
+export interface UserRole {
+  role: string;
+  school_id?: string;
+  tenant_id?: string;
+  department_id?: string;
+  is_hod?: boolean;
+}
 
-    if (error) throw error;
+export async function fetchUserRoles(userId: string): Promise<UserRole[]> {
+  const { data } = await backendApi.get<UserRole[]>(`/users/${userId}/roles`);
+  return data;
+}
 
-    const stats = {
-        total: data?.length || 0,
-        active: data?.filter(s => s.employment_status === 'active').length || 0,
-        onLeave: data?.filter(s => s.employment_status === 'on_leave').length || 0,
-        teaching: data?.filter(s => s.is_teaching_staff).length || 0,
-        nonTeaching: data?.filter(s => !s.is_teaching_staff).length || 0,
-        fullTime: data?.filter(s => s.employment_type === 'full_time').length || 0,
-        partTime: data?.filter(s => s.employment_type === 'part_time').length || 0,
-        contract: data?.filter(s => s.employment_type === 'contract').length || 0,
-    };
+export async function fetchUserMaxRoleLevel(userId: string): Promise<number> {
+  const { data } = await backendApi.get<{ maxLevel: number }>(`/users/${userId}/max-role-level`);
+  return data.maxLevel;
+}
 
-    return stats;
+// ============================================
+// Departments
+// ============================================
+
+export interface Department {
+  id: string;
+  name: string;
+  code: string;
+  description: string | null;
+  school_id: string;
+  head_id: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export async function fetchDepartments(
+  _tenantId?: string,
+  schoolId?: string
+): Promise<Department[]> {
+  const { data } = await backendApi.get<Department[]>('/departments', {
+    params: { schoolId },
+  });
+  return data;
+}
+
+// ============================================
+// Department Stats
+// ============================================
+
+export interface DepartmentStats {
+  staffCount: number;
+  coursesCount: number;
+  activeAssessments: number;
+  pendingGrades: number;
+  passRate: number;
+}
+
+export async function fetchDepartmentStats(departmentId: string): Promise<DepartmentStats> {
+  const { data } = await backendApi.get<DepartmentStats>(`/departments/${departmentId}/stats`);
+  return data;
+}
+
+// ============================================
+// Staff Statistics
+// ============================================
+
+export interface StaffStatistics {
+  total: number;
+  active: number;
+  onLeave: number;
+  teaching: number;
+  nonTeaching: number;
+  fullTime: number;
+  partTime: number;
+  contract: number;
+}
+
+export async function getStaffStatistics(_organizationId?: string): Promise<StaffStatistics> {
+  const { data } = await backendApi.get<StaffStatistics>('/staff/stats');
+  return data;
+}
+
+// ============================================================================
+// HOD DEPARTMENT
+// ============================================================================
+
+export interface HODDepartment {
+  id: string;
+  department_id: string;
+  department_name: string;
+  staff_count: number;
+  course_count: number;
+}
+
+export async function fetchUserHODDepartment(userId: string): Promise<HODDepartment | null> {
+  try {
+    const { data } = await backendApi.get<HODDepartment>(`/staff/${userId}/hod-department`);
+    return data;
+  } catch {
+    return null;
+  }
+}
+
+// ============================================================================
+// DEPARTMENT PRESETS
+// ============================================================================
+
+export interface DepartmentPreset {
+  id: string;
+  name: string;
+  code: string;
+  category: string;
+  description?: string;
+}
+
+export async function getSchoolInstitutionLevel(): Promise<string | null> {
+  try {
+    const { data } = await backendApi.get<{ level: string }>('/staff/institution-level');
+    return data.level;
+  } catch {
+    return null;
+  }
+}
+
+export async function fetchDepartmentPresets(
+  level?: string
+): Promise<DepartmentPreset[]> {
+  const { data } = await backendApi.get<DepartmentPreset[]>('/staff/department-presets', {
+    params: level ? { level } : undefined,
+  });
+  return data;
+}
+
+// ============================================================================
+// HOD ASSIGNMENTS
+// ============================================================================
+
+export interface HODAssignment {
+  id: string;
+  tenant_id: string;
+  department_id: string;
+  department_name?: string;
+  staff_id: string;
+  staff_name?: string;
+  academic_year_id: string;
+  start_date: string;
+  end_date?: string;
+  is_active: boolean;
+  created_at: string;
+}
+
+export async function assignHOD(
+  departmentId: string,
+  staffId: string,
+  academicYearId: string
+): Promise<HODAssignment> {
+  const { data } = await backendApi.post<HODAssignment>('/staff/hod-assignments', {
+    departmentId,
+    staffId,
+    academicYearId,
+  });
+  return data;
+}
+
+export async function fetchHODAssignments(
+  departmentId?: string
+): Promise<HODAssignment[]> {
+  const { data } = await backendApi.get<HODAssignment[]>('/staff/hod-assignments', {
+    params: departmentId ? { departmentId } : undefined,
+  });
+  return data;
 }

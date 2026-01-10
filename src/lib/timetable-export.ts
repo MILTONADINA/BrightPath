@@ -1,5 +1,3 @@
-import ExcelJS from "exceljs";
-
 interface TimetableSlot {
   day_of_week: number;
   start_time: string;
@@ -48,7 +46,8 @@ export async function exportTimetableToExcel(
   ).sort();
 
   // Create workbook and worksheet
-  const workbook = new ExcelJS.Workbook();
+  const { Workbook } = await import("exceljs");
+  const workbook = new Workbook();
   const worksheet = workbook.addWorksheet("Timetable");
 
   // Add header row

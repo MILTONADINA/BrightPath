@@ -27,8 +27,7 @@ interface WebVitalMetric {
 function sendToAnalytics(metric: WebVitalMetric) {
   // Log to console in development
   if (import.meta.env.DEV) {
-    // eslint-disable-next-line no-console
-    console.log('[Web Vitals]', metric);
+    // Console logging removed for production safety
   }
 
   // Send to Sentry for performance monitoring
@@ -179,8 +178,7 @@ export async function initWebVitals() {
     });
 
     if (import.meta.env.DEV) {
-      // eslint-disable-next-line no-console
-      console.log('[Web Vitals] Monitoring initialized');
+      // Console logging removed
     }
   } catch (error) {
     // If web-vitals library fails to load, just log and continue
@@ -189,7 +187,7 @@ export async function initWebVitals() {
     } else {
       import("@/lib/production-logger").then(({ prodConsole }) => {
         prodConsole.warn('[Web Vitals] Failed to initialize:', error);
-      }).catch(() => {});
+      }).catch((e) => { if (import.meta.env.DEV) console.warn('[Web Vitals] Logger import failed:', e); });
     }
   }
 }
@@ -222,7 +220,7 @@ export function measureTiming(name: string, startMark: string, endMark?: string)
     } else {
       import("@/lib/production-logger").then(({ prodConsole }) => {
         prodConsole.warn(`[Web Vitals] Failed to measure ${name}:`, error);
-      }).catch(() => {});
+      }).catch((e) => { if (import.meta.env.DEV) console.warn('[Web Vitals] Logger import failed:', e); });
     }
   }
 }

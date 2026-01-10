@@ -55,8 +55,8 @@ export function ErrorSummary({ errors, title, className }: ErrorSummaryProps) {
       <AlertTitle>{displayTitle}</AlertTitle>
       <AlertDescription>
         <ul className="list-disc list-inside space-y-1 mt-2">
-          {errors.map((error, index) => (
-            <li key={index}>
+          {errors.map((error) => (
+            <li key={error.field}>
               <a
                 href={`#${error.field}`}
                 onClick={(e) => {

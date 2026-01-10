@@ -6,8 +6,8 @@ import WarningIcon from "@mui/icons-material/Warning";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { supabase } from "@/integrations/supabase/client";
-import { useToast } from "@/hooks/use-toast";
+import { updateMyOnboardingState } from "@/lib/api/onboarding";
+import { useToast } from "@/hooks/useToast";
 import {
   Card,
   CardContent,
@@ -18,7 +18,6 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Alert, AlertDescription } from "@/components/ui/alert";
 import type { OnboardingStepProps } from "@/types/onboarding";
 import { validateContrast } from "@/lib/accessibility/contrast-validator";
 
@@ -109,39 +108,17 @@ export function BrandingStep({ onNext, onSkip }: OnboardingStepProps) {
   const onSubmit = async (data: BrandingForm) => {
     setIsSaving(true);
     try {
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-      if (!user) throw new Error("Not authenticated");
-
-      // Fetch existing metadata first
-      const { data: existingState } = await supabase
-        .from("onboarding_state")
-        .select("metadata")
-        .eq("user_id", user.id)
-        .eq("persona", "school_admin")
-        .single();
-
-      const existingMetadata =
-        (existingState?.metadata as Record<string, unknown>) || {};
-
-      // Save branding metadata to onboarding state
-      const { error } = await supabase
-        .from("onboarding_state")
-        .update({
-          metadata: {
-            ...existingMetadata,
-            branding: {
-              primaryColor: data.primaryColor,
-              secondaryColor: data.secondaryColor,
-              accentColor: data.accentColor,
-            },
+      // Save branding metadata to onboarding state via backend API
+      // The backend handles merging metadata
+      await updateMyOnboardingState({
+        metadata: {
+          branding: {
+            primaryColor: data.primaryColor,
+            secondaryColor: data.secondaryColor,
+            accentColor: data.accentColor,
           },
-        })
-        .eq("user_id", user.id)
-        .eq("persona", "school_admin");
-
-      if (error) throw error;
+        },
+      });
 
       toast({
         title: "Success",
@@ -238,7 +215,7 @@ export function BrandingStep({ onNext, onSkip }: OnboardingStepProps) {
                     </p>
                   ) : (
                     <div className="flex items-start gap-2 p-2 bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800 rounded-md">
-                      <WarningIcon className="h-3 w-3 text-amber-600 dark:text-amber-500 mt-0.5 flex-shrink-0" />
+                      <WarningIcon className="h-3 w-3 text-amber-600 dark:text-amber-500 mt-0.5 shrink-0" />
                       <div className="text-xs text-amber-800 dark:text-amber-200">
                         {primaryContrast.message}
                         {primaryContrast.suggestion && (
@@ -318,7 +295,7 @@ export function BrandingStep({ onNext, onSkip }: OnboardingStepProps) {
                     </p>
                   ) : (
                     <div className="flex items-start gap-2 p-2 bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800 rounded-md">
-                      <WarningIcon className="h-3 w-3 text-amber-600 dark:text-amber-500 mt-0.5 flex-shrink-0" />
+                      <WarningIcon className="h-3 w-3 text-amber-600 dark:text-amber-500 mt-0.5 shrink-0" />
                       <div className="text-xs text-amber-800 dark:text-amber-200">
                         {secondaryContrast.message}
                         {secondaryContrast.suggestion && (
@@ -371,7 +348,7 @@ export function BrandingStep({ onNext, onSkip }: OnboardingStepProps) {
                     </p>
                   ) : (
                     <div className="flex items-start gap-2 p-2 bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800 rounded-md">
-                      <WarningIcon className="h-3 w-3 text-amber-600 dark:text-amber-500 mt-0.5 flex-shrink-0" />
+                      <WarningIcon className="h-3 w-3 text-amber-600 dark:text-amber-500 mt-0.5 shrink-0" />
                       <div className="text-xs text-amber-800 dark:text-amber-200">
                         {accentContrast.message}
                         {accentContrast.suggestion && (
@@ -389,7 +366,7 @@ export function BrandingStep({ onNext, onSkip }: OnboardingStepProps) {
 
           {hasContrastIssues && (
             <div className="flex items-start gap-3 p-4 mb-4 bg-blue-50 dark:bg-blue-950/20 border border-blue-200 dark:border-blue-800 rounded-lg">
-              <WarningIcon className="h-5 w-5 text-blue-600 dark:text-blue-400 mt-0.5 flex-shrink-0" />
+              <WarningIcon className="h-5 w-5 text-blue-600 dark:text-blue-400 mt-0.5 shrink-0" />
               <div className="text-sm text-blue-900 dark:text-blue-100">
                 <p className="font-medium mb-1">💡 Accessibility Tip</p>
                 <p>

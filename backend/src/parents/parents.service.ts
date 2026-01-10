@@ -1,0 +1,289 @@
+import { Injectable, NotFoundException } from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service';
+
+@Injectable()
+export class ParentsService {
+  constructor(private prisma: PrismaService) {}
+
+  // ============================================
+  // PARENT CHILDREN
+  // ============================================
+
+  async getParentChildren(parentId: string) {
+    // Parent (guardian) linked to students via student_guardians
+    const links = await this.prisma.student_guardians.findMany({
+      where: { guardian_id: parentId },
+      include: {
+        students: {
+          include: {
+            profiles: { select: { full_name: true } },
+            student_enrollments: {
+              where: { status: 'enrolled' },
+              include: {
+                class_sections: {
+                  select: {
+                    name: true,
+                    grade_levels: { select: { name: true } },
+                  },
+                },
+              },
+              take: 1,
+              orderBy: { created_at: 'desc' },
+            },
+          },
+        },
+      },
+    });
+    return links.map((l) => ({
+      id: l.id,
+      student_id: l.student_id,
+      full_name: l.students?.profiles?.full_name,
+      admission_number: l.students?.admission_number,
+      class_name: l.students?.student_enrollments?.[0]?.class_sections?.name,
+      grade_level:
+        l.students?.student_enrollments?.[0]?.class_sections?.grade_levels
+          ?.name,
+    }));
+  }
+
+  async getParentLinkedStudents(parentId: string) {
+    const links = await this.prisma.student_guardians.findMany({
+      where: { guardian_id: parentId },
+      include: { students: true },
+    });
+    return links.map((l) => ({
+      id: l.student_id,
+      first_name: l.students?.first_name ?? '',
+      last_name: l.students?.last_name ?? '',
+    }));
+  }
+
+  async getParentChildrenActive(parentId: string) {
+    const links = await this.prisma.student_guardians.findMany({
+      where: { guardian_id: parentId },
+      include: {
+        students: {
+          include: {
+            profiles: { select: { full_name: true } },
+            student_enrollments: { where: { status: 'enrolled' }, take: 1 },
+          },
+        },
+      },
+    });
+    // Filter only those with active enrollment
+    return links
+      .filter((l) => l.students?.student_enrollments?.length)
+      .map((l) => ({
+        id: l.student_id,
+        full_name:
+          l.students?.profiles?.full_name ??
+          `${l.students?.first_name ?? ''} ${l.students?.last_name ?? ''}`.trim(),
+        admission_number: l.students?.admission_number,
+      }));
+  }
+
+  // ============================================
+  // CONSENTS (based on actual schema)
+  // ============================================
+
+  async getParentalConsents(parentId: string) {
+    return this.prisma.parental_consents.findMany({
+      where: { parent_id: parentId },
+      orderBy: { created_at: 'desc' },
+    });
+  }
+
+  async respondToConsent(consentId: string, response: 'approved' | 'denied') {
+    // Schema uses `granted` boolean, not status
+    return this.prisma.parental_consents.update({
+      where: { id: consentId },
+      data: {
+        granted: response === 'approved',
+        granted_at: response === 'approved' ? new Date() : null,
+      },
+    });
+  }
+
+  async getConsentRecords(parentId: string) {
+    return this.prisma.parental_consents.findMany({
+      where: { parent_id: parentId },
+      include: { students: { select: { first_name: true, last_name: true } } },
+    });
+  }
+
+  async grantConsent(
+    parentId: string,
+    studentId: string,
+    consentType: string,
+    granted: boolean,
+  ) {
+    const existing = await this.prisma.parental_consents.findFirst({
+      where: {
+        parent_id: parentId,
+        student_id: studentId,
+        consent_type: consentType,
+      },
+    });
+    if (existing) {
+      return this.prisma.parental_consents.update({
+        where: { id: existing.id },
+        data: { granted, granted_at: granted ? new Date() : null },
+      });
+    }
+    // Need tenant_id for create - fetch from guardian record
+    const guardian = await this.prisma.guardians.findUnique({
+      where: { id: parentId },
+      select: { tenant_id: true },
+    });
+    if (!guardian) throw new NotFoundException('Guardian not found');
+    return this.prisma.parental_consents.create({
+      data: {
+        parent_id: parentId,
+        student_id: studentId,
+        consent_type: consentType,
+        granted,
+        granted_at: granted ? new Date() : null,
+        tenant_id: guardian.tenant_id,
+      },
+    });
+  }
+
+  // ============================================
+  // STUDENT CLASS INFO (for parent messages)
+  // ============================================
+
+  async getStudentClassInfo(studentId: string) {
+    const enrollment = await this.prisma.student_enrollments.findFirst({
+      where: { student_id: studentId, status: 'enrolled' },
+      include: {
+        class_sections: { select: { name: true, class_teacher_id: true } },
+      },
+      orderBy: { created_at: 'desc' },
+    });
+    if (!enrollment) return null;
+
+    let classTeacher = null;
+    if (enrollment.class_sections?.class_teacher_id) {
+      const staff = await this.prisma.staff.findFirst({
+        where: { id: enrollment.class_sections.class_teacher_id },
+        include: { profiles: { select: { full_name: true, email: true } } },
+      });
+      if (staff) {
+        classTeacher = {
+          id: staff.id,
+          name: staff.profiles?.full_name ?? '',
+          email: staff.profiles?.email ?? '',
+        };
+      }
+    }
+
+    // Get subject teachers from timetable
+    const timetableEntries = await this.prisma.timetable_entries.findMany({
+      where: { class_section_id: enrollment.class_section_id },
+      select: {
+        teacher_id: true,
+        subject_id: true,
+        subjects: { select: { name: true } },
+      },
+      distinct: ['teacher_id', 'subject_id'],
+    });
+
+    const subjectTeachers = [];
+    for (const entry of timetableEntries) {
+      if (entry.teacher_id) {
+        const staff = await this.prisma.staff.findFirst({
+          where: { id: entry.teacher_id },
+          include: { profiles: { select: { full_name: true, email: true } } },
+        });
+        if (staff) {
+          subjectTeachers.push({
+            id: staff.id,
+            name: staff.profiles?.full_name ?? '',
+            email: staff.profiles?.email ?? '',
+            subject: entry.subjects?.name ?? '',
+          });
+        }
+      }
+    }
+
+    return {
+      className: enrollment.class_sections?.name ?? '',
+      classTeacher,
+      subjectTeachers,
+    };
+  }
+
+  // ============================================
+  // USER PROFILE & PREFERENCES (for parent profile page)
+  // ============================================
+
+  async getUserProfile(userId: string) {
+    return this.prisma.profiles.findUnique({
+      where: { id: userId },
+      select: {
+        id: true,
+        full_name: true,
+        email: true,
+        phone: true,
+        avatar_url: true,
+        tenant_id: true,
+        school_id: true,
+      },
+    });
+  }
+
+  async getNotificationPreferences(userId: string) {
+    return this.prisma.notification_preferences.findFirst({
+      where: { user_id: userId },
+    });
+  }
+
+  async updateNotificationPreferences(
+    userId: string,
+    prefs: {
+      email_enabled?: boolean;
+      sms_enabled?: boolean;
+      push_enabled?: boolean;
+      whatsapp_enabled?: boolean;
+    },
+  ) {
+    return this.prisma.notification_preferences.upsert({
+      where: { user_id: userId },
+      update: {
+        email_enabled: prefs.email_enabled,
+        sms_enabled: prefs.sms_enabled,
+        push_enabled: prefs.push_enabled,
+        whatsapp_enabled: prefs.whatsapp_enabled,
+      },
+      create: {
+        user_id: userId,
+        email_enabled: prefs.email_enabled ?? true,
+        sms_enabled: prefs.sms_enabled ?? true,
+        push_enabled: prefs.push_enabled ?? true,
+        whatsapp_enabled: prefs.whatsapp_enabled ?? false,
+      },
+    });
+  }
+
+  // ============================================
+  // SCHOOL PRINCIPAL (for parent messages)
+  // ============================================
+
+  async getSchoolPrincipal(organizationId: string) {
+    // Principal is staff with designation containing 'principal'
+    const principal = await this.prisma.staff.findFirst({
+      where: {
+        organization_id: organizationId,
+        designation: { contains: 'principal', mode: 'insensitive' },
+        deleted_at: null,
+      },
+      include: { profiles: { select: { full_name: true, email: true } } },
+    });
+    if (!principal) return null;
+    return {
+      id: principal.id,
+      name: principal.profiles?.full_name ?? '',
+      email: principal.profiles?.email ?? '',
+    };
+  }
+}

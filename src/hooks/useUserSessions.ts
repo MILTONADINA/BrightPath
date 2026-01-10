@@ -1,100 +1,74 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
-import { useToast } from "@/hooks/use-toast";
+import * as sessionsApi from "@/lib/api/sessions";
+import { useToast } from "@/hooks/useToast";
+import { useAuth } from "@/contexts/AuthContext";
+import { requirePermission } from "@/lib/authorization/checkPermissions";
+import { logAuditEvent } from "@/lib/audit/auditLogger";
 
-export interface UserSession {
-  id: string;
-  user_id: string;
-  tenant_id?: string;
-  ip_address?: string;
-  user_agent?: string;
-  device_info?: Record<string, unknown>;
-  last_activity: string;
-  expires_at: string;
-  revoked_at: string | null;
-  created_at: string;
-}
+// Re-export types from API
+export type { UserSessionDetailed as UserSession } from "@/lib/api/sessions";
 
 export function useUserSessions() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const { user, profile } = useAuth();
 
   const { data: sessions, isLoading } = useQuery({
     queryKey: ["user-sessions"],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("user_sessions")
-        .select("id, user_id, tenant_id, device_info, ip_address, user_agent, last_activity, created_at, revoked_at, expires_at")
-        .is("revoked_at", null)
-        .order("last_activity", { ascending: false });
-
-      if (error) throw error;
-      return (data || []) as UserSession[];
+      return sessionsApi.fetchActiveUserSessions();
     },
   });
 
   const revokeSession = useMutation({
     mutationFn: async (sessionId: string) => {
-      const { data, error } = await supabase
-        .from("user_sessions")
-        .update({ revoked_at: new Date().toISOString() })
-        .eq("id", sessionId)
-        .select()
-        .single();
+      if (!user?.id || !profile?.tenant_id) throw new Error("Not authenticated");
 
-      if (error) throw error;
-      return data;
+      await requirePermission(user.id, "delete", "user_sessions", sessionId);
+
+      const result = await sessionsApi.revokeUserSession(sessionId);
+
+      await logAuditEvent({
+        userId: user.id, tenantId: profile.tenant_id,
+        action: "session.revoked", entityType: "user_session", entityId: sessionId,
+        details: { revoked: true },
+      });
+
+      return result;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["user-sessions"] });
-      toast({
-        title: "Session Revoked",
-        description: "The session has been successfully revoked",
-      });
+      toast({ title: "Session Revoked", description: "The session has been successfully revoked" });
     },
     onError: (error: Error) => {
-      toast({
-        title: "Error revoking session",
-        description: error.message,
-        variant: "destructive",
-      });
+      toast({ title: "Error revoking session", description: error.message, variant: "destructive" });
     },
   });
 
   const revokeAllSessions = useMutation({
     mutationFn: async () => {
-      const { data: user } = await supabase.auth.getUser();
-      if (!user.user) throw new Error("Not authenticated");
+      if (!user?.id || !profile?.tenant_id) throw new Error("Not authenticated");
 
-      const { data, error } = await supabase
-        .from("user_sessions")
-        .update({ revoked_at: new Date().toISOString() })
-        .eq("user_id", user.user.id)
-        .is("revoked_at", null);
+      await requirePermission(user.id, "delete", "user_sessions");
 
-      if (error) throw error;
-      return data;
+      const result = await sessionsApi.revokeAllUserSessions();
+
+      await logAuditEvent({
+        userId: user.id, tenantId: profile.tenant_id,
+        action: "sessions.all_revoked", entityType: "user_session",
+        details: { allRevoked: true },
+      });
+
+      return result;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["user-sessions"] });
-      toast({
-        title: "All Sessions Revoked",
-        description: "All active sessions have been terminated",
-      });
+      toast({ title: "All Sessions Revoked", description: "All active sessions have been terminated" });
     },
     onError: (error: Error) => {
-      toast({
-        title: "Error revoking sessions",
-        description: error.message,
-        variant: "destructive",
-      });
+      toast({ title: "Error revoking sessions", description: error.message, variant: "destructive" });
     },
   });
 
-  return {
-    sessions,
-    isLoading,
-    revokeSession: revokeSession.mutate,
-    revokeAllSessions: revokeAllSessions.mutate,
-  };
+  return { sessions, isLoading, revokeSession: revokeSession.mutate, revokeAllSessions: revokeAllSessions.mutate };
 }

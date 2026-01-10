@@ -1,4 +1,8 @@
-import { Injectable, BadRequestException, NotFoundException } from '@nestjs/common';
+import {
+  Injectable,
+  BadRequestException,
+  NotFoundException,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import { CreateStudentDto } from './dto/create-student.dto';
@@ -97,13 +101,13 @@ export class StudentsService {
           preferred_name: preferred_name || null,
           admission_number,
           date_of_birth: new Date(date_of_birth),
-          gender: gender as string,
+          gender: gender,
           // nationality: nationality || null,
           // national_id: national_id || null,
           special_needs: special_needs || null,
           enrollment_date: new Date(enrollment_date),
-          tenant_id: tenant_id as string,
-          organization_id: organization_id as string,
+          tenant_id: tenant_id,
+          organization_id: organization_id,
         },
       });
 
@@ -197,7 +201,7 @@ export class StudentsService {
         await tx.student_enrollments.create({
           data: {
             student_id: student.id,
-            class_id: class_section_id,
+            class_section_id: class_section_id,
             academic_year_id: academic_year_id,
             grade_level_id: gradeLevelId,
             status: 'active',
@@ -249,7 +253,9 @@ export class StudentsService {
     if (classId) {
       where.student_enrollments = {
         some: {
-          class_id: classId,
+          class_sections: {
+            class_id: classId,
+          },
           status: 'active',
         },
       };
@@ -263,7 +269,11 @@ export class StudentsService {
           student_enrollments: {
             where: { status: 'active' },
             include: {
-              classes: true,
+              class_sections: {
+                include: {
+                  classes: true,
+                },
+              },
             },
           },
           student_medical_records: true,
@@ -305,8 +315,8 @@ export class StudentsService {
     }
 
     const student = await this.prisma.students.findFirst({
-      where: { 
-        id, 
+      where: {
+        id,
         tenant_id: user.tenant_id,
         deleted_at: null,
       },
@@ -319,7 +329,11 @@ export class StudentsService {
         },
         student_enrollments: {
           include: {
-            classes: true,
+            class_sections: {
+              include: {
+                classes: true,
+              },
+            },
           },
         },
       },
@@ -386,14 +400,14 @@ export class StudentsService {
     const [total, active, suspended, newThisMonth] = await Promise.all([
       // Total students
       this.prisma.students.count({
-        where: { 
+        where: {
           tenant_id: user.tenant_id,
           deleted_at: null,
         },
       }),
       // Active students
       this.prisma.students.count({
-        where: { 
+        where: {
           tenant_id: user.tenant_id,
           current_status: 'active',
           deleted_at: null,
@@ -401,7 +415,7 @@ export class StudentsService {
       }),
       // Suspended students
       this.prisma.students.count({
-        where: { 
+        where: {
           tenant_id: user.tenant_id,
           current_status: 'suspended',
           deleted_at: null,
@@ -409,7 +423,7 @@ export class StudentsService {
       }),
       // New students this month
       this.prisma.students.count({
-        where: { 
+        where: {
           tenant_id: user.tenant_id,
           created_at: {
             gte: new Date(new Date().getFullYear(), new Date().getMonth(), 1),
@@ -426,5 +440,137 @@ export class StudentsService {
       newThisMonth,
       inactive: total - active - suspended,
     };
+  }
+  async getCertificates(studentId: string) {
+    return this.prisma.student_certificates.findMany({
+      where: { student_id: studentId },
+      include: {
+        students: {
+          select: { first_name: true, last_name: true, admission_number: true },
+        },
+      },
+      orderBy: { issued_date: 'desc' },
+    });
+  }
+
+  async getAchievements(studentId: string) {
+    return this.prisma.student_achievements.findMany({
+      where: { student_id: studentId },
+      include: {
+        students: {
+          select: { first_name: true, last_name: true, admission_number: true },
+        },
+      },
+      orderBy: { achievement_date: 'desc' },
+    });
+  }
+
+  async getCounselingSessions(studentId?: string, counselorId?: string) {
+    const where: Prisma.counseling_sessionsWhereInput = {};
+    if (studentId) where.student_id = studentId;
+    if (counselorId) where.counselor_id = counselorId;
+
+    return this.prisma.counseling_sessions.findMany({
+      where,
+      include: {
+        students: {
+          select: { first_name: true, last_name: true, admission_number: true },
+        },
+        staff: {
+          select: {
+            users: {
+              select: { first_name: true, last_name: true },
+            },
+          },
+        },
+      },
+      orderBy: { session_date: 'desc' },
+    });
+  }
+
+  async createCounselingSession(data: any, userId: string) {
+    // Verify tenant
+    const user = await this.prisma.public_users.findUnique({
+      where: { id: userId },
+      select: { tenant_id: true },
+    });
+    if (!user?.tenant_id)
+      throw new BadRequestException('User tenant not found');
+
+    return this.prisma.counseling_sessions.create({
+      data: {
+        ...data,
+        tenant_id: user.tenant_id,
+      },
+    });
+  }
+  async getCoursesCount(studentId: string) {
+    const enrollment = await this.prisma.student_enrollments.findFirst({
+      where: { student_id: studentId, status: 'active' },
+      include: { class_sections: true },
+    });
+
+    if (!enrollment?.class_sections?.id) return { count: 0 };
+
+    const count = await this.prisma.class_subjects.count({
+      where: { class_section_id: enrollment.class_section_id },
+    });
+
+    return { count };
+  }
+
+  // ========== ADDITIONAL METHODS ==========
+
+  async getByProfile(profileId: string) {
+    return this.prisma.students.findFirst({
+      where: { profile_id: profileId, deleted_at: null },
+      include: {
+        student_enrollments: {
+          where: { status: 'active' },
+          include: {
+            class_sections: { include: { classes: true, grade_levels: true } },
+          },
+        },
+      },
+    });
+  }
+
+  async getByProfileWithEnrollments(profileId: string) {
+    return this.prisma.students.findFirst({
+      where: { profile_id: profileId, deleted_at: null },
+      include: {
+        student_enrollments: {
+          include: {
+            class_sections: { include: { classes: true, grade_levels: true } },
+            academic_years: true,
+          },
+        },
+      },
+    });
+  }
+
+  async getStudentIdByProfile(profileId: string) {
+    const student = await this.prisma.students.findFirst({
+      where: { profile_id: profileId, deleted_at: null },
+      select: { id: true },
+    });
+    return student ? { id: student.id } : null;
+  }
+
+  async bulkImport(students: unknown[], tenantId: string, userId: string) {
+    let successful = 0;
+    let failed = 0;
+    for (const s of students as Record<string, unknown>[]) {
+      try {
+        await this.create(
+          { ...s, tenant_id: tenantId } as unknown as CreateStudentDto,
+          userId,
+        );
+        successful++;
+      } catch {
+        failed++;
+      }
+    }
+    return { successful, failed, context: { tenantId, userId } };
   }
 }

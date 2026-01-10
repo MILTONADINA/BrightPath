@@ -1,6 +1,12 @@
 import { useMutation, useQueryClient, useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import * as staffApi from "@/lib/api/staff";
 import { toast } from "sonner";
+import { useAuth } from "@/contexts/AuthContext";
+import { requirePermission } from "@/lib/authorization/checkPermissions";
+import { logAuditEvent } from "@/lib/audit/auditLogger";
+
+// Re-export types from API
+export type { HODAssignment } from "@/lib/api/staff";
 
 interface AssignHODParams {
   departmentId: string;
@@ -10,25 +16,30 @@ interface AssignHODParams {
 
 export function useAssignHOD() {
   const queryClient = useQueryClient();
+  const { profile } = useAuth();
 
   return useMutation({
     mutationFn: async ({ departmentId, newHodId, reason }: AssignHODParams) => {
-      const { data, error } = await (supabase as Record<string, unknown>).rpc("assign_hod", {
-        p_department_id: departmentId,
-        p_new_hod_id: newHodId,
-        p_reason: reason || null,
-      });
+      if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
 
-      if (error) throw error;
-      
-      const result = data as { success: boolean; error?: string; old_hod_id?: string; new_hod_id?: string };
-      if (!result.success) {
-        throw new Error(result.error || "Failed to assign HOD");
-      }
+      // Authorization check
+      await requirePermission(profile.id, "update", "staff");
+
+      const result = await staffApi.assignHOD(departmentId, newHodId, reason);
+
+      // Audit log
+      await logAuditEvent({
+        userId: profile.id,
+        tenantId: profile.tenant_id,
+        action: "hod.assigned",
+        entityType: "department",
+        entityId: departmentId,
+        details: { newHodId, reason },
+      });
 
       return result;
     },
-    onSuccess: (_, variables) => {
+    onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["departments"] });
       queryClient.invalidateQueries({ queryKey: ["hod-assignments"] });
       queryClient.invalidateQueries({ queryKey: ["user-roles"] });
@@ -47,22 +58,7 @@ export function useHODAssignments(schoolId?: string) {
     queryKey: ["hod-assignments", schoolId],
     queryFn: async () => {
       if (!schoolId) return [];
-
-      const { data, error } = await (supabase as Record<string, unknown>)
-        .from("hod_assignments")
-        .select(`
-          *,
-          department:departments(name, code),
-          old_hod:old_hod_id(full_name, email),
-          new_hod:new_hod_id(full_name, email),
-          assigner:assigned_by(full_name)
-        `)
-        .eq("school_id", schoolId)
-        .order("created_at", { ascending: false })
-        .limit(50);
-
-      if (error) throw error;
-      return data || [];
+      return staffApi.fetchHODAssignments(schoolId);
     },
     enabled: !!schoolId,
   });

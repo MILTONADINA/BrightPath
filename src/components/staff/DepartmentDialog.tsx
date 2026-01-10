@@ -11,7 +11,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { useCreateDepartment, useUpdateDepartment } from "@/hooks/useStaff";
+import { useCreateDepartment, useUpdateDepartment } from "@/hooks/queries/useStaff";
 import type { Department } from "@/types/common";
 
 interface CreateDepartmentDialogProps {

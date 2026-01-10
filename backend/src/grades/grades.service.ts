@@ -1,11 +1,39 @@
-import {
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateGradeDto } from './dto/create-grade.dto';
 import { UpdateGradeDto } from './dto/update-grade.dto';
+import { SetupGradingSystemsDto } from './dto/setup-grading-systems.dto';
+import { CreateAssessmentDto } from './dto/create-assessment.dto';
+import { UpdateAssessmentDto } from './dto/update-assessment.dto';
 import { Prisma } from '@prisma/client';
+
+// Internal interfaces for report card and transcript generation
+interface SubjectResult {
+  subject: string | null;
+  code: string | null;
+  assessments: Array<{
+    assessment: string;
+    type: string | null | undefined;
+    marks: number;
+    maxMarks: number;
+  }>;
+  totalPoints: number;
+  totalMaxMarks: number;
+}
+
+interface TranscriptTermEntry {
+  termName: string;
+  startDate: Date | null;
+  subjects: Map<
+    string,
+    {
+      name: string | null | undefined;
+      code: string | null | undefined;
+      totalPoints: number;
+      totalMax: number;
+    }
+  >;
+}
 
 @Injectable()
 export class GradesService {
@@ -18,7 +46,7 @@ export class GradesService {
         student_id: createDto.student_id,
         subject_id: createDto.subject_id,
         assessment_id: createDto.assessment_id,
-        class_id: createDto.class_id,
+        class_section_id: createDto.class_id,
         term_id: createDto.term_id,
         marks_obtained: createDto.marks_obtained,
         max_marks: createDto.max_marks,
@@ -37,7 +65,7 @@ export class GradesService {
       student_id: grade.student_id,
       subject_id: grade.subject_id,
       assessment_id: grade.assessment_id,
-      class_id: grade.class_id,
+      class_section_id: grade.class_id,
       term_id: grade.term_id,
       marks_obtained: grade.marks_obtained,
       max_marks: grade.max_marks,
@@ -53,6 +81,33 @@ export class GradesService {
     });
   }
 
+  async setupGradingSystems(
+    dto: SetupGradingSystemsDto,
+    tenantId: string,
+    _userId: string,
+  ) {
+    return this.prisma.$transaction(async (tx) => {
+      // Delete existing grading systems for this tenant
+      await tx.grading_systems.deleteMany({
+        where: { tenant_id: tenantId },
+      });
+
+      // Insert new grading systems
+      if (dto.grading_systems.length > 0) {
+        await tx.grading_systems.createMany({
+          data: dto.grading_systems.map((system, index) => ({
+            tenant_id: tenantId,
+            system_type: system.system_type,
+            is_active: system.is_active ?? true,
+            is_default: system.is_default ?? index === 0,
+          })),
+        });
+      }
+
+      return { success: true };
+    });
+  }
+
   async findAll(
     tenantId: string,
     filters?: {
@@ -60,14 +115,16 @@ export class GradesService {
       subjectId?: string;
       classId?: string;
       termId?: string;
+      assessmentId?: string;
     },
   ) {
     const where: Prisma.gradesWhereInput = { tenant_id: tenantId };
 
     if (filters?.studentId) where.student_id = filters.studentId;
     if (filters?.subjectId) where.subject_id = filters.subjectId;
-    if (filters?.classId) where.class_id = filters.classId;
+    if (filters?.classId) where.class_section_id = filters.classId;
     if (filters?.termId) where.term_id = filters.termId;
+    if (filters?.assessmentId) where.assessment_id = filters.assessmentId;
 
     return this.prisma.grades.findMany({
       where,
@@ -221,6 +278,74 @@ export class GradesService {
     });
   }
 
+  async upsert(dto: CreateGradeDto, userId: string) {
+    // Find existing by student, assessment
+    const existing = await this.prisma.grades.findFirst({
+      where: {
+        student_id: dto.student_id,
+        assessment_id: dto.assessment_id,
+      },
+    });
+
+    if (existing) {
+      return this.prisma.grades.update({
+        where: { id: existing.id },
+        data: {
+          marks_obtained: dto.marks_obtained,
+          letter_grade: dto.letter_grade,
+          remarks: dto.remarks,
+          updated_at: new Date(),
+          entered_by: userId, // Or track modifier?
+        },
+      });
+    } else {
+      return this.create(dto, userId);
+    }
+  }
+
+  async bulkUpsert(dtos: CreateGradeDto[], userId: string) {
+    const results = [];
+    for (const dto of dtos) {
+      results.push(await this.upsert(dto, userId));
+    }
+    return results;
+  }
+
+  async getGradeStatistics(
+    tenantId: string,
+    classId: string,
+    subjectId: string,
+    assessmentId: string,
+  ) {
+    // Reuse logic or implement specific aggregation
+    const grades = await this.prisma.grades.findMany({
+      where: {
+        tenant_id: tenantId,
+        class_section_id: classId,
+        subject_id: subjectId,
+        assessment_id: assessmentId,
+      },
+      select: { marks_obtained: true, max_marks: true },
+    });
+
+    if (grades.length === 0) {
+      return { count: 0, average: 0, passRate: 0 };
+    }
+
+    const total = grades.reduce((acc, g) => acc + Number(g.marks_obtained), 0);
+    const passed = grades.filter(
+      (g) => Number(g.marks_obtained) / g.max_marks >= 0.5,
+    ).length;
+
+    return {
+      count: grades.length,
+      average: Math.round((total / grades.length) * 100) / 100,
+      passRate: Math.round((passed / grades.length) * 100),
+    };
+  }
+
+  // ... existing methods
+
   private calculateLetterGrade(percentage: number): string {
     if (percentage >= 90) return 'A';
     if (percentage >= 80) return 'B';
@@ -228,5 +353,484 @@ export class GradesService {
     if (percentage >= 60) return 'D';
     if (percentage >= 50) return 'E';
     return 'F';
+  }
+
+  // ===========================================
+  // ASSESSMENTS
+  // ===========================================
+
+  async createAssessment(data: CreateAssessmentDto, _userId: string) {
+    return this.prisma.assessments.create({
+      data: {
+        tenant_id: data.tenant_id,
+        name: data.name,
+        type: data.type ?? 'exam', // Default to 'exam' if not provided
+        weight: data.weight,
+        max_marks: data.max_marks,
+        due_date: data.due_date ? new Date(data.due_date) : null,
+        status: data.status,
+        subject_id: data.subject_id,
+        class_section_id: data.class_section_id ?? data.class_id,
+        term_id: data.term_id,
+        updated_at: new Date(),
+      },
+    });
+  }
+
+  async findAllAssessments(
+    tenantId: string,
+    filters?: { termId?: string; classId?: string; subjectId?: string },
+  ) {
+    const where: Prisma.assessmentsWhereInput = { tenant_id: tenantId };
+    if (filters?.termId) where.term_id = filters.termId;
+    if (filters?.classId) where.class_section_id = filters.classId;
+    if (filters?.subjectId) where.subject_id = filters.subjectId;
+
+    return this.prisma.assessments.findMany({
+      where,
+      orderBy: { created_at: 'desc' },
+    });
+  }
+
+  async findAssessmentById(id: string, tenantId: string) {
+    const assessment = await this.prisma.assessments.findFirst({
+      where: { id, tenant_id: tenantId },
+    });
+    if (!assessment) throw new NotFoundException(`Assessment ${id} not found`);
+    return assessment;
+  }
+
+  async updateAssessment(
+    id: string,
+    tenantId: string,
+    data: UpdateAssessmentDto,
+  ) {
+    await this.findAssessmentById(id, tenantId); // Check existence
+    return this.prisma.assessments.update({
+      where: { id },
+      data: {
+        ...(data.name && { name: data.name }),
+        ...(data.type && { type: data.type }),
+        ...(data.weight !== undefined && { weight: data.weight }),
+        ...(data.max_marks !== undefined && { max_marks: data.max_marks }),
+        ...(data.due_date && { due_date: new Date(data.due_date) }),
+        ...(data.status && { status: data.status }),
+        ...(data.subject_id && { subject_id: data.subject_id }),
+        ...(data.class_section_id && {
+          class_section_id: data.class_section_id,
+        }),
+        ...(data.term_id && { term_id: data.term_id }),
+        updated_at: new Date(),
+      },
+    });
+  }
+
+  async deleteAssessment(id: string, tenantId: string) {
+    await this.findAssessmentById(id, tenantId); // Check existence
+    return this.prisma.assessments.delete({ where: { id } });
+  }
+
+  async getAssessmentStatistics(id: string, tenantId: string) {
+    // Basic stats for an assessment
+    // Using prisma aggregation
+    const grades = await this.prisma.grades.findMany({
+      where: { assessment_id: id, tenant_id: tenantId },
+    });
+
+    if (!grades.length) {
+      return {
+        count: 0,
+        average: 0,
+        highest: 0,
+        lowest: 0,
+        passRate: 0,
+      };
+    }
+
+    const marks = grades.map((g) => Number(g.marks_obtained));
+    const total = marks.reduce((a, b) => a + b, 0);
+    const max = Math.max(...marks);
+    const min = Math.min(...marks);
+    const average = total / marks.length;
+
+    // Assuming pass mark 50% of assessment max marks?
+    // Need assessment max marks
+    const assessment = await this.findAssessmentById(id, tenantId);
+    const passMark = Number(assessment.max_marks || 100) * 0.5;
+    const passed = marks.filter((m) => m >= passMark).length;
+    return {
+      count: grades.length,
+      average: Number(average.toFixed(2)),
+      highest: max,
+      lowest: min,
+      passRate: Number(((passed / grades.length) * 100).toFixed(2)),
+    };
+  }
+
+  async updateAssessmentStatus(id: string, tenantId: string, status: string) {
+    await this.findAssessmentById(id, tenantId);
+    return this.prisma.assessments.update({
+      where: { id },
+      data: { status, updated_at: new Date() },
+    });
+  }
+
+  async getAssessmentGrades(id: string, tenantId: string) {
+    return this.prisma.grades.findMany({
+      where: { assessment_id: id, tenant_id: tenantId },
+      include: {
+        students: {
+          select: {
+            id: true,
+            first_name: true,
+            last_name: true,
+            admission_number: true,
+          },
+        },
+      },
+      orderBy: { students: { last_name: 'asc' } },
+    });
+  }
+
+  async getAssessmentDetailWithStats(id: string, tenantId: string) {
+    const assessment = await this.findAssessmentById(id, tenantId);
+    const stats = await this.getAssessmentStatistics(id, tenantId);
+    return {
+      ...assessment,
+      grade_count: stats.count,
+      average_score: stats.average,
+    };
+  }
+
+  async verifyAssessmentAsHOD(
+    id: string,
+    approved: boolean,
+    notes: string,
+    userId: string,
+    tenantId: string,
+  ) {
+    await this.findAssessmentById(id, tenantId);
+    // Logic to verify. Maybe update status or add verification record
+    // Since schema for verification is simple, we might just update status or notes.
+    // For now, let's assume we update status to 'verified' if approved.
+    if (approved) {
+      return this.prisma.assessments.update({
+        where: { id },
+        data: { status: 'verified', updated_at: new Date() }, // Or custom field if exists
+      });
+    }
+    // If rejected?
+    return this.prisma.assessments.update({
+      where: { id },
+      data: { status: 'draft', updated_at: new Date() }, // Revert to draft?
+    });
+  }
+
+  async verifyAssessmentAsExamOfficer(
+    id: string,
+    approved: boolean,
+    notes: string,
+    userId: string,
+    tenantId: string,
+  ) {
+    // Similar to HOD
+    await this.findAssessmentById(id, tenantId);
+    if (approved) {
+      return this.prisma.assessments.update({
+        where: { id },
+        data: { status: 'released', updated_at: new Date() }, // Final release?
+      });
+    }
+    return null;
+  }
+
+  async releaseGrades(id: string, tenantId: string) {
+    // Determine if we update all grades or just assessment status
+    await this.findAssessmentById(id, tenantId);
+    return this.prisma.assessments.update({
+      where: { id },
+      data: { status: 'released', updated_at: new Date() },
+    });
+  }
+
+  async rejectAssessment(id: string, reason: string, tenantId: string) {
+    await this.findAssessmentById(id, tenantId);
+    return this.prisma.assessments.update({
+      where: { id },
+      data: { status: 'draft', updated_at: new Date() }, // Back to draft
+    });
+  }
+
+  async importGrades(
+    id: string,
+    grades: { student_id: string; score: number }[],
+    tenantId: string,
+    userId: string,
+  ) {
+    const assessment = await this.findAssessmentById(id, tenantId);
+    let imported = 0;
+    let errors = 0;
+    const errorList = [];
+
+    for (const g of grades) {
+      try {
+        await this.upsert(
+          {
+            tenant_id: tenantId,
+            student_id: g.student_id,
+            subject_id: assessment.subject_id!,
+            assessment_id: assessment.id,
+            class_id: assessment.class_section_id!,
+            term_id: assessment.term_id!,
+            marks_obtained: g.score,
+            max_marks: Number(assessment.max_marks),
+            letter_grade: this.calculateLetterGrade(
+              (g.score / Number(assessment.max_marks)) * 100,
+            ),
+          },
+          userId,
+        );
+        imported++;
+      } catch (e: unknown) {
+        errors++;
+        const message = e instanceof Error ? e.message : 'Unknown error';
+        errorList.push({ row: imported + errors, message });
+      }
+    }
+    return {
+      success: true,
+      imported_count: imported,
+      error_count: errors,
+      errors: errorList,
+    };
+  }
+  // ===========================================
+  // REPORTS & TRANSCRIPTS
+  // ===========================================
+
+  async generateReportCard(
+    studentId: string,
+    termId: string,
+    tenantId: string,
+  ) {
+    // 1. Fetch Student Details
+    const student = await this.prisma.students.findUnique({
+      where: { id: studentId },
+      select: {
+        id: true,
+        first_name: true,
+        last_name: true,
+        admission_number: true,
+        student_enrollments: {
+          where: { term_id: termId },
+          take: 1,
+          select: { class_sections: { select: { id: true, name: true } } },
+        },
+      },
+    });
+
+    if (!student) throw new NotFoundException('Student not found');
+
+    // 2. Fetch Term Details
+    const term = await this.prisma.terms.findUnique({
+      where: { id: termId },
+    });
+
+    // 3. Fetch Grades for Term
+    const grades = await this.prisma.grades.findMany({
+      where: {
+        student_id: studentId,
+        term_id: termId,
+        tenant_id: tenantId,
+      },
+      include: {
+        subjects: { select: { id: true, name: true, code: true } },
+        assessments: {
+          select: { id: true, name: true, type: true, max_marks: true },
+        },
+      },
+      orderBy: { subjects: { name: 'asc' } },
+    });
+
+    // 4. Aggregate by Subject
+    const subjectResults = new Map<string, SubjectResult>();
+
+    for (const grade of grades) {
+      const subjectId = grade.subject_id;
+      if (!subjectId) continue;
+
+      if (!subjectResults.has(subjectId)) {
+        subjectResults.set(subjectId, {
+          subject: grade.subjects.name,
+          code: grade.subjects.code,
+          assessments: [],
+          totalPoints: 0,
+          totalMaxMarks: 0,
+        });
+      }
+
+      const entry = subjectResults.get(subjectId)!;
+      entry.assessments.push({
+        assessment: grade.assessments?.name || 'Unknown',
+        type: grade.assessments?.type,
+        marks: Number(grade.marks_obtained),
+        maxMarks: Number(grade.max_marks),
+      });
+
+      entry.totalPoints += Number(grade.marks_obtained);
+      entry.totalMaxMarks += Number(grade.max_marks);
+    }
+
+    // 5. Calculate Subject Totals & Grades
+    const reportCardSubjects = Array.from(subjectResults.values()).map(
+      (subj) => {
+        const percentage =
+          subj.totalMaxMarks > 0
+            ? (subj.totalPoints / subj.totalMaxMarks) * 100
+            : 0;
+
+        return {
+          ...subj,
+          percentage: Math.round(percentage * 100) / 100,
+          grade: this.calculateLetterGrade(percentage),
+        };
+      },
+    );
+
+    // 6. Overall Stats
+    const totalPercentage = reportCardSubjects.reduce(
+      (acc, s) => acc + s.percentage,
+      0,
+    );
+    const overallAverage =
+      reportCardSubjects.length > 0
+        ? Math.round((totalPercentage / reportCardSubjects.length) * 100) / 100
+        : 0;
+
+    return {
+      student,
+      term,
+      generatedAt: new Date(),
+      subjects: reportCardSubjects,
+      summary: {
+        average: overallAverage,
+        grade: this.calculateLetterGrade(overallAverage),
+        subjectsCount: reportCardSubjects.length,
+      },
+    };
+  }
+
+  async generateTranscript(studentId: string, tenantId: string) {
+    const student = await this.prisma.students.findUnique({
+      where: { id: studentId },
+      include: {
+        student_enrollments: {
+          include: { class_sections: true },
+          orderBy: { created_at: 'desc' },
+          take: 1,
+        },
+      },
+    });
+
+    if (!student) throw new NotFoundException('Student not found');
+
+    const grades = await this.prisma.grades.findMany({
+      where: { student_id: studentId, tenant_id: tenantId },
+      include: {
+        subjects: true,
+        assessments: true,
+      },
+      orderBy: { created_at: 'asc' },
+    });
+
+    const termIds = [...new Set(grades.map((g) => g.term_id).filter(Boolean))];
+    const terms = await this.prisma.terms.findMany({
+      where: { id: { in: termIds } },
+    });
+    const termMap = new Map(terms.map((t) => [t.id, t]));
+
+    const transcript = new Map<string, TranscriptTermEntry>();
+
+    for (const grade of grades) {
+      if (!grade.term_id || !grade.subject_id) continue;
+
+      const term = termMap.get(grade.term_id);
+      if (!term) continue;
+
+      if (!transcript.has(grade.term_id)) {
+        transcript.set(grade.term_id, {
+          termName: term.name,
+          startDate: term.start_date,
+          subjects: new Map<
+            string,
+            {
+              name: string | null | undefined;
+              code: string | null | undefined;
+              totalPoints: number;
+              totalMax: number;
+            }
+          >(),
+        });
+      }
+
+      const termEntry = transcript.get(grade.term_id)!;
+
+      if (!termEntry.subjects.has(grade.subject_id)) {
+        termEntry.subjects.set(grade.subject_id, {
+          name: grade.subjects?.name,
+          code: grade.subjects?.code,
+          totalPoints: 0,
+          totalMax: 0,
+        });
+      }
+
+      const subjEntry = termEntry.subjects.get(grade.subject_id)!;
+      subjEntry.totalPoints += Number(grade.marks_obtained);
+      subjEntry.totalMax += Number(grade.max_marks);
+    }
+
+    const history = Array.from(transcript.entries()).map(
+      ([termId, data]: [string, TranscriptTermEntry]) => {
+        const subjects = Array.from(data.subjects.values()).map((s) => {
+          const pct = s.totalMax > 0 ? (s.totalPoints / s.totalMax) * 100 : 0;
+          return {
+            subject: s.name,
+            code: s.code,
+            percentage: Math.round(pct * 100) / 100,
+            grade: this.calculateLetterGrade(pct),
+          };
+        });
+
+        const termAvg =
+          subjects.length > 0
+            ? subjects.reduce(
+                (acc: number, s: { percentage: number }) => acc + s.percentage,
+                0,
+              ) / subjects.length
+            : 0;
+
+        return {
+          termId,
+          termName: data.termName,
+          year: data.startDate ? new Date(data.startDate).getFullYear() : 'N/A',
+          subjects,
+          termAverage: Math.round(termAvg * 100) / 100,
+        };
+      },
+    );
+
+    return {
+      student,
+      generatedAt: new Date(),
+      history,
+      cumulativeAverage:
+        history.length > 0
+          ? Math.round(
+              (history.reduce((a, b) => a + b.termAverage, 0) /
+                history.length) *
+                100,
+            ) / 100
+          : 0,
+    };
   }
 }

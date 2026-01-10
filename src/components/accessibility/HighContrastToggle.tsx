@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import ContrastIcon from "@mui/icons-material/Contrast";
 import { Button } from "@/components/ui/button";
-import { useToast } from "@/hooks/use-toast";
+import { useToast } from "@/hooks/useToast";
 
 export function HighContrastToggle() {
   const [highContrast, setHighContrast] = useState(false);

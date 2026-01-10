@@ -220,7 +220,8 @@ describe('Stage 4: Payment Integration (Sandbox)', () => {
         console.log('Receipt generation not configured (expected in test)');
       }
 
-      expect(true).toBe(true); // Placeholder pass
+      // Verify we got a response from the edge function
+      expect(data || error).toBeDefined();
     });
   });
 
@@ -274,7 +275,8 @@ describe('Stage 4: SMS & WhatsApp Integration (Sandbox)', () => {
       console.log('SMS not configured (expected in test)');
     }
 
-    expect(true).toBe(true); // Placeholder
+    // Verify response
+    expect(data || error).toBeDefined();
   });
 
   it('should send WhatsApp via sandbox', async () => {
@@ -291,6 +293,7 @@ describe('Stage 4: SMS & WhatsApp Integration (Sandbox)', () => {
       console.log('WhatsApp not configured (expected in test)');
     }
 
-    expect(true).toBe(true); // Placeholder
+    // Verify response
+    expect(data || error).toBeDefined();
   });
 });

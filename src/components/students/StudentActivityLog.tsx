@@ -177,7 +177,7 @@ export function StudentActivityLog({ studentId }: StudentActivityLogProps) {
           <ScrollArea className="h-[400px] pr-4">
             <div className="space-y-4">
               {[...Array(5)].map((_, i) => (
-                <div key={i} className="flex gap-3">
+                <div key={`skeleton-${i}`} className="flex gap-3">
                   <Skeleton className="h-5 w-5 rounded" />
                   <div className="flex-1 space-y-2">
                     <Skeleton className="h-4 w-full" />

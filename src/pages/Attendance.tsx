@@ -3,7 +3,7 @@ import AccessTimeIcon from "@mui/icons-material/AccessTime";
 import HowToRegIcon from "@mui/icons-material/HowToReg";
 import PersonOffIcon from "@mui/icons-material/PersonOff";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
-import { useSchoolAttendanceStats } from "@/hooks/use-attendance-stats";
+import { useSchoolAttendanceStats } from "@/hooks/useAttendanceStats";
 import { MarkAttendanceTab } from "@/components/attendance/MarkAttendanceTab";
 import { AttendanceSessionsTab } from "@/components/attendance/AttendanceSessionsTab";
 import { AttendanceReportsTab } from "@/components/attendance/AttendanceReportsTab";

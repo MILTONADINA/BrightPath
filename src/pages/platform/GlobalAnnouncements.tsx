@@ -22,7 +22,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { toast } from "sonner";
 import { format } from "date-fns";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { useAnnouncements, type Announcement } from "@/hooks/use-announcements";
+import { useAnnouncements, type Announcement } from "@/hooks/useAnnouncements";
 
 export default function GlobalAnnouncements() {
   const [isDialogOpen, setIsDialogOpen] = useState(false);

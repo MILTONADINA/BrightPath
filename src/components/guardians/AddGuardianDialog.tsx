@@ -19,7 +19,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
-import { useCreateGuardian, useUpdateGuardian, type Guardian } from '@/hooks/use-guardians';
+import { useCreateGuardian, useUpdateGuardian, type Guardian } from '@/hooks/useGuardians';
 
 const guardianSchema = z.object({
     title: z.enum(['Mr', 'Mrs', 'Ms', 'Dr', 'Prof', 'Rev']).optional(),

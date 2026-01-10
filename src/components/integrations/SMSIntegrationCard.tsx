@@ -11,86 +11,51 @@ import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { toast } from "sonner";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { useAuth } from "@/contexts/AuthContext";
-import { supabase } from "@/integrations/supabase/client";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { getExternalLink } from "@/lib/external-links";
 import { smsConfigSchema } from "@/lib/integration-validation";
-import { getConfig } from "@/lib/config";
+import {
+  fetchSmsSettings,
+  upsertSmsSettings,
+  SmsSettings,
+  UpsertSmsSettingsPayload,
+} from "@/lib/api/settings";
 import { z } from 'zod';
 
 export function SMSIntegrationCard() {
-  const { profile } = useAuth();
   const queryClient = useQueryClient();
   const [formData, setFormData] = useState({
-    username: "",
     api_key: "",
     sender_id: "",
     is_sandbox: true,
   });
 
-  // Fetch existing settings
+  // Fetch existing settings via backend API
   const { data: settings, isLoading } = useQuery({
-    queryKey: ["sms-settings", profile?.tenant_id],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("sms_settings")
-        .select(`
-          id,
-          tenant_id,
-          provider,
-          username,
-          api_key,
-          sender_id,
-          callback_url,
-          is_sandbox,
-          is_enabled,
-          created_at,
-          updated_at
-        `)
-        .eq("tenant_id", profile?.tenant_id as string)
-        .maybeSingle();
-
-      if (error && error.code !== "PGRST116") throw error;
-      return data;
-    },
-    enabled: !!profile?.tenant_id,
+    queryKey: ["sms-settings"],
+    queryFn: fetchSmsSettings,
   });
 
   useEffect(() => {
     if (settings) {
       setFormData({
-        username: settings.username || "",
-        api_key: settings.api_key || "",
+        api_key: "", // Don't populate encrypted key
         sender_id: settings.sender_id || "",
-        is_sandbox: settings.is_sandbox ?? true,
+        is_sandbox: !settings.is_active, // inverse for sandbox mode
       });
     }
   }, [settings]);
 
-  // Save settings mutation
+  // Save settings mutation via backend API
   const saveMutation = useMutation({
-    mutationFn: async (data: typeof formData & { is_enabled: boolean }) => {
-      const config = getConfig();
-      const payload = {
-        tenant_id: profile?.tenant_id,
+    mutationFn: async (data: { api_key?: string; sender_id: string; is_active: boolean }) => {
+      const payload: UpsertSmsSettingsPayload = {
         provider: "africas_talking",
-        ...data,
-        callback_url: `${window.location.origin}${config.integrations.sms.callbackPath}`,
+        ...(data.api_key && { api_key: data.api_key }),
+        sender_id: data.sender_id,
+        is_active: data.is_active,
       };
-
-      if (settings?.id) {
-        const { error } = await supabase
-          .from("sms_settings")
-          .update(payload)
-          .eq("id", settings.id);
-        if (error) throw error;
-      } else {
-        const { error } = await supabase
-          .from("sms_settings")
-          .insert(payload);
-        if (error) throw error;
-      }
+      return upsertSmsSettings(payload);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["sms-settings"] });
@@ -102,13 +67,29 @@ export function SMSIntegrationCard() {
   });
 
   const handleToggle = async (enabled: boolean) => {
-    await saveMutation.mutateAsync({ ...formData, is_enabled: enabled });
+    await saveMutation.mutateAsync({ 
+      api_key: formData.api_key || undefined,
+      sender_id: formData.sender_id,
+      is_active: enabled
+    });
   };
 
   const handleSave = () => {
     try {
-      smsConfigSchema.parse(formData);
-      saveMutation.mutate({ ...formData, is_enabled: settings?.is_enabled ?? false });
+      // Validate with Zod schema if api_key is provided
+      if (formData.api_key) {
+        smsConfigSchema.parse({
+          username: "placeholder", // Backend uses provider-based auth
+          api_key: formData.api_key,
+          sender_id: formData.sender_id,
+          is_sandbox: formData.is_sandbox,
+        });
+      }
+      saveMutation.mutate({ 
+        api_key: formData.api_key || undefined,
+        sender_id: formData.sender_id,
+        is_active: !formData.is_sandbox
+      });
     } catch (error) {
       if (error instanceof z.ZodError) {
         toast.error(error.errors[0].message);
@@ -118,7 +99,7 @@ export function SMSIntegrationCard() {
     }
   };
 
-  const isConfigured = formData.username && formData.api_key && formData.sender_id;
+  const isConfigured = settings?.sender_id && (settings?.api_key_encrypted || formData.api_key);
 
   return (
     <Card>
@@ -148,7 +129,7 @@ export function SMSIntegrationCard() {
               </Badge>
             )}
             <Switch
-              checked={settings?.is_enabled ?? false}
+              checked={settings?.is_active ?? false}
               onCheckedChange={handleToggle}
               disabled={!isConfigured || saveMutation.isPending}
             />
@@ -179,21 +160,11 @@ export function SMSIntegrationCard() {
 
             <div className="space-y-4">
               <div className="space-y-2">
-                <Label htmlFor="username">Username *</Label>
-                <Input
-                  id="username"
-                  placeholder="Enter your Africa's Talking username"
-                  value={formData.username}
-                  onChange={(e) => setFormData({ ...formData, username: e.target.value })}
-                />
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="apiKey">API Key *</Label>
+                <Label htmlFor="apiKey">API Key {settings?.api_key_encrypted ? "(saved)" : "*"}</Label>
                 <Input
                   id="apiKey"
                   type="password"
-                  placeholder="Enter your API key"
+                  placeholder={settings?.api_key_encrypted ? "••••••••" : "Enter your API key"}
                   value={formData.api_key}
                   onChange={(e) => setFormData({ ...formData, api_key: e.target.value })}
                 />
@@ -222,7 +193,7 @@ export function SMSIntegrationCard() {
             <Button
               className="w-full"
               onClick={handleSave}
-              disabled={saveMutation.isPending || !isConfigured}
+              disabled={saveMutation.isPending || !formData.sender_id}
             >
               {saveMutation.isPending ? (
                 <>

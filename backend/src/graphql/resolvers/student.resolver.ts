@@ -17,15 +17,17 @@ export class StudentResolver {
    */
   @Query(() => [Student], { name: 'students', description: 'Get all students' })
   async getStudents(
-    @Args('tenantId', { type: () => ID }) tenantId: string,
+    @Args('tenantId', { type: () => ID }) _tenantId: string,
     @Args('limit', { type: () => Int, nullable: true, defaultValue: 50 })
-    limit?: number,
+    _limit?: number,
     @Args('offset', { type: () => Int, nullable: true, defaultValue: 0 })
-    offset?: number,
-  ): Promise<any[]> {
+    _offset?: number,
+  ): Promise<unknown[]> {
     // For GraphQL, use a default user context
     // In a real implementation, extract userId from GraphQL context
-    const result = await this.studentsService.findAll({ userId: 'graphql-user' });
+    const result = await this.studentsService.findAll({
+      userId: 'graphql-user',
+    });
     return result.data;
   }
 
@@ -39,7 +41,7 @@ export class StudentResolver {
   })
   async getStudent(
     @Args('id', { type: () => ID }) id: string,
-  ): Promise<any | null> {
+  ): Promise<unknown> {
     // For GraphQL, use a default user context
     return this.studentsService.findOne(id, 'graphql-user');
   }
@@ -48,7 +50,9 @@ export class StudentResolver {
    * Mutat: Create new student
    */
   @Mutation(() => Student, { description: 'Create a new student' })
-  async createStudent(@Args('input') input: CreateStudentInput): Promise<any> {
+  async createStudent(
+    @Args('input') input: CreateStudentInput,
+  ): Promise<unknown> {
     // Map GraphQL input to service format
     const studentData = {
       first_name: input.firstName,
@@ -73,8 +77,8 @@ export class StudentResolver {
   async updateStudent(
     @Args('id', { type: () => ID }) id: string,
     @Args('input') input: UpdateStudentInput,
-  ): Promise<any> {
-    const updateData: any = {};
+  ): Promise<unknown> {
+    const updateData: Record<string, unknown> = {};
     if (input.firstName) updateData.first_name = input.firstName;
     if (input.lastName) updateData.last_name = input.lastName;
     if (input.email) updateData.email = input.email;

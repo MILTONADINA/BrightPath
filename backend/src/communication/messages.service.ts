@@ -7,7 +7,7 @@ export class MessagesService {
   constructor(private prisma: PrismaService) {}
 
   async create(data: CreateMessageDto, senderId: string) {
-    const { subject, body, recipients, recipient_type, priority } = data;
+    const { subject, body, recipients, recipient_type } = data;
 
     // Get sender to get tenant_id
     const sender = await this.prisma.public_users.findUnique({
@@ -23,7 +23,6 @@ export class MessagesService {
           sender_id: senderId,
           subject,
           body,
-          priority: priority || 'normal',
           sent_at: new Date(),
         },
       });

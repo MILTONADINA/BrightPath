@@ -7,6 +7,8 @@
 import Link from '@mui/material/Link';
 import { useState } from 'react';
 
+// Style utilities available at @/lib/accessibility/styles
+
 interface SkipLinkProps {
   /**
    * ID of the main content element to skip to
@@ -57,65 +59,3 @@ export function SkipLink({
     </Link>
   );
 }
-
-/**
- * Focus Visible Styles
- * Consistent focus indicator for interactive elements
- */
-// eslint-disable-next-line react-refresh/only-export-components
-export const focusVisibleStyles = {
-  '&:focus-visible': {
-    outline: '2px solid',
-    outlineColor: 'primary.main',
-    outlineOffset: 2,
-  },
-} as const;
-
-/**
- * Screen Reader Only Styles
- * Visually hide content but keep it accessible to screen readers
- */
-// eslint-disable-next-line react-refresh/only-export-components
-export const srOnly = {
-  position: 'absolute',
-  width: '1px',
-  height: '1px',
-  padding: 0,
-  margin: '-1px',
-  overflow: 'hidden',
-  clip: 'rect(0, 0, 0, 0)',
-  whiteSpace: 'nowrap',
-  border: 0,
-} as const;
-
-/**
- * High Contrast Mode Support
- * Ensures content is visible in Windows High Contrast Mode
- */
-// eslint-disable-next-line react-refresh/only-export-components
-export const highContrastStyles = {
-  '@media (forced-colors: active)': {
-    borderColor: 'CanvasText',
-    color: 'CanvasText',
-  },
-} as const;
-
-/**
- * Minimum Touch Target Size
- * Ensures interactive elements meet WCAG 2.5.5 minimum size
- */
-// eslint-disable-next-line react-refresh/only-export-components
-export const minTouchTarget = {
-  minWidth: 44,
-  minHeight: 44,
-} as const;
-
-/**
- * Accessible Hide
- * Hides element from all users including screen readers
- */
-// eslint-disable-next-line react-refresh/only-export-components
-export const accessibleHide = {
-  display: 'none',
-  visibility: 'hidden',
-} as const;

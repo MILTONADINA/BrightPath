@@ -1,17 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import * as staffApi from "@/lib/api/staff";
 import { useAuth } from "@/contexts/AuthContext";
 
-export interface DepartmentPreset {
-  id: string;
-  institution_level: string;
-  name: string;
-  code: string;
-  type: "academic" | "administrative";
-  tags: string[];
-  description: string | null;
-  sort_order: number;
-}
+// Re-export types from API
+export type { DepartmentPreset } from "@/lib/api/staff";
 
 export function useDepartmentPresets() {
   const { profile } = useAuth();
@@ -22,24 +14,12 @@ export function useDepartmentPresets() {
       if (!profile?.school_id) return [];
 
       // Get school's institution level
-      const { data: school } = await supabase
-        .from("schools")
-        .select("institution_level")
-        .eq("id", profile.school_id)
-        .single();
+      const institutionLevel = await staffApi.getSchoolInstitutionLevel(profile.school_id);
 
-      if (!(school as { institution_level?: string | null })?.institution_level) return [];
+      if (!institutionLevel) return [];
 
       // Get presets for this level
-      const institutionLevel = (school as { institution_level: string }).institution_level;
-      const { data, error } = await supabase
-        .from("department_presets")
-        .select("id, institution_level, name, code, type, tags, description, sort_order")
-        .eq("institution_level", institutionLevel)
-        .order("sort_order");
-
-      if (error) throw error;
-      return (data || []) as DepartmentPreset[];
+      return staffApi.fetchDepartmentPresets(institutionLevel);
     },
     enabled: !!profile?.school_id,
   });

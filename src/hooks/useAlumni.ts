@@ -1,0 +1,151 @@
+/**
+ * Alumni Dashboard Hooks
+ * Wraps existing alumni API with React Query for dashboard
+ */
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import * as alumniApi from "@/lib/api/alumni";
+import { useAuth } from "@/contexts/AuthContext";
+import { toast } from "sonner";
+import { logAuditEvent } from "@/lib/audit/auditLogger";
+import { requirePermission } from "@/lib/authorization/checkPermissions";
+
+export function useAlumniStats() {
+  const { profile } = useAuth();
+  return useQuery({
+    queryKey: ["alumni-stats", profile?.tenant_id],
+    queryFn: async () => {
+      if (!profile?.tenant_id) throw new Error("No tenant");
+      return alumniApi.getAlumniStatistics();
+    },
+    enabled: !!profile?.tenant_id,
+    staleTime: 10 * 60 * 1000, // 10 minutes - stats don't change frequently
+    retry: 2,
+  });
+}
+
+export function useAlumni(filters?: { search?: string; graduationYear?: number; limit?: number }) {
+  const { profile } = useAuth();
+  return useQuery({
+    queryKey: ["alumni", profile?.tenant_id, filters],
+    queryFn: async () => {
+      if (!profile?.tenant_id) throw new Error("No tenant");
+      return alumniApi.fetchAlumni({
+        search: filters?.search,
+        graduationYear: filters?.graduationYear,
+        limit: filters?.limit ?? 50,
+      });
+    },
+    enabled: !!profile?.tenant_id,
+    staleTime: 5 * 60 * 1000, // 5 minutes
+    retry: 2,
+  });
+}
+
+export function useCreateAlumni() {
+  const { profile } = useAuth();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: {
+      student_id?: string;
+      first_name: string;
+      last_name: string;
+      email?: string;
+      phone?: string;
+      graduation_year?: number;
+      graduation_class?: string;
+    }) => {
+      if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
+      
+      await requirePermission(profile.id, "create", "alumni");
+
+      const result = await alumniApi.createAlumni({
+        tenant_id: profile.tenant_id,
+        ...input,
+      }, profile.id);
+      await logAuditEvent({
+        userId: profile.id,
+        tenantId: profile.tenant_id,
+        action: "alumni.created",
+        entityType: "alumni",
+        entityId: result?.id,
+      });
+      return result;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["alumni"] });
+      queryClient.invalidateQueries({ queryKey: ["alumni-stats"] });
+      toast.success("Alumni record created");
+    },
+    onError: (error: Error) => toast.error(`Failed: ${error.message}`),
+  });
+}
+
+export function useAlumniDirectory(searchTerm?: string, limit = 50) {
+  const { profile } = useAuth();
+  return useQuery({
+    queryKey: ["alumni-directory", profile?.tenant_id, searchTerm, limit],
+    queryFn: async () => {
+      if (!profile?.tenant_id) throw new Error("No tenant");
+      return alumniApi.fetchAlumni({ search: searchTerm, limit });
+    },
+    enabled: !!profile?.tenant_id,
+    staleTime: 5 * 60 * 1000, // 5 minutes
+    retry: 2,
+  });
+}
+
+export function useAlumniEvents(limit = 10) {
+  const { profile } = useAuth();
+  return useQuery({
+    queryKey: ["alumni-events", profile?.tenant_id],
+    queryFn: async () => {
+      if (!profile?.tenant_id) throw new Error("No tenant");
+      const now = new Date().toISOString();
+      return alumniApi.fetchAlumniEvents({ isPublished: true, fromDate: now, limit });
+    },
+    enabled: !!profile?.tenant_id,
+    staleTime: 5 * 60 * 1000, // 5 minutes
+    retry: 2,
+  });
+}
+
+export function useCreateAlumniEvent() {
+  const { profile } = useAuth();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: { title: string; date: string; location?: string; description?: string; type: string }) => {
+      if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
+      
+      await requirePermission(profile.id, "create", "alumni_event");
+
+      const result = await alumniApi.createAlumniEvent({
+        tenant_id: profile.tenant_id,
+        title: input.title,
+        event_date: input.date,
+        location: input.location,
+        description: input.description,
+        event_type: input.type as alumniApi.AlumniEvent['event_type'],
+        is_published: true,
+        created_by: profile.id,
+      }, profile.id);
+      await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "alumni_event.created", entityType: "alumni_event", entityId: result?.id });
+      return result;
+    },
+    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["alumni-events"] }); queryClient.invalidateQueries({ queryKey: ["alumni-stats"] }); toast.success("Event created"); },
+    onError: (error: Error) => toast.error(`Failed: ${error.message}`),
+  });
+}
+
+export function useAlumniDonations(limit = 10) {
+  const { profile } = useAuth();
+  return useQuery({
+    queryKey: ["alumni-donations", profile?.tenant_id],
+    queryFn: async () => {
+      if (!profile?.tenant_id) throw new Error("No tenant");
+      return alumniApi.fetchAlumniDonations({});
+    },
+    enabled: !!profile?.tenant_id,
+    staleTime: 5 * 60 * 1000, // 5 minutes
+    retry: 2,
+  });
+}

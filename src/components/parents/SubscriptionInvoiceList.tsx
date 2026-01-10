@@ -6,8 +6,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { format } from "date-fns";
 import { useState } from "react";
-import { InvoiceDetailDialog } from "../owner/billing/InvoiceDetailDialog";
-import { MpesaSubscriptionPaymentDialog } from "../owner/billing/MpesaSubscriptionPaymentDialog";
+import { InvoiceDetailDialog } from "@/components/owner/billing/InvoiceDetailDialog";
+import { MpesaSubscriptionPaymentDialog } from "@/components/owner/billing/MpesaSubscriptionPaymentDialog";
 import { BillingInvoice } from "@/types/common";
 
 export function SubscriptionInvoiceList({ invoices }: { invoices: BillingInvoice[] }) {

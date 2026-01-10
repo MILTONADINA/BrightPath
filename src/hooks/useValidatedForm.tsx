@@ -3,7 +3,7 @@ import { useState } from "react";
 import React from "react";
 import { ZodSchema } from "zod";
 import { validateWithErrors } from "@/lib/validations";
-import { useToast } from "@/hooks/use-toast";
+import { useToast } from "@/hooks/useToast";
 
 /**
  * Hook for form validation with Zod schemas

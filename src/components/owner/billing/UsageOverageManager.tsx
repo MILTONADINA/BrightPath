@@ -4,6 +4,7 @@ import ErrorIcon from "@mui/icons-material/Error";
 import PeopleIcon from "@mui/icons-material/People";
 import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import { supabase } from "@/integrations/supabase/client";
+import { invokeEdgeFunction } from "@/lib/services/edgeFunctionService";
 import { useAuth } from "@/contexts/AuthContext";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -18,13 +19,19 @@ export function UsageOverageManager() {
   const { data: usageSnapshot } = useQuery({
     queryKey: ["usage-snapshot", profile?.tenant_id],
     queryFn: async () => {
-      // Fetch latest usage snapshot
-      const { data, error } = await supabase.functions.invoke("compute-usage-snapshot", {
-        body: { tenantId: profile?.tenant_id },
-      });
-
-      if (error) throw error;
-      return data;
+      // Fetch latest usage from table directly instead of edge function for consistency
+      const { data } = await supabase
+        .from("usage_snapshots_daily")
+        .select("active_students, storage_used_mb")
+        .eq("tenant_id", profile?.tenant_id)
+        .order("snapshot_date", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      
+      return {
+        student_count: data?.active_students || 0,
+        storage_gb: (data?.storage_used_mb || 0) / 1024
+      };
     },
     enabled: !!profile?.tenant_id,
   });
@@ -71,40 +78,48 @@ export function UsageOverageManager() {
       const studentLimit = parameters.max_students || 0;
       const storageLimit = parameters.max_storage_gb || 0;
 
-      // Get current usage - for now use mock data until usage_snapshots table exists
-      const studentOverage = Math.max(0, 0); // Replace with actual count when table exists
-      const storageOverage = Math.max(0, 0); // Replace with actual usage when table exists
+      // Get current usage from database
+      const { data: currentUsage } = await supabase
+        .from("usage_snapshots_daily")
+        .select("active_students, storage_used_mb")
+        .eq("tenant_id", profile.tenant_id)
+        .order("snapshot_date", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+
+      const currentStudentCount = currentUsage?.active_students || 0;
+      const currentStorageGb = (currentUsage?.storage_used_mb || 0) / 1024;
+
+      const studentOverage = Math.max(0, currentStudentCount - studentLimit);
+      const storageOverage = Math.max(0, currentStorageGb - storageLimit);
 
       if (studentOverage === 0 && storageOverage === 0) {
         throw new Error("No overages detected. Usage within plan limits.");
       }
 
       // Generate invoice via edge function
-      const { data, error: invoiceError } = await supabase.functions.invoke(
+      const data = await invokeEdgeFunction(
         "generate-subscription-invoice",
         {
-          body: {
-            tenantId: profile.tenant_id,
-            dueDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
-            items: [
-              ...(studentOverage > 0 ? [{
-                description: `Student Overage (${studentOverage} students over ${studentLimit} limit)`,
-                quantity: studentOverage,
-                unit_price: 5.00,
-                amount: studentOverage * 5.00
-              }] : []),
-              ...(storageOverage > 0 ? [{
-                description: `Storage Overage (${storageOverage.toFixed(2)} GB over ${storageLimit} GB limit)`,
-                quantity: storageOverage,
-                unit_price: 2.00,
-                amount: storageOverage * 2.00
-              }] : [])
-            ]
-          }
+          tenantId: profile.tenant_id,
+          dueDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
+          items: [
+            ...(studentOverage > 0 ? [{
+              description: `Student Overage (${studentOverage} students over ${studentLimit} limit)`,
+              quantity: studentOverage,
+              unit_price: 5.00,
+              amount: studentOverage * 5.00
+            }] : []),
+            ...(storageOverage > 0 ? [{
+              description: `Storage Overage (${storageOverage.toFixed(2)} GB over ${storageLimit} GB limit)`,
+              quantity: storageOverage,
+              unit_price: 2.00,
+              amount: storageOverage * 2.00
+            }] : [])
+          ]
         }
       );
 
-      if (invoiceError) throw invoiceError;
       return data;
     },
     onSuccess: () => {

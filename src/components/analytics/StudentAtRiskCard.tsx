@@ -122,7 +122,7 @@ export function StudentAtRiskCard() {
               <Button
                 size="sm"
                 variant="outline"
-                className="touch-manipulation min-h-[44px] sm:min-h-[40px] text-base sm:text-sm"
+                className="touch-target-sm sm:min-h-[40px] text-base sm:text-sm"
               >
                 View Details
               </Button>

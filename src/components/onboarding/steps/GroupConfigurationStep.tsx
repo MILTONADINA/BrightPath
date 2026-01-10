@@ -6,8 +6,15 @@ import InfoIcon from "@mui/icons-material/Info";
 import { useForm, useFieldArray } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { supabase } from "@/integrations/supabase/client";
-import { useToast } from "@/hooks/use-toast";
+import {
+  getCurrentOnboardingUser,
+  getUserTenantId,
+  getTenantCurrency,
+  updateUserSetupType,
+  getOnboardingStateMetadata,
+  updateOnboardingStateMetadata,
+} from "@/lib/api/onboarding";
+import { useToast } from "@/hooks/useToast";
 import {
   Card,
   CardContent,
@@ -94,39 +101,19 @@ export function GroupConfigurationStep({
   useEffect(() => {
     const loadUserCurrency = async () => {
       try {
-        const {
-          data: { user },
-          error: authError,
-        } = await supabase.auth.getUser();
-        if (authError || !user) {
-          return;
-        }
+        const user = await getCurrentOnboardingUser();
+        if (!user) return;
 
-        // Get profile first with proper error handling
-        const { data: profile, error: profileError } = await supabase
-          .from("profiles")
-          .select("tenant_id")
-          .eq("id", user.id)
-          .maybeSingle();
+        const tenantId = await getUserTenantId(user.id);
+        if (!tenantId) return;
 
-        if (profileError || !profile?.tenant_id) {
-          return;
-        }
-
-        // Get tenant currency
-        const { data: tenant, error: tenantError } = await supabase
-          .from("tenants")
-          .select("currency")
-          .eq("id", profile.tenant_id)
-          .maybeSingle();
-
-        if (!tenantError && tenant?.currency) {
-          setDefaultCurrency(tenant.currency);
-          setValue("currency", tenant.currency);
+        const currency = await getTenantCurrency(tenantId);
+        if (currency) {
+          setDefaultCurrency(currency);
+          setValue("currency", currency);
         }
       } catch (error) {
         // Silent fail - currency is optional
-        // Use production-safe logger
         const { prodConsole } = await import("@/lib/production-logger");
         prodConsole.error("Failed to load user currency:", error);
       }
@@ -163,9 +150,7 @@ export function GroupConfigurationStep({
   const onSubmit = async (data: GroupConfigForm) => {
     setIsSaving(true);
     try {
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
+      const user = await getCurrentOnboardingUser();
       if (!user) {
         toast({
           title: "Authentication Required",
@@ -176,46 +161,27 @@ export function GroupConfigurationStep({
         return;
       }
 
-      // Ensure user metadata has setup_type='group'
-      const { error: userUpdateError } = await supabase.auth.updateUser({
-        data: { setup_type: "group" },
-      });
-
-      if (userUpdateError) {
+      // Update user setup_type
+      try {
+        await updateUserSetupType("group");
+      } catch (err) {
         const { prodConsole } = await import("@/lib/production-logger");
-        prodConsole.warn("Failed to update user setup_type:", userUpdateError);
-        // Continue anyway, as onboarding_state is the primary source for this step
+        prodConsole.warn("Failed to update user setup_type:", err);
       }
 
       // Get existing metadata first
-      const { data: existingState } = await supabase
-        .from("onboarding_state")
-        .select("metadata")
-        .eq("user_id", user.id)
-        .eq("persona", "school_admin")
-        .single();
-
-      const existingMetadata =
-        (existingState?.metadata as Record<string, unknown>) || {};
+      const existingMetadata = (await getOnboardingStateMetadata(user.id, "school_admin")) || {};
 
       // Save group configuration to onboarding state metadata
-      const { error: stateError } = await supabase
-        .from("onboarding_state")
-        .update({
-          metadata: {
-            ...existingMetadata,
-            group_configuration: {
-              numberOfSchools: data.numberOfSchools,
-              currency: data.currency,
-              schools: data.schools,
-              configured_at: new Date().toISOString(),
-            },
-          },
-        })
-        .eq("user_id", user.id)
-        .eq("persona", "school_admin");
-
-      if (stateError) throw stateError;
+      await updateOnboardingStateMetadata(user.id, "school_admin", {
+        ...existingMetadata,
+        group_configuration: {
+          numberOfSchools: data.numberOfSchools,
+          currency: data.currency,
+          schools: data.schools,
+          configured_at: new Date().toISOString(),
+        },
+      });
 
       toast({
         title: "Configuration Saved",

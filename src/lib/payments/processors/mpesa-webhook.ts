@@ -11,10 +11,17 @@ import { prodConsole } from '@/lib/production-logger';
  * for security reasons (validates source IP, etc.)
  */
 
+interface PaymentDetails {
+    amount: number;
+    mpesaReceiptNumber: string;
+    transactionDate: string;
+    phoneNumber: string;
+}
+
 /**
  * Extract payment details from M-Pesa callback metadata
  */
-function extractCallbackMetadata(callback: MpesaCallback) {
+function extractCallbackMetadata(callback: MpesaCallback): PaymentDetails | null {
     const metadata = callback.Body.stkCallback.CallbackMetadata;
     if (!metadata) return null;
 
@@ -56,7 +63,7 @@ export async function handleMpesaCallback(callback: MpesaCallback): Promise<void
         // Find the pending payment record by checkout request ID
         const { data: pendingPayment, error: findError } = await supabase
             .from('payments')
-            .select('*')
+            .select('id, payment_reference, status, invoice_id')
             .eq('payment_reference', CheckoutRequestID)
             .eq('status', 'pending')
             .single();
@@ -113,7 +120,7 @@ async function updateInvoiceStatus(invoiceId: string, paymentAmount: number): Pr
     // Fetch current invoice
     const { data: invoice, error: fetchError } = await supabase
         .from('invoices')
-        .select('total_amount, amount_paid, balance')
+        .select('total_amount, amount_paid') // removed balance, as it's computed
         .eq('id', invoiceId)
         .single();
 

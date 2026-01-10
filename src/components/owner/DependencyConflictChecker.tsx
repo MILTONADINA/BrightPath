@@ -107,8 +107,8 @@ export function DependencyConflictChecker({
           <AlertTitle>Missing Dependencies</AlertTitle>
           <AlertDescription>
             <div className="mt-2 space-y-2">
-              {dependencies.map((dep, index) => (
-                <div key={index} className="flex items-center justify-between">
+              {dependencies.map((dep) => (
+                <div key={`${dep.feature}-${dep.required}`} className="flex items-center justify-between">
                   <span className="text-sm">
                     <strong>{dep.feature}</strong> requires <strong>{dep.required}</strong>
                   </span>
@@ -122,8 +122,8 @@ export function DependencyConflictChecker({
         </Alert>
       )}
 
-      {conflicts.map((conflict, index) => (
-        <Alert key={index} variant={conflict.severity === "error" ? "destructive" : "default"}>
+      {conflicts.map((conflict) => (
+        <Alert key={`${conflict.feature}-${conflict.reason}`} variant={conflict.severity === "error" ? "destructive" : "default"}>
           {conflict.severity === "error" && <ErrorIcon className="h-4 w-4" />}
           {conflict.severity === "warning" && <WarningIcon className="h-4 w-4" />}
           {conflict.severity === "info" && <InfoIcon className="h-4 w-4" />}

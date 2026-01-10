@@ -16,11 +16,8 @@ export default tseslint.config(
       "e2e/**",
       "scripts/**/*.mjs", // ES module scripts - utility files
       "*.ts", // Root-level utility scripts like verify-data.ts
-      // Parser has issues with these test files (false positives)
-      "src/tests/hooks/useEntitlements.test.ts",
-      "src/tests/hooks/useFees.test.ts",
-      "src/tests/hooks/useStudents.test.ts",
       "supabase/**",
+      "src/integrations/supabase/**",
     ]
   },
   {
@@ -41,7 +38,7 @@ export default tseslint.config(
       "@typescript-eslint/no-unused-vars": "off",
       // NOTE: any types disabled for now - can be incrementally addressed
       // Many legacy patterns and third-party integrations require any types
-      "@typescript-eslint/no-explicit-any": "off",
+      // "@typescript-eslint/no-explicit-any": "off",
       "no-console": ["error", { allow: ["warn", "error"] }],
       "jsx-a11y/control-has-associated-label": "error",
     },

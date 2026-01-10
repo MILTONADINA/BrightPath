@@ -34,11 +34,11 @@ export function CreatePaymentPlanDialog({
   onOpenChange,
 }: CreatePaymentPlanDialogProps) {
   const [installments, setInstallments] = useState([
-    { amount: "", dueDate: undefined as Date | undefined },
+    { amount: "", dueDate: undefined as Date | undefined, id: crypto.randomUUID() },
   ]);
 
   const addInstallment = () => {
-    setInstallments([...installments, { amount: "", dueDate: undefined }]);
+    setInstallments([...installments, { amount: "", dueDate: undefined, id: crypto.randomUUID() }]);
   };
 
   const removeInstallment = (index: number) => {
@@ -97,7 +97,7 @@ export function CreatePaymentPlanDialog({
             </div>
 
             {installments.map((installment, index) => (
-              <div key={index} className="flex items-end gap-2 p-4 border rounded-lg">
+              <div key={installment.id} className="flex items-end gap-2 p-4 border rounded-lg">
                 <div className="flex-1 space-y-2">
                   <Label>Installment {index + 1} Amount (KES)</Label>
                   <Input

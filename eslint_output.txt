@@ -1,0 +1,19 @@
+
+/Users/milto/Projects/BrightPath/src/integrations/supabase/types.ts
+  1:0  error  Parsing error: Unexpected keyword or identifier
+
+/Users/milto/Projects/BrightPath/src/lib/api/institution.ts
+   479:7  error  'query' is never reassigned. Use 'const' instead         prefer-const
+  1109:7  error  'modulesQuery' is never reassigned. Use 'const' instead  prefer-const
+
+/Users/milto/Projects/BrightPath/src/lib/api/students.ts
+  759:9  error  'query' is never reassigned. Use 'const' instead  prefer-const
+
+/Users/milto/Projects/BrightPath/src/pages/tvetadmin/workshop/Dashboard.tsx
+  286:27  error  A control must be associated with a text label  jsx-a11y/control-has-associated-label
+  307:27  error  A control must be associated with a text label  jsx-a11y/control-has-associated-label
+  423:21  error  A control must be associated with a text label  jsx-a11y/control-has-associated-label
+
+Γ£û 7 problems (7 errors, 0 warnings)
+  3 errors and 0 warnings potentially fixable with the `--fix` option.
+

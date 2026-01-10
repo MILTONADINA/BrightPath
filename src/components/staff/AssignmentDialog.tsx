@@ -18,7 +18,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
-import { useCreateTeacherAssignment, useStaff } from "@/hooks/useStaff";
+import { useAssignSubject, useStaff } from "@/hooks/queries/useStaff";
 import { useCourses } from "@/hooks/useAcademicData";
 import { useClassSections } from "@/hooks/useAcademicData";
 import { prodConsole } from "@/lib/production-logger";
@@ -39,7 +39,7 @@ export function CreateAssignmentDialog({
   onOpenChange,
   assignment,
 }: CreateAssignmentDialogProps) {
-  const createMutation = useCreateTeacherAssignment();
+  const createMutation = useAssignSubject();
   const { data: staff } = useStaff();
   const { data: courses } = useCourses();
   const { data: classSections } = useClassSections();

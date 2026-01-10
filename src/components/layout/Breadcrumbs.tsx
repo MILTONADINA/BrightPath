@@ -48,7 +48,7 @@ export function Breadcrumbs({ items }: BreadcrumbsProps) {
     <nav aria-label="Breadcrumb" className="flex items-center space-x-1.5 sm:space-x-1 text-base sm:text-sm text-muted-foreground">
       <Link
         to="/dashboard"
-        className="flex items-center hover:text-foreground transition-colors touch-manipulation min-h-[44px] sm:min-h-0"
+        className="flex items-center hover:text-foreground transition-colors touch-target-sm sm:min-h-0"
         aria-label="Home"
       >
         <HomeIcon className="h-5 w-5 sm:h-4 sm:w-4" />
@@ -60,7 +60,7 @@ export function Breadcrumbs({ items }: BreadcrumbsProps) {
           {item.href ? (
             <Link
               to={item.href}
-              className="hover:text-foreground transition-colors touch-manipulation min-h-[44px] sm:min-h-0 flex items-center"
+              className="hover:text-foreground transition-colors touch-target-sm sm:min-h-0 flex items-center"
             >
               {item.label}
             </Link>

@@ -2,7 +2,7 @@ import { useState } from "react";
 import CircularProgress from "@mui/material/CircularProgress";
 import DownloadIcon from "@mui/icons-material/Download";
 import { Button } from "@/components/ui/button";
-import { useToast } from "@/hooks/use-toast";
+import { useToast } from "@/hooks/useToast";
 import { exportToExcel } from "@/lib/excel-utils";
 
 interface CSVExportButtonProps {

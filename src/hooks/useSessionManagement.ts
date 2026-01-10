@@ -7,8 +7,11 @@
 
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { backendApi } from "@/lib/backend-api";
+import * as sessionsApi from "@/lib/api/sessions";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
+import { requirePermission } from "@/lib/authorization/checkPermissions";
+import { logAuditEvent } from "@/lib/audit/auditLogger";
 
 // ============================================
 // Types
@@ -81,9 +84,6 @@ function parseUserAgent(userAgent?: string): {
 // Session Hooks
 // ============================================
 
-/**
- * Fetch active sessions for current user
- */
 export function useActiveSessions() {
   const { user } = useAuth();
 
@@ -93,17 +93,14 @@ export function useActiveSessions() {
       if (!user?.id) throw new Error("Not authenticated");
 
       // Get Supabase auth sessions
-      const { data: authData } = await supabase.auth.getSession();
+      const authData = await sessionsApi.getAuthSession();
       const currentSession = authData?.session;
 
       // Fetch from our custom sessions table if it exists
-      const { data: sessions, error } = await supabase
-        .from("user_sessions")
-        .select("*")
-        .eq("user_id", user.id)
-        .order("last_activity_at", { ascending: false });
-
-      if (error && error.code !== "42P01") throw error; // Ignore table not exists
+      const sessions = await sessionsApi.fetchUserSessionsWithDetails(
+        user.id,
+        currentSession?.access_token
+      );
 
       // If we have custom sessions, use those
       if (sessions?.length) {
@@ -114,7 +111,6 @@ export function useActiveSessions() {
             device_type: parsed.device,
             browser: parsed.browser,
             os: parsed.os,
-            is_current: s.id === currentSession?.access_token,
           } as Session;
         });
       }
@@ -147,9 +143,6 @@ export function useActiveSessions() {
   });
 }
 
-/**
- * Get session timeout settings
- */
 export function useSessionSettings() {
   const { profile } = useAuth();
 
@@ -158,41 +151,35 @@ export function useSessionSettings() {
     queryFn: async () => {
       if (!profile?.tenant_id) return DEFAULT_SETTINGS;
 
-      const { data, error } = await supabase
-        .from("tenant_settings")
-        .select("session_settings")
-        .eq("tenant_id", profile.tenant_id)
-        .single();
-
-      if (error && error.code !== "PGRST116") throw error;
-
-      return (data?.session_settings as SessionSettings) || DEFAULT_SETTINGS;
+      const sessionSettings = await sessionsApi.fetchTenantSessionSettings(profile.tenant_id);
+      return (sessionSettings as SessionSettings) || DEFAULT_SETTINGS;
     },
     enabled: !!profile?.tenant_id,
   });
 }
 
-/**
- * Update session timeout settings (admin only)
- */
 export function useUpdateSessionSettings() {
   const { profile } = useAuth();
   const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: async (settings: Partial<SessionSettings>) => {
-      if (!profile?.tenant_id) throw new Error("No tenant context");
-      if (!["admin", "super_admin"].includes(profile.role)) {
-        throw new Error("Insufficient permissions");
-      }
+      if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
+
+      // Authorization check
+      await requirePermission(profile.id, "update", "system_settings");
 
       // Use backend API for session settings
-      try {
-        await backendApi.patch('/auth/session-settings', settings);
-      } catch (error) {
-        console.error('Failed to update session settings:', error);
-        throw error;
-      }
+      await backendApi.patch('/auth/session-settings', settings);
+
+      // Audit log - security settings change
+      await logAuditEvent({
+        userId: profile.id,
+        tenantId: profile.tenant_id,
+        action: "session_settings.updated",
+        entityType: "session_settings",
+        details: { settingsChanged: Object.keys(settings) },
+      });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["session-settings"] });
@@ -204,27 +191,27 @@ export function useUpdateSessionSettings() {
   });
 }
 
-/**
- * Revoke a specific session
- */
 export function useRevokeSession() {
   const queryClient = useQueryClient();
+  const { profile } = useAuth();
 
   return useMutation({
     mutationFn: async (sessionId: string) => {
-      // Try to revoke from custom sessions table
-      const { error } = await supabase
-        .from("user_sessions")
-        .delete()
-        .eq("id", sessionId);
+      if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
 
-      // If that table doesn't exist, we can try to revoke via admin
-      if (error && error.code === "42P01") {
-        // Table doesn't exist, just show success (session will timeout naturally)
-        return;
-      }
+      const result = await sessionsApi.terminateSession(sessionId);
 
-      if (error) throw error;
+      // Audit log - security action
+      await logAuditEvent({
+        userId: profile.id,
+        tenantId: profile.tenant_id,
+        action: "session.revoked",
+        entityType: "session",
+        entityId: sessionId,
+        details: { revoked: true },
+      });
+
+      return result;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["active-sessions"] });
@@ -236,34 +223,30 @@ export function useRevokeSession() {
   });
 }
 
-/**
- * Logout from all devices
- */
 export function useLogoutAllDevices() {
-  const { user } = useAuth();
+  const { user, profile } = useAuth();
   const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: async (keepCurrent = false) => {
-      if (!user?.id) throw new Error("Not authenticated");
+      if (!user?.id || !profile?.tenant_id) throw new Error("Not authenticated");
 
       // If we have a sessions table, clear all sessions
-      const { error: deleteError } = await supabase
-        .from("user_sessions")
-        .delete()
-        .eq("user_id", user.id);
-
-      // Ignore table not exists error
-      if (deleteError && deleteError.code !== "42P01") {
-        throw deleteError;
-      }
+      await sessionsApi.deleteUserSessions(user.id);
 
       // Sign out from Supabase Auth (this invalidates all refresh tokens)
       if (!keepCurrent) {
-        // Note: Supabase doesn't support "logout all except current" via client
-        // For true "logout all", we'd need a server-side function
-        await supabase.auth.signOut({ scope: "global" });
+        await sessionsApi.signOutGlobally();
       }
+
+      // Audit log - security action
+      await logAuditEvent({
+        userId: user.id,
+        tenantId: profile.tenant_id,
+        action: keepCurrent ? "sessions.logout_all_other" : "sessions.logout_all",
+        entityType: "session",
+        details: { keepCurrent },
+      });
     },
     onSuccess: (_, keepCurrent) => {
       queryClient.invalidateQueries({ queryKey: ["active-sessions"] });
@@ -277,10 +260,6 @@ export function useLogoutAllDevices() {
   });
 }
 
-/**
- * Record session activity (for idle timeout tracking)
- */
-// ... existing code ...
 export function useRecordActivity() {
   const { user } = useAuth();
 
@@ -288,21 +267,15 @@ export function useRecordActivity() {
     mutationFn: async () => {
       if (!user?.id) return;
 
-      const { data: session } = await supabase.auth.getSession();
-      if (!session?.session) return;
+      const authData = await sessionsApi.getAuthSession();
+      if (!authData?.session) return;
 
       // Update last activity in sessions table
-      await supabase
-        .from("user_sessions")
-        .update({ last_activity_at: new Date().toISOString() })
-        .eq("id", session.session.access_token);
+      await sessionsApi.updateSessionActivity(authData.session.access_token);
     },
   });
 }
 
-/**
- * Composite hook for Session Management Component
- */
 export function useSessionManagement() {
   const { data: sessions, isLoading } = useActiveSessions();
   const revokeSession = useRevokeSession();

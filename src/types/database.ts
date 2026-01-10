@@ -58,7 +58,7 @@ export type SubmissionFile = { name: string; url: string; type: string; size: nu
 
 // Assignment status types
 export type AssignmentStatus = "draft" | "published" | "closed" | "archived";
-export type SubmissionStatus = "pending" | "submitted" | "graded" | "returned";
+export type SubmissionStatus = "pending" | "submitted" | "graded" | "returned" | "not_started" | "in_progress" | "late";
 export type AssignmentType = "homework" | "quiz" | "project" | "exam" | "other";
 
 // ============================================

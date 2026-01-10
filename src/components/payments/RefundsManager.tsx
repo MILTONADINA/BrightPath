@@ -3,7 +3,6 @@ import AccessTimeIcon from "@mui/icons-material/AccessTime";
 import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
 import CancelIcon from "@mui/icons-material/Cancel";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
-import { useQuery, useMutation } from '@tanstack/react-query';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -13,73 +12,27 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
-import { supabase } from '@/integrations/supabase/client';
-import { useToast } from '@/hooks/use-toast';
+import { useRefunds, useApproveRefund, useRejectRefund } from '@/hooks/queries/usePayments';
+import type { Refund } from '@/lib/api/financial';
 
-interface Refund {
-    id: string;
-    amount: number;
-    currency: string;
-    reason: string;
-    status: 'pending' | 'approved' | 'processing' | 'completed' | 'rejected';
-    created_at: string;
-    student: { full_name: string };
-    payment: { reference: string };
-}
 
 export function RefundsManager() {
     const [isCreating, setIsCreating] = useState(false);
     const { toast } = useToast();
 
-    const { data: refunds, isLoading, refetch } = useQuery({
-        queryKey: ['refunds'],
-        queryFn: async () => {
-            const { data, error } = await supabase
-                .from('refunds')
-                .select(`
-          *,
-          student:students(full_name),
-          payment:payments(reference)
-        `)
-                .order('created_at', { ascending: false });
+    const { data: refunds, isLoading } = useRefunds();
+    const approveMutation = useApproveRefund();
+    const rejectMutation = useRejectRefund();
 
-            if (error) throw error;
-            return data as Refund[];
-        },
-    });
+    const approveRefund = {
+        mutate: (id: string) => approveMutation.mutate(id),
+        isPending: approveMutation.isPending
+    };
 
-    const approveRefund = useMutation({
-        mutationFn: async (refundId: string) => {
-            const { error } = await supabase
-                .from('refunds')
-                .update({
-                    status: 'approved',
-                    approved_by: (await supabase.auth.getUser()).data.user?.id
-                })
-                .eq('id', refundId);
-
-            if (error) throw error;
-        },
-        onSuccess: () => {
-            toast({ title: 'Refund approved', description: 'The refund has been approved for processing.' });
-            refetch();
-        },
-    });
-
-    const rejectRefund = useMutation({
-        mutationFn: async (refundId: string) => {
-            const { error } = await supabase
-                .from('refunds')
-                .update({ status: 'rejected' })
-                .eq('id', refundId);
-
-            if (error) throw error;
-        },
-        onSuccess: () => {
-            toast({ title: 'Refund rejected', description: 'The refund request has been rejected.' });
-            refetch();
-        },
-    });
+    const rejectRefund = {
+        mutate: (id: string) => rejectMutation.mutate(id),
+        isPending: rejectMutation.isPending
+    };
 
     const getStatusBadge = (status: string) => {
         const variants: Record<string, { variant: 'secondary' | 'default' | 'destructive' | 'outline'; icon: typeof AccessTimeIcon; label: string }> = {

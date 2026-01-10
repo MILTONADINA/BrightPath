@@ -6,20 +6,63 @@ describe('TvetService', () => {
   let service: TvetService;
 
   const mockPrismaService = {
-    tvetCourse: {
+    competency_units: {
       findMany: jest.fn(),
+      findFirst: jest.fn(),
       findUnique: jest.fn(),
       create: jest.fn(),
       update: jest.fn(),
+      delete: jest.fn(),
+      count: jest.fn(),
     },
-    tvetEnrollment: {
+    competency_assessments: {
+      findMany: jest.fn(),
+      findFirst: jest.fn(),
+      findUnique: jest.fn(),
+      create: jest.fn(),
+      update: jest.fn(),
+      delete: jest.fn(),
+      count: jest.fn(),
+      groupBy: jest.fn(),
+    },
+    industry_attachments: {
+      findMany: jest.fn(),
+      findFirst: jest.fn(),
+      create: jest.fn(),
+      update: jest.fn(),
+      count: jest.fn(),
+    },
+    attachment_logbooks: {
       findMany: jest.fn(),
       create: jest.fn(),
       update: jest.fn(),
+      count: jest.fn(),
     },
-    tvetAssessment: {
+    trade_departments: {
       findMany: jest.fn(),
+      findFirst: jest.fn(),
       create: jest.fn(),
+      update: jest.fn(),
+      delete: jest.fn(),
+    },
+    industry_partners: {
+      findMany: jest.fn(),
+      findFirst: jest.fn(),
+      create: jest.fn(),
+      update: jest.fn(),
+      delete: jest.fn(),
+    },
+    attachment_placements: {
+      count: jest.fn(),
+    },
+    programs: {
+      findMany: jest.fn(),
+    },
+    students: {
+      count: jest.fn(),
+    },
+    staff: {
+      count: jest.fn(),
     },
   };
 
@@ -37,134 +80,60 @@ describe('TvetService', () => {
     service = module.get<TvetService>(TvetService);
   });
 
+  afterEach(() => {
+    jest.clearAllMocks();
+  });
+
   it('should be defined', () => {
     expect(service).toBeDefined();
   });
 
-  describe('createCourse', () => {
-    it('should create a TVET course', async () => {
-      const courseDto = {
-        tenantId: 'tenant-123',
-        name: 'Electrical Installation',
-        code: 'EI-101',
-        category: 'Technical',
-        duration: '2 years',
-        credits: 120,
-      };
-
-      mockPrismaService.tvetCourse.create.mockResolvedValue({
-        id: '1',
-        ...courseDto,
-      });
-
-      const result = await service.createCourse(courseDto);
-
-      expect(result.name).toBe('Electrical Installation');
-    });
-  });
-
-  describe('getCourses', () => {
-    it('should return all TVET courses', async () => {
-      const mockCourses = [
-        { id: '1', name: 'Electrical Installation', category: 'Technical' },
-        { id: '2', name: 'Plumbing', category: 'Technical' },
+  describe('findAllCompetencyUnits', () => {
+    it('should return all competency units for a tenant', async () => {
+      const mockUnits = [
+        { id: '1', unit_title: 'Unit 1', unit_code: 'U001' },
+        { id: '2', unit_title: 'Unit 2', unit_code: 'U002' },
       ];
+      mockPrismaService.competency_units.findMany.mockResolvedValue(mockUnits);
 
-      mockPrismaService.tvetCourse.findMany.mockResolvedValue(mockCourses);
-
-      const result = await service.getCourses('tenant-123');
+      const result = await service.findAllCompetencyUnits('tenant-1');
 
       expect(result).toHaveLength(2);
+      expect(mockPrismaService.competency_units.findMany).toHaveBeenCalled();
     });
   });
 
-  describe('enrollStudent', () => {
-    it('should enroll a student in a TVET course', async () => {
-      const enrollmentDto = {
-        courseId: 'course-123',
-        studentId: 'student-123',
-        startDate: new Date('2025-01-01'),
-      };
+  describe('getTvetStats', () => {
+    it('should return TVET statistics', async () => {
+      mockPrismaService.competency_units.count.mockResolvedValue(50);
+      mockPrismaService.competency_assessments.count
+        .mockResolvedValueOnce(200)
+        .mockResolvedValueOnce(150);
+      mockPrismaService.industry_attachments.count
+        .mockResolvedValueOnce(25)
+        .mockResolvedValueOnce(10);
 
-      mockPrismaService.tvetEnrollment.create.mockResolvedValue({
-        id: '1',
-        ...enrollmentDto,
-        status: 'active',
-      });
+      const result = await service.getTvetStats('tenant-1');
 
-      const result = await service.enrollStudent(enrollmentDto);
-
-      expect(result.status).toBe('active');
+      expect(result.totalCompetencyUnits).toBe(50);
+      expect(result.totalAssessments).toBe(200);
+      expect(result.competentAssessments).toBe(150);
     });
   });
 
-  describe('getCourseEnrollments', () => {
-    it('should return all enrollments for a course', async () => {
-      const mockEnrollments = [
-        { studentId: 'stu-1', status: 'active' },
-        { studentId: 'stu-2', status: 'active' },
-        { studentId: 'stu-3', status: 'completed' },
+  describe('getTrades', () => {
+    it('should return all active trades', async () => {
+      const mockTrades = [
+        { id: '1', name: 'Electrical Installation', code: 'EI' },
+        { id: '2', name: 'Plumbing', code: 'PL' },
       ];
-
-      mockPrismaService.tvetEnrollment.findMany.mockResolvedValue(
-        mockEnrollments,
+      mockPrismaService.trade_departments.findMany.mockResolvedValue(
+        mockTrades,
       );
 
-      const result = await service.getCourseEnrollments('course-123');
+      const result = await service.getTrades('tenant-1');
 
-      expect(result).toHaveLength(3);
-    });
-  });
-
-  describe('recordAssessment', () => {
-    it('should record a practical assessment', async () => {
-      const assessmentDto = {
-        enrollmentId: 'enrollment-123',
-        assessmentType: 'practical',
-        score: 85,
-        assessorId: 'instructor-123',
-        date: new Date(),
-      };
-
-      mockPrismaService.tvetAssessment.create.mockResolvedValue({
-        id: '1',
-        ...assessmentDto,
-      });
-
-      const result = await service.recordAssessment(assessmentDto);
-
-      expect(result.assessmentType).toBe('practical');
-    });
-  });
-
-  describe('getStudentProgress', () => {
-    it('should return student progress in a course', async () => {
-      const mockAssessments = [
-        { assessmentType: 'theory', score: 80 },
-        { assessmentType: 'practical', score: 90 },
-      ];
-
-      mockPrismaService.tvetAssessment.findMany.mockResolvedValue(
-        mockAssessments,
-      );
-
-      const progress = await service.getStudentProgress('enrollment-123');
-
-      expect(progress.averageScore).toBe(85);
-    });
-  });
-
-  describe('completeCourse', () => {
-    it('should mark enrollment as completed', async () => {
-      mockPrismaService.tvetEnrollment.update.mockResolvedValue({
-        id: '1',
-        status: 'completed',
-        completionDate: new Date(),
-      });
-
-      const result = await service.completeCourse('enrollment-123');
-
-      expect(result.status).toBe('completed');
+      expect(result).toHaveLength(2);
     });
   });
 });

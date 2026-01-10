@@ -133,7 +133,8 @@ export class MedicalRecordsService {
       updateData.insurance_policy_number = updateDto.insurance_policy_number;
     }
     if (updateDto.emergency_medical_contact !== undefined) {
-      updateData.emergency_medical_contact = updateDto.emergency_medical_contact;
+      updateData.emergency_medical_contact =
+        updateDto.emergency_medical_contact;
     }
     if (updateDto.special_dietary_requirements !== undefined) {
       updateData.special_dietary_requirements =

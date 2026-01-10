@@ -1,58 +1,30 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import * as analyticsApi from "@/lib/api/analytics";
+import { useAuth } from "@/contexts/AuthContext";
+import { requirePermission } from "@/lib/authorization/checkPermissions";
+import { logAuditEvent } from "@/lib/audit/auditLogger";
 
-export interface PerformanceMetric {
-  id: string;
-  tenant_id?: string;
-  page_route: string;
-  metric_name: string;
-  value: number;
-  user_agent?: string;
-  device_type?: string;
-  created_at: string;
-}
+export type { PerformanceMetric } from "@/lib/api/analytics";
 
 export const usePerformanceMetrics = (tenantId?: string) => {
   const queryClient = useQueryClient();
+  const { profile } = useAuth();
 
   const { data: metrics, isLoading } = useQuery({
     queryKey: ["performance-metrics", tenantId],
-    queryFn: async () => {
-      const query = supabase
-        .from("performance_metrics")
-        .select("*")
-        .order("created_at", { ascending: false })
-        .limit(1000);
-
-      if (tenantId) {
-        query.eq("tenant_id", tenantId);
-      }
-
-      const { data, error } = await query;
-      if (error) throw error;
-      return data as PerformanceMetric[];
-    },
+    queryFn: async () => analyticsApi.fetchPerformanceMetrics(tenantId),
   });
 
   const recordMetric = useMutation({
-    mutationFn: async (metric: Omit<PerformanceMetric, "id" | "created_at">) => {
-      const { data, error } = await supabase
-        .from("performance_metrics")
-        .insert(metric)
-        .select()
-        .single();
-
-      if (error) throw error;
-      return data;
+    mutationFn: async (metric: Omit<analyticsApi.PerformanceMetric, "id" | "created_at">) => {
+      if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
+      await requirePermission(profile.id, "create", "performance_metrics");
+      const result = await analyticsApi.recordPerformanceMetric(metric);
+      await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "performance_metric.recorded", entityType: "performance_metric", details: { metric_name: metric.metric_name } });
+      return result;
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["performance-metrics"] });
-    },
+    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["performance-metrics"] }); },
   });
 
-  return {
-    metrics,
-    isLoading,
-    recordMetric: recordMetric.mutate,
-  };
+  return { metrics, isLoading, recordMetric: recordMetric.mutate };
 };

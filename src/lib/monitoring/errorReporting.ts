@@ -214,6 +214,13 @@ export function setupGlobalErrorReporting(): void {
       event.reason instanceof Error
         ? event.reason
         : new Error(String(event.reason));
+    
+    // Skip ignored errors (including ZodErrors from form validation)
+    if (shouldIgnoreError(error)) {
+      event.preventDefault();
+      return;
+    }
+
     errorReporter.reportError(error, {
       severity: "high",
       tags: { source: "unhandledrejection" },

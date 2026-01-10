@@ -20,7 +20,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
-import { useCreateGrade, type CreateGradeInput } from '@/hooks/use-grades';
+import { useCreateGrade, type CreateGradeInput } from '@/hooks/useGrades';
 
 const gradeSchema = z.object({
     student_id: z.string().uuid('Invalid student ID'),

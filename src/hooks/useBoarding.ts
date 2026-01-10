@@ -1,491 +1,503 @@
-/**
- * Boarding & Hostel Management Hooks
- * K-12 Dorm Management and Tertiary Hostel Management
- */
-
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { supabase } from '@/integrations/supabase/client';
-import { Tables, TablesInsert, TablesUpdate } from '@/types/database.types';
-import { toast } from 'sonner';
-import { useAuth } from '@/contexts/AuthContext';
-
-// =====================================================
-// K-12 BOARDING (DORMITORIES)
-// =====================================================
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { backendApi } from "@/lib/backend-api";
+import { useToast } from "@/hooks/useToast";
+import { useAuth } from "@/contexts/AuthContext";
+import { requirePermission } from "@/lib/authorization/checkPermissions";
+import { logAuditEvent } from "@/lib/audit/auditLogger";
 
 // Types
 export interface Dormitory {
-    id: string;
-    tenant_id: string;
-    name: string;
-    capacity?: number;
-    gender?: 'male' | 'female' | 'mixed';
-    description?: string;
-    warden_id?: string;
-    is_active: boolean;
-    created_at: string;
-    updated_at: string;
-    rooms?: { count: number }[];
+  id: string;
+  name: string;
+  dormitory_type: string;
+  capacity: number;
+  status: string;
+  warden_id?: string;
+  location?: string;
+  tenant_id: string;
 }
 
-export interface CreateDormitoryInput {
-    name: string;
-    capacity?: number;
-    gender?: 'male' | 'female' | 'mixed';
-    description?: string;
-    warden_id?: string;
-    is_active?: boolean;
+interface DormitoryRoom {
+  id: string;
+  dormitory_id: string;
+  room_number: string;
+  floor?: number;
+  capacity: number;
+  room_type?: string;
+  dormitories?: Dormitory;
 }
 
-export const useDormitories = () => {
-    const { profile } = useAuth();
-    
-    return useQuery({
-        queryKey: ['dormitories', profile?.tenant_id],
-        queryFn: async () => {
-            if (!profile?.tenant_id) {
-                return [] as Dormitory[];
-            }
-            
-            const { data, error } = await supabase
-                .from('dormitories')
-                .select(`
-          *,
-          rooms:dormitory_rooms(count),
-          warden:staff!warden_id(
-            id,
-            profiles(full_name)
-          )
-        `)
-                .eq('tenant_id', profile.tenant_id)
-                .order('name');
+interface BedAllocation {
+  id: string;
+  student_id: string;
+  room_id: string;
+  bed_number: string;
+  start_date: string;
+  end_date?: string;
+  status: string;
+  students?: { first_name: string; last_name: string };
+  dormitory_rooms?: DormitoryRoom;
+}
 
-            if (error) throw error;
-            return data as Dormitory[];
-        },
-        enabled: !!profile?.tenant_id,
-    });
-};
+interface ExeatRequest {
+  id: string;
+  student_id: string;
+  departure_date: string;
+  expected_return_date: string;
+  actual_return_date?: string;
+  reason: string;
+  destination?: string;
+  guardian_contact?: string;
+  status: string;
+  approved_by?: string;
+  approved_at?: string;
+  rejection_reason?: string;
+  students?: { first_name: string; last_name: string };
+}
 
-export const useCreateDormitory = () => {
-    const queryClient = useQueryClient();
-    const { profile } = useAuth();
+interface BoardingStats {
+  totalDormitories: number;
+  totalRooms: number;
+  totalCapacity: number;
+  occupiedBeds: number;
+  availableBeds: number;
+  occupancyRate: number;
+  pendingExeats: number;
+  studentsOnExeat: number;
+}
 
-    return useMutation({
-        mutationFn: async (input: CreateDormitoryInput) => {
-            if (!profile?.tenant_id) {
-                throw new Error('No tenant context');
-            }
-            
-            const { data, error } = await supabase
-                .from('dormitories')
-                .insert({
-                    ...input,
-                    tenant_id: profile.tenant_id,
-                    is_active: input.is_active ?? true,
-                })
-                .select()
-                .single();
+// ========== DORMITORIES ==========
+export function useDormitories(filters?: { type?: string; status?: string }) {
+  return useQuery({
+    queryKey: ["dormitories", filters],
+    queryFn: async () => {
+      const params = new URLSearchParams();
+      if (filters?.type) params.append("type", filters.type);
+      if (filters?.status) params.append("status", filters.status);
+      const { data } = await backendApi.get(`/boarding/dormitories?${params}`);
+      return data.data as Dormitory[];
+    },
+  });
+}
 
-            if (error) throw error;
-            return data;
-        },
-        onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: ['dormitories'] });
-            toast.success('Dormitory created successfully');
-        },
-        onError: (error: Error) => {
-            toast.error(`Failed to create dormitory: ${error.message}`);
-        },
-    });
-};
+export function useDormitory(id: string) {
+  return useQuery({
+    queryKey: ["dormitory", id],
+    queryFn: async () => {
+      const { data } = await backendApi.get(`/boarding/dormitories/${id}`);
+      return data.data;
+    },
+    enabled: !!id,
+  });
+}
 
-export const useUpdateDormitory = () => {
-    const queryClient = useQueryClient();
+export function useCreateDormitory() {
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+  const { profile } = useAuth();
 
-    return useMutation({
-        mutationFn: async ({ id, data }: { id: string; data: Partial<CreateDormitoryInput> }) => {
-            const { data: result, error } = await supabase
-                .from('dormitories')
-                .update(data)
-                .eq('id', id)
-                .select()
-                .single();
+  return useMutation({
+    mutationFn: async (dormitory: Partial<Dormitory>) => {
+      if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
 
-            if (error) throw error;
-            return result;
-        },
-        onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: ['dormitories'] });
-            toast.success('Dormitory updated successfully');
-        },
-        onError: (error: Error) => {
-            toast.error(`Failed to update dormitory: ${error.message}`);
-        },
-    });
-};
+      await requirePermission(profile.id, "create", "dormitories");
 
-export const useDeleteDormitory = () => {
-    const queryClient = useQueryClient();
+      const { data } = await backendApi.post("/boarding/dormitories", dormitory);
 
-    return useMutation({
-        mutationFn: async (id: string) => {
-            const { error } = await supabase
-                .from('dormitories')
-                .delete()
-                .eq('id', id);
+      await logAuditEvent({
+        userId: profile.id,
+        tenantId: profile.tenant_id,
+        action: "dormitory.created",
+        entityType: "dormitory",
+        entityId: data.data?.id,
+        details: { name: dormitory.name },
+      });
 
-            if (error) throw error;
-        },
-        onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: ['dormitories'] });
-            toast.success('Dormitory deleted successfully');
-        },
-        onError: (error: Error) => {
-            toast.error(`Failed to delete dormitory: ${error.message}`);
-        },
-    });
-};
+      return data.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["dormitories"] });
+      toast({ title: "Dormitory created successfully" });
+    },
+    onError: () => {
+      toast({ title: "Failed to create dormitory", variant: "destructive" });
+    },
+  })
+}
 
-export const useDormitoryRooms = (dormitoryId?: string) => {
-    return useQuery({
-        queryKey: ['dormitory-rooms', dormitoryId],
-        queryFn: async () => {
-            let query = supabase
-                .from('dormitory_rooms')
-                .select(`
-          *,
-          dormitory:dormitories(name),
-          allocations:bed_allocations(count)
-        `)
-                .order('room_number');
+export function useUpdateDormitory() {
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+  const { profile } = useAuth();
 
-            if (dormitoryId) {
-                query = query.eq('dormitory_id', dormitoryId);
-            }
+  return useMutation({
+    mutationFn: async ({ id, ...dormitory }: Partial<Dormitory> & { id: string }) => {
+      if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
 
-            const { data, error } = await query;
-            if (error) throw error;
-            return data;
-        },
-    });
-};
+      await requirePermission(profile.id, "update", "dormitories", id);
 
-export const useBedAllocations = (dormitoryId?: string, studentId?: string) => {
-    return useQuery({
-        queryKey: ['bed-allocations', dormitoryId, studentId],
-        queryFn: async () => {
-            let query = supabase
-                .from('bed_allocations')
-                .select(`
-          *,
-          room:dormitory_rooms(*),
-          student:students(first_name, last_name, admission_number),
-          academic_year:academic_years(year_name)
-        `)
-                .order('created_at', { ascending: false });
+      const { data } = await backendApi.put(`/boarding/dormitories/${id}`, dormitory);
 
-            if (dormitoryId) {
-                query = query.eq('room.dormitory_id', dormitoryId);
-            }
-            if (studentId) {
-                query = query.eq('student_id', studentId);
-            }
+      await logAuditEvent({
+        userId: profile.id,
+        tenantId: profile.tenant_id,
+        action: "dormitory.updated",
+        entityType: "dormitory",
+        entityId: id,
+        details: { name: dormitory.name },
+      });
 
-            const { data, error } = await query;
-            if (error) throw error;
-            return data;
-        },
-    });
-};
+      return data.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["dormitories"] });
+      queryClient.invalidateQueries({ queryKey: ["dormitory"] });
+      toast({ title: "Dormitory updated successfully" });
+    },
+    onError: () => {
+      toast({ title: "Failed to update dormitory", variant: "destructive" });
+    },
+  });
+}
 
-export const useCreateBedAllocation = () => {
-    const queryClient = useQueryClient();
+// ========== ROOMS ==========
+export function useDormitoryRooms(dormitoryId?: string) {
+  return useQuery({
+    queryKey: ["dormitory-rooms", dormitoryId],
+    queryFn: async () => {
+      const params = new URLSearchParams();
+      if (dormitoryId) params.append("dormitoryId", dormitoryId);
+      const { data } = await backendApi.get(`/boarding/rooms?${params}`);
+      return data.data as DormitoryRoom[];
+    },
+  });
+}
 
-    return useMutation({
-        mutationFn: async (allocation: TablesInsert<'bed_allocations'>) => {
-            const { data, error } = await supabase
-                .from('bed_allocations')
-                .insert(allocation)
-                .select()
-                .single();
+export function useCreateRoom() {
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+  const { profile } = useAuth();
 
-            if (error) throw error;
-            return data;
-        },
-        onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: ['bed-allocations'] });
-            toast.success('Bed allocated successfully');
-        },
-    });
-};
+  return useMutation({
+    mutationFn: async (room: Partial<DormitoryRoom>) => {
+      if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
 
-export const useExeatRequests = (status?: string) => {
-    return useQuery({
-        queryKey: ['exeat-requests', status],
-        queryFn: async () => {
-            let query = supabase
-                .from('exeat_requests')
-                .select(`
-          *,
-          student:students(first_name, last_name, admission_number)
-        `)
-                .order('created_at', { ascending: false });
+      await requirePermission(profile.id, "create", "dormitory_rooms");
 
-            if (status) {
-                query = query.eq('status', status);
-            }
+      const { data } = await backendApi.post("/boarding/rooms", room);
 
-            const { data, error } = await query;
-            if (error) throw error;
-            return data;
-        },
-    });
-};
+      await logAuditEvent({
+        userId: profile.id,
+        tenantId: profile.tenant_id,
+        action: "room.created",
+        entityType: "dormitory_room",
+        entityId: data.data?.id,
+        details: { roomNumber: room.room_number, dormitoryId: room.dormitory_id },
+      });
 
-export const useUpdateExeatRequest = () => {
-    const queryClient = useQueryClient();
+      return data.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["dormitory-rooms"] });
+      toast({ title: "Room created successfully" });
+    },
+    onError: () => {
+      toast({ title: "Failed to create room", variant: "destructive" });
+    },
+  });
+}
 
-    return useMutation({
-        mutationFn: async ({ id, status, approved_by, rejection_reason }: { 
-            id: string; 
-            status: 'approved' | 'rejected' | 'pending';
-            approved_by?: string;
-            rejection_reason?: string;
-        }) => {
-            const updateData: Record<string, unknown> = { 
-                status,
-                updated_at: new Date().toISOString(),
-            };
-            
-            if (status === 'approved' && approved_by) {
-                updateData.approved_by = approved_by;
-                updateData.approved_at = new Date().toISOString();
-            }
-            
-            if (status === 'rejected' && rejection_reason) {
-                updateData.rejection_reason = rejection_reason;
-            }
+// ========== BED ALLOCATIONS ==========
+export function useBedAllocations(filters?: { roomId?: string; studentId?: string; status?: string }) {
+  return useQuery({
+    queryKey: ["bed-allocations", filters],
+    queryFn: async () => {
+      const params = new URLSearchParams();
+      if (filters?.roomId) params.append("roomId", filters.roomId);
+      if (filters?.studentId) params.append("studentId", filters.studentId);
+      if (filters?.status) params.append("status", filters.status);
+      const { data } = await backendApi.get(`/boarding/allocations?${params}`);
+      return data.data as BedAllocation[];
+    },
+  });
+}
 
-            const { data, error } = await supabase
-                .from('exeat_requests')
-                .update(updateData)
-                .eq('id', id)
-                .select()
-                .single();
+export function useAllocateBed() {
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+  const { profile } = useAuth();
 
-            if (error) throw error;
-            return data;
-        },
-        onSuccess: (_, { status }) => {
-            queryClient.invalidateQueries({ queryKey: ['exeat-requests'] });
-            toast.success(`Exeat request ${status}`);
-        },
-        onError: (error: Error) => {
-            toast.error(`Failed to update exeat request: ${error.message}`);
-        },
-    });
-};
+  return useMutation({
+    mutationFn: async (data: { studentId: string; roomId: string; bedNumber: string; startDate: string }) => {
+      if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
 
-export const useApproveExeat = () => {
-    const queryClient = useQueryClient();
+      await requirePermission(profile.id, "create", "bed_allocations");
 
-    return useMutation({
-        mutationFn: async ({ id, approved_by }: { id: string; approved_by: string }) => {
-            const { data, error } = await supabase
-                .from('exeat_requests')
-                .update({
-                    status: 'approved',
-                    approved_by,
-                    approved_at: new Date().toISOString(),
-                })
-                .eq('id', id)
-                .select()
-                .single();
+      const response = await backendApi.post("/boarding/allocations", data);
 
-            if (error) throw error;
-            return data;
-        },
-        onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: ['exeat-requests'] });
-            toast.success('Exeat request approved');
-        },
-        onError: (error: Error) => {
-            toast.error(`Failed to approve exeat: ${error.message}`);
-        },
-    });
-};
+      await logAuditEvent({
+        userId: profile.id,
+        tenantId: profile.tenant_id,
+        action: "bed.allocated",
+        entityType: "bed_allocation",
+        entityId: response.data.data?.id,
+        details: { studentId: data.studentId, roomId: data.roomId },
+      });
 
-export const useRejectExeat = () => {
-    const queryClient = useQueryClient();
+      return response.data.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["bed-allocations"] });
+      queryClient.invalidateQueries({ queryKey: ["boarding-stats"] });
+      toast({ title: "Bed allocated successfully" });
+    },
+    onError: () => {
+      toast({ title: "Failed to allocate bed", variant: "destructive" });
+    },
+  });
+}
 
-    return useMutation({
-        mutationFn: async ({ id, rejection_reason }: { id: string; rejection_reason: string }) => {
-            const { data, error } = await supabase
-                .from('exeat_requests')
-                .update({
-                    status: 'rejected',
-                    rejection_reason,
-                })
-                .eq('id', id)
-                .select()
-                .single();
+export function useEndBedAllocation() {
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+  const { profile } = useAuth();
 
-            if (error) throw error;
-            return data;
-        },
-        onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: ['exeat-requests'] });
-            toast.success('Exeat request rejected');
-        },
-        onError: (error: Error) => {
-            toast.error(`Failed to reject exeat: ${error.message}`);
-        },
-    });
-};
+  return useMutation({
+    mutationFn: async ({ id, endDate }: { id: string; endDate: string }) => {
+      if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
 
-// Dormitory Rooms
-export const useCreateDormitoryRoom = () => {
-    const queryClient = useQueryClient();
+      await requirePermission(profile.id, "update", "bed_allocations", id);
 
-    return useMutation({
-        mutationFn: async (input: {
-            dormitory_id: string;
-            room_number: string;
-            capacity: number;
-            floor?: number;
-            room_type?: string;
-        }) => {
-            const { data, error } = await supabase
-                .from('dormitory_rooms')
-                .insert(input)
-                .select()
-                .single();
+      const { data } = await backendApi.post(`/boarding/allocations/${id}/end`, { endDate });
 
-            if (error) throw error;
-            return data;
-        },
-        onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: ['dormitory-rooms'] });
-            toast.success('Room created successfully');
-        },
-        onError: (error: Error) => {
-            toast.error(`Failed to create room: ${error.message}`);
-        },
-    });
-};
+      await logAuditEvent({
+        userId: profile.id,
+        tenantId: profile.tenant_id,
+        action: "bed.allocation_ended",
+        entityType: "bed_allocation",
+        entityId: id,
+        details: { endDate },
+      });
 
-// =====================================================
-// TERTIARY HOSTELS
-// =====================================================
+      return data.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["bed-allocations"] });
+      queryClient.invalidateQueries({ queryKey: ["boarding-stats"] });
+      toast({ title: "Bed allocation ended" });
+    },
+    onError: () => {
+      toast({ title: "Failed to end allocation", variant: "destructive" });
+    },
+  });
+}
 
-export const useUniversityHostels = () => {
-    return useQuery({
-        queryKey: ['university-hostels'],
-        queryFn: async () => {
-            const { data, error } = await supabase
-                .from('university_hostels')
-                .select(`
-          *,
-          rooms:hostel_rooms(count)
-        `)
-                .order('hostel_name');
+// ========== EXEAT REQUESTS ==========
+export function useExeatRequests(filters?: { studentId?: string; status?: string; fromDate?: string; toDate?: string }) {
+  return useQuery({
+    queryKey: ["exeat-requests", filters],
+    queryFn: async () => {
+      const params = new URLSearchParams();
+      if (filters?.studentId) params.append("studentId", filters.studentId);
+      if (filters?.status) params.append("status", filters.status);
+      if (filters?.fromDate) params.append("fromDate", filters.fromDate);
+      if (filters?.toDate) params.append("toDate", filters.toDate);
+      const { data } = await backendApi.get(`/boarding/exeats?${params}`);
+      return data.data as ExeatRequest[];
+    },
+  });
+}
 
-            if (error) throw error;
-            return data;
-        },
-    });
-};
+export function useCreateExeatRequest() {
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+  const { profile } = useAuth();
 
-export const useHostelRooms = (hostelId?: string) => {
-    return useQuery({
-        queryKey: ['hostel-rooms', hostelId],
-        queryFn: async () => {
-            let query = supabase
-                .from('hostel_rooms')
-                .select(`
-          *,
-          hostel:university_hostels(hostel_name),
-          allocations:hostel_allocations(count)
-        `)
-                .order('room_number');
+  return useMutation({
+    mutationFn: async (request: Partial<ExeatRequest>) => {
+      if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
 
-            if (hostelId) {
-                query = query.eq('hostel_id', hostelId);
-            }
+      await requirePermission(profile.id, "create", "exeat_requests");
 
-            const { data, error } = await query;
-            if (error) throw error;
-            return data;
-        },
-    });
-};
+      const { data } = await backendApi.post("/boarding/exeats", request);
 
-export const useHostelAllocations = (studentId?: string) => {
-    return useQuery({
-        queryKey: ['hostel-allocations', studentId],
-        queryFn: async () => {
-            let query = supabase
-                .from('hostel_allocations')
-                .select(`
-          *,
-          room:hostel_rooms(*),
-          student:students(first_name, last_name, admission_number),
-          semester:semesters(semester_name)
-        `)
-                .order('created_at', { ascending: false });
+      await logAuditEvent({
+        userId: profile.id,
+        tenantId: profile.tenant_id,
+        action: "exeat.created",
+        entityType: "exeat_request",
+        entityId: data.data?.id,
+        details: { studentId: request.student_id },
+      });
 
-            if (studentId) {
-                query = query.eq('student_id', studentId);
-            }
+      return data.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["exeat-requests"] });
+      toast({ title: "Exeat request submitted" });
+    },
+    onError: () => {
+      toast({ title: "Failed to submit exeat request", variant: "destructive" });
+    },
+  });
+}
 
-            const { data, error } = await query;
-            if (error) throw error;
-            return data;
-        },
-    });
-};
+export function useApproveExeat() {
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+  const { profile } = useAuth();
 
-export const useMessBills = (studentId?: string) => {
-    return useQuery({
-        queryKey: ['mess-bills', studentId],
-        queryFn: async () => {
-            let query = supabase
-                .from('mess_bills')
-                .select(`
-          *,
-          student:students(first_name, last_name, admission_number)
-        `)
-                .order('month', { ascending: false });
+  return useMutation({
+    mutationFn: async (id: string) => {
+      if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
 
-            if (studentId) {
-                query = query.eq('student_id', studentId);
-            }
+      await requirePermission(profile.id, "update", "exeat_requests", id);
 
-            const { data, error } = await query;
-            if (error) throw error;
-            return data;
-        },
-    });
-};
+      const { data } = await backendApi.post(`/boarding/exeats/${id}/approve`);
 
-export const useCreateMessBill = () => {
-    const queryClient = useQueryClient();
+      await logAuditEvent({
+        userId: profile.id,
+        tenantId: profile.tenant_id,
+        action: "exeat.approved",
+        entityType: "exeat_request",
+        entityId: id,
+        details: { approved: true },
+      });
 
-    return useMutation({
-        mutationFn: async (bill: TablesInsert<'mess_bills'>) => {
-            const { data, error } = await supabase
-                .from('mess_bills')
-                .insert(bill)
-                .select()
-                .single();
+      return data.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["exeat-requests"] });
+      toast({ title: "Exeat approved" });
+    },
+    onError: () => {
+      toast({ title: "Failed to approve exeat", variant: "destructive" });
+    },
+  });
+}
 
-            if (error) throw error;
-            return data;
-        },
-        onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: ['mess-bills'] });
-            toast.success('Mess bill created');
-        },
-    });
-};
+export function useRejectExeat() {
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+  const { profile } = useAuth();
+
+  return useMutation({
+    mutationFn: async ({ id, reason }: { id: string; reason: string }) => {
+      if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
+
+      await requirePermission(profile.id, "update", "exeat_requests", id);
+
+      const { data } = await backendApi.post(`/boarding/exeats/${id}/reject`, { reason });
+
+      await logAuditEvent({
+        userId: profile.id,
+        tenantId: profile.tenant_id,
+        action: "exeat.rejected",
+        entityType: "exeat_request",
+        entityId: id,
+        details: { rejected: true, reason },
+      });
+
+      return data.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["exeat-requests"] });
+      toast({ title: "Exeat rejected" });
+    },
+    onError: () => {
+      toast({ title: "Failed to reject exeat", variant: "destructive" });
+    },
+  });
+}
+
+export function useRecordExeatReturn() {
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+  const { profile } = useAuth();
+
+  return useMutation({
+    mutationFn: async (id: string) => {
+      if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
+
+      await requirePermission(profile.id, "update", "exeat_requests", id);
+
+      const { data } = await backendApi.post(`/boarding/exeats/${id}/return`);
+
+      await logAuditEvent({
+        userId: profile.id,
+        tenantId: profile.tenant_id,
+        action: "exeat.return_recorded",
+        entityType: "exeat_request",
+        entityId: id,
+        details: { returned: true },
+      });
+
+      return data.data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["exeat-requests"] });
+      toast({ title: "Return recorded successfully" });
+    },
+    onError: () => {
+      toast({ title: "Failed to record return", variant: "destructive" });
+    },
+  });
+}
+
+// ========== STATS ==========
+export function useBoardingStats() {
+  return useQuery({
+    queryKey: ["boarding-stats"],
+    queryFn: async () => {
+      const { data } = await backendApi.get("/boarding/stats");
+      return data.data as BoardingStats;
+    },
+  });
+}
+
+// ========== UNIVERSITY/TERTIARY BOARDING ==========
+
+interface UniversityHostel {
+  id: string;
+  name: string;
+  type: string;
+  capacity: number;
+  occupied: number;
+  tenant_id: string;
+}
+
+interface MessBill {
+  id: string;
+  student_id: string;
+  amount: number;
+  period: string;
+  status: string;
+  tenant_id: string;
+}
+
+export function useUniversityHostels(filters?: { type?: string; status?: string }) {
+  return useQuery({
+    queryKey: ["university-hostels", filters],
+    queryFn: async () => {
+      const params = new URLSearchParams();
+      if (filters?.type) params.append("type", filters.type);
+      if (filters?.status) params.append("status", filters.status);
+      const { data } = await backendApi.get(`/boarding/hostels?${params}`);
+      return data.data as UniversityHostel[];
+    },
+  });
+}
+
+export function useMessBills(filters?: { studentId?: string; period?: string; status?: string }) {
+  return useQuery({
+    queryKey: ["mess-bills", filters],
+    queryFn: async () => {
+      const params = new URLSearchParams();
+      if (filters?.studentId) params.append("studentId", filters.studentId);
+      if (filters?.period) params.append("period", filters.period);
+      if (filters?.status) params.append("status", filters.status);
+      const { data } = await backendApi.get(`/boarding/mess-bills?${params}`);
+      return data.data as MessBill[];
+    },
+  });
+}

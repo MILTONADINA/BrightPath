@@ -114,6 +114,10 @@ export interface Student {
   tenantId: string;
   schoolId?: string;
   profileId?: string;
+  firstName: string;
+  lastName: string;
+  middleName?: string;
+  preferredName?: string;
   admissionNumber?: string;
   classSectionId?: string;
   enrollmentStatus?: string;

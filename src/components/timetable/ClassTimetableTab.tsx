@@ -15,7 +15,7 @@ import {
 import { useClassSections } from "@/hooks/useAcademicData";
 import { useClassTimetable } from "@/hooks/useTimetable";
 import { Button } from "@/components/ui/button";
-import { useToast } from "@/hooks/use-toast";
+import { useToast } from "@/hooks/useToast";
 import { printTimetable, exportTimetableToExcel } from "@/lib/timetable-export";
 import { exportTimetableToCSV } from "@/lib/timetable-csv";
 import { useAuth } from "@/contexts/AuthContext";

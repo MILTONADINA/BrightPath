@@ -24,6 +24,7 @@
   "exclude": [
     "prisma.config.ts",
     "generated/**/*",
-    "dist/**/*"
+    "dist/**/*",
+    "**/*.spec.ts"
   ]
 }

@@ -24,7 +24,7 @@ import { listInvitations, resendInvitation, cancelInvitation } from "@/lib/auth/
 import { useAuth } from "@/contexts/AuthContext";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { formatDistanceToNow, format } from "date-fns";
-import { useToast } from "@/hooks/use-toast";
+import { useToast } from "@/hooks/useToast";
 
 export default function UserInvitations() {
   const { profile } = useAuth();

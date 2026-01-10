@@ -5,6 +5,32 @@ import { QUEUE_NAMES } from '../queue.constants';
 import { EmailService } from '../../communication/email/email.service';
 import { PrismaService } from '../../prisma/prisma.service';
 
+/** Job data types for type safety */
+interface SendEmailData {
+  to: string | string[];
+  subject: string;
+  html?: string;
+  text?: string;
+  tenantId?: string;
+}
+
+interface SendTemplateEmailData {
+  to: string | string[];
+  template: string;
+  context: Record<string, unknown>;
+  subject: string;
+  tenantId?: string;
+}
+
+interface SendBulkEmailData {
+  recipients: Array<{ email: string; name?: string }>;
+  subject: string;
+  html: string;
+  tenantId?: string;
+}
+
+type EmailJobData = SendEmailData | SendTemplateEmailData | SendBulkEmailData;
+
 /**
  * Email Queue Processor
  * Handles sending emails asynchronously via the EmailService
@@ -20,17 +46,19 @@ export class EmailProcessor extends WorkerHost {
     super();
   }
 
-  async process(job: Job): Promise<any> {
+  async process(job: Job<EmailJobData>): Promise<unknown> {
     this.logger.log(`Processing email job ${job.id}: ${job.name}`);
 
     try {
       switch (job.name) {
         case 'send-email':
-          return await this.sendEmail(job.data);
+          return await this.sendEmail(job.data as SendEmailData);
         case 'send-template-email':
-          return await this.sendTemplateEmail(job.data);
+          return await this.sendTemplateEmail(
+            job.data as SendTemplateEmailData,
+          );
         case 'send-bulk-email':
-          return await this.sendBulkEmail(job.data);
+          return await this.sendBulkEmail(job.data as SendBulkEmailData);
         default:
           throw new Error(`Unknown job type: ${job.name}`);
       }
@@ -40,13 +68,10 @@ export class EmailProcessor extends WorkerHost {
     }
   }
 
-  private async sendEmail(data: {
-    to: string | string[];
-    subject: string;
-    html?: string;
-    text?: string;
-    tenantId?: string;
-  }): Promise<{ success: boolean; messageId?: string }> {
+  private async sendEmail(data: SendEmailData): Promise<{
+    success: boolean;
+    messageId?: string;
+  }> {
     const result = await this.emailService.sendEmail({
       to: data.to,
       subject: data.subject,
@@ -66,7 +91,7 @@ export class EmailProcessor extends WorkerHost {
           recipient_count: recipientCount,
           sent_count: recipientCount,
           delivered_count: recipientCount,
-          initiated_by: '00000000-0000-0000-0000-000000000000', // System
+          initiated_by: '00000000-0000-0000-0000-000000000000',
           sent_at: new Date(),
           channels: ['email'],
         },
@@ -79,13 +104,10 @@ export class EmailProcessor extends WorkerHost {
     };
   }
 
-  private async sendTemplateEmail(data: {
-    to: string | string[];
-    template: string;
-    context: Record<string, any>;
-    subject: string;
-    tenantId?: string;
-  }): Promise<{ success: boolean; messageId?: string }> {
+  private async sendTemplateEmail(data: SendTemplateEmailData): Promise<{
+    success: boolean;
+    messageId?: string;
+  }> {
     const result = await this.emailService.sendTemplateEmail(
       data.to,
       data.template,
@@ -100,12 +122,10 @@ export class EmailProcessor extends WorkerHost {
     };
   }
 
-  private async sendBulkEmail(data: {
-    recipients: Array<{ email: string; name?: string }>;
-    subject: string;
-    html: string;
-    tenantId?: string;
-  }): Promise<{ sent: number; failed: number }> {
+  private async sendBulkEmail(data: SendBulkEmailData): Promise<{
+    sent: number;
+    failed: number;
+  }> {
     return this.emailService.sendBulkEmail(
       data.recipients,
       data.subject,

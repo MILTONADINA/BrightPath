@@ -1,35 +1,12 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
-import { useToast } from "@/hooks/use-toast";
+import * as communicationApi from "@/lib/api/communication";
+import { useToast } from "@/hooks/useToast";
 import { useAuth } from "@/contexts/AuthContext";
+import { requirePermission } from "@/lib/authorization/checkPermissions";
+import { logAuditEvent } from "@/lib/audit/auditLogger";
 
-export interface WebhookEndpoint {
-  id: string;
-  tenant_id: string;
-  name: string;
-  url: string;
-  events: string[];
-  is_active: boolean;
-  retry_config: {
-    max_retries: number;
-    backoff_multiplier: number;
-  };
-  created_at: string;
-  updated_at: string;
-}
-
-export interface WebhookDelivery {
-  id: string;
-  webhook_endpoint_id: string;
-  event_type: string;
-  payload: Record<string, unknown>;
-  status: "pending" | "success" | "failed" | "retrying";
-  response_code?: number;
-  response_body?: string;
-  attempts: number;
-  created_at: string;
-  delivered_at?: string;
-}
+// Re-export types from API
+export type { WebhookEndpoint, WebhookDelivery } from "@/lib/api/communication";
 
 export function useWebhooks() {
   const { toast } = useToast();
@@ -39,13 +16,7 @@ export function useWebhooks() {
   const { data: webhooks, isLoading } = useQuery({
     queryKey: ["webhooks"],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("webhook_endpoints")
-        .select("id, tenant_id, name, url, secret, events, is_active, retry_config, created_at, updated_at")
-        .order("created_at", { ascending: false });
-
-      if (error) throw error;
-      return (data || []) as WebhookEndpoint[];
+      return communicationApi.fetchWebhookEndpoints();
     },
   });
 
@@ -56,14 +27,27 @@ export function useWebhooks() {
       events: string[];
       secret: string;
     }) => {
-      const { data, error } = await supabase
-        .from("webhook_endpoints")
-        .insert([{ ...params, tenant_id: profile?.tenant_id || "" }])
-        .select()
-        .single();
+      if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
 
-      if (error) throw error;
-      return data;
+      // Authorization check
+      await requirePermission(profile.id, "create", "webhooks");
+
+      const result = await communicationApi.createWebhookEndpoint({
+        ...params,
+        tenant_id: profile.tenant_id,
+      });
+
+      // Audit log
+      await logAuditEvent({
+        userId: profile.id,
+        tenantId: profile.tenant_id,
+        action: "webhook.created",
+        entityType: "webhook",
+        entityId: result?.id,
+        details: { name: params.name, url: params.url, events: params.events },
+      });
+
+      return result;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["webhooks"] });
@@ -82,16 +66,25 @@ export function useWebhooks() {
   });
 
   const updateWebhook = useMutation({
-    mutationFn: async ({ id, ...updates }: Partial<WebhookEndpoint> & { id: string }) => {
-      const { data, error } = await supabase
-        .from("webhook_endpoints")
-        .update(updates)
-        .eq("id", id)
-        .select()
-        .single();
+    mutationFn: async ({ id, ...updates }: Partial<communicationApi.WebhookEndpoint> & { id: string }) => {
+      if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
 
-      if (error) throw error;
-      return data;
+      // Authorization check
+      await requirePermission(profile.id, "update", "webhooks", id);
+
+      const result = await communicationApi.updateWebhookEndpoint(id, updates);
+
+      // Audit log
+      await logAuditEvent({
+        userId: profile.id,
+        tenantId: profile.tenant_id,
+        action: "webhook.updated",
+        entityType: "webhook",
+        entityId: id,
+        details: { updates },
+      });
+
+      return result;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["webhooks"] });
@@ -111,12 +104,24 @@ export function useWebhooks() {
 
   const deleteWebhook = useMutation({
     mutationFn: async (id: string) => {
-      const { error } = await supabase
-        .from("webhook_endpoints")
-        .delete()
-        .eq("id", id);
+      if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
 
-      if (error) throw error;
+      // Authorization check
+      await requirePermission(profile.id, "delete", "webhooks", id);
+
+      const result = await communicationApi.deleteWebhookEndpoint(id);
+
+      // Audit log
+      await logAuditEvent({
+        userId: profile.id,
+        tenantId: profile.tenant_id,
+        action: "webhook.deleted",
+        entityType: "webhook",
+        entityId: id,
+        details: { deleted: true },
+      });
+
+      return result;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["webhooks"] });
@@ -147,15 +152,7 @@ export function useWebhookDeliveries(webhookId: string) {
   const { data: deliveries, isLoading } = useQuery({
     queryKey: ["webhook-deliveries", webhookId],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("webhook_deliveries")
-        .select("id, webhook_endpoint_id, event_type, payload, status, response_code, response_body, attempts, next_retry_at, delivered_at, created_at")
-        .eq("webhook_endpoint_id", webhookId)
-        .order("created_at", { ascending: false })
-        .limit(50);
-
-      if (error) throw error;
-      return (data || []) as WebhookDelivery[];
+      return communicationApi.fetchWebhookDeliveries(webhookId);
     },
   });
 

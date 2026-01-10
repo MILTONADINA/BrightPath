@@ -2,7 +2,7 @@ import { useCallback } from "react";
 import { ErrorHandler, TypedAppError } from "@/lib/error-handler";
 import { useNavigate } from "react-router-dom";
 import { logger } from "@/lib/logger";
-import { supabase } from "@/integrations/supabase/client";
+import * as authApi from "@/lib/api/auth";
 
 export function useErrorHandler() {
   const navigate = useNavigate();
@@ -19,37 +19,22 @@ export function useErrorHandler() {
         customMessage
       );
 
-      // Get current user and tenant for context
-      let user = null;
-      let profile = null;
+      // Get current user and tenant for context using auth API
+      let userId: string | undefined;
+      let tenantId: string | undefined;
       try {
-        const {
-          data: { user: authUser },
-        } = await supabase.auth.getUser();
-        user = authUser;
-        if (user) {
-          const { data: profileData } = await supabase
-            .from("profiles")
-            .select("tenant_id")
-            .eq("id", user.id)
-            .single();
-          profile = profileData;
-        }
-      } catch (error) {
-        // Silently handle auth/profile fetch errors to prevent console errors
+        const userProfile = await authApi.fetchCurrentUser();
+        userId = userProfile?.id;
+        tenantId = userProfile?.tenant_id;
+      } catch {
+        // Silently handle auth/profile fetch errors
         import("@/lib/production-logger")
           .then(({ prodConsole }) => {
             prodConsole.error(
-              "[useErrorHandler] Failed to fetch user context:",
-              error
+              "[useErrorHandler] Failed to fetch user context"
             );
           })
-          .catch(() =>
-            console.error(
-              "[useErrorHandler] Logger import failed, error:",
-              error
-            )
-          );
+          .catch((e) => { if (import.meta.env.DEV) console.warn('[useErrorHandler] Logger import failed:', e); });
       }
 
       // Log error securely with full context
@@ -57,45 +42,28 @@ export function useErrorHandler() {
         logger.error("Application error", error, {
           context,
           errorType: appError.type,
-          userId: user?.id,
-          tenantId: profile?.tenant_id,
+          userId,
+          tenantId,
         });
-      } catch (logError) {
-        // Silently handle logging errors to prevent console errors
+      } catch {
+        // Silently handle logging errors
         import("@/lib/production-logger")
           .then(({ prodConsole }) => {
-            prodConsole.error(
-              "[useErrorHandler] Failed to log error:",
-              logError
-            );
+            prodConsole.error("[useErrorHandler] Failed to log error");
           })
-          .catch(() =>
-            console.error(
-              "[useErrorHandler] Logger import failed, error:",
-              error
-            )
-          );
+          .catch((e) => { if (import.meta.env.DEV) console.warn('[useErrorHandler] Logger import failed:', e); });
       }
 
       // Handle auth errors by redirecting to login immediately
       if (ErrorHandler.isType(appError, "auth")) {
         try {
           navigate("/auth");
-        } catch (error) {
-          // Silently handle navigation errors to prevent console errors
+        } catch {
           import("@/lib/production-logger")
             .then(({ prodConsole }) => {
-              prodConsole.error(
-                "[useErrorHandler] Navigation error (auth):",
-                error
-              );
+              prodConsole.error("[useErrorHandler] Navigation error (auth)");
             })
-            .catch(() =>
-              console.error(
-                "[useErrorHandler] Logger import failed, error:",
-                error
-              )
-            );
+            .catch((e) => { if (import.meta.env.DEV) console.warn('[useErrorHandler] Logger import failed:', e); });
         }
       }
 
@@ -103,21 +71,12 @@ export function useErrorHandler() {
       if (ErrorHandler.isType(appError, "permission")) {
         try {
           navigate("/dashboard");
-        } catch (error) {
-          // Silently handle navigation errors to prevent console errors
+        } catch {
           import("@/lib/production-logger")
             .then(({ prodConsole }) => {
-              prodConsole.error(
-                "[useErrorHandler] Navigation error (permission):",
-                error
-              );
+              prodConsole.error("[useErrorHandler] Navigation error (permission)");
             })
-            .catch(() =>
-              console.error(
-                "[useErrorHandler] Logger import failed, error:",
-                error
-              )
-            );
+            .catch((e) => { if (import.meta.env.DEV) console.warn('[useErrorHandler] Logger import failed:', e); });
         }
       }
 

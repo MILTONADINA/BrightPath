@@ -25,8 +25,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { useStaff, useDeleteStaff } from "@/hooks/useStaff";
-import { useDepartments } from "@/hooks/useStaff";
+import { useStaff, useDeleteStaff, useDepartments } from "@/hooks/queries/useStaff";
 import { CreateStaffDialog } from "./StaffDialog";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";

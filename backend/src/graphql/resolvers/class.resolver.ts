@@ -13,24 +13,28 @@ export class ClassResolver {
 
   @Query(() => [Class], { name: 'classes', description: 'Get all classes' })
   async getClasses(
-    @Args('tenantId', { type: () => ID }) tenantId: string,
+    @Args('tenantId', { type: () => ID }) _tenantId: string,
     @Args('academicYearId', { type: () => ID, nullable: true })
     academicYearId?: string,
-  ): Promise<any[]> {
-    // Classes service expects userId, using 'system' as fallback
-    return this.classesService.findAll('system', academicYearId);
+  ): Promise<Class[]> {
+    // Classes service expects userId and optional query object
+    const result = await this.classesService.findAll('system', {
+      academicYearId,
+    });
+    return result as unknown as Class[];
   }
 
   @Query(() => Class, { name: 'class', nullable: true })
   async getClass(
     @Args('id', { type: () => ID }) id: string,
-  ): Promise<any | null> {
-    return this.classesService.findOne(id);
+  ): Promise<Class | null> {
+    const result = await this.classesService.findOne(id);
+    return result as unknown as Class | null;
   }
 
   @Mutation(() => Class)
-  async createClass(@Args('input') input: CreateClassInput): Promise<any> {
-    const classData: any = {
+  async createClass(@Args('input') input: CreateClassInput): Promise<Class> {
+    const classData = {
       name: input.name,
       tenant_id: input.tenantId,
       academic_year_id: input.academicYearId,
@@ -38,7 +42,10 @@ export class ClassResolver {
       capacity: input.capacity,
     };
 
-    return this.classesService.create('system', classData);
+    const result = await this.classesService.create(
+      classData as Parameters<typeof this.classesService.create>[0],
+    );
+    return result as unknown as Class;
   }
 
   @Mutation(() => Boolean)

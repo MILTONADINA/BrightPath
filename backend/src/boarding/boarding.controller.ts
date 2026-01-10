@@ -47,7 +47,8 @@ export class BoardingController {
     const tenantId = req.user?.tenant_id ?? '';
     return this.boardingService.findAllDormitories(tenantId, {
       type,
-      isActive: isActive === 'true' ? true : isActive === 'false' ? false : undefined,
+      isActive:
+        isActive === 'true' ? true : isActive === 'false' ? false : undefined,
     });
   }
 
@@ -81,7 +82,7 @@ export class BoardingController {
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   createRoom(
     @Body() data: Omit<Prisma.dormitory_roomsUncheckedCreateInput, 'tenant_id'>,
-    @Req() req: Request,
+    @Req() _req: Request,
   ) {
     // Note: dormitory_rooms doesn't have tenant_id directly - it's via dormitory
     return this.boardingService.createRoom(

@@ -1,17 +1,15 @@
 import { useMemo } from "react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Badge } from "@/components/ui/badge";
 import { Label } from "@/components/ui/label";
 import { getConfig } from "@/lib/config";
-import { useTranslation } from "react-i18next";
 
-export type PaymentMethod = "mpesa" | "stripe" | "card" | "airtel_money" | "bank_transfer" | "cash" | "mtn_momo" | "tigopesa" | "orange_money";
+
+export type PaymentMethod = "mpesa" | "stripe" | "card" | "airtel_money" | "bank_transfer" | "cash" | "mtn_momo";
 
 interface PaymentMethodOption {
   value: PaymentMethod;
   label: string;
   enabled: boolean;
-  comingSoon?: boolean;
   description?: string;
 }
 
@@ -24,6 +22,8 @@ interface PaymentMethodSelectorProps {
   tenantSettings?: {
     mpesaEnabled?: boolean;
     stripeEnabled?: boolean;
+    airtelEnabled?: boolean;
+    mtnEnabled?: boolean;
   };
 }
 
@@ -35,7 +35,6 @@ export function PaymentMethodSelector({
   includeManualMethods = true,
   tenantSettings,
 }: PaymentMethodSelectorProps) {
-  const { t } = useTranslation();
   const config = getConfig();
 
   const paymentMethods = useMemo((): PaymentMethodOption[] => {
@@ -63,19 +62,17 @@ export function PaymentMethodSelector({
       });
     }
 
-    // Card payment (generic) - only show if not using Stripe and feature is enabled
+    // Card payment (generic) - show if not using Stripe and feature is enabled
     if (config.payment.card.enabled && !stripeEnabled) {
       methods.push({
         value: "card",
         label: "Card Payment",
-        enabled: false,
-        comingSoon: config.payment.card.comingSoon,
+        enabled: true,
         description: "Credit/Debit Card",
       });
     }
 
-    // Airtel Money - always available (fully implemented)
-    // Check tenant settings if available, otherwise enable by default
+    // Airtel Money - fully implemented
     const airtelEnabled = config.payment.airtelMoney.enabled || tenantSettings?.airtelEnabled !== false;
     if (airtelEnabled) {
       methods.push({
@@ -96,8 +93,7 @@ export function PaymentMethodSelector({
       });
     }
 
-    // MTN Mobile Money - always available (fully implemented)
-    // Check tenant settings if available, otherwise enable by default
+    // MTN Mobile Money - fully implemented
     const mtnEnabled = config.payment.mtnMobileMoney?.enabled !== false || tenantSettings?.mtnEnabled !== false;
     if (mtnEnabled) {
       methods.push({
@@ -105,28 +101,6 @@ export function PaymentMethodSelector({
         label: "MTN Mobile Money",
         enabled: true,
         description: "Pay via MTN Mobile Money",
-      });
-    }
-
-    // Tigo Pesa
-    const tigoEnabled = config.payment.tigoPesa?.enabled !== false || tenantSettings?.tigoEnabled !== false;
-    if (tigoEnabled) {
-      methods.push({
-        value: "tigopesa",
-        label: "Tigo Pesa",
-        enabled: true,
-        description: "Pay via Tigo Pesa",
-      });
-    }
-
-    // Orange Money
-    const orangeEnabled = config.payment.orangeMoney?.enabled !== false || tenantSettings?.orangeEnabled !== false;
-    if (orangeEnabled) {
-      methods.push({
-        value: "orange_money",
-        label: "Orange Money",
-        enabled: true,
-        description: "Pay via Orange Money",
       });
     }
 
@@ -146,9 +120,8 @@ export function PaymentMethodSelector({
   }, [config, includeManualMethods, tenantSettings]);
 
   const availableMethods = paymentMethods.filter((m) => m.enabled);
-  const comingSoonMethods = paymentMethods.filter((m) => !m.enabled);
 
-  if (availableMethods.length === 0 && comingSoonMethods.length === 0) {
+  if (availableMethods.length === 0) {
     return (
       <div className="space-y-2">
         <Label>{label}</Label>
@@ -181,33 +154,8 @@ export function PaymentMethodSelector({
               </div>
             </SelectItem>
           ))}
-
-          {comingSoonMethods.length > 0 && (
-            <>
-              {availableMethods.length > 0 && (
-                <div className="px-2 py-1.5">
-                  <div className="border-t"></div>
-                </div>
-              )}
-              {comingSoonMethods.map((method) => (
-                <SelectItem key={method.value} value={method.value} disabled>
-                  <div className="flex items-center gap-2">
-                    <span className="text-muted-foreground">{method.label}</span>
-                    <Badge variant="outline" className="text-xs">{t("common.comingSoon")}</Badge>
-                  </div>
-                </SelectItem>
-              ))}
-            </>
-          )}
         </SelectContent>
       </Select>
-
-      {comingSoonMethods.length > 0 && (
-        <p className="text-xs text-muted-foreground">
-          {t("payments.additionalMethodsComingSoon")}
-        </p>
-      )}
     </div>
   );
 }
-

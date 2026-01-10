@@ -20,7 +20,7 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
 
   constructor(private configService: ConfigService) {}
 
-  async onModuleInit() {
+  onModuleInit() {
     const redisConfig = {
       host: this.configService.get<string>('REDIS_HOST', 'localhost'),
       port: this.configService.get<number>('REDIS_PORT', 6379),
@@ -86,7 +86,7 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
   /**
    * Set a cache value with optional TTL
    */
-  async set(key: string, value: any, ttlSeconds?: number): Promise<void> {
+  async set(key: string, value: unknown, ttlSeconds?: number): Promise<void> {
     const serialized = JSON.stringify(value);
     if (ttlSeconds) {
       await this.client.setex(key, ttlSeconds, serialized);
@@ -104,7 +104,7 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
     try {
       return JSON.parse(value) as T;
     } catch {
-      return value as any;
+      return value as T;
     }
   }
 
@@ -189,7 +189,7 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
    */
   async setSession(
     sessionId: string,
-    data: any,
+    data: unknown,
     ttlSeconds = 86400,
   ): Promise<void> {
     const key = `session:${sessionId}`;
@@ -225,7 +225,7 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
   /**
    * Publish a message to a channel
    */
-  async publish(channel: string, message: any): Promise<void> {
+  async publish(channel: string, message: unknown): Promise<void> {
     const serialized = JSON.stringify(message);
     await this.publisher.publish(channel, serialized);
   }
@@ -235,7 +235,7 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
    */
   async subscribe(
     channel: string,
-    callback: (message: any) => void,
+    callback: (message: unknown) => void,
   ): Promise<void> {
     await this.subscriber.subscribe(channel);
     this.subscriber.on('message', (ch, msg) => {

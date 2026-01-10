@@ -1,93 +1,37 @@
 /**
- * Hook to manage organization billing contacts
+ * Hook to manage organization billing contacts - with authorization
  */
 
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import * as financialApi from "@/lib/api/financial";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
+import { requirePermission } from "@/lib/authorization/checkPermissions";
+import { logAuditEvent } from "@/lib/audit/auditLogger";
 
-export interface OrganizationBillingContact {
-  id: string;
-  organization_id: string;
-  tenant_id: string | null;
-  billing_email: string;
-  billing_phone: string | null;
-  billing_contact_name: string;
-  finance_email: string | null;
-  notifications_enabled: boolean;
-}
+export type { OrganizationBillingContact } from "@/lib/api/financial";
 
 export function useOrganizationBillingContact(organizationId?: string) {
   const { profile } = useAuth();
   const queryClient = useQueryClient();
 
-  // Fetch billing contact
   const { data: contact, isLoading } = useQuery({
     queryKey: ["org-billing-contact", organizationId || profile?.tenant_id],
-    queryFn: async () => {
-      const searchId = organizationId || profile?.tenant_id;
-      if (!searchId) return null;
-
-      try {
-        const { data, error } = await supabase
-          .from("organization_billing_contacts")
-          .select(`
-            id,
-            organization_id,
-            tenant_id,
-            billing_email,
-            billing_contact_name,
-            billing_phone,
-            created_at,
-            updated_at
-          `)
-          .or(`organization_id.eq.${organizationId || ''},tenant_id.eq.${profile?.tenant_id || ''}`)
-          .maybeSingle();
-
-        if (error && error.code !== 'PGRST116') {
-          import('@/lib/production-logger').then(({ prodConsole }) => {
-            prodConsole.warn('Billing contacts table not available:', error);
-          });
-          return null;
-        }
-
-        return data as OrganizationBillingContact | null;
-        } catch (err) {
-          import('@/lib/production-logger').then(({ prodConsole }) => {
-            prodConsole.warn('Billing contact query failed:', err);
-          });
-          return null;
-        }
-    },
+    queryFn: async () => financialApi.fetchOrganizationBillingContact(organizationId, profile?.tenant_id),
     enabled: !!(organizationId || profile?.tenant_id),
   });
 
-  // Upsert billing contact
   const upsertContact = useMutation({
-    mutationFn: async (contactData: Partial<OrganizationBillingContact>) => {
-      const { data, error } = await supabase
-        .from("organization_billing_contacts")
-        .upsert(contactData)
-        .select()
-        .maybeSingle();
-
-      if (error) throw error;
-      if (!data) throw new Error("Failed to update billing contact");
-      return data;
+    mutationFn: async (contactData: Partial<financialApi.OrganizationBillingContact>) => {
+      if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
+      await requirePermission(profile.id, "update", "billing_contacts");
+      const result = await financialApi.upsertOrganizationBillingContact(contactData);
+      await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "billing_contact.upserted", entityType: "billing_contact", entityId: contactData.organization_id, details: { email: contactData.contact_email } });
+      return result;
     },
-    onSuccess: () => {
-      toast.success("Billing contact updated");
-      queryClient.invalidateQueries({ queryKey: ["org-billing-contact"] });
-    },
-    onError: (error: Error) => {
-      toast.error(`Failed to update contact: ${error.message}`);
-    },
+    onSuccess: () => { toast.success("Billing contact updated"); queryClient.invalidateQueries({ queryKey: ["org-billing-contact"] }); },
+    onError: (error: Error) => { toast.error(`Failed to update contact: ${error.message}`); },
   });
 
-  return {
-    contact,
-    isLoading,
-    upsertContact,
-  };
+  return { contact, isLoading, upsertContact };
 }

@@ -35,8 +35,8 @@ export function UsageAlertsCard({ organizationId: _organizationId }: { organizat
             No alerts at this time
           </div>
         ) : (
-          alerts.map((alert, index) => (
-            <Alert key={index} variant={alert.type === "warning" ? "destructive" : "default"}>
+          alerts.map((alert) => (
+            <Alert key={alert.title} variant={alert.type === "warning" ? "destructive" : "default"}>
               <div className="flex items-start gap-4">
                 {alert.type === "warning" ? (
                   <WarningIcon className="h-5 w-5" />

@@ -1,25 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/contexts/AuthContext";
-import { supabase } from "@/integrations/supabase/client";
-import { Database } from "@/integrations/supabase/types";
+import * as activitiesApi from "@/lib/api/activities";
 
-interface Activity {
-  id: string;
-  action: string;
-  entity_type: string;
-  entity_id: string | null;
-  metadata: Record<string, unknown> | null;
-  created_at: string | null;
-  tenant_id: string;
-  user_id: string;
-}
-
-interface ActivityWithProfile extends Activity {
-  profiles: {
-    full_name: string | null;
-    avatar_url: string | null;
-  } | null;
-}
+// Re-export types from API
+export type { ActivityFeedItem } from "@/lib/api/activities";
 
 export interface ActivityWithDetails {
   id: string;
@@ -38,6 +22,23 @@ export interface ActivityWithDetails {
   } | null;
 }
 
+// Transform API activity to ActivityWithDetails format
+function transformActivity(activity: activitiesApi.ActivityFeedItem): ActivityWithDetails {
+  return {
+    id: activity.id,
+    type: activity.action,
+    action: activity.action,
+    entity_type: activity.entity_type,
+    entity_id: activity.entity_id,
+    created_at: activity.created_at,
+    metadata:
+      typeof activity.metadata === "object" && activity.metadata !== null
+        ? (activity.metadata as { description?: string; [key: string]: unknown })
+        : null,
+    profiles: activity.profiles || null,
+  };
+}
+
 /**
  * Get recent activities
  */
@@ -48,45 +49,8 @@ export function useActivities(limit: number = 20) {
     queryKey: ["activities", profile?.tenant_id, limit],
     queryFn: async () => {
       if (!profile?.tenant_id) return [];
-
-      const { data, error } = await supabase
-        .from("activities")
-        .select(
-          `
-          id,
-          action,
-          entity_type,
-          entity_id,
-          metadata,
-          created_at,
-          tenant_id,
-          user_id
-        `
-        )
-        .eq("tenant_id", profile.tenant_id)
-        .order("created_at", { ascending: false })
-        .limit(limit);
-
-      if (error) throw error;
-
-      return ((data as unknown as Activity[]) || []).map(
-        (activity: Activity): ActivityWithDetails => ({
-          id: activity.id,
-          type: activity.action,
-          action: activity.action,
-          entity_type: activity.entity_type,
-          entity_id: activity.entity_id,
-          created_at: activity.created_at,
-          metadata:
-            typeof activity.metadata === "object" && activity.metadata !== null
-              ? (activity.metadata as {
-                  description?: string;
-                  [key: string]: unknown;
-                })
-              : null,
-          profiles: null,
-        })
-      );
+      const activities = await activitiesApi.fetchActivityFeed(profile.tenant_id, limit);
+      return activities.map(transformActivity);
     },
     enabled: !!profile?.tenant_id,
   });
@@ -105,56 +69,12 @@ export function useRecentTeacherActivity(
     queryKey: ["recent_teacher_activity", teacherId, limit],
     queryFn: async () => {
       if (!teacherId || !profile?.tenant_id) return [];
-
-      // Get activities related to this teacher (grades, attendance, assessments)
-      const { data, error } = await supabase
-        .from("activities")
-        .select(
-          `
-          id,
-          action,
-          entity_type,
-          entity_id,
-          metadata,
-          created_at,
-          tenant_id,
-          user_id,
-          profiles:created_by(
-            full_name,
-            avatar_url
-          )
-        `
-        )
-        .eq("tenant_id", profile.tenant_id)
-        .or(`entity_id.eq.${teacherId},metadata->>teacher_id.eq.${teacherId}`)
-        .order("created_at", { ascending: false })
-        .limit(limit);
-
-      if (error) throw error;
-
-      return ((data as unknown as ActivityWithProfile[]) || []).map(
-        (activity: ActivityWithProfile): ActivityWithDetails => ({
-          id: activity.id,
-          type: activity.action,
-          action: activity.action,
-          entity_type: activity.entity_type,
-          entity_id: activity.entity_id,
-          created_at: activity.created_at,
-          metadata:
-            typeof activity.metadata === "object" && activity.metadata !== null
-              ? (activity.metadata as {
-                  description?: string;
-                  [key: string]: unknown;
-                })
-              : null,
-          profiles: activity.profiles
-            ? {
-                full_name: activity.profiles.full_name,
-                avatar_url: activity.profiles.avatar_url,
-              }
-            : null,
-        })
+      const activities = await activitiesApi.fetchTeacherActivityFeed(
+        profile.tenant_id,
+        teacherId,
+        limit
       );
+      return activities.map(transformActivity);
     },
     enabled: !!teacherId && !!profile?.tenant_id,
   });
@@ -170,46 +90,12 @@ export function useActivitiesByType(type: string, limit: number = 20) {
     queryKey: ["activities_by_type", type, limit],
     queryFn: async () => {
       if (!profile?.tenant_id) return [];
-
-      const { data, error } = await supabase
-        .from("activities")
-        .select(
-          `
-          id,
-          action,
-          entity_type,
-          entity_id,
-          metadata,
-          created_at,
-          tenant_id,
-          user_id
-        `
-        )
-        .eq("tenant_id", profile.tenant_id)
-        .eq("action", type)
-        .order("created_at", { ascending: false })
-        .limit(limit);
-
-      if (error) throw error;
-
-      return ((data as unknown as Activity[]) || []).map(
-        (activity: Activity): ActivityWithDetails => ({
-          id: activity.id,
-          type: activity.action,
-          action: activity.action,
-          entity_type: activity.entity_type,
-          entity_id: activity.entity_id,
-          created_at: activity.created_at,
-          metadata:
-            typeof activity.metadata === "object" && activity.metadata !== null
-              ? (activity.metadata as {
-                  description?: string;
-                  [key: string]: unknown;
-                })
-              : null,
-          profiles: null,
-        })
+      const activities = await activitiesApi.fetchActivitiesByType(
+        profile.tenant_id,
+        type,
+        limit
       );
+      return activities.map(transformActivity);
     },
     enabled: !!profile?.tenant_id,
   });

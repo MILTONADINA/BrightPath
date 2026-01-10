@@ -25,7 +25,7 @@ import { OfflineIndicator } from "./pwa/OfflineIndicator";
 import { PWAInstallPrompt } from "./pwa/PWAInstallPrompt";
 import { FloatingMenu } from "./FloatingMenu";
 import { IconSidebar } from "./IconSidebar";
-import { useIsMobile } from "@/hooks/use-mobile";
+import { useIsMobile } from "@/hooks/useMobile";
 import { BottomNav } from "@/components/mobile/BottomNav";
 import { SkipToContent } from "@/components/accessibility/SkipToContent";
 import { useColorModeSafe } from "@/contexts/ColorModeContext";

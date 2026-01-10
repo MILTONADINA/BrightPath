@@ -1,3 +1,10 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
+/**
+ * Unified API Server for BrightPath
+ * This is an auxiliary server for E2E testing, exports, and GraphQL playground.
+ * Note: The main React frontend has strict TypeScript - this file uses `any` for
+ * Supabase dynamic query results where full typing would be impractical.
+ */
 import express from 'express';
 import cors from 'cors';
 import { ApolloServer } from '@apollo/server';
@@ -10,6 +17,21 @@ import { fileURLToPath } from 'url';
 import fs from 'fs';
 import ExcelJS from 'exceljs';
 import PDFDocument from 'pdfkit';
+import type {
+  StudentRow,
+  ProfileRow,
+  CalendarEventRow,
+  GradebookEntryRow,
+  SystemNotificationRow,
+  StudentsQueryArgs,
+  SearchStudentsQueryArgs,
+  StaffQueryArgs,
+  CreateStudentMutationArgs,
+  MpesaCallback,
+  AirtelCallback,
+  MtnCallback,
+} from './types.js';
+import { getErrorMessage } from './types.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -62,21 +84,21 @@ const typeDefs = gql`
 
 const resolvers = {
   Query: {
-    students: async (_: any, { tenantId, limit = 10 }: any) => {
+    students: async (_: unknown, { tenantId, limit = 10 }: StudentsQueryArgs) => {
       const { data } = await supabase.from('students').select('id, admission_number, profiles(full_name)').eq('tenant_id', tenantId).limit(limit);
       return (data || []).map((s: any) => ({ id: s.id, firstName: s.profiles?.full_name?.split(' ')[0] || '', lastName: s.profiles?.full_name?.split(' ').slice(1).join(' ') || '', admissionNumber: s.admission_number, currentStatus: 'active' }));
     },
-    searchStudents: async (_: any, { tenantId, query, limit = 5 }: any) => {
+    searchStudents: async (_: unknown, { tenantId, query, limit = 5 }: SearchStudentsQueryArgs) => {
       const { data } = await supabase.from('students').select('id, admission_number, profiles(full_name)').eq('tenant_id', tenantId).ilike('profiles.full_name', `%${query}%`).limit(limit);
       return (data || []).map((s: any) => ({ id: s.id, firstName: s.profiles?.full_name?.split(' ')[0] || '', lastName: s.profiles?.full_name?.split(' ').slice(1).join(' ') || '', admissionNumber: s.admission_number, currentStatus: 'active' }));
     },
-    staff: async (_: any, { tenantId, limit = 10 }: any) => {
+    staff: async (_: unknown, { tenantId, limit = 10 }: StaffQueryArgs) => {
       const { data } = await supabase.from('profiles').select('id, full_name, email, user_roles(role)').eq('tenant_id', tenantId).limit(limit);
       return (data || []).map((p: any) => ({ id: p.id, fullName: p.full_name, email: p.email, role: p.user_roles?.[0]?.role || 'staff' }));
     },
   },
   Mutation: {
-    createStudent: async (_: any, { input }: any) => {
+    createStudent: async (_: unknown, { input }: CreateStudentMutationArgs) => {
       const { data: profile } = await supabase.from('profiles').insert({ tenant_id: input.tenantId, full_name: `${input.firstName} ${input.lastName}`, email: `${input.admissionNumber}@student.local`, profile_type: 'student' }).select().single();
       const { data: student } = await supabase.from('students').insert({ tenant_id: input.tenantId, profile_id: profile.id, admission_number: input.admissionNumber, date_of_birth: input.dateOfBirth, gender: input.gender }).select().single();
       return { id: student.id, firstName: input.firstName, lastName: input.lastName, admissionNumber: student.admission_number, currentStatus: 'active' };

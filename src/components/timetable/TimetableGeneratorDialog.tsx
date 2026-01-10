@@ -23,7 +23,7 @@ import {
 } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { useToast } from "@/hooks/use-toast";
+import { useToast } from "@/hooks/useToast";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useAuth } from "@/contexts/AuthContext";
 import { useTerms } from "@/hooks/useAcademicData";
@@ -324,7 +324,7 @@ export function TimetableGeneratorDialog({
                     <Label className="text-destructive">Conflicts:</Label>
                     <ScrollArea className="h-32 border rounded-md p-3">
                       {generationResult.conflicts.map((conflict, index) => (
-                        <div key={index} className="text-sm text-destructive mb-2 flex items-start gap-2">
+                        <div key={`${index}-${conflict.substring(0, 10)}`} className="text-sm text-destructive mb-2 flex items-start gap-2">
                           <ErrorIcon className="h-4 w-4 mt-0.5 flex-shrink-0" />
                           {conflict}
                         </div>
@@ -338,7 +338,7 @@ export function TimetableGeneratorDialog({
                     <Label className="text-warning">Warnings:</Label>
                     <ScrollArea className="h-32 border rounded-md p-3">
                       {generationResult.warnings.map((warning: string, index: number) => (
-                        <div key={index} className="text-sm text-muted-foreground mb-2 flex items-start gap-2">
+                        <div key={`${index}-${warning.substring(0, 10)}`} className="text-sm text-muted-foreground mb-2 flex items-start gap-2">
                           <WarningIcon className="h-4 w-4 mt-0.5 flex-shrink-0" />
                           {warning}
                         </div>

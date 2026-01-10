@@ -17,4 +17,3 @@ import { HttpExceptionFilter } from './filters/http-exception.filter';
   ],
 })
 export class CommonModule {}
-

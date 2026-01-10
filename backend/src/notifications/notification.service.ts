@@ -12,7 +12,7 @@ export interface Notification {
   message: string;
   type: 'info' | 'warning' | 'error' | 'success';
   channels: ('push' | 'email' | 'sms')[];
-  data?: Record<string, any>;
+  data?: Record<string, unknown>;
   read: boolean;
   createdAt: Date;
 }
@@ -49,11 +49,11 @@ export class NotificationService {
         recipient_id: notification.userId,
         subject: notification.title,
         body: notification.message,
+        type: notification.type,
         channel: primaryChannel,
         status: 'sent', // Assuming immediate dispatch
         metadata: {
           ...notification.data,
-          type: notification.type,
           original_channels: notification.channels,
         } as Prisma.InputJsonValue,
       },
@@ -175,15 +175,15 @@ export class NotificationService {
 
     return notifications.map((n) => ({
       id: n.id,
-      tenantId: n.tenant_id,
+      tenantId: n.tenant_id || '',
       userId: n.recipient_id,
       title: n.subject || '',
       message: n.body,
-      type: (n.metadata as any)?.type || 'info',
-      channels: ((n.metadata as any)?.original_channels || [
+      type: (n.type as Notification['type']) || 'info',
+      channels: ((n.metadata as Record<string, unknown>)?.original_channels || [
         n.channel,
-      ]) as any[],
-      data: n.metadata as Record<string, any>,
+      ]) as ('push' | 'email' | 'sms')[],
+      data: n.metadata as Record<string, unknown>,
       read: n.status === 'read',
       createdAt: n.created_at,
     }));
@@ -234,13 +234,13 @@ export class NotificationService {
   async notifyGradePosted(
     userId: string,
     tenantId: string,
-    gradeInfo: any,
+    gradeInfo: Record<string, unknown>,
   ): Promise<void> {
     await this.sendNotification({
       userId,
       tenantId,
       title: 'New Grade Posted',
-      message: `Your grade for ${gradeInfo.subject} has been posted: ${gradeInfo.score}`,
+      message: `Your grade for ${(gradeInfo.subject as string) || ''} has been posted: ${(gradeInfo.score as string) || ''}`,
       type: 'info',
       channels: ['push', 'email'],
       data: gradeInfo,
@@ -253,13 +253,13 @@ export class NotificationService {
   async notifyFeeReminder(
     userId: string,
     tenantId: string,
-    feeInfo: any,
+    feeInfo: Record<string, unknown>,
   ): Promise<void> {
     await this.sendNotification({
       userId,
       tenantId,
       title: 'Fee Payment Reminder',
-      message: `Your fee payment of ${feeInfo.amount} is due on ${feeInfo.dueDate}`,
+      message: `Your fee payment of ${(feeInfo.amount as string) || ''} is due on ${(feeInfo.dueDate as string) || ''}`,
       type: 'warning',
       channels: ['push', 'email', 'sms'],
       data: feeInfo,
@@ -272,16 +272,74 @@ export class NotificationService {
   async notifyAbsence(
     userId: string,
     tenantId: string,
-    attendanceInfo: any,
+    attendanceInfo: Record<string, unknown>,
   ): Promise<void> {
     await this.sendNotification({
       userId,
       tenantId,
       title: 'Absence Notification',
-      message: `Your child was marked absent on ${attendanceInfo.date}`,
+      message: `Your child was marked absent on ${(attendanceInfo.date as string) || ''}`,
       type: 'warning',
       channels: ['push', 'sms'],
       data: attendanceInfo,
+    });
+  }
+
+  // ==================== Notification Preferences ====================
+
+  /**
+   * Get user's notification preferences
+   */
+  async getPreferences(userId: string) {
+    let prefs = await this.prisma.notification_preferences.findUnique({
+      where: { user_id: userId },
+    });
+
+    // Create default preferences if not exists
+    if (!prefs) {
+      prefs = await this.prisma.notification_preferences.create({
+        data: {
+          user_id: userId,
+          email_enabled: true,
+          sms_enabled: false,
+          push_enabled: true,
+          whatsapp_enabled: false,
+          grade_notifications: true,
+          attendance_notifications: true,
+          fee_notifications: true,
+          announcement_notifications: true,
+        },
+      });
+    }
+
+    return prefs;
+  }
+
+  /**
+   * Update user's notification preferences
+   */
+  async updatePreferences(
+    userId: string,
+    data: {
+      email_enabled?: boolean;
+      sms_enabled?: boolean;
+      push_enabled?: boolean;
+      whatsapp_enabled?: boolean;
+      grade_notifications?: boolean;
+      attendance_notifications?: boolean;
+      fee_notifications?: boolean;
+      announcement_notifications?: boolean;
+    },
+  ) {
+    // Ensure preferences exist first
+    await this.getPreferences(userId);
+
+    return this.prisma.notification_preferences.update({
+      where: { user_id: userId },
+      data: {
+        ...data,
+        updated_at: new Date(),
+      },
     });
   }
 }

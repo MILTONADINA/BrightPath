@@ -21,7 +21,7 @@ import { PageHeader } from "@/components/shared/PageHeader";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { useAuth } from "@/contexts/AuthContext";
 import { useTeacherTimetable } from "@/hooks/useTimetable";
-import { useAttendance } from "@/hooks/use-attendance";
+import { useAttendance } from "@/hooks/useAttendance";
 import { format } from "date-fns";
 import {
   Select,

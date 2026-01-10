@@ -32,6 +32,7 @@ const ROLE_CAPABILITIES: Record<string, RoleCapabilities> = {
       '/platform-admin/feature-flags',
       '/platform-admin/deployments',
       '/platform-admin/audit-logs',
+      '/platform-admin/payment-settings',
       '/platform-admin/rate-limits',
       '/platform-admin/maintenance',
       '/platform-admin/announcements',
@@ -386,23 +387,263 @@ const ROLE_CAPABILITIES: Record<string, RoleCapabilities> = {
     features: ['view_own_data', 'view_materials', 'view_own_fees'],
     actions: ['view_grades', 'view_attendance', 'view_timetable', 'download_materials', 'view_fees', 'pay_fees'],
   },
+
+  // University Roles
+  vice_chancellor: {
+    routes: [
+      '/dashboard',
+      '/university/vc/dashboard',
+      '/university/dean/dashboard',
+      '/university/registrar/dashboard',
+      '/university/lecturer/dashboard',
+      '/university/department-chair/dashboard',
+      '/reports',
+      '/analytics',
+    ],
+    features: ['view_all_university_data', 'manage_faculties', 'manage_university_staff', 'view_university_analytics'],
+    actions: ['approve_faculty_decisions', 'manage_deans', 'view_all_reports', 'broadcast_announcements'],
+  },
+  dean: {
+    routes: [
+      '/dashboard',
+      '/university/dean/dashboard',
+      '/university/lecturer/dashboard',
+      '/university/department-chair/dashboard',
+      '/reports',
+    ],
+    features: ['manage_faculty', 'view_faculty_data', 'approve_courses', 'manage_department_chairs'],
+    actions: ['approve_courses', 'manage_lecturers', 'view_faculty_reports', 'approve_grades'],
+  },
+  lecturer: {
+    routes: [
+      '/dashboard',
+      '/university/lecturer/dashboard',
+    ],
+    features: ['manage_courses', 'enter_grades', 'manage_course_materials', 'view_student_roster'],
+    actions: ['create_assessment', 'enter_grades', 'upload_materials', 'mark_attendance'],
+  },
+  registrar: {
+    routes: [
+      '/dashboard',
+      '/university/registrar/dashboard',
+    ],
+    features: ['manage_student_records', 'manage_admissions', 'process_transcripts', 'manage_graduation'],
+    actions: ['admit_student', 'create_transcript', 'manage_enrollment', 'generate_reports'],
+  },
+  department_chair: {
+    routes: [
+      '/dashboard',
+      '/university/department-chair/dashboard',
+      '/university/lecturer/dashboard',
+    ],
+    features: ['manage_department', 'assign_courses', 'manage_staff_schedule', 'view_department_analytics'],
+    actions: ['assign_instructor', 'create_section', 'view_course_reports', 'manage_curriculum'],
+  },
+
+  // TVET Roles
+  tvet_principal: {
+    routes: [
+      '/dashboard',
+      '/tvet/principal/dashboard',
+      '/tvet/instructor/dashboard',
+      '/tvet/liaison/dashboard',
+      '/tvet/hod/dashboard',
+      '/tvet/workshop/dashboard',
+      '/reports',
+      '/analytics',
+    ],
+    features: ['view_all_tvet_data', 'manage_trades', 'manage_industry_partners', 'view_tvet_analytics'],
+    actions: ['approve_placements', 'manage_instructors', 'view_all_reports', 'broadcast_announcements'],
+  },
+  tvet_instructor: {
+    routes: [
+      '/dashboard',
+      '/tvet/instructor/dashboard',
+    ],
+    features: ['manage_competency_units', 'assess_students', 'review_logbooks', 'manage_workshop'],
+    actions: ['create_assessment', 'assess_competency', 'review_logbook', 'mark_attendance'],
+  },
+  industrial_liaison: {
+    routes: [
+      '/dashboard',
+      '/tvet/liaison/dashboard',
+    ],
+    features: ['manage_industry_partners', 'manage_placements', 'track_mous', 'collect_feedback'],
+    actions: ['add_partner', 'create_placement', 'manage_mou', 'send_partner_reports'],
+  },
+  tvet_hod: {
+    routes: [
+      '/dashboard',
+      '/tvet/hod/dashboard',
+      '/tvet/instructor/dashboard',
+    ],
+    features: ['manage_trade_department', 'assign_units', 'view_trade_analytics', 'manage_instructors'],
+    actions: ['assign_instructor', 'create_unit', 'view_trade_reports', 'manage_curriculum'],
+  },
+  workshop_supervisor: {
+    routes: [
+      '/dashboard',
+      '/tvet/workshop/dashboard',
+    ],
+    features: ['manage_equipment', 'track_maintenance', 'manage_safety', 'view_usage_logs'],
+    actions: ['log_maintenance', 'update_equipment_status', 'submit_safety_check', 'checkout_equipment'],
+  },
+
+  // Support Staff Roles
+  security_officer: {
+    routes: [
+      '/dashboard',
+      '/security/dashboard',
+    ],
+    features: ['manage_visitors', 'approve_gate_passes', 'track_incidents', 'manage_patrols'],
+    actions: ['check_in_visitor', 'check_out_visitor', 'approve_pass', 'report_incident', 'start_patrol'],
+  },
+  matron: {
+    routes: [
+      '/dashboard',
+      '/matron/dashboard',
+    ],
+    features: ['manage_dormitories', 'manage_welfare', 'view_boarding_students', 'manage_boarding_schedule'],
+    actions: ['report_welfare_issue', 'resolve_welfare_issue', 'conduct_roll_call', 'manage_dormitory'],
+  },
+  warden: {
+    routes: [
+      '/dashboard',
+      '/warden/dashboard',
+    ],
+    features: ['manage_hostels', 'allocate_students', 'track_attendance', 'manage_hostel_reports'],
+    actions: ['approve_allocation', 'reject_allocation', 'conduct_roll_call', 'generate_report'],
+  },
+
+  // University DVC Role
+  dvc: {
+    routes: [
+      '/dashboard',
+      '/university/dvc/dashboard',
+      '/university/vc/dashboard',
+      '/university/dean/dashboard',
+      '/reports',
+      '/analytics',
+    ],
+    features: ['view_all_academic_data', 'manage_research', 'manage_thesis', 'view_quality_metrics'],
+    actions: ['approve_thesis', 'review_research', 'generate_academic_reports', 'set_quality_standards'],
+  },
+  librarian: {
+    routes: [
+      '/dashboard',
+      '/librarian/dashboard',
+      '/library',
+    ],
+    features: ['manage_library', 'manage_catalog', 'process_loans', 'view_library_reports'],
+    actions: ['add_book', 'issue_book', 'return_book', 'send_overdue_reminder', 'generate_report'],
+  },
+  bursar: {
+    routes: [
+      '/dashboard',
+      '/bursar/dashboard',
+      '/finance/dashboard',
+      '/finance/invoices',
+      '/finance/payments-receipts',
+    ],
+    features: ['manage_fees', 'process_payments', 'view_financial_reports', 'manage_outstanding'],
+    actions: ['record_payment', 'issue_invoice', 'send_reminder', 'generate_statement', 'reconcile'],
+  },
+  alumni_officer: {
+    routes: [
+      '/dashboard',
+      '/alumni/dashboard',
+    ],
+    features: ['manage_alumni', 'manage_events', 'track_donations', 'manage_outreach'],
+    actions: ['add_alumni', 'create_event', 'record_donation', 'send_newsletter'],
+  },
+  sports_coach: {
+    routes: [
+      '/dashboard',
+      '/sports/dashboard',
+    ],
+    features: ['manage_teams', 'schedule_events', 'track_results', 'manage_training'],
+    actions: ['create_team', 'schedule_match', 'record_result', 'manage_roster'],
+  },
+  lab_technician: {
+    routes: [
+      '/dashboard',
+      '/lab/dashboard',
+    ],
+    features: ['manage_equipment', 'schedule_maintenance', 'manage_inventory', 'track_safety'],
+    actions: ['update_equipment_status', 'schedule_maintenance', 'complete_maintenance', 'update_inventory'],
+  },
+  transport_officer: {
+    routes: [
+      '/dashboard',
+      '/transport/dashboard',
+    ],
+    features: ['manage_fleet', 'manage_routes', 'schedule_trips', 'track_fuel'],
+    actions: ['schedule_trip', 'update_trip_status', 'log_fuel', 'manage_vehicle'],
+  },
+  procurement_officer: {
+    routes: [
+      '/dashboard',
+      '/procurement/dashboard',
+    ],
+    features: ['manage_requisitions', 'manage_purchase_orders', 'manage_suppliers', 'view_analytics'],
+    actions: ['create_requisition', 'approve_requisition', 'create_po', 'manage_vendor'],
+  },
+  maintenance_officer: {
+    routes: [
+      '/dashboard',
+      '/maintenance/dashboard',
+    ],
+    features: ['manage_work_orders', 'manage_facilities', 'schedule_maintenance', 'manage_supplies'],
+    actions: ['create_work_order', 'update_status', 'complete_work_order', 'manage_facility'],
+  },
+  catering_manager: {
+    routes: [
+      '/dashboard',
+      '/catering/dashboard',
+    ],
+    features: ['manage_menu', 'manage_inventory', 'track_dietary', 'manage_orders'],
+    actions: ['create_menu', 'update_inventory', 'process_order', 'manage_suppliers'],
+  },
+  it_support: {
+    routes: [
+      '/dashboard',
+      '/it/dashboard',
+    ],
+    features: ['manage_tickets', 'manage_devices', 'monitor_network', 'manage_security'],
+    actions: ['create_ticket', 'resolve_ticket', 'manage_device', 'update_status'],
+  },
+  store_keeper: {
+    routes: [
+      '/dashboard',
+      '/stores/dashboard',
+    ],
+    features: ['manage_inventory', 'track_transactions', 'process_requisitions', 'generate_reports'],
+    actions: ['stock_in', 'stock_out', 'approve_requisition', 'adjust_inventory'],
+  },
 };
 
 export function useCapabilities() {
-  const { roles, hasRole, hasAnyRole } = useAuth();
+  const { roles, hasRole } = useAuth();
   const { hasFeature } = useEntitlements();
 
   const capabilities = useMemo(() => {
     const userRolesRaw = roles.map((r) => r.role);
 
-    // Role precedence: owner and platform_admin are exclusive UIs
+    // Role precedence: owner and platform_admin get their exclusive dashboards,
+    // but still have access to other roles' routes if they have multiple roles
     const userRoles = (() => {
-      if (userRolesRaw.includes("school_owner")) return ["school_owner"];
-      if (userRolesRaw.includes("platform_admin")) return ["platform_admin"];
-      if (userRolesRaw.includes("owner")) return ["school_owner"]; // Legacy fallback
+      // Cast to string[] to allow normalization of 'owner' to 'school_owner'
+      const normalizedRoles: string[] = [...userRolesRaw];
       
-      // Roles are already normalized in AuthContext
-      return userRolesRaw;
+      // Normalize 'owner' to 'school_owner' for capability lookup
+      const normalizedIndex = normalizedRoles.indexOf("owner");
+      if (normalizedIndex !== -1) {
+        normalizedRoles[normalizedIndex] = "school_owner";
+      }
+      
+      // For platform_admin, they get exclusive UI but can still have other roles
+      // For school_owner, they also get exclusive owner UI but may have admin/teacher etc
+      return [...new Set(normalizedRoles)]; // Dedupe in case of normalization duplicates
     })();
 
     // Merge capabilities from selected user roles
@@ -457,6 +698,41 @@ export function useCapabilities() {
     if (hasRole("admin") && hasRole("principal")) return "/admin/dashboard";
     if (hasRole("admin") || hasRole("school_admin")) return "/admin/dashboard";
     if (hasRole("principal")) return "/principal/dashboard";
+
+    // University Roles (hierarchy: VC > Dean > Dept Chair > Lecturer > Registrar)
+    if (hasRole("vice_chancellor")) return "/university/vc/dashboard";
+    if (hasRole("dean")) return "/university/dean/dashboard";
+    if (hasRole("department_chair")) return "/university/department-chair/dashboard";
+    if (hasRole("registrar")) return "/university/registrar/dashboard";
+    if (hasRole("lecturer")) return "/university/lecturer/dashboard";
+
+    // TVET Roles (hierarchy: Principal > HOD > Liaison > Instructor > Workshop)
+    if (hasRole("tvet_principal")) return "/tvet/principal/dashboard";
+    if (hasRole("tvet_hod")) return "/tvet/hod/dashboard";
+    if (hasRole("industrial_liaison")) return "/tvet/liaison/dashboard";
+    if (hasRole("tvet_instructor")) return "/tvet/instructor/dashboard";
+    if (hasRole("workshop_supervisor")) return "/tvet/workshop/dashboard";
+
+    // Support Staff Roles
+    if (hasRole("security_officer")) return "/security/dashboard";
+    if (hasRole("matron")) return "/matron/dashboard";
+    if (hasRole("warden")) return "/warden/dashboard";
+
+    // DVC (University)
+    if (hasRole("dvc")) return "/university/dvc/dashboard";
+
+    // Additional Support Staff
+    if (hasRole("librarian")) return "/librarian/dashboard";
+    if (hasRole("bursar")) return "/bursar/dashboard";
+    if (hasRole("alumni_officer")) return "/alumni/dashboard";
+    if (hasRole("sports_coach")) return "/sports/dashboard";
+    if (hasRole("lab_technician")) return "/lab/dashboard";
+    if (hasRole("transport_officer")) return "/transport/dashboard";
+    if (hasRole("procurement_officer")) return "/procurement/dashboard";
+    if (hasRole("maintenance_officer")) return "/maintenance/dashboard";
+    if (hasRole("catering_manager")) return "/catering/dashboard";
+    if (hasRole("it_support")) return "/it/dashboard";
+    if (hasRole("store_keeper")) return "/stores/dashboard";
 
     if (hasRole("exam_officer")) return "/exam/dashboard";
     if (hasRole("hod")) return "/hod/dashboard";

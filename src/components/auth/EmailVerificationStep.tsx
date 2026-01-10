@@ -1,11 +1,16 @@
 import { useState, useEffect, useRef } from "react";
-import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+
 import CircularProgress from "@mui/material/CircularProgress";
 import ErrorIcon from "@mui/icons-material/Error";
 import MailIcon from "@mui/icons-material/Mail";
-import { useNavigate } from "react-router-dom";
-import { useToast } from "@/hooks/use-toast";
-import { supabase } from "@/integrations/supabase/client";
+
+import { useToast } from "@/hooks/useToast";
+import {
+  generateVerificationCode,
+  verifyEmailCode as verifyEmailCodeApi,
+  resendVerificationCode,
+} from "@/lib/api/verification";
+import { sendVerificationEmail } from "@/lib/services/edgeFunctionService";
 import {
     Card,
     CardContent,
@@ -41,16 +46,73 @@ export function EmailVerificationStep({
     const [resendCooldown, setResendCooldown] = useState(0);
     const [codeGenerated, setCodeGenerated] = useState(false);
     const { toast } = useToast();
-    const navigate = useNavigate();
+
     const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
 
     // Generate initial verification code on mount
     useEffect(() => {
+        const generateAndSendCode = async () => {
+            setIsResending(true);
+            setError(null);
+    
+            try {
+                const responseData = await generateVerificationCode(userId, email);
+    
+                if (!responseData) {
+                    throw new Error("No data returned from code generation");
+                }
+    
+                if (!responseData.success) {
+                    throw new Error(responseData.message || "Failed to generate code");
+                }
+    
+                // Send email via Edge Function
+                if (responseData.code) {
+                    try {
+                        await sendVerificationEmail({
+                            to: email,
+                            code: responseData.code,
+                            firstName: email.split('@')[0], // Extract name from email as fallback
+                        });
+                    } catch (emailErr) {
+                        console.error('Email sending error:', emailErr);
+                        // Continue - code is still valid
+                    }
+                }
+    
+                // In development, log the code to console
+                if (import.meta.env.DEV && responseData.code) {
+                    const { prodConsole } = await import("@/lib/production-logger");
+                    prodConsole.info(`Verification code for ${email}: ${responseData.code}`);
+                }
+    
+                setCodeGenerated(true);
+                toast({
+                    title: "Verification Code Sent",
+                    description: `A 6-digit code has been sent to ${email}`,
+                });
+            } catch (err) {
+                const { prodConsole } = await import("@/lib/production-logger");
+                prodConsole.error("Failed to generate verification code:", err);
+                setError(
+                    err instanceof Error
+                        ? err.message
+                        : "Failed to send verification code"
+                );
+                toast({
+                    title: "Error",
+                    description: "Failed to send verification code. Please try again.",
+                    variant: "destructive",
+                });
+            } finally {
+                setIsResending(false);
+            }
+        };
+
         if (!codeGenerated) {
             generateAndSendCode();
         }
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [codeGenerated]);
+    }, [codeGenerated, email, userId, toast]);
 
     // Countdown timer for resend cooldown
     useEffect(() => {
@@ -62,89 +124,7 @@ export function EmailVerificationStep({
         }
     }, [resendCooldown]);
 
-    const generateAndSendCode = async () => {
-        setIsResending(true);
-        setError(null);
 
-        try {
-            const { data, error: rpcError } = await supabase.rpc(
-                "generate_verification_code",
-                {
-                    p_user_id: userId,
-                    p_email: email,
-                }
-            );
-
-            if (rpcError) throw rpcError;
-
-            if (!data) {
-                throw new Error("No data returned from code generation");
-            }
-
-            // Type assertion for the RPC response
-            const responseData = data as {
-                success: boolean;
-                code?: string;
-                error?: string;
-                message?: string;
-            };
-
-            if (!responseData.success) {
-                throw new Error(responseData.message || "Failed to generate code");
-            }
-
-            // Send email via Edge Function
-            if (responseData.code) {
-                try {
-                    const { data: emailData, error: emailError } = await supabase.functions.invoke(
-                        'send-verification-email',
-                        {
-                            body: {
-                                to: email,
-                                code: responseData.code,
-                                firstName: email.split('@')[0], // Extract name from email as fallback
-                            },
-                        }
-                    );
-
-                    if (emailError) {
-                        console.error('Email sending failed:', emailError);
-                        // Don't throw - code is still valid even if email fails
-                    }
-                } catch (emailErr) {
-                    console.error('Email sending error:', emailErr);
-                    // Continue - code is still valid
-                }
-            }
-
-            // In development, log the code to console
-            if (import.meta.env.DEV && responseData.code) {
-                const { prodConsole } = await import("@/lib/production-logger");
-                prodConsole.info(`Verification code for ${email}: ${responseData.code}`);
-            }
-
-            setCodeGenerated(true);
-            toast({
-                title: "Verification Code Sent",
-                description: `A 6-digit code has been sent to ${email}`,
-            });
-        } catch (err) {
-            const { prodConsole } = await import("@/lib/production-logger");
-            prodConsole.error("Failed to generate verification code:", err);
-            setError(
-                err instanceof Error
-                    ? err.message
-                    : "Failed to send verification code"
-            );
-            toast({
-                title: "Error",
-                description: "Failed to send verification code. Please try again.",
-                variant: "destructive",
-            });
-        } finally {
-            setIsResending(false);
-        }
-    };
 
     const handleCodeChange = (index: number, value: string) => {
         // Only allow digits
@@ -207,25 +187,11 @@ export function EmailVerificationStep({
         setError(null);
 
         try {
-            const { data, error: rpcError } = await supabase.rpc("verify_email_code", {
-                p_user_id: userId,
-                p_email: email,
-                p_code: codeString,
-            });
+            const responseData = await verifyEmailCodeApi(userId, email, codeString);
 
-            if (rpcError) throw rpcError;
-
-            if (!data) {
+            if (!responseData) {
                 throw new Error("No response from verification");
             }
-
-            // Type assertion for the RPC response
-            const responseData = data as {
-                success: boolean;
-                error?: string;
-                message?: string;
-                attempts_remaining?: number;
-            };
 
             if (responseData.success) {
                 toast({
@@ -282,22 +248,7 @@ export function EmailVerificationStep({
         setError(null);
 
         try {
-            const { data, error: rpcError } = await supabase.rpc(
-                "resend_verification_code",
-                {
-                    p_user_id: userId,
-                    p_email: email,
-                }
-            );
-
-            if (rpcError) throw rpcError;
-
-            const responseData = data as {
-                success: boolean;
-                error?: string;
-                message?: string;
-                retry_after_seconds?: number;
-            };
+            const responseData = await resendVerificationCode(userId, email);
 
             if (responseData.success) {
                 // Clear current code
@@ -375,7 +326,7 @@ export function EmailVerificationStep({
                     >
                         {code.map((digit, index) => (
                             <Input
-                                key={index}
+                                key={`code-input-${index}`}
                                 id={`code-${index}`}
                                 ref={(el) => (inputRefs.current[index] = el)}
                                 type="text"

@@ -1,13 +1,16 @@
 /**
  * Typed API Client
- * Wrapper around Supabase that automatically converts between
- * snake_case (database) and camelCase (TypeScript)
+ *
+ * Generic resource handler that wraps backendApi with automatic
+ * camelCase/snake_case conversion.
+ *
+ * All endpoints are authenticated via JWT - tenant context is derived from token.
  *
  * @example
  * import { api } from '@/lib/api';
  *
  * // Fetch with automatic camelCase conversion
- * const years = await api.academicYears.list();
+ * const { data: years } = await api.academicYears.list();
  * console.log(years[0].tenantId); // camelCase!
  *
  * // Insert with automatic snake_case conversion
@@ -19,13 +22,13 @@
  * });
  */
 
-import { supabase } from "@/integrations/supabase/client";
+import { backendApi } from './backendApi';
 import {
   snakeToCamel,
   camelToSnake,
   type SnakeToCamelObject,
   type CamelToSnakeObject,
-} from "@/lib/caseTransformer";
+} from '@/lib/caseTransformer';
 import type {
   AcademicYear,
   Term,
@@ -40,11 +43,12 @@ import type {
   Grade,
   AttendanceSession,
   AttendanceRecord,
-} from "@/types/models";
+} from '@/types/models';
+import type { CreateStudentInput, UpdateStudentInput } from './students';
 
-// ============================================
-// Generic API Response Types
-// ============================================
+// ============================================================================
+// GENERIC API RESPONSE TYPES
+// ============================================================================
 
 export interface ApiResponse<T> {
   data: T | null;
@@ -57,56 +61,21 @@ export interface ApiListResponse<T> {
   count?: number;
 }
 
-// ============================================
-// Generic Query Builder
-// ============================================
+// ============================================================================
+// RESOURCE BUILDER
+// ============================================================================
 
 /**
- * Execute a Supabase query and convert the result to camelCase
- */
-async function executeQuery<TDb, TCamel = SnakeToCamelObject<TDb>>(
-  query: PromiseLike<{ data: TDb | null; error: Error | null }>
-): Promise<ApiResponse<TCamel>> {
-  const { data, error } = await query;
-  return {
-    data: data ? (snakeToCamel(data) as TCamel) : null,
-    error,
-  };
-}
-
-/**
- * Execute a Supabase query that returns an array and convert to camelCase
- */
-async function executeListQuery<TDb, TCamel = SnakeToCamelObject<TDb>>(
-  query: PromiseLike<{
-    data: TDb[] | null;
-    error: Error | null;
-    count?: number | null;
-  }>
-): Promise<ApiListResponse<TCamel>> {
-  const { data, error, count } = await query;
-  return {
-    data: data ? (snakeToCamel(data) as TCamel[]) : [],
-    error,
-    count: count ?? undefined,
-  };
-}
-
-// ============================================
-// Resource Builders
-// ============================================
-
-/**
- * Create a typed resource handler for a database table
+ * Create a typed resource handler for a backend endpoint.
  */
 function createResource<
-  TModel extends Record<string, unknown>,
+  TModel extends object,
   TInsert extends Partial<TModel> = Partial<TModel>,
   TUpdate extends Partial<TModel> = Partial<TModel>
->(tableName: string) {
+>(resourcePath: string) {
   return {
     /**
-     * Get all records
+     * Get all records.
      */
     async list(options?: {
       limit?: number;
@@ -114,157 +83,187 @@ function createResource<
       orderBy?: keyof TModel;
       ascending?: boolean;
     }): Promise<ApiListResponse<TModel>> {
-      let query = supabase.from(tableName).select("*", { count: "exact" });
+      try {
+        const params: Record<string, unknown> = {};
+        if (options?.limit) params.limit = options.limit;
+        if (options?.offset) params.offset = options.offset;
+        if (options?.orderBy) {
+          params.orderBy = String(options.orderBy).replace(
+            /[A-Z]/g,
+            (l) => `_${l.toLowerCase()}`
+          );
+          params.ascending = options.ascending ?? true;
+        }
 
-      if (options?.limit) {
-        query = query.limit(options.limit);
+        const { data } = await backendApi.get<TModel[]>(resourcePath, {
+          params,
+        });
+        return {
+          data: data.map((item) => snakeToCamel(item) as TModel),
+          error: null,
+        };
+      } catch (err) {
+        return { data: [], error: err as Error };
       }
-      if (options?.offset) {
-        query = query.range(
-          options.offset,
-          options.offset + (options.limit || 10) - 1
-        );
-      }
-      if (options?.orderBy) {
-        const snakeKey = options.orderBy
-          .toString()
-          .replace(/[A-Z]/g, (l) => `_${l.toLowerCase()}`);
-        query = query.order(snakeKey, { ascending: options.ascending ?? true });
-      }
-
-      return executeListQuery(query);
     },
 
     /**
-     * Get a single record by ID
+     * Get a single record by ID.
      */
     async get(id: string): Promise<ApiResponse<TModel>> {
-      return executeQuery(
-        supabase.from(tableName).select("*").eq("id", id).single()
-      );
+      try {
+        const { data } = await backendApi.get<TModel>(`${resourcePath}/${id}`);
+        return { data: snakeToCamel(data) as TModel, error: null };
+      } catch (err) {
+        return { data: null, error: err as Error };
+      }
     },
 
     /**
-     * Create a new record
+     * Create a new record.
      */
     async create(data: TInsert): Promise<ApiResponse<TModel>> {
-      const snakeData = camelToSnake(data);
-      return executeQuery(
-        supabase
-          .from(tableName)
-          .insert(snakeData as Record<string, unknown>)
-          .select()
-          .single()
-      );
+      try {
+        const snakeData = camelToSnake(data);
+        const { data: result } = await backendApi.post<TModel>(
+          resourcePath,
+          snakeData
+        );
+        return { data: snakeToCamel(result) as TModel, error: null };
+      } catch (err) {
+        return { data: null, error: err as Error };
+      }
     },
 
     /**
-     * Update a record by ID
+     * Update a record by ID.
      */
     async update(id: string, data: TUpdate): Promise<ApiResponse<TModel>> {
-      const snakeData = camelToSnake(data);
-      return executeQuery(
-        supabase
-          .from(tableName)
-          .update(snakeData as Record<string, unknown>)
-          .eq("id", id)
-          .select()
-          .single()
-      );
+      try {
+        const snakeData = camelToSnake(data);
+        const { data: result } = await backendApi.patch<TModel>(
+          `${resourcePath}/${id}`,
+          snakeData
+        );
+        return { data: snakeToCamel(result) as TModel, error: null };
+      } catch (err) {
+        return { data: null, error: err as Error };
+      }
     },
 
     /**
-     * Delete a record by ID
+     * Delete a record by ID.
      */
     async delete(id: string): Promise<{ error: Error | null }> {
-      const { error } = await supabase.from(tableName).delete().eq("id", id);
-      return { error };
+      try {
+        await backendApi.delete(`${resourcePath}/${id}`);
+        return { error: null };
+      } catch (err) {
+        return { error: err as Error };
+      }
     },
 
     /**
-     * Find records matching a filter
+     * Find records matching a filter.
      */
     async find(
       filters: Partial<TModel>,
-      options?: { limit?: number; orderBy?: keyof TModel; ascending?: boolean }
+      options?: {
+        limit?: number;
+        orderBy?: keyof TModel;
+        ascending?: boolean;
+      }
     ): Promise<ApiListResponse<TModel>> {
-      let query = supabase.from(tableName).select("*");
+      try {
+        const snakeFilters = camelToSnake(filters) as Record<string, unknown>;
+        const params: Record<string, unknown> = { ...snakeFilters };
 
-      // Apply filters
-      const snakeFilters = camelToSnake(filters) as Record<string, unknown>;
-      for (const [key, value] of Object.entries(snakeFilters)) {
-        if (value !== undefined) {
-          query = query.eq(key, value);
+        if (options?.limit) params.limit = options.limit;
+        if (options?.orderBy) {
+          params.orderBy = String(options.orderBy).replace(
+            /[A-Z]/g,
+            (l) => `_${l.toLowerCase()}`
+          );
+          params.ascending = options.ascending ?? true;
         }
-      }
 
-      if (options?.limit) {
-        query = query.limit(options.limit);
+        const { data } = await backendApi.get<TModel[]>(resourcePath, {
+          params,
+        });
+        return {
+          data: data.map((item) => snakeToCamel(item) as TModel),
+          error: null,
+        };
+      } catch (err) {
+        return { data: [], error: err as Error };
       }
-      if (options?.orderBy) {
-        const snakeKey = options.orderBy
-          .toString()
-          .replace(/[A-Z]/g, (l) => `_${l.toLowerCase()}`);
-        query = query.order(snakeKey, { ascending: options.ascending ?? true });
-      }
-
-      return executeListQuery(query);
     },
   };
 }
 
-// ============================================
-// Typed API Instance
-// ============================================
+// ============================================================================
+// TYPED API INSTANCE
+// ============================================================================
 
 export const api = {
   // Core entities
-  academicYears: createResource<AcademicYear>("academic_years"),
-  terms: createResource<Term>("terms"),
-  schools: createResource<School>("schools"),
+  academicYears: createResource<AcademicYear>('/academics/years'),
+  terms: createResource<Term>('/academics/terms'),
+  schools: createResource<School>('/admin/schools'),
 
   // Users & Profiles
-  profiles: createResource<Profile>("profiles"),
+  profiles: createResource<Profile>('/users/profiles'),
 
   // Students
-  students: createResource<Student>("students"),
-  classSections: createResource<ClassSection>("class_sections"),
-  courses: createResource<Course>("courses"),
+  students: createResource<Student, CreateStudentInput, UpdateStudentInput>('/students'),
+  classSections: createResource<ClassSection>('/academics/classes'),
+  courses: createResource<Course>('/academics/courses'),
 
   // Academics
-  assessments: createResource<Assessment>("assessments"),
-  grades: createResource<Grade>("grades"),
+  assessments: createResource<Assessment>('/assessments'),
+  grades: createResource<Grade>('/grades'),
 
   // Attendance
-  attendanceSessions: createResource<AttendanceSession>("attendance_sessions"),
-  attendanceRecords: createResource<AttendanceRecord>("attendance_records"),
+  attendanceSessions: createResource<AttendanceSession>('/attendance/sessions'),
+  attendanceRecords: createResource<AttendanceRecord>('/attendance/records'),
 
   // Finance
-  invoices: createResource<Invoice>("invoices"),
-  payments: createResource<Payment>("payments"),
+  invoices: createResource<Invoice>('/finance/invoices'),
+  payments: createResource<Payment>('/finance/payments'),
 
-  // Raw access for custom queries
+  // Raw access for custom queries via backendApi
   raw: {
     /**
-     * Execute a custom query with camelCase conversion
+     * Execute a custom GET request with camelCase conversion.
      */
     async query<T>(
-      queryFn: (
-        client: typeof supabase
-      ) => PromiseLike<{ data: T | null; error: Error | null }>
+      path: string,
+      params?: Record<string, unknown>
     ): Promise<ApiResponse<SnakeToCamelObject<T>>> {
-      return executeQuery(queryFn(supabase));
+      try {
+        const { data } = await backendApi.get<T>(path, { params });
+        return { data: snakeToCamel(data) as SnakeToCamelObject<T>, error: null };
+      } catch (err) {
+        return { data: null, error: err as Error };
+      }
     },
 
     /**
-     * Execute a custom list query with camelCase conversion
+     * Execute a custom GET request for list with camelCase conversion.
      */
     async queryList<T>(
-      queryFn: (
-        client: typeof supabase
-      ) => PromiseLike<{ data: T[] | null; error: Error | null }>
+      path: string,
+      params?: Record<string, unknown>
     ): Promise<ApiListResponse<SnakeToCamelObject<T>>> {
-      return executeListQuery(queryFn(supabase));
+      try {
+        const { data } = await backendApi.get<T[]>(path, { params });
+        return {
+          data: data.map((item) => snakeToCamel(item) as SnakeToCamelObject<T>),
+          error: null,
+        };
+      } catch (err) {
+        return { data: [], error: err as Error };
+      }
     },
   },
 };

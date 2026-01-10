@@ -1,11 +1,13 @@
 import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import * as tenantApi from "@/lib/api/tenant";
 import { useAuth } from "@/contexts/AuthContext";
-import { Database } from "@/integrations/supabase/types";
 import React from "react";
 
-type TenantTier = Database["public"]["Enums"]["tenant_tier"];
-type FeatureFlag = Database["public"]["Tables"]["feature_flags"]["Row"];
+// Re-export types from API
+export type { TenantInfo, FeatureFlag } from "@/lib/api/tenant";
+
+// Local type definition for tenant tiers
+type TenantTier = 'free' | 'silver' | 'gold' | 'platinum' | 'diamond' | 'custom';
 
 // Feature tier requirements mapping
 const FEATURE_TIERS: Record<string, TenantTier> = {
@@ -56,22 +58,7 @@ export function useFeatureFlags() {
     queryKey: ["tenant", profile?.tenant_id],
     queryFn: async () => {
       if (!profile?.tenant_id) return null;
-
-      const { data, error } = await supabase
-        .from("tenants")
-        .select(`
-          id,
-          name,
-          tier,
-          active,
-          trial_ends_at,
-          billing_cycle,
-          created_at
-        `)
-        .eq("id", profile.tenant_id)
-        .maybeSingle();
-
-      if (error) throw error;
+      const data = await tenantApi.fetchTenantInfo(profile.tenant_id);
       if (!data) throw new Error("Tenant subscription not found");
       return data;
     },
@@ -82,19 +69,7 @@ export function useFeatureFlags() {
   const { data: featureFlags, isLoading: flagsLoading } = useQuery({
     queryKey: ["feature_flags"],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("feature_flags")
-        .select(`
-          id,
-          name,
-          description,
-          tier_required,
-          created_at
-        `)
-        .limit(100);
-
-      if (error) throw error;
-      return data;
+      return tenantApi.fetchAllFeatureFlags();
     },
   });
 
@@ -113,11 +88,11 @@ export function useFeatureFlags() {
       const requiredTier = FEATURE_TIERS[featureName];
       if (!requiredTier) return true; // Unknown features default to enabled
       
-      return TIER_HIERARCHY[tenant.tier] >= TIER_HIERARCHY[requiredTier];
+      return TIER_HIERARCHY[tenant.tier as TenantTier] >= TIER_HIERARCHY[requiredTier];
     }
 
     // Compare tenant tier with required tier
-    return TIER_HIERARCHY[tenant.tier] >= TIER_HIERARCHY[flag.tier_required];
+    return TIER_HIERARCHY[tenant.tier as TenantTier] >= TIER_HIERARCHY[flag.tier_required as TenantTier];
   };
 
   /**
@@ -127,7 +102,7 @@ export function useFeatureFlags() {
     if (!tenant || !featureFlags) return [];
 
     return featureFlags
-      .filter((flag) => TIER_HIERARCHY[tenant.tier] >= TIER_HIERARCHY[flag.tier_required])
+      .filter((flag) => TIER_HIERARCHY[tenant.tier as TenantTier] >= TIER_HIERARCHY[flag.tier_required as TenantTier])
       .map((flag) => flag.name);
   };
 
@@ -138,8 +113,8 @@ export function useFeatureFlags() {
     if (!tenant) return null;
 
     return {
-      tier: tenant.tier,
-      tierLevel: TIER_HIERARCHY[tenant.tier],
+      tier: tenant.tier as TenantTier,
+      tierLevel: TIER_HIERARCHY[tenant.tier as TenantTier],
       isActive: tenant.active,
       trialEndsAt: tenant.trial_ends_at,
       billingCycle: tenant.billing_cycle,

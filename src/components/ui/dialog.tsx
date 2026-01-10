@@ -34,9 +34,25 @@ export const Dialog = ({
   );
 };
 
-export const DialogTrigger = ({ children, onClick, ...props }: { children: React.ReactNode; onClick?: () => void }) => (
-  <div onClick={onClick} {...props}>{children}</div>
-);
+import { Slot } from "@radix-ui/react-slot";
+
+// ... (other imports)
+
+export const DialogTrigger = ({
+  children,
+  onClick,
+  asChild,
+  ...props
+}: {
+  children: React.ReactNode;
+  onClick?: () => void;
+  asChild?: boolean;
+} & React.HTMLAttributes<HTMLDivElement>) => {
+  const Comp = asChild ? Slot : "div";
+  return (
+    <Comp onClick={onClick} {...props}>{children}</Comp>
+  );
+};
 
 export const DialogContent = ({ children, className, ...props }: { children: React.ReactNode; className?: string }) => (
   <MuiDialogContent className={className} {...props}>

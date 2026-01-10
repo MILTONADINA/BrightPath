@@ -15,7 +15,7 @@ export class CommunicationService {
   ) {}
 
   // Messages
-  async getMessages(tenantId: string, userId: string, query?: any) {
+  async getMessages(_tenantId: string, userId: string, _query?: unknown) {
     return this.messagesService.findAll(userId);
   }
 
@@ -28,28 +28,39 @@ export class CommunicationService {
     recipient_type?: string;
     priority?: string;
   }) {
-    const { sender_id, subject, body, recipients = [], recipient_type = 'individual', priority } = data;
+    const {
+      sender_id,
+      subject,
+      body,
+      recipients = [],
+      recipient_type = 'individual',
+      priority,
+    } = data;
     return this.messagesService.create(
-      { 
-        subject, 
-        body, 
-        recipients, 
-        recipient_type: recipient_type as 'individual' | 'role' | 'class' | 'all',
+      {
+        subject,
+        body,
+        recipients,
+        recipient_type: recipient_type as
+          | 'individual'
+          | 'role'
+          | 'class'
+          | 'all',
         priority: priority as 'low' | 'normal' | 'high' | 'urgent' | undefined,
       },
       sender_id,
     );
   }
 
-  async getMessage(id: string, tenantId: string, userId: string) {
+  async getMessage(id: string, _tenantId: string, _userId: string) {
     return this.messagesService.findOne(id);
   }
 
   async updateMessage(
     id: string,
     data: Partial<{ subject: string; body: string }>,
-    tenantId: string,
-    userId: string,
+    _tenantId: string,
+    _userId: string,
   ) {
     // MessagesService doesn't have update, so we'll use Prisma directly
     return this.prisma.messages.update({
@@ -61,7 +72,7 @@ export class CommunicationService {
     });
   }
 
-  async deleteMessage(id: string, tenantId: string, userId: string) {
+  async deleteMessage(id: string, _tenantId: string, _userId: string) {
     // MessagesService doesn't have delete, so we'll use Prisma directly
     return this.prisma.messages.delete({
       where: { id },
@@ -69,15 +80,14 @@ export class CommunicationService {
   }
 
   // Announcements
-  async getAnnouncements(tenantId: string, query?: any) {
+  async getAnnouncements(tenantId: string, _query?: unknown) {
     // Get user from tenantId - this is a simplified approach
     // In production, you'd get userId from the request
     const user = await this.prisma.public_users.findFirst({
       where: { tenant_id: tenantId },
     });
     if (!user) return [];
-    
-    return this.announcementsService.findAll(user.id, query?.targetAudience);
+    return this.announcementsService.findAll(user.id);
   }
 
   async createAnnouncement(data: {
@@ -94,26 +104,26 @@ export class CommunicationService {
         title,
         content,
         target_audience: target_audience || 'all',
-        priority: (priority || 'normal') as string,
+        priority: priority || 'normal',
         publish_at: new Date(), // Required by Prisma schema
       } as Prisma.announcementsUncheckedCreateInput,
       created_by,
     );
   }
 
-  async getAnnouncement(id: string, tenantId: string) {
+  async getAnnouncement(id: string, _tenantId: string) {
     return this.announcementsService.findOne(id);
   }
 
   async updateAnnouncement(
     id: string,
     data: Partial<{ title: string; content: string; target_audience: string }>,
-    tenantId: string,
+    _tenantId: string,
   ) {
     return this.announcementsService.update(id, data);
   }
 
-  async deleteAnnouncement(id: string, tenantId: string) {
+  async deleteAnnouncement(id: string, _tenantId: string) {
     return this.announcementsService.remove(id);
   }
 
@@ -130,8 +140,8 @@ export class CommunicationService {
     return { success: true, count: ids.length };
   }
 
-  // Broadcasts
-  async sendBroadcast(data: {
+  // Broadcasts (stub - no async needed)
+  sendBroadcast(_data: {
     tenant_id: string;
     sender_id: string;
     message: string;

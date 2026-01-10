@@ -6,7 +6,7 @@ import PeopleIcon from "@mui/icons-material/People";
 import TimelineIcon from "@mui/icons-material/Timeline";
 import WarningIcon from "@mui/icons-material/Warning";
 import { PageHeader } from "@/components/shared/PageHeader";
-import { useMedicalRecords } from "@/hooks/use-medical-records";
+import { useMedicalRecords } from "@/hooks/useMedicalRecords";
 import { useClinicVisits } from "@/hooks/useClinicVisits";
 import { Button } from "@/components/ui/button";
 import { useNavigate } from "react-router-dom";

@@ -13,7 +13,7 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Separator } from "@/components/ui/separator";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { supabase } from "@/integrations/supabase/client";
+import { updatePassword } from "@/lib/services/authService";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 import { useSecuritySettings } from "@/hooks/useSecuritySettings";
@@ -100,11 +100,7 @@ export function SecuritySettings() {
     }
 
     try {
-      const { error } = await supabase.auth.updateUser({
-        password: passwordSettings.newPassword
-      });
-
-      if (error) throw error;
+      await updatePassword(passwordSettings.newPassword);
 
       toast.success("Password changed successfully");
       setPasswordSettings({
@@ -206,7 +202,7 @@ export function SecuritySettings() {
               </div>
             </div>
             
-            <Button onClick={handlePasswordChange} className="w-full h-11 sm:h-10 md:h-10 min-h-[52px] sm:min-h-[44px] touch-manipulation">
+            <Button onClick={handlePasswordChange} className="w-full h-11 sm:h-10 md:h-10 min-h-[52px] sm:touch-target-sm">
               <VpnKeyIcon className="h-4 w-4 sm:h-3 sm:w-3 mr-2" />
               Change Password
             </Button>

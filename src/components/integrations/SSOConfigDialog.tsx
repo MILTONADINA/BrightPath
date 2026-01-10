@@ -30,6 +30,7 @@ import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
+import { signInWithOAuth } from "@/lib/services/authService";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 interface SSOConfigDialogProps {
@@ -208,19 +209,14 @@ export function SSOConfigDialog({ open, onOpenChange }: SSOConfigDialogProps) {
 
   // Test OAuth connection
   const handleTestOAuth = async () => {
-    if (oauthFormData.provider === "google" || oauthFormData.provider === "microsoft") {
+    if (oauthFormData.provider === "google" || oauthFormData.provider === "azure") {
       // For built-in providers, redirect to OAuth flow
       setIsTesting(true);
       try {
-        const { error } = await supabase.auth.signInWithOAuth({
-          provider: oauthFormData.provider as "google" | "microsoft",
-          options: {
-            redirectTo: `${window.location.origin}/auth/callback`,
-            skipBrowserRedirect: false,
-          },
-        });
-
-        if (error) throw error;
+        await signInWithOAuth(
+          oauthFormData.provider as "google" | "azure",
+          { redirectTo: `${window.location.origin}/auth/callback` }
+        );
         toast.success("Redirecting to OAuth provider...");
       } catch (error) {
         const errorMessage = error instanceof Error ? error.message : "Connection test failed";

@@ -166,7 +166,7 @@ class OfflineQueueManager {
   /**
    * Get cached data
    */
-  async getCachedData<T = any>(key: string): Promise<T | null> {
+  async getCachedData<T = unknown>(key: string): Promise<T | null> {
     if (!this.db) await this.init();
     
     const entry = await this.db!.get('cache', key);

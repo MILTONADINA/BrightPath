@@ -3,106 +3,32 @@
  *
  * Provides CRUD operations for transport routes, stops, and student assignments.
  * Part of Phase 3.3 Transport Module.
+ * 
+ * Uses correct database schema:
+ * - transport_routes: route_name, vehicle_registration, organization_id
+ * - route_stops: stop_name, stop_order, location_description
  */
 
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import * as transportApi from "@/lib/api/transport";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
+import { requirePermission } from "@/lib/authorization/checkPermissions";
+import { logAuditEvent } from "@/lib/audit/auditLogger";
 
-// ============================================
-// Types
-// ============================================
-
-export interface TransportRoute {
-  id: string;
-  tenant_id: string;
-  name: string;
-  description?: string;
-  vehicle_number?: string;
-  driver_name?: string;
-  driver_phone?: string;
-  conductor_name?: string;
-  conductor_phone?: string;
-  capacity: number;
-  current_passengers: number;
-  monthly_fee: number;
-  is_active: boolean;
-  created_at: string;
-  updated_at: string;
-  stops?: RouteStop[];
-}
-
-export interface RouteStop {
-  id: string;
-  tenant_id: string;
-  route_id: string;
-  name: string;
-  address?: string;
-  latitude?: number;
-  longitude?: number;
-  pickup_time?: string;
-  dropoff_time?: string;
-  stop_order: number;
-  created_at: string;
-}
-
-export interface StudentTransport {
-  id: string;
-  tenant_id: string;
-  student_id: string;
-  route_id: string;
-  pickup_stop_id?: string;
-  dropoff_stop_id?: string;
-  uses_morning: boolean;
-  uses_afternoon: boolean;
-  start_date: string;
-  end_date?: string;
-  is_active: boolean;
-  created_at: string;
-  updated_at: string;
-  // Joined data
-  student?: {
-    id: string;
-    first_name: string;
-    last_name: string;
-    admission_number: string;
-  };
-  route?: { id: string; name: string };
-  pickup_stop?: { id: string; name: string };
-  dropoff_stop?: { id: string; name: string };
-}
-
-export interface CreateRouteInput {
-  name: string;
-  description?: string;
-  vehicle_number?: string;
-  driver_name?: string;
-  driver_phone?: string;
-  conductor_name?: string;
-  conductor_phone?: string;
-  capacity?: number;
-  monthly_fee?: number;
-}
-
-export interface CreateStopInput {
-  route_id: string;
-  name: string;
-  address?: string;
-  latitude?: number;
-  longitude?: number;
-  pickup_time?: string;
-  dropoff_time?: string;
-  stop_order?: number;
-}
+// Re-export types from API
+export type { 
+  TransportRoute, 
+  RouteStop, 
+  StudentTransport,
+  CreateRouteInput,
+  CreateStopInput 
+} from "@/lib/api/transport";
 
 // ============================================
 // Transport Route Hooks
 // ============================================
 
-/**
- * Fetch all transport routes
- */
 export function useTransportRoutes() {
   const { profile } = useAuth();
 
@@ -110,74 +36,46 @@ export function useTransportRoutes() {
     queryKey: ["transport-routes", profile?.tenant_id],
     queryFn: async () => {
       if (!profile?.tenant_id) throw new Error("No tenant context");
-
-      const { data, error } = await supabase
-        .from("transport_routes")
-        .select(
-          `
-          *,
-          stops:route_stops(*)
-        `
-        )
-        .eq("tenant_id", profile.tenant_id)
-        .order("name");
-
-      if (error) throw error;
-      return data as TransportRoute[];
+      return transportApi.fetchTransportRoutes(profile.tenant_id);
     },
     enabled: !!profile?.tenant_id,
+    staleTime: 5 * 60 * 1000, // 5 minutes - routes don't change frequently
   });
 }
 
-/**
- * Get a single transport route
- */
 export function useTransportRoute(routeId?: string) {
   return useQuery({
     queryKey: ["transport-route", routeId],
     queryFn: async () => {
       if (!routeId) throw new Error("Route ID required");
-
-      const { data, error } = await supabase
-        .from("transport_routes")
-        .select(
-          `
-          *,
-          stops:route_stops(*)
-        `
-        )
-        .eq("id", routeId)
-        .single();
-
-      if (error) throw error;
-      return data as TransportRoute;
+      return transportApi.fetchTransportRoute(routeId);
     },
     enabled: !!routeId,
   });
 }
 
-/**
- * Create a new transport route
- */
 export function useCreateTransportRoute() {
   const { profile } = useAuth();
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async (input: CreateRouteInput) => {
-      if (!profile?.tenant_id) throw new Error("No tenant context");
+    mutationFn: async (input: transportApi.CreateRouteInput) => {
+      if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
 
-      const { data, error } = await supabase
-        .from("transport_routes")
-        .insert({
-          ...input,
-          tenant_id: profile.tenant_id,
-        })
-        .select()
-        .single();
+      await requirePermission(profile.id, "create", "transport_routes");
 
-      if (error) throw error;
-      return data as TransportRoute;
+      const result = await transportApi.createTransportRoute(input, profile.tenant_id);
+
+      await logAuditEvent({
+        userId: profile.id,
+        tenantId: profile.tenant_id,
+        action: "transport_route.created",
+        entityType: "transport_route",
+        entityId: result?.id,
+        details: { routeName: input.route_name },
+      });
+
+      return result;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["transport-routes"] });
@@ -189,26 +87,31 @@ export function useCreateTransportRoute() {
   });
 }
 
-/**
- * Update a transport route
- */
 export function useUpdateTransportRoute() {
+  const { profile } = useAuth();
   const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: async ({
       id,
       ...updates
-    }: Partial<TransportRoute> & { id: string }) => {
-      const { data, error } = await supabase
-        .from("transport_routes")
-        .update({ ...updates, updated_at: new Date().toISOString() })
-        .eq("id", id)
-        .select()
-        .single();
+    }: Partial<transportApi.TransportRoute> & { id: string }) => {
+      if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
 
-      if (error) throw error;
-      return data as TransportRoute;
+      await requirePermission(profile.id, "update", "transport_routes", id);
+
+      const result = await transportApi.updateTransportRoute(id, updates);
+
+      await logAuditEvent({
+        userId: profile.id,
+        tenantId: profile.tenant_id,
+        action: "transport_route.updated",
+        entityType: "transport_route",
+        entityId: id,
+        details: { updates },
+      });
+
+      return result;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["transport-routes"] });
@@ -221,20 +124,28 @@ export function useUpdateTransportRoute() {
   });
 }
 
-/**
- * Delete a transport route
- */
 export function useDeleteTransportRoute() {
+  const { profile } = useAuth();
   const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: async (routeId: string) => {
-      const { error } = await supabase
-        .from("transport_routes")
-        .delete()
-        .eq("id", routeId);
+      if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
 
-      if (error) throw error;
+      await requirePermission(profile.id, "delete", "transport_routes", routeId);
+
+      const result = await transportApi.deleteTransportRoute(routeId);
+
+      await logAuditEvent({
+        userId: profile.id,
+        tenantId: profile.tenant_id,
+        action: "transport_route.deleted",
+        entityType: "transport_route",
+        entityId: routeId,
+        details: { deleted: true },
+      });
+
+      return result;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["transport-routes"] });
@@ -250,28 +161,28 @@ export function useDeleteTransportRoute() {
 // Route Stop Hooks
 // ============================================
 
-/**
- * Create a route stop
- */
 export function useCreateRouteStop() {
   const { profile } = useAuth();
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async (input: CreateStopInput) => {
-      if (!profile?.tenant_id) throw new Error("No tenant context");
+    mutationFn: async (input: transportApi.CreateStopInput) => {
+      if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
 
-      const { data, error } = await supabase
-        .from("route_stops")
-        .insert({
-          ...input,
-          tenant_id: profile.tenant_id,
-        })
-        .select()
-        .single();
+      await requirePermission(profile.id, "create", "route_stops");
 
-      if (error) throw error;
-      return data as RouteStop;
+      const result = await transportApi.createRouteStop(input, profile.tenant_id);
+
+      await logAuditEvent({
+        userId: profile.id,
+        tenantId: profile.tenant_id,
+        action: "route_stop.created",
+        entityType: "route_stop",
+        entityId: result?.id,
+        details: { stopName: input.stop_name, routeId: input.route_id },
+      });
+
+      return result;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["transport-routes"] });
@@ -284,26 +195,31 @@ export function useCreateRouteStop() {
   });
 }
 
-/**
- * Update a route stop
- */
 export function useUpdateRouteStop() {
+  const { profile } = useAuth();
   const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: async ({
       id,
       ...updates
-    }: Partial<RouteStop> & { id: string }) => {
-      const { data, error } = await supabase
-        .from("route_stops")
-        .update(updates)
-        .eq("id", id)
-        .select()
-        .single();
+    }: Partial<transportApi.RouteStop> & { id: string }) => {
+      if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
 
-      if (error) throw error;
-      return data as RouteStop;
+      await requirePermission(profile.id, "update", "route_stops", id);
+
+      const result = await transportApi.updateRouteStop(id, updates);
+
+      await logAuditEvent({
+        userId: profile.id,
+        tenantId: profile.tenant_id,
+        action: "route_stop.updated",
+        entityType: "route_stop",
+        entityId: id,
+        details: { updates },
+      });
+
+      return result;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["transport-routes"] });
@@ -316,20 +232,28 @@ export function useUpdateRouteStop() {
   });
 }
 
-/**
- * Delete a route stop
- */
 export function useDeleteRouteStop() {
+  const { profile } = useAuth();
   const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: async (stopId: string) => {
-      const { error } = await supabase
-        .from("route_stops")
-        .delete()
-        .eq("id", stopId);
+      if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
 
-      if (error) throw error;
+      await requirePermission(profile.id, "delete", "route_stops", stopId);
+
+      const result = await transportApi.deleteRouteStop(stopId);
+
+      await logAuditEvent({
+        userId: profile.id,
+        tenantId: profile.tenant_id,
+        action: "route_stop.deleted",
+        entityType: "route_stop",
+        entityId: stopId,
+        details: { deleted: true },
+      });
+
+      return result;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["transport-routes"] });
@@ -346,9 +270,6 @@ export function useDeleteRouteStop() {
 // Student Transport Assignment Hooks
 // ============================================
 
-/**
- * Get students assigned to a route
- */
 export function useRouteStudents(routeId?: string) {
   const { profile } = useAuth();
 
@@ -356,61 +277,23 @@ export function useRouteStudents(routeId?: string) {
     queryKey: ["route-students", routeId],
     queryFn: async () => {
       if (!routeId) throw new Error("Route ID required");
-
-      const { data, error } = await supabase
-        .from("student_transport")
-        .select(
-          `
-          *,
-          student:students(id, first_name, last_name, admission_number),
-          pickup_stop:route_stops!pickup_stop_id(id, name),
-          dropoff_stop:route_stops!dropoff_stop_id(id, name)
-        `
-        )
-        .eq("route_id", routeId)
-        .eq("is_active", true)
-        .order("created_at");
-
-      if (error) throw error;
-      return data as StudentTransport[];
+      return transportApi.fetchRouteStudents(routeId);
     },
     enabled: !!routeId && !!profile?.tenant_id,
   });
 }
 
-/**
- * Get transport assignment for a student (parent view)
- */
 export function useStudentTransport(studentId?: string) {
   return useQuery({
     queryKey: ["student-transport", studentId],
     queryFn: async () => {
       if (!studentId) throw new Error("Student ID required");
-
-      const { data, error } = await supabase
-        .from("student_transport")
-        .select(
-          `
-          *,
-          route:transport_routes(*),
-          pickup_stop:route_stops!pickup_stop_id(*),
-          dropoff_stop:route_stops!dropoff_stop_id(*)
-        `
-        )
-        .eq("student_id", studentId)
-        .eq("is_active", true)
-        .single();
-
-      if (error && error.code !== "PGRST116") throw error;
-      return data as StudentTransport | null;
+      return transportApi.fetchStudentTransport(studentId);
     },
     enabled: !!studentId,
   });
 }
 
-/**
- * Assign student to transport route
- */
 export function useAssignStudentTransport() {
   const { profile } = useAuth();
   const queryClient = useQueryClient();
@@ -424,25 +307,22 @@ export function useAssignStudentTransport() {
       uses_morning?: boolean;
       uses_afternoon?: boolean;
     }) => {
-      if (!profile?.tenant_id) throw new Error("No tenant context");
+      if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
 
-      const { data, error } = await supabase
-        .from("student_transport")
-        .insert({
-          ...input,
-          tenant_id: profile.tenant_id,
-        })
-        .select()
-        .single();
+      await requirePermission(profile.id, "create", "student_transport");
 
-      if (error) throw error;
+      const result = await transportApi.assignStudentToRoute(input, profile.tenant_id);
 
-      // Update passenger count
-      await supabase.rpc("increment_route_passengers", {
-        p_route_id: input.route_id,
+      await logAuditEvent({
+        userId: profile.id,
+        tenantId: profile.tenant_id,
+        action: "student.transport_assigned",
+        entityType: "student_transport",
+        entityId: result?.id,
+        details: { studentId: input.student_id, routeId: input.route_id },
       });
 
-      return data as StudentTransport;
+      return result;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["route-students"] });
@@ -456,28 +336,28 @@ export function useAssignStudentTransport() {
   });
 }
 
-/**
- * Remove student from transport route
- */
 export function useRemoveStudentTransport() {
+  const { profile } = useAuth();
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async ({ id, route_id }: { id: string; route_id: string }) => {
-      const { error } = await supabase
-        .from("student_transport")
-        .update({
-          is_active: false,
-          end_date: new Date().toISOString().split("T")[0],
-        })
-        .eq("id", id);
+    mutationFn: async ({ id }: { id: string; route_id?: string }) => {
+      if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
 
-      if (error) throw error;
+      await requirePermission(profile.id, "delete", "student_transport", id);
 
-      // Decrement passenger count
-      await supabase.rpc("decrement_route_passengers", {
-        p_route_id: route_id,
+      const result = await transportApi.removeStudentFromRoute(id);
+
+      await logAuditEvent({
+        userId: profile.id,
+        tenantId: profile.tenant_id,
+        action: "student.transport_removed",
+        entityType: "student_transport",
+        entityId: id,
+        details: { removed: true },
       });
+
+      return result;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["route-students"] });
@@ -495,9 +375,6 @@ export function useRemoveStudentTransport() {
 // Transport Stats
 // ============================================
 
-/**
- * Get transport statistics
- */
 export function useTransportStats() {
   const { profile } = useAuth();
 
@@ -505,47 +382,7 @@ export function useTransportStats() {
     queryKey: ["transport-stats", profile?.tenant_id],
     queryFn: async () => {
       if (!profile?.tenant_id) throw new Error("No tenant context");
-
-      // Fetch routes with stop counts
-      const { data: routes, error } = await supabase
-        .from("transport_routes")
-        .select(`
-          id, capacity, current_passengers, monthly_fee, is_active,
-          stops:route_stops(id)
-        `)
-        .eq("tenant_id", profile.tenant_id);
-
-      if (error) throw error;
-
-      const activeRoutes = routes?.filter((r) => r.is_active) || [];
-      const totalCapacity = activeRoutes.reduce(
-        (sum, r) => sum + r.capacity,
-        0
-      );
-      const totalPassengers = activeRoutes.reduce(
-        (sum, r) => sum + r.current_passengers,
-        0
-      );
-      const monthlyRevenue = activeRoutes.reduce(
-        (sum, r) => sum + r.monthly_fee * r.current_passengers,
-        0
-      );
-      const totalStops = routes?.reduce(
-        (sum, r) => sum + (r.stops?.length || 0),
-        0
-      ) || 0;
-      const totalStudents = totalPassengers; // Alias for clarity
-
-      return {
-        totalRoutes: activeRoutes.length,
-        totalStops,
-        totalCapacity,
-        totalPassengers,
-        totalStudents,
-        utilizationRate:
-          totalCapacity > 0 ? (totalPassengers / totalCapacity) * 100 : 0,
-        monthlyRevenue,
-      };
+      return transportApi.fetchTransportStats(profile.tenant_id);
     },
     enabled: !!profile?.tenant_id,
   });
@@ -555,46 +392,32 @@ export function useTransportStats() {
 // Aliases for compatibility
 // ============================================
 
-/**
- * Alias for useAssignStudentTransport
- */
 export function useAssignStudentToRoute() {
   return useAssignStudentTransport();
 }
 
-/**
- * Alias for useRemoveStudentTransport  
- */
 export function useRemoveStudentFromRoute() {
+  const { profile } = useAuth();
   const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: async (assignmentId: string) => {
-      // First get the assignment to find route_id
-      const { data: assignment, error: fetchError } = await supabase
-        .from("student_transport")
-        .select("id, route_id")
-        .eq("id", assignmentId)
-        .single();
+      if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
 
-      if (fetchError) throw fetchError;
+      await requirePermission(profile.id, "delete", "student_transport", assignmentId);
 
-      const { error } = await supabase
-        .from("student_transport")
-        .update({
-          is_active: false,
-          end_date: new Date().toISOString().split("T")[0],
-        })
-        .eq("id", assignmentId);
+      const result = await transportApi.removeStudentFromRoute(assignmentId);
 
-      if (error) throw error;
+      await logAuditEvent({
+        userId: profile.id,
+        tenantId: profile.tenant_id,
+        action: "student.transport_removed",
+        entityType: "student_transport",
+        entityId: assignmentId,
+        details: { removed: true },
+      });
 
-      // Decrement passenger count
-      if (assignment?.route_id) {
-        await supabase.rpc("decrement_route_passengers", {
-          p_route_id: assignment.route_id,
-        });
-      }
+      return result;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["route-students"] });
@@ -609,9 +432,6 @@ export function useRemoveStudentFromRoute() {
   });
 }
 
-/**
- * Alias for useRouteStudents - Get assignments for a route
- */
 export function useRouteAssignments(routeId?: string) {
   const { profile } = useAuth();
 
@@ -619,24 +439,259 @@ export function useRouteAssignments(routeId?: string) {
     queryKey: ["route-assignments", routeId],
     queryFn: async () => {
       if (!routeId) throw new Error("Route ID required");
-
-      const { data, error } = await supabase
-        .from("student_transport")
-        .select(
-          `
-          id,
-          student_id,
-          route_id,
-          student:students(id, first_name, last_name, admission_number)
-        `
-        )
-        .eq("route_id", routeId)
-        .eq("is_active", true)
-        .order("created_at");
-
-      if (error) throw error;
-      return data;
+      return transportApi.fetchRouteAssignments(routeId);
     },
     enabled: !!routeId && !!profile?.tenant_id,
+  });
+}
+
+// ============================================
+// Vehicle Hooks
+// ============================================
+
+export type { Vehicle, TransportTrip, FuelLog } from "@/lib/api/transport";
+
+export function useVehicles() {
+  const { profile } = useAuth();
+
+  return useQuery({
+    queryKey: ["vehicles", profile?.tenant_id],
+    queryFn: async () => {
+      if (!profile?.tenant_id) throw new Error("No tenant context");
+      return transportApi.fetchVehicles(profile.tenant_id);
+    },
+    enabled: !!profile?.tenant_id,
+  });
+}
+
+export function useVehicle(vehicleId?: string) {
+  return useQuery({
+    queryKey: ["vehicle", vehicleId],
+    queryFn: async () => {
+      if (!vehicleId) throw new Error("Vehicle ID required");
+      return transportApi.fetchVehicle(vehicleId);
+    },
+    enabled: !!vehicleId,
+  });
+}
+
+export function useVehiclesDueService() {
+  const { profile } = useAuth();
+
+  return useQuery({
+    queryKey: ["vehicles-due-service", profile?.tenant_id],
+    queryFn: async () => {
+      if (!profile?.tenant_id) throw new Error("No tenant context");
+      return transportApi.fetchVehiclesDueService(profile.tenant_id);
+    },
+    enabled: !!profile?.tenant_id,
+  });
+}
+
+// ============================================
+// Transport Trip Hooks
+// ============================================
+
+export function useTransportTrips(limit?: number) {
+  const { profile } = useAuth();
+
+  return useQuery({
+    queryKey: ["transport-trips", profile?.tenant_id, limit],
+    queryFn: async () => {
+      if (!profile?.tenant_id) throw new Error("No tenant context");
+      return transportApi.fetchTransportTrips(profile.tenant_id, limit);
+    },
+    enabled: !!profile?.tenant_id,
+  });
+}
+
+export function useTodayTrips() {
+  const { profile } = useAuth();
+
+  return useQuery({
+    queryKey: ["today-trips", profile?.tenant_id],
+    queryFn: async () => {
+      if (!profile?.tenant_id) throw new Error("No tenant context");
+      return transportApi.fetchTodayTrips(profile.tenant_id);
+    },
+    enabled: !!profile?.tenant_id,
+  });
+}
+
+export function useScheduleTrip() {
+  const { profile } = useAuth();
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (input: Omit<transportApi.TransportTrip, 'id' | 'tenant_id' | 'created_at' | 'updated_at' | 'vehicle' | 'route'>) => {
+      if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
+      
+      const result = await transportApi.createTransportTrip(profile.tenant_id, input);
+      
+      await logAuditEvent({
+        userId: profile.id,
+        tenantId: profile.tenant_id,
+        action: "transport_trip.created",
+        entityType: "transport_trip",
+        entityId: result?.id,
+        details: { purpose: input.purpose },
+      });
+
+      return result;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["transport-trips"] });
+      queryClient.invalidateQueries({ queryKey: ["today-trips"] });
+      queryClient.invalidateQueries({ queryKey: ["transport-officer-stats"] });
+      toast.success("Trip scheduled successfully");
+    },
+    onError: (error: Error) => {
+      toast.error(`Failed to schedule trip: ${error.message}`);
+    },
+  });
+}
+
+export function useUpdateTripStatus() {
+  const { profile } = useAuth();
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ tripId, status }: { tripId: string; status: transportApi.TransportTrip['status'] }) => {
+      if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
+      
+      const result = await transportApi.updateTripStatus(tripId, status);
+      
+      await logAuditEvent({
+        userId: profile.id,
+        tenantId: profile.tenant_id,
+        action: "transport_trip.status_updated",
+        entityType: "transport_trip",
+        entityId: tripId,
+        details: { status },
+      });
+
+      return result;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["transport-trips"] });
+      queryClient.invalidateQueries({ queryKey: ["today-trips"] });
+      toast.success("Trip status updated");
+    },
+    onError: (error: Error) => {
+      toast.error(`Failed to update trip status: ${error.message}`);
+    },
+  });
+}
+
+// ============================================
+// Fuel Log Hooks
+// ============================================
+
+export function useFuelLogs(limit?: number) {
+  const { profile } = useAuth();
+
+  return useQuery({
+    queryKey: ["fuel-logs", profile?.tenant_id, limit],
+    queryFn: async () => {
+      if (!profile?.tenant_id) throw new Error("No tenant context");
+      return transportApi.fetchFuelLogs(profile.tenant_id, limit);
+    },
+    enabled: !!profile?.tenant_id,
+  });
+}
+
+export function useCreateFuelLog() {
+  const { profile } = useAuth();
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (input: Omit<transportApi.FuelLog, 'id' | 'tenant_id' | 'created_at' | 'vehicle'>) => {
+      if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
+      
+      const result = await transportApi.createFuelLog(profile.tenant_id, input);
+      
+      await logAuditEvent({
+        userId: profile.id,
+        tenantId: profile.tenant_id,
+        action: "fuel_log.created",
+        entityType: "fuel_log",
+        entityId: result?.id,
+        details: { liters: input.liters, cost: input.cost },
+      });
+
+      return result;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["fuel-logs"] });
+      toast.success("Fuel log recorded successfully");
+    },
+    onError: (error: Error) => {
+      toast.error(`Failed to record fuel log: ${error.message}`);
+    },
+  });
+}
+
+// ============================================
+// Transport Officer Dashboard Stats
+// ============================================
+
+export function useTransportOfficerStats() {
+  const { profile } = useAuth();
+
+  return useQuery({
+    queryKey: ["transport-officer-stats", profile?.tenant_id],
+    queryFn: async () => {
+      if (!profile?.tenant_id) throw new Error("No tenant context");
+      return transportApi.fetchTransportOfficerStats(profile.tenant_id);
+    },
+    enabled: !!profile?.tenant_id,
+    staleTime: 10 * 60 * 1000, // 10 minutes - stats are relatively stable
+    retry: 2,
+  });
+}
+
+// ============================================
+// Backwards Compatibility Aliases
+// ============================================
+
+// Alias for useVehicles to match some import expectations
+export const useTransportVehicles = useVehicles;
+
+// Alias for useCreateTransportRoute to match some import expectations
+export const useCreateRoute = useCreateTransportRoute;
+
+/**
+ * Transport Drivers hook - fetches staff members with driver designation
+ * Uses staff API with designation filter for proper service layer separation
+ */
+export function useTransportDrivers() {
+  const { profile } = useAuth();
+
+  return useQuery({
+    queryKey: ["transport-drivers", profile?.tenant_id, profile?.organization_id],
+    queryFn: async () => {
+      if (!profile?.tenant_id || !profile?.organization_id) {
+        throw new Error("No tenant/organization context");
+      }
+      // Import staff API dynamically to avoid circular deps
+      const { fetchStaff } = await import('@/lib/api/staff');
+      const staffData = await fetchStaff({
+        organizationId: profile.organization_id,
+        search: 'driver', // Filter for driver designation
+        employmentStatus: 'active',
+      });
+      // Transform to driver-specific format
+      return staffData.map(staff => ({
+        id: staff.id,
+        name: (staff as unknown as { users?: { profiles?: { full_name?: string } } })?.users?.profiles?.full_name || staff.staff_number,
+        license_number: undefined, // Would come from extended driver table if available
+        status: staff.employment_status,
+        staff_number: staff.staff_number,
+        designation: staff.designation,
+      }));
+    },
+    enabled: !!profile?.tenant_id && !!profile?.organization_id,
+    staleTime: 5 * 60 * 1000, // 5 minutes
+    retry: 2,
   });
 }

@@ -51,7 +51,7 @@ export const HoverCardTrigger = ({ children, asChild }: HoverCardBaseProps & { a
   };
 
   if (asChild && React.isValidElement(children)) {
-    return React.cloneElement(children as React.ReactElement<any>, {
+    return React.cloneElement(children as React.ReactElement<React.HTMLAttributes<HTMLElement>>, {
       onMouseEnter: handleMouseEnter,
       onMouseLeave: handleMouseLeave,
     });

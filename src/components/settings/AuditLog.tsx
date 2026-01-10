@@ -58,7 +58,7 @@ export function AuditLog() {
           {isLoading ? (
             <div className="space-y-3">
               {[1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
-                <Skeleton key={i} className="h-20 w-full" />
+                <Skeleton key={`skeleton-${i}`} className="h-20 w-full" />
               ))}
             </div>
           ) : filteredActivities?.length === 0 ? (

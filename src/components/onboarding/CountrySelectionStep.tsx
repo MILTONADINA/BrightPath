@@ -5,8 +5,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
-import { supabase } from "@/integrations/supabase/client";
-import { useToast } from "@/hooks/use-toast";
+import { fetchCountries } from "@/lib/api/settings";
+import { useToast } from "@/hooks/useToast";
 import { CountryPreset } from "@/types/common";
 
 // Fallback countries in case database query fails
@@ -102,12 +102,7 @@ export function CountrySelectionStep({ onNext }: CountrySelectionStepProps) {
     setIsLoading(true);
     setLoadError(null);
     try {
-      const { data, error } = await supabase
-        .from("country_presets")
-        .select("id, name, currency")
-        .order("name");
-
-      if (error) throw error;
+      const data = await fetchCountries();
 
       // Properly transform JSONB currency data to match CountryPreset type
       const transformedCountries: CountryPreset[] = (data || []).map((item) => {
@@ -124,11 +119,11 @@ export function CountrySelectionStep({ onNext }: CountrySelectionStepProps) {
             symbol: currencyData?.symbol || "",
             name: currencyData?.name || currencyData?.code || "",
           },
-          education: {},
-          formats: {},
-          messaging: {},
-          created_at: "",
-          updated_at: "",
+          education: item.education || {},
+          formats: item.formats || {},
+          messaging: item.messaging || {},
+          created_at: item.created_at || "",
+          updated_at: item.updated_at || "",
         };
       });
 
@@ -280,7 +275,7 @@ export function CountrySelectionStep({ onNext }: CountrySelectionStepProps) {
           onClick={handleContinue}
           disabled={!selectedCountry}
           size="lg"
-          className="w-full sm:w-auto min-h-[52px] sm:min-h-[44px] touch-manipulation"
+          className="w-full sm:w-auto min-h-[52px] sm:touch-target-sm"
         >
           Continue
         </Button>

@@ -6,7 +6,7 @@
 import { useCallback } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
-import { supabase } from "@/integrations/supabase/client";
+import * as communicationApi from "@/lib/api/communication";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 
@@ -27,26 +27,8 @@ export function useFeatureConfigurationPrompt() {
     queryKey: ["mpesa-config", profile?.tenant_id],
     queryFn: async () => {
       if (!profile?.tenant_id) return { configured: false };
-
-      try {
-        const { data, error } = await supabase
-          .from("mpesa_settings")
-          .select("is_enabled")
-          .eq("tenant_id", profile.tenant_id)
-          .eq("is_enabled", true)
-          .maybeSingle();
-
-        // If table doesn't exist, return not configured
-        if (error && (error.code === "PGRST116" || error.code === "42P01")) {
-          return { configured: false };
-        }
-        if (error) throw error;
-
-        return { configured: !!data };
-      } catch (error) {
-        // Table doesn't exist or other error, return not configured
-        return { configured: false };
-      }
+      const configured = await communicationApi.checkMpesaConfigured(profile.tenant_id);
+      return { configured };
     },
     enabled: !!profile?.tenant_id,
   });
@@ -56,26 +38,8 @@ export function useFeatureConfigurationPrompt() {
     queryKey: ["sms-config", profile?.tenant_id],
     queryFn: async () => {
       if (!profile?.tenant_id) return { configured: false };
-
-      try {
-        const { data, error } = await supabase
-          .from("sms_settings")
-          .select("is_enabled")
-          .eq("tenant_id", profile.tenant_id)
-          .eq("is_enabled", true)
-          .maybeSingle();
-
-        // If table doesn't exist, return not configured
-        if (error && (error.code === "PGRST116" || error.code === "42P01")) {
-          return { configured: false };
-        }
-        if (error) throw error;
-
-        return { configured: !!data };
-      } catch (error) {
-        // Table doesn't exist or other error, return not configured
-        return { configured: false };
-      }
+      const configured = await communicationApi.checkSmsConfigured(profile.tenant_id);
+      return { configured };
     },
     enabled: !!profile?.tenant_id,
   });
@@ -85,26 +49,8 @@ export function useFeatureConfigurationPrompt() {
     queryKey: ["whatsapp-config", profile?.tenant_id],
     queryFn: async () => {
       if (!profile?.tenant_id) return { configured: false };
-
-      try {
-        const { data, error } = await supabase
-          .from("whatsapp_settings")
-          .select("is_enabled")
-          .eq("tenant_id", profile.tenant_id)
-          .eq("is_enabled", true)
-          .maybeSingle();
-
-        // If table doesn't exist, return not configured
-        if (error && (error.code === "PGRST116" || error.code === "42P01")) {
-          return { configured: false };
-        }
-        if (error) throw error;
-
-        return { configured: !!data };
-      } catch (error) {
-        // Table doesn't exist or other error, return not configured
-        return { configured: false };
-      }
+      const configured = await communicationApi.checkWhatsappConfigured(profile.tenant_id);
+      return { configured };
     },
     enabled: !!profile?.tenant_id,
   });
@@ -114,26 +60,7 @@ export function useFeatureConfigurationPrompt() {
     queryKey: ["airtel-config", profile?.tenant_id],
     queryFn: async () => {
       if (!profile?.tenant_id) return { configured: false };
-
-      try {
-        const { data, error } = await supabase
-          .from("integration_settings")
-          .select("is_enabled")
-          .eq("tenant_id", profile.tenant_id)
-          .eq("is_enabled", true)
-          .maybeSingle();
-
-        // If table doesn't exist, return not configured
-        if (error && (error.code === "PGRST116" || error.code === "42P01")) {
-          return { configured: false, fallback: true };
-        }
-        if (error) throw error;
-
-        return { configured: !!data };
-      } catch {
-        // Table doesn't exist yet, fallback to M-Pesa check
-        return { configured: false, fallback: true };
-      }
+      return communicationApi.checkAirtelConfigured(profile.tenant_id);
     },
     enabled: !!profile?.tenant_id,
   });
@@ -143,26 +70,7 @@ export function useFeatureConfigurationPrompt() {
     queryKey: ["mtn-config", profile?.tenant_id],
     queryFn: async () => {
       if (!profile?.tenant_id) return { configured: false };
-
-      try {
-        const { data, error } = await supabase
-          .from("mtn_settings")
-          .select("is_enabled")
-          .eq("tenant_id", profile.tenant_id)
-          .eq("is_enabled", true)
-          .maybeSingle();
-
-        // If table doesn't exist, return not configured
-        if (error && (error.code === "PGRST116" || error.code === "42P01")) {
-          return { configured: false, fallback: true };
-        }
-        if (error) throw error;
-
-        return { configured: !!data };
-      } catch {
-        // Table doesn't exist yet, fallback to M-Pesa check
-        return { configured: false, fallback: true };
-      }
+      return communicationApi.checkMtnConfigured(profile.tenant_id);
     },
     enabled: !!profile?.tenant_id,
   });
@@ -184,7 +92,6 @@ export function useFeatureConfigurationPrompt() {
           }
           break;
         case "airtel": {
-          // Check dedicated Airtel settings, fallback to M-Pesa if table doesn't exist
           const airtelConfigured = airtelConfig?.configured || (airtelConfig?.fallback && mpesaConfig?.configured);
           if (!airtelConfigured) {
             config = {
@@ -198,7 +105,6 @@ export function useFeatureConfigurationPrompt() {
           break;
         }
         case "mtn": {
-          // Check dedicated MTN settings, fallback to M-Pesa if table doesn't exist
           const mtnConfigured = mtnConfig?.configured || (mtnConfig?.fallback && mpesaConfig?.configured);
           if (!mtnConfigured) {
             config = {
@@ -242,7 +148,6 @@ export function useFeatureConfigurationPrompt() {
             resolve(false);
           };
 
-          // Show toast with action button
           toast.error(config.description, {
             action: {
               label: "Set Up Now",
@@ -267,4 +172,3 @@ export function useFeatureConfigurationPrompt() {
     whatsappConfigured: whatsappConfig?.configured ?? false,
   };
 }
-

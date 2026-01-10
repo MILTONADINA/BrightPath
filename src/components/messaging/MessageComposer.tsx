@@ -9,12 +9,13 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
-import { useToast } from "@/hooks/use-toast";
+import { useToast } from "@/hooks/useToast";
 import { consentService, MessageChannel } from "@/lib/consents/consentService";
 import { useAuth } from "@/contexts/AuthContext";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { backendApi } from "@/lib/backend-api";
 import { supabase } from "@/integrations/supabase/client";
+import { invokeEdgeFunction } from "@/lib/services/edgeFunctionService";
 import { useSMS } from "@/hooks/useSMS";
 import { useWhatsApp } from "@/hooks/useWhatsApp";
 
@@ -165,17 +166,14 @@ export function MessageComposer({
         }
 
         // Send email via edge function
-        const { data: emailData, error: emailError } = await supabase.functions.invoke("send-email", {
-          body: {
-            tenant_id: profile.tenant_id,
-            to: recipientProfile.email,
-            subject: `Message from ${profile.full_name || "User"}`,
-            body: messageText,
-            html: messageText.replace(/\n/g, "<br>"),
-          },
+        const emailData = await invokeEdgeFunction<{ success: boolean; error?: string }>("send-email", {
+          tenant_id: profile.tenant_id,
+          to: recipientProfile.email,
+          subject: `Message from ${profile.full_name || "User"}`,
+          body: messageText,
+          html: messageText.replace(/\n/g, "<br>"),
         });
 
-        if (emailError) throw emailError;
         if (!emailData?.success) {
           throw new Error(emailData?.error || "Failed to send email");
         }

@@ -14,18 +14,21 @@ import enCommon from './languages/en/common.json';
 import enOnboarding from './languages/en/onboarding.json';
 import enPayments from './languages/en/payments.json';
 import enErrors from './languages/en/errors.json';
+import enPages from './languages/en/pages.json';
 
 // Swahili
 import swCommon from './languages/sw/common.json';
 import swOnboarding from './languages/sw/onboarding.json';
 import swPayments from './languages/sw/payments.json';
 import swErrors from './languages/sw/errors.json';
+import swPages from './languages/sw/pages.json';
 
 // French
 import frCommon from './languages/fr/common.json';
 import frOnboarding from './languages/fr/onboarding.json';
 import frPayments from './languages/fr/payments.json';
 import frErrors from './languages/fr/errors.json';
+import frPages from './languages/fr/pages.json';
 
 // Arabic
 import arCommon from './languages/ar/common.json';
@@ -58,18 +61,21 @@ export const resources = {
     onboarding: enOnboarding,
     payments: enPayments,
     errors: enErrors,
+    pages: enPages,
   },
   sw: {
     common: swCommon,
     onboarding: swOnboarding,
     payments: swPayments,
     errors: swErrors,
+    pages: swPages,
   },
   fr: {
     common: frCommon,
     onboarding: frOnboarding,
     payments: frPayments,
     errors: frErrors,
+    pages: frPages,
   },
   ar: {
     common: arCommon,

@@ -105,7 +105,7 @@ export function AttendanceReports() {
       <CardContent>
         <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 mb-5 sm:mb-6">
           <Select value={selectedClass} onValueChange={setSelectedClass}>
-            <SelectTrigger className="w-full sm:w-64 text-base sm:text-sm min-h-[48px] sm:min-h-[44px] touch-manipulation">
+            <SelectTrigger className="w-full sm:w-64 text-base sm:text-sm min-h-[48px] sm:touch-target-sm">
               <SelectValue placeholder="Select class" />
             </SelectTrigger>
             <SelectContent>
@@ -119,7 +119,7 @@ export function AttendanceReports() {
           </Select>
 
           <Select value={reportType} onValueChange={setReportType}>
-            <SelectTrigger className="w-full sm:w-48 text-base sm:text-sm min-h-[48px] sm:min-h-[44px] touch-manipulation">
+            <SelectTrigger className="w-full sm:w-48 text-base sm:text-sm min-h-[48px] sm:touch-target-sm">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -130,7 +130,7 @@ export function AttendanceReports() {
 
           <Button
             variant="outline"
-            className="w-full sm:w-auto sm:ml-auto text-base sm:text-sm min-h-[48px] sm:min-h-[44px] touch-manipulation"
+            className="w-full sm:w-auto sm:ml-auto text-base sm:text-sm min-h-[48px] sm:touch-target-sm"
           >
             <DownloadIcon className="mr-2.5 sm:mr-2 h-5 w-5 sm:h-4 sm:w-4" />
             Export

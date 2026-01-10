@@ -16,7 +16,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 // Tooltips temporarily disabled - using title attribute for accessibility
 import { useState } from "react";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
-import { useIsMobile } from "@/hooks/use-mobile";
+import { useIsMobile } from "@/hooks/useMobile";
 
 export function AppSidebar() {
   const location = useLocation();

@@ -10,8 +10,9 @@ import type { TimetableConflict } from "@/types/timetable";
 
 export function ConflictDetector() {
   // Mock conflict data
-  const conflicts: TimetableConflict[] = [
+  const conflicts: (TimetableConflict & { id: string })[] = [
     {
+      id: "1",
       type: "teacher_overlap",
       severity: "high",
       teacher: "Mr. Ochieng",
@@ -21,6 +22,7 @@ export function ConflictDetector() {
       ],
     },
     {
+      id: "2",
       type: "room_overlap",
       severity: "medium",
       room: "Lab 1",
@@ -30,6 +32,7 @@ export function ConflictDetector() {
       ],
     },
     {
+      id: "3",
       type: "class_no_break",
       severity: "low",
       class: "Form 1 East",
@@ -104,8 +107,8 @@ export function ConflictDetector() {
             </AlertDescription>
           </Alert>
         ) : (
-          conflicts.map((conflict, index) => (
-            <Alert key={index} variant={conflict.severity === "high" ? "destructive" : "default"}>
+          conflicts.map((conflict) => (
+            <Alert key={conflict.id} variant={conflict.severity === "high" ? "destructive" : "default"}>
               <div className="flex items-start gap-3">
                 <div className="mt-0.5">
                   {getConflictIcon(conflict.type)}
@@ -125,8 +128,8 @@ export function ConflictDetector() {
                         same time:
                       </p>
                       <div className="space-y-2 pl-4 border-l-2 border-muted">
-                        {conflict.slots.map((slot, slotIndex) => (
-                          <div key={slotIndex} className="text-sm">
+                        {conflict.slots.map((slot) => (
+                          <div key={`${slot.day}-${slot.time}`} className="text-sm">
                             <p className="font-medium">
                               {slot.day} {slot.time}
                             </p>
@@ -145,8 +148,8 @@ export function ConflictDetector() {
                         <strong>{conflict.room}</strong> is double-booked:
                       </p>
                       <div className="space-y-2 pl-4 border-l-2 border-muted">
-                        {conflict.slots.map((slot, slotIndex) => (
-                          <div key={slotIndex} className="text-sm">
+                        {conflict.slots.map((slot) => (
+                          <div key={`${slot.day}-${slot.time}`} className="text-sm">
                             <p className="font-medium">
                               {slot.day} {slot.time}
                             </p>
@@ -166,8 +169,8 @@ export function ConflictDetector() {
                         periods without a break:
                       </p>
                       <div className="space-y-1 pl-4 border-l-2 border-muted">
-                        {conflict.slots.map((slot, slotIndex) => (
-                          <div key={slotIndex} className="text-sm">
+                        {conflict.slots.map((slot) => (
+                          <div key={`${slot.day}-${slot.time}`} className="text-sm">
                             <span className="font-medium">{slot.time}</span> - {slot.subject}
                           </div>
                         ))}

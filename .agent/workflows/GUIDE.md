@@ -9,6 +9,7 @@ Mission
 - Quality and correctness are higher priority than speed. No shortcuts.
 
 Non-negotiables
+you must use the best software development patterns. best industry standard practices!!
 - ZERO guessing / hallucination: if you don’t know, you must locate the truth in the repo (search code, configs, docs) or ask a precise clarifying question.
 - No mock implementations, placeholders, “TODO means done”, fake data flows, or stubbed APIs unless explicitly required and clearly isolated.
 - Do not claim something works unless you verified it (by reading the relevant code paths and/or running the appropriate checks/tests/build).

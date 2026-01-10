@@ -13,7 +13,7 @@ import { useInitiateMpesaPayment, usePaymentStatus } from "@/hooks/useMpesa";
 import { Badge } from "@/components/ui/badge";
 import { Invoice } from "@/types/common";
 import { ErrorDisplay } from "@/components/error/ErrorDisplay";
-import { useToast } from "@/hooks/use-toast";
+import { useToast } from "@/hooks/useToast";
 
 interface MpesaPaymentDialogProps {
   open: boolean;

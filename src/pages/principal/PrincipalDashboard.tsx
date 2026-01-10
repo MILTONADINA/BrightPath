@@ -34,9 +34,10 @@ import { PageHeader } from "@/components/shared/PageHeader";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { ErrorState } from "@/components/shared/ErrorState";
 import { useAuth } from "@/contexts/AuthContext";
-import { useStudents, useStudentStats } from "@/hooks/useStudents";
-import { useStaff } from "@/hooks/useStaff";
-import { useSchoolAttendanceStats } from "@/hooks/use-attendance-stats";
+import { useStudents } from "@/hooks/useStudents";
+import { useSchoolStats } from "@/hooks/useSchoolStats";
+import { useStaffStats } from "@/hooks/useStaff";
+import { useSchoolAttendanceStats } from "@/hooks/useAttendanceStats";
 import { useFeeStats } from "@/hooks/useFees";
 import { useAssessments } from "@/hooks/useGrades";
 import { supabase } from "@/integrations/supabase/client";
@@ -52,12 +53,12 @@ export default function PrincipalDashboard() {
     data: studentStats,
     isLoading: studentsLoading,
     error: studentsError,
-  } = useStudentStats();
+  } = useSchoolStats();
   const {
     data: staffData,
     isLoading: staffLoading,
     error: staffError,
-  } = useStaff();
+  } = useStaffStats();
   const {
     data: attendanceStats,
     isLoading: attendanceLoading,
@@ -371,7 +372,7 @@ export default function PrincipalDashboard() {
   }
 
   // Calculate metrics
-  const totalStudents = studentStats?.active || 0;
+  const totalStudents = studentStats?.totalStudents || 0;
   const totalStaff = staffData?.length || 0;
   const attendanceRate = attendanceStats?.attendanceRate || 0;
   const feeCollectionRate =

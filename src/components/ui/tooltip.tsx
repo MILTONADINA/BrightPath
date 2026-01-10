@@ -55,7 +55,7 @@ export function Tooltip({ children }: { children: React.ReactNode }) {
 // TooltipTrigger wraps its child with MUI's Tooltip
 export function TooltipTrigger({
   children,
-  asChild
+  asChild: _asChild // Unused but kept for API compatibility with Radix
 }: {
   children: React.ReactNode;
   asChild?: boolean;
@@ -67,6 +67,8 @@ export function TooltipTrigger({
     return <>{children}</>;
   }
 
+  // Use a div with display:contents to avoid layout interference
+  // This prevents the span wrapper from causing flickering on hover transforms
   return (
     <MuiTooltip
       title={context.labelRef.current || ""}
@@ -74,8 +76,9 @@ export function TooltipTrigger({
       arrow
       enterDelay={100}
       enterNextDelay={50}
+      disableInteractive
     >
-      <span>{children}</span>
+      <div style={{ display: 'contents' }}>{children}</div>
     </MuiTooltip>
   );
 }

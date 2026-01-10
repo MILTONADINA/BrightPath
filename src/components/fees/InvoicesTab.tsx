@@ -9,7 +9,6 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { InvoiceExportDialog } from "./InvoiceExportDialog";
 import { ManualPaymentDialog } from "./ManualPaymentDialog";
-import type { Invoice } from "@/types/database";
 import {
   Table,
   TableBody,
@@ -31,15 +30,40 @@ import { format } from "date-fns";
 import { CreateInvoiceDialog } from "./InvoiceDialog";
 import { useNavigate } from "react-router-dom";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { AlertCircle } from "lucide-react";
+
+// Define the shape of invoice data returned by the API
+interface InvoiceWithDetails {
+  id: string;
+  invoice_number: string;
+  total_amount: number;
+  amount_paid: number; // Corrected from paid_amount
+  status: string;
+  due_date: string;
+  students?: {
+    id: string;
+    first_name: string;
+    last_name: string;
+    admission_number: string;
+  } | null;
+  terms?: {
+    name: string;
+  } | null;
+}
 
 export function InvoicesTab() {
-  const [statusFilter, setStatusFilter] = useState<string>("");
+  const [statusFilter, setStatusFilter] = useState<string>("all");
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [exportDialogOpen, setExportDialogOpen] = useState(false);
-  const [manualPaymentInvoice, setManualPaymentInvoice] = useState<Invoice | null>(null);
+  const [manualPaymentInvoice, setManualPaymentInvoice] = useState<InvoiceWithDetails | null>(null);
   const [deleteConfirmation, setDeleteConfirmation] = useState<{ open: boolean; id: string | null }>({ open: false, id: null });
 
-  const { data: invoices, isLoading } = useInvoices(undefined, statusFilter);
+  // Fix: pass filters as object
+  const { data: invoices, isLoading, isError, error } = useInvoices({
+    status: statusFilter === "all" ? undefined : statusFilter
+  });
+  
   const deleteMutation = useDeleteInvoice();
   const navigate = useNavigate();
 
@@ -49,7 +73,14 @@ export function InvoicesTab() {
 
   const confirmDelete = async () => {
     if (deleteConfirmation.id) {
-      await deleteMutation.mutateAsync(deleteConfirmation.id);
+      deleteMutation.mutate(deleteConfirmation.id, {
+        onSuccess: () => {
+             setDeleteConfirmation({ open: false, id: null });
+        },
+        onError: (error) => {
+            console.error("Failed to delete invoice:", error);
+        }
+      });
     }
   };
 
@@ -67,6 +98,9 @@ export function InvoicesTab() {
         return "secondary";
     }
   };
+
+  // Cast the data to our interface since the hook might return a generic type
+  const typedInvoices = invoices as unknown as InvoiceWithDetails[] | undefined;
 
   return (
     <>
@@ -103,9 +137,17 @@ export function InvoicesTab() {
           </div>
         </CardHeader>
         <CardContent>
-          {isLoading ? (
-            <div>Loading...</div>
-          ) : !invoices || invoices.length === 0 ? (
+          {isError ? (
+            <Alert variant="destructive" className="my-4">
+              <AlertCircle className="h-4 w-4" />
+              <AlertTitle>Error</AlertTitle>
+              <AlertDescription>
+                {error instanceof Error ? error.message : "Failed to load invoices. Please try again."}
+              </AlertDescription>
+            </Alert>
+          ) : isLoading ? (
+            <div className="flex justify-center p-8">Loading...</div>
+          ) : !typedInvoices || typedInvoices.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-16 sm:py-12 text-center px-4">
               <DescriptionIcon className="h-16 w-16 sm:h-12 sm:w-12 text-muted-foreground mb-6 sm:mb-4" />
               <h3 className="text-2xl sm:text-lg font-semibold mb-3 sm:mb-2">No Invoices</h3>
@@ -133,8 +175,12 @@ export function InvoicesTab() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {invoices.map((invoice) => {
-                  const balance = invoice.total_amount - (invoice.paid_amount || 0);
+                {typedInvoices.map((invoice) => {
+                  const balance = invoice.total_amount - (invoice.amount_paid || 0);
+                  const studentName = invoice.students 
+                    ? `${invoice.students.first_name} ${invoice.students.last_name}`.trim() 
+                    : "Unknown Student";
+                    
                   return (
                     <TableRow key={invoice.id}>
                       <TableCell className="font-medium">{invoice.invoice_number}</TableCell>
@@ -143,13 +189,13 @@ export function InvoicesTab() {
                           onClick={() => navigate(`/students/${invoice.students?.id}`)}
                           className="text-primary hover:underline font-medium transition-colors"
                         >
-                          {invoice.students?.profiles?.full_name || "N/A"}
+                          {studentName}
                         </button>
                       </TableCell>
-                      <TableCell>{invoice.terms?.name || "N/A"}</TableCell>
+                      <TableCell>{invoice.terms?.name || "-"}</TableCell>
                       <TableCell>KES {invoice.total_amount.toLocaleString()}</TableCell>
                       <TableCell className="text-success">
-                        KES {(invoice.paid_amount || 0).toLocaleString()}
+                        KES {(invoice.amount_paid || 0).toLocaleString()}
                       </TableCell>
                       <TableCell
                         className={balance > 0 ? "text-destructive font-medium" : "text-success"}

@@ -1,10 +1,12 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
-import { useToast } from "@/hooks/use-toast";
+import * as enrollmentsApi from "@/lib/api/enrollments";
+import { useToast } from "@/hooks/useToast";
 import { useAuth } from "@/contexts/AuthContext";
-import { BatchOperation as BatchOperationType } from "@/types/database";
+import { requirePermission } from "@/lib/authorization/checkPermissions";
+import { logAuditEvent } from "@/lib/audit/auditLogger";
 
-export type BatchOperation = BatchOperationType;
+// Re-export types from API
+export type { BatchOperation } from "@/lib/api/enrollments";
 
 export function useBatchOperations() {
   const { profile } = useAuth();
@@ -14,80 +16,66 @@ export function useBatchOperations() {
   const { data: operations, isLoading } = useQuery({
     queryKey: ["batch-operations"],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("batch_operations")
-        .select("id, tenant_id, operation_type, entity_type, total_records, processed_records, failed_records, status, parameters, results, error_log, created_at, started_at, completed_at")
-        .order("created_at", { ascending: false })
-        .limit(50);
-
-      if (error) throw error;
-      return (data || []) as BatchOperation[];
+      return enrollmentsApi.fetchBatchOperations(50);
     },
   });
 
   const createBatchOperation = useMutation({
     mutationFn: async (params: {
-      operation_type: string;
-      entity_type: string;
-      total_records: number;
-      parameters: Record<string, unknown>;
+      operation_type: string; entity_type: string; total_records: number; parameters: Record<string, unknown>;
     }) => {
-      const { data, error } = await supabase
-        .from("batch_operations")
-        .insert([{ ...params, tenant_id: profile?.tenant_id || "", status: "pending" as const }])
-        .select()
-        .single();
+      if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
 
-      if (error) throw error;
-      return data;
+      await requirePermission(profile.id, "create", "batch_operations");
+
+      const result = await enrollmentsApi.createBatchOperation(
+        profile.tenant_id, params.operation_type, params.entity_type, params.total_records, params.parameters
+      );
+
+      await logAuditEvent({
+        userId: profile.id, tenantId: profile.tenant_id,
+        action: "batch_operation.created", entityType: "batch_operation", entityId: result?.id,
+        details: { operationType: params.operation_type, totalRecords: params.total_records },
+      });
+
+      return result;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["batch-operations"] });
-      toast({
-        title: "Batch Operation Queued",
-        description: "Operation has been scheduled for processing",
-      });
+      toast({ title: "Batch Operation Queued", description: "Operation has been scheduled for processing" });
     },
     onError: (error: Error) => {
-      toast({
-        title: "Error creating batch operation",
-        description: error.message,
-        variant: "destructive",
-      });
+      toast({ title: "Error creating batch operation", description: error.message, variant: "destructive" });
     },
   });
 
   const cancelBatchOperation = useMutation({
     mutationFn: async (id: string) => {
-      const { data, error } = await supabase
-        .from("batch_operations")
-        .update({ status: "cancelled" })
-        .eq("id", id)
-        .select()
-        .single();
+      if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
 
-      if (error) throw error;
-      return data;
+      await requirePermission(profile.id, "update", "batch_operations", id);
+
+      const result = await enrollmentsApi.cancelBatchOperation(id);
+
+      await logAuditEvent({
+        userId: profile.id, tenantId: profile.tenant_id,
+        action: "batch_operation.cancelled", entityType: "batch_operation", entityId: id,
+        details: { cancelled: true },
+      });
+
+      return result;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["batch-operations"] });
-      toast({
-        title: "Operation Cancelled",
-        description: "Batch operation has been cancelled",
-      });
+      toast({ title: "Operation Cancelled", description: "Batch operation has been cancelled" });
     },
     onError: (error: Error) => {
-      toast({
-        title: "Error cancelling operation",
-        description: error.message,
-        variant: "destructive",
-      });
+      toast({ title: "Error cancelling operation", description: error.message, variant: "destructive" });
     },
   });
 
   return {
-    operations,
-    isLoading,
+    operations, isLoading,
     createBatchOperation: createBatchOperation.mutate,
     cancelBatchOperation: cancelBatchOperation.mutate,
   };

@@ -16,65 +16,111 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { CreatePaymentPlanDialog } from "./PaymentPlanDialog";
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/contexts/AuthContext";
+import { formatCurrency } from "@/lib/utils";
+
+interface PaymentInstallment {
+  id: string;
+  amount: number;
+  due_date: string;
+  status: string;
+  paid_date: string | null;
+}
+
+interface PaymentPlan {
+  id: string;
+  total_amount: number;
+  status: string;
+  student: {
+    first_name: string;
+    last_name: string;
+    admission_number: string;
+  };
+  installments: PaymentInstallment[];
+}
 
 export function PaymentPlansTab() {
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
+  const { profile } = useAuth();
 
-  // Mock data
-  const paymentPlans = [
-    {
-      id: "1",
-      studentName: "John Kamau",
-      admissionNumber: "2024/001",
-      totalAmount: 150000,
-      paidAmount: 80000,
-      installments: [
-        { amount: 50000, dueDate: "2024-01-15", status: "paid", paidDate: "2024-01-10" },
-        { amount: 50000, dueDate: "2024-04-15", status: "paid", paidDate: "2024-04-12" },
-        { amount: 50000, dueDate: "2024-07-15", status: "pending", paidDate: null },
-      ],
-      status: "active",
+  const { data: paymentPlans = [], isLoading } = useQuery({
+    queryKey: ["payment-plans", profile?.tenant_id],
+    queryFn: async () => {
+      if (!profile?.tenant_id) return [];
+
+      const { data, error } = await supabase
+        .from("payment_plans")
+        .select(`
+          id,
+          total_amount,
+          status,
+          student:student_id (
+            first_name,
+            last_name,
+            admission_number
+          ),
+          installments:payment_installments (
+            id,
+            amount,
+            due_date,
+            status,
+            paid_date
+          )
+        `)
+        .eq("tenant_id", profile.tenant_id)
+        .order("created_at", { ascending: false });
+
+      if (error) throw error;
+
+      // Type the database response
+      interface RawPlanData {
+        id: string;
+        total_amount: number;
+        status: string;
+        student: { first_name: string; last_name: string; admission_number: string } | null;
+        installments: PaymentInstallment[] | null;
+      }
+
+      return (data as RawPlanData[]).map((plan) => ({
+        ...plan,
+        student: plan.student || { first_name: "Unknown", last_name: "Student", admission_number: "N/A" },
+        installments: (plan.installments || []).sort((a, b) => 
+          new Date(a.due_date).getTime() - new Date(b.due_date).getTime()
+        )
+      })) as PaymentPlan[];
     },
-    {
-      id: "2",
-      studentName: "Sarah Wanjiku",
-      admissionNumber: "2024/002",
-      totalAmount: 180000,
-      paidAmount: 120000,
-      installments: [
-        { amount: 60000, dueDate: "2024-01-15", status: "paid", paidDate: "2024-01-12" },
-        { amount: 60000, dueDate: "2024-04-15", status: "paid", paidDate: "2024-04-10" },
-        { amount: 60000, dueDate: "2024-07-15", status: "pending", paidDate: null },
-      ],
-      status: "active",
-    },
-  ];
+    enabled: !!profile?.tenant_id
+  });
 
   const getStatusColor = (status: string) => {
     switch (status) {
-      case "paid":
-        return "default";
-      case "pending":
-        return "secondary";
-      case "overdue":
-        return "destructive";
-      default:
-        return "outline";
+      case "paid": return "default";
+      case "pending": return "secondary";
+      case "overdue": return "destructive";
+      default: return "outline";
     }
   };
 
   const getStatusIcon = (status: string) => {
     switch (status) {
-      case "paid":
-        return <CheckCircleIcon className="h-4 w-4 text-success" />;
-      case "pending":
-        return <AccessTimeIcon className="h-4 w-4 text-warning" />;
-      case "overdue":
-        return <AccessTimeIcon className="h-4 w-4 text-destructive" />;
-      default:
-        return null;
+      case "paid": return <CheckCircleIcon className="h-4 w-4 text-primary" />;
+      case "pending": return <AccessTimeIcon className="h-4 w-4 text-warning" />;
+      case "overdue": return <AccessTimeIcon className="h-4 w-4 text-destructive" />;
+      default: return null;
     }
   };
+
+  const calculatePaidAmount = (installments: PaymentInstallment[]) => {
+    return installments
+      .filter(i => i.status === "paid")
+      .reduce((sum, i) => sum + Number(i.amount), 0);
+  };
+
+  if (isLoading) {
+    return <div className="p-8 text-center">Loading payment plans...</div>;
+  }
 
   return (
     <div className="space-y-6 sm:space-y-5 md:space-y-6">
@@ -113,7 +159,7 @@ export function PaymentPlansTab() {
               <div>
                 <p className="text-base sm:text-sm md:text-sm text-muted-foreground">Total Expected</p>
                 <p className="text-3xl sm:text-2xl md:text-2xl font-bold mt-2 sm:mt-1">
-                  KES {paymentPlans.reduce((sum, p) => sum + p.totalAmount, 0).toLocaleString()}
+                  {formatCurrency(paymentPlans.reduce((sum, p) => sum + Number(p.total_amount), 0))}
                 </p>
               </div>
               <CreditCardIcon className="h-12 w-12 sm:h-10 sm:w-10 md:h-8 md:w-8 text-success" />
@@ -127,7 +173,7 @@ export function PaymentPlansTab() {
               <div>
                 <p className="text-base sm:text-sm md:text-sm text-muted-foreground">Total Collected</p>
                 <p className="text-3xl sm:text-2xl md:text-2xl font-bold mt-2 sm:mt-1">
-                  KES {paymentPlans.reduce((sum, p) => sum + p.paidAmount, 0).toLocaleString()}
+                  {formatCurrency(paymentPlans.reduce((sum, p) => sum + calculatePaidAmount(p.installments), 0))}
                 </p>
               </div>
               <CheckCircleIcon className="h-12 w-12 sm:h-10 sm:w-10 md:h-8 md:w-8 text-success" />
@@ -143,67 +189,76 @@ export function PaymentPlansTab() {
           <CardDescription>View and manage student payment plans</CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="space-y-6">
-            {paymentPlans.map((plan) => (
-              <div key={plan.id} className="border rounded-lg p-4 space-y-4">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <h3 className="font-semibold">{plan.studentName}</h3>
-                    <p className="text-sm text-muted-foreground">
-                      {plan.admissionNumber} • {plan.installments.length} installments
-                    </p>
-                  </div>
-                  <div className="text-right">
-                    <p className="text-sm text-muted-foreground">Progress</p>
-                    <p className="text-lg font-bold">
-                      {Math.round((plan.paidAmount / plan.totalAmount) * 100)}%
-                    </p>
-                    <p className="text-xs text-muted-foreground">
-                      KES {plan.paidAmount.toLocaleString()} / {plan.totalAmount.toLocaleString()}
-                    </p>
-                  </div>
-                </div>
+          {paymentPlans.length === 0 ? (
+            <div className="text-center py-8 text-muted-foreground">No payment plans found</div>
+          ) : (
+            <div className="space-y-6">
+              {paymentPlans.map((plan) => {
+                 const paidAmount = calculatePaidAmount(plan.installments);
+                 const progress = plan.total_amount > 0 ? Math.round((paidAmount / plan.total_amount) * 100) : 0;
+                 
+                 return (
+                  <div key={plan.id} className="border rounded-lg p-4 space-y-4">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <h3 className="font-semibold">{plan.student.first_name} {plan.student.last_name}</h3>
+                        <p className="text-sm text-muted-foreground">
+                          {plan.student.admission_number} • {plan.installments.length} installments
+                        </p>
+                      </div>
+                      <div className="text-right">
+                        <p className="text-sm text-muted-foreground">Progress</p>
+                        <p className="text-lg font-bold">
+                          {progress}%
+                        </p>
+                        <p className="text-xs text-muted-foreground">
+                          {formatCurrency(paidAmount)} / {formatCurrency(plan.total_amount)}
+                        </p>
+                      </div>
+                    </div>
 
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Installment</TableHead>
-                      <TableHead>Amount</TableHead>
-                      <TableHead>Due Date</TableHead>
-                      <TableHead>Paid Date</TableHead>
-                      <TableHead>Status</TableHead>
-                      <TableHead>Actions</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {plan.installments.map((installment, index) => (
-                      <TableRow key={index}>
-                        <TableCell className="font-medium">Installment {index + 1}</TableCell>
-                        <TableCell>KES {installment.amount.toLocaleString()}</TableCell>
-                        <TableCell>{installment.dueDate}</TableCell>
-                        <TableCell>{installment.paidDate || "-"}</TableCell>
-                        <TableCell>
-                          <div className="flex items-center gap-2">
-                            {getStatusIcon(installment.status)}
-                            <Badge variant={getStatusColor(installment.status)}>
-                              {installment.status}
-                            </Badge>
-                          </div>
-                        </TableCell>
-                        <TableCell>
-                          {installment.status === "pending" && (
-                            <Button size="sm" variant="outline">
-                              Record Payment
-                            </Button>
-                          )}
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </div>
-            ))}
-          </div>
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>Installment</TableHead>
+                          <TableHead>Amount</TableHead>
+                          <TableHead>Due Date</TableHead>
+                          <TableHead>Paid Date</TableHead>
+                          <TableHead>Status</TableHead>
+                          <TableHead>Actions</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {plan.installments.map((installment, index) => (
+                          <TableRow key={installment.id}>
+                            <TableCell className="font-medium">Installment {index + 1}</TableCell>
+                            <TableCell>{formatCurrency(installment.amount)}</TableCell>
+                            <TableCell>{new Date(installment.due_date).toLocaleDateString()}</TableCell>
+                            <TableCell>{installment.paid_date ? new Date(installment.paid_date).toLocaleDateString() : "-"}</TableCell>
+                            <TableCell>
+                              <div className="flex items-center gap-2">
+                                {getStatusIcon(installment.status)}
+                                <Badge variant={getStatusColor(installment.status)}>
+                                  {installment.status}
+                                </Badge>
+                              </div>
+                            </TableCell>
+                            <TableCell>
+                              {installment.status === "pending" && (
+                                <Button size="sm" variant="outline">
+                                  Record Payment
+                                </Button>
+                              )}
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </CardContent>
       </Card>
 

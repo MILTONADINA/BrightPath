@@ -1,99 +1,36 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
-import { useToast } from "@/hooks/use-toast";
+import * as sessionsApi from "@/lib/api/sessions";
+import { useToast } from "@/hooks/useToast";
 import { useAuth } from "@/contexts/AuthContext";
-import { AuditLogEntry } from "@/types/database";
+import { requirePermission } from "@/lib/authorization/checkPermissions";
 
-export type AuditLog = AuditLogEntry;
+export type { AuditLog } from "@/lib/api/sessions";
 
-export function useAuditLogs(filters?: {
-  action?: string;
-  entity_type?: string;
-  user_id?: string;
-  dateFrom?: string;
-  dateTo?: string;
-}) {
+export function useAuditLogs(filters?: { action?: string; entity_type?: string; user_id?: string; dateFrom?: string; dateTo?: string }) {
   const { profile } = useAuth();
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  const { data: logs, isLoading } = useQuery({
+  const { data: logs, isLoading, error } = useQuery({
     queryKey: ["audit-logs", filters],
-    queryFn: async () => {
-      let query = supabase
-        .from("audit_logs")
-        .select("id, tenant_id, user_id, action, entity_type, entity_id, old_values, new_values, metadata, ip_address, user_agent, created_at")
-        .order("created_at", { ascending: false })
-        .limit(100);
-
-      if (filters?.action) {
-        query = query.eq("action", filters.action);
-      }
-      if (filters?.entity_type) {
-        query = query.eq("entity_type", filters.entity_type);
-      }
-      if (filters?.user_id) {
-        query = query.eq("user_id", filters.user_id);
-      }
-      if (filters?.dateFrom) {
-        query = query.gte("created_at", filters.dateFrom);
-      }
-      if (filters?.dateTo) {
-        query = query.lte("created_at", filters.dateTo);
-      }
-
-      const { data, error } = await query;
-
-      if (error) throw error;
-      return (data || []) as AuditLog[];
-    },
+    queryFn: async () => sessionsApi.fetchAuditLogs(filters),
   });
 
   const logAuditEvent = useMutation({
-    mutationFn: async (event: Partial<AuditLog>) => {
-      if (!profile?.tenant_id) {
+    mutationFn: async (event: Partial<sessionsApi.AuditLog>) => {
+      if (!profile?.id || !profile?.tenant_id) {
         const { prodConsole } = await import("@/lib/production-logger");
         prodConsole.warn("Attempted to log audit event without tenant context", { event });
-        return; // Do not log if tenant is missing
+        return;
       }
-
-      // Ensure correlation ID is included
+      await requirePermission(profile.id, "create", "audit_logs");
       const { getCorrelationId } = await import("@/lib/utils/correlationId");
-      const correlationId = event.metadata?.correlationId || getCorrelationId();
-
-      const eventWithCorrelation = {
-        ...event,
-        tenant_id: profile.tenant_id,
-        metadata: {
-          ...event.metadata,
-          correlationId,
-        },
-      };
-
-      const { data, error } = await supabase
-        .from("audit_logs")
-        .insert([eventWithCorrelation])
-        .select()
-        .single();
-
-      if (error) throw error;
-      return data;
+      const correlationId = (event.metadata?.correlationId as string) || getCorrelationId();
+      return sessionsApi.createAuditLog(event, profile.tenant_id, correlationId);
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["audit-logs"] });
-    },
-    onError: (error: Error) => {
-      toast({
-        title: "Error logging audit event",
-        description: error.message,
-        variant: "destructive",
-      });
-    },
+    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["audit-logs"] }); },
+    onError: (error: Error) => { toast({ title: "Error logging audit event", description: error.message, variant: "destructive" }); },
   });
 
-  return {
-    logs,
-    isLoading,
-    logAuditEvent: logAuditEvent.mutate,
-  };
+  return { logs, isLoading, error, logAuditEvent: logAuditEvent.mutate };
 }

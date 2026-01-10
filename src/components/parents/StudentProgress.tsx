@@ -203,8 +203,8 @@ export function StudentProgress({ studentId }: StudentProgressProps) {
                       </TableCell>
                     </TableRow>
                   ) : subjectPerformance && subjectPerformance.length > 0 ? (
-                    subjectPerformance.map((subject, index) => (
-                    <TableRow key={index}>
+                    subjectPerformance.map((subject) => (
+                    <TableRow key={subject.subject}>
                       <TableCell className="font-medium">{subject.subject}</TableCell>
                       <TableCell>
                         {subject.term1 !== null ? (
@@ -275,8 +275,8 @@ export function StudentProgress({ studentId }: StudentProgressProps) {
               <div className="space-y-4">
                 {statsLoading ? (
                   <div className="space-y-2">
-                    {[...Array(3)].map((_, i) => (
-                      <Skeleton key={i} className="h-16 w-full" />
+                    {['s1', 's2', 's3'].map((id) => (
+                      <Skeleton key={id} className="h-16 w-full" />
                     ))}
                   </div>
                 ) : studentStats?.recentAssessments && studentStats.recentAssessments.length > 0 ? (

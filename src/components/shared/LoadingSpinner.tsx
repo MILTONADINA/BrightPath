@@ -5,9 +5,10 @@ interface LoadingSpinnerProps {
   size?: "sm" | "md" | "lg";
   text?: string;
   className?: string;
+  fullScreen?: boolean;
 }
 
-export function LoadingSpinner({ size = "md", text, className }: LoadingSpinnerProps) {
+export function LoadingSpinner({ size = "md", text, className, fullScreen }: LoadingSpinnerProps) {
   const sizeClasses = {
     sm: "h-8 w-8 sm:h-5 sm:w-5",
     md: "h-14 w-14 sm:h-10 sm:w-10",
@@ -18,7 +19,11 @@ export function LoadingSpinner({ size = "md", text, className }: LoadingSpinnerP
 
   return (
     <div
-      className={cn("flex flex-col items-center justify-center gap-5 sm:gap-3", className)}
+      className={cn(
+        "flex flex-col items-center justify-center gap-5 sm:gap-3",
+        fullScreen && "fixed inset-0 bg-background/80 backdrop-blur-sm z-50",
+        className
+      )}
       role="status"
       aria-live="polite"
       aria-label={loadingText}

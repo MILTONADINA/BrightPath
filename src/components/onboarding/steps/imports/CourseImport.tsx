@@ -7,9 +7,16 @@ import DownloadIcon from "@mui/icons-material/Download";
 import ErrorIcon from "@mui/icons-material/Error";
 import TableChartIcon from "@mui/icons-material/TableChart";
 import UploadIcon from "@mui/icons-material/Upload";
-import { supabase } from "@/integrations/supabase/client";
+import {
+  getCourseImportContext,
+  getProgramsForImport,
+  getDepartmentsForCourseImport,
+  checkDuplicateCourseCode,
+  getProgramByName,
+  getDepartmentByName,
+} from "@/lib/api/course-import";
 import { backendApi } from "@/lib/backend-api";
-import { useToast } from "@/hooks/use-toast";
+import { useToast } from "@/hooks/useToast";
 import { Analytics } from "@/lib/analytics";
 import {
   Card,
@@ -114,57 +121,40 @@ export function CourseImport({
       
       // Add dropdowns for program and department from database
       try {
-        const { data: { user } } = await supabase.auth.getUser();
-        if (user) {
-          const { data: profile } = await supabase
-            .from("profiles")
-            .select("tenant_id")
-            .eq("id", user.id)
-            .single();
-          
-          if (profile?.tenant_id) {
-            // Program dropdown (column C, index 3)
-            const { data: programs } = await supabase
-              .from("programs")
-              .select("name")
-              .eq("tenant_id", profile.tenant_id);
-            
-            if (programs && programs.length > 0) {
-              const programNames = programs.map(p => p.name).join(",");
-              if (programNames.length < 250) {
-                for (let i = 2; i <= 100; i++) {
-                  ws.getCell(`C${i}`).dataValidation = {
-                    type: "list",
-                    allowBlank: true,
-                    formulae: [`"${programNames}"`],
-                    showErrorMessage: true,
-                    errorTitle: "Invalid Program",
-                    error: "Select from available programs"
-                  };
-                }
-              }
+        const { profile } = await getCourseImportContext();
+
+        // Program dropdown (column C, index 3)
+        const programs = await getProgramsForImport(profile.tenant_id);
+        if (programs && programs.length > 0) {
+          const programNames = programs.map(p => p.name).join(",");
+          if (programNames.length < 250) {
+            for (let i = 2; i <= 100; i++) {
+              ws.getCell(`C${i}`).dataValidation = {
+                type: "list",
+                allowBlank: true,
+                formulae: [`"${programNames}"`],
+                showErrorMessage: true,
+                errorTitle: "Invalid Program",
+                error: "Select from available programs"
+              };
             }
-            
-            // Department dropdown (column D, index 4)
-            const { data: departments } = await supabase
-              .from("departments")
-              .select("name")
-              .eq("tenant_id", profile.tenant_id);
-            
-            if (departments && departments.length > 0) {
-              const deptNames = departments.map(d => d.name).join(",");
-              if (deptNames.length < 250) {
-                for (let i = 2; i <= 100; i++) {
-                  ws.getCell(`D${i}`).dataValidation = {
-                    type: "list",
-                    allowBlank: true,
-                    formulae: [`"${deptNames}"`],
-                    showErrorMessage: true,
-                    errorTitle: "Invalid Department",
-                    error: "Select from available departments"
-                  };
-                }
-              }
+          }
+        }
+
+        // Department dropdown (column D, index 4)
+        const departments = await getDepartmentsForCourseImport(profile.tenant_id);
+        if (departments && departments.length > 0) {
+          const deptNames = departments.map(d => d.name).join(",");
+          if (deptNames.length < 250) {
+            for (let i = 2; i <= 100; i++) {
+              ws.getCell(`D${i}`).dataValidation = {
+                type: "list",
+                allowBlank: true,
+                formulae: [`"${deptNames}"`],
+                showErrorMessage: true,
+                errorTitle: "Invalid Department",
+                error: "Select from available departments"
+              };
             }
           }
         }
@@ -183,23 +173,8 @@ export function CourseImport({
 
   const downloadPrograms = async () => {
     try {
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-      if (!user) throw new Error("Not authenticated");
-
-      const { data: profile } = await supabase
-        .from("profiles")
-        .select("tenant_id")
-        .eq("id", user.id)
-        .single();
-
-      if (!profile?.tenant_id) throw new Error("No tenant found");
-
-      const { data: programs } = await supabase
-        .from("programs")
-        .select("name")
-        .eq("tenant_id", profile.tenant_id);
+      const { profile } = await getCourseImportContext();
+      const programs = await getProgramsForImport(profile.tenant_id);
 
       if (!programs || programs.length === 0) {
         toast({
@@ -236,23 +211,8 @@ export function CourseImport({
 
   const downloadDepartments = async () => {
     try {
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-      if (!user) throw new Error("Not authenticated");
-
-      const { data: profile } = await supabase
-        .from("profiles")
-        .select("tenant_id")
-        .eq("id", user.id)
-        .single();
-
-      if (!profile?.tenant_id) throw new Error("No tenant found");
-
-      const { data: departments } = await supabase
-        .from("departments")
-        .select("name")
-        .eq("tenant_id", profile.tenant_id);
+      const { profile } = await getCourseImportContext();
+      const departments = await getDepartmentsForCourseImport(profile.tenant_id);
 
       if (!departments || departments.length === 0) {
         toast({
@@ -490,18 +450,7 @@ export function CourseImport({
     setProgress(0);
 
     try {
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-      if (!user) throw new Error("Not authenticated");
-
-      const { data: profile } = await supabase
-        .from("profiles")
-        .select("tenant_id, school_id")
-        .eq("id", user.id)
-        .single();
-
-      if (!profile?.tenant_id) throw new Error("No tenant found");
+      const { profile } = await getCourseImportContext();
 
       const result: ImportResult = {
         total: parsedData.length,
@@ -516,11 +465,7 @@ export function CourseImport({
 
         try {
           // Check for duplicate course code
-          const { data: existing } = await supabase
-            .from("courses")
-            .select("id")
-            .eq("code", course.code)
-            .maybeSingle();
+          const existing = await checkDuplicateCourseCode(course.code);
 
           if (existing) {
             result.errors.push({
@@ -534,14 +479,9 @@ export function CourseImport({
           }
 
           // Get program ID by name
-          const programQuery = await supabase
-            .from("programs")
-            .select("id")
-            .eq("name", course.program)
-            .eq("tenant_id", profile.tenant_id)
-            .maybeSingle();
+          const programData = await getProgramByName(course.program, profile.tenant_id);
 
-          if (!programQuery.data) {
+          if (!programData) {
             result.errors.push({
               row: course.row,
               field: "program",
@@ -555,20 +495,15 @@ export function CourseImport({
           // Get department ID by name if provided
           let departmentId: string | null = null;
           if (course.department) {
-            const deptQuery = await supabase
-              .from("departments")
-              .select("id")
-              .eq("name", course.department)
-              .maybeSingle();
-
-            departmentId = deptQuery.data?.id || null;
+            const deptData = await getDepartmentByName(course.department);
+            departmentId = deptData?.id || null;
           }
 
           // Create course via API
           const { data: courseData } = await backendApi.post('/courses', {
             code: course.code,
             name: course.name,
-            program_id: programQuery.data.id,
+            program_id: programData.id,
             department_id: departmentId,
             credits: course.credits || null,
             tenant_id: profile.tenant_id,
@@ -717,8 +652,8 @@ export function CourseImport({
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {validationErrors.map((error, index) => (
-                      <TableRow key={index}>
+                    {validationErrors.map((error) => (
+                      <TableRow key={`${error.row}-${error.field}`}>
                         <TableCell>{error.row}</TableCell>
                         <TableCell className="font-mono text-sm">
                           {error.field}
@@ -804,8 +739,8 @@ export function CourseImport({
               {importResult.failed} failed
               {importResult.errors.length > 0 && (
                 <div className="mt-2 text-xs space-y-1">
-                  {importResult.errors.slice(0, 3).map((error, idx) => (
-                    <div key={idx}>
+                  {importResult.errors.slice(0, 3).map((error) => (
+                    <div key={`${error.row}-${error.field || 'err'}`}>
                       Row {error.row}: {error.message}
                     </div>
                   ))}

@@ -96,8 +96,8 @@ export function PricingPreview({
       <CardContent className="space-y-6">
         {/* Line Items */}
         <div className="space-y-3">
-          {lineItems.map((item, index) => (
-            <div key={index} className="flex items-center justify-between">
+          {lineItems.map((item) => (
+            <div key={item.description} className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <Badge variant={getBadgeVariant(item.type)}>
                   {item.type}

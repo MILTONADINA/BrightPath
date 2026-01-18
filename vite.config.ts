@@ -135,6 +135,8 @@ export default defineConfig(({ mode }) => ({
       // Include jspdf for PDF generation
       "jspdf",
       "@emotion/react",
+      // Include class-variance-authority for ui components
+      "class-variance-authority",
     ],
     exclude: [
       "logrocket",

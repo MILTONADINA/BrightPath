@@ -15,16 +15,15 @@ import ContentCopyIcon from "@mui/icons-material/ContentCopy";
 import MailIcon from "@mui/icons-material/Mail";
 import RefreshIcon from "@mui/icons-material/Refresh";
 import TrendingUpIcon from "@mui/icons-material/TrendingUp";
-import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { InviteUserDialog } from "@/components/admin/InviteUserDialog";
-import { listInvitations, resendInvitation, cancelInvitation } from "@/lib/auth/invitations";
 import { useAuth } from "@/contexts/AuthContext";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
-import { formatDistanceToNow, format } from "date-fns";
+import { formatDistanceToNow } from "date-fns";
 import { useToast } from "@/hooks/useToast";
+import { useInvitations } from "@/hooks/useInvitations";
 
 export default function UserInvitations() {
   const { profile } = useAuth();
@@ -34,76 +33,41 @@ export default function UserInvitations() {
   const [cancellingIds, setCancellingIds] = useState<Set<string>>(new Set());
   const [copiedLink, setCopiedLink] = useState<string | null>(null);
 
-  const { data: invitations, isLoading, refetch } = useQuery({
-    queryKey: ["invitations", profile?.tenant_id],
-    queryFn: async () => {
-      if (!profile?.tenant_id) return [];
-      return await listInvitations(profile.tenant_id);
-    },
-    enabled: !!profile?.tenant_id,
-  });
+  const { invitations, isLoading, resendInvitation, cancelInvitation } = useInvitations(profile?.tenant_id || undefined);
 
-  const handleResend = async (invitationId: string) => {
+  const handleResend = (invitationId: string) => {
     setResendingIds(prev => new Set(prev).add(invitationId));
-    try {
-      const result = await resendInvitation(invitationId);
-      if (result.success) {
-        toast({
-          title: "Invitation Resent",
-          description: "The invitation has been resent with extended expiry",
+    resendInvitation(invitationId, {
+      onSettled: () => {
+        setResendingIds(prev => {
+          const next = new Set(prev);
+          next.delete(invitationId);
+          return next;
         });
-        refetch();
-      } else {
-        throw new Error(result.error);
       }
-    } catch (error: unknown) {
-      toast({
-        title: "Error",
-        description: (error instanceof Error ? error.message : String(error)) || "Failed to resend invitation",
-        variant: "destructive",
-      });
-    } finally {
-      setResendingIds(prev => {
-        const next = new Set(prev);
-        next.delete(invitationId);
-        return next;
-      });
-    }
+    });
   };
 
   const handleCopyLink = (token: string) => {
     if (!token) return;
     const link = `${window.location.origin}/accept-invitation?token=${token}`;
     navigator.clipboard.writeText(link);
+    setCopiedLink(token);
     toast({ title: "Success", description: "Invitation link copied to clipboard." });
+    setTimeout(() => setCopiedLink(null), 2000);
   };
 
-  const handleCancel = async (invitationId: string) => {
+  const handleCancel = (invitationId: string) => {
     setCancellingIds(prev => new Set(prev).add(invitationId));
-    try {
-      const result = await cancelInvitation(invitationId);
-      if (result.success) {
-        toast({
-          title: "Invitation Cancelled",
-          description: "The invitation has been cancelled",
+    cancelInvitation(invitationId, {
+      onSettled: () => {
+        setCancellingIds(prev => {
+          const next = new Set(prev);
+          next.delete(invitationId);
+          return next;
         });
-        refetch();
-      } else {
-        throw new Error(result.error);
       }
-    } catch (error: unknown) {
-      toast({
-        title: "Error",
-        description: (error instanceof Error ? error.message : String(error)) || "Failed to cancel invitation",
-        variant: "destructive",
-      });
-    } finally {
-      setCancellingIds(prev => {
-        const next = new Set(prev);
-        next.delete(invitationId);
-        return next;
-      });
-    }
+    });
   };
 
   // Analytics calculations
@@ -128,7 +92,7 @@ export default function UserInvitations() {
     if (status === "cancelled") {
       return <Badge variant="destructive"><CancelIcon className="h-3 w-3 mr-1" />Cancelled</Badge>;
     }
-    if (isExpired) {
+    if (status !== "accepted" && isExpired) {
       return <Badge variant="outline"><AccessTimeIcon className="h-3 w-3 mr-1" />Expired</Badge>;
     }
     return <Badge variant="secondary"><MailIcon className="h-3 w-3 mr-1" />Pending</Badge>;
@@ -205,7 +169,7 @@ export default function UserInvitations() {
       </div>
 
       <div className="grid gap-4">
-        {invitations?.map((invitation: unknown) => (
+        {invitations?.map((invitation) => (
           <Card key={invitation.id}>
             <CardHeader>
               <div className="flex items-start justify-between">
@@ -340,7 +304,7 @@ export default function UserInvitations() {
         onOpenChange={setShowInviteDialog}
         onSuccess={() => {
           setShowInviteDialog(false);
-          refetch();
+          // refetch is handled by hook invalidation
         }}
       />
     </div>

@@ -27,7 +27,7 @@ import {
 } from "@/components/ui/select";
 import { useDepartments } from "@/hooks/useDepartments";
 import { useCreateStaff } from "@/hooks/queries/useStaff";
-import { createInvitation } from "@/lib/auth/invitations";
+import { createInvitation } from "@/lib/api/invitations";
 import { useToast } from "@/hooks/useToast";
 import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";

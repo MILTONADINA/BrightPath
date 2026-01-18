@@ -1,4 +1,12 @@
-import { useState } from "react";
+﻿import { useState } from "react";
+import AccessTimeIcon from "@mui/icons-material/AccessTime";
+import AddIcon from "@mui/icons-material/Add";
+import ApartmentIcon from "@mui/icons-material/Apartment";
+import BuildIcon from "@mui/icons-material/Build";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import ConstructionIcon from "@mui/icons-material/Construction";
+import LightbulbIcon from "@mui/icons-material/Lightbulb";
+import WarningIcon from "@mui/icons-material/Warning";
 import { ErrorState } from "@/components/shared/ErrorState";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -21,18 +29,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  Wrench,
-  Building,
-  AlertTriangle,
-  CheckCircle2,
-  Clock,
-  Plus,
-  Hammer,
-  Lightbulb,
-  Droplets,
-  ThermometerSun,
-} from "lucide-react";
 import { format } from "date-fns";
 import {
   useMaintenanceStats,
@@ -108,23 +104,23 @@ export default function MaintenanceDashboard() {
   const getCategoryIcon = (category: string) => {
     switch (category) {
       case "electrical":
-        return <Lightbulb className="h-4 w-4" />;
+        return <LightbulbIcon className="h-4 w-4" />;
       case "plumbing":
         return <Droplets className="h-4 w-4" />;
       case "hvac":
         return <ThermometerSun className="h-4 w-4" />;
       case "structural":
-        return <Building className="h-4 w-4" />;
+        return <ApartmentIcon className="h-4 w-4" />;
       default:
-        return <Hammer className="h-4 w-4" />;
+        return <ConstructionIcon className="h-4 w-4" />;
     }
   };
 
   const statCards = [
-    { label: "Pending", value: stats?.pending || 0, icon: Clock, color: "text-yellow-600" },
-    { label: "In Progress", value: stats?.inProgress || 0, icon: Wrench, color: "text-blue-600" },
-    { label: "Completed (Month)", value: stats?.completedThisMonth || 0, icon: CheckCircle2, color: "text-green-600" },
-    { label: "Urgent", value: stats?.urgent || 0, icon: AlertTriangle, color: "text-red-600" },
+    { label: "Pending", value: stats?.pending || 0, icon: AccessTimeIcon, color: "text-yellow-600" },
+    { label: "In Progress", value: stats?.inProgress || 0, icon: BuildIcon, color: "text-blue-600" },
+    { label: "Completed (Month)", value: stats?.completedThisMonth || 0, icon: CheckCircleIcon, color: "text-green-600" },
+    { label: "Urgent", value: stats?.urgent || 0, icon: WarningIcon, color: "text-red-600" },
   ];
 
   return (
@@ -139,11 +135,11 @@ export default function MaintenanceDashboard() {
         </div>
         <div className="flex gap-2">
           <Button variant="outline">
-            <Building className="mr-2 h-4 w-4" />
+            <ApartmentIcon className="mr-2 h-4 w-4" />
             Facilities
           </Button>
           <Button onClick={() => setIsWorkOrderDialogOpen(true)}>
-            <Plus className="mr-2 h-4 w-4" />
+            <AddIcon className="mr-2 h-4 w-4" />
             New Work Order
           </Button>
         </div>
@@ -154,7 +150,7 @@ export default function MaintenanceDashboard() {
         <Card className="border-red-200 bg-red-50">
           <CardHeader className="pb-2">
             <CardTitle className="flex items-center gap-2 text-red-800">
-              <AlertTriangle className="h-5 w-5" />
+              <WarningIcon className="h-5 w-5" />
               {stats.urgent} Urgent Request{stats.urgent > 1 ? "s" : ""} Pending
             </CardTitle>
           </CardHeader>
@@ -196,7 +192,7 @@ export default function MaintenanceDashboard() {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <Wrench className="h-5 w-5" />
+                <BuildIcon className="h-5 w-5" />
                 Work Orders
               </CardTitle>
               <CardDescription>Maintenance requests and repairs</CardDescription>
@@ -241,7 +237,7 @@ export default function MaintenanceDashboard() {
                             size="sm"
                             onClick={() => updateStatusMutation.mutate({ requestId: request.id, status: "completed" })}
                           >
-                            <CheckCircle2 className="h-4 w-4 mr-1" />
+                            <CheckCircleIcon className="h-4 w-4 mr-1" />
                             Complete
                           </Button>
                         )}
@@ -251,7 +247,7 @@ export default function MaintenanceDashboard() {
                 </div>
               ) : (
                 <div className="text-center py-8 text-muted-foreground">
-                  <CheckCircle2 className="h-12 w-12 mx-auto mb-2 text-green-500" />
+                  <CheckCircleIcon className="h-12 w-12 mx-auto mb-2 text-green-500" />
                   <p className="font-medium">No pending work orders</p>
                   <p className="text-sm">All maintenance requests have been addressed</p>
                 </div>
@@ -264,7 +260,7 @@ export default function MaintenanceDashboard() {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <Building className="h-5 w-5" />
+                <ApartmentIcon className="h-5 w-5" />
                 Facility Management
               </CardTitle>
               <CardDescription>Buildings and infrastructure</CardDescription>
@@ -297,7 +293,7 @@ export default function MaintenanceDashboard() {
                 </div>
               ) : (
                 <div className="text-center py-8 text-muted-foreground">
-                  <Building className="h-12 w-12 mx-auto mb-2 opacity-50" />
+                  <ApartmentIcon className="h-12 w-12 mx-auto mb-2 opacity-50" />
                   <p>No facilities registered</p>
                 </div>
               )}
@@ -344,11 +340,11 @@ export default function MaintenanceDashboard() {
             <CardContent>
               <div className="grid gap-4 md:grid-cols-3">
                 <Button variant="outline" className="h-20 flex-col">
-                  <Hammer className="h-6 w-6 mb-2" />
+                  <ConstructionIcon className="h-6 w-6 mb-2" />
                   Tools Inventory
                 </Button>
                 <Button variant="outline" className="h-20 flex-col">
-                  <Lightbulb className="h-6 w-6 mb-2" />
+                  <LightbulbIcon className="h-6 w-6 mb-2" />
                   Electrical Supplies
                 </Button>
                 <Button variant="outline" className="h-20 flex-col">

@@ -1,4 +1,14 @@
-import { useState } from "react";
+﻿import { useState } from "react";
+import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
+import BarChartIcon from "@mui/icons-material/BarChart";
+import BusinessIcon from "@mui/icons-material/Business";
+import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
+import DescriptionIcon from "@mui/icons-material/Description";
+import MenuBookIcon from "@mui/icons-material/MenuBook";
+import NotificationsIcon from "@mui/icons-material/Notifications";
+import PeopleIcon from "@mui/icons-material/People";
+import SchoolIcon from "@mui/icons-material/School";
+import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import { ErrorState } from "@/components/shared/ErrorState";
 import { useAuth } from "@/contexts/AuthContext";
 import { useVCStats, useVCFaculties, useVCAnnouncements } from "@/hooks/useUniversity";
@@ -8,18 +18,6 @@ import { FacultyList } from "@/components/university/FacultyList";
 import { DepartmentList } from "@/components/university/DepartmentList";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import {
-  Building2,
-  Users,
-  GraduationCap,
-  BookOpen,
-  TrendingUp,
-  Calendar,
-  Bell,
-  DollarSign,
-  BarChart3,
-  FileText,
-} from "lucide-react";
 import { format } from "date-fns";
 import { useTranslation } from "react-i18next";
 
@@ -35,12 +33,12 @@ export default function VCDashboard() {
   const { data: announcements, error: announcementsError } = useVCAnnouncements(tenantId);
 
   const statCards = [
-    { label: "Total Students", value: stats?.students || 0, icon: GraduationCap, color: "text-blue-600" },
-    { label: "Academic Staff", value: stats?.staff || 0, icon: Users, color: "text-green-600" },
-    { label: "Faculties", value: stats?.faculties || 0, icon: Building2, color: "text-purple-600" },
-    { label: "Departments", value: stats?.departments || 0, icon: BookOpen, color: "text-orange-600" },
-    { label: "Programs", value: stats?.programs || 0, icon: FileText, color: "text-cyan-600" },
-    { label: "Active Courses", value: stats?.courses || 0, icon: BarChart3, color: "text-pink-600" },
+    { label: "Total Students", value: stats?.students || 0, icon: SchoolIcon, color: "text-blue-600" },
+    { label: "Academic Staff", value: stats?.staff || 0, icon: PeopleIcon, color: "text-green-600" },
+    { label: "Faculties", value: stats?.faculties || 0, icon: BusinessIcon, color: "text-purple-600" },
+    { label: "Departments", value: stats?.departments || 0, icon: MenuBookIcon, color: "text-orange-600" },
+    { label: "Programs", value: stats?.programs || 0, icon: DescriptionIcon, color: "text-cyan-600" },
+    { label: "Active Courses", value: stats?.courses || 0, icon: BarChartIcon, color: "text-pink-600" },
   ];
 
   return (
@@ -55,11 +53,11 @@ export default function VCDashboard() {
         </div>
         <div className="flex gap-2">
           <Button variant="outline">
-            <Calendar className="mr-2 h-4 w-4" />
+            <CalendarTodayIcon className="mr-2 h-4 w-4" />
             Academic Calendar
           </Button>
           <Button>
-            <Bell className="mr-2 h-4 w-4" />
+            <NotificationsIcon className="mr-2 h-4 w-4" />
             Send Announcement
           </Button>
         </div>
@@ -98,7 +96,7 @@ export default function VCDashboard() {
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
-                  <Building2 className="h-5 w-5" />
+                  <BusinessIcon className="h-5 w-5" />
                   Faculties
                 </CardTitle>
                 <CardDescription>Academic faculties and colleges</CardDescription>
@@ -125,7 +123,7 @@ export default function VCDashboard() {
                   </div>
                 ) : (
                   <div className="text-center py-8 text-muted-foreground">
-                    <Building2 className="h-12 w-12 mx-auto mb-2 opacity-50" />
+                    <BusinessIcon className="h-12 w-12 mx-auto mb-2 opacity-50" />
                     <p>No faculties configured yet</p>
                     <Button variant="link" className="mt-2">
                       Add Faculty
@@ -139,7 +137,7 @@ export default function VCDashboard() {
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
-                  <Bell className="h-5 w-5" />
+                  <NotificationsIcon className="h-5 w-5" />
                   Recent Announcements
                 </CardTitle>
                 <CardDescription>Latest university-wide communications</CardDescription>
@@ -176,7 +174,7 @@ export default function VCDashboard() {
                   </div>
                 ) : (
                   <div className="text-center py-8 text-muted-foreground">
-                    <Bell className="h-12 w-12 mx-auto mb-2 opacity-50" />
+                    <NotificationsIcon className="h-12 w-12 mx-auto mb-2 opacity-50" />
                     <p>No recent announcements</p>
                   </div>
                 )}
@@ -192,19 +190,19 @@ export default function VCDashboard() {
             <CardContent>
               <div className="grid gap-4 md:grid-cols-4">
                 <Button variant="outline" className="h-24 flex-col">
-                  <Users className="h-6 w-6 mb-2" />
+                  <PeopleIcon className="h-6 w-6 mb-2" />
                   Manage DVCs
                 </Button>
                 <Button variant="outline" className="h-24 flex-col">
-                  <Building2 className="h-6 w-6 mb-2" />
+                  <BusinessIcon className="h-6 w-6 mb-2" />
                   Faculty Management
                 </Button>
                 <Button variant="outline" className="h-24 flex-col">
-                  <DollarSign className="h-6 w-6 mb-2" />
+                  <AttachMoneyIcon className="h-6 w-6 mb-2" />
                   Financial Reports
                 </Button>
                 <Button variant="outline" className="h-24 flex-col">
-                  <TrendingUp className="h-6 w-6 mb-2" />
+                  <TrendingUpIcon className="h-6 w-6 mb-2" />
                   Academic Reports
                 </Button>
               </div>

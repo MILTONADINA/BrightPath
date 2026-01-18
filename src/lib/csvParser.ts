@@ -1,5 +1,5 @@
-import { supabase } from "@/integrations/supabase/client";
-import { createInvitation } from "./auth/invitations";
+import { createInvitation } from "@/lib/api/invitations";
+import * as dataOps from "@/lib/api/data-ops";
 import { safeLogger, sanitizeErrorMessage } from "@/lib/pii-safe-logger";
 import { z } from "zod";
 
@@ -319,11 +319,18 @@ export async function parseCSV(
   });
 }
 
+export interface ImportContext {
+  userId: string;
+  tenantId: string;
+  schoolId: string;
+}
+
 /**
  * Validate and import students in bulk
  */
 export async function bulkImportStudents(
   data: Array<Record<string, unknown> & { _rowNumber?: number }>,
+  context: ImportContext,
   onProgress?: (progress: number, current: number, total: number) => void
 ): Promise<ImportResult> {
   safeLogger.logMetrics({
@@ -337,34 +344,14 @@ export async function bulkImportStudents(
     errors: [],
   };
 
-  // Ensure user is authenticated
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  safeLogger.log("Auth check complete");
-
-  if (!user) {
-    throw new Error("You must be signed in to import students.");
-  }
-
-  // Ensure school context
-  const { data: profile, error: profileError } = await supabase
-    .from("profiles")
-    .select("tenant_id, school_id")
-    .eq("id", user.id)
-    .maybeSingle();
-  if (profileError || !profile?.school_id) {
-    throw new Error(
-      "You must have a school assigned to import students. Contact your administrator."
-    );
-  }
+  safeLogger.log("Auth check complete (context provided)");
 
   // Check bulk import quota before processing
   const { checkQuotaAvailable } = await import(
     "@/lib/entitlements/quotaService"
   );
   const bulkQuotaCheck = await checkQuotaAvailable(
-    profile.tenant_id,
+    context.tenantId,
     "bulk_imports",
     1
   );
@@ -377,7 +364,7 @@ export async function bulkImportStudents(
 
   // Check student quota for the number of students being imported
   const studentQuotaCheck = await checkQuotaAvailable(
-    profile.tenant_id,
+    context.tenantId,
     "max_students",
     data.length
   );
@@ -397,6 +384,8 @@ export async function bulkImportStudents(
 
     safeLogger.logRow(rowNum, "processing");
 
+    let validatedRow: z.infer<typeof studentCSVSchema> | null = null;
+
     try {
       // Validate with Zod schema
       const validationResult = studentCSVSchema.safeParse(row);
@@ -406,13 +395,12 @@ export async function bulkImportStudents(
           .join("; ");
         throw new Error(`Validation failed: ${errors}`);
       }
-      const validatedRow = validationResult.data;
+      validatedRow = validationResult.data;
 
       safeLogger.logRow(rowNum, "processing", "Creating profile");
-      // Call RPC function with validated data
-      const { data: created, error } = await supabase.rpc(
-        "create_student_with_profile",
-        {
+      // Call RPC function via service layer
+      try {
+        await dataOps.createStudentWithProfile({
           p_full_name: validatedRow.full_name,
           p_email:
             (validatedRow.email && validatedRow.email.trim()) ||
@@ -429,28 +417,28 @@ export async function bulkImportStudents(
           p_guardian_email: validatedRow.guardian_email || "",
           p_guardian_relationship: validatedRow.guardian_relationship || "",
           p_medical_info: validatedRow.medical_info || null,
-        }
-      );
-
-      if (error) {
+        });
+      } catch (error: unknown) {
         safeLogger.logRow(rowNum, "error", "RPC failed");
+        
+        const errMessage = error instanceof Error ? error.message : String(error);
 
         // Provide user-friendly error messages
         if (
-          error.message?.includes("foreign key") &&
-          error.message?.includes("school_id")
+          errMessage.includes("foreign key") &&
+          errMessage.includes("school_id")
         ) {
           throw new Error(
             "School context missing. Please ensure you have a school assigned."
           );
         } else if (
-          error.message?.includes("duplicate key") &&
-          error.message?.includes("admission_number")
+          errMessage.includes("duplicate key") &&
+          errMessage.includes("admission_number")
         ) {
           throw new Error(`Admission number already exists.`);
         } else if (
-          error.message?.includes("duplicate key") &&
-          error.message?.includes("email")
+          errMessage.includes("duplicate key") &&
+          errMessage.includes("email")
         ) {
           throw new Error(`Email already exists.`);
         } else {
@@ -490,7 +478,7 @@ export async function bulkImportStudents(
       result.errors.push({
         row: rowNum,
         error: sanitizeErrorMessage(error),
-        data: { name: "[REDACTED]", admission: "[REDACTED]" },
+        data: { full_name: "[REDACTED]", admission_number: "[REDACTED]" } as unknown as Partial<StudentCSVRow>,
       });
     }
 
@@ -515,6 +503,7 @@ export async function bulkImportStudents(
  */
 export async function bulkImportStaff(
   data: Array<Record<string, unknown> & { _rowNumber?: number }>,
+  context: ImportContext,
   onProgress?: (progress: number, current: number, total: number) => void
 ): Promise<ImportResult> {
   const result: ImportResult = {
@@ -534,42 +523,17 @@ export async function bulkImportStaff(
     "hod",
   ];
 
-  // Ensure user is authenticated
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) {
-    throw new Error("You must be signed in to import staff.");
-  }
-
   safeLogger.logMetrics({
     action: "bulk_staff_import_start",
     totalRows: data.length,
   });
-
-  // Get current tenant and school
-  const { data: profile, error: profileError } = await supabase
-    .from("profiles")
-    .select("tenant_id, school_id")
-    .eq("id", user.id)
-    .single();
-  if (profileError || !profile) {
-    throw new Error("Unable to load your profile (tenant/school).");
-  }
-
-  // Preflight: ensure school context
-  if (!profile.school_id) {
-    throw new Error(
-      "You must have a school assigned to import staff. Contact your administrator."
-    );
-  }
 
   // Check bulk import quota before processing
   const { checkQuotaAvailable } = await import(
     "@/lib/entitlements/quotaService"
   );
   const bulkQuotaCheck = await checkQuotaAvailable(
-    profile.tenant_id,
+    context.tenantId,
     "bulk_imports",
     1
   );
@@ -582,7 +546,7 @@ export async function bulkImportStaff(
 
   // Check staff quota for the number of staff being imported
   const staffQuotaCheck = await checkQuotaAvailable(
-    profile.tenant_id,
+    context.tenantId,
     "max_staff",
     data.length
   );
@@ -610,50 +574,20 @@ export async function bulkImportStaff(
   );
 
   for (const name of uniqueDeptNames) {
-    const { data: existing, error: findErr } = await supabase
-      .from("departments")
-      .select("id")
-      .eq("school_id", profile.school_id)
-      .ilike("name", name)
-      .maybeSingle();
+    // key is lower case name, value is ID
+    const key = name.toLowerCase();
+    
+    // Check if we already have it in cache (unlikely unless duplicates in uniqueDeptNames due to case)
+    if (deptCache[key]) continue;
 
-    if (!findErr && existing) {
-      deptCache[name.toLowerCase()] = existing.id;
-      continue;
+    const deptId = await dataOps.ensureDepartmentExists(context.schoolId, name);
+    if (deptId) {
+      deptCache[key] = deptId;
     }
-
-    // Create department if not found
-    const code =
-      name
-        .replace(/[^a-zA-Z]/g, "")
-        .toUpperCase()
-        .slice(0, 4) || "DEPT";
-    const { data: created, error: createErr } = await supabase
-      .from("departments")
-      .insert({ name, code, school_id: profile.school_id })
-      .select("id")
-      .single();
-    if (createErr) {
-      safeLogger.log("Failed to create department");
-      continue;
-    }
-    deptCache[name.toLowerCase()] = created!.id;
   }
 
   // Enforce single principal per school (existing roles or pending invites)
-  const { data: existingPrincipals } = await supabase
-    .from("user_roles")
-    .select("user_id")
-    .eq("school_id", profile.school_id)
-    .eq("role", "principal");
-  const { data: pendingPrincipals } = await supabase
-    .from("user_invitations_v2")
-    .select("id")
-    .eq("tenant_id", profile.tenant_id)
-    .eq("role", "principal")
-    .eq("status", "pending");
-  const principalTaken =
-    (existingPrincipals?.length || 0) + (pendingPrincipals?.length || 0) > 0;
+  const principalTaken = await dataOps.isPrincipalRoleTaken(context.tenantId, context.schoolId);
   let principalAssignedInThisImport = false;
 
   for (let i = 0; i < data.length; i++) {
@@ -665,6 +599,8 @@ export async function bulkImportStaff(
 
     safeLogger.logRow(rowNum, "processing");
 
+    let validatedRow: z.infer<typeof staffCSVSchema> | null = null;
+
     try {
       // Validate with Zod schema
       const validationResult = staffCSVSchema.safeParse(row);
@@ -674,7 +610,7 @@ export async function bulkImportStaff(
           .join("; ");
         throw new Error(`Validation failed: ${errors}`);
       }
-      const validatedRow = validationResult.data;
+      validatedRow = validationResult.data;
 
       // Validate role
       const normalizedRole = validatedRow.role.toLowerCase().trim();
@@ -708,13 +644,8 @@ export async function bulkImportStaff(
             departmentId = deptCache[key];
           } else {
             // Last resort lookup
-            const { data: dept, error: deptError } = await supabase
-              .from("departments")
-              .select("id")
-              .eq("school_id", profile.school_id)
-              .ilike("name", first)
-              .maybeSingle();
-            departmentId = dept?.id || null;
+            const deptId = await dataOps.ensureDepartmentExists(context.schoolId, first);
+            departmentId = deptId;
           }
         }
       }
@@ -730,9 +661,8 @@ export async function bulkImportStaff(
       }
 
       // Step 1: Create staff in DB first (DB-first approach)
-      const { data: dbResult, error: dbError } = await supabase.rpc(
-        "create_staff_member_atomic",
-        {
+      try {
+        const result = await dataOps.createStaffMemberAtomic({
           p_full_name: validatedRow.full_name,
           p_email:
             validatedRow.email ||
@@ -744,21 +674,14 @@ export async function bulkImportStaff(
           p_department_id: departmentId,
           p_hire_date:
             validatedRow.hire_date || new Date().toISOString().split("T")[0],
+        });
+        
+        if (!result?.success) {
+           throw new Error(result?.error || "Failed to create staff in database");
         }
-      );
-
-      const rpcResult = dbResult as {
-        success?: boolean;
-        error?: string;
-      } | null;
-
-      if (dbError || !rpcResult?.success) {
-        const errorDetail =
-          rpcResult?.error ||
-          dbError?.message ||
-          "Failed to create staff in database";
+      } catch (dbError: unknown) {
         safeLogger.logRow(rowNum, "error", "DB creation failed");
-        throw new Error(sanitizeErrorMessage(errorDetail));
+        throw new Error(sanitizeErrorMessage(dbError));
       }
 
       safeLogger.logRow(rowNum, "success", "Staff created");
@@ -805,10 +728,10 @@ export async function bulkImportStaff(
         row: rowNum,
         error: sanitizeErrorMessage(error),
         data: {
-          name: "[REDACTED]",
+          full_name: "[REDACTED]",
           email: "[REDACTED]",
           role: validatedRow?.role || "[REDACTED]",
-        },
+        } as unknown as Partial<StaffCSVRow>,
       });
     }
 
@@ -859,14 +782,17 @@ function normalizeCourseRow(row: Record<string, unknown>): CourseCSVRow {
     else normalized[key] = value;
   });
 
-  return normalized as CourseCSVRow;
+  return normalized as unknown as CourseCSVRow;
 }
+
+
 
 /**
  * Validate and import courses in bulk
  */
 export async function bulkImportCourses(
   data: Array<Record<string, unknown> & { _rowNumber?: number }>,
+  context: ImportContext,
   onProgress?: (progress: number, current: number, total: number) => void
 ): Promise<ImportResult> {
   const result: ImportResult = {
@@ -875,55 +801,24 @@ export async function bulkImportCourses(
     errors: [],
   };
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) {
-    throw new Error("You must be signed in to import courses.");
-  }
-
   safeLogger.logMetrics({
     action: "bulk_course_import_start",
     totalRows: data.length,
   });
-
-  const { data: profile, error: profileError } = await supabase
-    .from("profiles")
-    .select("tenant_id, school_id")
-    .eq("id", user.id)
-    .single();
-
-  if (profileError || !profile) {
-    throw new Error("Unable to load your profile (tenant/school).");
-  }
-
-  if (!profile.school_id) {
-    throw new Error(
-      "You must have a school assigned to import courses. Contact your administrator."
-    );
-  }
 
   // Get or create programs and departments cache
   const programCache: Record<string, string> = {};
   const departmentCache: Record<string, string> = {};
 
   // Fetch existing programs
-  const { data: programs } = await supabase
-    .from("programs")
-    .select("id, name")
-    .eq("school_id", profile.school_id);
-
-  programs?.forEach((p) => {
+  const programs = await dataOps.getProgramsForSchool(context.schoolId);
+  (programs as { id: string; name: string }[])?.forEach((p) => {
     programCache[p.name.toLowerCase()] = p.id;
   });
 
   // Fetch existing departments
-  const { data: departments } = await supabase
-    .from("departments")
-    .select("id, name")
-    .eq("school_id", profile.school_id);
-
-  departments?.forEach((d) => {
+  const departments = await dataOps.getDepartmentsForSchool(context.schoolId);
+  (departments as { id: string; name: string }[])?.forEach((d) => {
     departmentCache[d.name.toLowerCase()] = d.id;
   });
 
@@ -934,6 +829,8 @@ export async function bulkImportCourses(
 
     safeLogger.logRow(rowNum, "processing");
 
+    let validatedRow: z.infer<typeof courseCSVSchema> | null = null;
+
     try {
       // Validate with Zod schema
       const validationResult = courseCSVSchema.safeParse(row);
@@ -943,7 +840,7 @@ export async function bulkImportCourses(
           .join("; ");
         throw new Error(`Validation failed: ${errors}`);
       }
-      const validatedRow = validationResult.data;
+      validatedRow = validationResult.data;
 
       // Get or create program
       let programId: string | null = null;
@@ -952,33 +849,10 @@ export async function bulkImportCourses(
         if (programCache[programKey]) {
           programId = programCache[programKey];
         } else {
-          // Try to find by name
-          const { data: existingProgram } = await supabase
-            .from("programs")
-            .select("id")
-            .eq("school_id", profile.school_id)
-            .ilike("name", validatedRow.program)
-            .maybeSingle();
-
-          if (existingProgram) {
-            programId = existingProgram.id;
+          const newProgramId = await dataOps.ensureProgramExists(context.schoolId, validatedRow.program);
+          if (newProgramId) {
+            programId = newProgramId;
             programCache[programKey] = programId;
-          } else {
-            // Create new program
-            const { data: newProgram, error: progError } = await supabase
-              .from("programs")
-              .insert({
-                school_id: profile.school_id,
-                name: validatedRow.program,
-                level: "other", // Default level
-              })
-              .select("id")
-              .single();
-
-            if (!progError && newProgram) {
-              programId = newProgram.id;
-              programCache[programKey] = programId;
-            }
           }
         }
       }
@@ -990,63 +864,28 @@ export async function bulkImportCourses(
         if (departmentCache[deptKey]) {
           departmentId = departmentCache[deptKey];
         } else {
-          const { data: existingDept } = await supabase
-            .from("departments")
-            .select("id")
-            .eq("school_id", profile.school_id)
-            .ilike("name", validatedRow.department)
-            .maybeSingle();
-
-          if (existingDept) {
-            departmentId = existingDept.id;
-            departmentCache[deptKey] = departmentId;
-          } else {
-            const code =
-              validatedRow.department
-                .replace(/[^a-zA-Z]/g, "")
-                .toUpperCase()
-                .slice(0, 4) || "DEPT";
-            const { data: newDept, error: deptError } = await supabase
-              .from("departments")
-              .insert({
-                school_id: profile.school_id,
-                name: validatedRow.department,
-                code,
-              })
-              .select("id")
-              .single();
-
-            if (!deptError && newDept) {
-              departmentId = newDept.id;
-              departmentCache[deptKey] = departmentId;
-            }
-          }
+           const newDeptId = await dataOps.ensureDepartmentExists(context.schoolId, validatedRow.department);
+           if (newDeptId) {
+             departmentId = newDeptId;
+             departmentCache[deptKey] = departmentId;
+           }
         }
       }
 
       // Check if course already exists
-      const { data: existing } = await supabase
-        .from("courses")
-        .select("id")
-        .eq("code", validatedRow.code.trim().toUpperCase())
-        .maybeSingle();
-
-      if (existing) {
+      const exists = await dataOps.checkCourseExists(validatedRow.code.trim().toUpperCase());
+      if (exists) {
         throw new Error(`Course with code ${validatedRow.code} already exists`);
       }
 
       // Create course
-      const { error: courseError } = await supabase.from("courses").insert({
+      await dataOps.createCourse({
         code: validatedRow.code.trim().toUpperCase(),
         name: validatedRow.name.trim(),
         program_id: programId,
         department_id: departmentId,
         credits: validatedRow.credits || null,
       });
-
-      if (courseError) {
-        throw new Error(courseError.message || "Failed to create course");
-      }
 
       result.success++;
       safeLogger.logRow(rowNum, "success");
@@ -1059,7 +898,7 @@ export async function bulkImportCourses(
         data: {
           code: validatedRow?.code || "[REDACTED]",
           name: validatedRow?.name || "[REDACTED]",
-        },
+        } as unknown as Partial<CourseCSVRow>,
       });
     }
 
@@ -1104,14 +943,18 @@ function normalizeFeeStructureRow(
     } else normalized[key] = value;
   });
 
-  return normalized as FeeStructureCSVRow;
+  return normalized as unknown as FeeStructureCSVRow;
 }
 
 /**
  * Validate and import fee structures in bulk
  */
+/**
+ * Validate and import fee structures in bulk
+ */
 export async function bulkImportFeeStructures(
   data: Array<Record<string, unknown> & { _rowNumber?: number }>,
+  context: ImportContext,
   onProgress?: (progress: number, current: number, total: number) => void
 ): Promise<ImportResult> {
   const result: ImportResult = {
@@ -1120,33 +963,10 @@ export async function bulkImportFeeStructures(
     errors: [],
   };
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) {
-    throw new Error("You must be signed in to import fee structures.");
-  }
-
   safeLogger.logMetrics({
     action: "bulk_fee_structure_import_start",
     totalRows: data.length,
   });
-
-  const { data: profile, error: profileError } = await supabase
-    .from("profiles")
-    .select("tenant_id, school_id")
-    .eq("id", user.id)
-    .single();
-
-  if (profileError || !profile) {
-    throw new Error("Unable to load your profile (tenant/school).");
-  }
-
-  if (!profile.school_id) {
-    throw new Error(
-      "You must have a school assigned to import fee structures. Contact your administrator."
-    );
-  }
 
   for (let i = 0; i < data.length; i++) {
     const rawRow = data[i];
@@ -1166,18 +986,14 @@ export async function bulkImportFeeStructures(
       }
 
       // Create fee profile (fee structure)
-      const { error: feeError } = await supabase.from("fee_profiles").insert({
-        tenant_id: profile.tenant_id,
-        school_id: profile.school_id,
+      await dataOps.createFeeProfile({
+        tenant_id: context.tenantId,
+        school_id: context.schoolId,
         name: row.name.trim(),
         description: row.description?.trim() || null,
         amount: amount,
         is_mandatory: row.is_mandatory ?? true,
       });
-
-      if (feeError) {
-        throw new Error(feeError.message || "Failed to create fee structure");
-      }
 
       result.success++;
       safeLogger.logRow(rowNum, "success");
@@ -1187,7 +1003,7 @@ export async function bulkImportFeeStructures(
       result.errors.push({
         row: rowNum,
         error: sanitizeErrorMessage(error),
-        data: { name: row.name, amount: row.amount },
+        data: { name: row.name, amount: row.amount } as unknown as Partial<FeeStructureCSVRow>,
       });
     }
 

@@ -5,7 +5,7 @@ import { runHealthChecks } from "@/lib/data-health";
 import { bulkImportStaff, bulkImportStudents } from "@/lib/csvParser";
 import { requirePermission } from "@/lib/authorization/checkPermissions";
 import { logAuditEvent } from "@/lib/audit/auditLogger";
-import { supabase } from "@/integrations/supabase/client";
+import * as dataOps from "@/lib/api/data-ops";
 
 export function useImportHistory() {
   const { profile } = useAuth();
@@ -33,10 +33,28 @@ export function useStaffImport() {
     mutationFn: async (data: Record<string, unknown>[]) => {
       if (!profile?.id || !profile?.tenant_id || !profile?.school_id) throw new Error("Not authenticated");
       await requirePermission(profile.id, "create", "staff_imports");
-      const result = await bulkImportStaff(data);
-      await supabase.functions.invoke('bulk-import-execute', {
-        body: { action: 'log_history', import_type: 'staff', file_name: 'Manual Import', records_total: data.length, records_success: result.success, records_failed: result.failed }
-      });
+      
+      const context = {
+        userId: profile.id,
+        tenantId: profile.tenant_id,
+        schoolId: profile.school_id
+      };
+      
+      const result = await bulkImportStaff(data, context);
+      
+      try {
+        await dataOps.logImportExecution({
+           action: 'log_history',
+           import_type: 'staff',
+           file_name: 'Manual Import',
+           records_total: data.length,
+           records_success: result.success,
+           records_failed: result.failed
+        });
+      } catch (err) {
+        console.warn("Failed to log import history:", err);
+      }
+
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "staff.bulk_imported", entityType: "staff_import", details: { total: data.length, success: result.success, failed: result.failed } });
       return result;
     },
@@ -52,10 +70,28 @@ export function useStudentsImport() {
     mutationFn: async (data: Record<string, unknown>[]) => {
       if (!profile?.id || !profile?.tenant_id || !profile?.school_id) throw new Error("Not authenticated");
       await requirePermission(profile.id, "create", "student_imports");
-      const result = await bulkImportStudents(data);
-      await supabase.functions.invoke('bulk-import-execute', {
-        body: { action: 'log_history', import_type: 'students', file_name: 'Manual Import', records_total: data.length, records_success: result.success, records_failed: result.failed }
-      });
+      
+      const context = {
+        userId: profile.id,
+        tenantId: profile.tenant_id,
+        schoolId: profile.school_id
+      };
+      
+      const result = await bulkImportStudents(data, context);
+      
+      try {
+         await dataOps.logImportExecution({
+            action: 'log_history', 
+            import_type: 'students', 
+            file_name: 'Manual Import', 
+            records_total: data.length, 
+            records_success: result.success, 
+            records_failed: result.failed 
+         });
+      } catch (err) {
+        console.warn("Failed to log import history:", err);
+      }
+      
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "students.bulk_imported", entityType: "student_import", details: { total: data.length, success: result.success, failed: result.failed } });
       return result;
     },

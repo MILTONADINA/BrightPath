@@ -1,4 +1,11 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
+import AccessTimeIcon from "@mui/icons-material/AccessTime";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import DescriptionIcon from "@mui/icons-material/Description";
+import EmojiEventsIcon from "@mui/icons-material/EmojiEvents";
+import GpsFixedIcon from "@mui/icons-material/GpsFixed";
+import MenuBookIcon from "@mui/icons-material/MenuBook";
+import PlayArrowIcon from "@mui/icons-material/PlayArrow";
 import { useAuth } from '@/contexts/AuthContext';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -6,15 +13,6 @@ import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Progress } from '@/components/ui/progress';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { 
-  BookOpen, 
-  Play,
-  CheckCircle,
-  Clock,
-  Award,
-  Target,
-  FileText
-} from 'lucide-react';
 import {
   type KCPEPrepModule
 } from '@/lib/api/institution';
@@ -74,7 +72,7 @@ const KCPEPrep: React.FC = () => {
       <div className="flex flex-col md:flex-row md:items-center md:justify-between">
         <div>
           <h1 className="text-3xl font-bold tracking-tight flex items-center gap-2">
-            <BookOpen className="h-8 w-8 text-green-500" />
+            <MenuBookIcon className="h-8 w-8 text-green-500" />
             KCPE Preparation
           </h1>
           <p className="text-muted-foreground">
@@ -158,15 +156,15 @@ const KCPEPrep: React.FC = () => {
       <Tabs defaultValue="modules">
         <TabsList>
           <TabsTrigger value="modules">
-            <FileText className="h-4 w-4 mr-2" />
+            <DescriptionIcon className="h-4 w-4 mr-2" />
             Prep Modules
           </TabsTrigger>
           <TabsTrigger value="practice">
-            <Target className="h-4 w-4 mr-2" />
+            <GpsFixedIcon className="h-4 w-4 mr-2" />
             Practice Tests
           </TabsTrigger>
           <TabsTrigger value="results">
-            <Award className="h-4 w-4 mr-2" />
+            <EmojiEventsIcon className="h-4 w-4 mr-2" />
             Results
           </TabsTrigger>
         </TabsList>
@@ -194,10 +192,10 @@ const KCPEPrep: React.FC = () => {
                           <CardTitle className="text-lg">{module.topic}</CardTitle>
                         </div>
                         {status === 'completed' && (
-                          <CheckCircle className="h-5 w-5 text-green-500" />
+                          <CheckCircleIcon className="h-5 w-5 text-green-500" />
                         )}
                         {status === 'in_progress' && (
-                          <Clock className="h-5 w-5 text-yellow-500" />
+                          <AccessTimeIcon className="h-5 w-5 text-yellow-500" />
                         )}
                       </div>
                       {module.subtopic && (
@@ -219,7 +217,7 @@ const KCPEPrep: React.FC = () => {
                           >
                             {status === 'completed' ? 'Completed' : (
                               <>
-                                <Play className="h-4 w-4 mr-1" />
+                                <PlayArrowIcon className="h-4 w-4 mr-1" />
                                 Start
                               </>
                             )}

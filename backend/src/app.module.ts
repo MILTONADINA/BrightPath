@@ -9,7 +9,7 @@ import { FinanceModule } from './finance/finance.module';
 import { CommunicationModule } from './communication/communication.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { RedisModule } from './redis/redis.module';
-import { GraphQLModule as CustomGraphQLModule } from './graphql/graphql.module';
+
 import { QueueModule } from './queues/queue.module';
 import { SearchModule } from './search/search.module';
 import { ExportModule } from './export/export.module';
@@ -62,6 +62,9 @@ import { EnrollmentsModule } from './enrollments/enrollments.module';
 import { GdprModule } from './gdpr/gdpr.module';
 import { AiModule } from './ai/ai.module';
 import { ItSupportModule } from './it-support/it-support.module';
+import { LogsModule } from './logs/logs.module';
+import { ConsentsModule } from './consents/consents.module';
+import { SyncModule } from './sync/sync.module';
 
 @Module({
   imports: [
@@ -70,7 +73,7 @@ import { ItSupportModule } from './it-support/it-support.module';
     SupabaseModule,
     PrismaModule,
     RedisModule,
-    CustomGraphQLModule,
+
     QueueModule,
     SearchModule,
     ExportModule,
@@ -125,6 +128,9 @@ import { ItSupportModule } from './it-support/it-support.module';
     GdprModule,
     AiModule,
     ItSupportModule,
+    LogsModule,
+    ConsentsModule,
+    SyncModule,
   ],
   controllers: [AppController, AcademicController, FinanceController],
   providers: [AppService],

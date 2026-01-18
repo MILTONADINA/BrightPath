@@ -2,7 +2,6 @@ import { useState } from "react";
 import AddIcon from "@mui/icons-material/Add";
 import DirectionsBusIcon from "@mui/icons-material/DirectionsBus";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/useToast";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -10,9 +9,13 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
+import { fetchTransportRoutes, createTransportRoute, type TransportRoute } from "@/lib/api/transport";
+import { fetchMyOrganizationId } from "@/lib/api/profile";
+import { useAuth } from "@/contexts/AuthContext";
 
 export default function TransportManagement() {
   const { toast } = useToast();
+  const { profile } = useAuth();
   const queryClient = useQueryClient();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [newRoute, setNewRoute] = useState({
@@ -25,43 +28,36 @@ export default function TransportManagement() {
   });
 
   const { data: routes, isLoading } = useQuery({
-    queryKey: ["transport-routes"],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("transport_routes")
-        .select("id, route_name, driver_name, driver_phone, vehicle_number, capacity, fee_amount, created_at, updated_at")
-        .order("route_name");
-      if (error) throw error;
-      return data;
-    },
+    queryKey: ["transport-routes", profile?.tenant_id],
+    queryFn: () => fetchTransportRoutes(profile?.tenant_id),
+    enabled: !!profile?.tenant_id,
   });
 
   const addRouteMutation = useMutation({
     mutationFn: async (route: typeof newRoute) => {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) {
-        toast({
-          title: "Authentication Required",
-          description: "Please log in to add routes.",
-          variant: "destructive",
-        });
-        return;
+      let orgId = profile?.organization_id; 
+      
+      if (!orgId) {
+        // Fetch explicit organization ID
+        orgId = await fetchMyOrganizationId() as string;
+      }
+      
+      // Fallback to tenant_id if orgId is still missing (assuming 1:1 map for simple tenants)
+      if (!orgId && profile?.tenant_id) {
+         orgId = profile.tenant_id;
       }
 
-      const { data: profile } = await supabase
-        .from("profiles")
-        .select("tenant_id")
-        .eq("id", user.id)
-        .single();
-
-      const { data, error } = await supabase
-        .from("transport_routes")
-        .insert([{ ...route, tenant_id: profile?.tenant_id }])
-        .select()
-        .single();
-
-      if (error) throw error;
-      return data;
+      if (!orgId) {
+        throw new Error("Organization context missing");
+      }
+      
+      // Map form state to API input
+      return createTransportRoute({
+        ...route,
+        organization_id: orgId,
+        // Map legacy fields if necessary, or ensure API handles them
+        vehicle_registration: route.vehicle_number, // Mapping vehicle_number to vehicle_registration
+      }, profile?.tenant_id || undefined);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["transport-routes"] });
@@ -181,32 +177,19 @@ export default function TransportManagement() {
                   <TableCell colSpan={5} className="text-center">No routes found</TableCell>
                 </TableRow>
               ) : (
-                routes?.map((route) => {
-                  // Type guard for route object
-                  if (!route || typeof route !== 'object') return null;
-                  const r = route as {
-                    id?: string;
-                    route_name?: string;
-                    driver_name?: string;
-                    driver_phone?: string;
-                    vehicle_number?: string;
-                    capacity?: number;
-                    fee_amount?: number;
-                  };
-                  return (
-                    <TableRow key={r.id || Math.random()}>
-                      <TableCell className="font-medium">{r.route_name || 'N/A'}</TableCell>
-                      <TableCell>
-                        {r.driver_name || 'N/A'}
-                        <br />
-                        <span className="text-sm text-muted-foreground">{r.driver_phone || 'N/A'}</span>
-                      </TableCell>
-                      <TableCell>{r.vehicle_number || 'N/A'}</TableCell>
-                      <TableCell>{r.capacity ?? 'N/A'}</TableCell>
-                      <TableCell>{r.fee_amount ?? 'N/A'}</TableCell>
-                    </TableRow>
-                  );
-                }).filter(Boolean)
+                routes?.map((route: TransportRoute) => (
+                  <TableRow key={route.id}>
+                    <TableCell className="font-medium">{route.route_name || 'N/A'}</TableCell>
+                    <TableCell>
+                      {route.driver_name || 'N/A'}
+                      <br />
+                      <span className="text-sm text-muted-foreground">{route.driver_phone || 'N/A'}</span>
+                    </TableCell>
+                    <TableCell>{route.vehicle_registration || 'N/A'}</TableCell>
+                    <TableCell>{route.capacity ?? 'N/A'}</TableCell>
+                    <TableCell>{route.monthly_fee ?? 'N/A'}</TableCell>
+                  </TableRow>
+                ))
               )}
             </TableBody>
           </Table>

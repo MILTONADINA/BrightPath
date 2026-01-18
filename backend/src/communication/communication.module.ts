@@ -8,15 +8,16 @@ import { CommunicationController } from './communication.controller';
 // NotificationService import removed - provided via NotificationModule
 import { NotificationModule } from '../notifications/notification.module';
 import { PrismaModule } from '../prisma/prisma.module';
+import { EmailModule } from './email/email.module';
 
 @Module({
-  imports: [NotificationModule, PrismaModule],
+  imports: [NotificationModule, PrismaModule, EmailModule],
   providers: [AnnouncementsService, MessagesService, CommunicationService],
   controllers: [
     AnnouncementsController,
     MessagesController,
     CommunicationController,
   ],
-  exports: [CommunicationService],
+  exports: [CommunicationService, EmailModule],
 })
 export class CommunicationModule {}

@@ -31,6 +31,7 @@ interface CreateCounselingSessionDto {
   counselor_id: string;
   session_date: string;
   session_type?: string;
+  reason: string;
   notes?: string;
 }
 

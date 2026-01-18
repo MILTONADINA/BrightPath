@@ -23,7 +23,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Input } from "@/components/ui/input";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { useAuth } from "@/contexts/AuthContext";
-import { supabase } from "@/integrations/supabase/client";
+import { studentPortalService, type CourseMaterial } from "@/lib/api/student-portal";
 import { format } from "date-fns";
 import {
   Select,
@@ -33,24 +33,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
-interface CourseMaterial {
-  id: string;
-  file_name: string;
-  file_type: string;
-  file_size: number;
-  file_url?: string;
-  storage_path?: string;
-  description?: string;
-  created_at: string;
-  course?: {
-    id: string;
-    name: string;
-    code: string;
-  } | null;
-  profiles?: {
-    full_name: string;
-  } | null;
-}
+
 
 const StudentMaterials = () => {
   const { profile } = useAuth();
@@ -62,48 +45,21 @@ const StudentMaterials = () => {
     queryKey: ["student-for-materials", profile?.id],
     queryFn: async () => {
       if (!profile?.id) return null;
-      const { data, error } = await supabase
-        .from("students")
-        .select(`
-          id,
-          enrollments(
-            class_id,
-            classes(
-              id,
-              name
-            )
-          )
-        `)
-        .eq("profile_id", profile.id)
-        .maybeSingle();
-      if (error) throw error;
-      return data;
+      return studentPortalService.getStudentProfile(profile.id);
     },
     enabled: !!profile?.id,
   });
 
   // Get enrolled subjects via timetable_entries
   const { data: enrolledCourses, isLoading: coursesLoading } = useQuery({
-    queryKey: ["student-enrolled-subjects", studentData?.enrollments],
+    queryKey: ["student-enrolled-subjects", studentData?.student_enrollments],
     queryFn: async () => {
-      if (!studentData?.enrollments) return [];
+      if (!studentData?.student_enrollments) return [];
 
-      const classIds = studentData.enrollments.map((e) => e.class_id).filter(Boolean);
+      const classIds = studentData.student_enrollments.map((e) => e.class_section_id).filter(Boolean);
       if (classIds.length === 0) return [];
 
-      const { data, error } = await supabase
-        .from("timetable_entries")
-        .select(`
-          subject_id,
-          subjects(
-            id,
-            name,
-            code
-          )
-        `)
-        .in("class_id", classIds);
-
-      if (error) throw error;
+      const data = await studentPortalService.getLegacyTimetableEntries(classIds);
 
       // Get unique subjects
       const uniqueSubjects = new Map();
@@ -115,7 +71,7 @@ const StudentMaterials = () => {
 
       return Array.from(uniqueSubjects.values());
     },
-    enabled: !!studentData?.enrollments,
+    enabled: !!studentData?.student_enrollments,
   });
 
 
@@ -125,28 +81,9 @@ const StudentMaterials = () => {
     queryFn: async () => {
       if (!enrolledCourses || enrolledCourses.length === 0 || !profile?.tenant_id) return [];
 
-      const courseIds = enrolledCourses.map((c) => c.id);
-
-      const { data, error } = await supabase
-        .from("course_materials")
-        .select(`
-          id,
-          file_name,
-          file_type,
-          file_size,
-          file_url,
-          storage_path,
-          description,
-          created_at,
-          courses(id, name, code),
-          profiles:uploaded_by(full_name)
-        `)
-        .eq("tenant_id", profile.tenant_id)
-        .in("course_id", courseIds)
-        .order("created_at", { ascending: false });
-
-      if (error) throw error;
-      return (data || []) as CourseMaterial[];
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const courseIds = enrolledCourses.map((c: any) => c.id);
+      return studentPortalService.getCourseMaterials(courseIds, profile.tenant_id);
     },
     enabled: !!enrolledCourses && enrolledCourses.length > 0 && !!profile?.tenant_id,
   });
@@ -177,7 +114,7 @@ const StudentMaterials = () => {
   const getFileIcon = (fileType: string) => {
     if (fileType.includes("image")) return <ImageIcon className="h-5 w-5 text-green-600" />;
     if (fileType.includes("video")) return <VideocamIcon className="h-5 w-5 text-purple-600" />;
-    if (fileType.includes("audio")) return <Music className="h-5 w-5 text-pink-600" />;
+    if (fileType.includes("audio")) return <ImageIcon className="h-5 w-5 text-pink-600" />; // Fallback icon
     if (fileType.includes("pdf")) return <DescriptionIcon className="h-5 w-5 text-red-600" />;
     if (fileType.includes("document") || fileType.includes("word"))
       return <DescriptionIcon className="h-5 w-5 text-blue-600" />;
@@ -195,17 +132,9 @@ const StudentMaterials = () => {
       window.open(material.file_url, "_blank");
     } else if (material.storage_path) {
       // Get signed URL from Supabase storage
-      const { data, error } = await supabase.storage
-        .from("course-materials")
-        .createSignedUrl(material.storage_path, 60);
-
-      if (error) {
-        console.error("Download error:", error);
-        return;
-      }
-
-      if (data?.signedUrl) {
-        window.open(data.signedUrl, "_blank");
+      const signedUrl = await studentPortalService.getSignedUrl(material.storage_path);
+      if (signedUrl) {
+        window.open(signedUrl, "_blank");
       }
     }
   };
@@ -283,7 +212,7 @@ const StudentMaterials = () => {
               <Input
                 placeholder="Search materials..."
                 value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
+                onChange={(e: React.ChangeEvent<HTMLInputElement>) => setSearchQuery(e.target.value)}
                 className="pl-10"
               />
             </div>

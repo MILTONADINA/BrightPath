@@ -3,7 +3,6 @@ import AddIcon from "@mui/icons-material/Add";
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import BusinessIcon from "@mui/icons-material/Business";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -12,6 +11,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/useToast";
 import { useNavigate } from "react-router-dom";
+import { fetchOwnerInstitutions, createSchool, fetchOwnerOrganization } from "@/lib/api/owner";
 
 export default function NetworkInstitutions() {
   const [open, setOpen] = useState(false);
@@ -24,64 +24,35 @@ export default function NetworkInstitutions() {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
 
-  const { data: institutions } = useQuery({
-    queryKey: ["owner-institutions"],
-    queryFn: async () => {
-      const { data: orgs } = await supabase
-        .from("org_users")
-        .select("organization_id")
-        .eq("user_id", (await supabase.auth.getUser()).data.user?.id);
-
-      if (!orgs?.[0]) return [];
-
-      const { data } = await supabase
-        .from("tenants")
-        .select("*, schools(*)")
-        .eq("organization_id", orgs[0].organization_id);
-
-      return data || [];
-    },
+  // Fetch organization to get organizationId for creating schools
+  const { data: organization } = useQuery({
+    queryKey: ["owner-organization"],
+    queryFn: fetchOwnerOrganization,
   });
 
+  // Fetch institutions using the API layer
+  const { data: institutions } = useQuery({
+    queryKey: ["owner-institutions"],
+    queryFn: fetchOwnerInstitutions,
+  });
+
+  // Create school mutation using the API layer
   const createInstitution = useMutation({
     mutationFn: async (data: typeof formData) => {
-      // Simplified: Just create school for demo purposes
-      // In production, this would properly handle tenant/organization linking
-      const { data: { user }, error: authError } = await supabase.auth.getUser();
-      if (authError || !user) {
-        throw new Error("Authentication required");
+      if (!organization?.id) {
+        throw new Error("Organization not found");
       }
-
-      const { data: userTenantData, error: profileError } = await supabase
-        .from("profiles")
-        .select("tenant_id")
-        .eq("id", user.id)
-        .single();
-
-      if (profileError || !userTenantData) {
-        throw new Error("User profile not found");
-      }
-
-      if (!userTenantData.tenant_id) {
-        throw new Error("Tenant information missing");
-      }
-
-      const { error: schoolError } = await supabase.from("schools").insert({
-        tenant_id: userTenantData.tenant_id,
+      return createSchool(organization.id, {
         name: data.name.trim(),
-        type: data.type,
+        school_type: data.type,
+        address: "",
+        phone: "",
+        email: "",
       });
-
-      if (schoolError) {
-        // Provide user-friendly error messages
-        if (schoolError.code === "23505") {
-          throw new Error("An institution with this name already exists");
-        }
-        throw schoolError;
-      }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["owner-institutions"] });
+      queryClient.invalidateQueries({ queryKey: ["owner-organization"] });
       toast({ title: "Institution created successfully" });
       setOpen(false);
       setFormData({ name: "", type: "", countryCode: "" });
@@ -179,15 +150,15 @@ export default function NetworkInstitutions() {
               <div className="space-y-2 text-sm">
                 <div>
                   <span className="text-muted-foreground">Type:</span>{" "}
-                  <span className="font-medium">{institution.institution_level}</span>
-                </div>
-                <div>
-                  <span className="text-muted-foreground">Country:</span>{" "}
-                  <span className="font-medium">{institution.country_code}</span>
+                  <span className="font-medium">{institution.status}</span>
                 </div>
                 <div>
                   <span className="text-muted-foreground">Schools:</span>{" "}
-                  <span className="font-medium">{institution.schools?.length || 0}</span>
+                  <span className="font-medium">{institution.school_count || 0}</span>
+                </div>
+                <div>
+                  <span className="text-muted-foreground">Students:</span>{" "}
+                  <span className="font-medium">{institution.student_count || 0}</span>
                 </div>
               </div>
             </CardContent>

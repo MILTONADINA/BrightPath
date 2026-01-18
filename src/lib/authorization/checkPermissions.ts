@@ -1,9 +1,9 @@
 /**
- * Authorization Check Utilities
+ * Authorization Check Utilities - Backend-First Architecture
  * Provides permission checking before mutations
  */
 
-import { supabase } from "@/integrations/supabase/client";
+import { backendApi } from "@/lib/api/backendApi";
 import { prodConsole } from "@/lib/production-logger";
 import type { AppRole } from "@/types/roles";
 
@@ -22,42 +22,13 @@ export async function checkPermission(
   entityId?: string
 ): Promise<PermissionCheck> {
   try {
-    // Get user roles
-    const { data: roles, error: rolesError } = await supabase
-      .from("user_roles")
-      .select("role, school_id")
-      .eq("user_id", userId);
-
-    if (rolesError) {
-      prodConsole.error("Failed to fetch user roles:", rolesError);
-      return { allowed: false, reason: "Failed to verify permissions" };
-    }
-
-    if (!roles || roles.length === 0) {
-      return { allowed: false, reason: "User has no assigned roles" };
-    }
-
-    const userRoles = roles.map(r => r.role) as AppRole[];
-
-    // Check role-based permissions
-    const hasPermission = checkRolePermission(userRoles, action, entityType);
-
-    if (!hasPermission) {
-      return {
-        allowed: false,
-        reason: `Role ${userRoles.join(", ")} does not have permission to ${action} ${entityType}`,
-      };
-    }
-
-    // Additional entity-specific checks
-    if (entityId) {
-      const entityCheck = await checkEntityAccess(userId, entityType, entityId, userRoles);
-      if (!entityCheck.allowed) {
-        return entityCheck;
-      }
-    }
-
-    return { allowed: true };
+    const { data } = await backendApi.post<PermissionCheck>('/auth/permissions/check', {
+      userId,
+      action,
+      entityType,
+      entityId
+    });
+    return data;
   } catch (error) {
     prodConsole.error("Permission check failed:", error);
     // Fail closed - deny access on error
@@ -66,9 +37,9 @@ export async function checkPermission(
 }
 
 /**
- * Check if role has permission for action
+ * Check if role has permission for action (client-side helper)
  */
-function checkRolePermission(
+export function checkRolePermission(
   roles: AppRole[],
   action: string,
   entityType: string
@@ -91,15 +62,14 @@ function checkRolePermission(
       assessments: ["create", "read", "update", "delete"],
       grades: ["create", "read", "update", "delete"],
       attendance: ["create", "read", "update", "delete"],
-      schools: ["create", "read", "update", "delete"], // Can manage schools in network
+      schools: ["create", "read", "update", "delete"],
     },
     org_admin: {
-      // Organization-level admin: can manage schools, billing, but not student data directly
       schools: ["create", "read", "update"],
-      staff: ["read"], // Can view but not directly edit student data
-      invoices: ["read"], // Can view billing
+      staff: ["read"],
+      invoices: ["read"],
       payments: ["read"],
-      students: ["read"], // Read-only access
+      students: ["read"],
     },
     principal: {
       students: ["read", "update"],
@@ -163,65 +133,6 @@ function checkRolePermission(
 }
 
 /**
- * Check if user has access to specific entity
- */
-async function checkEntityAccess(
-  userId: string,
-  entityType: string,
-  entityId: string,
-  roles: AppRole[]
-): Promise<PermissionCheck> {
-  try {
-    // Get user profile for tenant_id
-    const { data: profile } = await supabase
-      .from("profiles")
-      .select("tenant_id, school_id")
-      .eq("id", userId)
-      .maybeSingle();
-
-    if (!profile) {
-      return { allowed: false, reason: "User profile not found" };
-    }
-
-    // Check tenant isolation
-    let query = supabase.from(entityType).select("tenant_id").eq("id", entityId);
-
-    // For some entities, check school_id instead
-    if (["students", "staff", "class_sections"].includes(entityType)) {
-      query = query.select("tenant_id, school_id").eq("id", entityId);
-    }
-
-    const { data: entity, error } = await query.maybeSingle();
-
-    if (error) {
-      return { allowed: false, reason: "Failed to verify entity access" };
-    }
-
-    if (!entity) {
-      return { allowed: false, reason: "Entity not found" };
-    }
-
-    // Check tenant isolation
-    if (entity.tenant_id && entity.tenant_id !== profile.tenant_id) {
-      return { allowed: false, reason: "Access denied: different tenant" };
-    }
-
-    // Check school isolation for school-scoped entities
-    if ("school_id" in entity && entity.school_id && entity.school_id !== profile.school_id) {
-      // Allow if user is platform_admin or owner
-      if (!roles.includes("platform_admin") && !roles.includes("owner")) {
-        return { allowed: false, reason: "Access denied: different school" };
-      }
-    }
-
-    return { allowed: true };
-  } catch (error) {
-    prodConsole.error("Entity access check failed:", error);
-    return { allowed: false, reason: "Access check failed" };
-  }
-}
-
-/**
  * Require permission - throws error if not allowed
  */
 export async function requirePermission(
@@ -235,4 +146,3 @@ export async function requirePermission(
     throw new Error(check.reason || "Permission denied");
   }
 }
-

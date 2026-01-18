@@ -1,4 +1,10 @@
-import React, { useState, useMemo } from 'react';
+﻿import React, { useState, useMemo } from 'react';
+import AddIcon from "@mui/icons-material/Add";
+import EmojiEventsIcon from "@mui/icons-material/EmojiEvents";
+import PeopleIcon from "@mui/icons-material/People";
+import SearchIcon from "@mui/icons-material/Search";
+import SecurityIcon from "@mui/icons-material/Security";
+import StarIcon from "@mui/icons-material/Star";
 // unused ErrorState removed
 // unused import removed
 import { useAuth } from '@/contexts/AuthContext';
@@ -10,15 +16,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
-import { 
-  Award, 
-  Plus, 
-  Users,
-  Crown,
-  Shield,
-  Star,
-  Search
-} from 'lucide-react';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
 import { appointPrefect } from '@/lib/api/institution';
@@ -46,12 +43,12 @@ const PrefectSystem: React.FC = () => {
   const prefectPositions = [
     { title: 'Head Boy', icon: Crown, color: 'text-yellow-600', bgColor: 'bg-yellow-50' },
     { title: 'Head Girl', icon: Crown, color: 'text-pink-600', bgColor: 'bg-pink-50' },
-    { title: 'Deputy Head Boy', icon: Shield, color: 'text-blue-600', bgColor: 'bg-blue-50' },
-    { title: 'Deputy Head Girl', icon: Shield, color: 'text-purple-600', bgColor: 'bg-purple-50' },
-    { title: 'Time Keeper', icon: Star, color: 'text-green-600', bgColor: 'bg-green-50' },
-    { title: 'Dining Prefect', icon: Star, color: 'text-orange-600', bgColor: 'bg-orange-50' },
-    { title: 'Health Prefect', icon: Star, color: 'text-red-600', bgColor: 'bg-red-50' },
-    { title: 'Sports Captain', icon: Star, color: 'text-indigo-600', bgColor: 'bg-indigo-50' }
+    { title: 'Deputy Head Boy', icon: SecurityIcon, color: 'text-blue-600', bgColor: 'bg-blue-50' },
+    { title: 'Deputy Head Girl', icon: SecurityIcon, color: 'text-purple-600', bgColor: 'bg-purple-50' },
+    { title: 'Time Keeper', icon: StarIcon, color: 'text-green-600', bgColor: 'bg-green-50' },
+    { title: 'Dining Prefect', icon: StarIcon, color: 'text-orange-600', bgColor: 'bg-orange-50' },
+    { title: 'Health Prefect', icon: StarIcon, color: 'text-red-600', bgColor: 'bg-red-50' },
+    { title: 'Sports Captain', icon: StarIcon, color: 'text-indigo-600', bgColor: 'bg-indigo-50' }
   ];
 
   // Filter prefects
@@ -67,7 +64,7 @@ const PrefectSystem: React.FC = () => {
       <div className="flex flex-col md:flex-row md:items-center md:justify-between">
         <div>
           <h1 className="text-3xl font-bold tracking-tight flex items-center gap-2">
-            <Award className="h-8 w-8 text-yellow-500" />
+            <EmojiEventsIcon className="h-8 w-8 text-yellow-500" />
             Prefect System
           </h1>
           <p className="text-muted-foreground">
@@ -75,7 +72,7 @@ const PrefectSystem: React.FC = () => {
           </p>
         </div>
         <Button onClick={() => setIsAppointDialogOpen(true)}>
-          <Plus className="mr-2 h-4 w-4" />
+          <AddIcon className="mr-2 h-4 w-4" />
           Appoint Prefect
         </Button>
       </div>
@@ -167,7 +164,7 @@ const PrefectSystem: React.FC = () => {
 
       {/* Search */}
       <div className="relative">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+        <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
         <Input
           placeholder="Search prefects..."
           value={searchTerm}

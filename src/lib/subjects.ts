@@ -1,9 +1,9 @@
 /**
- * Subject Catalog Service
+ * Subject Catalog Service - Backend-First Architecture
  * Phase 2.3: Institution-level subjects and option groups
  */
 
-import { supabase } from "@/integrations/supabase/client";
+import { backendApi } from "@/lib/api/backendApi";
 
 export interface SubjectCatalog {
   id: string;
@@ -72,12 +72,7 @@ export interface CreateOptionGroupData {
  * Get all subjects in catalog
  */
 export async function getSubjectCatalog(): Promise<SubjectCatalog[]> {
-  const { data, error } = await (supabase as Record<string, unknown>)
-    .from('subject_catalog')
-    .select('id, tenant_id, subject_code, name, department_id, is_core, optional_group_id, applicable_levels, weighting, credits, description, created_at, updated_at')
-    .order('name');
-
-  if (error) throw error;
+  const { data } = await backendApi.get<SubjectCatalog[]>('/academic/subjects');
   return data || [];
 }
 
@@ -88,12 +83,9 @@ export async function getClassSubjects(
   classId: string,
   level: string
 ): Promise<SubjectCatalog[]> {
-  const { data, error } = await (supabase as Record<string, unknown>).rpc('get_class_subjects', {
-    p_class_id: classId,
-    p_level: level
+  const { data } = await backendApi.get<SubjectCatalog[]>(`/academic/classes/${classId}/subjects`, {
+    params: { level }
   });
-
-  if (error) throw error;
   return data || [];
 }
 
@@ -104,32 +96,7 @@ export async function createSubject(
   subjectData: CreateSubjectData
 ): Promise<{ success: boolean; subject?: SubjectCatalog; error?: string }> {
   try {
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) {
-      return { success: false, error: 'Not authenticated' };
-    }
-
-    const { data: profile } = await (supabase as Record<string, unknown>)
-      .from('profiles')
-      .select('tenant_id')
-      .eq('id', user.id)
-      .single();
-
-    if (!profile) {
-      return { success: false, error: 'User profile not found' };
-    }
-
-    const { data, error } = await (supabase as Record<string, unknown>)
-      .from('subject_catalog')
-      .insert({
-        ...subjectData,
-        tenant_id: profile.tenant_id
-      })
-      .select()
-      .single();
-
-    if (error) throw error;
-
+    const { data } = await backendApi.post<SubjectCatalog>('/academic/subjects', subjectData);
     return { success: true, subject: data };
   } catch (error: unknown) {
     const { prodConsole } = await import("@/lib/production-logger");
@@ -146,13 +113,7 @@ export async function updateSubject(
   updates: Partial<CreateSubjectData>
 ): Promise<{ success: boolean; error?: string }> {
   try {
-    const { error } = await (supabase as Record<string, unknown>)
-      .from('subject_catalog')
-      .update(updates)
-      .eq('id', subjectId);
-
-    if (error) throw error;
-
+    await backendApi.patch(`/academic/subjects/${subjectId}`, updates);
     return { success: true };
   } catch (error: unknown) {
     const { prodConsole } = await import("@/lib/production-logger");
@@ -168,13 +129,7 @@ export async function deleteSubject(
   subjectId: string
 ): Promise<{ success: boolean; error?: string }> {
   try {
-    const { error } = await (supabase as Record<string, unknown>)
-      .from('subject_catalog')
-      .delete()
-      .eq('id', subjectId);
-
-    if (error) throw error;
-
+    await backendApi.delete(`/academic/subjects/${subjectId}`);
     return { success: true };
   } catch (error: unknown) {
     const { prodConsole } = await import("@/lib/production-logger");
@@ -187,12 +142,7 @@ export async function deleteSubject(
  * Get all option groups
  */
 export async function getOptionGroups(): Promise<SubjectOptionGroup[]> {
-  const { data, error } = await (supabase as Record<string, unknown>)
-    .from('subject_option_groups')
-    .select('id, tenant_id, name, description, min_selections, max_selections, created_at, updated_at')
-    .order('name');
-
-  if (error) throw error;
+  const { data } = await backendApi.get<SubjectOptionGroup[]>('/academic/subjects/option-groups');
   return data || [];
 }
 
@@ -203,32 +153,7 @@ export async function createOptionGroup(
   groupData: CreateOptionGroupData
 ): Promise<{ success: boolean; group?: SubjectOptionGroup; error?: string }> {
   try {
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) {
-      return { success: false, error: 'Not authenticated' };
-    }
-
-    const { data: profile } = await (supabase as Record<string, unknown>)
-      .from('profiles')
-      .select('tenant_id')
-      .eq('id', user.id)
-      .single();
-
-    if (!profile) {
-      return { success: false, error: 'User profile not found' };
-    }
-
-    const { data, error } = await (supabase as Record<string, unknown>)
-      .from('subject_option_groups')
-      .insert({
-        ...groupData,
-        tenant_id: profile.tenant_id
-      })
-      .select()
-      .single();
-
-    if (error) throw error;
-
+    const { data } = await backendApi.post<SubjectOptionGroup>('/academic/subjects/option-groups', groupData);
     return { success: true, group: data };
   } catch (error: unknown) {
     const { prodConsole } = await import("@/lib/production-logger");
@@ -243,14 +168,7 @@ export async function createOptionGroup(
 export async function getStudentSubjectEnrollments(
   studentId: string
 ): Promise<StudentSubjectEnrollment[]> {
-  const { data, error } = await (supabase as Record<string, unknown>)
-    .from('student_subject_enrollment')
-    .select('id, student_id, subject_catalog_id, enrolled_at, withdrawn_at, created_at, updated_at')
-    .eq('student_id', studentId)
-    .is('withdrawn_at', null)
-    .order('enrolled_at');
-
-  if (error) throw error;
+  const { data } = await backendApi.get<StudentSubjectEnrollment[]>(`/students/${studentId}/subject-enrollments`);
   return data || [];
 }
 
@@ -263,34 +181,10 @@ export async function enrollStudentInSubject(
   optionalGroupId?: string
 ): Promise<{ success: boolean; enrollment?: StudentSubjectEnrollment; error?: string }> {
   try {
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) {
-      return { success: false, error: 'Not authenticated' };
-    }
-
-    const { data: profile } = await (supabase as Record<string, unknown>)
-      .from('profiles')
-      .select('tenant_id')
-      .eq('id', user.id)
-      .single();
-
-    if (!profile) {
-      return { success: false, error: 'User profile not found' };
-    }
-
-    const { data, error } = await (supabase as Record<string, unknown>)
-      .from('student_subject_enrollment')
-      .insert({
-        student_id: studentId,
-        subject_code: subjectCode,
-        optional_group_id: optionalGroupId,
-        tenant_id: profile.tenant_id
-      })
-      .select()
-      .single();
-
-    if (error) throw error;
-
+    const { data } = await backendApi.post<StudentSubjectEnrollment>(`/students/${studentId}/subject-enrollments`, {
+      subjectCode,
+      optionalGroupId
+    });
     return { success: true, enrollment: data };
   } catch (error: unknown) {
     const { prodConsole } = await import("@/lib/production-logger");
@@ -307,22 +201,7 @@ export async function withdrawStudentFromSubject(
   reason?: string
 ): Promise<{ success: boolean; error?: string }> {
   try {
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) {
-      return { success: false, error: 'Not authenticated' };
-    }
-
-    const { error } = await (supabase as Record<string, unknown>)
-      .from('student_subject_enrollment')
-      .update({
-        withdrawn_at: new Date().toISOString(),
-        changed_by: user.id,
-        change_reason: reason
-      })
-      .eq('id', enrollmentId);
-
-    if (error) throw error;
-
+    await backendApi.post(`/academic/subjects/enrollments/${enrollmentId}/withdraw`, { reason });
     return { success: true };
   } catch (error: unknown) {
     const { prodConsole } = await import("@/lib/production-logger");
@@ -341,13 +220,11 @@ export async function validateOptionGroupSelections(
   valid: boolean;
   errors?: Array<{ field: string; message: string }>;
 }> {
-  const { data, error } = await (supabase as Record<string, unknown>).rpc('validate_option_group_selections', {
-    p_student_id: studentId,
-    p_group_id: groupId
-  });
-
-  if (error) throw error;
-  return data;
+  const { data } = await backendApi.post<{ valid: boolean; errors?: Array<{ field: string; message: string }> }>(
+    `/students/${studentId}/validate-option-group`,
+    { groupId }
+  );
+  return data || { valid: false };
 }
 
 /**
@@ -358,13 +235,7 @@ export async function autoEnrollCoreSubjects(
   classId: string
 ): Promise<{ success: boolean; error?: string }> {
   try {
-    const { error } = await (supabase as Record<string, unknown>).rpc('auto_enroll_core_subjects', {
-      p_student_id: studentId,
-      p_class_id: classId
-    });
-
-    if (error) throw error;
-
+    await backendApi.post(`/students/${studentId}/auto-enroll-core`, { classId });
     return { success: true };
   } catch (error: unknown) {
     const { prodConsole } = await import("@/lib/production-logger");

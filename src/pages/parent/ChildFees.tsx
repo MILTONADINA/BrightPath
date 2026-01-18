@@ -8,7 +8,7 @@ import DownloadIcon from "@mui/icons-material/Download";
 import ErrorIcon from "@mui/icons-material/Error";
 import ReceiptIcon from "@mui/icons-material/Receipt";
 import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { studentPortalService } from "@/lib/api/student-portal";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
@@ -63,55 +63,18 @@ const ChildFees = () => {
     queryKey: ["child-invoices", selectedChildId, profile?.tenant_id],
     queryFn: async () => {
       if (!selectedChildId || !profile?.tenant_id) return [];
-
-      const { data, error } = await supabase
-        .from("invoices")
-        .select(`
-          id,
-          invoice_number,
-          total_amount,
-          paid_amount,
-          status,
-          due_date,
-          created_at,
-          description,
-          academic_years(name),
-          terms(name)
-        `)
-        .eq("student_id", selectedChildId)
-        .eq("tenant_id", profile.tenant_id)
-        .order("created_at", { ascending: false });
-
-      if (error) throw error;
-      return data || [];
+      return studentPortalService.getChildInvoices(selectedChildId, profile.tenant_id);
     },
     enabled: !!selectedChildId && !!profile?.tenant_id,
   });
 
   // Get selected child's payments
   const { data: payments, isLoading: paymentsLoading } = useQuery({
-    queryKey: ["child-payments", selectedChildId, profile?.tenant_id],
+    queryKey: ["child-payments", selectedChildId, profile?.tenant_id, invoices],
     queryFn: async () => {
-      if (!selectedChildId || !profile?.tenant_id) return [];
-
-      const { data, error } = await supabase
-        .from("payments")
-        .select(`
-          id,
-          amount,
-          payment_method,
-          payment_reference,
-          status,
-          paid_at,
-          created_at,
-          invoices(invoice_number, description)
-        `)
-        .eq("tenant_id", profile.tenant_id)
-        .in("invoice_id", invoices?.map(inv => inv.id) || [])
-        .order("paid_at", { ascending: false });
-
-      if (error) throw error;
-      return data || [];
+      if (!selectedChildId || !profile?.tenant_id || !invoices) return [];
+      const invoiceIds = invoices.map(inv => inv.id);
+      return studentPortalService.getChildPayments(profile.tenant_id, invoiceIds);
     },
     enabled: !!selectedChildId && !!profile?.tenant_id && !!invoices,
   });

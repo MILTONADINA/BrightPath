@@ -19,7 +19,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { useAuth } from "@/contexts/AuthContext";
-import { supabase } from "@/integrations/supabase/client";
+import { studentPortalService } from "@/lib/api/student-portal";
 import { format, formatDistanceToNow } from "date-fns";
 import {
   Dialog,
@@ -63,13 +63,7 @@ const StudentAnnouncements = () => {
     queryKey: ["student-for-announcements", profile?.id],
     queryFn: async () => {
       if (!profile?.id) return null;
-      const { data, error } = await supabase
-        .from("students")
-        .select("id")
-        .eq("profile_id", profile.id)
-        .maybeSingle();
-      if (error) throw error;
-      return data;
+      return studentPortalService.getStudentProfile(profile.id);
     },
     enabled: !!profile?.id,
   });
@@ -79,27 +73,7 @@ const StudentAnnouncements = () => {
     queryKey: ["student-announcements", profile?.tenant_id],
     queryFn: async () => {
       if (!profile?.tenant_id) return [];
-
-      const { data, error } = await supabase
-        .from("communications")
-        .select(`
-          id,
-          subject,
-          body,
-          type,
-          priority,
-          created_at,
-          sent_at,
-          profiles:sender_id(full_name)
-        `)
-        .eq("tenant_id", profile.tenant_id)
-        .eq("type", "announcement")
-        .eq("status", "sent")
-        .order("created_at", { ascending: false })
-        .limit(50);
-
-      if (error) throw error;
-      return (data || []) as Announcement[];
+      return studentPortalService.getAnnouncements(profile.tenant_id);
     },
     enabled: !!profile?.tenant_id,
   });
@@ -109,37 +83,7 @@ const StudentAnnouncements = () => {
     queryKey: ["student-messages", profile?.id, profile?.tenant_id],
     queryFn: async () => {
       if (!profile?.id || !profile?.tenant_id) return [];
-
-      const { data, error } = await supabase
-        .from("communication_recipients")
-        .select(`
-          id,
-          read_at,
-          communications!inner(
-            id,
-            subject,
-            body,
-            created_at,
-            type,
-            profiles:sender_id(full_name)
-          )
-        `)
-        .eq("recipient_id", profile.id)
-        .eq("communications.tenant_id", profile.tenant_id)
-        .neq("communications.type", "announcement")
-        .order("communications.created_at", { ascending: false })
-        .limit(50);
-
-      if (error) throw error;
-
-      return (data || []).map((r) => ({
-        id: r.communications.id,
-        subject: r.communications.subject,
-        body: r.communications.body,
-        created_at: r.communications.created_at,
-        read_at: r.read_at,
-        sender: r.communications.profiles,
-      })) as Message[];
+      return studentPortalService.getStudentMessages(profile.id, profile.tenant_id);
     },
     enabled: !!profile?.id && !!profile?.tenant_id,
   });

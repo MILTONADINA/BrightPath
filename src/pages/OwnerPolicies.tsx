@@ -8,8 +8,6 @@ import AddIcon from "@mui/icons-material/Add";
 import CircularProgress from "@mui/material/CircularProgress";
 import DescriptionIcon from "@mui/icons-material/Description";
 import SendIcon from "@mui/icons-material/Send";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -34,12 +32,12 @@ import {
 } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/useToast";
 import { useOrganizations, useOrganizationTenants } from "@/hooks/useNetworkAnalytics";
+import { useOwnerPolicies } from "@/hooks/useOwnerPolicies";
 
 type TemplateType = "grading_scale" | "attendance_rules" | "fee_structure";
 
 export default function OwnerPolicies() {
   const { toast } = useToast();
-  const queryClient = useQueryClient();
   const { user } = useAuth();
   const { data: organizations } = useOrganizations();
   const selectedOrgId = organizations?.[0]?.organization_id;
@@ -57,48 +55,26 @@ export default function OwnerPolicies() {
 
   const { data: tenants } = useOrganizationTenants(selectedOrgId);
 
-  // Fetch policy templates
-  const { data: templates, isLoading } = useQuery({
-    queryKey: ["policy-templates", selectedOrgId],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("policy_templates")
-        .select("id, organization_id, policy_type, policy_key, policy_value, is_active, created_at, updated_at")
-        .eq("organization_id", selectedOrgId!)
-        .order("created_at", { ascending: false });
+  // Use the hook instead of direct Supabase calls
+  const {
+    templates,
+    isLoading,
+    createTemplate,
+    isCreating,
+    distributeTemplate,
+    isDistributing,
+  } = useOwnerPolicies({ organizationId: selectedOrgId });
 
-      if (error) throw error;
-      return (data || []) as Array<{
-        id: string;
-        organization_id: string;
-        policy_type: string;
-        policy_key: string;
-        policy_value: unknown;
-        is_active: boolean;
-        created_at: string;
-        updated_at: string;
-      }>;
-    },
-    enabled: !!selectedOrgId,
-  });
-
-  // Create template mutation
-  const createMutation = useMutation({
-    mutationFn: async (data: typeof formData) => {
-      const { error } = await supabase.from("policy_templates").insert({
+  const handleCreate = () => {
+    try {
+      JSON.parse(formData.template_data);
+      createTemplate({
         organization_id: selectedOrgId!,
-        template_type: data.template_type,
-        name: data.name,
-        description: data.description,
-        template_data: JSON.parse(data.template_data),
-        created_by: user!.id,
+        template_type: formData.template_type,
+        name: formData.name,
+        description: formData.description,
+        template_data: JSON.parse(formData.template_data),
       });
-
-      if (error) throw error;
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["policy-templates"] });
-      toast({ title: "Template created successfully" });
       setCreateOpen(false);
       setFormData({
         template_type: "grading_scale",
@@ -106,56 +82,7 @@ export default function OwnerPolicies() {
         description: "",
         template_data: "{}",
       });
-    },
-    onError: (error: unknown) => {
-      toast({
-        title: "Failed to create template",
-        description: (error instanceof Error ? error.message : String(error)),
-        variant: "destructive",
-      });
-    },
-  });
-
-  // Distribute template mutation
-  const distributeMutation = useMutation({
-    mutationFn: async ({
-      templateId,
-      tenantIds,
-    }: {
-      templateId: string;
-      tenantIds: string[];
-    }) => {
-      const distributions = tenantIds.map((tenantId) => ({
-        template_id: templateId,
-        tenant_id: tenantId,
-        distributed_by: user!.id,
-      }));
-
-      const { error } = await supabase
-        .from("policy_template_distributions")
-        .insert(distributions);
-
-      if (error) throw error;
-    },
-    onSuccess: () => {
-      toast({ title: "Template distributed to selected institutions" });
-      setDistributeOpen(false);
-      setSelectedTemplate("");
-    },
-    onError: (error: unknown) => {
-      toast({
-        title: "Failed to distribute template",
-        description: (error instanceof Error ? error.message : String(error)),
-        variant: "destructive",
-      });
-    },
-  });
-
-  const handleCreate = () => {
-    try {
-      JSON.parse(formData.template_data);
-      createMutation.mutate(formData);
-    } catch (e) {
+    } catch {
       toast({
         title: "Invalid JSON",
         description: "Template data must be valid JSON",
@@ -173,7 +100,9 @@ export default function OwnerPolicies() {
       });
       return;
     }
-    distributeMutation.mutate({ templateId: selectedTemplate, tenantIds });
+    distributeTemplate({ templateId: selectedTemplate, tenantIds });
+    setDistributeOpen(false);
+    setSelectedTemplate("");
   };
 
   if (isLoading) {
@@ -273,10 +202,10 @@ export default function OwnerPolicies() {
               </Button>
               <Button
                 onClick={handleCreate}
-                disabled={createMutation.isPending}
+                disabled={isCreating}
                 className="touch-manipulation min-h-[56px] sm:min-h-[44px] flex-1 sm:flex-initial"
               >
-                {createMutation.isPending && (
+                {isCreating && (
                   <CircularProgress className="mr-3 sm:mr-2 h-6 w-6 sm:h-4 sm:w-4 animate-spin" />
                 )}
                 Create Template
@@ -305,9 +234,9 @@ export default function OwnerPolicies() {
                     <SendIcon className="h-6 w-6 sm:h-4 sm:w-4" />
                   </Button>
                 </div>
-                <CardTitle className="text-2xl sm:text-lg">{template.name}</CardTitle>
+                <CardTitle className="text-2xl sm:text-lg">{template.name || template.policy_key}</CardTitle>
                 <CardDescription className="text-base sm:text-sm">
-                  {template.template_type.replace("_", " ")}
+                  {(template.template_type || template.policy_type || '').replace("_", " ")}
                 </CardDescription>
               </CardHeader>
               <CardContent>
@@ -377,9 +306,9 @@ export default function OwnerPolicies() {
                 const tenantIds = Array.from(checkedBoxes).map((cb) => cb.value);
                 handleDistribute(tenantIds);
               }}
-              disabled={distributeMutation.isPending}
+              disabled={isDistributing}
             >
-              {distributeMutation.isPending && (
+              {isDistributing && (
                 <CircularProgress className="mr-2 h-4 w-4 animate-spin" />
               )}
               Distribute

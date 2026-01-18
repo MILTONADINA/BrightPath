@@ -1,15 +1,16 @@
 /**
- * Data Sync Service for Offline-First
+ * Data Sync Service for Offline-First - Backend-First Architecture
  * 
  * Handles:
- * - Data preloading when online
+ * - Data preloading when online via backend API
  * - Queueing operations when offline
- * - Syncing when back online
+ * - Syncing when back online via backend API
  * - Conflict resolution
  */
 
 import { getDB, OfflineCache, MetadataStore } from './indexedDB';
-import { supabase } from '@/integrations/supabase/client';
+import { supabase } from '@/integrations/supabase/client'; // Only for auth
+import { backendApi } from '@/lib/api/backendApi';
 
 export interface SyncAction {
     id: string;
@@ -50,120 +51,42 @@ export class DataSyncService {
      */
     async preloadOfflineData(): Promise<void> {
         if (!navigator.onLine) {
-            // Offline - skipping data preload
             return;
         }
 
         try {
-            // Starting offline data preload
-
-            // Get user's organization
+            // Get user's organization via auth (appropriate use)
             const { data: user } = await supabase.auth.getUser();
             if (!user.user) {
-                // No authenticated user - cannot preload data
                 return;
             }
 
-            const { data: userOrgs } = await supabase
-                .from('user_organizations')
-                .select('organization_id, role')
-                .eq('user_id', user.user.id)
-                .single();
+            // Get offline data bundle from backend
+            const { data: offlineData } = await backendApi.get<{
+                students: unknown[];
+                classes: unknown[];
+                subjects: unknown[];
+                attendance: unknown[];
+                messages: unknown[];
+            }>('/offline/preload');
 
-            if (!userOrgs) {
-                // No organization found for user
-                return;
+            if (offlineData) {
+                // Save to IndexedDB
+                if (offlineData.students?.length) {
+                    await OfflineCache.saveMany('students', offlineData.students);
+                    await MetadataStore.setLastSync('students');
+                }
+                if (offlineData.attendance?.length) {
+                    await OfflineCache.saveMany('attendance', offlineData.attendance);
+                    await MetadataStore.setLastSync('attendance');
+                }
+                if (offlineData.messages?.length) {
+                    await OfflineCache.saveMany('messages', offlineData.messages);
+                    await MetadataStore.setLastSync('messages');
+                }
             }
-
-            const orgId = userOrgs.organization_id;
-            const role = userOrgs.role;
-
-            // Preload students
-            await this.preloadEntity('students', {
-                filter: { organization_id: orgId },
-                limit: role === 'teacher' ? 500 : 50, // Teachers need more students
-            });
-
-            // Preload classes (if teacher or admin)
-            if (['teacher', 'school_admin', 'principal'].includes(role)) {
-                await this.preloadEntity('classes', {
-                    filter: { organization_id: orgId },
-                });
-            }
-
-            // Preload subjects
-            await this.preloadEntity('subjects', {
-                filter: { organization_id: orgId },
-            });
-
-            // Preload recent attendance (last 7 days)
-            if (['teacher', 'school_admin'].includes(role)) {
-                const sevenDaysAgo = new Date();
-                sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
-
-                await this.preloadEntity('attendance', {
-                    filter: {
-                        organization_id: orgId,
-                        date: { gte: sevenDaysAgo.toISOString() },
-                    },
-                });
-            }
-
-            // Preload user's messages (last 30 days)
-            const thirtyDaysAgo = new Date();
-            thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
-
-            await this.preloadEntity('messages', {
-                filter: {
-                    created_at: { gte: thirtyDaysAgo.toISOString() },
-                },
-                limit: 100,
-            });
-
-            // Offline data preload complete
         } catch (error) {
             console.error('Error preloading offline data:', error);
-        }
-    }
-
-    /**
-     * Preload a specific entity type
-     */
-    private async preloadEntity(
-        entityType: string,
-        options: { filter?: Record<string, unknown>; limit?: number } = {}
-    ): Promise<void> {
-        try {
-            let query = supabase.from(entityType).select('*');
-
-            // Apply filters
-            if (options.filter) {
-                Object.entries(options.filter).forEach(([key, value]) => {
-                    if (typeof value === 'object' && 'gte' in value) {
-                        query = query.gte(key, value.gte);
-                    } else {
-                        query = query.eq(key, value);
-                    }
-                });
-            }
-
-            // Apply limit
-            if (options.limit) {
-                query = query.limit(options.limit);
-            }
-
-            const { data, error } = await query;
-
-            if (error) throw error;
-
-            if (data && data.length > 0) {
-                // Save to IndexedDB
-                await OfflineCache.saveMany(entityType as 'students' | 'attendance' | 'grades' | 'invoices' | 'messages', data);
-                await MetadataStore.setLastSync(entityType);
-                // Preloaded data for offline use
-            }
-        } catch (error) {
-            console.error(`Error preloading ${entityType}:`, error);
         }
     }
 
@@ -183,8 +106,6 @@ export class DataSyncService {
 
         await db.add('syncQueue', syncAction);
 
-        // Action queued for later sync
-
         // Try to sync immediately if online
         if (navigator.onLine) {
             await this.processSyncQueue();
@@ -196,12 +117,10 @@ export class DataSyncService {
      */
     async processSyncQueue(): Promise<void> {
         if (this.isSyncing) {
-            // Sync already in progress
             return;
         }
 
         if (!navigator.onLine) {
-            // Offline - skipping sync
             return;
         }
 
@@ -211,19 +130,16 @@ export class DataSyncService {
             const db = await getDB();
             const pendingActions = await db.getAllFromIndex('syncQueue', 'by-status', 'pending');
 
-            // Processing pending sync actions
-
             for (const action of pendingActions) {
                 try {
                     // Update status to syncing
                     await db.put('syncQueue', { ...action, status: 'syncing' });
 
-                    // Execute the action
+                    // Execute the action via backend API
                     await this.executeAction(action);
 
                     // Remove from queue on success
                     await db.delete('syncQueue', action.id);
-                    // Sync successful
                 } catch (error) {
                     console.error(`Sync failed for ${action.operation} on ${action.table}:`, error);
 
@@ -244,28 +160,27 @@ export class DataSyncService {
                     }
                 }
             }
-
-            // Sync queue processing complete
         } finally {
             this.isSyncing = false;
         }
     }
 
     /**
-     * Execute a sync action
+     * Execute a sync action via backend API
      */
     private async executeAction(action: SyncAction): Promise<unknown> {
         const { operation, table, data } = action;
 
+        // Route to backend API
         switch (operation) {
             case 'create':
-                return await supabase.from(table).insert(data);
+                return await backendApi.post(`/sync/${table}`, data);
 
             case 'update':
-                return await supabase.from(table).update(data).eq('id', data.id);
+                return await backendApi.patch(`/sync/${table}/${data.id}`, data);
 
             case 'delete':
-                return await supabase.from(table).delete().eq('id', data.id);
+                return await backendApi.delete(`/sync/${table}/${data.id}`);
 
             default:
                 throw new Error(`Unknown operation: ${operation}`);
@@ -356,8 +271,8 @@ export class DataSyncService {
      * Strategy: Last write wins based on updated_at timestamp
      */
     private resolveConflict(local: Record<string, unknown>, remote: Record<string, unknown>): Record<string, unknown> {
-        const localTime = new Date(local.updated_at || local.created_at).getTime();
-        const remoteTime = new Date(remote.updated_at || remote.created_at).getTime();
+        const localTime = new Date(local.updated_at as string || local.created_at as string).getTime();
+        const remoteTime = new Date(remote.updated_at as string || remote.created_at as string).getTime();
 
         // Last write wins - return whichever has the more recent timestamp
         if (remoteTime > localTime) {

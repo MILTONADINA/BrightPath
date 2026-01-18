@@ -1,4 +1,12 @@
-import { useState } from "react";
+﻿import { useState } from "react";
+import AssignmentTurnedInIcon from "@mui/icons-material/AssignmentTurnedIn";
+import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
+import DescriptionIcon from "@mui/icons-material/Description";
+import DownloadIcon from "@mui/icons-material/Download";
+import PeopleIcon from "@mui/icons-material/People";
+import PersonAddIcon from "@mui/icons-material/PersonAdd";
+import SchoolIcon from "@mui/icons-material/School";
+import SearchIcon from "@mui/icons-material/Search";
 import { ErrorState } from "@/components/shared/ErrorState";
 import { useAuth } from "@/contexts/AuthContext";
 import { useRegistrarStats, useRecentStudents, useTranscriptRequests, type Student, type TranscriptRequest } from "@/hooks/useUniversity";
@@ -7,17 +15,6 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
-import {
-  Users,
-  GraduationCap,
-  FileText,
-  Search,
-  UserPlus,
-  Download,
-  ClipboardCheck,
-  Calendar,
-  School,
-} from "lucide-react";
 import { format } from "date-fns";
 import { useTranslation } from "react-i18next";
 
@@ -33,10 +30,10 @@ export default function RegistrarDashboard() {
   const { data: transcriptRequests, error: transcriptRequestsError } = useTranscriptRequests(tenantId);
 
   const statCards = [
-    { label: "Total Students", value: stats?.totalStudents || 0, icon: Users, color: "text-blue-600" },
-    { label: "Active Students", value: stats?.activeStudents || 0, icon: GraduationCap, color: "text-green-600" },
-    { label: "Pending Admissions", value: stats?.pendingAdmissions || 0, icon: UserPlus, color: "text-orange-600" },
-    { label: "Transcript Requests", value: stats?.transcriptRequests || 0, icon: FileText, color: "text-purple-600" },
+    { label: "Total Students", value: stats?.totalStudents || 0, icon: PeopleIcon, color: "text-blue-600" },
+    { label: "Active Students", value: stats?.activeStudents || 0, icon: SchoolIcon, color: "text-green-600" },
+    { label: "Pending Admissions", value: stats?.pendingAdmissions || 0, icon: PersonAddIcon, color: "text-orange-600" },
+    { label: "Transcript Requests", value: stats?.transcriptRequests || 0, icon: DescriptionIcon, color: "text-purple-600" },
   ];
 
   return (
@@ -51,11 +48,11 @@ export default function RegistrarDashboard() {
         </div>
         <div className="flex gap-2">
           <Button variant="outline">
-            <Download className="mr-2 h-4 w-4" />
+            <DownloadIcon className="mr-2 h-4 w-4" />
             Export Records
           </Button>
           <Button>
-            <UserPlus className="mr-2 h-4 w-4" />
+            <PersonAddIcon className="mr-2 h-4 w-4" />
             New Admission
           </Button>
         </div>
@@ -92,7 +89,7 @@ export default function RegistrarDashboard() {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <Search className="h-5 w-5" />
+                <SearchIcon className="h-5 w-5" />
                 Student Search
               </CardTitle>
             </CardHeader>
@@ -165,7 +162,7 @@ export default function RegistrarDashboard() {
                 </div>
               ) : (
                 <div className="text-center py-8 text-muted-foreground">
-                  <Users className="h-12 w-12 mx-auto mb-2 opacity-50" />
+                  <PeopleIcon className="h-12 w-12 mx-auto mb-2 opacity-50" />
                   <p>No students found</p>
                 </div>
               )}
@@ -177,7 +174,7 @@ export default function RegistrarDashboard() {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <UserPlus className="h-5 w-5" />
+                <PersonAddIcon className="h-5 w-5" />
                 Admissions Management
               </CardTitle>
               <CardDescription>Process new student admissions</CardDescription>
@@ -185,15 +182,15 @@ export default function RegistrarDashboard() {
             <CardContent>
               <div className="grid gap-4 md:grid-cols-3">
                 <Button variant="outline" className="h-20 flex-col">
-                  <UserPlus className="h-6 w-6 mb-2" />
+                  <PersonAddIcon className="h-6 w-6 mb-2" />
                   New Application
                 </Button>
                 <Button variant="outline" className="h-20 flex-col">
-                  <ClipboardCheck className="h-6 w-6 mb-2" />
+                  <AssignmentTurnedInIcon className="h-6 w-6 mb-2" />
                   Pending Review
                 </Button>
                 <Button variant="outline" className="h-20 flex-col">
-                  <FileText className="h-6 w-6 mb-2" />
+                  <DescriptionIcon className="h-6 w-6 mb-2" />
                   Admission Letters
                 </Button>
               </div>
@@ -205,7 +202,7 @@ export default function RegistrarDashboard() {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <FileText className="h-5 w-5" />
+                <DescriptionIcon className="h-5 w-5" />
                 Transcript Requests
               </CardTitle>
               <CardDescription>Process student transcript requests</CardDescription>
@@ -245,7 +242,7 @@ export default function RegistrarDashboard() {
                 </div>
               ) : (
                 <div className="text-center py-8 text-muted-foreground">
-                  <FileText className="h-12 w-12 mx-auto mb-2 opacity-50" />
+                  <DescriptionIcon className="h-12 w-12 mx-auto mb-2 opacity-50" />
                   <p>No pending transcript requests</p>
                 </div>
               )}
@@ -257,7 +254,7 @@ export default function RegistrarDashboard() {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <School className="h-5 w-5" />
+                <SchoolIcon className="h-5 w-5" />
                 Graduation Management
               </CardTitle>
               <CardDescription>Manage graduation ceremonies and clearances</CardDescription>
@@ -265,15 +262,15 @@ export default function RegistrarDashboard() {
             <CardContent>
               <div className="grid gap-4 md:grid-cols-3">
                 <Button variant="outline" className="h-20 flex-col">
-                  <ClipboardCheck className="h-6 w-6 mb-2" />
+                  <AssignmentTurnedInIcon className="h-6 w-6 mb-2" />
                   Clearance Status
                 </Button>
                 <Button variant="outline" className="h-20 flex-col">
-                  <Calendar className="h-6 w-6 mb-2" />
+                  <CalendarTodayIcon className="h-6 w-6 mb-2" />
                   Ceremony Schedule
                 </Button>
                 <Button variant="outline" className="h-20 flex-col">
-                  <GraduationCap className="h-6 w-6 mb-2" />
+                  <SchoolIcon className="h-6 w-6 mb-2" />
                   Graduand List
                 </Button>
               </div>

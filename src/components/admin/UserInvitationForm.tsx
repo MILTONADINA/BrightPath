@@ -7,7 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useToast } from "@/hooks/useToast";
-import { createInvitation } from "@/lib/auth/invitations";
+import { createInvitation } from "@/lib/api/invitations";
 
 /**
  * DEPRECATED: Use InviteUserDialog instead

@@ -1,9 +1,9 @@
 /**
- * Consent Service
+ * Consent Service - Backend-First Architecture
  * Enforces opt-in checks before messaging
  */
 
-import { supabase } from "@/integrations/supabase/client";
+import { backendApi } from "@/lib/api/backendApi";
 
 export type MessageChannel = "sms" | "email" | "whatsapp" | "in_app";
 
@@ -22,14 +22,14 @@ export class ConsentService {
     userId: string,
     channel: MessageChannel
   ): Promise<boolean> {
-    const { data } = await supabase
-      .from("consents")
-      .select("opted_in")
-      .eq("user_id", userId)
-      .eq("channel", channel)
-      .maybeSingle();
-
-    return data?.opted_in === true;
+    try {
+      const { data } = await backendApi.get<{ opted_in: boolean }>('/consents/check', {
+        params: { userId, channel }
+      });
+      return data?.opted_in === true;
+    } catch {
+      return false;
+    }
   }
 
   /**
@@ -38,7 +38,7 @@ export class ConsentService {
   async checkConsentWithFallback(
     userId: string,
     preferredChannel: MessageChannel,
-    tenantId: string
+    _tenantId: string
   ): Promise<ConsentCheck> {
     // Check preferred channel
     const hasPreferred = await this.hasConsent(userId, preferredChannel);
@@ -91,7 +91,7 @@ export class ConsentService {
     channel: MessageChannel,
     source: string = "user_settings"
   ): Promise<void> {
-    await supabase.from("consents").upsert({
+    await backendApi.post('/consents', {
       user_id: userId,
       tenant_id: tenantId,
       channel,
@@ -108,14 +108,11 @@ export class ConsentService {
     userId: string,
     channel: MessageChannel
   ): Promise<void> {
-    await supabase
-      .from("consents")
-      .update({
-        opted_in: false,
-        opted_out_at: new Date().toISOString(),
-      })
-      .eq("user_id", userId)
-      .eq("channel", channel);
+    await backendApi.post('/consents/revoke', {
+      user_id: userId,
+      channel,
+      opted_out_at: new Date().toISOString(),
+    });
   }
 
   /**
@@ -125,11 +122,10 @@ export class ConsentService {
     userIds: string[],
     channel: MessageChannel
   ): Promise<Map<string, boolean>> {
-    const { data } = await supabase
-      .from("consents")
-      .select("user_id, opted_in")
-      .in("user_id", userIds)
-      .eq("channel", channel);
+    const { data } = await backendApi.post<Array<{ user_id: string; opted_in: boolean }>>(
+      '/consents/bulk-check',
+      { userIds, channel }
+    );
 
     const consentMap = new Map<string, boolean>();
     
@@ -137,7 +133,7 @@ export class ConsentService {
       consentMap.set(record.user_id, record.opted_in);
     });
 
-    // Users not in DB are assumed to not have consented
+    // Users not in response are assumed to not have consented
     userIds.forEach((id) => {
       if (!consentMap.has(id)) {
         consentMap.set(id, false);

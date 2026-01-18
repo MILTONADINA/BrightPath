@@ -1,10 +1,13 @@
-import { Controller, Get, Query } from '@nestjs/common';
+import { Controller, Get, Query, UseGuards } from '@nestjs/common';
 import { SearchService } from './search.service';
+import { SupabaseGuard } from '../auth/supabase.guard';
+import { RolesGuard } from '../auth/roles.guard';
 
 /**
  * Search Controller - API endpoints for search functionality
  */
 @Controller('search')
+@UseGuards(SupabaseGuard, RolesGuard)
 export class SearchController {
   constructor(private readonly searchService: SearchService) {}
 

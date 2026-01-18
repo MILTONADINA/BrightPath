@@ -1,22 +1,20 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
+import AssignmentTurnedInIcon from "@mui/icons-material/AssignmentTurnedIn";
+import BarChartIcon from "@mui/icons-material/BarChart";
+import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
+import DescriptionIcon from "@mui/icons-material/Description";
+import EmojiEventsIcon from "@mui/icons-material/EmojiEvents";
+import MenuBookIcon from "@mui/icons-material/MenuBook";
+import NotificationsIcon from "@mui/icons-material/Notifications";
+import PeopleIcon from "@mui/icons-material/People";
+import SchoolIcon from "@mui/icons-material/School";
+import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import { useAuth } from '@/contexts/AuthContext';
 import { useSchoolStats } from '@/hooks/useSchoolStats';
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { 
-  GraduationCap, 
-  Users, 
-  BookOpen, 
-  ClipboardCheck, 
-  Award,
-  TrendingUp,
-  Calendar,
-  Bell,
-  FileText,
-  BarChart3
-} from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { format } from 'date-fns';
 
@@ -33,7 +31,7 @@ const PrimaryDashboard: React.FC = () => {
     { 
       title: 'Total Students', 
       value: schoolStats?.totalStudents || 0,
-      icon: Users,
+      icon: PeopleIcon,
       color: 'text-blue-500',
       bgColor: 'bg-blue-50',
       change: '+12 this term'
@@ -41,21 +39,21 @@ const PrimaryDashboard: React.FC = () => {
     { 
       title: 'Teaching Staff', 
       value: schoolStats?.totalStaff || 0,
-      icon: GraduationCap,
+      icon: SchoolIcon,
       color: 'text-green-500',
       bgColor: 'bg-green-50'
     },
     { 
       title: 'Classes', 
       value: schoolStats?.totalClasses || 0,
-      icon: BookOpen,
+      icon: MenuBookIcon,
       color: 'text-purple-500',
       bgColor: 'bg-purple-50'
     },
     { 
       title: 'Attendance Rate', 
       value: `${schoolStats?.attendanceRate || 0}%`,
-      icon: ClipboardCheck,
+      icon: AssignmentTurnedInIcon,
       color: 'text-orange-500',
       bgColor: 'bg-orange-50'
     }
@@ -63,12 +61,12 @@ const PrimaryDashboard: React.FC = () => {
 
   // Quick actions
   const quickActions = [
-    { label: 'Mark Attendance', href: '/attendance/mark', icon: ClipboardCheck },
-    { label: 'Homework Tracker', href: '/primary/homework', icon: FileText },
-    { label: 'Reading Program', href: '/primary/reading', icon: BookOpen },
-    { label: 'Prefect System', href: '/primary/prefects', icon: Award },
-    { label: 'KCPE Prep', href: '/primary/kcpe', icon: GraduationCap },
-    { label: 'CAT Management', href: '/primary/cats', icon: BarChart3 }
+    { label: 'Mark Attendance', href: '/attendance/mark', icon: AssignmentTurnedInIcon },
+    { label: 'Homework Tracker', href: '/primary/homework', icon: DescriptionIcon },
+    { label: 'Reading Program', href: '/primary/reading', icon: MenuBookIcon },
+    { label: 'Prefect System', href: '/primary/prefects', icon: EmojiEventsIcon },
+    { label: 'KCPE Prep', href: '/primary/kcpe', icon: SchoolIcon },
+    { label: 'CAT Management', href: '/primary/cats', icon: BarChartIcon }
   ];
 
   // Grade level overview
@@ -95,7 +93,7 @@ const PrimaryDashboard: React.FC = () => {
         <div className="flex flex-col md:flex-row md:items-center md:justify-between">
           <div>
             <h1 className="text-3xl font-bold tracking-tight flex items-center gap-2">
-              <GraduationCap className="h-8 w-8 text-primary" />
+              <SchoolIcon className="h-8 w-8 text-primary" />
               Primary School Dashboard
             </h1>
             <p className="text-muted-foreground">
@@ -105,13 +103,13 @@ const PrimaryDashboard: React.FC = () => {
           <div className="mt-4 md:mt-0 flex gap-2">
             <Button variant="outline" asChild>
               <Link to="/admin/announcements">
-                <Bell className="mr-2 h-4 w-4" />
+                <NotificationsIcon className="mr-2 h-4 w-4" />
                 New Announcement
               </Link>
             </Button>
             <Button asChild>
               <Link to="/reports">
-                <BarChart3 className="mr-2 h-4 w-4" />
+                <BarChartIcon className="mr-2 h-4 w-4" />
                 View Reports
               </Link>
             </Button>
@@ -144,7 +142,7 @@ const PrimaryDashboard: React.FC = () => {
           <Card className="lg:col-span-2">
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <TrendingUp className="h-5 w-5" />
+                <TrendingUpIcon className="h-5 w-5" />
                 Grade Level Overview
               </CardTitle>
               <CardDescription>Student distribution and attendance by grade</CardDescription>
@@ -203,7 +201,7 @@ const PrimaryDashboard: React.FC = () => {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <Bell className="h-5 w-5" />
+                <NotificationsIcon className="h-5 w-5" />
                 Recent Announcements
               </CardTitle>
             </CardHeader>
@@ -229,7 +227,7 @@ const PrimaryDashboard: React.FC = () => {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <Calendar className="h-5 w-5" />
+                <CalendarTodayIcon className="h-5 w-5" />
                 Upcoming Events
               </CardTitle>
             </CardHeader>

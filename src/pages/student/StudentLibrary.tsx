@@ -21,7 +21,7 @@ import WarningIcon from "@mui/icons-material/Warning";
 import { useAuth } from "@/contexts/AuthContext";
 import { useLibraryBooks } from "@/hooks/useLibrary";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { studentPortalService } from "@/lib/api/student-portal";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import {
@@ -122,17 +122,12 @@ export default function StudentLibrary() {
   const { data: books, isLoading: loadingBooks } = useLibraryBooks();
 
   // Fetch student ID
+  // Fetch student ID (using profile service)
   const { data: studentData } = useQuery({
     queryKey: ["student-id", user?.id],
     queryFn: async () => {
       if (!user?.id) return null;
-      const { data, error } = await supabase
-        .from("students")
-        .select("id")
-        .eq("profile_id", user.id)
-        .single();
-      if (error) return null;
-      return data;
+      return studentPortalService.getStudentProfile(user.id);
     },
     enabled: !!user?.id,
   });
@@ -145,38 +140,12 @@ export default function StudentLibrary() {
     queryFn: async () => {
       if (!studentId || !profile?.tenant_id) return [];
 
-      const { data, error } = await supabase
-        .from("library_transactions")
-        .select(
-          `
-          id,
-          book_id,
-          student_id,
-          issue_date,
-          due_date,
-          return_date,
-          status,
-          fine_amount
-        `
-        )
-        .eq("student_id", studentId)
-        .eq("tenant_id", profile.tenant_id)
-        .in("status", ["issued", "overdue"])
-        .order("due_date", { ascending: true });
-
-      if (error) {
-        console.error("Error fetching borrowed books:", error);
-        return [];
-      }
+      const transactions = await studentPortalService.getBorrowedBooks(studentId, profile.tenant_id);
 
       // Fetch book details for each transaction
       const withBooks = await Promise.all(
-        (data || []).map(async (transaction) => {
-          const { data: bookData } = await supabase
-            .from("library_books")
-            .select("*")
-            .eq("id", transaction.book_id)
-            .single();
+        transactions.map(async (transaction) => {
+          const { data: bookData } = await studentPortalService.getBookDetails(transaction.book_id);
           return { ...transaction, book: bookData } as BorrowedBook;
         })
       );
@@ -445,7 +414,7 @@ export default function StudentLibrary() {
                         />
                       </div>
                     ) : (
-                      <div className="aspect-[3/4] w-full bg-gradient-to-br from-primary/20 to-primary/5 rounded-md flex items-center justify-center mb-3">
+                      <div className="aspect-3/4 w-full bg-linear-to-br from-primary/20 to-primary/5 rounded-md flex items-center justify-center mb-3">
                         <MenuBookIcon className="h-12 w-12 text-primary/40" />
                       </div>
                     )}
@@ -661,7 +630,7 @@ export default function StudentLibrary() {
                             />
                           </div>
                         ) : (
-                          <div className="w-20 h-28 bg-gradient-to-br from-primary/20 to-primary/5 rounded flex items-center justify-center flex-shrink-0">
+                          <div className="w-20 h-28 bg-linear-to-br from-primary/20 to-primary/5 rounded flex items-center justify-center shrink-0">
                             <MenuBookIcon className="h-8 w-8 text-primary/40" />
                           </div>
                         )}
@@ -757,7 +726,7 @@ export default function StudentLibrary() {
                       />
                     </div>
                   ) : (
-                    <div className="aspect-[3/4] w-full bg-gradient-to-br from-primary/20 to-primary/5 rounded-lg flex items-center justify-center">
+                    <div className="aspect-3/4 w-full bg-linear-to-br from-primary/20 to-primary/5 rounded-lg flex items-center justify-center">
                       <MenuBookIcon className="h-16 w-16 text-primary/40" />
                     </div>
                   )}

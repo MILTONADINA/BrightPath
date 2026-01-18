@@ -57,14 +57,16 @@ function extractTablesFromMigrations(): Set<string> {
     const normalizedContent = content.replace(/\s+/g, ' ');
 
     // Match CREATE TABLE or CREATE VIEW
-    const createRegex = /CREATE\s+(?:OR\s+REPLACE\s+)?(?:TABLE|VIEW)\s+(?:IF\s+NOT\s+EXISTS\s+)?(?:public\.)?(\w+)/gi;
+    // Handles both: CREATE TABLE public.table_name AND CREATE TABLE "public"."table_name"
+    const createRegex = /CREATE\s+(?:OR\s+REPLACE\s+)?(?:TABLE|VIEW)\s+(?:IF\s+NOT\s+EXISTS\s+)?(?:"?public"?\.)?"?(\w+)"?/gi;
     let createMatch;
     while ((createMatch = createRegex.exec(normalizedContent)) !== null) {
       operations.push({ type: 'create', table: createMatch[1].toLowerCase(), index: createMatch.index });
     }
 
     // Match DROP TABLE or DROP VIEW
-    const dropRegex = /DROP\s+(?:TABLE|VIEW)(?:\s+IF\s+EXISTS)?\s+(?:public\.)?(\w+)/gi;
+    // Handles both: DROP TABLE public.table_name AND DROP TABLE "public"."table_name"
+    const dropRegex = /DROP\s+(?:TABLE|VIEW)(?:\s+IF\s+EXISTS)?\s+(?:"?public"?\.)?"?(\w+)"?/gi;
     let dropMatch;
     while ((dropMatch = dropRegex.exec(normalizedContent)) !== null) {
       operations.push({ type: 'drop', table: dropMatch[1].toLowerCase(), index: dropMatch.index });

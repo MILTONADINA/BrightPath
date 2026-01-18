@@ -10,7 +10,6 @@ import EmojiEventsIcon from "@mui/icons-material/EmojiEvents";
 import ErrorIcon from "@mui/icons-material/Error";
 import MenuBookIcon from "@mui/icons-material/MenuBook";
 import TrendingUpIcon from "@mui/icons-material/TrendingUp";
-import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
@@ -18,7 +17,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { useAuth } from "@/contexts/AuthContext";
-import { supabase } from "@/integrations/supabase/client";
+// import { supabase } from "@/integrations/supabase/client"; // Removed
 import { format } from "date-fns";
 import {
   Select,
@@ -27,116 +26,37 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { useStudentProfile, useStudentGrades, useStudentTerms } from "@/hooks/useStudentPortal";
+import { DetailedGrade } from "@/lib/api/student-portal";
 
-interface GradeWithDetails {
-  id: string;
-  marks_obtained: number;
-  grade: string;
-  remarks: string | null;
-  created_at: string;
-  assessments: {
-    id: string;
-    name: string;
-    type: string;
-    max_marks: number;
-    due_date: string | null;
-    is_published: boolean;
-    terms: {
-      id: string;
-      name: string;
-    } | null;
-  } | null;
-  subjects: {
-    id: string;
-    name: string;
-    code: string;
-  } | null;
-}
+/* 
+interface GradeWithDetails { // Replaced by DetailedGrade
+  ...
+} 
+*/
 
 interface SubjectPerformance {
   subjectId: string;
   subjectName: string;
   subjectCode: string;
-  grades: GradeWithDetails[];
+  grades: DetailedGrade[];
   average: number;
   letterGrade: string;
 }
 
 const StudentGrades = () => {
-  const { profile } = useAuth();
+
+  const { profile } = useAuth(); // profile used by hooks internally now mostly
   const [selectedTermId, setSelectedTermId] = useState<string>("all");
 
   // Get student ID
-  const { data: studentData, isLoading: studentLoading } = useQuery({
-    queryKey: ["student-for-grades", profile?.id],
-    queryFn: async () => {
-      if (!profile?.id) return null;
-      const { data, error } = await supabase
-        .from("students")
-        .select("id")
-        .eq("profile_id", profile.id)
-        .maybeSingle();
-      if (error) throw error;
-      return data;
-    },
-    enabled: !!profile?.id,
-  });
+  const { data: studentData, isLoading: studentLoading } = useStudentProfile();
 
   // Get terms
-  const { data: terms, isLoading: termsLoading } = useQuery({
-    queryKey: ["student-terms", profile?.school_id],
-    queryFn: async () => {
-      if (!profile?.school_id) return [];
-      const { data, error } = await supabase
-        .from("terms")
-        .select("id, name, number, is_current")
-        .eq("tenant_id", profile.tenant_id)
-        .order("number", { ascending: true });
-      if (error) throw error;
-      return data || [];
-    },
-    enabled: !!profile?.tenant_id,
-  });
+  const { data: terms, isLoading: termsLoading } = useStudentTerms();
 
   // Get released grades for student
-  const { data: grades, isLoading: gradesLoading } = useQuery({
-    queryKey: ["student-grades", studentData?.id, selectedTermId],
-    queryFn: async () => {
-      if (!studentData?.id) return [];
-
-      let query = supabase
-        .from("grades")
-        .select(`
-          id,
-          marks_obtained,
-          grade,
-          remarks,
-          created_at,
-          subjects(id, name, code),
-          assessments!inner(
-            id,
-            name,
-            type,
-            max_marks,
-            due_date,
-            is_published,
-            term_id,
-            terms(id, name)
-          )
-        `)
-        .eq("student_id", studentData.id)
-        .eq("assessments.is_published", true);
-
-      if (selectedTermId !== "all") {
-        query = query.eq("assessments.term_id", selectedTermId);
-      }
-
-      const { data, error } = await query.order("assessments.due_date", { ascending: false });
-      if (error) throw error;
-      return (data || []) as GradeWithDetails[];
-    },
-    enabled: !!studentData?.id,
-  });
+  const { data: grades, isLoading: gradesLoading } = useStudentGrades(studentData?.id, selectedTermId);
 
   // Group grades by subject and calculate performance
   const subjectPerformance = useMemo(() => {

@@ -1,4 +1,13 @@
-import { useState } from "react";
+﻿import { useState } from "react";
+import AccessTimeIcon from "@mui/icons-material/AccessTime";
+import AddIcon from "@mui/icons-material/Add";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import DesktopWindowsIcon from "@mui/icons-material/DesktopWindows";
+import HelpIcon from "@mui/icons-material/Help";
+import LaptopIcon from "@mui/icons-material/Laptop";
+import SecurityIcon from "@mui/icons-material/Security";
+import WarningIcon from "@mui/icons-material/Warning";
+import WifiIcon from "@mui/icons-material/Wifi";
 import { ErrorState } from "@/components/shared/ErrorState";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -21,18 +30,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  Monitor,
-  Laptop,
-  Wifi,
-  ServerIcon,
-  AlertTriangle,
-  CheckCircle2,
-  Clock,
-  Plus,
-  HelpCircle,
-  Shield,
-} from "lucide-react";
 import { format } from "date-fns";
 import {
   useITStats,
@@ -97,20 +94,20 @@ export default function ITSupportDashboard() {
 
   const getCategoryIcon = (category: string) => {
     switch (category) {
-      case "hardware": return <Laptop className="h-4 w-4" />;
-      case "network": return <Wifi className="h-4 w-4" />;
-      case "software": return <Monitor className="h-4 w-4" />;
-      case "security": return <Shield className="h-4 w-4" />;
+      case "hardware": return <LaptopIcon className="h-4 w-4" />;
+      case "network": return <WifiIcon className="h-4 w-4" />;
+      case "software": return <DesktopWindowsIcon className="h-4 w-4" />;
+      case "security": return <SecurityIcon className="h-4 w-4" />;
       case "server": return <ServerIcon className="h-4 w-4" />;
-      default: return <HelpCircle className="h-4 w-4" />;
+      default: return <HelpIcon className="h-4 w-4" />;
     }
   };
 
   const statCards = [
-    { label: "Open Tickets", value: stats?.openTickets || 0, icon: Clock, color: "text-yellow-600" },
-    { label: "Resolved Today", value: stats?.resolvedToday || 0, icon: CheckCircle2, color: "text-green-600" },
-    { label: "Active Devices", value: stats?.activeDevices || 0, icon: Monitor, color: "text-blue-600" },
-    { label: "Critical Issues", value: stats?.criticalIssues || 0, icon: AlertTriangle, color: "text-red-600" },
+    { label: "Open Tickets", value: stats?.openTickets || 0, icon: AccessTimeIcon, color: "text-yellow-600" },
+    { label: "Resolved Today", value: stats?.resolvedToday || 0, icon: CheckCircleIcon, color: "text-green-600" },
+    { label: "Active Devices", value: stats?.activeDevices || 0, icon: DesktopWindowsIcon, color: "text-blue-600" },
+    { label: "Critical Issues", value: stats?.criticalIssues || 0, icon: WarningIcon, color: "text-red-600" },
   ];
 
   return (
@@ -127,7 +124,7 @@ export default function ITSupportDashboard() {
             System Status
           </Button>
           <Button onClick={() => setIsTicketDialogOpen(true)}>
-            <Plus className="mr-2 h-4 w-4" />
+            <AddIcon className="mr-2 h-4 w-4" />
             New Ticket
           </Button>
         </div>
@@ -138,7 +135,7 @@ export default function ITSupportDashboard() {
         <Card className="border-red-200 bg-red-50">
           <CardHeader className="pb-2">
             <CardTitle className="flex items-center gap-2 text-red-800">
-              <AlertTriangle className="h-5 w-5" />
+              <WarningIcon className="h-5 w-5" />
               {stats.criticalIssues} Critical Issue{stats.criticalIssues > 1 ? "s" : ""} Open
             </CardTitle>
           </CardHeader>
@@ -176,7 +173,7 @@ export default function ITSupportDashboard() {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <HelpCircle className="h-5 w-5" />
+                <HelpIcon className="h-5 w-5" />
                 Support Tickets
               </CardTitle>
               <CardDescription>IT helpdesk requests</CardDescription>
@@ -215,7 +212,7 @@ export default function ITSupportDashboard() {
                         )}
                         {ticket.status === "in_progress" && (
                           <Button size="sm" onClick={() => updateStatusMutation.mutate({ ticketId: ticket.id, status: "resolved" })}>
-                            <CheckCircle2 className="h-4 w-4 mr-1" />
+                            <CheckCircleIcon className="h-4 w-4 mr-1" />
                             Resolve
                           </Button>
                         )}
@@ -225,7 +222,7 @@ export default function ITSupportDashboard() {
                 </div>
               ) : (
                 <div className="text-center py-8 text-muted-foreground">
-                  <CheckCircle2 className="h-12 w-12 mx-auto mb-2 text-green-500" />
+                  <CheckCircleIcon className="h-12 w-12 mx-auto mb-2 text-green-500" />
                   <p className="font-medium">No open tickets</p>
                   <p className="text-sm">All support requests have been resolved</p>
                 </div>
@@ -238,7 +235,7 @@ export default function ITSupportDashboard() {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <Laptop className="h-5 w-5" />
+                <LaptopIcon className="h-5 w-5" />
                 Device Inventory
               </CardTitle>
               <CardDescription>Managed IT assets</CardDescription>
@@ -267,7 +264,7 @@ export default function ITSupportDashboard() {
                 </div>
               ) : (
                 <div className="text-center py-8 text-muted-foreground">
-                  <Laptop className="h-12 w-12 mx-auto mb-2 opacity-50" />
+                  <LaptopIcon className="h-12 w-12 mx-auto mb-2 opacity-50" />
                   <p>No devices registered</p>
                 </div>
               )}
@@ -279,7 +276,7 @@ export default function ITSupportDashboard() {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <Wifi className="h-5 w-5" />
+                <WifiIcon className="h-5 w-5" />
                 Network Status
               </CardTitle>
               <CardDescription>Connectivity and infrastructure</CardDescription>
@@ -315,7 +312,7 @@ export default function ITSupportDashboard() {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <Shield className="h-5 w-5" />
+                <SecurityIcon className="h-5 w-5" />
                 Security Overview
               </CardTitle>
               <CardDescription>System security and compliance</CardDescription>
@@ -323,15 +320,15 @@ export default function ITSupportDashboard() {
             <CardContent>
               <div className="grid gap-4 md:grid-cols-3">
                 <Button variant="outline" className="h-20 flex-col">
-                  <Shield className="h-6 w-6 mb-2" />
+                  <SecurityIcon className="h-6 w-6 mb-2" />
                   Security Audit
                 </Button>
                 <Button variant="outline" className="h-20 flex-col">
-                  <AlertTriangle className="h-6 w-6 mb-2" />
+                  <WarningIcon className="h-6 w-6 mb-2" />
                   Threat Alerts
                 </Button>
                 <Button variant="outline" className="h-20 flex-col">
-                  <Monitor className="h-6 w-6 mb-2" />
+                  <DesktopWindowsIcon className="h-6 w-6 mb-2" />
                   Access Logs
                 </Button>
               </div>
@@ -348,7 +345,7 @@ export default function ITSupportDashboard() {
                     <span>{item.item}</span>
                     <div className="flex items-center gap-2">
                       <span className="text-sm text-muted-foreground">{item.status}</span>
-                      <CheckCircle2 className={`h-4 w-4 ${item.ok ? "text-green-500" : "text-red-500"}`} />
+                      <CheckCircleIcon className={`h-4 w-4 ${item.ok ? "text-green-500" : "text-red-500"}`} />
                     </div>
                   </div>
                 ))}

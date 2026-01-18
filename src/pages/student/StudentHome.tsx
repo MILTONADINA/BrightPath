@@ -4,7 +4,6 @@
  * Matches specification: Today's timetable, grades summary, attendance summary, assignments, announcements
  */
 
-import { useQuery } from "@tanstack/react-query";
 import AccessTimeIcon from "@mui/icons-material/AccessTime";
 import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
 import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
@@ -14,7 +13,6 @@ import DescriptionIcon from "@mui/icons-material/Description";
 import ErrorIcon from "@mui/icons-material/Error";
 import MenuBookIcon from "@mui/icons-material/MenuBook";
 import NotificationsIcon from "@mui/icons-material/Notifications";
-import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import { useNavigate } from "react-router-dom";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -28,47 +26,18 @@ import { useStudentAssignments } from "@/hooks/useGrades";
 import { useStudentAnnouncements } from "@/hooks/useCommunication";
 import { useStudentFeeSummary } from "@/hooks/useFees";
 import { useStudentAttendanceStats } from "@/hooks/useAttendanceStats";
-import { supabase } from "@/integrations/supabase/client";
 import { format } from "date-fns";
+import { useStudentProfile, useStudentCoursesCount, useStudentRecentGrades } from "@/hooks/useStudentPortal";
 
 export default function StudentHome() {
   const navigate = useNavigate();
-  const { profile, user } = useAuth();
+  const { profile } = useAuth();
 
   // Get student record from profile
-  const { data: studentData, isLoading: studentLoading, error: studentError } = useQuery({
-    queryKey: ["student-profile", profile?.id],
-    queryFn: async () => {
-      if (!profile?.id) return null;
+  const { data: studentData, isLoading: studentLoading, error: studentError } = useStudentProfile();
 
-      // student_enrollments uses class_section_id -> class_sections
-      // class_sections references grade_levels (not programs)
-      const { data, error } = await supabase
-        .from("students")
-        .select(`
-          id,
-          admission_number,
-          student_enrollments(
-            id,
-            class_section_id,
-            class_sections(
-              id,
-              name,
-              grade_levels(name)
-            )
-          )
-        `)
-        .eq("id", profile.id)
-        .maybeSingle();
-
-      if (error) throw error;
-      return data;
-    },
-    enabled: !!profile?.tenant_id,
-  });
-
-  const classId = studentData?.student_enrollments?.[0]?.class_section_id;
-  const currentClass = studentData?.student_enrollments?.[0]?.class_sections?.name;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const currentClass = (studentData as any)?.student_enrollments?.[0]?.class_sections?.name;
 
   // Get today's timetable
   const today = new Date();
@@ -109,73 +78,10 @@ export default function StudentHome() {
   });
 
   // Get student's courses count
-  const { data: coursesCount } = useQuery({
-    queryKey: ["student-courses", studentData?.id],
-    queryFn: async () => {
-      if (!studentData?.id || !profile?.tenant_id) return 0;
-
-      const { data } = await supabase
-        .from("terms")
-        .select("id, name")
-        .eq("tenant_id", profile.tenant_id)
-        .eq("is_current", true)
-        .maybeSingle();
-
-      if (!data) return 0;
-
-      const classId = studentData.student_enrollments?.[0]?.classes?.id;
-      if (classId) {
-        const { count } = await supabase
-          .from('class_subjects')
-          .select('id', { head: true, count: 'exact' })
-          .eq('class_id', classId);
-        return count || 0;
-      }
-      return 0;
-    },
-    enabled: !!studentData?.id && !!profile?.tenant_id,
-  });
+  const { data: coursesCount } = useStudentCoursesCount(studentData?.id);
 
   // Get recent grades (only released)
-  const { data: recentGrades } = useQuery({
-    queryKey: ["student-recent-grades", studentData?.id],
-    queryFn: async () => {
-      if (!studentData?.id) return [];
-
-      const { data: grades } = await supabase
-        .from("grades")
-        .select(`
-          id,
-          marks_obtained,
-          letter_grade,
-          subjects(id, name, code),
-          assessments!inner(
-            id,
-            name,
-            max_marks,
-            due_date
-          )
-        `)
-        .eq("student_id", studentData.id)
-        .order("created_at", { ascending: false })
-        .limit(5);
-
-      // Map to expected format
-      return (grades || []).map(grade => ({
-        id: grade.id,
-        score: grade.marks_obtained,
-        grade: grade.letter_grade || undefined,
-        subjects: grade.subjects,
-        assessments: grade.assessments ? {
-          id: grade.assessments.id,
-          name: grade.assessments.name,
-          total_marks: grade.assessments.max_marks,
-          date: grade.assessments.due_date || undefined,
-        } : null,
-      }));
-    },
-    enabled: !!studentData?.id,
-  });
+  const { data: recentGrades } = useStudentRecentGrades(studentData?.id);
 
   // Get attendance summary for current term
   const { data: attendanceStats } = useStudentAttendanceStats(studentData?.id || "");
@@ -188,8 +94,8 @@ export default function StudentHome() {
   } : { present: 0, absent: 0, late: 0, rate: 0 };
 
   // Use new hooks for assignments and announcements
-  const { data: assignmentsData, isLoading: assignmentsLoading, error: assignmentsError } = useStudentAssignments(studentData?.id || "");
-  const { data: announcements, isLoading: announcementsLoading, error: announcementsError } = useStudentAnnouncements(studentData?.id || "");
+  const { data: assignmentsData } = useStudentAssignments(studentData?.id || "");
+  const { data: announcements } = useStudentAnnouncements(studentData?.id || "");
   const feeSummary = useStudentFeeSummary(studentData?.id || "");
 
   // Transform assignments data
@@ -310,7 +216,7 @@ export default function StudentHome() {
                   ))}
                 </div>
               ) : (
-                <p className="text-sm text-muted-foreground text-center py-4">
+              <p className="text-sm text-muted-foreground text-center py-4">
                   No classes scheduled for today
                 </p>
               )}
@@ -392,7 +298,7 @@ export default function StudentHome() {
             <CardContent>
               {recentGrades && recentGrades.length > 0 ? (
                 <div className="space-y-2">
-                  {recentGrades.slice(0, 5).map((grade: { id: string; score?: number | string; grade?: string; subjects?: { name?: string } | null; assessments?: { name?: string; total_marks?: number | string | null; date?: string | null } | null }) => {
+                  {recentGrades.slice(0, 5).map((grade: { id: string; score?: number | string | null; grade?: string; subjects?: { name?: string } | null; assessments?: { name?: string; total_marks?: number | string | null; date?: string | null } | null }) => {
                     const percentage = grade.assessments?.total_marks && grade.score
                       ? Math.round((Number(grade.score) / Number(grade.assessments.total_marks)) * 100)
                       : 0;

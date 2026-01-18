@@ -1,4 +1,11 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
+import EmojiEventsIcon from "@mui/icons-material/EmojiEvents";
+import GpsFixedIcon from "@mui/icons-material/GpsFixed";
+import MenuBookIcon from "@mui/icons-material/MenuBook";
+import PersonIcon from "@mui/icons-material/Person";
+import SearchIcon from "@mui/icons-material/Search";
+import StarIcon from "@mui/icons-material/Star";
+import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import { ErrorState } from "@/components/shared/ErrorState";
 import { useAuth } from '@/contexts/AuthContext';
 import { useClasses } from '@/hooks/useClasses';
@@ -10,20 +17,11 @@ import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Progress } from '@/components/ui/progress';
-import { 
-  BookOpen, 
-  TrendingUp, 
-  Search,
-  Star,
-  Award,
-  Target,
-  User
-} from 'lucide-react';
 import { format } from 'date-fns';
 import { useTranslation } from "react-i18next";
 
 const ReadingProgram: React.FC = () => {
-  const { user, tenantId, error: authError } = useAuth();
+  const { PersonIcon, tenantId, error: authError } = useAuth();
   const [selectedClass, setSelectedClass] = useState<string>('all');
   const [searchTerm, setSearchTerm] = useState('');
 
@@ -70,7 +68,7 @@ const ReadingProgram: React.FC = () => {
         <div className="flex flex-col md:flex-row md:items-center md:justify-between">
           <div>
             <h1 className="text-3xl font-bold tracking-tight flex items-center gap-2">
-              <BookOpen className="h-8 w-8 text-purple-500" />
+              <MenuBookIcon className="h-8 w-8 text-purple-500" />
               Reading Program
             </h1>
             <p className="text-muted-foreground">
@@ -78,7 +76,7 @@ const ReadingProgram: React.FC = () => {
             </p>
           </div>
           <Button>
-            <TrendingUp className="mr-2 h-4 w-4" />
+            <TrendingUpIcon className="mr-2 h-4 w-4" />
             Run Assessment
           </Button>
         </div>
@@ -127,7 +125,7 @@ const ReadingProgram: React.FC = () => {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <Target className="h-5 w-5" />
+              <GpsFixedIcon className="h-5 w-5" />
               Reading Level Distribution
             </CardTitle>
           </CardHeader>
@@ -147,7 +145,7 @@ const ReadingProgram: React.FC = () => {
         {/* Filters */}
         <div className="flex flex-col md:flex-row gap-4">
           <div className="flex-1 relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
               placeholder="Search students..."
               value={searchTerm}
@@ -185,7 +183,7 @@ const ReadingProgram: React.FC = () => {
                   >
                     <div className="flex items-center gap-4">
                       <div className="w-10 h-10 rounded-full bg-gray-200 flex items-center justify-center">
-                        <User className="h-5 w-5 text-gray-500" />
+                        <PersonIcon className="h-5 w-5 text-gray-500" />
                       </div>
                       <div>
                         <p className="font-medium">{student.first_name} {student.last_name}</p>

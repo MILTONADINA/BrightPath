@@ -1,9 +1,9 @@
 /**
- * Role Context Service
+ * Role Context Service - Backend-First Architecture
  * Phase 2.1: Multi-role support with department/title context
  */
 
-import { supabase } from "@/integrations/supabase/client";
+import { backendApi } from "@/lib/api/backendApi";
 
 export interface RoleContext {
   id: string;
@@ -38,12 +38,9 @@ export async function getEffectiveRoles(
   userId: string,
   atTime?: string
 ): Promise<RoleContext[]> {
-  const { data, error } = await (supabase as Record<string, unknown>).rpc('get_effective_roles', {
-    p_user_id: userId,
-    p_at_time: atTime || new Date().toISOString()
+  const { data } = await backendApi.get<RoleContext[]>(`/auth/roles/${userId}/effective`, {
+    params: { atTime: atTime || new Date().toISOString() }
   });
-
-  if (error) throw error;
   return data || [];
 }
 
@@ -51,13 +48,7 @@ export async function getEffectiveRoles(
  * Get all role contexts for a user
  */
 export async function getUserRoleContexts(userId: string): Promise<RoleContext[]> {
-  const { data, error } = await (supabase as Record<string, unknown>)
-    .from('role_context')
-    .select('id, user_id, tenant_id, role, department_id, title, is_acting, effective_from, effective_to, reports_to, created_at, updated_at')
-    .eq('user_id', userId)
-    .order('effective_from', { ascending: false });
-
-  if (error) throw error;
+  const { data } = await backendApi.get<RoleContext[]>(`/auth/roles/${userId}/contexts`);
   return data || [];
 }
 
@@ -68,33 +59,7 @@ export async function createRoleContext(
   roleData: CreateRoleContextData
 ): Promise<{ success: boolean; roleContext?: RoleContext; error?: string }> {
   try {
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) {
-      return { success: false, error: 'Not authenticated' };
-    }
-
-    // Get current user's tenant
-    const { data: profile } = await (supabase as Record<string, unknown>)
-      .from('profiles')
-      .select('tenant_id')
-      .eq('id', user.id)
-      .single();
-
-    if (!profile) {
-      return { success: false, error: 'User profile not found' };
-    }
-
-    const { data, error } = await (supabase as Record<string, unknown>)
-      .from('role_context')
-      .insert({
-        ...roleData,
-        tenant_id: profile.tenant_id
-      })
-      .select()
-      .single();
-
-    if (error) throw error;
-
+    const { data } = await backendApi.post<RoleContext>('/auth/roles/contexts', roleData);
     return { success: true, roleContext: data };
   } catch (error: unknown) {
     const { prodConsole } = await import("@/lib/production-logger");
@@ -111,13 +76,7 @@ export async function updateRoleContext(
   updates: Partial<CreateRoleContextData>
 ): Promise<{ success: boolean; error?: string }> {
   try {
-    const { error } = await (supabase as Record<string, unknown>)
-      .from('role_context')
-      .update(updates)
-      .eq('id', roleContextId);
-
-    if (error) throw error;
-
+    await backendApi.patch(`/auth/roles/contexts/${roleContextId}`, updates);
     return { success: true };
   } catch (error: unknown) {
     const { prodConsole } = await import("@/lib/production-logger");
@@ -145,13 +104,7 @@ export async function deleteRoleContext(
   roleContextId: string
 ): Promise<{ success: boolean; error?: string }> {
   try {
-    const { error } = await (supabase as Record<string, unknown>)
-      .from('role_context')
-      .delete()
-      .eq('id', roleContextId);
-
-    if (error) throw error;
-
+    await backendApi.delete(`/auth/roles/contexts/${roleContextId}`);
     return { success: true };
   } catch (error: unknown) {
     const { prodConsole } = await import("@/lib/production-logger");
@@ -164,11 +117,6 @@ export async function deleteRoleContext(
  * List role contexts for tenant
  */
 export async function listTenantRoleContexts(): Promise<RoleContext[]> {
-  const { data, error } = await (supabase as Record<string, unknown>)
-    .from('role_context')
-    .select('id, user_id, tenant_id, role, department_id, title, is_acting, effective_from, effective_to, reports_to, created_at, updated_at')
-    .order('created_at', { ascending: false });
-
-  if (error) throw error;
+  const { data } = await backendApi.get<RoleContext[]>('/auth/roles/contexts');
   return data || [];
 }

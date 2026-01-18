@@ -1,4 +1,14 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
+import AddIcon from "@mui/icons-material/Add";
+import BalanceIcon from "@mui/icons-material/Balance";
+import BuildIcon from "@mui/icons-material/Build";
+import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
+import DesktopWindowsIcon from "@mui/icons-material/DesktopWindows";
+import ExploreIcon from "@mui/icons-material/Explore";
+import FavoriteIcon from "@mui/icons-material/Favorite";
+import MedicalServicesIcon from "@mui/icons-material/MedicalServices";
+import PeopleIcon from "@mui/icons-material/People";
+import WorkIcon from "@mui/icons-material/Work";
 import { ErrorState } from "@/components/shared/ErrorState";
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/contexts/AuthContext';
@@ -11,18 +21,6 @@ import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { 
-  Compass, 
-  Plus,
-  Briefcase,
-  Heart,
-  Wrench,
-  Stethoscope,
-  Scale,
-  Monitor,
-  Calendar,
-  Users
-} from 'lucide-react';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
 import {
@@ -53,12 +51,12 @@ const CareerExploration: React.FC = () => {
 
   // Career clusters aligned with CBC
   const careerClusters = [
-    { id: 'health', name: 'Health Sciences', icon: Stethoscope, color: 'bg-red-500' },
-    { id: 'engineering', name: 'Engineering & Technology', icon: Wrench, color: 'bg-blue-500' },
-    { id: 'business', name: 'Business & Finance', icon: Briefcase, color: 'bg-green-500' },
-    { id: 'arts', name: 'Arts & Creative', icon: Heart, color: 'bg-purple-500' },
-    { id: 'law', name: 'Law & Government', icon: Scale, color: 'bg-yellow-500' },
-    { id: 'it', name: 'Information Technology', icon: Monitor, color: 'bg-cyan-500' }
+    { id: 'health', name: 'Health Sciences', icon: MedicalServicesIcon, color: 'bg-red-500' },
+    { id: 'engineering', name: 'Engineering & Technology', icon: BuildIcon, color: 'bg-blue-500' },
+    { id: 'business', name: 'Business & Finance', icon: WorkIcon, color: 'bg-green-500' },
+    { id: 'arts', name: 'Arts & Creative', icon: FavoriteIcon, color: 'bg-purple-500' },
+    { id: 'law', name: 'Law & Government', icon: BalanceIcon, color: 'bg-yellow-500' },
+    { id: 'it', name: 'Information Technology', icon: DesktopWindowsIcon, color: 'bg-cyan-500' }
   ];
 
   const activityTypes = [
@@ -122,7 +120,7 @@ const CareerExploration: React.FC = () => {
       <div className="flex flex-col md:flex-row md:items-center md:justify-between">
         <div>
           <h1 className="text-3xl font-bold tracking-tight flex items-center gap-2">
-            <Compass className="h-8 w-8 text-indigo-500" />
+            <ExploreIcon className="h-8 w-8 text-indigo-500" />
             Career Exploration
           </h1>
           <p className="text-muted-foreground">
@@ -130,7 +128,7 @@ const CareerExploration: React.FC = () => {
           </p>
         </div>
         <Button onClick={() => setIsCreateDialogOpen(true)}>
-          <Plus className="mr-2 h-4 w-4" />
+          <AddIcon className="mr-2 h-4 w-4" />
           Schedule Activity
         </Button>
       </div>
@@ -196,11 +194,11 @@ const CareerExploration: React.FC = () => {
       <Tabs defaultValue="activities">
         <TabsList>
           <TabsTrigger value="activities">
-            <Calendar className="h-4 w-4 mr-2" />
+            <CalendarTodayIcon className="h-4 w-4 mr-2" />
             Activities
           </TabsTrigger>
           <TabsTrigger value="upcoming">
-            <Users className="h-4 w-4 mr-2" />
+            <PeopleIcon className="h-4 w-4 mr-2" />
             Upcoming
           </TabsTrigger>
         </TabsList>

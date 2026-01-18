@@ -1,4 +1,14 @@
-import { useState } from "react";
+﻿import { useState } from "react";
+import AccessTimeIcon from "@mui/icons-material/AccessTime";
+import AddIcon from "@mui/icons-material/Add";
+import BarChartIcon from "@mui/icons-material/BarChart";
+import BookmarkIcon from "@mui/icons-material/Bookmark";
+import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import ErrorIcon from "@mui/icons-material/Error";
+import MenuBookIcon from "@mui/icons-material/MenuBook";
+import PeopleIcon from "@mui/icons-material/People";
+import SearchIcon from "@mui/icons-material/Search";
 import { ErrorState } from "@/components/shared/ErrorState";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -20,18 +30,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  BookOpen,
-  Users,
-  Search,
-  Plus,
-  BookMarked,
-  Clock,
-  AlertCircle,
-  CheckCircle2,
-  Calendar,
-  BarChart3,
-} from "lucide-react";
 import { format, addDays } from "date-fns";
 import {
   useLibraryBooks,
@@ -95,10 +93,10 @@ export default function LibrarianDashboard() {
   };
 
   const statCards = [
-    { label: "Total Books", value: stats?.totalBooks || 0, icon: BookOpen, color: "text-blue-600" },
-    { label: "Active Loans", value: stats?.activeLoans || stats?.totalBorrowed || 0, icon: BookMarked, color: "text-green-600" },
-    { label: "Overdue Items", value: stats?.overdueItems || stats?.overdueBorrowings || 0, icon: AlertCircle, color: "text-red-600" },
-    { label: "Active Borrowers", value: stats?.activeBorrowers || 0, icon: Users, color: "text-purple-600" },
+    { label: "Total Books", value: stats?.totalBooks || 0, icon: MenuBookIcon, color: "text-blue-600" },
+    { label: "Active Loans", value: stats?.activeLoans || stats?.totalBorrowed || 0, icon: BookmarkIcon, color: "text-green-600" },
+    { label: "Overdue Items", value: stats?.overdueItems || stats?.overdueBorrowings || 0, icon: ErrorIcon, color: "text-red-600" },
+    { label: "Active Borrowers", value: stats?.activeBorrowers || 0, icon: PeopleIcon, color: "text-purple-600" },
   ];
 
   return (
@@ -113,11 +111,11 @@ export default function LibrarianDashboard() {
         </div>
         <div className="flex gap-2">
           <Button variant="outline">
-            <BarChart3 className="mr-2 h-4 w-4" />
+            <BarChartIcon className="mr-2 h-4 w-4" />
             Reports
           </Button>
           <Button>
-            <Plus className="mr-2 h-4 w-4" />
+            <AddIcon className="mr-2 h-4 w-4" />
             Add Book
           </Button>
         </div>
@@ -128,7 +126,7 @@ export default function LibrarianDashboard() {
         <Card className="border-red-200 bg-red-50">
           <CardHeader className="pb-2">
             <CardTitle className="flex items-center gap-2 text-red-800">
-              <AlertCircle className="h-5 w-5" />
+              <ErrorIcon className="h-5 w-5" />
               {stats?.overdueItems || stats?.overdueBorrowings} Overdue Item{(stats?.overdueItems || stats?.overdueBorrowings || 0) > 1 ? "s" : ""}
             </CardTitle>
           </CardHeader>
@@ -172,13 +170,13 @@ export default function LibrarianDashboard() {
               <div className="flex justify-between items-center">
                 <div>
                   <CardTitle className="flex items-center gap-2">
-                    <BookOpen className="h-5 w-5" />
+                    <MenuBookIcon className="h-5 w-5" />
                     Book Catalog
                   </CardTitle>
                   <CardDescription>Search and manage library collection</CardDescription>
                 </div>
                 <div className="relative">
-                  <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
+                  <SearchIcon className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
                   <Input
                     placeholder="Search by title, author, ISBN..."
                     value={searchTerm}
@@ -225,7 +223,7 @@ export default function LibrarianDashboard() {
                 </div>
               ) : (
                 <div className="text-center py-8 text-muted-foreground">
-                  <BookOpen className="h-12 w-12 mx-auto mb-2 opacity-50" />
+                  <MenuBookIcon className="h-12 w-12 mx-auto mb-2 opacity-50" />
                   <p>{searchTerm ? `No books found matching "${searchTerm}"` : "No books in catalog"}</p>
                 </div>
               )}
@@ -237,7 +235,7 @@ export default function LibrarianDashboard() {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <Clock className="h-5 w-5" />
+                <AccessTimeIcon className="h-5 w-5" />
                 Recent Loans
               </CardTitle>
               <CardDescription>Active and recently processed loans</CardDescription>
@@ -266,7 +264,7 @@ export default function LibrarianDashboard() {
                           <>
                             <Badge variant="destructive">Overdue</Badge>
                             <Button size="sm" onClick={() => returnBookMutation.mutate(loan.id)}>
-                              <CheckCircle2 className="h-4 w-4 mr-1" />
+                              <CheckCircleIcon className="h-4 w-4 mr-1" />
                               Return
                             </Button>
                           </>
@@ -284,7 +282,7 @@ export default function LibrarianDashboard() {
                 </div>
               ) : (
                 <div className="text-center py-8 text-muted-foreground">
-                  <Clock className="h-12 w-12 mx-auto mb-2 opacity-50" />
+                  <AccessTimeIcon className="h-12 w-12 mx-auto mb-2 opacity-50" />
                   <p>No loan records found</p>
                 </div>
               )}
@@ -296,7 +294,7 @@ export default function LibrarianDashboard() {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <AlertCircle className="h-5 w-5 text-red-500" />
+                <ErrorIcon className="h-5 w-5 text-red-500" />
                 Overdue Items
               </CardTitle>
               <CardDescription>Items past their due date</CardDescription>
@@ -334,7 +332,7 @@ export default function LibrarianDashboard() {
                 </div>
               ) : (
                 <div className="text-center py-8 text-muted-foreground">
-                  <CheckCircle2 className="h-12 w-12 mx-auto mb-2 text-green-500" />
+                  <CheckCircleIcon className="h-12 w-12 mx-auto mb-2 text-green-500" />
                   <p className="font-medium">No overdue items</p>
                   <p className="text-sm">All borrowed items are within their due dates</p>
                 </div>
@@ -352,15 +350,15 @@ export default function LibrarianDashboard() {
             <CardContent>
               <div className="grid gap-4 md:grid-cols-3">
                 <Button variant="outline" className="h-20 flex-col">
-                  <BarChart3 className="h-6 w-6 mb-2" />
+                  <BarChartIcon className="h-6 w-6 mb-2" />
                   Circulation Report
                 </Button>
                 <Button variant="outline" className="h-20 flex-col">
-                  <BookOpen className="h-6 w-6 mb-2" />
+                  <MenuBookIcon className="h-6 w-6 mb-2" />
                   Inventory Report
                 </Button>
                 <Button variant="outline" className="h-20 flex-col">
-                  <Users className="h-6 w-6 mb-2" />
+                  <PeopleIcon className="h-6 w-6 mb-2" />
                   Borrower Activity
                 </Button>
               </div>
@@ -406,7 +404,7 @@ export default function LibrarianDashboard() {
               </Select>
             </div>
             <div className="text-sm text-muted-foreground">
-              <Calendar className="inline h-4 w-4 mr-1" />
+              <CalendarTodayIcon className="inline h-4 w-4 mr-1" />
               Due date: {format(addDays(new Date(), parseInt(borrowerInfo.dueInDays)), "PPP")}
             </div>
           </div>

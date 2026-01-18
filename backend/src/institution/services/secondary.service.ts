@@ -267,7 +267,9 @@ export class SecondaryService {
           ? new Date(data.assessment_date)
           : new Date(),
         assessment_type: data.assessment_type,
-        results: data.results ? JSON.parse(data.results) : {},
+        results: data.results
+          ? (JSON.parse(data.results) as Prisma.InputJsonValue)
+          : {},
         recommended_careers: data.recommendations ? [data.recommendations] : [],
       },
     });

@@ -22,9 +22,10 @@ export class LeaveService {
       createDto.tenant_id,
     );
 
-    if (balance.remaining_days < createDto.total_days) {
+    const remainingDays = balance.remaining_days ?? 0;
+    if (remainingDays < createDto.total_days) {
       throw new BadRequestException(
-        `Insufficient leave balance. Remaining: ${balance.remaining_days} days`,
+        `Insufficient leave balance. Remaining: ${remainingDays} days`,
       );
     }
 

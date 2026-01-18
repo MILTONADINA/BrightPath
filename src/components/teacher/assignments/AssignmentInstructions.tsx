@@ -1,4 +1,8 @@
-import { UseFormReturn } from "react-hook-form";
+﻿import { UseFormReturn } from "react-hook-form";
+import CloseIcon from "@mui/icons-material/Close";
+import DeleteIcon from "@mui/icons-material/Delete";
+import DownloadIcon from "@mui/icons-material/Download";
+import UploadIcon from "@mui/icons-material/Upload";
 import { AssignmentFormData } from "./types";
 import {
   FormControl,
@@ -10,7 +14,6 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { IconButton } from "@mui/material";
-import { Download, File as FileIcon, Trash2, Upload, X } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import { DropzoneState } from "react-dropzone";
@@ -99,7 +102,7 @@ export function AssignmentInstructions({
                         }
                         aria-label={`Download ${file.file_name}`}
                       >
-                        <Download className="h-4 w-4" />
+                        <DownloadIcon className="h-4 w-4" />
                       </IconButton>
                       <IconButton
                         size="small"
@@ -112,7 +115,7 @@ export function AssignmentInstructions({
                         }
                         aria-label={`Delete ${file.file_name}`}
                       >
-                        <Trash2 className="h-4 w-4" />
+                        <DeleteIcon className="h-4 w-4" />
                       </IconButton>
                     </div>
                   </div>
@@ -130,7 +133,7 @@ export function AssignmentInstructions({
                   className="flex items-center justify-between p-3 border rounded-lg border-primary/50"
                 >
                   <div className="flex items-center gap-2">
-                    <Upload className="h-4 w-4 text-primary" />
+                    <UploadIcon className="h-4 w-4 text-primary" />
                     <span className="text-sm">{file.name}</span>
                     <span className="text-xs text-muted-foreground">
                       {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
@@ -143,7 +146,7 @@ export function AssignmentInstructions({
                     onClick={() => removeUploadedFile(index)}
                     aria-label={`Remove ${file.name}`}
                   >
-                    <X className="h-4 w-4" />
+                    <CloseIcon className="h-4 w-4" />
                   </IconButton>
                 </div>
               ))}
@@ -161,7 +164,7 @@ export function AssignmentInstructions({
             )}
           >
             <input {...getInputProps()} />
-            <Upload className="h-8 w-8 mx-auto mb-2 text-muted-foreground" />
+            <UploadIcon className="h-8 w-8 mx-auto mb-2 text-muted-foreground" />
             {isDragActive ? (
               <p className="text-primary">Drop files here...</p>
             ) : (

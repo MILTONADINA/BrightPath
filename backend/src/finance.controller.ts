@@ -62,7 +62,7 @@ export class FinanceController {
     if (!tenantId) throw new Error('Tenant not found');
 
     // Date filters
-    const dateFilter: any = {};
+    const dateFilter: { gte?: Date; lte?: Date } = {};
     if (startDate) dateFilter.gte = new Date(startDate);
     if (endDate) dateFilter.lte = new Date(endDate);
 

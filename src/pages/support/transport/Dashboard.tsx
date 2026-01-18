@@ -1,4 +1,11 @@
-import { useState } from "react";
+﻿import { useState } from "react";
+import AccessTimeIcon from "@mui/icons-material/AccessTime";
+import AddIcon from "@mui/icons-material/Add";
+import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import DirectionsBusIcon from "@mui/icons-material/DirectionsBus";
+import PlaceIcon from "@mui/icons-material/Place";
+import WarningIcon from "@mui/icons-material/Warning";
 import { ErrorState } from "@/components/shared/ErrorState";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -21,17 +28,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  Bus,
-  Calendar,
-  Fuel,
-  AlertTriangle,
-  Plus,
-  CheckCircle2,
-  Clock,
-  Route,
-  MapPin,
-} from "lucide-react";
 import { format } from "date-fns";
 import {
   useTransportOfficerStats,
@@ -108,10 +104,10 @@ export default function TransportOfficerDashboard() {
   };
 
   const statCards = [
-    { label: "Total Vehicles", value: stats?.totalVehicles || 0, icon: Bus, color: "text-blue-600" },
+    { label: "Total Vehicles", value: stats?.totalVehicles || 0, icon: DirectionsBusIcon, color: "text-blue-600" },
     { label: "Active Routes", value: stats?.activeRoutes || 0, icon: Route, color: "text-green-600" },
-    { label: "Trips Today", value: stats?.todayTrips || 0, icon: Calendar, color: "text-purple-600" },
-    { label: "Service Due", value: stats?.needsService || 0, icon: AlertTriangle, color: "text-orange-600" },
+    { label: "Trips Today", value: stats?.todayTrips || 0, icon: CalendarTodayIcon, color: "text-purple-600" },
+    { label: "Service Due", value: stats?.needsService || 0, icon: WarningIcon, color: "text-orange-600" },
   ];
 
   return (
@@ -130,7 +126,7 @@ export default function TransportOfficerDashboard() {
             Fuel Log
           </Button>
           <Button onClick={() => setIsTripDialogOpen(true)}>
-            <Plus className="mr-2 h-4 w-4" />
+            <AddIcon className="mr-2 h-4 w-4" />
             Schedule Trip
           </Button>
         </div>
@@ -141,7 +137,7 @@ export default function TransportOfficerDashboard() {
         <Card className="border-orange-200 bg-orange-50">
           <CardHeader className="pb-2">
             <CardTitle className="flex items-center gap-2 text-orange-800">
-              <AlertTriangle className="h-5 w-5" />
+              <WarningIcon className="h-5 w-5" />
               {stats.needsService} Vehicle{stats.needsService > 1 ? "s" : ""} Need Service
             </CardTitle>
           </CardHeader>
@@ -183,7 +179,7 @@ export default function TransportOfficerDashboard() {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <Bus className="h-5 w-5" />
+                <DirectionsBusIcon className="h-5 w-5" />
                 Vehicle Fleet
               </CardTitle>
               <CardDescription>Manage school vehicles</CardDescription>
@@ -211,7 +207,7 @@ export default function TransportOfficerDashboard() {
                         )}
                         {vehicle.service_due && (
                           <p className="text-orange-600 flex items-center gap-1">
-                            <AlertTriangle className="h-3 w-3" />
+                            <WarningIcon className="h-3 w-3" />
                             Service due
                           </p>
                         )}
@@ -221,7 +217,7 @@ export default function TransportOfficerDashboard() {
                 </div>
               ) : (
                 <div className="text-center py-8 text-muted-foreground">
-                  <Bus className="h-12 w-12 mx-auto mb-2 opacity-50" />
+                  <DirectionsBusIcon className="h-12 w-12 mx-auto mb-2 opacity-50" />
                   <p>No vehicles registered</p>
                 </div>
               )}
@@ -254,7 +250,7 @@ export default function TransportOfficerDashboard() {
                           </Badge>
                         </div>
                         <p className="text-sm text-muted-foreground flex items-center gap-1">
-                          <MapPin className="h-3 w-3" />
+                          <PlaceIcon className="h-3 w-3" />
                           {route.description || "No description"}
                         </p>
                         {route.capacity && (
@@ -281,7 +277,7 @@ export default function TransportOfficerDashboard() {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <Calendar className="h-5 w-5" />
+                <CalendarTodayIcon className="h-5 w-5" />
                 Scheduled Trips
               </CardTitle>
               <CardDescription>Upcoming and recent trips</CardDescription>
@@ -300,7 +296,7 @@ export default function TransportOfficerDashboard() {
                           {trip.route?.route_name || trip.purpose || "No route"}
                         </p>
                         <p className="text-xs text-muted-foreground flex items-center gap-1">
-                          <Clock className="h-3 w-3" />
+                          <AccessTimeIcon className="h-3 w-3" />
                           {format(new Date(trip.trip_date), "PP")}
                           {trip.departure_time && ` at ${trip.departure_time}`}
                         </p>
@@ -320,7 +316,7 @@ export default function TransportOfficerDashboard() {
                             size="sm"
                             onClick={() => updateTripStatusMutation.mutate({ tripId: trip.id, status: "completed" })}
                           >
-                            <CheckCircle2 className="h-4 w-4 mr-1" />
+                            <CheckCircleIcon className="h-4 w-4 mr-1" />
                             Complete
                           </Button>
                         )}
@@ -330,7 +326,7 @@ export default function TransportOfficerDashboard() {
                 </div>
               ) : (
                 <div className="text-center py-8 text-muted-foreground">
-                  <Calendar className="h-12 w-12 mx-auto mb-2 opacity-50" />
+                  <CalendarTodayIcon className="h-12 w-12 mx-auto mb-2 opacity-50" />
                   <p>No trips scheduled</p>
                 </div>
               )}

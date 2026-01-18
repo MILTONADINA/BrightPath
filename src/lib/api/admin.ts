@@ -21,7 +21,8 @@ export interface UserProfile {
     id: string;
     full_name: string;
     email?: string;
-    role?: string;
+    phone?: string;
+    role?: string; // Legacy field?
     status?: string;
     created_at?: string;
     roles?: Array<{ role: string }>;
@@ -41,7 +42,9 @@ export interface SchoolSettings {
 
 export interface Term {
     id: string;
+    academic_year_id?: string;
     name: string;
+    term_number?: number;
     start_date: string;
     end_date: string;
     is_current: boolean;
@@ -103,6 +106,15 @@ export async function fetchAdminStats(_tenantId: string): Promise<AdminStats> {
  */
 export async function fetchUsersWithRoles(_tenantId: string): Promise<UserProfile[]> {
     const { data } = await backendApi.get('/users/profiles');
+    return data;
+}
+
+/**
+ * Fetch tenant users with roles
+ * Backend-first: Uses /users/profiles-with-roles endpoint
+ */
+export async function fetchTenantUsersWithRoles(_tenantId: string): Promise<UserProfile[]> {
+    const { data } = await backendApi.get<UserProfile[]>('/users/profiles-with-roles');
     return data;
 }
 
@@ -546,4 +558,29 @@ export async function saveProgramWithDetails(
     } else {
         await backendApi.post('/academic/programs', { ...payload, tenant_id: tenantId });
     }
+}
+
+// ============================================================================
+// ACTIVITY LOGS
+// ============================================================================
+
+export interface ActivityLog {
+    id: string;
+    action: string;
+    entity_type: string;
+    entity_id?: string;
+    actor_id?: string;
+    metadata?: Record<string, unknown>;
+    created_at: string;
+}
+
+/**
+ * Fetch recent admin activity
+ * Backend-first: Uses /audit-logs endpoint
+ */
+export async function fetchAdminRecentActivity(limit = 5): Promise<ActivityLog[]> {
+    const { data } = await backendApi.get<ActivityLog[]>('/security/audit-logs', {
+        params: { limit }
+    });
+    return data;
 }

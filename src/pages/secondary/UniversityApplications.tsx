@@ -1,4 +1,12 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
+import AddIcon from "@mui/icons-material/Add";
+import BusinessIcon from "@mui/icons-material/Business";
+import CancelIcon from "@mui/icons-material/Cancel";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import DescriptionIcon from "@mui/icons-material/Description";
+import FilterListIcon from "@mui/icons-material/FilterList";
+import PublicIcon from "@mui/icons-material/Public";
+import SearchIcon from "@mui/icons-material/Search";
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/contexts/AuthContext';
 import { useStudents } from '@/hooks/queries/useStudents';
@@ -11,16 +19,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { 
-  Plus, 
-  Building2,
-  Globe,
-  FileText,
-  CheckCircle2,
-  XCircle,
-  Search,
-  Filter
-} from 'lucide-react';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
 import { LoadingSpinner } from '@/components/shared/LoadingSpinner';
@@ -165,8 +163,8 @@ const UniversityApplications: React.FC = () => {
                    status === 'rejected' ? 'destructive' : 'secondary';
     return (
       <Badge variant={variant}>
-        {status === 'accepted' && <CheckCircle2 className="mr-1 h-3 w-3" />}
-        {status === 'rejected' && <XCircle className="mr-1 h-3 w-3" />}
+        {status === 'accepted' && <CheckCircleIcon className="mr-1 h-3 w-3" />}
+        {status === 'rejected' && <CancelIcon className="mr-1 h-3 w-3" />}
         {status.replace('_', ' ')}
       </Badge>
     );
@@ -178,7 +176,7 @@ const UniversityApplications: React.FC = () => {
       <div className="flex flex-col md:flex-row md:items-center md:justify-between">
         <div>
           <h1 className="text-3xl font-bold tracking-tight flex items-center gap-2">
-            <Building2 className="h-8 w-8 text-blue-500" />
+            <BusinessIcon className="h-8 w-8 text-blue-500" />
             University Applications
           </h1>
           <p className="text-muted-foreground">
@@ -186,7 +184,7 @@ const UniversityApplications: React.FC = () => {
           </p>
         </div>
         <Button onClick={() => setIsCreateDialogOpen(true)}>
-          <Plus className="mr-2 h-4 w-4" />
+          <AddIcon className="mr-2 h-4 w-4" />
           New Application
         </Button>
       </div>
@@ -262,7 +260,7 @@ const UniversityApplications: React.FC = () => {
                 <CardContent className="pt-6">
                   <div className="flex flex-col md:flex-row gap-4">
                     <div className="flex-1 relative">
-                      <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                      <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                       <Input
                         placeholder="Search by university or program..."
                         value={searchTerm}
@@ -272,7 +270,7 @@ const UniversityApplications: React.FC = () => {
                     </div>
                     <Select value={selectedStatus} onValueChange={setSelectedStatus}>
                       <SelectTrigger className="w-[180px]">
-                        <Filter className="h-4 w-4 mr-2" />
+                        <FilterListIcon className="h-4 w-4 mr-2" />
                         <SelectValue placeholder="Filter by status" />
                       </SelectTrigger>
                       <SelectContent>
@@ -322,14 +320,14 @@ const UniversityApplications: React.FC = () => {
                             </TableCell>
                             <TableCell>
                               <div className="flex items-center gap-2">
-                                <Building2 className="h-4 w-4 text-muted-foreground" />
+                                <BusinessIcon className="h-4 w-4 text-muted-foreground" />
                                 {app.university_name}
                               </div>
                             </TableCell>
                             <TableCell className="max-w-[200px] truncate">{app.program_applied}</TableCell>
                             <TableCell>
                               <div className="flex items-center gap-1">
-                                <Globe className="h-3 w-3" />
+                                <PublicIcon className="h-3 w-3" />
                                 {app.country}
                               </div>
                             </TableCell>
@@ -337,7 +335,7 @@ const UniversityApplications: React.FC = () => {
                             <TableCell>{format(new Date(app.application_date), 'MMM d, yyyy')}</TableCell>
                             <TableCell>
                               <Button variant="ghost" size="sm">
-                                <FileText className="h-4 w-4" />
+                                <DescriptionIcon className="h-4 w-4" />
                               </Button>
                             </TableCell>
                           </TableRow>

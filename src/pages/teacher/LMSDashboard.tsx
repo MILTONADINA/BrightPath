@@ -20,7 +20,7 @@ import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { useAuth } from "@/contexts/AuthContext";
-import { supabase } from "@/integrations/supabase/client";
+import { teacherPortalService } from "@/lib/api/teacher-portal";
 import { format, formatDistanceToNow } from "date-fns";
 import { useNavigate } from "react-router-dom";
 import { Progress } from "@/components/ui/progress";
@@ -38,24 +38,6 @@ interface LMSStats {
   totalForums: number;
   totalMaterials: number;
   recentActivity: number;
-}
-
-interface Assignment {
-  id: string;
-  title: string;
-  due_date: string | null;
-  is_published: boolean;
-  created_at: string;
-  max_score: number;
-  submission_count?: number;
-  graded_count?: number;
-}
-
-interface ForumActivity {
-  id: string;
-  title: string;
-  post_count: number;
-  last_activity: string;
 }
 
 const LMSDashboard = () => {
@@ -77,46 +59,7 @@ const LMSDashboard = () => {
           recentActivity: 0,
         };
       }
-
-      // Get assignments count
-      const { count: assignmentCount } = await supabase
-        .from("lms_assignments")
-        .select("*", { count: "exact", head: true })
-        .eq("tenant_id", profile.tenant_id)
-        .eq("created_by", user.id);
-
-      // Get submission stats
-      const { data: submissions } = await supabase
-        .from("assignment_submissions")
-        .select("status, assignment_id, lms_assignments!inner(created_by)")
-        .eq("tenant_id", profile.tenant_id)
-        .eq("lms_assignments.created_by", user.id);
-
-      const pending = submissions?.filter((s) => s.status === "submitted").length || 0;
-      const graded = submissions?.filter((s) => s.status === "graded").length || 0;
-
-      // Get forums count
-      const { count: forumCount } = await supabase
-        .from("discussion_forums")
-        .select("*", { count: "exact", head: true })
-        .eq("tenant_id", profile.tenant_id)
-        .eq("created_by", user.id);
-
-      // Get materials count
-      const { count: materialCount } = await supabase
-        .from("course_materials")
-        .select("*", { count: "exact", head: true })
-        .eq("tenant_id", profile.tenant_id)
-        .eq("uploaded_by", user.id);
-
-      return {
-        totalAssignments: assignmentCount || 0,
-        pendingSubmissions: pending,
-        gradedSubmissions: graded,
-        totalForums: forumCount || 0,
-        totalMaterials: materialCount || 0,
-        recentActivity: pending + graded,
-      };
+      return teacherPortalService.getLMSStats(user.id, profile.tenant_id);
     },
     enabled: !!user?.id && !!profile?.tenant_id,
   });
@@ -126,17 +69,7 @@ const LMSDashboard = () => {
     queryKey: ["lms-recent-assignments", user?.id, profile?.tenant_id],
     queryFn: async () => {
       if (!user?.id || !profile?.tenant_id) return [];
-
-      const { data, error } = await supabase
-        .from("lms_assignments")
-        .select("*")
-        .eq("tenant_id", profile.tenant_id)
-        .eq("created_by", user.id)
-        .order("created_at", { ascending: false })
-        .limit(5);
-
-      if (error) throw error;
-      return data as Assignment[];
+      return teacherPortalService.getRecentLMSAssignments(user.id, profile.tenant_id);
     },
     enabled: !!user?.id && !!profile?.tenant_id,
   });
@@ -146,34 +79,7 @@ const LMSDashboard = () => {
     queryKey: ["lms-forum-activity", user?.id, profile?.tenant_id],
     queryFn: async () => {
       if (!user?.id || !profile?.tenant_id) return [];
-
-      const { data, error } = await supabase
-        .from("discussion_forums")
-        .select(`
-          id,
-          title,
-          created_at,
-          forum_posts(id, created_at)
-        `)
-        .eq("tenant_id", profile.tenant_id)
-        .eq("created_by", user.id)
-        .order("created_at", { ascending: false })
-        .limit(5);
-
-      if (error) throw error;
-
-      return (data || []).map((forum) => ({
-        id: forum.id,
-        title: forum.title,
-        post_count: forum.forum_posts?.length || 0,
-        last_activity:
-          forum.forum_posts?.length > 0
-            ? forum.forum_posts.sort(
-                (a: { created_at: string }, b: { created_at: string }) =>
-                  new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
-              )[0].created_at
-            : forum.created_at,
-      })) as ForumActivity[];
+      return teacherPortalService.getForumActivity(user.id, profile.tenant_id);
     },
     enabled: !!user?.id && !!profile?.tenant_id,
   });

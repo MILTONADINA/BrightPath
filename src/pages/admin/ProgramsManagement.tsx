@@ -12,7 +12,6 @@ import PeopleIcon from "@mui/icons-material/People";
 import MenuBookIcon from "@mui/icons-material/MenuBook";
 import SearchIcon from "@mui/icons-material/Search";
 import FilterListIcon from "@mui/icons-material/FilterList";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -22,8 +21,14 @@ import { Textarea } from "@/components/ui/textarea";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { useAuth } from "@/contexts/AuthContext";
-import { supabase } from "@/integrations/supabase/client";
-import { toast } from "sonner";
+import {
+  useProgramsWithDetails,
+  useProgramEnrollmentCounts,
+  useSaveProgram,
+  useDeleteProgram,
+  type ProgramDetail,
+  type ProgramFormData,
+} from "@/hooks/useProgramsManagement";
 import {
   Select,
   SelectContent,
@@ -85,122 +90,34 @@ const programTypes = [
 
 const ProgramsManagement = () => {
   const { profile } = useAuth();
-  const queryClient = useQueryClient();
   const [searchQuery, setSearchQuery] = useState("");
   const [typeFilter, setTypeFilter] = useState<string>("all");
   const [dialogOpen, setDialogOpen] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
-  const [selectedProgram, setSelectedProgram] = useState<Program | null>(null);
-  const [formData, setFormData] = useState({
-    program_code: "",
-    program_name: "",
-    program_type: "",
+  const [selectedProgram, setSelectedProgram] = useState<ProgramDetail | null>(null);
+  const [formData, setFormData] = useState<ProgramFormData>({
+    name: "",
+    code: "",
+    type: "",
     faculty: "",
     department: "",
-    duration_years: "",
-    credit_hours_required: "",
+    durationYears: "",
+    creditHoursRequired: "",
     description: "",
-    is_active: true,
+    isActive: true,
   });
 
-  // Fetch programs
-  const { data: programs, isLoading } = useQuery({
-    queryKey: ["programs", profile?.tenant_id],
-    queryFn: async () => {
-      if (!profile?.tenant_id) return [];
+  // Fetch programs using hook
+  const { data: programs, isLoading } = useProgramsWithDetails();
 
-      const { data, error } = await supabase
-        .from("programs")
-        .select("*")
-        .eq("tenant_id", profile.tenant_id)
-        .order("program_name");
+  // Fetch enrollment counts using hook
+  const { data: enrollmentCounts } = useProgramEnrollmentCounts();
 
-      if (error) throw error;
-      return data as Program[];
-    },
-    enabled: !!profile?.tenant_id,
-  });
+  // Create/Update program using hook
+  const saveMutation = useSaveProgram(!!selectedProgram);
 
-  // Fetch enrollment counts
-  const { data: enrollmentCounts } = useQuery({
-    queryKey: ["program-enrollments", profile?.tenant_id],
-    queryFn: async () => {
-      if (!profile?.tenant_id) return {};
-
-      const { data, error } = await supabase
-        .from("student_program_enrollments")
-        .select("program_id, id")
-        .eq("tenant_id", profile.tenant_id)
-        .eq("status", "active");
-
-      if (error) throw error;
-
-      const counts: Record<string, number> = {};
-      data?.forEach((enrollment) => {
-        counts[enrollment.program_id] = (counts[enrollment.program_id] || 0) + 1;
-      });
-      return counts;
-    },
-    enabled: !!profile?.tenant_id,
-  });
-
-  // Create/Update program
-  const saveMutation = useMutation({
-    mutationFn: async (data: typeof formData) => {
-      if (!profile?.tenant_id || !profile?.school_id) throw new Error("Missing context");
-
-      const programData = {
-        tenant_id: profile.tenant_id,
-        organization_id: profile.school_id,
-        program_code: data.program_code,
-        program_name: data.program_name,
-        program_type: data.program_type,
-        faculty: data.faculty || null,
-        department: data.department || null,
-        duration_years: parseFloat(data.duration_years),
-        credit_hours_required: data.credit_hours_required ? parseInt(data.credit_hours_required) : null,
-        description: data.description || null,
-        is_active: data.is_active,
-      };
-
-      if (selectedProgram) {
-        const { error } = await supabase
-          .from("programs")
-          .update(programData)
-          .eq("id", selectedProgram.id);
-        if (error) throw error;
-      } else {
-        const { error } = await supabase.from("programs").insert(programData);
-        if (error) throw error;
-      }
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["programs"] });
-      toast.success(selectedProgram ? "Program updated" : "Program created");
-      setDialogOpen(false);
-      resetForm();
-    },
-    onError: (error: Error) => {
-      toast.error(error.message);
-    },
-  });
-
-  // Delete program
-  const deleteMutation = useMutation({
-    mutationFn: async (id: string) => {
-      const { error } = await supabase.from("programs").delete().eq("id", id);
-      if (error) throw error;
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["programs"] });
-      toast.success("Program deleted");
-      setDeleteDialogOpen(false);
-      setSelectedProgram(null);
-    },
-    onError: (error: Error) => {
-      toast.error(error.message);
-    },
-  });
+  // Delete program using hook
+  const deleteMutation = useDeleteProgram();
 
   const resetForm = () => {
     setFormData({

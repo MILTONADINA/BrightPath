@@ -31,7 +31,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useChildrenForParent } from "@/hooks/useStudents";
 import { usePerformanceTrends } from "@/hooks/useAdvancedAnalytics";
 import { TrendChart } from "@/components/analytics/TrendChart";
-import { supabase } from "@/integrations/supabase/client";
+import { studentPortalService } from "@/lib/api/student-portal";
 import { formatCurrency } from "@/lib/utils";
 import {
   Select,
@@ -107,16 +107,8 @@ export default function ParentGrades() {
   const { data: terms, isLoading: termsLoading } = useQuery({
     queryKey: ["terms", profile?.school_id],
     queryFn: async () => {
-      if (!profile?.school_id) return [];
-
-      const { data, error } = await supabase
-        .from("terms")
-        .select("id, name, number, start_date, end_date, is_current")
-        .eq("tenant_id", profile.tenant_id)
-        .order("number", { ascending: true });
-
-      if (error) throw error;
-      return data || [];
+      if (!profile?.tenant_id) return [];
+      return studentPortalService.getTerms(profile.tenant_id);
     },
     enabled: !!profile?.tenant_id,
   });
@@ -141,37 +133,7 @@ export default function ParentGrades() {
     queryKey: ["parent-grades", selectedChildId, selectedTermId],
     queryFn: async () => {
       if (!selectedChildId || !selectedTermId) return [];
-
-      const { data, error } = await supabase
-        .from("grades")
-        .select(
-          `
-          id,
-          marks_obtained,
-          grade,
-          remarks,
-          subjects(
-            name,
-            code
-          ),
-          assessments!inner(
-            id,
-            name,
-            type,
-            max_marks,
-            due_date,
-            is_published,
-            term_id
-          )
-        `
-        )
-        .eq("student_id", selectedChildId)
-        .eq("assessments.term_id", selectedTermId)
-        .eq("assessments.is_published", true) // Only published grades
-        .order("created_at", { ascending: false });
-
-      if (error) throw error;
-      return (data || []) as GradeWithDetails[];
+      return studentPortalService.getStudentGrades(selectedChildId, selectedTermId);
     },
     enabled: !!selectedChildId && !!selectedTermId,
   });

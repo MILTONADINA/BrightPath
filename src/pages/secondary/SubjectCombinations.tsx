@@ -1,4 +1,11 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
+import AddIcon from "@mui/icons-material/Add";
+import BarChartIcon from "@mui/icons-material/BarChart";
+import FilterListIcon from "@mui/icons-material/FilterList";
+import LayersIcon from "@mui/icons-material/Layers";
+import MenuBookIcon from "@mui/icons-material/MenuBook";
+import PeopleIcon from "@mui/icons-material/People";
+import SearchIcon from "@mui/icons-material/Search";
 import { ErrorState } from "@/components/shared/ErrorState";
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/contexts/AuthContext';
@@ -10,15 +17,6 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { 
-  BookOpen, 
-  Plus, 
-  Users,
-  BarChart3,
-  Filter,
-  Search,
-  Layers
-} from 'lucide-react';
 import { toast } from 'sonner';
 import { fetchSubjectCombinations } from '@/lib/api/institution';
 import { useTranslation } from "react-i18next";
@@ -125,7 +123,7 @@ const SubjectCombinations: React.FC = () => {
       <div className="flex flex-col md:flex-row md:items-center md:justify-between">
         <div>
           <h1 className="text-3xl font-bold tracking-tight flex items-center gap-2">
-            <Layers className="h-8 w-8 text-indigo-500" />
+            <LayersIcon className="h-8 w-8 text-indigo-500" />
             Subject Combinations
           </h1>
           <p className="text-muted-foreground">
@@ -133,7 +131,7 @@ const SubjectCombinations: React.FC = () => {
           </p>
         </div>
         <Button onClick={() => setIsCreateDialogOpen(true)}>
-          <Plus className="mr-2 h-4 w-4" />
+          <AddIcon className="mr-2 h-4 w-4" />
           New Combination
         </Button>
       </div>
@@ -187,7 +185,7 @@ const SubjectCombinations: React.FC = () => {
         <CardContent className="pt-6">
           <div className="flex flex-col md:flex-row gap-4">
             <div className="flex-1 relative">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input
                 placeholder="Search combinations..."
                 value={searchTerm}
@@ -197,7 +195,7 @@ const SubjectCombinations: React.FC = () => {
             </div>
             <Select value={selectedStream} onValueChange={setSelectedStream}>
               <SelectTrigger className="w-[200px]">
-                <Filter className="h-4 w-4 mr-2" />
+                <FilterListIcon className="h-4 w-4 mr-2" />
                 <SelectValue placeholder="All Streams" />
               </SelectTrigger>
               <SelectContent>
@@ -223,10 +221,10 @@ const SubjectCombinations: React.FC = () => {
       ) : filteredCombinations.length === 0 ? (
         <Card className="col-span-full">
           <CardContent className="py-12 text-center">
-            <Layers className="h-12 w-12 mx-auto mb-4 opacity-20" />
+            <LayersIcon className="h-12 w-12 mx-auto mb-4 opacity-20" />
             <p className="text-muted-foreground mb-4">No subject combinations found</p>
             <Button onClick={() => setIsCreateDialogOpen(true)}>
-              <Plus className="mr-2 h-4 w-4" />
+              <AddIcon className="mr-2 h-4 w-4" />
               Create First Combination
             </Button>
           </CardContent>
@@ -267,7 +265,7 @@ const SubjectCombinations: React.FC = () => {
                   )}
                   <div className="pt-3 border-t flex items-center justify-between">
                     <div className="flex items-center gap-1 text-sm text-muted-foreground">
-                      <Users className="h-4 w-4" />
+                      <PeopleIcon className="h-4 w-4" />
                       {combo.student_count || 0} students
                     </div>
                     <Button variant="ghost" size="sm">View Students</Button>

@@ -505,6 +505,7 @@ export class ActivitiesService {
     return this.prisma.sports_events.create({
       data: {
         tenant_id: tenantId,
+        event_type: data.sport,
         name: data.name,
         sport: data.sport,
         opponent: data.opponent,

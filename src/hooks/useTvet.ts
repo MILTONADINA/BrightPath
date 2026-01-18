@@ -282,7 +282,7 @@ export function useTvetStats() {
 }
 
 // ============================================================================
-// TVET DASHBOARD HOOKS (Direct Supabase for dashboard pages)
+// TVET DASHBOARD HOOKS
 // ============================================================================
 
 // Re-export types for direct use in components

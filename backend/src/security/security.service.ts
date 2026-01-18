@@ -50,7 +50,9 @@ export class SecurityService {
     });
   }
 
-  async logSecurityEvent(data: Prisma.security_audit_eventsCreateInput) {
+  async logSecurityEvent(
+    data: Prisma.security_audit_eventsUncheckedCreateInput,
+  ) {
     return this.prisma.security_audit_events.create({ data });
   }
 

@@ -1,7 +1,0 @@
-src/tvet/tvet.service.ts(352,6): error TS1068: Unexpected token. A constructor, method, accessor, or property was expected.
-src/tvet/tvet.service.ts(359,5): error TS1068: Unexpected token. A constructor, method, accessor, or property was expected.
-src/tvet/tvet.service.ts(373,3): error TS1128: Declaration or statement expected.
-src/tvet/tvet.service.ts(376,3): error TS1434: Unexpected keyword or identifier.
-src/tvet/tvet.service.ts(376,30): error TS1005: ',' expected.
-src/tvet/tvet.service.ts(376,40): error TS1005: ';' expected.
-src/tvet/tvet.service.ts(413,1): error TS1128: Declaration or statement expected.

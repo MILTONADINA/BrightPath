@@ -16,7 +16,6 @@ import HowToRegIcon from "@mui/icons-material/HowToReg";
 import MailIcon from "@mui/icons-material/Mail";
 import PeopleIcon from "@mui/icons-material/People";
 import SendIcon from "@mui/icons-material/Send";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -41,25 +40,21 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
-import { useAuth } from "@/contexts/AuthContext";
-import { backendApi } from "@/lib/backend-api";
-import { toast } from "sonner";
 import { format } from "date-fns";
-
-interface Announcement {
-  id: string;
-  title: string;
-  content: string;
-  target_audience: string;
-  is_published: boolean;
-  publish_at: string | null;
-  created_at: string;
-  profiles?: { full_name: string } | null;
-}
+import {
+  useHODDepartmentInfo,
+  useDepartmentStaffCount,
+  useHODAnnouncements,
+  useCreateHODAnnouncement,
+} from "@/hooks/useHODCommunications";
+import {
+  useHODDepartmentInfo,
+  useDepartmentStaffCount,
+  useHODAnnouncements,
+  useCreateHODAnnouncement,
+} from "@/hooks/useHODCommunications";
 
 const DepartmentCommunications = () => {
-  const { profile } = useAuth();
-  const queryClient = useQueryClient();
   const [activeTab, setActiveTab] = useState("compose");
   const [composeOpen, setComposeOpen] = useState(false);
   const [formData, setFormData] = useState({
@@ -68,98 +63,11 @@ const DepartmentCommunications = () => {
     target: "staff" as "staff" | "parents" | "all",
   });
 
-  // Get HOD's department
-  const { data: hodDepartment } = useQuery({
-    queryKey: ["hod-department", profile?.id],
-    queryFn: async () => {
-      if (!profile?.id) return null;
-
-      // Get staff record
-      const { data: staff } = await supabase
-        .from("staff")
-        .select("department_id, departments(id, name)")
-        .eq("user_id", profile.id)
-        .maybeSingle();
-
-      return staff?.departments || null;
-    },
-    enabled: !!profile?.id,
-  });
-
-  // Get department staff count
-  const { data: staffCount } = useQuery({
-    queryKey: ["department-staff-count", hodDepartment?.id],
-    queryFn: async () => {
-      if (!hodDepartment?.id) return 0;
-
-      const { count } = await supabase
-        .from("staff")
-        .select("id", { count: "exact", head: true })
-        .eq("department_id", hodDepartment.id);
-
-      return count || 0;
-    },
-    enabled: !!hodDepartment?.id,
-  });
-
-  // Get announcements sent by this HOD
-  const { data: announcements, isLoading } = useQuery({
-    queryKey: ["department-announcements", profile?.id, profile?.tenant_id],
-    queryFn: async () => {
-      if (!profile?.id || !profile?.tenant_id) return [];
-
-      const { data, error } = await supabase
-        .from("announcements")
-        .select(`
-          id,
-          title,
-          content,
-          target_audience,
-          is_published,
-          publish_at,
-          created_at,
-          profiles:author_id(full_name)
-        `)
-        .eq("author_id", profile.id)
-        .eq("tenant_id", profile.tenant_id)
-        .order("created_at", { ascending: false })
-        .limit(20);
-
-      if (error) throw error;
-      return (data || []) as Announcement[];
-    },
-    enabled: !!profile?.id && !!profile?.tenant_id,
-  });
-
-  // Send announcement mutation
-  const sendMutation = useMutation({
-    mutationFn: async (data: typeof formData) => {
-      if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
-
-      const targetAudience = data.target === "staff" ? "staff" : data.target === "parents" ? "parents" : "all";
-
-      const { error } = await supabase.from("announcements").insert({
-        tenant_id: profile.tenant_id,
-        author_id: profile.id,
-        title: data.title,
-        content: data.content,
-        target_audience: targetAudience,
-        is_published: true,
-        publish_at: new Date().toISOString(),
-      });
-
-      if (error) throw error;
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["department-announcements"] });
-      setComposeOpen(false);
-      setFormData({ title: "", content: "", target: "staff" });
-      toast.success("Announcement sent successfully");
-    },
-    onError: (err: Error) => {
-      toast.error(`Failed to send: ${err.message}`);
-    },
-  });
+  // Use hooks instead of direct Supabase calls
+  const { data: hodDepartment } = useHODDepartmentInfo();
+  const { data: staffCount } = useDepartmentStaffCount(hodDepartment?.id);
+  const { data: announcements, isLoading } = useHODAnnouncements();
+  const sendMutation = useCreateHODAnnouncement();
 
   if (isLoading) {
     return (

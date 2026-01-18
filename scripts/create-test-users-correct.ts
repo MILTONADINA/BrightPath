@@ -10,7 +10,7 @@ console.log('Connecting to:', supabaseUrl);
 console.log('Key starts with:', supabaseKey.substring(0, 10));
 const supabase = createClient(supabaseUrl, supabaseKey);
 
-async function checkErr(name: string, { error }: { error: any }) {
+async function checkErr(name: string, { error }: { error: { message?: string } | null }) {
   if (error) {
     console.error(`! ${name} Error:`, JSON.stringify(error, null, 2));
     process.exit(1);

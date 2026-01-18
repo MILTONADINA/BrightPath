@@ -19,7 +19,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { useAuth } from "@/contexts/AuthContext";
 import { useStudentTimetable } from "@/hooks/useTimetable";
-import { supabase } from "@/integrations/supabase/client";
+import { studentPortalService } from "@/lib/api/student-portal";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
 
@@ -62,19 +62,7 @@ const StudentTimetable = () => {
     queryKey: ["student-for-timetable", profile?.id],
     queryFn: async () => {
       if (!profile?.id) return null;
-      const { data, error } = await supabase
-        .from("students")
-        .select(`
-          id,
-          enrollments(
-            class_id,
-            classes(name)
-          )
-        `)
-        .eq("profile_id", profile.id)
-        .maybeSingle();
-      if (error) throw error;
-      return data;
+      return studentPortalService.getStudentWithEnrollments(profile.id);
     },
     enabled: !!profile?.id,
   });

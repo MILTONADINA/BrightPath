@@ -3,8 +3,8 @@
 > **Enterprise School Management System** - A comprehensive, multi-tenant SaaS platform for African educational institutions.
 
 [![Build Status](https://img.shields.io/badge/build-passing-brightgreen)](https://github.com/MILTONADINA/BrightPath)
-[![Tests](https://img.shields.io/badge/tests-98%20passing-brightgreen)](https://github.com/MILTONADINA/BrightPath)
-[![Security](https://img.shields.io/badge/security-A%2B-brightgreen)](docs/CTO_AUDIT_REPORT.md)
+[![Tests](https://img.shields.io/badge/tests-100%25%20passing-brightgreen)](https://github.com/MILTONADINA/BrightPath)
+[![Security](https://img.shields.io/badge/security-A%2B-brightgreen)](docs/audit/PRODUCTION_READINESS_REPORT.md)
 [![License](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
 ---

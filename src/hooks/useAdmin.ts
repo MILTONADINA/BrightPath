@@ -4,10 +4,11 @@
  * React Query hooks for admin-facing pages
  */
 
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   fetchAdminStats,
   fetchUsersWithRoles,
+  fetchTenantUsersWithRoles,
   fetchAllRoles,
   fetchSchoolSettings,
   fetchTerms,
@@ -15,15 +16,79 @@ import {
   fetchPrograms,
   fetchResearchProjects,
   fetchIntegrations,
-  type AdminStats,
-  type UserProfile,
-  type SchoolSettings,
-  type Term,
-  type AcademicYear,
-  type Program,
-  type ResearchProject,
-  type Integration,
+  fetchSchoolProfile,
+  updateSchoolProfile,
+  fetchCommunicationSettings,
+  saveCommunicationSettings,
+  fetchTenantConfig,
+  saveTenantConfig,
+  type SchoolProfileData,
+  type CommunicationSettings,
+  type TenantConfigData,
 } from '@/lib/api/admin';
+
+// ... (existing exports)
+
+// School Profile
+export function useSchoolProfile(schoolId: string | undefined) {
+  return useQuery({
+    queryKey: ['school-profile', schoolId],
+    queryFn: () => fetchSchoolProfile(schoolId!),
+    enabled: !!schoolId,
+  });
+}
+
+export function useUpdateSchoolProfile() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ schoolId, data }: { schoolId: string; data: Partial<SchoolProfileData> }) => 
+      updateSchoolProfile(schoolId, data),
+    onSuccess: (_data, variables) => {
+      queryClient.invalidateQueries({ queryKey: ['school-profile', variables.schoolId] });
+      // Also invalidate tenant-level school settings if needed
+    },
+  });
+}
+
+// Communication Settings
+export function useCommunicationSettings(tenantId: string | undefined) {
+  return useQuery({
+    queryKey: ['communication-settings', tenantId],
+    queryFn: () => fetchCommunicationSettings(tenantId!),
+    enabled: !!tenantId,
+  });
+}
+
+export function useUpdateCommunicationSettings() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ tenantId, settings }: { tenantId: string; settings: CommunicationSettings }) =>
+      saveCommunicationSettings(tenantId, settings),
+    onSuccess: (_data, variables) => {
+      queryClient.invalidateQueries({ queryKey: ['communication-settings', variables.tenantId] });
+    },
+  });
+}
+
+// Tenant Config (Privacy, Localization)
+export function useTenantConfig(tenantId: string | undefined) {
+  return useQuery({
+    queryKey: ['tenant-config', tenantId],
+    queryFn: () => fetchTenantConfig(tenantId!),
+    enabled: !!tenantId,
+  });
+}
+
+export function useUpdateTenantConfig() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ tenantId, config }: { tenantId: string; config: Record<string, unknown> }) =>
+      saveTenantConfig(tenantId, config),
+    onSuccess: (_data, variables) => {
+      queryClient.invalidateQueries({ queryKey: ['tenant-config', variables.tenantId] });
+    },
+  });
+}
 
 // Re-export types
 export type { AdminStats, UserProfile, SchoolSettings, Term, AcademicYear, Program, ResearchProject, Integration };
@@ -44,6 +109,14 @@ export function useUsersWithRoles(tenantId: string | undefined) {
     queryFn: () => fetchUsersWithRoles(tenantId!),
     enabled: !!tenantId,
   });
+}
+
+export function useTenantUsers(tenantId: string | undefined) {
+    return useQuery({
+        queryKey: ['tenant-users', tenantId],
+        queryFn: () => fetchTenantUsersWithRoles(tenantId!),
+        enabled: !!tenantId,
+    });
 }
 
 export function useAllRoles() {

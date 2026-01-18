@@ -18,7 +18,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { useAuth } from "@/contexts/AuthContext";
-import { supabase } from "@/integrations/supabase/client";
+import { studentPortalService, type AttendanceRecord, type AttendanceStatus } from "@/lib/api/student-portal";
 import { format, startOfMonth, endOfMonth, eachDayOfInterval, isSameDay, isWeekend } from "date-fns";
 import {
   Select,
@@ -29,17 +29,6 @@ import {
 } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 
-type AttendanceStatus = "present" | "absent" | "late" | "excused" | "holiday";
-
-interface AttendanceRecord {
-  id: string;
-  date: string;
-  status: AttendanceStatus;
-  check_in_time?: string;
-  check_out_time?: string;
-  notes?: string;
-}
-
 const StudentAttendance = () => {
   const { profile } = useAuth();
   const [selectedMonth, setSelectedMonth] = useState<Date>(new Date());
@@ -49,13 +38,7 @@ const StudentAttendance = () => {
     queryKey: ["student-for-attendance", profile?.id],
     queryFn: async () => {
       if (!profile?.id) return null;
-      const { data, error } = await supabase
-        .from("students")
-        .select("id")
-        .eq("profile_id", profile.id)
-        .maybeSingle();
-      if (error) throw error;
-      return data;
+      return studentPortalService.getStudentProfile(profile.id);
     },
     enabled: !!profile?.id,
   });
@@ -69,24 +52,12 @@ const StudentAttendance = () => {
       const monthStart = startOfMonth(selectedMonth);
       const monthEnd = endOfMonth(selectedMonth);
 
-      const { data, error } = await supabase
-        .from("attendance_records")
-        .select(`
-          id,
-          date,
-          status,
-          check_in_time,
-          check_out_time,
-          notes
-        `)
-        .eq("student_id", studentData.id)
-        .eq("tenant_id", profile.tenant_id)
-        .gte("date", format(monthStart, "yyyy-MM-dd"))
-        .lte("date", format(monthEnd, "yyyy-MM-dd"))
-        .order("date", { ascending: true });
-
-      if (error) throw error;
-      return (data || []) as AttendanceRecord[];
+      return studentPortalService.getAttendanceRecords(
+        studentData.id, 
+        profile.tenant_id, 
+        format(monthStart, "yyyy-MM-dd"), 
+        format(monthEnd, "yyyy-MM-dd")
+      );
     },
     enabled: !!studentData?.id && !!profile?.tenant_id,
   });

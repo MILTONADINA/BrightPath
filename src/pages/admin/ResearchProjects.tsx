@@ -26,9 +26,17 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PageHeader } from "@/components/shared/PageHeader";
-import { useAuth } from "@/contexts/AuthContext";
-import { supabase } from "@/integrations/supabase/client";
-import { toast } from "sonner";
+import {
+  useResearchProjects,
+  useStaffSupervisors,
+  useProgramEnrollments,
+  useSaveResearchProject,
+  useDeleteResearchProject,
+  type ResearchProject,
+  type StaffSupervisor,
+  type ProgramEnrollment,
+  type ResearchProjectInput,
+} from "@/hooks/useResearchProjects";
 import { format } from "date-fns";
 import {
   Select,
@@ -141,8 +149,7 @@ const statusOptions = [
 ];
 
 const ResearchProjects = () => {
-  const { profile } = useAuth();
-  const queryClient = useQueryClient();
+  const [searchQuery, setSearchQuery] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [typeFilter, setTypeFilter] = useState<string>("all");
@@ -161,130 +168,20 @@ const ResearchProjects = () => {
     keywords: "",
   });
 
-  // Fetch research projects
-  const { data: projects, isLoading } = useQuery({
-    queryKey: ["research-projects", profile?.tenant_id],
-    queryFn: async () => {
-      if (!profile?.tenant_id) return [];
+  // Fetch research projects using hook
+  const { data: projects, isLoading } = useResearchProjects();
 
-      const { data, error } = await supabase
-        .from("research_projects")
-        .select(`
-          *,
-          student_program_enrollments(
-            registration_number,
-            students(profiles(full_name)),
-            programs(program_name)
-          ),
-          supervisor:staff!research_projects_supervisor_id_fkey(profiles(full_name)),
-          co_supervisor:staff!research_projects_co_supervisor_id_fkey(profiles(full_name))
-        `)
-        .eq("tenant_id", profile.tenant_id)
-        .order("created_at", { ascending: false });
+  // Fetch staff for supervisor dropdown using hook
+  const { data: staffList } = useStaffSupervisors();
 
-      if (error) throw error;
-      return data as ResearchProject[];
-    },
-    enabled: !!profile?.tenant_id,
-  });
+  // Fetch enrollments for student dropdown using hook
+  const { data: enrollments } = useProgramEnrollments();
 
-  // Fetch staff for supervisor dropdown
-  const { data: staffList } = useQuery({
-    queryKey: ["staff-supervisors", profile?.tenant_id],
-    queryFn: async () => {
-      if (!profile?.tenant_id) return [];
+  // Save mutation using hook
+  const saveMutation = useSaveResearchProject(!!selectedProject);
 
-      const { data, error } = await supabase
-        .from("staff")
-        .select("id, profiles(full_name)")
-        .eq("tenant_id", profile.tenant_id)
-        .eq("is_active", true);
-
-      if (error) throw error;
-      return data as Staff[];
-    },
-    enabled: !!profile?.tenant_id,
-  });
-
-  // Fetch enrollments for student dropdown
-  const { data: enrollments } = useQuery({
-    queryKey: ["program-enrollments-dropdown", profile?.tenant_id],
-    queryFn: async () => {
-      if (!profile?.tenant_id) return [];
-
-      const { data, error } = await supabase
-        .from("student_program_enrollments")
-        .select(`
-          id,
-          registration_number,
-          students(profiles(full_name)),
-          programs(program_name)
-        `)
-        .eq("tenant_id", profile.tenant_id)
-        .eq("status", "active");
-
-      if (error) throw error;
-      return data as Enrollment[];
-    },
-    enabled: !!profile?.tenant_id,
-  });
-
-  // Save mutation
-  const saveMutation = useMutation({
-    mutationFn: async (data: typeof formData) => {
-      if (!profile?.tenant_id) throw new Error("Missing context");
-
-      const projectData = {
-        tenant_id: profile.tenant_id,
-        title: data.title,
-        abstract: data.abstract || null,
-        research_type: data.research_type,
-        student_program_enrollment_id: data.student_program_enrollment_id,
-        supervisor_id: data.supervisor_id,
-        co_supervisor_id: data.co_supervisor_id || null,
-        status: data.status,
-        proposal_date: data.proposal_date || null,
-        keywords: data.keywords ? data.keywords.split(",").map((k) => k.trim()) : null,
-      };
-
-      if (selectedProject) {
-        const { error } = await supabase
-          .from("research_projects")
-          .update(projectData)
-          .eq("id", selectedProject.id);
-        if (error) throw error;
-      } else {
-        const { error } = await supabase.from("research_projects").insert(projectData);
-        if (error) throw error;
-      }
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["research-projects"] });
-      toast.success(selectedProject ? "Project updated" : "Project created");
-      setDialogOpen(false);
-      resetForm();
-    },
-    onError: (error: Error) => {
-      toast.error(error.message);
-    },
-  });
-
-  // Delete mutation
-  const deleteMutation = useMutation({
-    mutationFn: async (id: string) => {
-      const { error } = await supabase.from("research_projects").delete().eq("id", id);
-      if (error) throw error;
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["research-projects"] });
-      toast.success("Project deleted");
-      setDeleteDialogOpen(false);
-      setSelectedProject(null);
-    },
-    onError: (error: Error) => {
-      toast.error(error.message);
-    },
-  });
+  // Delete mutation using hook
+  const deleteMutation = useDeleteResearchProject();
 
   const resetForm = () => {
     setFormData({

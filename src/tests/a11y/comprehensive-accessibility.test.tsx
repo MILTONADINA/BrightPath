@@ -131,9 +131,9 @@ describe('Comprehensive Accessibility Tests', () => {
 
       const { container } = renderWithTheme(
         <div>
-          <Label htmlFor="test-select">Test Select</Label>
+          <Label id="select-label" htmlFor="test-select">Test Select</Label>
           <Select>
-            <SelectTrigger id="test-select" aria-label="Test Select">
+            <SelectTrigger id="test-select" aria-labelledby="select-label">
               <SelectValue placeholder="Select an option" />
             </SelectTrigger>
             <SelectContent>

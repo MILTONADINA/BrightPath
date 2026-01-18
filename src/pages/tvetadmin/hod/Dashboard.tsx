@@ -1,4 +1,14 @@
-import { useState } from "react";
+﻿import { useState } from "react";
+import AccessTimeIcon from "@mui/icons-material/AccessTime";
+import BarChartIcon from "@mui/icons-material/BarChart";
+import BuildIcon from "@mui/icons-material/Build";
+import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import DescriptionIcon from "@mui/icons-material/Description";
+import EmojiEventsIcon from "@mui/icons-material/EmojiEvents";
+import MenuBookIcon from "@mui/icons-material/MenuBook";
+import PeopleIcon from "@mui/icons-material/People";
+import PersonAddIcon from "@mui/icons-material/PersonAdd";
 import { ErrorState } from "@/components/shared/ErrorState";
 import { useAuth } from "@/contexts/AuthContext";
 import {
@@ -20,18 +30,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  Wrench,
-  Users,
-  BookOpen,
-  Award,
-  Calendar,
-  BarChart3,
-  UserPlus,
-  CheckCircle2,
-  Clock,
-  FileText,
-} from "lucide-react";
 import { useToast } from "@/hooks/useToast";
 import { useTranslation } from "react-i18next";
 
@@ -52,10 +50,10 @@ export default function HODTVETDashboard() {
   const assignInstructorMutation = useTVETAssignInstructor();
 
   const statCards = [
-    { label: "Competency Units", value: stats?.units || 0, icon: BookOpen, color: "text-blue-600" },
-    { label: "Instructors", value: stats?.instructors || 0, icon: Users, color: "text-green-600" },
-    { label: "Active Trainees", value: stats?.trainees || 0, icon: Wrench, color: "text-purple-600" },
-    { label: "Assessments Done", value: stats?.completedAssessments || 0, icon: Award, color: "text-orange-600" },
+    { label: "Competency Units", value: stats?.units || 0, icon: MenuBookIcon, color: "text-blue-600" },
+    { label: "Instructors", value: stats?.instructors || 0, icon: PeopleIcon, color: "text-green-600" },
+    { label: "Active Trainees", value: stats?.trainees || 0, icon: BuildIcon, color: "text-purple-600" },
+    { label: "Assessments Done", value: stats?.completedAssessments || 0, icon: EmojiEventsIcon, color: "text-orange-600" },
   ];
 
 
@@ -71,11 +69,11 @@ export default function HODTVETDashboard() {
         </div>
         <div className="flex gap-2">
           <Button variant="outline">
-            <BarChart3 className="mr-2 h-4 w-4" />
+            <BarChartIcon className="mr-2 h-4 w-4" />
             Trade Reports
           </Button>
           <Button>
-            <UserPlus className="mr-2 h-4 w-4" />
+            <PersonAddIcon className="mr-2 h-4 w-4" />
             Assign Instructor
           </Button>
         </div>
@@ -111,7 +109,7 @@ export default function HODTVETDashboard() {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <BookOpen className="h-5 w-5" />
+                <MenuBookIcon className="h-5 w-5" />
                 Competency Units
               </CardTitle>
               <CardDescription>Units in your trade department</CardDescription>
@@ -159,7 +157,7 @@ export default function HODTVETDashboard() {
                 </div>
               ) : (
                 <div className="text-center py-8 text-muted-foreground">
-                  <BookOpen className="h-12 w-12 mx-auto mb-2 opacity-50" />
+                  <MenuBookIcon className="h-12 w-12 mx-auto mb-2 opacity-50" />
                   <p>No competency units found</p>
                 </div>
               )}
@@ -171,7 +169,7 @@ export default function HODTVETDashboard() {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <Calendar className="h-5 w-5" />
+                <CalendarTodayIcon className="h-5 w-5" />
                 Instructor Workload
               </CardTitle>
               <CardDescription>Unit assignments and teaching hours</CardDescription>
@@ -183,7 +181,7 @@ export default function HODTVETDashboard() {
                     <div key={instructorId} className="flex items-center justify-between p-4 border rounded-lg">
                       <div className="flex items-center gap-3">
                         <div className="h-10 w-10 rounded-full bg-muted flex items-center justify-center">
-                          <Users className="h-5 w-5" />
+                          <PeopleIcon className="h-5 w-5" />
                         </div>
                         <div>
                           <p className="font-medium">Instructor</p>
@@ -200,7 +198,7 @@ export default function HODTVETDashboard() {
                 </div>
               ) : (
                 <div className="text-center py-8 text-muted-foreground">
-                  <Users className="h-12 w-12 mx-auto mb-2 opacity-50" />
+                  <PeopleIcon className="h-12 w-12 mx-auto mb-2 opacity-50" />
                   <p>No instructor assignments yet</p>
                 </div>
               )}
@@ -212,7 +210,7 @@ export default function HODTVETDashboard() {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <Award className="h-5 w-5" />
+                <EmojiEventsIcon className="h-5 w-5" />
                 Competency Performance
               </CardTitle>
               <CardDescription>Pass rates and assessment outcomes</CardDescription>
@@ -252,7 +250,7 @@ export default function HODTVETDashboard() {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <FileText className="h-5 w-5" />
+                <DescriptionIcon className="h-5 w-5" />
                 Trade Reports
               </CardTitle>
               <CardDescription>Generate department analytics</CardDescription>
@@ -260,15 +258,15 @@ export default function HODTVETDashboard() {
             <CardContent>
               <div className="grid gap-4 md:grid-cols-3">
                 <Button variant="outline" className="h-20 flex-col">
-                  <Award className="h-6 w-6 mb-2" />
+                  <EmojiEventsIcon className="h-6 w-6 mb-2" />
                   Competency Report
                 </Button>
                 <Button variant="outline" className="h-20 flex-col">
-                  <Users className="h-6 w-6 mb-2" />
+                  <PeopleIcon className="h-6 w-6 mb-2" />
                   Instructor Summary
                 </Button>
                 <Button variant="outline" className="h-20 flex-col">
-                  <BarChart3 className="h-6 w-6 mb-2" />
+                  <BarChartIcon className="h-6 w-6 mb-2" />
                   Progress Analysis
                 </Button>
               </div>

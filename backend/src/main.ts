@@ -41,6 +41,5 @@ async function bootstrap() {
   await app.listen(port);
 
   logger.log(`🚀 Backend server running on http://localhost:${port}`);
-  logger.log(`📊 GraphQL Playground: http://localhost:${port}/graphql`);
 }
 void bootstrap();

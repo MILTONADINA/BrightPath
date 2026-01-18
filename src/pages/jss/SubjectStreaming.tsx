@@ -1,20 +1,17 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
+import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import ExploreIcon from "@mui/icons-material/Explore";
+import GpsFixedIcon from "@mui/icons-material/GpsFixed";
+import MenuBookIcon from "@mui/icons-material/MenuBook";
+import PeopleIcon from "@mui/icons-material/People";
+import WorkIcon from "@mui/icons-material/Work";
 import { ErrorState } from "@/components/shared/ErrorState";
 import { useAuth } from '@/contexts/AuthContext';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { 
-  BookOpen, 
-  Compass, 
-  Map,
-  Target,
-  ArrowRight,
-  CheckCircle2,
-  Users,
-  Briefcase
-} from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { fetchStudentPathwaySelection } from '@/lib/api/institution';
 import { useSubjectPathways } from "@/hooks/jss/useSubjectPathways";
@@ -34,7 +31,7 @@ const SubjectStreaming: React.FC = () => {
       code: 'STEM',
       description: 'Science, Technology, Engineering, and Mathematics',
       color: 'bg-blue-500',
-      icon: Target,
+      icon: GpsFixedIcon,
       subjects: ['Mathematics', 'Physics', 'Chemistry', 'Biology', 'Computer Science'],
       careers: ['Engineer', 'Doctor', 'Scientist', 'IT Specialist', 'Data Analyst']
     },
@@ -52,7 +49,7 @@ const SubjectStreaming: React.FC = () => {
       code: 'SOC',
       description: 'Understanding society, economics, and governance',
       color: 'bg-green-500',
-      icon: Users,
+      icon: PeopleIcon,
       subjects: ['History', 'Geography', 'Religious Studies', 'Social Studies', 'Economics'],
       careers: ['Lawyer', 'Teacher', 'Social Worker', 'Economist', 'Journalist']
     },
@@ -61,7 +58,7 @@ const SubjectStreaming: React.FC = () => {
       code: 'APP',
       description: 'Practical and technical skills for industry',
       color: 'bg-orange-500',
-      icon: Briefcase,
+      icon: WorkIcon,
       subjects: ['Agriculture', 'Home Science', 'Woodwork', 'Metalwork', 'Electronics'],
       careers: ['Technician', 'Farmer', 'Chef', 'Mechanic', 'Electrician']
     }
@@ -73,7 +70,7 @@ const SubjectStreaming: React.FC = () => {
       <div className="flex flex-col md:flex-row md:items-center md:justify-between">
         <div>
           <h1 className="text-3xl font-bold tracking-tight flex items-center gap-2">
-            <Compass className="h-8 w-8 text-blue-500" />
+            <ExploreIcon className="h-8 w-8 text-blue-500" />
             Subject Pathways
           </h1>
           <p className="text-muted-foreground">
@@ -82,7 +79,7 @@ const SubjectStreaming: React.FC = () => {
         </div>
         <Button asChild>
           <Link to="/jss/career-exploration">
-            <Briefcase className="mr-2 h-4 w-4" />
+            <WorkIcon className="mr-2 h-4 w-4" />
             Career Exploration
           </Link>
         </Button>
@@ -173,7 +170,7 @@ const SubjectStreaming: React.FC = () => {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <Target className="h-5 w-5" />
+            <GpsFixedIcon className="h-5 w-5" />
             Pathway Selection Process
           </CardTitle>
         </CardHeader>
@@ -191,7 +188,7 @@ const SubjectStreaming: React.FC = () => {
                   <div className="w-8 h-8 rounded-full bg-primary text-white flex items-center justify-center text-sm font-bold">
                     {step.step}
                   </div>
-                  {index < 4 && <ArrowRight className="h-4 w-4 text-muted-foreground hidden md:block" />}
+                  {index < 4 && <ArrowForwardIcon className="h-4 w-4 text-muted-foreground hidden md:block" />}
                 </div>
                 <h4 className="font-medium">{step.title}</h4>
                 <p className="text-sm text-muted-foreground">{step.description}</p>
@@ -225,7 +222,7 @@ const SubjectStreaming: React.FC = () => {
                 </div>
                 <div className="text-right">
                   <Badge variant={selection.status === 'approved' ? 'default' : 'outline'}>
-                    {selection.status === 'approved' && <CheckCircle2 className="mr-1 h-3 w-3" />}
+                    {selection.status === 'approved' && <CheckCircleIcon className="mr-1 h-3 w-3" />}
                     {selection.status}
                   </Badge>
                   <p className="text-xs text-muted-foreground mt-1">{selection.date}</p>

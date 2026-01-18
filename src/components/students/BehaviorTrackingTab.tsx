@@ -17,7 +17,7 @@ import {
 } from "@/components/ui/table";
 import { CreateBehaviorRecordDialog } from "./BehaviorRecordDialog";
 import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { fetchLegacyBehaviorRecords, type LegacyBehaviorRecord } from "@/lib/api/behavior";
 import { useAuth } from "@/contexts/AuthContext";
 
 export function BehaviorTrackingTab() {
@@ -26,56 +26,12 @@ export function BehaviorTrackingTab() {
 
   const { data: records = [], isLoading } = useQuery({
     queryKey: ["behavior-records", profile?.tenant_id],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("behavior_records")
-        .select(`
-          id,
-          type,
-          category,
-          description,
-          points,
-          incident_date,
-          created_at,
-          student:students (
-            first_name,
-            last_name,
-            admission_number
-          ),
-          reporter:staff (
-            first_name,
-            last_name
-          )
-        `)
-        .eq("tenant_id", profile?.tenant_id)
-        .order("incident_date", { ascending: false })
-        .limit(50);
-
-      if (error) throw error;
-      return data;
-    },
+    queryFn: () => fetchLegacyBehaviorRecords(profile?.tenant_id),
     enabled: !!profile?.tenant_id
   });
 
 
-interface IBehaviorRecord {
-  id: string;
-  type: "positive" | "negative" | "neutral";
-  category: string;
-  description: string;
-  points: number;
-  incident_date: string;
-  created_at: string;
-  student: {
-    first_name: string;
-    last_name: string;
-    admission_number: string;
-  };
-  reporter: {
-    first_name: string;
-    last_name: string;
-  };
-}
+
 
       const behaviorSummary = {
         totalRecords: records.length,
@@ -213,7 +169,7 @@ interface IBehaviorRecord {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {records.map((record: IBehaviorRecord) => (
+              {records.map((record: LegacyBehaviorRecord) => (
                 <TableRow key={record.id}>
                   <TableCell>
                     <div>

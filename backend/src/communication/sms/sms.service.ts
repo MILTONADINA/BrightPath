@@ -16,10 +16,21 @@ export interface SendSmsResult {
   error?: string;
 }
 
+// Type definition for Africa's Talking SDK
+interface AfricasTalkingClient {
+  SMS: {
+    send: (options: {
+      to: string[];
+      message: string;
+      from?: string;
+    }) => Promise<{ SMSMessageData: { Message: string } }>;
+  };
+}
+
 @Injectable()
 export class SmsService {
   private readonly logger = new Logger(SmsService.name);
-  private africastalking: any;
+  private africastalking: AfricasTalkingClient | null = null;
   // NOTE: 'broadcast_logs' model must exist in prisma client. If DB table is missing, logSms will catch error.
 
   constructor(private prisma: PrismaService) {
@@ -28,12 +39,13 @@ export class SmsService {
       process.env.AFRICASTALKING_API_KEY &&
       process.env.AFRICASTALKING_USERNAME
     ) {
-      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      // eslint-disable-next-line @typescript-eslint/no-require-imports, @typescript-eslint/no-unsafe-assignment
       const AfricasTalking = require('africastalking');
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-call
       this.africastalking = AfricasTalking({
         apiKey: process.env.AFRICASTALKING_API_KEY,
         username: process.env.AFRICASTALKING_USERNAME,
-      });
+      }) as AfricasTalkingClient;
     }
   }
 
@@ -60,7 +72,7 @@ export class SmsService {
           // Assuming successful send returns details
           results.push({
             success: true,
-            messageId: result.SMSMessageData.Message as string, // Simplification
+            messageId: result.SMSMessageData.Message, // Simplification
             cost: 'Real Cost',
           });
         } else {

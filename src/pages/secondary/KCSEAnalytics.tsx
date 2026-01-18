@@ -1,4 +1,11 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
+import BarChartIcon from "@mui/icons-material/BarChart";
+import EmojiEventsIcon from "@mui/icons-material/EmojiEvents";
+import GpsFixedIcon from "@mui/icons-material/GpsFixed";
+import MenuBookIcon from "@mui/icons-material/MenuBook";
+import PeopleIcon from "@mui/icons-material/People";
+import TrendingDownIcon from "@mui/icons-material/TrendingDown";
+import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '@/contexts/AuthContext';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -6,16 +13,6 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { 
-  BarChart3, 
-  TrendingUp,
-  TrendingDown,
-  Award,
-  Target,
-  Users,
-  BookOpen,
-  Medal
-} from 'lucide-react';
 import { format } from 'date-fns';
 import { LoadingSpinner } from '@/components/shared/LoadingSpinner';
 import { ErrorState } from '@/components/shared/ErrorState';
@@ -99,7 +96,7 @@ const KCSEAnalytics: React.FC = () => {
       <div className="flex flex-col md:flex-row md:items-center md:justify-between">
         <div>
           <h1 className="text-3xl font-bold tracking-tight flex items-center gap-2">
-            <BarChart3 className="h-8 w-8 text-green-500" />
+            <BarChartIcon className="h-8 w-8 text-green-500" />
             KCSE Analytics
           </h1>
           <p className="text-muted-foreground">
@@ -165,7 +162,7 @@ const KCSEAnalytics: React.FC = () => {
           <CardContent>
             <div className="text-2xl font-bold text-green-600">{kcseStats.meanGrade}</div>
             <div className="flex items-center gap-1 text-xs text-green-600">
-              <TrendingUp className="h-3 w-3" />
+              <TrendingUpIcon className="h-3 w-3" />
               {kcseStats.improvement} from last year
             </div>
           </CardContent>
@@ -205,7 +202,7 @@ const KCSEAnalytics: React.FC = () => {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <Award className="h-5 w-5" />
+                <EmojiEventsIcon className="h-5 w-5" />
                 Grade Distribution
               </CardTitle>
             </CardHeader>
@@ -242,7 +239,7 @@ const KCSEAnalytics: React.FC = () => {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <BookOpen className="h-5 w-5" />
+                <MenuBookIcon className="h-5 w-5" />
                 Subject Performance Analysis
               </CardTitle>
             </CardHeader>
@@ -260,9 +257,9 @@ const KCSEAnalytics: React.FC = () => {
                         subject.improvement.startsWith('+') ? 'text-green-600' : 'text-red-600'
                       }`}>
                         {subject.improvement.startsWith('+') ? (
-                          <TrendingUp className="h-4 w-4" />
+                          <TrendingUpIcon className="h-4 w-4" />
                         ) : (
-                          <TrendingDown className="h-4 w-4" />
+                          <TrendingDownIcon className="h-4 w-4" />
                         )}
                         {subject.improvement}
                       </span>
@@ -284,7 +281,7 @@ const KCSEAnalytics: React.FC = () => {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <Users className="h-5 w-5" />
+                <PeopleIcon className="h-5 w-5" />
                 Performance by Stream
               </CardTitle>
             </CardHeader>
@@ -319,7 +316,7 @@ const KCSEAnalytics: React.FC = () => {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <TrendingUp className="h-5 w-5" />
+                <TrendingUpIcon className="h-5 w-5" />
                 5-Year Performance Trend
               </CardTitle>
             </CardHeader>
@@ -339,7 +336,7 @@ const KCSEAnalytics: React.FC = () => {
               </div>
               <div className="mt-6 p-4 bg-green-50 rounded-lg">
                 <div className="flex items-center gap-2 text-green-700">
-                  <TrendingUp className="h-5 w-5" />
+                  <TrendingUpIcon className="h-5 w-5" />
                   <span className="font-medium">
                     Consistent improvement over 5 years: +8.3 points from 2021 to 2025
                   </span>

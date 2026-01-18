@@ -76,3 +76,43 @@ export async function markOnboardingComplete(): Promise<Profile> {
   const { data } = await backendApi.post<Profile>('/users/me/onboarding-complete');
   return data;
 }
+
+// ============================================
+// Legacy Adapter Functions
+// ============================================
+
+import { supabase } from '@/integrations/supabase/client';
+
+export async function fetchProfilesByIds(ids: string[]): Promise<Partial<Profile>[]> {
+  if (!ids.length) return [];
+  
+  const { data, error } = await supabase
+    .from("profiles")
+    .select("id, email, phone, full_name")
+    .in("id", ids);
+
+  if (error) throw error;
+  return data || [];
+}
+
+export async function fetchMyOrganizationId(): Promise<string | null> {
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return null;
+
+  // Try to find organization_id from school or other relation if not on profile
+  // For now, checking if it exists on profile directly via raw query since type is missing it
+  const { data, error } = await supabase
+    .from("profiles")
+    .select("organization_id") // checking if this column exists
+    .eq("id", user.id)
+    .single();
+
+  if (error || !data) {
+     // Fallback: use tenant_id from context or metadata if available, 
+     // or fetch school and get organization_id from there
+     return null;
+  }
+  
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  return (data as any).organization_id;
+}

@@ -170,11 +170,9 @@ class ErrorReporter {
     context?: ErrorContext
   ): Promise<void> {
     try {
-      const { supabase } = await import("@/integrations/supabase/client");
+      const { backendApi } = await import("@/lib/api/backendApi");
 
-      // Only use columns that exist in the error_logs table:
-      // error_type, message, stack_trace, tenant_id, user_id, metadata
-      await supabase.from("error_logs").insert({
+      await backendApi.post("/logs/errors", {
         tenant_id: context?.tenantId || null,
         user_id: context?.userId || null,
         error_type: error.name || "Error",

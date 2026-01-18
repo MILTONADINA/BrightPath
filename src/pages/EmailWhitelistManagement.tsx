@@ -13,26 +13,14 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/useToast";
-import { useAuth } from "@/contexts/AuthContext";
-import { supabase } from "@/integrations/supabase/client";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-
-interface EmailWhitelist {
-  id: string;
-  email: string;
-  user_type: string;
-  first_name: string;
-  last_name: string;
-  used: boolean;
-  used_at: string | null;
-  expires_at: string | null;
-  created_at: string;
-}
+import {
+  useEmailWhitelist,
+  useAddEmailWhitelist,
+  useDeleteEmailWhitelist,
+} from "@/hooks/useEmailWhitelist";
 
 export default function EmailWhitelistManagement() {
-  const { profile } = useAuth();
   const { toast } = useToast();
-  const queryClient = useQueryClient();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
 
   const [formData, setFormData] = useState({
@@ -43,98 +31,10 @@ export default function EmailWhitelistManagement() {
     expires_days: "30",
   });
 
-  // Fetch whitelisted emails
-  const { data: whitelistedEmails, isLoading } = useQuery({
-    queryKey: ["email_whitelist", profile?.tenant_id],
-    queryFn: async () => {
-      if (!profile?.tenant_id) return [];
-
-      const { data, error } = await supabase
-        .from("email_whitelist")
-        .select("id, email, user_type, first_name, last_name, used, used_at, expires_at, created_at, tenant_id, school_id, approved_by")
-        .eq("tenant_id", profile.tenant_id)
-        .order("created_at", { ascending: false });
-
-      if (error) throw error;
-      return (data || []) as EmailWhitelist[];
-    },
-    enabled: !!profile?.tenant_id,
-  });
-
-  // Add email mutation
-  const addEmailMutation = useMutation({
-    mutationFn: async (data: typeof formData) => {
-      if (!profile?.tenant_id) {
-        toast.error("Unable to add email: Missing tenant information");
-        return;
-      }
-
-      const expiresAt = data.expires_days
-        ? new Date(Date.now() + parseInt(data.expires_days) * 24 * 60 * 60 * 1000).toISOString()
-        : null;
-
-      const { error } = await supabase.from("email_whitelist").insert({
-        email: data.email,
-        user_type: data.user_type,
-        first_name: data.first_name,
-        last_name: data.last_name,
-        tenant_id: profile.tenant_id,
-        school_id: profile.school_id,
-        approved_by: profile.id,
-        expires_at: expiresAt,
-      });
-
-      if (error) throw error;
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["email_whitelist"] });
-      toast({
-        title: "Email Added",
-        description: "The email has been added to the whitelist",
-      });
-      setIsDialogOpen(false);
-      setFormData({
-        email: "",
-        user_type: "staff",
-        first_name: "",
-        last_name: "",
-        expires_days: "30",
-      });
-    },
-    onError: (error: Error) => {
-      toast({
-        title: "Error",
-        description: error.message || "Failed to add email",
-        variant: "destructive",
-      });
-    },
-  });
-
-  // Delete email mutation
-  const deleteEmailMutation = useMutation({
-    mutationFn: async (id: string) => {
-      const { error } = await supabase
-        .from("email_whitelist")
-        .delete()
-        .eq("id", id);
-
-      if (error) throw error;
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["email_whitelist"] });
-      toast({
-        title: "Email Removed",
-        description: "The email has been removed from the whitelist",
-      });
-    },
-    onError: (error: Error) => {
-      toast({
-        title: "Error",
-        description: error.message || "Failed to remove email",
-        variant: "destructive",
-      });
-    },
-  });
+  // Use hooks instead of direct Supabase calls
+  const { data: whitelistedEmails, isLoading } = useEmailWhitelist();
+  const addEmailMutation = useAddEmailWhitelist();
+  const deleteEmailMutation = useDeleteEmailWhitelist();
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -149,7 +49,47 @@ export default function EmailWhitelistManagement() {
       return;
     }
 
-    addEmailMutation.mutate(formData);
+    addEmailMutation.mutate(formData, {
+      onSuccess: () => {
+        toast({
+          title: "Email Added",
+          description: "The email has been added to the whitelist",
+        });
+        setIsDialogOpen(false);
+        setFormData({
+          email: "",
+          user_type: "staff",
+          first_name: "",
+          last_name: "",
+          expires_days: "30",
+        });
+      },
+      onError: (error: Error) => {
+        toast({
+          title: "Error",
+          description: error.message || "Failed to add email",
+          variant: "destructive",
+        });
+      },
+    });
+  };
+
+  const handleDelete = (id: string) => {
+    deleteEmailMutation.mutate(id, {
+      onSuccess: () => {
+        toast({
+          title: "Email Removed",
+          description: "The email has been removed from the whitelist",
+        });
+      },
+      onError: (error: Error) => {
+        toast({
+          title: "Error",
+          description: error.message || "Failed to remove email",
+          variant: "destructive",
+        });
+      },
+    });
   };
 
   return (

@@ -5,9 +5,10 @@ import { GradeLevelsService } from './grade-levels.service';
 import { CoursesService } from './courses.service';
 import { ProgramsService } from './programs.service';
 import { AcademicController } from '../academic.controller';
+import { SubjectsController } from './subjects.controller';
 
 @Module({
-  controllers: [AcademicController],
+  controllers: [AcademicController, SubjectsController],
   providers: [
     AcademicYearsService,
     TermsService,

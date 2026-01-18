@@ -1,4 +1,13 @@
-import { useState } from "react";
+﻿import { useState } from "react";
+import AccessTimeIcon from "@mui/icons-material/AccessTime";
+import AddIcon from "@mui/icons-material/Add";
+import BarChartIcon from "@mui/icons-material/BarChart";
+import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import DescriptionIcon from "@mui/icons-material/Description";
+import MenuBookIcon from "@mui/icons-material/MenuBook";
+import PeopleIcon from "@mui/icons-material/People";
+import SchoolIcon from "@mui/icons-material/School";
 import { ErrorState } from "@/components/shared/ErrorState";
 import { useAuth } from "@/contexts/AuthContext";
 import { useDeanStats, useDeanDepartments, useDeanCourseSections, type CourseSection } from "@/hooks/useUniversity";
@@ -9,17 +18,6 @@ import { DepartmentList } from "@/components/university/DepartmentList";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import {
-  BookOpen,
-  Users,
-  GraduationCap,
-  FileText,
-  Calendar,
-  CheckCircle2,
-  Clock,
-  BarChart3,
-  Plus,
-} from "lucide-react";
 import { format } from "date-fns";
 import { useTranslation } from "react-i18next";
 
@@ -39,11 +37,11 @@ export default function DeanDashboard() {
   const pendingApprovals: unknown[] = [];
 
   const statCards = [
-    { label: "Departments", value: facultyStats?.departments || 0, icon: BookOpen, color: "text-blue-600" },
-    { label: "Programs", value: 0, icon: FileText, color: "text-green-600" },
-    { label: "Active Courses", value: facultyStats?.courses || 0, icon: GraduationCap, color: "text-purple-600" },
-    { label: "Students", value: facultyStats?.students || 0, icon: Users, color: "text-orange-600" },
-    { label: "Academic Staff", value: facultyStats?.lecturers || 0, icon: Users, color: "text-cyan-600" },
+    { label: "Departments", value: facultyStats?.departments || 0, icon: MenuBookIcon, color: "text-blue-600" },
+    { label: "Programs", value: 0, icon: DescriptionIcon, color: "text-green-600" },
+    { label: "Active Courses", value: facultyStats?.courses || 0, icon: SchoolIcon, color: "text-purple-600" },
+    { label: "Students", value: facultyStats?.students || 0, icon: PeopleIcon, color: "text-orange-600" },
+    { label: "Academic Staff", value: facultyStats?.lecturers || 0, icon: PeopleIcon, color: "text-cyan-600" },
   ];
 
   return (
@@ -58,11 +56,11 @@ export default function DeanDashboard() {
         </div>
         <div className="flex gap-2">
           <Button variant="outline">
-            <BarChart3 className="mr-2 h-4 w-4" />
+            <BarChartIcon className="mr-2 h-4 w-4" />
             Faculty Reports
           </Button>
           <Button>
-            <Plus className="mr-2 h-4 w-4" />
+            <AddIcon className="mr-2 h-4 w-4" />
             Add Department
           </Button>
         </div>
@@ -100,7 +98,7 @@ export default function DeanDashboard() {
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
-                  <BookOpen className="h-5 w-5" />
+                  <MenuBookIcon className="h-5 w-5" />
                   Departments
                 </CardTitle>
                 <CardDescription>Academic departments in your faculty</CardDescription>
@@ -128,7 +126,7 @@ export default function DeanDashboard() {
                   </div>
                 ) : (
                   <div className="text-center py-8 text-muted-foreground">
-                    <BookOpen className="h-12 w-12 mx-auto mb-2 opacity-50" />
+                    <MenuBookIcon className="h-12 w-12 mx-auto mb-2 opacity-50" />
                     <p>No departments configured</p>
                     <Button variant="link">Add Department</Button>
                   </div>
@@ -140,7 +138,7 @@ export default function DeanDashboard() {
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
-                  <Clock className="h-5 w-5" />
+                  <AccessTimeIcon className="h-5 w-5" />
                   Pending Approvals
                 </CardTitle>
                 <CardDescription>Items requiring your attention</CardDescription>
@@ -152,7 +150,7 @@ export default function DeanDashboard() {
                   </div>
                 ) : (
                   <div className="text-center py-8 text-muted-foreground">
-                    <CheckCircle2 className="h-12 w-12 mx-auto mb-2 opacity-50 text-green-500" />
+                    <CheckCircleIcon className="h-12 w-12 mx-auto mb-2 opacity-50 text-green-500" />
                     <p>All caught up!</p>
                     <p className="text-sm">No pending approvals</p>
                   </div>
@@ -165,7 +163,7 @@ export default function DeanDashboard() {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <GraduationCap className="h-5 w-5" />
+                <SchoolIcon className="h-5 w-5" />
                 Current Semester Courses
               </CardTitle>
               <CardDescription>Active course sections and enrollment status</CardDescription>
@@ -213,7 +211,7 @@ export default function DeanDashboard() {
                 </div>
               ) : (
                 <div className="text-center py-8 text-muted-foreground">
-                  <GraduationCap className="h-12 w-12 mx-auto mb-2 opacity-50" />
+                  <SchoolIcon className="h-12 w-12 mx-auto mb-2 opacity-50" />
                   <p>No course sections for current semester</p>
                 </div>
               )}

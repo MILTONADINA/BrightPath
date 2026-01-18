@@ -256,7 +256,9 @@ export class OrganizationService {
     // 2. Call RPC to create Tenant & Base Roles
     if (dto.setupType === SetupType.GROUP) {
       // Group Signup
-      const result = await this.prisma.$queryRaw<any[]>`
+      const result = await this.prisma.$queryRaw<
+        { tenant_id?: string; organization_id?: string; message?: string }[]
+      >`
         SELECT * FROM initialize_tenant_for_group_signup(
           ${dto.orgName},
           ${countryCode},
@@ -272,7 +274,9 @@ export class OrganizationService {
       };
     } else {
       // Standalone Signup
-      const result = await this.prisma.$queryRaw<any[]>`
+      const result = await this.prisma.$queryRaw<
+        { tenant_id?: string; organization_id?: string; message?: string }[]
+      >`
         SELECT * FROM initialize_tenant_for_signup(
           ${dto.orgName},
           ${countryCode},

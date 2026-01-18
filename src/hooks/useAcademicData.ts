@@ -30,6 +30,7 @@ interface Term {
   tenant_id: string;
   academic_year_id: string;
   name: string;
+  term_number?: number;
   start_date: string;
   end_date: string;
   is_current: boolean;

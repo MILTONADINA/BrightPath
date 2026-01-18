@@ -1,160 +1,266 @@
-import * as React from "react"
-import * as SelectPrimitive from "@radix-ui/react-select"
-import KeyboardArrowDownIcon from "@mui/icons-material/KeyboardArrowDown"
-import KeyboardArrowUpIcon from "@mui/icons-material/KeyboardArrowUp"
-import CheckIcon from "@mui/icons-material/Check"
+/**
+ * Select Component
+ * Migrated from Radix UI to Material UI
+ * Provides shadcn/ui-like API while using pure MUI internally
+ */
 
-import { cn } from "@/lib/utils"
+import * as React from "react";
+import MuiFormControl from "@mui/material/FormControl";
+import MuiSelect from "@mui/material/Select";
+import MuiMenuItem from "@mui/material/MenuItem";
+import MuiInputLabel from "@mui/material/InputLabel";
+import KeyboardArrowDownIcon from "@mui/icons-material/KeyboardArrowDown";
+import { cn } from "@/lib/utils";
 
-const Select = SelectPrimitive.Root
+// Context for sharing select state and collecting items
+interface SelectItem {
+  value: string;
+  label: React.ReactNode;
+  disabled?: boolean;
+}
 
-const SelectGroup = SelectPrimitive.Group
+interface SelectContextValue {
+  value?: string;
+  onValueChange?: (value: string) => void;
+  registerItem: (item: SelectItem) => void;
+  items: SelectItem[];
+  placeholder?: string;
+  inputId?: string;
+  labelId?: string;
+  ariaLabel?: string;
+}
 
-const SelectValue = SelectPrimitive.Value
+const SelectContext = React.createContext<SelectContextValue>({
+  onValueChange: () => {},
+  registerItem: () => {},
+  items: [],
+});
 
-const SelectTrigger = React.forwardRef<
-    React.ElementRef<typeof SelectPrimitive.Trigger>,
-    React.ComponentPropsWithoutRef<typeof SelectPrimitive.Trigger>
->(({ className, children, ...props }, ref) => (
-    <SelectPrimitive.Trigger
-        ref={ref}
-        className={cn(
-            "flex h-10 w-full items-center justify-between rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 [&>span]:line-clamp-1",
-            className
-        )}
-        {...props}
-    >
+interface SelectProps {
+  children: React.ReactNode;
+  value?: string;
+  defaultValue?: string;
+  onValueChange?: (value: string) => void;
+  disabled?: boolean;
+}
+
+const Select = ({ children, value, defaultValue, onValueChange, disabled }: SelectProps) => {
+  const [internalValue, setInternalValue] = React.useState(defaultValue || "");
+  const [items, setItems] = React.useState<SelectItem[]>([]);
+  const [placeholder, setPlaceholder] = React.useState<string>("");
+  const [inputId, setInputId] = React.useState<string | undefined>();
+  const [labelId, setLabelId] = React.useState<string | undefined>();
+  const [ariaLabel, setAriaLabel] = React.useState<string | undefined>();
+  
+  const currentValue = value !== undefined ? value : internalValue;
+  
+  const handleChange = React.useCallback((newValue: string) => {
+    if (value === undefined) {
+      setInternalValue(newValue);
+    }
+    onValueChange?.(newValue);
+  }, [value, onValueChange]);
+
+  const registerItem = React.useCallback((item: SelectItem) => {
+    setItems(prev => {
+      if (prev.some(i => i.value === item.value)) return prev;
+      return [...prev, item];
+    });
+  }, []);
+
+  const contextValue = React.useMemo(() => ({
+    value: currentValue,
+    onValueChange: handleChange,
+    registerItem,
+    items,
+    placeholder,
+    inputId,
+    labelId,
+    ariaLabel,
+    setPlaceholder,
+    setInputId,
+    setLabelId,
+    setAriaLabel,
+  }), [currentValue, handleChange, registerItem, items, placeholder, inputId, labelId, ariaLabel]);
+  
+  return (
+    <SelectContext.Provider value={contextValue}>
+      <MuiFormControl fullWidth disabled={disabled} size="small">
         {children}
-        <SelectPrimitive.Icon asChild>
-            <KeyboardArrowDownIcon className="h-4 w-4 opacity-50" />
-        </SelectPrimitive.Icon>
-    </SelectPrimitive.Trigger>
-))
-SelectTrigger.displayName = SelectPrimitive.Trigger.displayName
-
-const SelectScrollUpButton = React.forwardRef<
-    React.ElementRef<typeof SelectPrimitive.ScrollUpButton>,
-    React.ComponentPropsWithoutRef<typeof SelectPrimitive.ScrollUpButton>
->(({ className, ...props }, ref) => (
-    <SelectPrimitive.ScrollUpButton
-        ref={ref}
-        className={cn(
-            "flex cursor-default items-center justify-center py-1",
-            className
-        )}
-        {...props}
-    >
-        <KeyboardArrowUpIcon className="h-4 w-4" />
-    </SelectPrimitive.ScrollUpButton>
-))
-SelectScrollUpButton.displayName = SelectPrimitive.ScrollUpButton.displayName
-
-const SelectScrollDownButton = React.forwardRef<
-    React.ElementRef<typeof SelectPrimitive.ScrollDownButton>,
-    React.ComponentPropsWithoutRef<typeof SelectPrimitive.ScrollDownButton>
->(({ className, ...props }, ref) => (
-    <SelectPrimitive.ScrollDownButton
-        ref={ref}
-        className={cn(
-            "flex cursor-default items-center justify-center py-1",
-            className
-        )}
-        {...props}
-    >
-        <KeyboardArrowDownIcon className="h-4 w-4" />
-    </SelectPrimitive.ScrollDownButton>
-))
-SelectScrollDownButton.displayName =
-    SelectPrimitive.ScrollDownButton.displayName
-
-const SelectContent = React.forwardRef<
-    React.ElementRef<typeof SelectPrimitive.Content>,
-    React.ComponentPropsWithoutRef<typeof SelectPrimitive.Content>
->(({ className, children, position = "popper", ...props }, ref) => (
-    <SelectPrimitive.Portal>
-        <SelectPrimitive.Content
-            ref={ref}
-            className={cn(
-                "relative z-50 max-h-96 min-w-[8rem] overflow-hidden rounded-md border bg-popover text-popover-foreground shadow-md data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2",
-                position === "popper" &&
-                "data-[side=bottom]:translate-y-1 data-[side=left]:-translate-x-1 data-[side=right]:translate-x-1 data-[side=top]:-translate-y-1",
-                className
-            )}
-            position={position}
-            {...props}
+        {/* Render the actual MUI Select with collected items */}
+        <MuiSelect
+          id={inputId}
+          labelId={labelId}
+          value={currentValue || ""}
+          onChange={(e) => handleChange(e.target.value as string)}
+          displayEmpty
+          IconComponent={KeyboardArrowDownIcon}
+          inputProps={{
+            "aria-label": ariaLabel,
+          }}
+          renderValue={(selected) => {
+            if (!selected) {
+              return <span style={{ opacity: 0.5 }}>{placeholder || "Select..."}</span>;
+            }
+            const item = items.find(i => i.value === selected);
+            return item?.label || selected;
+          }}
+          sx={{
+            "& .MuiSelect-select": {
+              display: "flex",
+              alignItems: "center",
+            },
+          }}
         >
-            <SelectScrollUpButton />
-            <SelectPrimitive.Viewport
-                className={cn(
-                    "p-1",
-                    position === "popper" &&
-                    "h-[var(--radix-select-trigger-height)] w-full min-w-[var(--radix-select-trigger-width)]"
-                )}
+          {items.map((item) => (
+            <MuiMenuItem 
+              key={item.value} 
+              value={item.value}
+              disabled={item.disabled}
             >
-                {children}
-            </SelectPrimitive.Viewport>
-            <SelectScrollDownButton />
-        </SelectPrimitive.Content>
-    </SelectPrimitive.Portal>
-))
-SelectContent.displayName = SelectPrimitive.Content.displayName
+              {item.label}
+            </MuiMenuItem>
+          ))}
+        </MuiSelect>
+      </MuiFormControl>
+    </SelectContext.Provider>
+  );
+};
 
-const SelectLabel = React.forwardRef<
-    React.ElementRef<typeof SelectPrimitive.Label>,
-    React.ComponentPropsWithoutRef<typeof SelectPrimitive.Label>
->(({ className, ...props }, ref) => (
-    <SelectPrimitive.Label
-        ref={ref}
-        className={cn("py-1.5 pl-8 pr-2 text-sm font-semibold", className)}
-        {...props}
-    />
-))
-SelectLabel.displayName = SelectPrimitive.Label.displayName
+const SelectGroup = ({ children }: { children: React.ReactNode }) => (
+  <>{children}</>
+);
 
-const SelectItem = React.forwardRef<
-    React.ElementRef<typeof SelectPrimitive.Item>,
-    React.ComponentPropsWithoutRef<typeof SelectPrimitive.Item>
->(({ className, children, ...props }, ref) => (
-    <SelectPrimitive.Item
-        ref={ref}
-        className={cn(
-            "relative flex w-full cursor-default select-none items-center rounded-sm py-1.5 pl-8 pr-2 text-sm outline-none focus:bg-accent focus:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
-            className
-        )}
-        {...props}
+interface SelectValueProps {
+  placeholder?: string;
+}
+
+const SelectValue = ({ placeholder }: SelectValueProps) => {
+  const context = React.useContext(SelectContext);
+  // Just register placeholder - the actual select rendering happens in Select
+  React.useEffect(() => {
+    if (placeholder && 'setPlaceholder' in context) {
+      (context as { setPlaceholder: (p: string) => void }).setPlaceholder(placeholder);
+    }
+  }, [placeholder, context]);
+  return null; // Don't render anything - placeholder is in MuiSelect renderValue
+};
+
+interface SelectTriggerProps extends React.HTMLAttributes<HTMLDivElement> {
+  children: React.ReactNode;
+  className?: string;
+  id?: string;
+  "aria-label"?: string;
+  "aria-labelledby"?: string;
+}
+
+const SelectTrigger = React.forwardRef<HTMLDivElement, SelectTriggerProps>(
+  ({ children, id, "aria-label": ariaLabel, "aria-labelledby": ariaLabelledBy }, _ref) => {
+    const context = React.useContext(SelectContext);
+    
+    // Register trigger props
+    React.useEffect(() => {
+      if (id && 'setInputId' in context) {
+        (context as { setInputId: (id: string) => void }).setInputId(id);
+      }
+      if (ariaLabel && 'setAriaLabel' in context) {
+        (context as { setAriaLabel: (l: string) => void }).setAriaLabel(ariaLabel);
+      }
+      if (ariaLabelledBy && 'setLabelId' in context) {
+        (context as { setLabelId: (l: string) => void }).setLabelId(ariaLabelledBy);
+      }
+    }, [id, ariaLabel, ariaLabelledBy, context]);
+    
+    // Process children to extract placeholder
+    React.Children.forEach(children, (child) => {
+      // Child processing is handled by SelectValue
+    });
+    
+    return null; // Don't render - the MuiSelect is rendered in Select parent
+  }
+);
+SelectTrigger.displayName = "SelectTrigger";
+
+const SelectScrollUpButton = () => null;
+const SelectScrollDownButton = () => null;
+
+interface SelectContentProps {
+  children: React.ReactNode;
+  className?: string;
+  position?: "popper" | "item-aligned";
+}
+
+const SelectContent = React.forwardRef<HTMLDivElement, SelectContentProps>(
+  ({ children }) => {
+    // Just render children to allow SelectItems to register themselves
+    return <>{children}</>;
+  }
+);
+SelectContent.displayName = "SelectContent";
+
+interface SelectLabelProps {
+  children: React.ReactNode;
+  className?: string;
+}
+
+const SelectLabel = React.forwardRef<HTMLLabelElement, SelectLabelProps>(
+  ({ className, children, ...props }, ref) => (
+    <MuiInputLabel
+      ref={ref}
+      className={cn("py-1.5 pl-8 pr-2 text-sm font-semibold", className)}
+      {...props}
     >
-        <span className="absolute left-2 flex h-3.5 w-3.5 items-center justify-center">
-            <SelectPrimitive.ItemIndicator>
-                <CheckIcon className="h-4 w-4" />
-            </SelectPrimitive.ItemIndicator>
-        </span>
+      {children}
+    </MuiInputLabel>
+  )
+);
+SelectLabel.displayName = "SelectLabel";
 
-        <SelectPrimitive.ItemText>{children}</SelectPrimitive.ItemText>
-    </SelectPrimitive.Item>
-))
-SelectItem.displayName = SelectPrimitive.Item.displayName
+interface SelectItemProps {
+  children: React.ReactNode;
+  value: string;
+  disabled?: boolean;
+  className?: string;
+}
 
-const SelectSeparator = React.forwardRef<
-    React.ElementRef<typeof SelectPrimitive.Separator>,
-    React.ComponentPropsWithoutRef<typeof SelectPrimitive.Separator>
->(({ className, ...props }, ref) => (
-    <SelectPrimitive.Separator
-        ref={ref}
-        className={cn("-mx-1 my-1 h-px bg-muted", className)}
-        {...props}
+const SelectItem = React.forwardRef<HTMLLIElement, SelectItemProps>(
+  ({ children, value, disabled }, _ref) => {
+    const { registerItem } = React.useContext(SelectContext);
+    
+    // Register this item with the parent Select
+    React.useEffect(() => {
+      registerItem({ value, label: children, disabled });
+    }, [value, children, disabled, registerItem]);
+    
+    return null; // Don't render - items are rendered by MuiSelect in parent
+  }
+);
+SelectItem.displayName = "SelectItem";
+
+interface SelectSeparatorProps {
+  className?: string;
+}
+
+const SelectSeparator = React.forwardRef<HTMLHRElement, SelectSeparatorProps>(
+  ({ className, ...props }, ref) => (
+    <hr
+      ref={ref}
+      className={cn("-mx-1 my-1 h-px bg-muted", className)}
+      {...props}
     />
-))
-SelectSeparator.displayName = SelectPrimitive.Separator.displayName
+  )
+);
+SelectSeparator.displayName = "SelectSeparator";
 
 export {
-    Select,
-    SelectGroup,
-    SelectValue,
-    SelectTrigger,
-    SelectContent,
-    SelectLabel,
-    SelectItem,
-    SelectSeparator,
-    SelectScrollUpButton,
-    SelectScrollDownButton,
-}
+  Select,
+  SelectGroup,
+  SelectValue,
+  SelectTrigger,
+  SelectContent,
+  SelectLabel,
+  SelectItem,
+  SelectSeparator,
+  SelectScrollUpButton,
+  SelectScrollDownButton,
+};

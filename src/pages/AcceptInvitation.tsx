@@ -12,6 +12,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { useInvitation, useAcceptInvitation } from "@/hooks/useSetup";
 
 const setupSchema = z.object({
   password: z.string().min(8, "Password must be at least 8 characters"),
@@ -21,75 +22,33 @@ const setupSchema = z.object({
   path: ["confirmPassword"],
 });
 
-export default function AcceptInvitation() {
+  export default function AcceptInvitation() {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const token = searchParams.get("token");
 
-  const [loading, setLoading] = useState(true);
-  const [invitation, setInvitation] = useState<{
-    id: string;
-    tenant_id: string;
-    invited_by: string;
-    username: string;
-    display_name: string;
-    email: string | null;
-    phone: string | null;
-    role: string;
-    department_id: string | null;
-    class_id: string | null;
-    status: string;
-    invitation_token: string;
-    expires_at: string;
-    accepted_at: string | null;
-    created_at: string;
-    tenant_note: string | null;
-  } | null>(null);
+  // Use hook for data fetching
+  const { data: invitation, isLoading: loading, error: loadError } = useInvitation(token);
+  const { mutateAsync: acceptInvitation } = useAcceptInvitation();
+
   const [error, setError] = useState<string | null>(null);
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [validationErrors, setValidationErrors] = useState<Record<string, string>>({});
 
-  const loadInvitation = useCallback(async () => {
-    try {
-      const { data, error } = await supabase
-        .from("user_invitations_v2")
-        .select("id, tenant_id, invited_by, username, display_name, email, phone, role, department_id, class_id, status, invitation_token, expires_at, accepted_at, created_at, tenant_note")
-        .eq("invitation_token", token)
-        .eq("status", "pending")
-        .single();
-
-      if (error || !data) {
-        setError("Invitation not found or already used");
-        setLoading(false);
-        return;
-      }
-
-      // Check expiration
-      if (new Date(data.expires_at) < new Date()) {
-        setError("This invitation has expired");
-        setLoading(false);
-        return;
-      }
-
-      setInvitation(data);
-      setLoading(false);
-    } catch (err: unknown) {
-      setError("Failed to load invitation");
-      setLoading(false);
-    }
-  }, [token]);
-
   useEffect(() => {
     if (!token) {
       setError("Invalid invitation link");
-      setLoading(false);
-      return;
+    } else if (loadError) {
+      setError("Invitation not found or invalid");
+    } else if (invitation) {
+      // Check expiration
+      if (new Date(invitation.expires_at) < new Date()) {
+        setError("This invitation has expired");
+      }
     }
-
-    loadInvitation();
-  }, [token, loadInvitation]);
+  }, [token, loadError, invitation]);
 
   const handleAccept = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -101,7 +60,7 @@ export default function AcceptInvitation() {
     } catch (err) {
       if (err instanceof z.ZodError) {
         const errors: Record<string, string> = {};
-        err.errors.forEach((error) => {
+        err.issues.forEach((error) => {
           if (error.path[0]) {
             errors[error.path[0].toString()] = error.message;
           }
@@ -146,21 +105,21 @@ export default function AcceptInvitation() {
       // Step 2: Use RPC function to securely accept invitation
       // This handles profile creation, role assignment, and invitation status update
       // all in a single atomic transaction
-      const { data: acceptResult, error: acceptError } = await supabase.rpc(
-        'accept_user_invitation',
-        {
-          p_invitation_token: invitation!.invitation_token,
-          p_user_id: authData.user.id,
-        }
-      );
-
-      if (acceptError) {
+      try {
+        await acceptInvitation({
+          token: invitation!.invitation_token,
+          userId: authData.user.id,
+        });
+      } catch (acceptError: unknown) {
+        const error = acceptError as { message: string };
         const { prodConsole } = await import("@/lib/production-logger");
-        prodConsole.error("Invitation acceptance error:", acceptError);
-        setError(`Failed to accept invitation: ${acceptError.message}`);
+        prodConsole.error("Invitation acceptance error:", error);
+        setError(`Failed to accept invitation: ${error.message}`);
         setSubmitting(false);
         return;
       }
+
+
 
       toast.success("Account created successfully!");
 
@@ -185,7 +144,7 @@ export default function AcceptInvitation() {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-primary/10 to-primary/5">
+      <div className="min-h-screen flex items-center justify-center bg-linear-to-br from-primary/10 to-primary/5">
         <Card className="w-full max-w-md">
           <CardContent className="flex items-center justify-center py-12">
             <CircularProgress className="h-8 w-8 animate-spin text-primary" />
@@ -197,7 +156,7 @@ export default function AcceptInvitation() {
 
   if (error) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-primary/10 to-primary/5 p-4">
+      <div className="min-h-screen flex items-center justify-center bg-linear-to-br from-primary/10 to-primary/5 p-4">
         <Card className="w-full max-w-md">
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-destructive">
@@ -221,8 +180,10 @@ export default function AcceptInvitation() {
     );
   }
 
+  if (!invitation) return null;
+
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-primary/10 to-primary/5 p-4">
+    <div className="min-h-screen flex items-center justify-center bg-linear-to-br from-primary/10 to-primary/5 p-4">
       <Card className="w-full max-w-md">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">

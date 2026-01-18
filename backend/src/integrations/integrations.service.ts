@@ -117,7 +117,7 @@ export class IntegrationsService {
 
     try {
       const decrypted = this.decrypt(settings.config_encrypted);
-      return JSON.parse(decrypted);
+      return JSON.parse(decrypted) as Record<string, unknown>;
     } catch (e) {
       this.logger.error('Decryption failed', e);
       return null;
@@ -129,8 +129,13 @@ export class IntegrationsService {
     type: string,
     provider: string,
     credentials?: Record<string, unknown>,
-  ) {
-    const creds =
+  ): Promise<{
+    success: boolean;
+    message?: string;
+    error?: string;
+    details?: Record<string, unknown>;
+  }> {
+    const creds: Record<string, unknown> | null =
       credentials || (await this.getCredentials(tenantId, type, provider));
     if (!creds)
       throw new BadRequestException('No credentials provided or found');
@@ -150,7 +155,12 @@ export class IntegrationsService {
     throw new BadRequestException(`Unknown integration type: ${type}`);
   }
 
-  private async testMpesa(creds: Record<string, unknown>) {
+  private async testMpesa(creds: Record<string, unknown>): Promise<{
+    success: boolean;
+    message?: string;
+    error?: string;
+    details?: Record<string, unknown>;
+  }> {
     // Safaricom sandbox auth URL or Prod
     const { consumerKey, consumerSecret, isSandbox } = creds as {
       consumerKey: string;
@@ -169,7 +179,7 @@ export class IntegrationsService {
         'base64',
       );
       const response = await firstValueFrom(
-        this.httpService.get(url, {
+        this.httpService.get<{ access_token?: string }>(url, {
           headers: { Authorization: `Basic ${auth}` },
         }),
       );
@@ -181,7 +191,11 @@ export class IntegrationsService {
           details: { access_token: '***' },
         };
       }
-    } catch (e) {
+    } catch (err: unknown) {
+      const e = err as {
+        response?: { data?: { errorMessage?: string } };
+        message?: string;
+      };
       const errorMsg =
         e.response?.data?.errorMessage || e.message || 'Unknown error';
       this.logger.error(`MPesa connection check failed: ${errorMsg}`);
@@ -193,7 +207,12 @@ export class IntegrationsService {
     };
   }
 
-  private async testStripe(creds: Record<string, unknown>) {
+  private async testStripe(creds: Record<string, unknown>): Promise<{
+    success: boolean;
+    message?: string;
+    error?: string;
+    details?: Record<string, unknown>;
+  }> {
     const secret_key = creds.secret_key as string;
     if (!secret_key) return { success: false, error: 'Missing secret key' };
 
@@ -211,10 +230,14 @@ export class IntegrationsService {
         return {
           success: true,
           message: 'Stripe Connection Successful',
-          details: { account_id: '***' }, // Ideally get account ID if available from another endpoint, balance is neutral
+          details: { account_id: '***' },
         };
       }
-    } catch (e) {
+    } catch (err: unknown) {
+      const e = err as {
+        response?: { data?: { error?: { message?: string } } };
+        message?: string;
+      };
       const errorMsg =
         e.response?.data?.error?.message || e.message || 'Unknown error';
       this.logger.error(`Stripe connection check failed: ${errorMsg}`);

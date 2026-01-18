@@ -1,4 +1,8 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
+import EmojiEventsIcon from "@mui/icons-material/EmojiEvents";
+import GridViewIcon from "@mui/icons-material/GridView";
+import PeopleIcon from "@mui/icons-material/People";
+import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import { ErrorState } from "@/components/shared/ErrorState";
 import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '@/contexts/AuthContext';
@@ -8,13 +12,6 @@ import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { 
-  LayoutGrid, 
-  Trophy,
-  TrendingUp,
-  Users,
-  Award
-} from 'lucide-react';
 import {
   fetchFormStreams,
   fetchFormRankingHistory,
@@ -88,7 +85,7 @@ const FormStreaming: React.FC = () => {
       <div className="flex flex-col md:flex-row md:items-center md:justify-between">
         <div>
           <h1 className="text-3xl font-bold tracking-tight flex items-center gap-2">
-            <LayoutGrid className="h-8 w-8 text-blue-500" />
+            <GridViewIcon className="h-8 w-8 text-blue-500" />
             Form Streaming & Rankings
           </h1>
           <p className="text-muted-foreground">
@@ -149,15 +146,15 @@ const FormStreaming: React.FC = () => {
       <Tabs defaultValue="streams">
         <TabsList>
           <TabsTrigger value="streams">
-            <Users className="h-4 w-4 mr-2" />
+            <PeopleIcon className="h-4 w-4 mr-2" />
             Streams
           </TabsTrigger>
           <TabsTrigger value="rankings">
-            <Trophy className="h-4 w-4 mr-2" />
+            <EmojiEventsIcon className="h-4 w-4 mr-2" />
             Rankings
           </TabsTrigger>
           <TabsTrigger value="combinations">
-            <Award className="h-4 w-4 mr-2" />
+            <EmojiEventsIcon className="h-4 w-4 mr-2" />
             Subject Combinations
           </TabsTrigger>
         </TabsList>
@@ -214,7 +211,7 @@ const FormStreaming: React.FC = () => {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <TrendingUp className="h-5 w-5" />
+                <TrendingUpIcon className="h-5 w-5" />
                 Form {selectedForm} Rankings
               </CardTitle>
             </CardHeader>
@@ -238,7 +235,7 @@ const FormStreaming: React.FC = () => {
                     {rankings?.slice(0, 20).map((ranking: FormStudentRanking, index: number) => (
                       <TableRow key={ranking.id}>
                         <TableCell className="font-bold">
-                          {index === 0 && <Trophy className="h-4 w-4 inline text-yellow-500 mr-1" />}
+                          {index === 0 && <EmojiEventsIcon className="h-4 w-4 inline text-yellow-500 mr-1" />}
                           {index + 1}
                         </TableCell>
                         <TableCell>

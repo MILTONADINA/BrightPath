@@ -11,7 +11,7 @@ import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import MailIcon from "@mui/icons-material/Mail";
 import SmartphoneIcon from "@mui/icons-material/Smartphone";
 import VpnKeyIcon from "@mui/icons-material/VpnKey";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -23,20 +23,22 @@ import { FeatureGate } from "@/components/ui/FeatureGate";
 import { toast } from "sonner";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "@/contexts/AuthContext";
-import { backendApi } from "@/lib/backend-api";
 import { useAPIKeys } from "@/hooks/useAPIKeys";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { SMSConfigDialog } from "@/components/integrations/SMSConfigDialog";
 import { WhatsAppConfigDialog } from "@/components/integrations/WhatsAppConfigDialog";
 import { SSOConfigDialog } from "@/components/integrations/SSOConfigDialog";
 import { EmailConfigDialog } from "@/components/integrations/EmailConfigDialog";
+import {
+  useMpesaSettings,
+  useSaveMpesaSettings,
+  useTestMpesaConnection
+} from "@/hooks/useIntegrations";
 
 export default function Integrations() {
   const { t } = useTranslation();
   const { profile } = useAuth();
   const queryClient = useQueryClient();
-  const [isTesting, setIsTesting] = useState(false);
-  const [isSaving, setIsSaving] = useState(false);
   const [isRegenerating, setIsRegenerating] = useState<string | null>(null);
   const [smsDialogOpen, setSmsDialogOpen] = useState(false);
   const [whatsappDialogOpen, setWhatsappDialogOpen] = useState(false);
@@ -54,22 +56,7 @@ export default function Integrations() {
   });
 
   // Load existing M-Pesa settings
-  const { data: mpesaSettings, isLoading: isLoadingMpesa } = useQuery({
-    queryKey: ["mpesa-settings", profile?.tenant_id],
-    queryFn: async () => {
-      if (!profile?.tenant_id) return null;
-
-      const { data, error } = await supabase
-        .from("mpesa_settings")
-        .select("id, shortcode, consumer_key, consumer_secret, passkey, environment, is_enabled")
-        .eq("tenant_id", profile.tenant_id)
-        .maybeSingle();
-
-      if (error && error.code !== "PGRST116") throw error;
-      return data;
-    },
-    enabled: !!profile?.tenant_id,
-  });
+  const { data: mpesaSettings, isLoading: isLoadingMpesa } = useMpesaSettings();
 
   useEffect(() => {
     if (mpesaSettings) {
@@ -79,7 +66,7 @@ export default function Integrations() {
         consumer_secret: mpesaSettings.consumer_secret || "",
         passkey: mpesaSettings.passkey || "",
         is_sandbox: mpesaSettings.environment === 'sandbox',
-        is_enabled: !!mpesaSettings.is_enabled, // ensure boolean
+        is_enabled: !!mpesaSettings.is_enabled,
       });
     }
   }, [mpesaSettings]);
@@ -89,92 +76,36 @@ export default function Integrations() {
   const productionKey = apiKeys?.find((k) => k.name.toLowerCase().includes("production") && k.is_active);
   const testKey = apiKeys?.find((k) => k.name.toLowerCase().includes("test") && k.is_active);
 
-  const handleTestConnection = async () => {
+  // Test Connection Hook
+  const testConnectionMutation = useTestMpesaConnection();
+
+  const handleTestConnection = () => {
     if (!mpesaForm.shortcode || !mpesaForm.consumer_key || !mpesaForm.consumer_secret) {
       toast.error("Please fill in all required M-Pesa credentials");
       return;
     }
 
-    setIsTesting(true);
-    try {
-      const { data, error } = await supabase.functions.invoke("test-mpesa-connection", {
-        body: {
-          shortcode: mpesaForm.shortcode,
-          consumer_key: mpesaForm.consumer_key,
-          consumer_secret: mpesaForm.consumer_secret,
-          is_sandbox: mpesaForm.is_sandbox,
-        },
-      });
-
-      if (error) throw error;
-
-      if (data?.success) {
-        toast.success("M-Pesa connection test successful!");
-      } else {
-        toast.error(`Connection test failed: ${data?.error || "Unknown error"}`);
-      }
-    } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : "Connection test failed";
-      const { prodConsole } = await import("@/lib/production-logger");
-      prodConsole.error("M-Pesa connection test error:", error);
-      toast.error(`Connection test failed: ${errorMessage}`);
-    } finally {
-      setIsTesting(false);
-    }
+    testConnectionMutation.mutate({
+      shortcode: mpesaForm.shortcode,
+      consumer_key: mpesaForm.consumer_key,
+      consumer_secret: mpesaForm.consumer_secret,
+      is_sandbox: mpesaForm.is_sandbox,
+    });
   };
 
-  const saveMpesaMutation = useMutation({
-    mutationFn: async (formData: typeof mpesaForm) => {
-      if (!profile?.tenant_id) throw new Error("Tenant information not found");
+  // Save Settings Hook
+  const saveMpesaMutation = useSaveMpesaSettings();
 
-      const payload = {
-        tenant_id: profile.tenant_id,
-        shortcode: formData.shortcode.trim(),
-        consumer_key: formData.consumer_key.trim(),
-        consumer_secret: formData.consumer_secret.trim(),
-        passkey: formData.passkey.trim(),
-        environment: formData.is_sandbox ? 'sandbox' : 'production',
-        is_enabled: formData.is_enabled,
-        // callback_url removed from column, managed by logic
-      };
-
-      if (mpesaSettings?.id) {
-        const { error } = await supabase
-          .from("mpesa_settings")
-          .update(payload)
-          .eq("id", mpesaSettings.id);
-        if (error) throw error;
-      } else {
-        // Use backend API for M-Pesa settings
-        await backendApi.post("/integrations/mpesa", payload);
-        if (error) throw error;
-      }
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["mpesa-settings", profile?.tenant_id] });
-      toast.success("M-Pesa configuration saved successfully");
-    },
-    onError: async (error: Error) => {
-      const { prodConsole } = await import("@/lib/production-logger");
-      prodConsole.error("Failed to save M-Pesa configuration:", error);
-      toast.error(`Failed to save configuration: ${error.message}`);
-    },
-  });
-
-  const handleSaveConfiguration = async () => {
+  const handleSaveConfiguration = () => {
     if (!mpesaForm.shortcode || !mpesaForm.consumer_key || !mpesaForm.consumer_secret || !mpesaForm.passkey) {
       toast.error("Please fill in all required fields");
       return;
     }
 
-    setIsSaving(true);
-    try {
-      await saveMpesaMutation.mutateAsync(mpesaForm);
-    } catch (error) {
-      // Error handled in mutation
-    } finally {
-      setIsSaving(false);
-    }
+    saveMpesaMutation.mutate({
+      formData: mpesaForm,
+      existingId: mpesaSettings?.id
+    });
   };
 
   const handleRegenerateKey = async (keyType: "production" | "test") => {
@@ -188,37 +119,34 @@ export default function Integrations() {
       // Revoke existing key if it exists
       const existingKey = keyType === "production" ? productionKey : testKey;
       if (existingKey) {
-        revokeAPIKey(existingKey.id);
+        await revokeAPIKey(existingKey.id);
       }
 
       // Create new key
       const keyName = `${keyType === "production" ? "Production" : "Test"} API Key`;
-      const { data, error } = await supabase.rpc("create_api_key", {
+      await createAPIKey({
         name: keyName,
-        permissions: ["read", "write"],
+        permissions: ["read", "write"], // Standard permissions, adjust if needed
         rate_limit: 1000,
       });
 
-      if (error) throw error;
-
       queryClient.invalidateQueries({ queryKey: ["api-keys"] });
-      toast.success(`${keyType === "production" ? "Production" : "Test"} API key regenerated successfully`);
+      // Success toast is handled by the hook
     } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : "Failed to regenerate API key";
-      const { prodConsole } = await import("@/lib/production-logger");
-      prodConsole.error("Failed to regenerate API key:", error);
-      toast.error(`Failed to regenerate API key: ${errorMessage}`);
+       // Error toast handled by hooks mostly, but we can log if needed
+       console.error("API Key regeneration error", error);
     } finally {
       setIsRegenerating(null);
     }
   };
+
   const integrations = [
     {
       id: 'mpesa',
       name: 'M-Pesa',
       description: 'Accept fee payments via M-Pesa',
       icon: SmartphoneIcon,
-      status: 'inactive',
+      status: mpesaSettings?.is_enabled ? 'active' : 'inactive',
       color: 'text-green-600',
     },
     {
@@ -406,15 +334,15 @@ export default function Integrations() {
                 />
               </div>
               <div className="flex gap-2">
-                <Button onClick={handleTestConnection} disabled={isTesting || !mpesaForm.shortcode || !mpesaForm.consumer_key || !mpesaForm.consumer_secret}>
-                  {isTesting ? "Testing..." : "Test Connection"}
+                <Button onClick={handleTestConnection} disabled={testConnectionMutation.isPending || !mpesaForm.shortcode || !mpesaForm.consumer_key || !mpesaForm.consumer_secret}>
+                  {testConnectionMutation.isPending ? "Testing..." : "Test Connection"}
                 </Button>
                 <Button
                   variant="outline"
                   onClick={handleSaveConfiguration}
-                  disabled={isSaving || saveMpesaMutation.isPending}
+                  disabled={saveMpesaMutation.isPending}
                 >
-                  {isSaving || saveMpesaMutation.isPending ? "Saving..." : "Save Configuration"}
+                  {saveMpesaMutation.isPending ? "Saving..." : "Save Configuration"}
                 </Button>
               </div>
             </>

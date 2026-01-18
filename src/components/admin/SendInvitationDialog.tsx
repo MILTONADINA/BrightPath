@@ -24,7 +24,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { createInvitation } from "@/lib/auth/invitations";
+import { createInvitation } from "@/lib/api/invitations";
 
 // Validation schema
 const invitationSchema = z.object({
@@ -137,7 +137,7 @@ export function SendInvitationDialog({
     } catch (error) {
       if (error instanceof z.ZodError) {
         const errors: Record<string, string> = {};
-        error.errors.forEach((zodError) => {
+        error.issues.forEach((zodError) => {
           if (zodError.path[0]) {
             errors[zodError.path[0].toString()] = zodError.message;
           }

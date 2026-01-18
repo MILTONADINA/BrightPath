@@ -1,9 +1,9 @@
 /**
- * Usage Tracking and Quota Management
+ * Usage Tracking and Quota Management - Backend-First Architecture
  * Non-PII tracking of feature usage against limits
  */
 
-import { supabase } from "@/integrations/supabase/client";
+import { backendApi } from "@/lib/api/backendApi";
 import { getPlanLimit, type PlanCode, type LimitPeriod } from "./planMatrix";
 
 export interface UsageRecord {
@@ -90,17 +90,40 @@ export async function checkQuota(
 
   const { start, end } = getPeriodBoundaries(limitDef.period);
 
-  // Get current usage
-  const { data: usage, error } = await supabase
-    .from("usage_counters")
-    .select("current_value")
-    .eq("tenant_id", tenantId)
-    .eq("counter_key", featureKey)
-    .gte("period_start", start.toISOString())
-    .lte("period_end", end.toISOString())
-    .maybeSingle();
+  try {
+    const { data } = await backendApi.get<{ current_value: number } | null>('/billing/usage/current', {
+      params: {
+        tenantId,
+        featureKey,
+        periodStart: start.toISOString(),
+        periodEnd: end.toISOString()
+      }
+    });
 
-  if (error) {
+    const currentUsage = data?.current_value || 0;
+    const available = limitDef.value - currentUsage;
+
+    if (currentUsage + increment <= limitDef.value) {
+      return {
+        allowed: true,
+        unlimited: false,
+        limit: limitDef.value,
+        current: currentUsage,
+        available,
+        percent_used: Math.round((currentUsage / limitDef.value) * 100),
+      };
+    }
+
+    return {
+      allowed: false,
+      unlimited: false,
+      limit: limitDef.value,
+      current: currentUsage,
+      available: Math.max(0, available),
+      percent_used: 100,
+      reason: `Quota exceeded for ${featureKey}. Limit: ${limitDef.value} ${limitDef.unit || "uses"}/${limitDef.period}`,
+    };
+  } catch (error) {
     const { prodConsole } = await import("@/lib/production-logger");
     prodConsole.error("Error checking quota:", error);
     return {
@@ -109,30 +132,6 @@ export async function checkQuota(
       reason: "Error checking usage quota",
     };
   }
-
-  const currentUsage = usage?.current_value || 0;
-  const available = limitDef.value - currentUsage;
-
-  if (currentUsage + increment <= limitDef.value) {
-    return {
-      allowed: true,
-      unlimited: false,
-      limit: limitDef.value,
-      current: currentUsage,
-      available,
-      percent_used: Math.round((currentUsage / limitDef.value) * 100),
-    };
-  }
-
-  return {
-    allowed: false,
-    unlimited: false,
-    limit: limitDef.value,
-    current: currentUsage,
-    available: Math.max(0, available),
-    percent_used: 100,
-    reason: `Quota exceeded for ${featureKey}. Limit: ${limitDef.value} ${limitDef.unit || "uses"}/${limitDef.period}`,
-  };
 }
 
 /**
@@ -152,49 +151,16 @@ export async function incrementUsage(
     return { success: true };
   }
 
-  const { start, end } = getPeriodBoundaries(limitDef.period);
-
   try {
-    // Check for idempotency (avoid double counting)
-    if (requestId) {
-      const { data: existing, error: checkError } = await supabase
-        .from("usage_events")
-        .select("id")
-        .eq("tenant_id", tenantId)
-        .eq("feature_key", featureKey)
-        .eq("request_id", requestId)
-        .maybeSingle();
+    const { data } = await backendApi.post<{ success: boolean; error?: string }>('/billing/usage/increment', {
+      tenantId,
+      featureKey,
+      increment,
+      requestId
+    });
 
-      if (!checkError && existing) {
-        // Already counted
-        return { success: true };
-      }
-    }
-
-    // Use RPC function to increment atomically
-    const { data, error: rpcError } = await (supabase as Record<string, unknown>).rpc(
-      "increment_usage_counter",
-      {
-        p_tenant_id: tenantId,
-        p_counter_key: featureKey,
-        p_increment: increment,
-      }
-    );
-
-    if (rpcError || !data?.success) {
-      const { prodConsole } = await import("@/lib/production-logger");
-      prodConsole.error("Error incrementing usage:", rpcError || data?.error);
-      return { success: false, error: rpcError?.message || data?.error || "Unknown error" };
-    }
-
-    // Log event for idempotency
-    if (requestId) {
-      await supabase.from("usage_events").insert({
-        tenant_id: tenantId,
-        feature_key: featureKey,
-        request_id: requestId,
-        increment,
-      } as Record<string, unknown>);
+    if (!data?.success) {
+      return { success: false, error: data?.error || "Unknown error" };
     }
 
     return { success: true };
@@ -215,30 +181,31 @@ export async function getUsageSummary(
   tenantId: string,
   planCode: PlanCode
 ): Promise<Array<{ featureKey: string; current: number; limit: number | null; percentUsed: number }>> {
-  const { data: counters, error } = await supabase
-    .from("usage_counters")
-    .select("counter_key, current_value")
-    .eq("tenant_id", tenantId)
-    .gte("period_end", new Date().toISOString());
+  try {
+    const { data } = await backendApi.get<Array<{ counter_key: string; current_value: number }>>(
+      '/billing/usage/summary',
+      { params: { tenantId } }
+    );
 
-  if (error || !counters) {
+    if (!data) return [];
+
+    return data.map((counter) => {
+      const limitDef = getPlanLimit(planCode, counter.counter_key);
+      const limit = limitDef?.value || null;
+      const percentUsed = limit ? Math.round((counter.current_value / limit) * 100) : 0;
+
+      return {
+        featureKey: counter.counter_key,
+        current: counter.current_value,
+        limit,
+        percentUsed,
+      };
+    });
+  } catch (error) {
     const { prodConsole } = await import("@/lib/production-logger");
     prodConsole.error("Error fetching usage summary:", error);
     return [];
   }
-
-  return (counters as Array<{ counter_key: string; current_value: number }>).map((counter) => {
-    const limitDef = getPlanLimit(planCode, counter.counter_key);
-    const limit = limitDef?.value || null;
-    const percentUsed = limit ? Math.round((counter.current_value / limit) * 100) : 0;
-
-    return {
-      featureKey: counter.counter_key,
-      current: counter.current_value,
-      limit,
-      percentUsed,
-    };
-  });
 }
 
 /**

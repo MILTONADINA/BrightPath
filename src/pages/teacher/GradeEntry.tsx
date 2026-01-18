@@ -30,7 +30,7 @@ import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useAuth } from "@/contexts/AuthContext";
 import { useTeacherTimetable } from "@/hooks/useTimetable";
-import { supabase } from "@/integrations/supabase/client";
+import { teacherPortalService } from "@/lib/api/teacher-portal";
 import { format } from "date-fns";
 import {
   Select,
@@ -64,9 +64,9 @@ const GradeEntry = () => {
     const uniqueClasses = new Map<string, TeacherClass>();
 
     timetableData.forEach((entry: {
-      class_id?: string;
+      class_id?: string | null;
       classes?: { id: string; name: string } | null;
-      subject_id?: string;
+      subject_id?: string | null;
       subjects?: { id: string; name: string; code: string } | null;
     }) => {
       const classId = entry.class_id || entry.classes?.id;
@@ -101,36 +101,9 @@ const GradeEntry = () => {
     queryKey: ["term-assessments", profile?.tenant_id],
     queryFn: async () => {
       if (!profile?.tenant_id) return [];
-
-      // Get current term
-      const { data: currentTerm } = await supabase
-        .from("terms")
-        .select("id, name")
-        .eq("tenant_id", profile.tenant_id)
-        .eq("is_current", true)
-        .maybeSingle();
-
+      const currentTerm = await teacherPortalService.getCurrentTerm(profile.tenant_id);
       if (!currentTerm) return [];
-
-      // Get assessments for this term
-      const { data, error } = await supabase
-        .from("assessments")
-        .select(`
-          id,
-          name,
-          type,
-          max_marks,
-          due_date,
-          is_published,
-          terms(id, name)
-        `)
-        .eq("tenant_id", profile.tenant_id)
-        .eq("term_id", currentTerm.id)
-        .order("due_date", { ascending: false, nullsFirst: false })
-        .order("name");
-
-      if (error) throw error;
-      return data || [];
+      return teacherPortalService.getTermAssessments(profile.tenant_id, currentTerm.id);
     },
     enabled: !!profile?.tenant_id,
   });
@@ -140,25 +113,11 @@ const GradeEntry = () => {
     queryKey: ["grade-status", selectedClass?.class_id, selectedClass?.subject_id, profile?.tenant_id],
     queryFn: async () => {
       if (!selectedClass || !profile?.tenant_id) return null;
-
-      // Count grades already entered for each assessment
-      const { data: grades, error } = await supabase
-        .from("grades")
-        .select("assessment_id, id")
-        .eq("tenant_id", profile.tenant_id)
-        .eq("class_section_id", selectedClass.class_id)
-        .eq("subject_id", selectedClass.subject_id);
-
-      if (error) throw error;
-
-      // Group by assessment
-      const countByAssessment = new Map<string, number>();
-      (grades || []).forEach((grade: { assessment_id: string }) => {
-        const count = countByAssessment.get(grade.assessment_id) || 0;
-        countByAssessment.set(grade.assessment_id, count + 1);
-      });
-
-      return countByAssessment;
+      return teacherPortalService.getGradeCountsByAssessment(
+        profile.tenant_id,
+        selectedClass.class_id,
+        selectedClass.subject_id
+      );
     },
     enabled: !!selectedClass && !!profile?.tenant_id,
   });
@@ -168,16 +127,7 @@ const GradeEntry = () => {
     queryKey: ["class-student-count", selectedClass?.class_id, profile?.tenant_id],
     queryFn: async () => {
       if (!selectedClass || !profile?.tenant_id) return 0;
-
-      const { count, error } = await supabase
-        .from("student_enrollments")
-        .select("id", { count: "exact", head: true })
-        .eq("tenant_id", profile.tenant_id)
-        .eq("class_section_id", selectedClass.class_id)
-        .eq("status", "active");
-
-      if (error) throw error;
-      return count || 0;
+      return teacherPortalService.getClassStudentCount(profile.tenant_id, selectedClass.class_id);
     },
     enabled: !!selectedClass && !!profile?.tenant_id,
   });

@@ -144,6 +144,16 @@ export async function fetchStudentPayments(studentId: string) {
     return data;
 }
 
+// Fetch single payment by ID
+export async function getPaymentById(id: string): Promise<Payment | null> {
+  try {
+    const { data } = await backendApi.get<Payment>(`/finance/payments/${id}`);
+    return data;
+  } catch (error) {
+    return null;
+  }
+}
+
 /**
  * Fetch detailed student statement (invoices + payments)
  */
@@ -431,8 +441,13 @@ export async function initiateMpesaPayment(input: MpesaPaymentInput): Promise<Mp
   return data;
 }
 
-export async function getPaymentById(paymentId: string) {
-  const { data } = await backendApi.get(`/finance/payments/${paymentId}`);
+export async function fetchPaymentById(id: string) {
+  const { data } = await backendApi.get(`/finance/payments/${id}`);
+  return data;
+}
+
+export async function updatePayment(id: string, input: Partial<Payment>) {
+  const { data } = await backendApi.patch<Payment>(`/finance/payments/${id}`, input);
   return data;
 }
 

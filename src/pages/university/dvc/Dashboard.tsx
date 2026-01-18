@@ -1,4 +1,14 @@
-import { useState } from "react";
+﻿import { useState } from "react";
+import AssignmentTurnedInIcon from "@mui/icons-material/AssignmentTurnedIn";
+import BarChartIcon from "@mui/icons-material/BarChart";
+import BusinessIcon from "@mui/icons-material/Business";
+import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
+import DescriptionIcon from "@mui/icons-material/Description";
+import EmojiEventsIcon from "@mui/icons-material/EmojiEvents";
+import MenuBookIcon from "@mui/icons-material/MenuBook";
+import PeopleIcon from "@mui/icons-material/People";
+import SchoolIcon from "@mui/icons-material/School";
+import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import { ErrorState } from "@/components/shared/ErrorState";
 import { useAuth } from "@/contexts/AuthContext";
 import { useDVCStats, useDVCFaculties, useResearchProjects, useThesisSubmissions } from "@/hooks/useUniversity";
@@ -8,18 +18,6 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
-import {
-  Users,
-  GraduationCap,
-  BookOpen,
-  BarChart3,
-  Calendar,
-  FileText,
-  Award,
-  TrendingUp,
-  Building2,
-  ClipboardCheck,
-} from "lucide-react";
 import { format } from "date-fns";
 import { useTranslation } from "react-i18next";
 
@@ -53,10 +51,10 @@ export default function DVCDashboard() {
   };
 
   const statCards = [
-    { label: "Faculties", value: stats?.faculties || 0, icon: Building2, color: "text-blue-600" },
-    { label: "Departments", value: stats?.departments || 0, icon: BookOpen, color: "text-green-600" },
-    { label: "Programs", value: stats?.programs || 0, icon: GraduationCap, color: "text-purple-600" },
-    { label: "Students", value: stats?.students || 0, icon: Users, color: "text-orange-600" },
+    { label: "Faculties", value: stats?.faculties || 0, icon: BusinessIcon, color: "text-blue-600" },
+    { label: "Departments", value: stats?.departments || 0, icon: MenuBookIcon, color: "text-green-600" },
+    { label: "Programs", value: stats?.programs || 0, icon: SchoolIcon, color: "text-purple-600" },
+    { label: "Students", value: stats?.students || 0, icon: PeopleIcon, color: "text-orange-600" },
   ];
 
   return (
@@ -71,11 +69,11 @@ export default function DVCDashboard() {
         </div>
         <div className="flex gap-2">
           <Button variant="outline">
-            <BarChart3 className="mr-2 h-4 w-4" />
+            <BarChartIcon className="mr-2 h-4 w-4" />
             Analytics
           </Button>
           <Button>
-            <FileText className="mr-2 h-4 w-4" />
+            <DescriptionIcon className="mr-2 h-4 w-4" />
             Generate Report
           </Button>
         </div>
@@ -86,7 +84,7 @@ export default function DVCDashboard() {
         <Card className="border-orange-200 bg-orange-50">
           <CardHeader className="pb-2">
             <CardTitle className="flex items-center gap-2 text-orange-800">
-              <ClipboardCheck className="h-5 w-5" />
+              <AssignmentTurnedInIcon className="h-5 w-5" />
               {stats.pendingApprovals} Items Pending Approval
             </CardTitle>
           </CardHeader>
@@ -128,7 +126,7 @@ export default function DVCDashboard() {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <Building2 className="h-5 w-5" />
+                <BusinessIcon className="h-5 w-5" />
                 Faculty Overview
               </CardTitle>
               <CardDescription>Academic structure and department distribution</CardDescription>
@@ -163,7 +161,7 @@ export default function DVCDashboard() {
                 </div>
               ) : (
                 <div className="text-center py-8 text-muted-foreground">
-                  <Building2 className="h-12 w-12 mx-auto mb-2 opacity-50" />
+                  <BusinessIcon className="h-12 w-12 mx-auto mb-2 opacity-50" />
                   <p>No faculties configured</p>
                 </div>
               )}
@@ -175,7 +173,7 @@ export default function DVCDashboard() {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <Award className="h-5 w-5" />
+                <EmojiEventsIcon className="h-5 w-5" />
                 Research Projects
               </CardTitle>
               <CardDescription>Active and recent research activities</CardDescription>
@@ -209,7 +207,7 @@ export default function DVCDashboard() {
                 </div>
               ) : (
                 <div className="text-center py-8 text-muted-foreground">
-                  <Award className="h-12 w-12 mx-auto mb-2 opacity-50" />
+                  <EmojiEventsIcon className="h-12 w-12 mx-auto mb-2 opacity-50" />
                   <p>No research projects found</p>
                 </div>
               )}
@@ -221,7 +219,7 @@ export default function DVCDashboard() {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <FileText className="h-5 w-5" />
+                <DescriptionIcon className="h-5 w-5" />
                 Thesis Submissions
               </CardTitle>
               <CardDescription>Recent thesis and dissertation submissions</CardDescription>
@@ -248,7 +246,7 @@ export default function DVCDashboard() {
                 </div>
               ) : (
                 <div className="text-center py-8 text-muted-foreground">
-                  <FileText className="h-12 w-12 mx-auto mb-2 opacity-50" />
+                  <DescriptionIcon className="h-12 w-12 mx-auto mb-2 opacity-50" />
                   <p>No thesis submissions found</p>
                 </div>
               )}
@@ -260,7 +258,7 @@ export default function DVCDashboard() {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <TrendingUp className="h-5 w-5" />
+                <TrendingUpIcon className="h-5 w-5" />
                 Quality Assurance
               </CardTitle>
               <CardDescription>Academic performance and quality metrics</CardDescription>

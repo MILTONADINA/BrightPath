@@ -1,13 +1,9 @@
 import { useState } from "react";
 import CheckIcon from "@mui/icons-material/Check";
 import DescriptionIcon from "@mui/icons-material/Description";
-import DownloadIcon from "@mui/icons-material/Download";
 import ErrorIcon from "@mui/icons-material/Error";
 import PeopleIcon from "@mui/icons-material/People";
 import SecurityIcon from "@mui/icons-material/Security";
-import { useAuth } from "@/contexts/AuthContext";
-import { supabase } from "@/integrations/supabase/client";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Card,
   CardContent,
@@ -17,7 +13,6 @@ import {
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -29,22 +24,14 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Separator } from "@/components/ui/separator";
 import { format } from "date-fns";
-import { toast } from "sonner";
-
-interface ConsentRecord {
-  id: string;
-  student_id: string;
-  parent_id: string;
-  consent_type: string;
-  granted: boolean;
-  granted_at?: string;
-  revoked_at?: string;
-  ip_address?: string;
-  document_version: string;
-  student?: { first_name: string; last_name: string };
-}
+import {
+  useParentStudents,
+  useConsentRecords,
+  useSubmitConsents,
+  type LinkedStudent,
+  type ConsentRecordWithStudent,
+} from "@/hooks/useParentalConsent";
 
 interface ConsentType {
   key: string;
@@ -99,85 +86,13 @@ const CONSENT_TYPES: ConsentType[] = [
 ];
 
 export default function ParentalConsentPage() {
-  const { profile } = useAuth();
-  const queryClient = useQueryClient();
   const [selectedStudent, setSelectedStudent] = useState<string | null>(null);
   const [showConsentDialog, setShowConsentDialog] = useState(false);
 
-  // Fetch parent's students
-  const { data: students } = useQuery({
-    queryKey: ["parent-students", profile?.id],
-    queryFn: async () => {
-      if (!profile?.id) return [];
-      const { data, error } = await supabase
-        .from("parent_student_links")
-        .select("student:students(id, first_name, last_name)")
-        .eq("parent_id", profile.id);
-      if (error) throw error;
-      return data?.map((d) => d.student).filter(Boolean) || [];
-    },
-    enabled: !!profile?.id,
-  });
-
-  // Fetch consent records
-  const { data: consents, isLoading } = useQuery({
-    queryKey: ["consent-records", profile?.id],
-    queryFn: async () => {
-      if (!profile?.id) return [];
-      const { data, error } = await supabase
-        .from("parental_consents")
-        .select("*, student:students(first_name, last_name)")
-        .eq("parent_id", profile.id);
-      if (error && error.code !== "42P01") throw error;
-      return (data || []) as ConsentRecord[];
-    },
-    enabled: !!profile?.id,
-  });
-
-  // Grant consent mutation
-  const grantConsent = useMutation({
-    mutationFn: async (data: {
-      student_id: string;
-      consent_type: string;
-      granted: boolean;
-    }) => {
-      const { error } = await supabase.from("parental_consents").upsert(
-        {
-          student_id: data.student_id,
-          parent_id: profile?.id,
-          tenant_id: profile?.tenant_id,
-          consent_type: data.consent_type,
-          granted: data.granted,
-          granted_at: data.granted ? new Date().toISOString() : null,
-          revoked_at: !data.granted ? new Date().toISOString() : null,
-          document_version: "1.0",
-        },
-        { onConflict: "student_id,parent_id,consent_type" }
-      );
-      if (error) throw error;
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["consent-records"] });
-    },
-  });
-
-  // Bulk submit mutation
-  const submitConsents = useMutation({
-    mutationFn: async (
-      consents: { student_id: string; consent_type: string; granted: boolean }[]
-    ) => {
-      for (const consent of consents) {
-        await grantConsent.mutateAsync(consent);
-      }
-    },
-    onSuccess: () => {
-      toast.success("Consent preferences saved");
-      setShowConsentDialog(false);
-    },
-    onError: (error: Error) => {
-      toast.error(`Failed to save: ${error.message}`);
-    },
-  });
+  // Use hooks instead of direct Supabase calls
+  const { data: students } = useParentStudents();
+  const { data: consents, isLoading } = useConsentRecords();
+  const submitConsentsMutation = useSubmitConsents();
 
   const getConsentStatus = (studentId: string, consentType: string) => {
     const record = consents?.find(
@@ -376,8 +291,8 @@ export default function ParentalConsentPage() {
           students?.find((s) => s.id === selectedStudent)?.first_name || ""
         }
         currentConsents={consents || []}
-        onSubmit={(consents) => submitConsents.mutate(consents)}
-        isLoading={submitConsents.isPending}
+        onSubmit={(consents) => submitConsentsMutation.mutate(consents)}
+        isLoading={submitConsentsMutation.isPending}
       />
     </div>
   );
@@ -396,7 +311,7 @@ function ConsentDialog({
   onOpenChange: (open: boolean) => void;
   studentId: string | null;
   studentName: string;
-  currentConsents: ConsentRecord[];
+  currentConsents: ConsentRecordWithStudent[];
   onSubmit: (
     consents: { student_id: string; consent_type: string; granted: boolean }[]
   ) => void;
@@ -426,6 +341,7 @@ function ConsentDialog({
       granted: consents[ct.key] ?? false,
     }));
     onSubmit(data);
+    onOpenChange(false);
   };
 
   const requiredMissing = CONSENT_TYPES.filter(

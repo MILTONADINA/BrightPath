@@ -3,7 +3,7 @@
  * View attendance history and notes for parent's children
  */
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import AccessTimeIcon from "@mui/icons-material/AccessTime";
 import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
 import CancelIcon from "@mui/icons-material/Cancel";
@@ -19,23 +19,9 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useAuth } from "@/contexts/AuthContext";
 import { useChildrenForParent } from "@/hooks/useStudents";
-import { supabase } from "@/integrations/supabase/client";
+import { studentPortalService, type AttendanceRecord, type AttendanceStatus } from "@/lib/api/student-portal";
 import { format, startOfMonth, endOfMonth, eachDayOfInterval, isSameDay, isWeekend } from "date-fns";
 import { cn } from "@/lib/utils";
-
-type AttendanceStatus = "present" | "absent" | "late" | "excused" | "holiday";
-
-interface AttendanceRecord {
-  id: string;
-  date: string;
-  status: AttendanceStatus;
-  check_in_time?: string;
-  check_out_time?: string;
-  notes?: string;
-  recorded_by?: {
-    full_name?: string;
-  };
-}
 
 const ChildAttendance = () => {
   const { profile } = useAuth();
@@ -87,25 +73,12 @@ const ChildAttendance = () => {
       const monthStart = startOfMonth(selectedMonth);
       const monthEnd = endOfMonth(selectedMonth);
 
-      const { data, error } = await supabase
-        .from("attendance_records")
-        .select(`
-          id,
-          date,
-          status,
-          check_in_time,
-          check_out_time,
-          notes,
-          recorded_by:profiles!attendance_records_recorded_by_fkey(full_name)
-        `)
-        .eq("student_id", selectedChildId)
-        .eq("tenant_id", profile.tenant_id)
-        .gte("date", format(monthStart, "yyyy-MM-dd"))
-        .lte("date", format(monthEnd, "yyyy-MM-dd"))
-        .order("date", { ascending: true });
-
-      if (error) throw error;
-      return (data || []) as AttendanceRecord[];
+      return studentPortalService.getAttendanceRecords(
+        selectedChildId,
+        profile.tenant_id,
+        format(monthStart, "yyyy-MM-dd"),
+        format(monthEnd, "yyyy-MM-dd")
+      );
     },
     enabled: !!selectedChildId && !!profile?.tenant_id,
   });

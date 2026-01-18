@@ -22,7 +22,7 @@ import {
 import { format } from "date-fns";
 import { useIsMobile } from "@/hooks/useMobile";
 import { PaymentCard } from "./PaymentCard";
-import { useGenerateReceiptPDF } from "@/hooks/useFees";
+import { useGenerateReceiptPDF, type Payment } from "@/hooks/useFees";
 import { useToast } from "@/hooks/useToast";
 import {
   PAYMENT_METHODS,
@@ -37,8 +37,7 @@ export default function PaymentsTable({ searchQuery }: PaymentsTableProps) {
   const { toast } = useToast();
   const generateReceiptPDF = useGenerateReceiptPDF();
   const [selectedPayment, setSelectedPayment] =
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    useState<any | null>(null);
+    useState<Payment | null>(null);
   const [isViewDialogOpen, setIsViewDialogOpen] = useState(false);
 
   const { data: allPayments = [], isLoading } = usePayments();

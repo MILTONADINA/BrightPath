@@ -1,4 +1,10 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
+import AddIcon from "@mui/icons-material/Add";
+import AssignmentTurnedInIcon from "@mui/icons-material/AssignmentTurnedIn";
+import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
+import ConstructionIcon from "@mui/icons-material/Construction";
+import EmojiEventsIcon from "@mui/icons-material/EmojiEvents";
+import PeopleIcon from "@mui/icons-material/People";
 import { ErrorState } from "@/components/shared/ErrorState";
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/contexts/AuthContext';
@@ -11,14 +17,6 @@ import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { 
-  Hammer, 
-  Plus, 
-  ClipboardCheck,
-  Award,
-  Users,
-  Calendar
-} from 'lucide-react';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
 import {
@@ -121,7 +119,7 @@ const PracticalAssessments: React.FC = () => {
       <div className="flex flex-col md:flex-row md:items-center md:justify-between">
         <div>
           <h1 className="text-3xl font-bold tracking-tight flex items-center gap-2">
-            <Hammer className="h-8 w-8 text-orange-500" />
+            <ConstructionIcon className="h-8 w-8 text-orange-500" />
             Practical Assessments
           </h1>
           <p className="text-muted-foreground">
@@ -129,7 +127,7 @@ const PracticalAssessments: React.FC = () => {
           </p>
         </div>
         <Button onClick={() => setIsCreateDialogOpen(true)}>
-          <Plus className="mr-2 h-4 w-4" />
+          <AddIcon className="mr-2 h-4 w-4" />
           Create Assessment
         </Button>
       </div>
@@ -176,7 +174,7 @@ const PracticalAssessments: React.FC = () => {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <ClipboardCheck className="h-5 w-5" />
+            <AssignmentTurnedInIcon className="h-5 w-5" />
             Assessment Records
           </CardTitle>
         </CardHeader>

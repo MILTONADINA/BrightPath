@@ -10,7 +10,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { format } from "date-fns";
-import { supabase } from "@/integrations/supabase/client";
+import { teacherPortalService } from "@/lib/api/teacher-portal";
 import { useAuth } from "@/contexts/AuthContext";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -114,13 +114,7 @@ export default function CreateAssignment() {
     queryKey: ["teacher-courses", profile?.tenant_id],
     queryFn: async () => {
       if (!profile?.tenant_id) return [];
-      const { data, error } = await supabase
-        .from("courses")
-        .select("id, name, code, classes(id, name)")
-        .eq("tenant_id", profile.tenant_id)
-        .order("name");
-      if (error) throw error;
-      return data;
+      return teacherPortalService.getTeacherCourses(profile.tenant_id);
     },
     enabled: !!profile?.tenant_id,
   });
@@ -130,13 +124,7 @@ export default function CreateAssignment() {
     queryKey: ["terms", profile?.tenant_id],
     queryFn: async () => {
       if (!profile?.tenant_id) return [];
-      const { data, error } = await supabase
-        .from("terms")
-        .select("id, name, is_current")
-        .eq("tenant_id", profile.tenant_id)
-        .order("start_date", { ascending: false });
-      if (error) throw error;
-      return data;
+      return teacherPortalService.getTerms(profile.tenant_id);
     },
     enabled: !!profile?.tenant_id,
   });

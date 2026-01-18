@@ -22,7 +22,7 @@ import { Switch } from "@/components/ui/switch";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useAuth } from "@/contexts/AuthContext";
-import { supabase } from "@/integrations/supabase/client";
+import { studentPortalService } from "@/lib/api/student-portal";
 import { toast } from "sonner";
 
 interface ProfileData {
@@ -71,15 +71,7 @@ const ParentProfile = () => {
     queryKey: ["parent-profile", user?.id],
     queryFn: async () => {
       if (!user?.id) return null;
-
-      const { data, error } = await supabase
-        .from("profiles")
-        .select("*")
-        .eq("id", user.id)
-        .single();
-
-      if (error) throw error;
-      return data;
+      return studentPortalService.getParentProfile(user.id);
     },
     enabled: !!user?.id,
   });
@@ -89,15 +81,7 @@ const ParentProfile = () => {
     queryKey: ["parent-preferences", user?.id],
     queryFn: async () => {
       if (!user?.id) return null;
-
-      const { data, error } = await supabase
-        .from("notification_preferences")
-        .select("*")
-        .eq("user_id", user.id)
-        .maybeSingle();
-
-      if (error && error.code !== "PGRST116") throw error;
-      return data;
+      return studentPortalService.getNotificationPreferences(user.id);
     },
     enabled: !!user?.id,
   });
@@ -133,17 +117,10 @@ const ParentProfile = () => {
   const updateProfileMutation = useMutation({
     mutationFn: async (data: ProfileData) => {
       if (!user?.id) throw new Error("Not authenticated");
-
-      const { error } = await supabase
-        .from("profiles")
-        .update({
-          full_name: data.full_name,
-          phone: data.phone,
-          updated_at: new Date().toISOString(),
-        })
-        .eq("id", user.id);
-
-      if (error) throw error;
+      await studentPortalService.updateParentProfile(user.id, {
+        full_name: data.full_name,
+        phone: data.phone,
+      });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["parent-profile"] });
@@ -158,22 +135,14 @@ const ParentProfile = () => {
   const updatePreferencesMutation = useMutation({
     mutationFn: async (prefs: ConsentPreferences) => {
       if (!user?.id || !profile?.tenant_id) throw new Error("Not authenticated");
-
-      const { error } = await supabase
-        .from("notification_preferences")
-        .upsert({
-          user_id: user.id,
-          tenant_id: profile.tenant_id,
-          email_enabled: prefs.email_notifications,
-          sms_enabled: prefs.sms_notifications,
-          whatsapp_enabled: prefs.whatsapp_notifications,
-          marketing_enabled: prefs.marketing_emails,
-          photo_consent: prefs.photo_consent,
-          data_sharing_consent: prefs.data_sharing_consent,
-          updated_at: new Date().toISOString(),
-        }, { onConflict: "user_id" });
-
-      if (error) throw error;
+      await studentPortalService.upsertNotificationPreferences(user.id, profile.tenant_id, {
+        email_enabled: prefs.email_notifications,
+        sms_enabled: prefs.sms_notifications,
+        whatsapp_enabled: prefs.whatsapp_notifications,
+        marketing_enabled: prefs.marketing_emails,
+        photo_consent: prefs.photo_consent,
+        data_sharing_consent: prefs.data_sharing_consent,
+      });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["parent-preferences"] });

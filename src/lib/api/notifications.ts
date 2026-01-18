@@ -161,3 +161,22 @@ export async function markSystemNotificationAsRead(
   );
   return data;
 }
+
+// ============================================
+// Legacy Adapter Functions
+// ============================================
+
+import { supabase } from '@/integrations/supabase/client';
+
+export async function fetchSentNotifications(senderId: string) {
+  if (!senderId) return [];
+  const { data, error } = await supabase
+    .from("notifications")
+    .select('*')
+    .eq("sender_id", senderId)
+    .order("created_at", { ascending: false })
+    .limit(20);
+    
+  if (error) throw error;
+  return data;
+}

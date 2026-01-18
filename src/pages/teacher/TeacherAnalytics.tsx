@@ -21,7 +21,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Progress } from "@/components/ui/progress";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { useAuth } from "@/contexts/AuthContext";
-import { supabase } from "@/integrations/supabase/client";
+import { teacherPortalService } from "@/lib/api/teacher-portal";
 import {
   Select,
   SelectContent,
@@ -59,56 +59,12 @@ const TeacherAnalytics = () => {
     queryKey: ["teacher-analytics-classes", user?.id],
     queryFn: async () => {
       if (!user?.id) return [];
-
-      // First get staff record for this user
-      const { data: staffRecord, error: staffError } = await supabase
-        .from("staff")
-        .select("id")
-        .eq("user_id", user.id)
-        .maybeSingle();
-
-      if (staffError || !staffRecord) {
+      const staffId = await teacherPortalService.getStaffId(user.id);
+      if (!staffId) {
         console.warn("No staff record found for user");
         return [];
       }
-
-      const { data: entries, error } = await supabase
-        .from("timetable_entries")
-        .select(`
-          class_id,
-          subject_id,
-          classes(id, name),
-          subjects(id, name, code)
-        `)
-        .eq("teacher_id", staffRecord.id);
-
-      if (error) throw error;
-
-      type EntryData = {
-        class_id: string;
-        subject_id: string;
-        classes?: { id: string; name?: string } | null;
-        subjects?: { id: string; name?: string; code?: string } | null;
-      };
-
-      // Group by class-subject combo
-      const combos = new Map<string, { classId: string; className: string; courseId: string; courseName: string; courseCode: string }>();
-      (entries as EntryData[] | null)?.forEach((entry) => {
-        if (entry.classes && entry.subjects) {
-          const key = `${entry.class_id}-${entry.subject_id}`;
-          if (!combos.has(key)) {
-            combos.set(key, {
-              classId: entry.class_id,
-              className: entry.classes.name || "Unknown",
-              courseId: entry.subject_id,
-              courseName: entry.subjects.name || "Unknown",
-              courseCode: entry.subjects.code || "",
-            });
-          }
-        }
-      });
-
-      return Array.from(combos.values());
+      return teacherPortalService.getTeacherClassSubjects(staffId);
     },
     enabled: !!user?.id,
   });
@@ -124,38 +80,25 @@ const TeacherAnalytics = () => {
 
       for (const combo of teacherClasses) {
         // Get student count
-        const { data: enrollments } = await supabase
-          .from("student_enrollments")
-          .select("student_id")
-          .eq("class_section_id", combo.classId)
-          .eq("status", "active");
-
-        const studentCount = enrollments?.length || 0;
+        const enrollments = await teacherPortalService.getClassEnrollments(combo.classId);
+        const studentCount = enrollments.length;
 
         // Get assessment stats
-        const { data: assessments } = await supabase
-          .from("assessments")
-          .select("id, max_marks")
-          .eq("tenant_id", profile.tenant_id);
-        // Note: assessments are currently global to term/tenant in DB schema
-
-        const totalAssessments = assessments?.length || 0;
+        const assessments = await teacherPortalService.getAssessments(profile.tenant_id);
+        const totalAssessments = assessments.length;
 
         // Get grades for pass rate and average
         let averageScore = 0;
         let passRate = 0;
         let submissionRate = 0;
 
-        if (assessments && assessments.length > 0) {
+        if (assessments.length > 0) {
           const assessmentIds = assessments.map((a) => a.id);
-          const { data: grades } = await supabase
-            .from("grades")
-            .select("score, assessment_id")
-            .in("assessment_id", assessmentIds);
+          const grades = await teacherPortalService.getGradesForAssessments(assessmentIds);
 
-          if (grades && grades.length > 0) {
+          if (grades.length > 0) {
             const totalScore = grades.reduce((sum, g) => sum + (Number(g.score) || 0), 0);
-            const totalPossible = grades.length * 100; // Simplified
+            const totalPossible = grades.length * 100;
             averageScore = Math.round((totalScore / totalPossible) * 100);
             passRate = Math.round((grades.filter((g) => Number(g.score) >= 50).length / grades.length) * 100);
             submissionRate = Math.round((grades.length / (studentCount * assessments.length)) * 100);
@@ -185,46 +128,7 @@ const TeacherAnalytics = () => {
     queryKey: ["teacher-assignment-stats", user?.id, profile?.tenant_id],
     queryFn: async () => {
       if (!user?.id || !profile?.tenant_id) return null;
-
-      const { data: assignments, error } = await supabase
-        .from("assignments")
-        .select(`
-          id,
-          status,
-          due_date,
-          assignment_submissions(status)
-        `)
-        .eq("created_by", user.id)
-        .eq("tenant_id", profile.tenant_id);
-
-      if (error) throw error;
-
-      type Assignment = {
-        id: string;
-        status: string;
-        due_date: string;
-        assignment_submissions?: { status: string }[] | null;
-      };
-
-      const stats: AssignmentStats = {
-        total: assignments?.length || 0,
-        graded: 0,
-        pending: 0,
-        submitted: 0,
-        overdue: 0,
-      };
-
-      (assignments as Assignment[] | null)?.forEach((assignment) => {
-        const isOverdue = new Date(assignment.due_date) < new Date();
-        assignment.assignment_submissions?.forEach((sub) => {
-          if (sub.status === "graded") stats.graded++;
-          else if (sub.status === "submitted") stats.submitted++;
-          else if (isOverdue) stats.overdue++;
-          else stats.pending++;
-        });
-      });
-
-      return stats;
+      return teacherPortalService.getTeacherAssignmentStats(user.id, profile.tenant_id);
     },
     enabled: !!user?.id && !!profile?.tenant_id,
   });

@@ -2,12 +2,17 @@ import { Module, Global } from '@nestjs/common';
 import { PassportModule } from '@nestjs/passport';
 import { SupabaseStrategy } from './supabase.strategy';
 import { createClient } from '@supabase/supabase-js';
+import { RolesController } from './roles.controller';
+import { AuthController } from './auth.controller';
+import { PrismaService } from '../prisma/prisma.service';
 
 @Global()
 @Module({
   imports: [PassportModule],
+  controllers: [RolesController, AuthController],
   providers: [
     SupabaseStrategy,
+    PrismaService,
     {
       provide: 'SUPABASE_CLIENT',
       useFactory: () => {

@@ -1,4 +1,5 @@
-import { supabase } from "@/integrations/supabase/client";
+import { backendApi } from "@/lib/api/backendApi";
+import { supabase } from "@/integrations/supabase/client"; // For Edge Functions only
 
 /**
  * Timetable Generation Algorithm
@@ -110,52 +111,27 @@ class TimetableGenerator {
   }
 
   async initialize() {
-    // Fetch all required data
-    const [classesResult, coursesResult, teachersResult] = await Promise.all([
-      supabase
-        .from("class_sections")
-        .select(
-          `
-          *,
-          programs!inner(school_id),
-          enrollments(count)
-        `
-        )
-        .eq("programs.school_id", this.config.schoolId)
-        .eq("academic_year_id", this.config.academicYearId),
+    // Fetch all required data from backend
+    const { data: initData } = await backendApi.get<{
+      classSections: ClassSectionData[];
+      courses: CourseData[];
+      teachers: TeacherData[];
+      rooms: string[];
+    }>('/academic/timetable/init-data', {
+      params: {
+        schoolId: this.config.schoolId,
+        academicYearId: this.config.academicYearId
+      }
+    });
 
-      supabase
-        .from("courses")
-        .select(
-          `
-          *,
-          programs!inner(school_id),
-          departments(name)
-        `
-        )
-        .eq("programs.school_id", this.config.schoolId),
-
-      supabase
-        .from("staff")
-        .select(
-          `
-          *,
-          profiles!inner(full_name, school_id)
-        `
-        )
-        .eq("profiles.school_id", this.config.schoolId),
-    ]);
-
-    if (classesResult.error || coursesResult.error || teachersResult.error) {
+    if (!initData) {
       throw new Error("Failed to fetch required data");
     }
 
-    this.classSections = classesResult.data || [];
-    this.courses = coursesResult.data || [];
-    this.teachers = teachersResult.data || [];
-
-    // Generate room list (simplified - in real app, fetch from rooms table)
-    this.rooms = ["R101", "R102", "R103", "R104", "R105", "LAB1", "LAB2"];
+    this.classSections = initData.classSections || [];
+    this.courses = initData.courses || [];
+    this.teachers = initData.teachers || [];
+    this.rooms = initData.rooms || ["R101", "R102", "R103", "R104", "R105", "LAB1", "LAB2"];
   }
 
   generateTimeSlots(): TimeSlot[] {

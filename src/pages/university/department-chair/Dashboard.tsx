@@ -1,4 +1,13 @@
-import { useState } from "react";
+﻿import { useState } from "react";
+import AccessTimeIcon from "@mui/icons-material/AccessTime";
+import BarChartIcon from "@mui/icons-material/BarChart";
+import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import DescriptionIcon from "@mui/icons-material/Description";
+import ErrorIcon from "@mui/icons-material/Error";
+import MenuBookIcon from "@mui/icons-material/MenuBook";
+import PeopleIcon from "@mui/icons-material/People";
+import PersonAddIcon from "@mui/icons-material/PersonAdd";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/contexts/AuthContext";
 import { useDeptChairStats, useDeptCourses, useDeptStaff } from "@/hooks/useUniversity";
@@ -15,17 +24,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  BookOpen,
-  Users,
-  Calendar,
-  Clock,
-  BarChart3,
-  UserPlus,
-  FileText,
-  CheckCircle2,
-  AlertCircle,
-} from "lucide-react";
 import { useToast } from "@/hooks/useToast";
 import { format } from "date-fns";
 import { useTranslation } from "react-i18next";
@@ -103,10 +101,10 @@ export default function DepartmentChairDashboard() {
   });
 
   const statCards = [
-    { label: "Active Courses", value: stats?.courses || 0, icon: BookOpen, color: "text-blue-600" },
-    { label: "Course Sections", value: stats?.sections || 0, icon: Calendar, color: "text-green-600" },
-    { label: "Staff Members", value: stats?.staff || 0, icon: Users, color: "text-purple-600" },
-    { label: "Total Enrollments", value: stats?.enrollments || 0, icon: BarChart3, color: "text-orange-600" },
+    { label: "Active Courses", value: stats?.courses || 0, icon: MenuBookIcon, color: "text-blue-600" },
+    { label: "Course Sections", value: stats?.sections || 0, icon: CalendarTodayIcon, color: "text-green-600" },
+    { label: "Staff Members", value: stats?.staff || 0, icon: PeopleIcon, color: "text-purple-600" },
+    { label: "Total Enrollments", value: stats?.enrollments || 0, icon: BarChartIcon, color: "text-orange-600" },
   ];
 
   return (
@@ -131,7 +129,7 @@ export default function DepartmentChairDashboard() {
             </SelectContent>
           </Select>
           <Button>
-            <FileText className="mr-2 h-4 w-4" />
+            <DescriptionIcon className="mr-2 h-4 w-4" />
             Generate Report
           </Button>
         </div>
@@ -167,7 +165,7 @@ export default function DepartmentChairDashboard() {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <BookOpen className="h-5 w-5" />
+                <MenuBookIcon className="h-5 w-5" />
                 Courses & Sections
               </CardTitle>
               <CardDescription>Manage department courses and their sections</CardDescription>
@@ -224,7 +222,7 @@ export default function DepartmentChairDashboard() {
                               />
                               {!section.instructor_id && (
                                 <div className="flex items-center gap-1 mt-2 text-orange-600 text-xs">
-                                  <AlertCircle className="h-3 w-3" />
+                                  <ErrorIcon className="h-3 w-3" />
                                   No instructor assigned
                                 </div>
                               )}
@@ -233,7 +231,7 @@ export default function DepartmentChairDashboard() {
                         </div>
                       ) : (
                         <div className="text-sm text-muted-foreground flex items-center gap-2">
-                          <Clock className="h-4 w-4" />
+                          <AccessTimeIcon className="h-4 w-4" />
                           No sections created for this semester
                           <Button
                             variant="link"
@@ -249,7 +247,7 @@ export default function DepartmentChairDashboard() {
                 </div>
               ) : (
                 <div className="text-center py-8 text-muted-foreground">
-                  <BookOpen className="h-12 w-12 mx-auto mb-2 opacity-50" />
+                  <MenuBookIcon className="h-12 w-12 mx-auto mb-2 opacity-50" />
                   <p>No courses in department</p>
                 </div>
               )}
@@ -261,7 +259,7 @@ export default function DepartmentChairDashboard() {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <Calendar className="h-5 w-5" />
+                <CalendarTodayIcon className="h-5 w-5" />
                 Course Scheduling
               </CardTitle>
               <CardDescription>Set class times and rooms for sections</CardDescription>
@@ -305,7 +303,7 @@ export default function DepartmentChairDashboard() {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <Users className="h-5 w-5" />
+                <PeopleIcon className="h-5 w-5" />
                 Staff Allocation
               </CardTitle>
               <CardDescription>Assign lecturers to course sections</CardDescription>
@@ -318,7 +316,7 @@ export default function DepartmentChairDashboard() {
                       <div key={staff.id} className="border rounded-lg p-4">
                         <div className="flex items-center gap-3">
                           <div className="h-10 w-10 rounded-full bg-muted flex items-center justify-center">
-                            <Users className="h-5 w-5" />
+                            <PeopleIcon className="h-5 w-5" />
                           </div>
                           <div>
                             <p className="font-medium">{staff.users?.email?.split("@")[0] || "Staff Member"}</p>
@@ -326,7 +324,7 @@ export default function DepartmentChairDashboard() {
                           </div>
                         </div>
                         <div className="mt-3 flex items-center gap-2">
-                          <CheckCircle2 className="h-4 w-4 text-green-600" />
+                          <CheckCircleIcon className="h-4 w-4 text-green-600" />
                           <span className="text-sm">Available for assignment</span>
                         </div>
                       </div>
@@ -335,10 +333,10 @@ export default function DepartmentChairDashboard() {
                 </div>
               ) : (
                 <div className="text-center py-8 text-muted-foreground">
-                  <Users className="h-12 w-12 mx-auto mb-2 opacity-50" />
+                  <PeopleIcon className="h-12 w-12 mx-auto mb-2 opacity-50" />
                   <p>No staff members in department</p>
                   <Button variant="link" className="mt-2">
-                    <UserPlus className="mr-2 h-4 w-4" />
+                    <PersonAddIcon className="mr-2 h-4 w-4" />
                     Add Staff Member
                   </Button>
                 </div>
@@ -351,7 +349,7 @@ export default function DepartmentChairDashboard() {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <BarChart3 className="h-5 w-5" />
+                <BarChartIcon className="h-5 w-5" />
                 Department Reports
               </CardTitle>
               <CardDescription>Generate and view department analytics</CardDescription>
@@ -359,15 +357,15 @@ export default function DepartmentChairDashboard() {
             <CardContent>
               <div className="grid gap-4 md:grid-cols-3">
                 <Button variant="outline" className="h-20 flex-col">
-                  <FileText className="h-6 w-6 mb-2" />
+                  <DescriptionIcon className="h-6 w-6 mb-2" />
                   Enrollment Report
                 </Button>
                 <Button variant="outline" className="h-20 flex-col">
-                  <BarChart3 className="h-6 w-6 mb-2" />
+                  <BarChartIcon className="h-6 w-6 mb-2" />
                   Grade Distribution
                 </Button>
                 <Button variant="outline" className="h-20 flex-col">
-                  <Users className="h-6 w-6 mb-2" />
+                  <PeopleIcon className="h-6 w-6 mb-2" />
                   Staff Workload
                 </Button>
               </div>

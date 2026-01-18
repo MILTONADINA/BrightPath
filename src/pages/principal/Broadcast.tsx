@@ -30,20 +30,9 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { useAuth } from "@/contexts/AuthContext";
-import { supabase } from "@/integrations/supabase/client";
+import { principalPortalService } from "@/lib/api/principal-portal";
 import { toast } from "sonner";
 import { format } from "date-fns";
-
-interface Announcement {
-  id: string;
-  title: string;
-  content: string;
-  target_audience: string;
-  is_published: boolean;
-  publish_at: string;
-  created_at: string;
-  priority: string | null;
-}
 
 const Broadcast = () => {
   const { profile, user } = useAuth();
@@ -60,29 +49,7 @@ const Broadcast = () => {
     queryKey: ["recipient-counts", profile?.tenant_id],
     queryFn: async () => {
       if (!profile?.tenant_id) return { staff: 0, students: 0, parents: 0 };
-
-      const [staffResult, studentsResult, parentsResult] = await Promise.all([
-        supabase
-          .from("staff")
-          .select("id", { count: "exact", head: true })
-          .eq("tenant_id", profile.tenant_id)
-          .eq("status", "active"),
-        supabase
-          .from("students")
-          .select("id", { count: "exact", head: true })
-          .eq("tenant_id", profile.tenant_id)
-          .eq("enrollment_status", "active"),
-        supabase
-          .from("guardians")
-          .select("id", { count: "exact", head: true })
-          .eq("tenant_id", profile.tenant_id),
-      ]);
-
-      return {
-        staff: staffResult.count || 0,
-        students: studentsResult.count || 0,
-        parents: parentsResult.count || 0,
-      };
+      return principalPortalService.getRecipientCounts(profile.tenant_id);
     },
     enabled: !!profile?.tenant_id,
   });
@@ -92,16 +59,7 @@ const Broadcast = () => {
     queryKey: ["recent-announcements", profile?.tenant_id],
     queryFn: async () => {
       if (!profile?.tenant_id) return [];
-
-      const { data, error } = await supabase
-        .from("announcements")
-        .select("id, title, content, target_audience, is_published, publish_at, created_at, priority")
-        .eq("tenant_id", profile.tenant_id)
-        .order("created_at", { ascending: false })
-        .limit(10);
-
-      if (error) throw error;
-      return (data || []) as Announcement[];
+      return principalPortalService.getRecentAnnouncements(profile.tenant_id);
     },
     enabled: !!profile?.tenant_id,
   });
@@ -112,33 +70,19 @@ const Broadcast = () => {
       if (!profile?.tenant_id || !user?.id) {
         throw new Error("Not authenticated");
       }
-
       if (!title.trim()) {
         throw new Error("Title is required");
       }
-
       if (!content.trim()) {
         throw new Error("Content is required");
       }
-
-      const now = new Date().toISOString();
-
-      // Create announcement record
-      const { error } = await supabase
-        .from("announcements")
-        .insert({
-          tenant_id: profile.tenant_id,
-          author_id: user.id,
-          title: title.trim(),
-          content: content.trim(),
-          target_audience: targetAudience,
-          is_published: true,
-          publish_at: now,
-          priority: "normal",
-        });
-
-      if (error) throw error;
-
+      await principalPortalService.sendAnnouncement(
+        profile.tenant_id,
+        user.id,
+        title,
+        content,
+        targetAudience
+      );
       return { targetAudience };
     },
     onSuccess: (data) => {

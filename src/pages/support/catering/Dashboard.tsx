@@ -1,4 +1,11 @@
-import { useState } from "react";
+﻿import { useState } from "react";
+import AddIcon from "@mui/icons-material/Add";
+import AssignmentIcon from "@mui/icons-material/Assignment";
+import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
+import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
+import PeopleIcon from "@mui/icons-material/People";
+import RestaurantIcon from "@mui/icons-material/Restaurant";
+import WarningIcon from "@mui/icons-material/Warning";
 import { ErrorState } from "@/components/shared/ErrorState";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -20,16 +27,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  UtensilsCrossed,
-  Users,
-  Calendar,
-  ShoppingBasket,
-  ClipboardList,
-  Plus,
-  AlertTriangle,
-  DollarSign,
-} from "lucide-react";
 import { format } from "date-fns";
 import {
   useCateringStats,
@@ -81,9 +78,9 @@ export default function CateringDashboard() {
   };
 
   const statCards = [
-    { label: "Daily Meals", value: stats?.dailyMeals || 0, icon: Users, color: "text-blue-600" },
-    { label: "Scheduled This Week", value: stats?.scheduledMeals || 0, icon: Calendar, color: "text-green-600" },
-    { label: "Low Stock Items", value: stats?.lowStock || 0, icon: AlertTriangle, color: "text-orange-600" },
+    { label: "Daily Meals", value: stats?.dailyMeals || 0, icon: PeopleIcon, color: "text-blue-600" },
+    { label: "Scheduled This Week", value: stats?.scheduledMeals || 0, icon: CalendarTodayIcon, color: "text-green-600" },
+    { label: "Low Stock Items", value: stats?.lowStock || 0, icon: WarningIcon, color: "text-orange-600" },
     { label: "Pending Orders", value: stats?.pendingOrders || 0, icon: ShoppingBasket, color: "text-purple-600" },
   ];
 
@@ -97,11 +94,11 @@ export default function CateringDashboard() {
         </div>
         <div className="flex gap-2">
           <Button variant="outline">
-            <ClipboardList className="mr-2 h-4 w-4" />
+            <AssignmentIcon className="mr-2 h-4 w-4" />
             Reports
           </Button>
           <Button onClick={() => setIsMenuDialogOpen(true)}>
-            <Plus className="mr-2 h-4 w-4" />
+            <AddIcon className="mr-2 h-4 w-4" />
             Plan Menu
           </Button>
         </div>
@@ -112,7 +109,7 @@ export default function CateringDashboard() {
         <Card className="border-orange-200 bg-orange-50">
           <CardHeader className="pb-2">
             <CardTitle className="flex items-center gap-2 text-orange-800">
-              <AlertTriangle className="h-5 w-5" />
+              <WarningIcon className="h-5 w-5" />
               {stats.lowStock} Ingredient{stats.lowStock > 1 ? "s" : ""} Running Low
             </CardTitle>
           </CardHeader>
@@ -152,7 +149,7 @@ export default function CateringDashboard() {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <UtensilsCrossed className="h-5 w-5" />
+                <RestaurantIcon className="h-5 w-5" />
                 Weekly Menu Schedule
               </CardTitle>
               <CardDescription>Planned meals for upcoming days</CardDescription>
@@ -183,7 +180,7 @@ export default function CateringDashboard() {
                 </div>
               ) : (
                 <div className="text-center py-8 text-muted-foreground">
-                  <UtensilsCrossed className="h-12 w-12 mx-auto mb-2 opacity-50" />
+                  <RestaurantIcon className="h-12 w-12 mx-auto mb-2 opacity-50" />
                   <p>No menu scheduled</p>
                   <Button className="mt-2" onClick={() => setIsMenuDialogOpen(true)}>
                     Plan First Menu
@@ -241,7 +238,7 @@ export default function CateringDashboard() {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <DollarSign className="h-5 w-5" />
+                <AttachMoneyIcon className="h-5 w-5" />
                 Supply Orders
               </CardTitle>
               <CardDescription>Track food and supply purchases</CardDescription>
@@ -249,15 +246,15 @@ export default function CateringDashboard() {
             <CardContent>
               <div className="grid gap-4 md:grid-cols-3">
                 <Button variant="outline" className="h-20 flex-col">
-                  <Plus className="h-6 w-6 mb-2" />
+                  <AddIcon className="h-6 w-6 mb-2" />
                   New Order
                 </Button>
                 <Button variant="outline" className="h-20 flex-col">
-                  <ClipboardList className="h-6 w-6 mb-2" />
+                  <AssignmentIcon className="h-6 w-6 mb-2" />
                   Order History
                 </Button>
                 <Button variant="outline" className="h-20 flex-col">
-                  <Users className="h-6 w-6 mb-2" />
+                  <PeopleIcon className="h-6 w-6 mb-2" />
                   Vendors
                 </Button>
               </div>

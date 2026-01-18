@@ -1,4 +1,12 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
+import AddIcon from "@mui/icons-material/Add";
+import CodeIcon from "@mui/icons-material/Code";
+import EmojiEventsIcon from "@mui/icons-material/EmojiEvents";
+import FavoriteIcon from "@mui/icons-material/Favorite";
+import MenuBookIcon from "@mui/icons-material/MenuBook";
+import PaletteIcon from "@mui/icons-material/Palette";
+import PeopleIcon from "@mui/icons-material/People";
+import SearchIcon from "@mui/icons-material/Search";
 import { useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/contexts/AuthContext';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -10,17 +18,6 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
-import { 
-  Users, 
-  Plus, 
-  Music,
-  Trophy,
-  BookOpen,
-  Heart,
-  Code,
-  Palette,
-  Search
-} from 'lucide-react';
 import { toast } from 'sonner';
 import { LoadingSpinner } from '@/components/shared/LoadingSpinner';
 import { ErrorState } from '@/components/shared/ErrorState';
@@ -81,12 +78,12 @@ const ClubsManagement: React.FC = () => {
 
   // Club categories with icons
   const categories = [
-    { value: 'all', label: 'All Clubs', icon: Users },
-    { value: 'academic', label: 'Academic', icon: BookOpen },
-    { value: 'sports', label: 'Sports', icon: Trophy },
-    { value: 'arts', label: 'Arts', icon: Palette },
-    { value: 'service', label: 'Service', icon: Heart },
-    { value: 'tech', label: 'Technology', icon: Code },
+    { value: 'all', label: 'All Clubs', icon: PeopleIcon },
+    { value: 'academic', label: 'Academic', icon: MenuBookIcon },
+    { value: 'sports', label: 'Sports', icon: EmojiEventsIcon },
+    { value: 'arts', label: 'Arts', icon: PaletteIcon },
+    { value: 'service', label: 'Service', icon: FavoriteIcon },
+    { value: 'tech', label: 'Technology', icon: CodeIcon },
     { value: 'other', label: 'Other', icon: Music }
   ];
 
@@ -118,7 +115,7 @@ const ClubsManagement: React.FC = () => {
       <div className="flex flex-col md:flex-row md:items-center md:justify-between">
         <div>
           <h1 className="text-3xl font-bold tracking-tight flex items-center gap-2">
-            <Users className="h-8 w-8 text-purple-500" />
+            <PeopleIcon className="h-8 w-8 text-purple-500" />
             Clubs & Societies
           </h1>
           <p className="text-muted-foreground">
@@ -126,7 +123,7 @@ const ClubsManagement: React.FC = () => {
           </p>
         </div>
         <Button onClick={() => setIsCreateDialogOpen(true)}>
-          <Plus className="mr-2 h-4 w-4" />
+          <AddIcon className="mr-2 h-4 w-4" />
           Create Club
         </Button>
       </div>
@@ -205,7 +202,7 @@ const ClubsManagement: React.FC = () => {
                 ))}
               </TabsList>
               <div className="relative w-full md:w-64">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                 <Input
                   placeholder="Search clubs..."
                   value={searchTerm}

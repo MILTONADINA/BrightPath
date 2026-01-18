@@ -274,7 +274,7 @@ export class FinancialService {
   ) {
     // Stub: Log and return success
     // In real impl: Iterate with Daraja API
-    console.log('Initiating M-Pesa Payment', { tenantId, userId, data });
+    console.warn('Initiating M-Pesa Payment', { tenantId, userId, data });
     return {
       CheckoutRequestID: `ws_CO_${Date.now()}`,
       ResponseCode: '0',

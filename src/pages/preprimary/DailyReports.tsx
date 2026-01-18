@@ -1,15 +1,13 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
+import AssignmentIcon from "@mui/icons-material/Assignment";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import ChildCareIcon from "@mui/icons-material/ChildCare";
+import SendIcon from "@mui/icons-material/Send";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
-import { 
-  ClipboardList, 
-  Send, 
-  Baby, 
-  CheckCircle2
-} from 'lucide-react';
 import { format } from 'date-fns';
 import { ErrorState } from "@/components/shared/ErrorState";
 import {
@@ -95,7 +93,7 @@ const DailyReports: React.FC = () => {
         <div className="flex flex-col md:flex-row md:items-center md:justify-between">
           <div>
             <h1 className="text-3xl font-bold tracking-tight flex items-center gap-2">
-              <ClipboardList className="h-8 w-8 text-blue-500" />
+              <AssignmentIcon className="h-8 w-8 text-blue-500" />
               Daily Reports
             </h1>
             <p className="text-muted-foreground">
@@ -157,7 +155,7 @@ const DailyReports: React.FC = () => {
                       onClick={() => setSelectedChild(child.id)}
                     >
                       <div className="flex items-center gap-2">
-                        <Baby className="h-4 w-4" />
+                        <ChildCareIcon className="h-4 w-4" />
                         <span>{child.first_name} {child.last_name}</span>
                       </div>
                       <Badge variant={
@@ -271,14 +269,14 @@ const DailyReports: React.FC = () => {
                       }}
                       disabled={!reportForm.mood || existingReport?.sent_to_parent}
                     >
-                      <Send className="mr-2 h-4 w-4" />
+                      <SendIcon className="mr-2 h-4 w-4" />
                       Send to Parent
                     </Button>
                   </div>
 
                   {existingReport?.sent_to_parent && (
                     <div className="flex items-center gap-2 text-green-600 bg-green-50 p-3 rounded-lg">
-                      <CheckCircle2 className="h-5 w-5" />
+                      <CheckCircleIcon className="h-5 w-5" />
                       <span>Sent on {format(new Date(existingReport.sent_at), 'h:mm a')}</span>
                     </div>
                   )}

@@ -1,8 +1,7 @@
 import { useEffect } from "react";
-import { supabase } from "@/integrations/supabase/client";
-import * as sessionsApi from "@/lib/api/sessions";
 import { useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/contexts/AuthContext";
+import { subscribeToTableChanges, unsubscribe } from "@/lib/api/realtime";
 
 export function useRealtimeSync(table: string, queryKey: string[]) {
   const queryClient = useQueryClient();
@@ -11,19 +10,10 @@ export function useRealtimeSync(table: string, queryKey: string[]) {
   useEffect(() => {
     if (!profile?.tenant_id) return;
 
-    const channel = supabase
-      .channel(`${table}-changes`)
-      .on(
-        "postgres_changes",
-        {
-          event: "*",
-          schema: "public",
-          table: table,
-          // Add tenant filter if table has tenant_id column
-          // Note: RLS should handle this, but we add extra safety by checking payload
-          filter: table === "notifications" ? undefined : undefined, // Notifications use recipient_id, handled separately
-        },
-        (payload) => {
+    // We don't really pass filter here in original code for non-notification tables
+    const filter = undefined; 
+
+    const channel = subscribeToTableChanges(table, filter, (payload) => {
           // Safety check: Verify tenant_id matches before updating cache
           // This prevents cross-tenant data leaks if RLS is misconfigured
           const payloadTenantId =
@@ -89,12 +79,10 @@ export function useRealtimeSync(table: string, queryKey: string[]) {
               return oldData;
             });
           }
-        }
-      )
-      .subscribe();
+    });
 
     return () => {
-      supabase.removeChannel(channel);
+      unsubscribe(channel);
     };
   }, [table, queryKey, queryClient, profile?.tenant_id]);
 }

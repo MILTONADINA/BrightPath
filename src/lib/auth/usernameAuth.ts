@@ -1,9 +1,10 @@
 /**
- * Username Authentication Service
+ * Username Authentication Service - Backend-First Architecture
  * Phase 1: Username + Temp Password + Dual Login Support
  */
 
-import { supabase } from "@/integrations/supabase/client"; // Auth utility - legitimate use
+import { supabase } from "@/integrations/supabase/client"; // Only for auth operations
+import { backendApi } from "@/lib/api/backendApi";
 
 // MINOR-003 FIX: Extract magic number to named constant
 const REAUTH_THRESHOLD_MINUTES = 15;
@@ -32,17 +33,11 @@ export async function validateUsername(
   tenantId: string
 ): Promise<UsernameValidation> {
   try {
-    // Custom RPC function - type assertion needed as this isn't in generated types
-    const { data, error } = await (supabase.rpc as (
-      fn: string,
-      params: Record<string, unknown>
-    ) => Promise<{ data: unknown; error: Error | null }>)(
-      "validate_username",
-      { p_username: username, p_tenant_id: tenantId }
-    );
-
-    if (error) throw error;
-    return (data as UsernameValidation) ?? { valid: false, error: 'No response' };
+    const { data } = await backendApi.post<UsernameValidation>('/auth/username/validate', {
+      username,
+      tenantId
+    });
+    return data ?? { valid: false, error: 'No response' };
   } catch (error: unknown) {
     const { prodConsole } = await import("@/lib/production-logger");
     prodConsole.error("Username validation error:", error);
@@ -60,17 +55,10 @@ export async function validateUsername(
  */
 export async function usernameExists(username: string, tenantId: string): Promise<boolean> {
   try {
-    // Custom RPC function - type assertion needed as this isn't in generated types
-    const { data, error } = await (supabase.rpc as (
-      fn: string,
-      params: Record<string, unknown>
-    ) => Promise<{ data: unknown; error: Error | null }>)(
-      "username_exists",
-      { p_username: username, p_tenant_id: tenantId }
-    );
-
-    if (error) throw error;
-    return (data as boolean) ?? false;
+    const { data } = await backendApi.get<{ exists: boolean }>('/auth/username/exists', {
+      params: { username, tenantId }
+    });
+    return data?.exists ?? false;
   } catch (error) {
     const { prodConsole } = await import("@/lib/production-logger");
     prodConsole.error("Username check error:", error);
@@ -85,16 +73,8 @@ export async function getUserIdentity(
   userId: string
 ): Promise<UserIdentity | null> {
   try {
-    const { data, error } = await supabase
-      .from("user_identity")
-      .select(
-        "id, user_id, canonical_username, username, created_at, last_reauth_at"
-      )
-      .eq("user_id", userId)
-      .maybeSingle();
-
-    if (error) throw error;
-    return data as UserIdentity | null;
+    const { data } = await backendApi.get<UserIdentity | null>(`/auth/identity/${userId}`);
+    return data;
   } catch (error) {
     const { prodConsole } = await import("@/lib/production-logger");
     prodConsole.error("Get user identity error:", error);
@@ -109,16 +89,10 @@ export async function getUserIdentityByUsername(
   username: string
 ): Promise<UserIdentity | null> {
   try {
-    const { data, error } = await supabase
-      .from("user_identity")
-      .select(
-        "id, user_id, canonical_username, username, created_at, last_reauth_at"
-      )
-      .eq("canonical_username", username.toLowerCase())
-      .maybeSingle();
-
-    if (error) throw error;
-    return data as UserIdentity | null;
+    const { data } = await backendApi.get<UserIdentity | null>('/auth/identity/by-username', {
+      params: { username: username.toLowerCase() }
+    });
+    return data;
   } catch (error) {
     const { prodConsole } = await import("@/lib/production-logger");
     prodConsole.error("Get user identity by username error:", error);
@@ -141,14 +115,13 @@ export async function setUsername(
       return { success: false, error: validation.error };
     }
 
-    const { error } = await supabase.from("user_identity").upsert({
-      user_id: userId,
+    await backendApi.post('/auth/identity/set-username', {
+      userId,
       username,
-      canonical_username: username.toLowerCase(),
-      tenant_id: tenantId,
+      canonicalUsername: username.toLowerCase(),
+      tenantId,
     });
 
-    if (error) throw error;
     return { success: true };
   } catch (error: unknown) {
     const { prodConsole } = await import("@/lib/production-logger");
@@ -167,10 +140,7 @@ export async function setUsername(
  */
 export async function updateLastReauth(userId: string): Promise<void> {
   try {
-    await supabase
-      .from("user_identity")
-      .update({ last_reauth_at: new Date().toISOString() })
-      .eq("user_id", userId);
+    await backendApi.post(`/auth/identity/${userId}/reauth`);
   } catch (error) {
     const { prodConsole } = await import("@/lib/production-logger");
     prodConsole.error("Update reauth error:", error);
@@ -217,56 +187,21 @@ export async function loginWithUsernameOrEmail(
 
     let email = identifier;
 
-    // If username, look up the associated email from profiles
+    // If username, look up the associated email via backend
     if (!isEmail) {
-      // REQUIREMENT: Must provide tenantId if checking by username for safety
-      // But for backward compatibility we might fallback (DANGEROUS)
-      // For now, we update signature but keep logic similar unless tenantId is provided?
-      // No, we must use tenantId if provided.
-      
-      // If we don't have tenantId, we can try to guess or fail?
-      // For Phase 2 fix, we will just use the new query if tenantId is available.
-      // Ideally, update the SQL to NOT require tenantId if we want global lookup (risky).
-      // But we just made the index scoped. Global lookup might fail unique check.
-      
-      const query = supabase
-      .from("user_identity")
-      .select("id, user_id, canonical_username, username, created_at, last_reauth_at")
-      .eq("canonical_username", identifier.toLowerCase());
+      const { data: lookupResult } = await backendApi.post<{ email?: string; error?: string }>(
+        '/auth/username/lookup-email',
+        { username: identifier.toLowerCase(), tenantId }
+      );
 
-      if (tenantId) {
-        query.eq('tenant_id', tenantId);
-      }
-      
-      const { data: identity, error } = await query.maybeSingle();
-
-      if (error || !identity) {
-        return { success: false, error: "Invalid username or password" };
+      if (!lookupResult?.email) {
+        return { success: false, error: lookupResult?.error || "Invalid username or password" };
       }
 
-      // CRITICAL-002 PARTIAL FIX: Note on tenant isolation
-      // WARNING: Username lookups are NOT tenant-scoped. This assumes usernames are globally unique.
-      // For proper multi-tenant isolation, either:
-      // 1. Add tenant_id to user_identity table and filter by it
-      // 2. Add UNIQUE constraint on canonical_username to ensure global uniqueness
-      // 3. Implement RLS policies on user_identity table
-      // Current implementation may allow cross-tenant access if usernames collide.
-
-      // Get email from profiles
-      const { data: profile } = await supabase
-        .from("profiles")
-        .select("email")
-        .eq("id", identity.user_id)
-        .single();
-
-      if (!profile?.email) {
-        return { success: false, error: "Account not properly configured" };
-      }
-
-      email = profile.email;
+      email = lookupResult.email;
     }
 
-    // Attempt login with email
+    // Attempt login with email (Supabase Auth - appropriate use)
     const { data, error } = await supabase.auth.signInWithPassword({
       email,
       password,

@@ -1,17 +1,24 @@
 /**
- * Socket.io Real-time Server
+ * Socket.io Real-time Server - Backend-First Architecture
  * 
  * Provides real-time features:
  * - Live notifications
  * - Attendance updates
  * - Message delivery
  * - Online presence
+ * 
+ * NOTE: This server runs separately and uses backendApi for data access
  */
 
 import { Server as SocketIOServer } from 'socket.io';
-import { createServer } from 'http';
-import { supabase } from './supabase-client';
 import type { Server as HttpServer } from 'http';
+import axios from 'axios';
+
+// Backend API client for server-side usage
+const backendApiServer = axios.create({
+    baseURL: process.env.BACKEND_API_URL || 'http://localhost:3001/api',
+    timeout: 10000,
+});
 
 interface UserSocket {
     userId: string;
@@ -36,26 +43,25 @@ export class RealtimeServer {
 
     private setupEventHandlers() {
         this.io.on('connection', (socket) => {
-            // Client connected - socket.id available for debugging
-
             // Authenticate user
             socket.on('authenticate', async (data: { userId: string; token: string }) => {
                 try {
-                    // Verify JWT token
-                    const { data: user, error } = await supabase.auth.getUser(data.token);
+                    // Verify JWT token via backend API
+                    const { data: authResult } = await backendApiServer.post('/auth/verify-token', {
+                        token: data.token,
+                        userId: data.userId
+                    });
 
-                    if (error || !user) {
+                    if (!authResult?.valid) {
                         socket.emit('auth_error', { message: 'Invalid token' });
                         socket.disconnect();
                         return;
                     }
 
-                    // Get user's organization
-                    const { data: userOrg } = await supabase
-                        .from('user_organizations')
-                        .select('organization_id, role')
-                        .eq('user_id', data.userId)
-                        .single();
+                    // Get user's organization via backend
+                    const { data: userOrg } = await backendApiServer.get(`/users/${data.userId}/organization`, {
+                        headers: { Authorization: `Bearer ${data.token}` }
+                    });
 
                     if (!userOrg) {
                         socket.emit('auth_error', { message: 'No organization found' });
@@ -79,8 +85,6 @@ export class RealtimeServer {
                     this.io
                         .to(`org:${userOrg.organization_id}`)
                         .emit('user_online', { userId: data.userId });
-
-                    // User authenticated and joined organization room
                 } catch (error) {
                     console.error('Socket authentication error:', error);
                     socket.emit('auth_error', { message: 'Authentication failed' });
@@ -97,20 +101,11 @@ export class RealtimeServer {
                 if (!userInfo) return;
 
                 try {
-                    // Save message to database
-                    const { data: message } = await supabase
-                        .from('messages')
-                        .insert({
-                            sender_id: userInfo.userId,
-                            subject: data.subject,
-                            body: data.message,
-                        })
-                        .select()
-                        .single();
-
-                    // Create recipient record
-                    await supabase.from('message_recipients').insert({
-                        message_id: message.id,
+                    // Save message via backend API
+                    const { data: message } = await backendApiServer.post('/messages', {
+                        sender_id: userInfo.userId,
+                        subject: data.subject,
+                        body: data.message,
                         recipient_id: data.recipientId,
                     });
 
@@ -125,8 +120,6 @@ export class RealtimeServer {
 
                     // Confirm to sender
                     socket.emit('message_sent', { messageId: message.id });
-
-                    // Message sent successfully
                 } catch (error) {
                     console.error('Error sending message:', error);
                     socket.emit('send_error', { message: 'Failed to send message' });
@@ -149,8 +142,6 @@ export class RealtimeServer {
                     markedBy: userInfo.userId,
                     timestamp: new Date().toISOString(),
                 });
-
-                // Attendance marked successfully
             });
 
             // Handle notification
@@ -184,8 +175,6 @@ export class RealtimeServer {
                         targetRole: data.targetRole,
                     });
                 }
-
-                // Notification sent successfully
             });
 
             // Handle typing indicator
@@ -218,9 +207,7 @@ export class RealtimeServer {
                         .emit('user_offline', { userId: userInfo.userId });
 
                     this.userSockets.delete(socket.id);
-                    // User disconnected and cleaned up
                 }
-                // Client disconnected - no user info available
             });
         });
     }
@@ -238,7 +225,7 @@ export class RealtimeServer {
     getOnlineUsers(organizationId: string): string[] {
         const onlineUsers: string[] = [];
 
-        this.userSockets.forEach((userInfo, socketId) => {
+        this.userSockets.forEach((userInfo) => {
             if (userInfo.organizationId === organizationId) {
                 onlineUsers.push(userInfo.userId);
             }

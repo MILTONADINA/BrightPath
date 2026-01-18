@@ -5,6 +5,7 @@ import {
   ConflictException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+// Prisma import removed - not used after metadata support dropped
 import { EmailService } from '../communication/email/email.service';
 import { ConfigService } from '@nestjs/config';
 import { randomUUID, randomInt } from 'crypto';
@@ -30,7 +31,7 @@ export class OnboardingService {
       temp_password?: string;
       phone?: string;
       channel?: string;
-      metadata?: Record<string, any>;
+      metadata?: Record<string, unknown>;
       expires_in_hours?: number;
     },
   ) {
@@ -41,7 +42,7 @@ export class OnboardingService {
       temp_password,
       phone: _phone,
       channel = 'email',
-      metadata,
+      metadata: _metadata,
       expires_in_hours = 168,
     } = data;
 
@@ -52,7 +53,7 @@ export class OnboardingService {
     const lowerEmail = email.toLowerCase();
 
     // Check for existing pending invitation
-    const existing = await this.prisma.invitations.findFirst({
+    const existing = await this.prisma.user_invitations.findFirst({
       where: {
         email: lowerEmail,
         tenant_id: tenantId,
@@ -70,7 +71,7 @@ export class OnboardingService {
     const expiresAt = new Date(Date.now() + expires_in_hours * 60 * 60 * 1000);
 
     // Create invitation
-    const invitation = await this.prisma.invitations.create({
+    const invitation = await this.prisma.user_invitations.create({
       data: {
         email: lowerEmail,
         role,
@@ -79,16 +80,13 @@ export class OnboardingService {
         token,
         expires_at: expiresAt,
         status: 'pending',
-        metadata: {
-          ...metadata,
-          temp_password,
-          channel,
-        } as any, // Cast to any because Prisma Json type compatibility
+        // Note: metadata, temp_password, channel omitted - table doesn't support these
       },
     });
 
     const frontendUrl =
-      this.configService.get('FRONTEND_URL') || 'https://app.brightpath.edu';
+      this.configService.get<string>('FRONTEND_URL') ||
+      'https://app.brightpath.edu';
     const invitationUrl = `${frontendUrl}/accept-invitation?token=${token}`;
 
     let notificationSent = false;
@@ -128,7 +126,8 @@ export class OnboardingService {
     tempPassword: string,
     expiresInHours: number,
   ) {
-    const schoolName = this.configService.get('SCHOOL_NAME') || 'BrightPath';
+    const schoolName =
+      this.configService.get<string>('SCHOOL_NAME') || 'BrightPath';
 
     const html = `
       <!DOCTYPE html>

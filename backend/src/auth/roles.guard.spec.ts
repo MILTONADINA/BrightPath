@@ -3,19 +3,26 @@ import { RolesGuard } from './roles.guard';
 import { Reflector } from '@nestjs/core';
 import { ExecutionContext } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { APP_ROLES } from './app-roles';
 
 describe('RolesGuard', () => {
   let guard: RolesGuard;
   let reflector: Reflector;
-
-  const mockPrismaService = {
+  let mockPrismaService: {
     user_roles: {
-      findFirst: jest.fn(),
-      findMany: jest.fn(),
-    },
+      findFirst: jest.Mock;
+      findMany: jest.Mock;
+    };
   };
 
   beforeEach(async () => {
+    mockPrismaService = {
+      user_roles: {
+        findFirst: jest.fn(),
+        findMany: jest.fn(),
+      },
+    };
+
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         RolesGuard,
@@ -45,24 +52,112 @@ describe('RolesGuard', () => {
     expect(guard).toBeDefined();
   });
 
-  it('should allow access when no roles are required', async () => {
-    jest.spyOn(reflector, 'getAllAndOverride').mockReturnValue(undefined);
+  describe('canActivate - no roles required', () => {
+    it('should allow access when no roles are required', async () => {
+      jest.spyOn(reflector, 'getAllAndOverride').mockReturnValue(undefined);
 
-    const context = createMockExecutionContext();
-    const result = await guard.canActivate(context);
+      const context = createMockExecutionContext();
+      const result = await guard.canActivate(context);
 
-    expect(result).toBe(true);
+      expect(result).toBe(true);
+    });
+
+    it('should allow access when empty roles array is required', async () => {
+      jest.spyOn(reflector, 'getAllAndOverride').mockReturnValue([]);
+
+      const context = createMockExecutionContext();
+      const result = await guard.canActivate(context);
+
+      expect(result).toBe(true);
+    });
+  });
+
+  describe('canActivate - authentication required', () => {
+    it('should throw when user is not authenticated', async () => {
+      jest
+        .spyOn(reflector, 'getAllAndOverride')
+        .mockReturnValue([APP_ROLES.ADMIN]);
+
+      const context = createMockExecutionContext(undefined);
+
+      await expect(guard.canActivate(context)).rejects.toThrow();
+    });
+  });
+
+  describe('canActivate - role verification', () => {
+    it('should allow access when user has required role', async () => {
+      jest
+        .spyOn(reflector, 'getAllAndOverride')
+        .mockReturnValue([APP_ROLES.ADMIN]);
+
+      mockPrismaService.user_roles.findMany.mockResolvedValue([
+        { role: 'admin', tenant_id: 'tenant-1' },
+      ]);
+
+      const context = createMockExecutionContext({
+        sub: 'user-1',
+        roles: ['admin'],
+      });
+      const result = await guard.canActivate(context);
+
+      expect(result).toBe(true);
+    });
+
+    it('should allow access for teacher when required', async () => {
+      jest
+        .spyOn(reflector, 'getAllAndOverride')
+        .mockReturnValue([APP_ROLES.TEACHER]);
+
+      mockPrismaService.user_roles.findMany.mockResolvedValue([
+        { role: 'teacher', tenant_id: 'tenant-1' },
+      ]);
+
+      const context = createMockExecutionContext({
+        sub: 'user-1',
+        roles: ['teacher'],
+      });
+      const result = await guard.canActivate(context);
+
+      expect(result).toBe(true);
+    });
+  });
+
+  describe('canActivate - tenant isolation', () => {
+    it('should query database for user roles', async () => {
+      jest
+        .spyOn(reflector, 'getAllAndOverride')
+        .mockReturnValue([APP_ROLES.TEACHER]);
+
+      mockPrismaService.user_roles.findMany.mockResolvedValue([
+        { role: 'teacher', tenant_id: 'tenant-1' },
+      ]);
+
+      const context = createMockExecutionContext({
+        sub: 'user-1',
+        roles: ['teacher'],
+      });
+      await guard.canActivate(context);
+
+      expect(mockPrismaService.user_roles.findMany).toHaveBeenCalled();
+    });
   });
 });
 
-function createMockExecutionContext(user?: {
-  roles?: string[];
-  sub?: string;
-}): ExecutionContext {
+function createMockExecutionContext(
+  user?: {
+    roles?: string[];
+    sub?: string;
+  },
+  headers?: Record<string, string>,
+  query?: Record<string, string>,
+): ExecutionContext {
   return {
     switchToHttp: () => ({
       getRequest: () => ({
         user: user || { sub: 'user-1', roles: [] },
+        headers: headers || {},
+        query: query || {},
+        body: {},
       }),
     }),
     getHandler: () => ({}),

@@ -30,6 +30,7 @@ export class SupabaseService implements OnModuleInit {
       );
     }
 
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment -- createClient returns SupabaseClient with different type params
     this.client = createClient(supabaseUrl, supabaseKey, {
       auth: {
         autoRefreshToken: false,

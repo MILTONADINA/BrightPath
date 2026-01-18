@@ -34,23 +34,27 @@ export const Dialog = ({
   );
 };
 
-import { Slot } from "@radix-ui/react-slot";
-
-// ... (other imports)
+// DialogTrigger with asChild support using React.cloneElement (no Radix dependency)
+interface DialogTriggerProps extends React.HTMLAttributes<HTMLDivElement> {
+  children: React.ReactNode;
+  onClick?: () => void;
+  asChild?: boolean;
+}
 
 export const DialogTrigger = ({
   children,
   onClick,
   asChild,
   ...props
-}: {
-  children: React.ReactNode;
-  onClick?: () => void;
-  asChild?: boolean;
-} & React.HTMLAttributes<HTMLDivElement>) => {
-  const Comp = asChild ? Slot : "div";
+}: DialogTriggerProps) => {
+  if (asChild && React.isValidElement(children)) {
+    return React.cloneElement(children as React.ReactElement<{ onClick?: () => void }>, {
+      onClick,
+      ...props,
+    });
+  }
   return (
-    <Comp onClick={onClick} {...props}>{children}</Comp>
+    <div onClick={onClick} {...props}>{children}</div>
   );
 };
 

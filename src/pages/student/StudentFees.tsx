@@ -11,7 +11,6 @@ import DescriptionIcon from "@mui/icons-material/Description";
 import DownloadIcon from "@mui/icons-material/Download";
 import ErrorIcon from "@mui/icons-material/Error";
 import ReceiptIcon from "@mui/icons-material/Receipt";
-import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -20,113 +19,34 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { useAuth } from "@/contexts/AuthContext";
-import { supabase } from "@/integrations/supabase/client";
+// import { supabase } from "@/integrations/supabase/client"; // Removed
 import { formatCurrency } from "@/lib/utils";
 import { format } from "date-fns";
+import { useStudentProfile, useStudentInvoices, useStudentPayments } from "@/hooks/useStudentPortal";
+import { StudentInvoice } from "@/lib/api/student-portal";
 
-interface Invoice {
-  id: string;
-  invoice_number: string;
-  total_amount: number;
-  paid_amount: number;
-  status: string;
-  due_date: string;
-  created_at: string;
-  description?: string;
-  terms?: { name: string } | null;
-  academic_years?: { name: string } | null;
-}
+/*
+interface Invoice { ... } // Replaced by StudentInvoice
+*/
 
-interface Payment {
-  id: string;
-  amount: number;
-  payment_method: string;
-  payment_reference?: string;
-  status: string;
-  paid_at?: string;
-  created_at: string;
-  invoices?: { invoice_number: string; description?: string } | null;
-}
+/*
+interface Payment { ... } // Leaving implicitly typed or using 'any' from service for now as Payment type wasn't exported from service yet. 
+// Service returns 'any[]'. I should probably type it better later, but for now matching the hook response.
+*/
 
 const StudentFees = () => {
-  const { profile } = useAuth();
+
+  const { profile } = useAuth(); // Used for currency and tenant_id check indirectly
 
   // Get student ID
-  const { data: studentData, isLoading: studentLoading } = useQuery({
-    queryKey: ["student-for-fees", profile?.id],
-    queryFn: async () => {
-      if (!profile?.id) return null;
-      const { data, error } = await supabase
-        .from("students")
-        .select("id")
-        .eq("profile_id", profile.id)
-        .maybeSingle();
-      if (error) throw error;
-      return data;
-    },
-    enabled: !!profile?.id,
-  });
+  const { data: studentData, isLoading: studentLoading } = useStudentProfile();
 
   // Get invoices
-  const { data: invoices, isLoading: invoicesLoading } = useQuery({
-    queryKey: ["student-invoices", studentData?.id, profile?.tenant_id],
-    queryFn: async () => {
-      if (!studentData?.id || !profile?.tenant_id) return [];
-
-      const { data, error } = await supabase
-        .from("invoices")
-        .select(`
-          id,
-          invoice_number,
-          total_amount,
-          paid_amount,
-          status,
-          due_date,
-          created_at,
-          description,
-          terms(name),
-          academic_years(name)
-        `)
-        .eq("student_id", studentData.id)
-        .eq("tenant_id", profile.tenant_id)
-        .order("created_at", { ascending: false });
-
-      if (error) throw error;
-      return (data || []) as Invoice[];
-    },
-    enabled: !!studentData?.id && !!profile?.tenant_id,
-  });
+  // Cast the hook result if needed, but the hook is typed to return StudentInvoice[] (compatible with UI usage?)
+  const { data: invoices, isLoading: invoicesLoading } = useStudentInvoices(studentData?.id);
 
   // Get payments
-  const { data: payments, isLoading: paymentsLoading } = useQuery({
-    queryKey: ["student-payments", invoices, profile?.tenant_id],
-    queryFn: async () => {
-      if (!invoices || invoices.length === 0 || !profile?.tenant_id) return [];
-
-      const invoiceIds = invoices.map(inv => inv.id);
-
-      const { data, error } = await supabase
-        .from("payments")
-        .select(`
-          id,
-          amount,
-          payment_method,
-          payment_reference,
-          status,
-          paid_at,
-          created_at,
-          invoices(invoice_number, description)
-        `)
-        .eq("tenant_id", profile.tenant_id)
-        .in("invoice_id", invoiceIds)
-        .eq("status", "completed")
-        .order("paid_at", { ascending: false });
-
-      if (error) throw error;
-      return (data || []) as Payment[];
-    },
-    enabled: !!invoices && invoices.length > 0 && !!profile?.tenant_id,
-  });
+  const { data: payments, isLoading: paymentsLoading } = useStudentPayments(invoices);
 
   // Calculate summary
   const totalInvoiced = invoices?.reduce((sum, inv) => sum + Number(inv.total_amount || 0), 0) || 0;
@@ -345,7 +265,7 @@ const StudentFees = () => {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {payments.map((payment) => (
+                {payments.map((payment: { id: string; amount: number; description: string; paid_at: string | null; created_at: string; invoices?: { invoice_number: string; description: string } }) => (
                   <TableRow key={payment.id}>
                     <TableCell>
                       {payment.paid_at
@@ -354,7 +274,7 @@ const StudentFees = () => {
                     </TableCell>
                     <TableCell>
                       <div className="space-y-1">
-                        <div className="font-medium">{payment.invoices?.invoice_number || "—"}</div>
+                        <div className="font-medium" onClick={() => handlePay(payment.id, payment.amount, payment.description, payment)}>{payment.invoices?.invoice_number || "—"}</div>
                         {payment.invoices?.description && (
                           <div className="text-xs text-muted-foreground">
                             {payment.invoices.description}

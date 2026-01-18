@@ -3,7 +3,7 @@
  * Prevents sensitive data leakage and provides structured logging
  * Includes correlation IDs for distributed tracing
  */
-import { supabase } from "@/integrations/supabase/client";
+import { backendApi } from "@/lib/api/backendApi";
 
 // SECURITY: Lightweight ID generator using crypto.randomUUID for security
 // Used for correlation IDs in error tracking and audit logs
@@ -177,20 +177,20 @@ class Logger {
     }
 
     // Use only columns that exist in error_logs: error_type, message, stack_trace, tenant_id, user_id, metadata
-    const { error: dbError } = await supabase.from("error_logs").insert({
-      tenant_id: context?.tenantId || null,
-      user_id: context?.userId || null,
-      error_type: errorType,
-      message: `${message}: ${errorMessage}`,
-      stack_trace: stackTrace || null,
-      metadata: {
-        severity,
-        resolved: false,
-        ...this.sanitizeContext(context),
-      },
-    });
-
-    if (dbError) {
+    try {
+      await backendApi.post("/logs/errors", {
+        tenant_id: context?.tenantId || null,
+        user_id: context?.userId || null,
+        error_type: errorType,
+        message: `${message}: ${errorMessage}`,
+        stack_trace: stackTrace || null,
+        metadata: {
+          severity,
+          resolved: false,
+          ...this.sanitizeContext(context),
+        },
+      });
+    } catch (dbError) {
       console.error("Failed to log error to database:", dbError);
     }
   }

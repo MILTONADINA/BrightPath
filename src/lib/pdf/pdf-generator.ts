@@ -1,5 +1,5 @@
 /**
- * PDF Generation Service
+ * PDF Generation Service - Backend-First Architecture
  * 
  * Generates PDFs for:
  * - Report cards
@@ -12,7 +12,7 @@
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { format } from 'date-fns';
-import { supabase } from '@/integrations/supabase/client';
+import { backendApi } from '@/lib/api/backendApi';
 
 export class PDFGenerator {
     private doc: jsPDF;
@@ -25,47 +25,45 @@ export class PDFGenerator {
      * Generate report card PDF
      */
     async generateReportCard(studentId: string, termId: string): Promise<Blob> {
-        // Fetch data
-        const { data: student } = await supabase
-            .from('students')
-            .select('*, organizations(*)')
-            .eq('id', studentId)
-            .single();
+        // Fetch data from backend
+        const { data: reportData } = await backendApi.get<{
+            student: { full_name: string; admission_number: string; current_class: string };
+            organization: { name: string };
+            term: { name: string; academic_year_name: string };
+            grades: Array<{
+                subject_name: string;
+                assessment_name: string;
+                score: number | null;
+                letter_grade: string | null;
+                points: number | null;
+                remarks: string | null;
+            }>;
+        }>(`/reports/report-card-data/${studentId}/${termId}`);
 
-        const { data: grades } = await supabase
-            .from('grades')
-            .select('*, subjects(name), assessments(name, type)')
-            .eq('student_id', studentId)
-            .eq('term_id', termId);
-
-        const { data: term } = await supabase
-            .from('terms')
-            .select('*, academic_years(name)')
-            .eq('id', termId)
-            .single();
+        if (!reportData) throw new Error('Failed to fetch report card data');
 
         // Reset document
         this.doc = new jsPDF();
 
         // Add school header
-        this.addHeader(student.organizations.name, 'STUDENT REPORT CARD');
+        this.addHeader(reportData.organization.name, 'STUDENT REPORT CARD');
 
         // Student details
         this.doc.setFontSize(12);
-        this.doc.text(`Student Name: ${student.full_name}`, 20, 60);
-        this.doc.text(`Admission No: ${student.admission_number}`, 20, 70);
-        this.doc.text(`Class: ${student.current_class || 'N/A'}`, 120, 60);
-        this.doc.text(`Term: ${term.name} - ${term.academic_years.name}`, 120, 70);
+        this.doc.text(`Student Name: ${reportData.student.full_name}`, 20, 60);
+        this.doc.text(`Admission No: ${reportData.student.admission_number}`, 20, 70);
+        this.doc.text(`Class: ${reportData.student.current_class || 'N/A'}`, 120, 60);
+        this.doc.text(`Term: ${reportData.term.name} - ${reportData.term.academic_year_name}`, 120, 70);
 
         // Grades table
-        const gradesData = grades?.map(g => [
-            g.subjects.name,
-            g.assessments.name,
+        const gradesData = reportData.grades.map(g => [
+            g.subject_name,
+            g.assessment_name,
             g.score?.toString() || '',
             g.letter_grade || '',
             g.points?.toString() || '',
             g.remarks || ''
-        ]) || [];
+        ]);
 
         autoTable(this.doc, {
             startY: 85,
@@ -76,15 +74,15 @@ export class PDFGenerator {
         });
 
         // Calculate statistics
-        const totalScore = grades?.reduce((sum, g) => sum + (g.score || 0), 0) || 0;
-        const avgScore = grades && grades.length > 0 ? totalScore / grades.length : 0;
-        const totalPoints = grades?.reduce((sum, g) => sum + (g.points || 0), 0) || 0;
+        const totalScore = reportData.grades.reduce((sum, g) => sum + (g.score || 0), 0);
+        const avgScore = reportData.grades.length > 0 ? totalScore / reportData.grades.length : 0;
+        const totalPoints = reportData.grades.reduce((sum, g) => sum + (g.points || 0), 0);
 
         const finalY = (this.doc as jsPDF & { lastAutoTable: { finalY: number } }).lastAutoTable.finalY || 85;
 
         // Summary
         this.doc.setFontSize(11);
-        this.doc.text(`Total Subjects: ${grades?.length || 0}`, 20, finalY + 15);
+        this.doc.text(`Total Subjects: ${reportData.grades.length}`, 20, finalY + 15);
         this.doc.text(`Average Score: ${avgScore.toFixed(2)}%`, 20, finalY + 25);
         this.doc.text(`Total Points: ${totalPoints}`, 20, finalY + 35);
 
@@ -109,53 +107,44 @@ export class PDFGenerator {
      * Generate transcript PDF
      */
     async generateTranscript(studentId: string): Promise<Blob> {
-        const { data: student } = await supabase
-            .from('students')
-            .select('*, organizations(*)')
-            .eq('id', studentId)
-            .single();
+        const { data: transcriptData } = await backendApi.get<{
+            student: { full_name: string; admission_number: string };
+            organization: { name: string };
+            program_name: string;
+            cumulative_gpa: number | null;
+            courses: Array<{ code: string; name: string; credits: number; grade: string; points: number }>;
+        }>(`/reports/transcript-data/${studentId}`);
 
-        const { data: enrollments } = await supabase
-            .from('student_program_enrollments')
-            .select('*, programs(name), transcripts(*)')
-            .eq('student_id', studentId);
+        if (!transcriptData) throw new Error('Transcript data not found');
 
         this.doc = new jsPDF();
 
         // Header
-        this.addHeader(student.organizations.name, 'OFFICIAL TRANSCRIPT');
+        this.addHeader(transcriptData.organization.name, 'OFFICIAL TRANSCRIPT');
 
         // Student info
         this.doc.setFontSize(12);
-        this.doc.text(`Student Name: ${student.full_name}`, 20, 60);
-        this.doc.text(`Student ID: ${student.admission_number}`, 20, 70);
-        this.doc.text(`Program: ${enrollments?.[0]?.programs.name || 'N/A'}`, 20, 80);
+        this.doc.text(`Student Name: ${transcriptData.student.full_name}`, 20, 60);
+        this.doc.text(`Student ID: ${transcriptData.student.admission_number}`, 20, 70);
+        this.doc.text(`Program: ${transcriptData.program_name || 'N/A'}`, 20, 80);
 
         let yPos = 95;
 
-        // For each semester/term
-        const transcript = enrollments?.[0]?.transcripts?.[0];
-        if (transcript) {
-            this.doc.text(`Cumulative GPA: ${transcript.cumulative_gpa?.toFixed(2) || 'N/A'}`, 20, yPos);
-            yPos += 15;
+        this.doc.text(`Cumulative GPA: ${transcriptData.cumulative_gpa?.toFixed(2) || 'N/A'}`, 20, yPos);
+        yPos += 15;
 
-            // Course grades table
-            const courseData = (transcript.courses as Array<{ code: string; name: string; credits: number; grade: string; points: number }>)?.map((c) => [
-                c.code,
-                c.name,
-                c.credits,
-                c.grade,
-                c.points
-            ]) || [];
+        // Course grades table
+        const courseData = transcriptData.courses?.map(c => [
+            c.code, c.name, c.credits, c.grade, c.points
+        ]) || [];
 
-            autoTable(this.doc, {
-                startY: yPos,
-                head: [['Course Code', 'Course Name', 'Credits', 'Grade', 'Points']],
-                body: courseData,
-                theme: 'grid',
-                headStyles: { fillColor: [41, 128, 185] },
-            });
-        }
+        autoTable(this.doc, {
+            startY: yPos,
+            head: [['Course Code', 'Course Name', 'Credits', 'Grade', 'Points']],
+            body: courseData,
+            theme: 'grid',
+            headStyles: { fillColor: [41, 128, 185] },
+        });
 
         // Certification
         const finalY = (this.doc as jsPDF & { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY || yPos;
@@ -178,38 +167,47 @@ export class PDFGenerator {
      * Generate invoice PDF
      */
     async generateInvoice(invoiceId: string): Promise<Blob> {
-        const { data: invoice } = await supabase
-            .from('invoices')
-            .select('*, students(*), organizations(*), invoice_items(*)')
-            .eq('id', invoiceId)
-            .single();
+        const { data: invoiceData } = await backendApi.get<{
+            invoice: {
+                invoice_number: string;
+                issue_date: string;
+                due_date: string;
+                currency: string;
+                total_amount: number;
+                discount_amount: number;
+                final_amount: number;
+            };
+            student: { full_name: string; admission_number: string };
+            organization: { name: string };
+            items: Array<{ description: string; quantity?: number; unit_price: number; total_amount: number }>;
+        }>(`/reports/invoice-data/${invoiceId}`);
 
-        if (!invoice) throw new Error('Invoice not found');
+        if (!invoiceData) throw new Error('Invoice not found');
 
         this.doc = new jsPDF();
 
         // Header
-        this.addHeader(invoice.organizations.name, 'INVOICE');
+        this.addHeader(invoiceData.organization.name, 'INVOICE');
 
         // Invoice details
         this.doc.setFontSize(11);
-        this.doc.text(`Invoice No: ${invoice.invoice_number}`, 140, 60);
-        this.doc.text(`Date: ${format(new Date(invoice.issue_date), 'dd/MM/yyyy')}`, 140, 70);
-        this.doc.text(`Due Date: ${format(new Date(invoice.due_date), 'dd/MM/yyyy')}`, 140, 80);
+        this.doc.text(`Invoice No: ${invoiceData.invoice.invoice_number}`, 140, 60);
+        this.doc.text(`Date: ${format(new Date(invoiceData.invoice.issue_date), 'dd/MM/yyyy')}`, 140, 70);
+        this.doc.text(`Due Date: ${format(new Date(invoiceData.invoice.due_date), 'dd/MM/yyyy')}`, 140, 80);
 
         // Bill to
         this.doc.setFontSize(12);
         this.doc.text('Bill To:', 20, 60);
         this.doc.setFontSize(10);
-        this.doc.text(invoice.students.full_name, 20, 70);
-        this.doc.text(`Adm No: ${invoice.students.admission_number}`, 20, 77);
+        this.doc.text(invoiceData.student.full_name, 20, 70);
+        this.doc.text(`Adm No: ${invoiceData.student.admission_number}`, 20, 77);
 
         // Line items table
-        const items = (invoice.invoice_items as Array<{ description: string; quantity?: number; unit_price: number; total_amount: number }>).map((item) => [
+        const items = invoiceData.items.map(item => [
             item.description,
             item.quantity?.toString() || '1',
-            `${invoice.currency} ${item.unit_price.toFixed(2)}`,
-            `${invoice.currency} ${item.total_amount.toFixed(2)}`
+            `${invoiceData.invoice.currency} ${item.unit_price.toFixed(2)}`,
+            `${invoiceData.invoice.currency} ${item.total_amount.toFixed(2)}`
         ]);
 
         autoTable(this.doc, {
@@ -225,16 +223,16 @@ export class PDFGenerator {
         // Totals
         this.doc.setFontSize(11);
         this.doc.text(`Subtotal:`, 140, finalY + 15);
-        this.doc.text(`${invoice.currency} ${invoice.total_amount.toFixed(2)}`, 170, finalY + 15);
+        this.doc.text(`${invoiceData.invoice.currency} ${invoiceData.invoice.total_amount.toFixed(2)}`, 170, finalY + 15);
 
-        if (invoice.discount_amount > 0) {
+        if (invoiceData.invoice.discount_amount > 0) {
             this.doc.text(`Discount:`, 140, finalY + 25);
-            this.doc.text(`${invoice.currency} ${invoice.discount_amount.toFixed(2)}`, 170, finalY + 25);
+            this.doc.text(`${invoiceData.invoice.currency} ${invoiceData.invoice.discount_amount.toFixed(2)}`, 170, finalY + 25);
         }
 
         this.doc.setFont(undefined, 'bold');
         this.doc.text(`Total:`, 140, finalY + 35);
-        this.doc.text(`${invoice.currency} ${invoice.final_amount.toFixed(2)}`, 170, finalY + 35);
+        this.doc.text(`${invoiceData.invoice.currency} ${invoiceData.invoice.final_amount.toFixed(2)}`, 170, finalY + 35);
 
         // Payment instructions
         this.doc.setFont(undefined, 'normal');
@@ -253,36 +251,38 @@ export class PDFGenerator {
     async generateTimetable(classId: string, orientation: 'portrait' | 'landscape' = 'landscape'): Promise<Blob> {
         this.doc = new jsPDF({ orientation });
 
-        const { data: classData } = await supabase
-            .from('classes')
-            .select('*, organizations(*)')
-            .eq('id', classId)
-            .single();
+        const { data: timetableData } = await backendApi.get<{
+            class: { name: string };
+            organization: { name: string };
+            entries: Array<{
+                day_of_week: string;
+                period_number: string;
+                start_time: string;
+                end_time: string;
+                subject_name: string;
+                teacher_name: string;
+            }>;
+        }>(`/reports/timetable-data/${classId}`);
 
-        const { data: entries } = await supabase
-            .from('timetable_entries')
-            .select('*, subjects(name), staff(full_name)')
-            .eq('class_id', classId)
-            .order('day_of_week', { ascending: true })
-            .order('start_time', { ascending: true });
+        if (!timetableData) throw new Error('Timetable data not found');
 
         // Header
-        this.addHeader(classData.organizations.name, `TIMETABLE - ${classData.name}`);
+        this.addHeader(timetableData.organization.name, `TIMETABLE - ${timetableData.class.name}`);
 
         // Group by day
         const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
-        const timetableData: string[][] = [];
+        const timetableRows: string[][] = [];
 
         days.forEach(day => {
-            const dayEntries = entries?.filter(e => e.day_of_week === day.toLowerCase()) || [];
+            const dayEntries = timetableData.entries.filter(e => e.day_of_week === day.toLowerCase());
 
             dayEntries.forEach(entry => {
-                timetableData.push([
+                timetableRows.push([
                     day,
                     entry.period_number,
                     `${entry.start_time} - ${entry.end_time}`,
-                    entry.subjects?.name || '',
-                    entry.staff?.full_name || ''
+                    entry.subject_name || '',
+                    entry.teacher_name || ''
                 ]);
             });
         });
@@ -290,7 +290,7 @@ export class PDFGenerator {
         autoTable(this.doc, {
             startY: 60,
             head: [['Day', 'Period', 'Time', 'Subject', 'Teacher']],
-            body: timetableData,
+            body: timetableRows,
             theme: 'grid',
             headStyles: { fillColor: [41, 128, 185] },
         });

@@ -2,6 +2,31 @@ import express from 'express';
 import cors from 'cors';
 import { createClient } from '@supabase/supabase-js';
 
+// Type definitions
+interface CalendarEvent {
+  id: string;
+  tenant_id: string;
+  title: string;
+  description?: string;
+  location?: string;
+  start_date: string;
+  end_date: string;
+  type?: string;
+  attendees?: string[];
+}
+
+interface Term {
+  name: string;
+  startDate: string;
+  endDate: string;
+}
+
+interface Holiday {
+  name: string;
+  startDate: string;
+  endDate: string;
+}
+
 const app = express();
 app.use(cors());
 app.use(express.json());
@@ -22,8 +47,9 @@ app.post('/calendar/events', async (req, res) => {
       .single();
     if (error) throw error;
     res.json(data);
-  } catch (error: any) {
-    res.status(500).json({ error: error.message });
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : 'Unknown error';
+    res.status(500).json({ error: message });
   }
 });
 
@@ -38,8 +64,9 @@ app.get('/calendar/events', async (req, res) => {
     const { data, error } = await query;
     if (error) throw error;
     res.json(data);
-  } catch (error: any) {
-    res.status(500).json({ error: error.message });
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : 'Unknown error';
+    res.status(500).json({ error: message });
   }
 });
 
@@ -55,8 +82,9 @@ app.get('/calendar/events/upcoming', async (req, res) => {
       .limit(parseInt(req.query.limit as string) || 10);
     if (error) throw error;
     res.json(data);
-  } catch (error: any) {
-    res.status(500).json({ error: error.message });
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : 'Unknown error';
+    res.status(500).json({ error: message });
   }
 });
 
@@ -71,8 +99,9 @@ app.put('/calendar/events/:id', async (req, res) => {
       .single();
     if (error) throw error;
     res.json(data);
-  } catch (error: any) {
-    res.status(500).json({ error: error.message });
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : 'Unknown error';
+    res.status(500).json({ error: message });
   }
 });
 
@@ -85,8 +114,9 @@ app.delete('/calendar/events/:id', async (req, res) => {
       .eq('id', req.params.id);
     if (error) throw error;
     res.json({ success: true });
-  } catch (error: any) {
-    res.status(500).json({ error: error.message });
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : 'Unknown error';
+    res.status(500).json({ error: message });
   }
 });
 
@@ -101,7 +131,7 @@ app.get('/calendar/export/ical', async (req, res) => {
       .lte('end_date', req.query.endDate as string);
 
     let ical = `BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//BrightPath//Calendar//EN\r\n`;
-    events?.forEach((event: any) => {
+    events?.forEach((event: CalendarEvent) => {
       ical += `BEGIN:VEVENT\r\n`;
       ical += `UID:${event.id}@brightpath\r\n`;
       ical += `DTSTART:${event.start_date.replace(/[-:]/g, '').split('.')[0]}Z\r\n`;
@@ -116,8 +146,9 @@ app.get('/calendar/export/ical', async (req, res) => {
     res.setHeader('Content-Type', 'text/calendar');
     res.setHeader('Content-Disposition', `attachment; filename="calendar.ics"`);
     res.send(ical);
-  } catch (error: any) {
-    res.status(500).json({ error: error.message });
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : 'Unknown error';
+    res.status(500).json({ error: message });
   }
 });
 
@@ -126,14 +157,15 @@ app.post('/calendar/academic-year', async (req, res) => {
   try {
     const { tenantId, terms, holidays } = req.body;
     const events = [
-      ...terms.map((t: any) => ({ tenant_id: tenantId, title: t.name, start_date: t.startDate, end_date: t.endDate, type: 'term' })),
-      ...holidays.map((h: any) => ({ tenant_id: tenantId, title: h.name, start_date: h.startDate, end_date: h.endDate, type: 'holiday' }))
+      ...terms.map((t: Term) => ({ tenant_id: tenantId, title: t.name, start_date: t.startDate, end_date: t.endDate, type: 'term' })),
+      ...holidays.map((h: Holiday) => ({ tenant_id: tenantId, title: h.name, start_date: h.startDate, end_date: h.endDate, type: 'holiday' }))
     ];
     const { data, error } = await supabase.from('calendar_events').insert(events).select();
     if (error) throw error;
     res.json(data);
-  } catch (error: any) {
-    res.status(500).json({ error: error.message });
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : 'Unknown error';
+    res.status(500).json({ error: message });
   }
 });
 
@@ -150,8 +182,9 @@ app.post('/calendar/conflicts/check', async (req, res) => {
       .lte('start_date', endDate);
     if (error) throw error;
     res.json(data || []);
-  } catch (error: any) {
-    res.status(500).json({ error: error.message });
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : 'Unknown error';
+    res.status(500).json({ error: message });
   }
 });
 

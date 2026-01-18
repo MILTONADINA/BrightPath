@@ -411,6 +411,7 @@ model auth_users {
   assignment_files                                                                 assignment_files[]
   assignments                                                                      assignments[]
   automation_workflows                                                             automation_workflows[]
+  backup_codes                                                                     backup_codes[]
   bank_transfers                                                                   bank_transfers[]
   batch_operations                                                                 batch_operations[]
   billing_history                                                                  billing_history[]
@@ -432,6 +433,7 @@ model auth_users {
   hod_assignments                                                                  hod_assignments[]
   impersonation_logs_impersonation_logs_admin_idTousers                            impersonation_logs[]            @relation("impersonation_logs_admin_idTousers")
   impersonation_logs_impersonation_logs_target_user_idTousers                      impersonation_logs[]            @relation("impersonation_logs_target_user_idTousers")
+  login_attempts                                                                   login_attempts[]
   message_deliveries                                                               message_deliveries[]
   message_opt_ins                                                                  message_opt_ins[]
   mfa_settings                                                                     mfa_settings[]
@@ -456,6 +458,8 @@ model auth_users {
   resource_permissions_resource_permissions_user_idTousers                         resource_permissions[]          @relation("resource_permissions_user_idTousers")
   resource_usage_log                                                               resource_usage_log[]
   risk_alerts                                                                      risk_alerts[]
+  security_audit_events_security_audit_events_resolved_byTousers                   security_audit_events[]         @relation("security_audit_events_resolved_byTousers")
+  security_audit_events_security_audit_events_user_idTousers                       security_audit_events[]         @relation("security_audit_events_user_idTousers")
   security_events                                                                  security_events[]
   student_welfare_records                                                          student_welfare_records[]
   submission_rubric_scores                                                         submission_rubric_scores[]
@@ -464,8 +468,9 @@ model auth_users {
   tenant_feature_overrides                                                         tenant_feature_overrides[]
   transcript_requests_transcript_requests_processed_byTousers                      transcript_requests[]           @relation("transcript_requests_processed_byTousers")
   transcript_requests_transcript_requests_requested_byTousers                      transcript_requests[]           @relation("transcript_requests_requested_byTousers")
+  trusted_devices                                                                  trusted_devices[]
   user_accessibility_preferences                                                   user_accessibility_preferences?
-  user_identity                                                                    user_identity?
+  user_identity                                                                    user_identity[]
   user_locale_preferences                                                          user_locale_preferences?
   user_mfa                                                                         user_mfa[]
   user_mfa_settings                                                                user_mfa_settings?
@@ -4971,28 +4976,6 @@ model invigilator_assignments {
   @@schema("public")
 }
 
-/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
-model invitations {
-  id           String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  tenant_id    String       @db.Uuid
-  email        String       @db.VarChar(255)
-  role         String       @db.VarChar(50)
-  token        String       @unique @db.VarChar(255)
-  status       String       @default("pending") @db.VarChar(50)
-  expires_at   DateTime     @db.Timestamptz(6)
-  metadata     Json?        @default("{}")
-  invited_by   String       @db.Uuid
-  created_at   DateTime?    @default(now()) @db.Timestamptz(6)
-  updated_at   DateTime?    @default(now()) @db.Timestamptz(6)
-  tenants      tenants      @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
-  users        public_users @relation(fields: [invited_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
-
-  @@index([email, tenant_id], map: "idx_invitations_email_tenant")
-  @@index([token], map: "idx_invitations_token")
-  @@index([status], map: "idx_invitations_status")
-  @@schema("public")
-}
-
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
 /// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
@@ -7932,20 +7915,29 @@ model sms_templates {
 
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
 model sports_events {
-  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  tenant_id  String    @db.Uuid
-  name       String
-  sport      String
-  event_date DateTime? @db.Date
-  location   String?
-  opponent   String?
-  result     String?
-  score      String?
-  notes      String?
-  created_at DateTime? @default(now()) @db.Timestamptz(6)
-  updated_at DateTime? @default(now()) @db.Timestamptz(6)
-  tenants    tenants   @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  id            String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id     String        @db.Uuid
+  team_id       String?       @db.Uuid
+  event_type    String        @db.VarChar(100)
+  name          String?
+  sport         String?
+  event_date    DateTime?     @db.Timestamptz(6)
+  venue         String?
+  location      String?
+  opponent      String?
+  result        String?       @db.VarChar(50)
+  score         String?
+  score_for     Int?
+  score_against Int?
+  notes         String?
+  created_at    DateTime?     @default(now()) @db.Timestamptz(6)
+  updated_at    DateTime?     @default(now()) @db.Timestamptz(6)
+  sports_teams  sports_teams? @relation(fields: [team_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  tenants       tenants       @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
+  @@index([event_date], map: "idx_sports_events_date")
+  @@index([team_id], map: "idx_sports_events_team_id")
+  @@index([tenant_id], map: "idx_sports_events_tenant_id")
   @@schema("public")
 }
 
@@ -7965,6 +7957,9 @@ model sports_team_members {
   tenants       tenants      @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
   @@unique([team_id, student_id])
+  @@index([student_id], map: "idx_sports_team_members_student_id")
+  @@index([team_id], map: "idx_sports_team_members_team_id")
+  @@index([tenant_id], map: "idx_sports_team_members_tenant_id")
   @@schema("public")
 }
 
@@ -7980,11 +7975,14 @@ model sports_teams {
   is_active           Boolean?              @default(true)
   created_at          DateTime?             @default(now()) @db.Timestamptz(6)
   updated_at          DateTime?             @default(now()) @db.Timestamptz(6)
+  sports_events       sports_events[]
   sports_team_members sports_team_members[]
   students            students?             @relation(fields: [captain_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
   staff               staff?                @relation(fields: [coach_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
   tenants             tenants               @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
+  @@index([sport], map: "idx_sports_teams_sport")
+  @@index([tenant_id], map: "idx_sports_teams_tenant_id")
   @@schema("public")
 }
 
@@ -8069,8 +8067,8 @@ model staff {
   users                                                       public_users                   @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   staff_class_assignments                                     staff_class_assignments[]
   staff_departments                                           staff_departments[]
-  staff_leave_requests                                        staff_leave_requests[]
   staff_leave_balances                                        staff_leave_balances[]
+  staff_leave_requests                                        staff_leave_requests[]
   staff_performance_reviews                                   staff_performance_reviews[]
   staff_subject_assignments                                   staff_subject_assignments[]
   student_clubs                                               student_clubs[]
@@ -8175,25 +8173,24 @@ model staff_leave_requests {
 /// Staff leave balances track remaining leave days per type per year
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
 model staff_leave_balances {
-  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  tenant_id      String   @db.Uuid
-  staff_id       String   @db.Uuid
-  leave_type     String   @db.VarChar(50)
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id      String    @db.Uuid
+  staff_id       String    @db.Uuid
+  leave_type     String    @db.VarChar(50)
   year           Int
-  total_days     Int      @default(0)
-  used_days      Int      @default(0)
-  remaining_days Int      @default(0)
-  created_at     DateTime @default(now()) @db.Timestamptz(6)
-  updated_at     DateTime @default(now()) @db.Timestamptz(6)
-  staff          staff    @relation(fields: [staff_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
-  tenants        tenants  @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  total_days     Int?      @default(0)
+  used_days      Int?      @default(0)
+  remaining_days Int?      @default(0)
+  created_at     DateTime? @default(now()) @db.Timestamptz(6)
+  updated_at     DateTime? @default(now()) @db.Timestamptz(6)
+  staff          staff     @relation(fields: [staff_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  tenants        tenants   @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
   @@unique([tenant_id, staff_id, leave_type, year])
   @@index([staff_id], map: "idx_staff_leave_balances_staff")
   @@index([tenant_id], map: "idx_staff_leave_balances_tenant")
   @@schema("public")
 }
-
 
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
 /// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
@@ -9805,9 +9802,9 @@ model tenants {
   integrations                  integrations[]
   inventory_items               inventory_items[]
   invigilator_assignments       invigilator_assignments[]
-  invitations                   invitations[]
   invoice_items                 invoice_items[]
   invoices                      invoices[]
+  ip_whitelist                  ip_whitelist[]
   it_devices                    it_devices[]
   it_tickets                    it_tickets[]
   jss_practical_assessments     jss_practical_assessments[]
@@ -9893,6 +9890,7 @@ model tenants {
   scheduled_jobs                scheduled_jobs[]
   scholarships                  scholarships[]
   schools                       schools[]
+  security_audit_events         security_audit_events[]
   security_audit_log            security_audit_log[]
   security_events               security_events[]
   security_incidents            security_incidents[]
@@ -9906,8 +9904,8 @@ model tenants {
   staff                         staff[]
   staff_class_assignments       staff_class_assignments[]
   staff_departments             staff_departments[]
-  staff_leave_requests          staff_leave_requests[]
   staff_leave_balances          staff_leave_balances[]
+  staff_leave_requests          staff_leave_requests[]
   staff_performance_reviews     staff_performance_reviews[]
   staff_subject_assignments     staff_subject_assignments[]
   store_items                   store_items[]
@@ -10728,22 +10726,20 @@ model user_accessibility_preferences {
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
 model user_identity {
   id                 String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  user_id            String     @unique(map: "unique_user_id") @db.Uuid
+  user_id            String     @db.Uuid
   tenant_id          String?    @db.Uuid
-  username           String     @unique(map: "unique_username")
-  display_name       String?
+  username           String
+  canonical_username String
   created_at         DateTime?  @default(now()) @db.Timestamptz(6)
   updated_at         DateTime?  @default(now()) @db.Timestamptz(6)
-  canonical_username String?
   last_reauth_at     DateTime?  @db.Timestamptz(6)
   tenants            tenants?   @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
   users              auth_users @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
   @@unique([tenant_id, canonical_username], map: "idx_user_identity_tenant_canonical")
-  @@index([canonical_username], map: "idx_user_identity_canonical_username")
   @@index([created_at(sort: Desc)], map: "idx_user_identity_created_at")
   @@index([tenant_id], map: "idx_user_identity_tenant")
-  @@index([user_id], map: "idx_user_identity_user_id")
+  @@index([username], map: "idx_user_identity_username")
   @@schema("public")
 }
 
@@ -10998,7 +10994,6 @@ model public_users {
   house_points                                                                 house_points[]
   industry_attachments                                                         industry_attachments[]
   instructor_unit_assignments                                                  instructor_unit_assignments[]
-  invitations                                                                  invitations[]
   invoices                                                                     invoices[]
   it_devices                                                                   it_devices[]
   it_tickets                                                                   it_tickets[]
@@ -11199,6 +11194,101 @@ model workshop_equipment {
   @@schema("public")
 }
 
+model verification_codes {
+  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  identifier String
+  code       String
+  expires_at DateTime  @db.Timestamptz(6)
+  created_at DateTime? @default(now()) @db.Timestamptz(6)
+  verified   Boolean?  @default(false)
+
+  @@index([identifier, code], map: "idx_verification_codes_identifier")
+  @@schema("public")
+}
+
+model backup_codes {
+  id         String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  user_id    String     @db.Uuid
+  code_hash  String
+  is_used    Boolean?   @default(false)
+  used_at    DateTime?  @db.Timestamptz(6)
+  created_at DateTime?  @default(now()) @db.Timestamptz(6)
+  users      auth_users @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([user_id], map: "idx_backup_codes_user")
+  @@schema("public")
+}
+
+model trusted_devices {
+  id                 String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  user_id            String     @db.Uuid
+  device_fingerprint String
+  device_name        String?
+  device_type        String?
+  browser            String?
+  os                 String?
+  ip_address         String?
+  last_used_at       DateTime?  @default(now()) @db.Timestamptz(6)
+  created_at         DateTime?  @default(now()) @db.Timestamptz(6)
+  users              auth_users @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([user_id, device_fingerprint])
+  @@index([user_id], map: "idx_trusted_devices_user")
+  @@schema("public")
+}
+
+model login_attempts {
+  id             String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  user_id        String?     @db.Uuid
+  email          String?
+  ip_address     String?
+  user_agent     String?
+  success        Boolean
+  failure_reason String?
+  created_at     DateTime?   @default(now()) @db.Timestamptz(6)
+  users          auth_users? @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([email], map: "idx_login_attempts_email")
+  @@index([ip_address], map: "idx_login_attempts_ip")
+  @@schema("public")
+}
+
+model ip_whitelist {
+  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id   String    @db.Uuid
+  ip_address  String
+  description String?
+  is_active   Boolean?  @default(true)
+  created_at  DateTime? @default(now()) @db.Timestamptz(6)
+  expires_at  DateTime? @db.Timestamptz(6)
+  tenants     tenants   @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([tenant_id], map: "idx_ip_whitelist_tenant")
+  @@schema("public")
+}
+
+model security_audit_events {
+  id                                             String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tenant_id                                      String      @db.Uuid
+  user_id                                        String?     @db.Uuid
+  event_type                                     String
+  severity                                       String      @db.VarChar(20)
+  description                                    String
+  ip_address                                     String?
+  user_agent                                     String?
+  metadata                                       Json?
+  resolved                                       Boolean?    @default(false)
+  resolved_at                                    DateTime?   @db.Timestamptz(6)
+  resolved_by                                    String?     @db.Uuid
+  created_at                                     DateTime?   @default(now()) @db.Timestamptz(6)
+  users_security_audit_events_resolved_byTousers auth_users? @relation("security_audit_events_resolved_byTousers", fields: [resolved_by], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  tenants                                        tenants     @relation(fields: [tenant_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  users_security_audit_events_user_idTousers     auth_users? @relation("security_audit_events_user_idTousers", fields: [user_id], references: [id], onUpdate: NoAction)
+
+  @@index([tenant_id], map: "idx_security_audit_events_tenant")
+  @@schema("public")
+}
+
 enum aal_level {
   aal1
   aal2
@@ -11267,98 +11357,4 @@ enum one_time_token_type {
   phone_change_token
 
   @@schema("auth")
-}
-
-model verification_codes {
-  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  identifier String
-  code       String
-  expires_at DateTime @db.Timestamptz(6)
-  created_at DateTime @default(now()) @db.Timestamptz(6)
-  verified   Boolean  @default(false)
-
-  @@index([identifier, code])
-  @@schema("public")
-}
-
-
-
-
-
-/// Additional Security Models
-
-model backup_codes {
-  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  user_id     String   @db.Uuid
-  code_hash   String
-  is_used     Boolean  @default(false)
-  used_at     DateTime? @db.Timestamptz(6)
-  created_at  DateTime @default(now()) @db.Timestamptz(6)
-
-  @@index([user_id])
-  @@schema("public")
-}
-
-model trusted_devices {
-  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  user_id         String   @db.Uuid
-  device_fingerprint String
-  device_name     String?
-  device_type     String?
-  browser         String?
-  os              String?
-  ip_address      String?
-  last_used_at    DateTime @default(now()) @db.Timestamptz(6)
-  created_at      DateTime @default(now()) @db.Timestamptz(6)
-
-  @@index([user_id])
-  @@unique([user_id, device_fingerprint])
-  @@schema("public")
-}
-
-model login_attempts {
-  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  user_id         String?  @db.Uuid
-  email           String?
-  ip_address      String?
-  user_agent      String?
-  success         Boolean
-  failure_reason  String?
-  created_at      DateTime @default(now()) @db.Timestamptz(6)
-
-  @@index([email])
-  @@index([ip_address])
-  @@schema("public")
-}
-
-model ip_whitelist {
-  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  tenant_id       String   @db.Uuid
-  ip_address      String
-  description     String?
-  is_active       Boolean  @default(true)
-  created_at      DateTime @default(now()) @db.Timestamptz(6)
-  expires_at      DateTime? @db.Timestamptz(6)
-
-  @@index([tenant_id])
-  @@schema("public")
-}
-
-model security_audit_events {
-  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  tenant_id       String   @db.Uuid
-  user_id         String?  @db.Uuid
-  event_type      String
-  severity        String   @db.VarChar(20) // 'low', 'medium', 'high', 'critical'
-  description     String
-  ip_address      String?
-  user_agent      String?
-  metadata        Json?
-  resolved        Boolean  @default(false)
-  resolved_at     DateTime? @db.Timestamptz(6)
-  resolved_by     String?  @db.Uuid
-  created_at      DateTime @default(now()) @db.Timestamptz(6)
-
-  @@index([tenant_id])
-  @@schema("public")
 }

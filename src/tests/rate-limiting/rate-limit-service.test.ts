@@ -1,22 +1,22 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { checkRateLimit, recordUsage, getUsageStats } from '@/lib/rate-limiting/rateLimitService';
 
-// Mock Supabase client - must be defined inside the factory to avoid hoisting issues
-vi.mock('@/integrations/supabase/client', () => {
-  const mockGetUser = vi.fn();
-  const mockFrom = vi.fn();
-  const mockRpc = vi.fn();
+// Mock backendApi
+vi.mock('@/lib/api/backendApi', () => ({
+  backendApi: {
+    post: vi.fn(),
+    get: vi.fn()
+  }
+}));
 
-  return {
-    supabase: {
-      auth: {
-        getUser: mockGetUser
-      },
-      from: mockFrom,
-      rpc: mockRpc
+// Mock Supabase client for auth
+vi.mock('@/integrations/supabase/client', () => ({
+  supabase: {
+    auth: {
+      getUser: vi.fn()
     }
-  };
-});
+  }
+}));
 
 describe('Rate Limiting Service', () => {
   beforeEach(() => {
@@ -26,29 +26,19 @@ describe('Rate Limiting Service', () => {
   describe('checkRateLimit', () => {
     it('should allow operation when quota is available', async () => {
       const { supabase } = await import('@/integrations/supabase/client');
+      const { backendApi } = await import('@/lib/api/backendApi');
 
       vi.mocked(supabase.auth.getUser).mockResolvedValue({
         data: { user: { id: 'user-123' } },
         error: null
       } as never);
 
-      vi.mocked(supabase.from).mockReturnValue({
-        select: vi.fn().mockReturnThis(),
-        eq: vi.fn().mockReturnThis(),
-        single: vi.fn().mockResolvedValue({
-          data: { tenant_id: 'tenant-123' },
-          error: null
-        })
-      });
-
-      vi.mocked(supabase.rpc).mockResolvedValue({
+      vi.mocked(backendApi.post).mockResolvedValue({
         data: {
           allowed: true,
           limit: 100,
-          current: 50,
           available: 50
-        },
-        error: null
+        }
       });
 
       const result = await checkRateLimit('bulk_import', 10);
@@ -60,30 +50,20 @@ describe('Rate Limiting Service', () => {
 
     it('should deny operation when quota is exceeded', async () => {
       const { supabase } = await import('@/integrations/supabase/client');
+      const { backendApi } = await import('@/lib/api/backendApi');
 
       vi.mocked(supabase.auth.getUser).mockResolvedValue({
         data: { user: { id: 'user-123' } },
         error: null
       } as never);
 
-      vi.mocked(supabase.from).mockReturnValue({
-        select: vi.fn().mockReturnThis(),
-        eq: vi.fn().mockReturnThis(),
-        single: vi.fn().mockResolvedValue({
-          data: { tenant_id: 'tenant-123' },
-          error: null
-        })
-      });
-
-      vi.mocked(supabase.rpc).mockResolvedValue({
+      vi.mocked(backendApi.post).mockResolvedValue({
         data: {
           allowed: false,
           limit: 100,
-          current: 100,
           available: 0,
           reason: 'Quota exceeded for bulk_import'
-        },
-        error: null
+        }
       });
 
       const result = await checkRateLimit('bulk_import', 10);
@@ -94,17 +74,14 @@ describe('Rate Limiting Service', () => {
 
     it('should fail open when quota check errors', async () => {
       const { supabase } = await import('@/integrations/supabase/client');
+      const { backendApi } = await import('@/lib/api/backendApi');
 
       vi.mocked(supabase.auth.getUser).mockResolvedValue({
         data: { user: { id: 'user-123' } },
         error: null
       } as never);
 
-      vi.mocked(supabase.from).mockReturnValue({
-        select: vi.fn().mockReturnThis(),
-        eq: vi.fn().mockReturnThis(),
-        single: vi.fn().mockRejectedValue(new Error('Database error'))
-      });
+      vi.mocked(backendApi.post).mockRejectedValue(new Error('API error'));
 
       const result = await checkRateLimit('bulk_import', 10);
 
@@ -129,97 +106,33 @@ describe('Rate Limiting Service', () => {
   describe('recordUsage', () => {
     it('should record usage successfully', async () => {
       const { supabase } = await import('@/integrations/supabase/client');
+      const { backendApi } = await import('@/lib/api/backendApi');
 
       vi.mocked(supabase.auth.getUser).mockResolvedValue({
         data: { user: { id: 'user-123' } },
         error: null
       } as never);
 
-      const updateChain = {
-        eq: vi.fn().mockReturnThis(),
-        then: vi.fn((resolve) => Promise.resolve({ data: null, error: null }).then(resolve)),
-      };
-
-      const usageCountersMock = {
-        select: vi.fn().mockReturnThis(),
-        eq: vi.fn().mockReturnThis(),
-        gte: vi.fn().mockReturnThis(),
-        single: vi.fn().mockResolvedValue({
-          data: { id: 'counter-123', current_value: 10 },
-          error: null
-        }),
-        update: vi.fn().mockReturnValue(updateChain)
-      };
-
-      const profilesMock = {
-        select: vi.fn().mockReturnThis(),
-        eq: vi.fn().mockReturnThis(),
-        single: vi.fn().mockResolvedValue({
-          data: { tenant_id: 'test-tenant-id' },
-          error: null
-        }),
-      };
-
-      vi.mocked(supabase.from).mockImplementation((table: string) => {
-        if (table === 'profiles') return profilesMock as ReturnType<typeof supabase.from>;
-        if (table === 'usage_counters') return usageCountersMock as ReturnType<typeof supabase.from>;
-        return usageCountersMock as ReturnType<typeof supabase.from>;
-      });
+      vi.mocked(backendApi.post).mockResolvedValue({ data: null });
 
       await recordUsage('export', 1);
 
-      expect(usageCountersMock.update).toHaveBeenCalledWith({
-        current_value: 11
+      expect(backendApi.post).toHaveBeenCalledWith('/billing/usage/record', {
+        operation: 'export',
+        count: 1
       });
-    });
-
-    it('should create new counter when none exists', async () => {
-      const { supabase } = await import('@/integrations/supabase/client');
-
-      vi.mocked(supabase.auth.getUser).mockResolvedValue({
-        data: { user: { id: 'user-123' } },
-        error: null
-      } as never);
-
-      const insertChain = {
-        then: vi.fn((resolve) => Promise.resolve({ data: null, error: null }).then(resolve)),
-      };
-
-      const usageCountersMock = {
-        select: vi.fn().mockReturnThis(),
-        eq: vi.fn().mockReturnThis(),
-        gte: vi.fn().mockReturnThis(),
-        single: vi.fn().mockResolvedValue({
-          data: null,
-          error: null
-        }),
-        insert: vi.fn().mockReturnValue(insertChain)
-      };
-
-      const profilesMock = {
-        select: vi.fn().mockReturnThis(),
-        eq: vi.fn().mockReturnThis(),
-        single: vi.fn().mockResolvedValue({
-          data: { tenant_id: 'test-tenant-id' },
-          error: null
-        }),
-      };
-
-      vi.mocked(supabase.from).mockImplementation((table: string) => {
-        if (table === 'profiles') return profilesMock as ReturnType<typeof supabase.from>;
-        if (table === 'usage_counters') return usageCountersMock as ReturnType<typeof supabase.from>;
-        return usageCountersMock as ReturnType<typeof supabase.from>;
-      });
-
-      await recordUsage('message_send', 5);
-
-      expect(usageCountersMock.insert).toHaveBeenCalled();
     });
 
     it('should not throw when recording fails', async () => {
       const { supabase } = await import('@/integrations/supabase/client');
+      const { backendApi } = await import('@/lib/api/backendApi');
 
-      vi.mocked(supabase.auth.getUser).mockRejectedValue(new Error('Auth error'));
+      vi.mocked(supabase.auth.getUser).mockResolvedValue({
+        data: { user: { id: 'user-123' } },
+        error: null
+      } as never);
+
+      vi.mocked(backendApi.post).mockRejectedValue(new Error('API error'));
 
       // Should not throw
       await expect(recordUsage('export', 1)).resolves.toBeUndefined();
@@ -229,29 +142,20 @@ describe('Rate Limiting Service', () => {
   describe('getUsageStats', () => {
     it('should return usage statistics', async () => {
       const { supabase } = await import('@/integrations/supabase/client');
+      const { backendApi } = await import('@/lib/api/backendApi');
 
       vi.mocked(supabase.auth.getUser).mockResolvedValue({
         data: { user: { id: 'user-123' } },
         error: null
       } as never);
 
-      vi.mocked(supabase.from).mockReturnValue({
-        select: vi.fn().mockReturnThis(),
-        eq: vi.fn().mockReturnThis(),
-        single: vi.fn().mockResolvedValue({
-          data: { tenant_id: 'tenant-123' },
-          error: null
-        })
-      });
-
-      vi.mocked(supabase.rpc).mockResolvedValue({
+      vi.mocked(backendApi.get).mockResolvedValue({
         data: {
           limit: 100,
           current: 75,
           percent_used: 75,
           unlimited: false
-        },
-        error: null
+        }
       });
 
       const stats = await getUsageStats('bulk_import');
@@ -264,24 +168,16 @@ describe('Rate Limiting Service', () => {
 
     it('should handle unlimited quota', async () => {
       const { supabase } = await import('@/integrations/supabase/client');
+      const { backendApi } = await import('@/lib/api/backendApi');
 
       vi.mocked(supabase.auth.getUser).mockResolvedValue({
         data: { user: { id: 'user-123' } },
         error: null
       } as never);
 
-      vi.mocked(supabase.from).mockReturnValue({
-        select: vi.fn().mockReturnThis(),
-        eq: vi.fn().mockReturnThis(),
-        single: vi.fn().mockResolvedValue({
-          data: { tenant_id: 'tenant-123' },
-          error: null
-        })
-      });
-
-      vi.mocked(supabase.rpc).mockResolvedValue({
-        data: null,
-        error: null
+      // When backend returns null data, it means unlimited
+      vi.mocked(backendApi.get).mockResolvedValue({
+        data: null
       });
 
       const stats = await getUsageStats('export');

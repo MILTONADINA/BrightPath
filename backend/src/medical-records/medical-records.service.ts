@@ -37,7 +37,9 @@ export class MedicalRecordsService {
       medical_conditions: medicalData.medical_conditions,
       disabilities: medicalData.disabilities,
       immunization_status: medicalData.immunization_status
-        ? JSON.parse(JSON.stringify(medicalData.immunization_status))
+        ? (JSON.parse(
+            JSON.stringify(medicalData.immunization_status),
+          ) as Prisma.InputJsonValue)
         : Prisma.JsonNull,
       insurance_provider: medicalData.insurance_provider,
       insurance_policy_number: medicalData.insurance_policy_number,
@@ -124,7 +126,7 @@ export class MedicalRecordsService {
     if (updateDto.immunization_status !== undefined) {
       updateData.immunization_status = JSON.parse(
         JSON.stringify(updateDto.immunization_status),
-      );
+      ) as Prisma.InputJsonValue;
     }
     if (updateDto.insurance_provider !== undefined) {
       updateData.insurance_provider = updateDto.insurance_provider;

@@ -23,7 +23,7 @@ import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { useAuth } from "@/contexts/AuthContext";
 import { useChildrenForParent } from "@/hooks/useStudents";
 import { useMessages } from "@/hooks/useMessages";
-import { supabase } from "@/integrations/supabase/client";
+import { studentPortalService } from "@/lib/api/student-portal";
 import {
   Select,
   SelectContent,
@@ -69,7 +69,8 @@ interface MessageRecord {
 
 export default function ParentMessages() {
   const { profile } = useAuth();
-  const queryClient = useQueryClient();
+  // queryClient intentionally unused - kept for potential future cache invalidation
+  const _queryClient = useQueryClient();
   const { data: children, isLoading: childrenLoading } = useChildrenForParent(profile?.id || "");
   const [selectedChildId, setSelectedChildId] = useState<string | undefined>(undefined);
   const [recipientType, setRecipientType] = useState<RecipientType>("principal");
@@ -94,91 +95,7 @@ export default function ParentMessages() {
     queryKey: ["student-class-info", selectedChildId],
     queryFn: async () => {
       if (!selectedChildId || !profile?.school_id) return null;
-
-      // Get student's enrollment
-      const { data: enrollment } = await supabase
-        .from("student_enrollments")
-        .select(`
-          class_id,
-          classes(
-            id,
-            name,
-            class_teacher_id,
-            profiles:class_teacher_id(
-              id,
-              full_name,
-              email
-            )
-          )
-        `)
-        .eq("student_id", selectedChildId)
-        .eq("status", "active")
-        .maybeSingle();
-
-      if (!enrollment) return null;
-
-      // Get subject teachers for this class via timetable_entries
-      // teacher_id in timetable_entries references staff.id
-      const { data: timetable } = await supabase
-        .from("timetable_entries")
-        .select(`
-          teacher_id,
-          subjects(
-            name,
-            code
-          ),
-          staff!inner(
-            id,
-            user_id,
-            profiles(
-              id,
-              full_name,
-              email
-            )
-          )
-        `)
-        .eq("class_section_id", enrollment.class_section_id);
-
-      type TimetableEntry = {
-        teacher_id?: string | null;
-        staff?: {
-          id: string;
-          user_id?: string | null;
-          profiles?: { id?: string; full_name?: string; email?: string } | null;
-        } | null;
-        subjects?: { name?: string; code?: string } | null;
-      };
-      type TeacherInfo = {
-        id: string;
-        name: string;
-        email: string;
-        subject: string;
-      };
-      const subjectTeachers: TeacherInfo[] = (timetable as TimetableEntry[] | null)
-        ?.filter((entry: TimetableEntry) => entry.teacher_id && entry.staff?.profiles)
-        .map((entry: TimetableEntry) => ({
-          id: entry.staff!.profiles!.id || entry.staff!.user_id || entry.teacher_id!,
-          name: entry.staff!.profiles!.full_name || "Unknown",
-          email: entry.staff!.profiles!.email || "",
-          subject: entry.subjects?.name || "Unknown",
-        })) || [];
-
-      // Get unique subject teachers
-      const uniqueTeachers = Array.from(
-        new Map(subjectTeachers.map((t: TeacherInfo) => [t.id, t])).values()
-      );
-
-      return {
-        classTeacher: enrollment.classes?.profiles
-          ? {
-            id: enrollment.classes.profiles.id,
-            name: enrollment.classes.profiles.full_name,
-            email: enrollment.classes.profiles.email,
-          }
-          : null,
-        subjectTeachers: uniqueTeachers,
-        className: enrollment.classes?.name || "Unknown",
-      };
+      return studentPortalService.getStudentClassInfo(selectedChildId, profile.school_id);
     },
     enabled: !!selectedChildId && !!profile?.school_id,
   });
@@ -189,28 +106,7 @@ export default function ParentMessages() {
     queryKey: ["principal", profile?.school_id],
     queryFn: async () => {
       if (!profile?.school_id) return null;
-
-      const { data } = await supabase
-        .from("user_roles")
-        .select(`
-          user_id,
-          profiles:user_id(
-            id,
-            full_name,
-            email
-          )
-        `)
-        .eq("role", "principal")
-        .eq("school_id", profile.school_id)
-        .maybeSingle();
-
-      return data?.profiles
-        ? {
-          id: data.profiles.id,
-          name: data.profiles.full_name,
-          email: data.profiles.email,
-        }
-        : null;
+      return studentPortalService.getSchoolPrincipal(profile.school_id);
     },
     enabled: !!profile?.school_id,
   });

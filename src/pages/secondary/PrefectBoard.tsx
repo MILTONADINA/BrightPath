@@ -1,4 +1,9 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
+import AddIcon from "@mui/icons-material/Add";
+import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
+import HomeIcon from "@mui/icons-material/Home";
+import PeopleIcon from "@mui/icons-material/People";
+import SecurityIcon from "@mui/icons-material/Security";
 import { ErrorState } from "@/components/shared/ErrorState";
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/contexts/AuthContext';
@@ -12,14 +17,6 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { 
-  Crown, 
-  Plus,
-  Users,
-  Calendar,
-  Shield,
-  Home
-} from 'lucide-react';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
 import {
@@ -174,7 +171,7 @@ const PrefectBoard: React.FC = () => {
           </p>
         </div>
         <Button onClick={() => setIsAppointDialogOpen(true)}>
-          <Plus className="mr-2 h-4 w-4" />
+          <AddIcon className="mr-2 h-4 w-4" />
           Appoint Prefect
         </Button>
       </div>
@@ -244,11 +241,11 @@ const PrefectBoard: React.FC = () => {
             Prefect Board
           </TabsTrigger>
           <TabsTrigger value="duties">
-            <Calendar className="h-4 w-4 mr-2" />
+            <CalendarTodayIcon className="h-4 w-4 mr-2" />
             Duty Roster
           </TabsTrigger>
           <TabsTrigger value="houses">
-            <Home className="h-4 w-4 mr-2" />
+            <HomeIcon className="h-4 w-4 mr-2" />
             House Prefects
           </TabsTrigger>
         </TabsList>
@@ -373,7 +370,7 @@ const PrefectBoard: React.FC = () => {
                 <Card key={house}>
                   <CardHeader>
                     <CardTitle className="flex items-center gap-2">
-                      <Home className="h-5 w-5" />
+                      <HomeIcon className="h-5 w-5" />
                       {house} House
                     </CardTitle>
                   </CardHeader>

@@ -1,43 +1,29 @@
 import { useState } from 'react';
-import CancelIcon from "@mui/icons-material/Cancel";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import OpenInNewIcon from "@mui/icons-material/OpenInNew";
 import RefreshIcon from "@mui/icons-material/Refresh";
-import { useQuery, useMutation } from '@tanstack/react-query';
+import { useMutation } from '@tanstack/react-query';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Switch } from '@/components/ui/switch';
-import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/useToast';
-
-interface ClassroomCourse {
-    id: string;
-    name: string;
-    section: string;
-    descriptionHeading: string;
-    courseState: string;
-    enrollmentCode: string;
-}
+import { 
+    useGoogleClassroomIntegration, 
+    useSyncClassroomCourses 
+} from '@/hooks/useIntegrations';
+import { 
+    fetchGoogleCourses,
+    fetchGoogleGrades
+} from '@/lib/api/integrations';
 
 export function GoogleClassroomSync() {
     const [syncing, setSyncing] = useState(false);
     const { toast } = useToast();
 
     // Check if Google Classroom is connected
-    const { data: integration, refetch } = useQuery({
-        queryKey: ['google-classroom-integration'],
-        queryFn: async () => {
-            const { data, error } = await supabase
-                .from('integrations')
-                .select('*')
-                .eq('provider', 'google_classroom')
-                .single();
-
-            if (error && error.code !== 'PGRST116') throw error;
-            return data;
-        },
-    });
+    const { data: integration } = useGoogleClassroomIntegration();
+    const { mutateAsync: syncToDb } = useSyncClassroomCourses();
 
     const connectGoogleClassroom = async () => {
         // In production, this would initiate OAuth flow
@@ -54,46 +40,20 @@ export function GoogleClassroomSync() {
         mutationFn: async () => {
             setSyncing(true);
 
-            // Fetch courses from Google Classroom API
-            const response = await fetch('https://classroom.googleapis.com/v1/courses', {
-                headers: {
-                    'Authorization': `Bearer ${integration?.access_token}`,
-                },
-            });
+            if (!integration?.access_token) throw new Error('Not connected');
 
-            if (!response.ok) throw new Error('Failed to fetch courses');
+            // Fetch courses from Google Classroom API via Service Layer
+            const courses = await fetchGoogleCourses(integration.access_token);
 
-            const data = await response.json();
-            const courses: ClassroomCourse[] = data.courses || [];
-
-            // Sync to local database
-            const { data: user } = await supabase.auth.getUser();
-            const { data: profile } = await supabase
-                .from('profiles')
-                .select('tenant_id')
-                .eq('id', user.user?.id)
-                .single();
-
-            for (const course of courses) {
-                // Create or update class in BrightPath
-                await supabase.from('classes').upsert({
-                    tenant_id: profile?.tenant_id,
-                    name: course.name,
-                    section: course.section,
-                    external_id: course.id,
-                    external_provider: 'google_classroom',
-                    status: course.courseState === 'ACTIVE' ? 'active' : 'inactive',
-                }, {
-                    onConflict: 'external_id,external_provider',
-                });
-            }
+            // Sync to local database (Currently disabled in service layer due to schema mismatch)
+            await syncToDb(courses);
 
             return courses.length;
         },
         onSuccess: (count) => {
             toast({
                 title: 'Sync complete',
-                description: `Successfully synced ${count} courses from Google Classroom.`,
+                description: `Fetched ${count} courses from Google Classroom. (Database sync pending schema update)`,
             });
             setSyncing(false);
         },
@@ -110,17 +70,11 @@ export function GoogleClassroomSync() {
 
     const syncGrades = useMutation({
         mutationFn: async () => {
-            // Fetch and sync grades from Google Classroom
-            const response = await fetch('https://classroom.googleapis.com/v1/courses/-/courseWork', {
-                headers: {
-                    'Authorization': `Bearer ${integration?.access_token}`,
-                },
-            });
+             if (!integration?.access_token) throw new Error('Not connected');
 
-            if (!response.ok) throw new Error('Failed to fetch assignments');
-
-            const data = await response.json();
-            return data.courseWork || [];
+            // Fetch and sync grades from Google Classroom via Service Layer
+            const grades = await fetchGoogleGrades(integration.access_token);
+            return grades;
         },
         onSuccess: () => {
             toast({
@@ -177,7 +131,7 @@ export function GoogleClassroomSync() {
                         <p className="font-medium">Auto-sync classes</p>
                         <p className="text-sm text-muted-foreground">Automatically import new classes</p>
                     </div>
-                    <Switch defaultChecked />
+                    <Switch checked={true} />
                 </div>
 
                 <div className="flex items-center justify-between">
@@ -185,7 +139,7 @@ export function GoogleClassroomSync() {
                         <p className="font-medium">Sync grades</p>
                         <p className="text-sm text-muted-foreground">Bi-directional grade synchronization</p>
                     </div>
-                    <Switch defaultChecked />
+                    <Switch checked={true} />
                 </div>
 
                 <div className="flex gap-2 pt-4">

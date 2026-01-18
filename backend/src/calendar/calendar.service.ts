@@ -59,7 +59,7 @@ export class CalendarService {
       ? JSON.stringify(event.recurrence)
       : null;
 
-    const { data: created, error } = await this.supabase
+    const result = await this.supabase
       .getClient()
       .from('calendar_events')
       .insert({
@@ -79,6 +79,8 @@ export class CalendarService {
       })
       .select()
       .single();
+    const created = result.data as CalendarEventRow | null;
+    const error = result.error;
 
     if (error) {
       this.logger.error(`Failed to create calendar event: ${error.message}`);
@@ -190,13 +192,15 @@ export class CalendarService {
       updateData.is_recurring = true;
     }
 
-    const { data: updated, error } = await this.supabase
+    const updateResult = await this.supabase
       .getClient()
       .from('calendar_events')
       .update(updateData)
       .eq('id', eventId)
       .select()
       .single();
+    const updated = updateResult.data as CalendarEventRow | null;
+    const error = updateResult.error;
 
     if (error) {
       this.logger.error(`Failed to update calendar event: ${error.message}`);

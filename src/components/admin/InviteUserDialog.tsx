@@ -1,8 +1,3 @@
-/**
- * Invite User Dialog
- * Phase 1: Create username-based invitations
- */
-
 import { useState, useEffect } from "react";
 import CheckIcon from "@mui/icons-material/Check";
 import CircularProgress from "@mui/material/CircularProgress";
@@ -30,7 +25,7 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/useToast";
-import { createInvitation } from "@/lib/auth/invitations";
+import { useInvitations } from "@/hooks/useInvitations";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 
 const inviteSchema = z.object({
@@ -57,15 +52,19 @@ interface InviteUserDialogProps {
   onSuccess?: () => void;
 }
 
+import { useAuth } from "@/contexts/AuthContext";
+
 export function InviteUserDialog({ open, onOpenChange, onSuccess }: InviteUserDialogProps) {
   const { toast } = useToast();
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const { profile } = useAuth();
   const [inviteLink, setInviteLink] = useState<string | null>(null);
   const [tempPassword, setTempPassword] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [checkingUsername, setCheckingUsername] = useState(false);
   const [usernameAvailable, setUsernameAvailable] = useState<boolean | null>(null);
   const [usernameValue, setUsernameValue] = useState("");
+
+  const { createInvitation, isCreating: isSubmitting } = useInvitations();
 
   const {
     register,
@@ -86,10 +85,14 @@ export function InviteUserDialog({ open, onOpenChange, onSuccess }: InviteUserDi
       return;
     }
 
+    if (!profile?.tenant_id) {
+        return;
+    }
+
     const timeoutId = setTimeout(async () => {
       setCheckingUsername(true);
       try {
-        const validation = await validateUsername(usernameValue);
+        const validation = await validateUsername(usernameValue, profile.tenant_id);
         setUsernameAvailable(validation.valid);
       } catch (error) {
         const { prodConsole } = await import("@/lib/production-logger");
@@ -101,7 +104,7 @@ export function InviteUserDialog({ open, onOpenChange, onSuccess }: InviteUserDi
     }, 500);
 
     return () => clearTimeout(timeoutId);
-  }, [usernameValue]);
+  }, [usernameValue, profile?.tenant_id]);
 
   const handleCopy = async (text: string) => {
     await navigator.clipboard.writeText(text);
@@ -113,41 +116,35 @@ export function InviteUserDialog({ open, onOpenChange, onSuccess }: InviteUserDi
     });
   };
 
-  const onSubmit = async (data: InviteFormData) => {
-    setIsSubmitting(true);
-    try {
-      const result = await createInvitation({
+  const onSubmit = (data: InviteFormData) => {
+    createInvitation(
+      {
         username: data.username,
         display_name: data.display_name,
         email: data.email || undefined,
         phone: data.phone,
         role: data.role,
         tenant_note: data.tenant_note,
-      });
+      },
+      {
+        onSuccess: (result) => {
+          if (!result.invitation || !result.tempPassword) {
+            toast({
+              title: "Error",
+              description: "Failed to generate invitation details",
+              variant: "destructive",
+            });
+            return;
+          }
 
-      if (!result.success || !result.tempPassword || !result.invitation) {
-        throw new Error(result.error || "Failed to create invitation");
+          const link = `${window.location.origin}/accept-invitation?token=${result.invitation.invitation_token}`;
+          setInviteLink(link);
+          setTempPassword(result.tempPassword);
+
+          // Success toast is handled by the hook, but we can add more specific messaging if needed or just rely on the UI update
+        },
       }
-
-      const link = `${window.location.origin}/accept-invitation?token=${result.invitation.invitation_token}`;
-      setInviteLink(link);
-      setTempPassword(result.tempPassword);
-
-      toast({
-        title: "Invitation created!",
-        description: "Share the link and temporary password with the user",
-      });
-    } catch (error: unknown) {
-      const { prodConsole } = await import("@/lib/production-logger");
-      prodConsole.error("Create invitation error:", error);
-      toast({
-        title: "Error",
-        description: (error instanceof Error ? error.message : String(error)) || "Failed to create invitation",
-        variant: "destructive",
-      });
-    } finally {
-      setIsSubmitting(false);
-    }
+    );
   };
 
   const handleClose = () => {

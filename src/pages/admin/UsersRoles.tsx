@@ -19,59 +19,24 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { PageHeader } from "@/components/shared/PageHeader";
-import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
-import { useAuth } from "@/contexts/AuthContext";
-import { toast } from "sonner";
+import { useTenantUsers } from "@/hooks/useAdmin";
 
 export default function UsersRoles() {
   const { profile } = useAuth();
   const [searchTerm, setSearchTerm] = useState("");
   const [inviteDialogOpen, setInviteDialogOpen] = useState(false);
   const [bulkImportOpen, setBulkImportOpen] = useState(false);
-  const [editDialogOpen, setEditDialogOpen] = useState(false);
+  // State for user editing
   const [selectedUser, setSelectedUser] = useState<{
     id: string;
     email: string;
-    full_name: string | null;
-    role: string;
-    is_active: boolean;
+    full_name: string; // Dialog expects string, not null (handle null in map)
+    phone?: string;
+    user_roles: Array<{ role: string }>;
   } | null>(null);
 
-  // Fetch users in the tenant
-  const { data: users, isLoading } = useQuery({
-    queryKey: ["tenant-users", profile?.tenant_id],
-    queryFn: async () => {
-      if (!profile?.tenant_id) return [];
-
-      // Get all profiles in tenant
-      const { data: profiles, error: profilesError } = await supabase
-        .from("profiles")
-        .select("id, full_name, email, phone, created_at")
-        .eq("tenant_id", profile.tenant_id)
-        .order("created_at", { ascending: false });
-
-      if (profilesError) throw profilesError;
-
-      // Get roles for each user
-      const usersWithRoles = await Promise.all(
-        (profiles || []).map(async (profile) => {
-          const { data: roles } = await supabase
-            .from("user_roles")
-            .select("role")
-            .eq("user_id", profile.id);
-
-          return {
-            ...profile,
-            user_roles: roles || [],
-          };
-        })
-      );
-
-      return usersWithRoles;
-    },
-    enabled: !!profile?.tenant_id,
-  });
+  // Fetch users in the tenant using the refactored hook
+  const { data: users, isLoading } = useTenantUsers(profile?.tenant_id);
 
   const filteredUsers = users?.filter(user =>
     user.full_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -158,7 +123,7 @@ export default function UsersRoles() {
                       <TableCell>{user.phone || 'N/A'}</TableCell>
                       <TableCell>
                         <div className="flex gap-1 flex-wrap">
-                          {user.user_roles?.map((ur: unknown, idx: number) => (
+                          {user.roles?.map((ur, idx: number) => (
                             <Badge key={idx} variant="outline">
                               {ur.role.replace('_', ' ')}
                             </Badge>
@@ -166,14 +131,20 @@ export default function UsersRoles() {
                         </div>
                       </TableCell>
                       <TableCell>
-                        {new Date(user.created_at).toLocaleDateString()}
+                        {user.created_at ? new Date(user.created_at).toLocaleDateString() : 'N/A'}
                       </TableCell>
                       <TableCell className="text-right">
                         <Button
                           variant="ghost"
                           size="sm"
                           onClick={() => {
-                            setSelectedUser(user);
+                            setSelectedUser({
+                                id: user.id,
+                                email: user.email || '',
+                                full_name: user.full_name || '',
+                                phone: user.phone,
+                                user_roles: user.roles || []
+                            });
                             setEditDialogOpen(true);
                           }}
                         >

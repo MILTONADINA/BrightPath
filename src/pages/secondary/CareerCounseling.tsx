@@ -1,4 +1,13 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
+import AddIcon from "@mui/icons-material/Add";
+import AssignmentTurnedInIcon from "@mui/icons-material/AssignmentTurnedIn";
+import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
+import ExploreIcon from "@mui/icons-material/Explore";
+import FavoriteIcon from "@mui/icons-material/Favorite";
+import GpsFixedIcon from "@mui/icons-material/GpsFixed";
+import PeopleIcon from "@mui/icons-material/People";
+import SearchIcon from "@mui/icons-material/Search";
+import WorkIcon from "@mui/icons-material/Work";
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/contexts/AuthContext';
 import { useStudents } from '@/hooks/queries/useStudents';
@@ -11,17 +20,6 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { 
-  Briefcase, 
-  Plus, 
-  Compass,
-  Target,
-  Users,
-  Search,
-  ClipboardCheck,
-  Calendar,
-  Heart
-} from 'lucide-react';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
 import { LoadingSpinner } from '@/components/shared/LoadingSpinner';
@@ -137,42 +135,42 @@ const CareerCounseling: React.FC = () => {
     { 
       name: 'Science, Technology, Engineering & Math', 
       code: 'STEM',
-      icon: Target,
+      icon: GpsFixedIcon,
       color: 'bg-blue-500',
       careers: ['Engineer', 'Scientist', 'IT Specialist', 'Data Analyst', 'Doctor']
     },
     { 
       name: 'Business, Finance & Marketing', 
       code: 'BUSINESS',
-      icon: Briefcase,
+      icon: WorkIcon,
       color: 'bg-green-500',
       careers: ['Accountant', 'Banker', 'Entrepreneur', 'Marketing Manager', 'Economist']
     },
     { 
       name: 'Arts, Media & Communications', 
       code: 'ARTS',
-      icon: Heart,
+      icon: FavoriteIcon,
       color: 'bg-purple-500',
       careers: ['Journalist', 'Graphic Designer', 'Actor', 'Musician', 'Content Creator']
     },
     { 
       name: 'Health & Social Services', 
       code: 'HEALTH',
-      icon: Users,
+      icon: PeopleIcon,
       color: 'bg-red-500',
       careers: ['Nurse', 'Psychologist', 'Social Worker', 'Pharmacist', 'Therapist']
     },
     { 
       name: 'Law, Public Safety & Government', 
       code: 'LAW',
-      icon: ClipboardCheck,
+      icon: AssignmentTurnedInIcon,
       color: 'bg-orange-500',
       careers: ['Lawyer', 'Police Officer', 'Judge', 'Diplomat', 'Civil Servant']
     },
     { 
       name: 'Agriculture & Environment', 
       code: 'AGRI',
-      icon: Compass,
+      icon: ExploreIcon,
       color: 'bg-emerald-500',
       careers: ['Farmer', 'Veterinarian', 'Environmentalist', 'Food Scientist', 'Forester']
     }
@@ -201,7 +199,7 @@ const CareerCounseling: React.FC = () => {
       <div className="flex flex-col md:flex-row md:items-center md:justify-between">
         <div>
           <h1 className="text-3xl font-bold tracking-tight flex items-center gap-2">
-            <Compass className="h-8 w-8 text-orange-500" />
+            <ExploreIcon className="h-8 w-8 text-orange-500" />
             Career Counseling
           </h1>
           <p className="text-muted-foreground">
@@ -209,7 +207,7 @@ const CareerCounseling: React.FC = () => {
           </p>
         </div>
         <Button onClick={() => setIsSessionDialogOpen(true)}>
-          <Plus className="mr-2 h-4 w-4" />
+          <AddIcon className="mr-2 h-4 w-4" />
           New Session
         </Button>
       </div>
@@ -325,7 +323,7 @@ const CareerCounseling: React.FC = () => {
 
             <TabsContent value="sessions" className="space-y-4">
               <div className="relative">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                 <Input
                   placeholder="Search sessions..."
                   value={searchTerm}
@@ -337,7 +335,7 @@ const CareerCounseling: React.FC = () => {
               <Card>
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2">
-                    <Calendar className="h-5 w-5" />
+                    <CalendarTodayIcon className="h-5 w-5" />
                     Recent Counseling Sessions
                   </CardTitle>
                 </CardHeader>
@@ -401,7 +399,7 @@ const CareerCounseling: React.FC = () => {
                     ].map((resource) => (
                       <div key={resource.title} className="p-4 border rounded-lg flex items-start gap-4">
                         <div className="w-10 h-10 rounded bg-primary/10 flex items-center justify-center">
-                          <ClipboardCheck className="h-5 w-5 text-primary" />
+                          <AssignmentTurnedInIcon className="h-5 w-5 text-primary" />
                         </div>
                         <div className="flex-1">
                           <h4 className="font-medium">{resource.title}</h4>

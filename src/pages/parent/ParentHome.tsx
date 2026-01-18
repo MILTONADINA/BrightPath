@@ -23,7 +23,7 @@ import { PageHeader } from "@/components/shared/PageHeader";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { ErrorState } from "@/components/shared/ErrorState";
 import { useAuth } from "@/contexts/AuthContext";
-import { supabase } from "@/integrations/supabase/client";
+import { studentPortalService } from "@/lib/api/student-portal";
 import { useChildrenForParent } from "@/hooks/useStudents";
 import { useUnreadMessages } from "@/hooks/useCommunication";
 import { useStudentAcademicPerformance } from "@/hooks/useGrades";
@@ -81,14 +81,9 @@ export default function ParentHome() {
   const { data: currentTerm } = useQuery({
     queryKey: ["current-term", profile?.school_id],
     queryFn: async () => {
-      if (!profile?.school_id) return null;
-      const { data } = await supabase
-        .from("terms")
-        .select("id, name")
-        .eq("tenant_id", profile.tenant_id)
-        .eq("is_current", true)
-        .maybeSingle();
-      return data;
+      if (!profile?.tenant_id) return null;
+      const terms = await studentPortalService.getTerms(profile.tenant_id);
+      return terms.find(t => t.is_current) || null;
     },
     enabled: !!profile?.tenant_id,
   });

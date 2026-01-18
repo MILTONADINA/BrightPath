@@ -241,7 +241,7 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
     this.subscriber.on('message', (ch, msg) => {
       if (ch === channel) {
         try {
-          const parsed = JSON.parse(msg);
+          const parsed: unknown = JSON.parse(msg);
           callback(parsed);
         } catch {
           callback(msg);

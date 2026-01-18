@@ -6,10 +6,25 @@
  */
 
 import { backendApi } from './backendApi';
+import { supabase } from "@/integrations/supabase/client";
+import { formatDistanceToNow } from "date-fns";
 
 // ============================================================================
 // CORE TYPES
 // ============================================================================
+
+export interface ActivityItem {
+  id: string;
+  type: string;
+  description: string;
+  timestamp: string;
+  // Icon and Color will be handled by the UI based on type
+  score?: string;
+  amount?: string;
+  metadata?: Record<string, unknown>;
+}
+
+// ... existing code ...
 
 export interface Student {
   id: string;
@@ -144,6 +159,84 @@ export async function getStudentStats(_organizationId?: string): Promise<{ total
 export async function bulkImportStudents(students: CreateStudentInput[]): Promise<Student[]> {
   const { data } = await backendApi.post<Student[]>('/students/bulk', { students });
   return data;
+}
+
+/**
+ * Fetch students for CSV export
+ */
+export async function fetchStudentsForExport(schoolId: string): Promise<Record<string, unknown>[]> {
+  const { data, error } = await supabase
+    .from('students')
+    .select(`
+      admission_number,
+      admission_date,
+      status,
+      guardian_name,
+      guardian_phone,
+      guardian_email,
+      guardian_relationship,
+      medical_info,
+      profiles!inner (
+        full_name,
+        email,
+        phone,
+        date_of_birth,
+        gender
+      )
+    `)
+    .eq('profiles.school_id', schoolId);
+
+  if (error) throw error;
+  
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  return (data || []).map((s: any) => ({
+    full_name: s.profiles?.full_name || null,
+    email: s.profiles?.email || null,
+    phone: s.profiles?.phone || null,
+    date_of_birth: s.profiles?.date_of_birth || null,
+    gender: s.profiles?.gender || null,
+    admission_number: s.admission_number,
+    admission_date: s.admission_date || null,
+    status: s.status,
+    guardian_name: s.guardian_name || null,
+    guardian_phone: s.guardian_phone || null,
+    guardian_email: s.guardian_email || null,
+    guardian_relationship: s.guardian_relationship || null,
+    medical_info: s.medical_info || null,
+  }));
+}
+
+/**
+ * Fetch staff for CSV export
+ */
+export async function fetchStaffForExport(schoolId: string): Promise<Record<string, unknown>[]> {
+  const { data, error } = await supabase
+    .from('staff')
+    .select(`
+      employee_number,
+      hire_date,
+      profiles!inner (
+        full_name,
+        email,
+        phone
+      ),
+      user_roles!inner (
+        role
+      )
+    `)
+    .eq('profiles.school_id', schoolId);
+
+  if (error) throw error;
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  return (data || []).map((s: any) => ({
+    full_name: s.profiles?.full_name || null,
+    email: s.profiles?.email || null,
+    phone: s.profiles?.phone || null,
+    employee_number: s.employee_number,
+    hire_date: s.hire_date || null,
+    role: s.user_roles?.[0]?.role || 'N/A',
+  }));
 }
 
 // ============================================================================
@@ -843,5 +936,53 @@ export async function fetchCourseMaterialsForStudent(courseIds: string[], _tenan
   const { data } = await backendApi.get('/academic/materials/by-courses', {
     params: { courseIds: courseIds.join(',') },
   });
+  return data;
+}
+
+// ============================================================================
+// STUDENT ACTIVITY LOG
+// ============================================================================
+
+/**
+ * Fetch student activity log (aggregated from multiple sources)
+ * Backend-first: Uses /students/:id/activities endpoint
+ */
+export async function fetchStudentActivities(studentId: string): Promise<ActivityItem[]> {
+  try {
+    const { data } = await backendApi.get<ActivityItem[]>(`/students/${studentId}/activities`);
+    return data;
+  } catch (error) {
+    console.error("Error in fetchStudentActivities:", error);
+    return [];
+  }
+}
+
+// ============================================
+// Legacy Adapter Functions (Parents)
+// ============================================
+
+export interface ParentInfo {
+  id: string;
+  full_name: string;
+  email?: string;
+  phone?: string;
+  [key: string]: unknown;
+}
+
+/**
+ * Backend-first: Get parents for a class
+ */
+export async function fetchClassParents(classId: string): Promise<ParentInfo[]> {
+  if (!classId) return [];
+  const { data } = await backendApi.get<ParentInfo[]>(`/classes/${classId}/parents`);
+  return data;
+}
+
+/**
+ * Backend-first: Get all parents for a school
+ */
+export async function fetchAllParents(schoolId: string): Promise<ParentInfo[]> {
+  if (!schoolId) return [];
+  const { data } = await backendApi.get<ParentInfo[]>(`/organization/schools/${schoolId}/parents`);
   return data;
 }

@@ -6,6 +6,7 @@
  */
 
 import { backendApi } from './backendApi';
+import type { CommunicationWithDetails } from "@/types/communication";
 
 // ============================================================================
 // TYPES
@@ -715,5 +716,104 @@ export async function fetchWorkflowExecutions(
     `/communication/workflows/${workflowId}/executions`,
     { params: { limit } }
   );
+  return data;
+}
+
+// ============================================================================
+// EXTENDED COMMUNICATION METHODS (For Frontend Hooks)
+// ============================================================================
+
+/**
+ * Fetch tenant communications (Admin view)
+ */
+export async function fetchTenantCommunications(tenantId: string, limit: number = 20): Promise<CommunicationWithDetails[]> {
+  const { data } = await backendApi.get<CommunicationWithDetails[]>('/communications', {
+    params: { tenantId, limit },
+  });
+  return data;
+}
+
+/**
+ * Create a new communication draft
+ */
+export async function createCommunicationDraft(payload: {
+  type: string;
+  subject?: string;
+  body: string;
+}): Promise<CommunicationWithDetails> {
+  const { data } = await backendApi.post<CommunicationWithDetails>('/communications', payload);
+  return data;
+}
+
+/**
+ * Fetch recipients for communication selection
+ */
+export async function fetchCommunicationRecipients(
+  type: 'students' | 'parents' | 'staff',
+  schoolId: string
+): Promise<Record<string, unknown>[]> {
+  const { data } = await backendApi.get<Record<string, unknown>[]>(`/communications/recipients/${type}`, {
+    params: { schoolId },
+  });
+  return data;
+}
+
+/**
+ * Add recipients to an existing communication
+ */
+export async function addCommunicationRecipients(payload: {
+  communicationId: string;
+  recipients: Array<{ recipient_id: string; recipient_type: 'student' | 'parent' | 'staff' }>;
+}) {
+  const { data } = await backendApi.post('/communications/recipients', payload);
+  return data;
+}
+
+/**
+ * Send a specific communication
+ */
+export async function sendCommunicationById(id: string): Promise<{ id: string }> {
+  const { data } = await backendApi.post<{ id: string }>(`/communications/${id}/send`);
+  return data;
+}
+
+/**
+ * Fetch unread messages for a parent
+ */
+export interface UnreadMessage {
+  id: string;
+  type: string;
+  subject: string;
+  body: string;
+  created_at: string;
+  sent_at: string;
+  sender_name?: string;
+  profiles?: { full_name: string };
+}
+
+export async function fetchUnreadParentMessages(parentProfileId: string): Promise<UnreadMessage[]> {
+  const { data } = await backendApi.get<UnreadMessage[]>('/communications/messages/unread', {
+    params: { parentProfileId },
+  });
+  return data;
+}
+
+/**
+ * Fetch announcements specific to a student
+ */
+export interface StudentAnnouncement {
+  id: string;
+  subject: string;
+  body: string;
+  created_at: string;
+  sent_at: string;
+  sender_name?: string;
+  profiles?: { full_name: string };
+}
+
+export async function fetchStudentAnnouncements(studentId: string): Promise<StudentAnnouncement[]> {
+  const { data } = await backendApi.get<StudentAnnouncement[]>('/communications/announcements/student', {
+    params: { studentId },
+  });
   return data;
 }

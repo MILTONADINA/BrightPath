@@ -27,8 +27,8 @@ import { useTimetableSlots, useTeacherTimetable } from "@/hooks/useTimetable";
 import { useAssessments, useTeacherAssessmentStats, useClassPerformanceOverview } from "@/hooks/useGrades";
 import { useTeacherAttendanceStats } from "@/hooks/useAttendanceStats";
 import { useRecentTeacherActivity } from "@/hooks/useActivityFeed";
-import { supabase } from "@/integrations/supabase/client";
 import { format } from "date-fns";
+import { useTeacherClasses } from "@/hooks/useTeacherPortal";
 
 export default function TeacherHome() {
   const navigate = useNavigate();
@@ -41,90 +41,13 @@ export default function TeacherHome() {
   // Get teacher's timetable for today - useTeacherTimetable now handles staff lookup internally
   const { data: todaySchedule, isLoading: scheduleLoading, error: scheduleError, refetch: refetchSchedule } = useTeacherTimetable(user?.id || "");
 
-  // Get staff ID for queries that still need it (via user_id lookup)
-  const { data: staffData } = useQuery({
-    queryKey: ["teacher-staff-id", user?.id],
-    queryFn: async () => {
-      if (!user?.id) return null;
-      const { data } = await supabase
-        .from("staff")
-        .select("id")
-        .eq("user_id", user.id)
-        .maybeSingle();
-      return data;
-    },
-    enabled: !!user?.id,
-  });
+  // Use new hooks for classes and student counts (aggregated in service)
+  const { data: teacherClasses, error: classesError, refetch: refetchClasses } = useTeacherClasses();
 
-  // Filter to today's schedule - day_of_week is now a number after hook normalization
-  type TimetableSlot = { day_of_week: number;[key: string]: unknown };
-  const todaySlots = (todaySchedule || []).filter((slot: TimetableSlot) =>
-    slot.day_of_week === dayOfWeekNum
-  );
-
-  // Get teacher's classes (from timetable entries)
-  const { data: teacherClasses, error: classesError, refetch: refetchClasses } = useQuery({
-    queryKey: ["teacher-classes", staffData?.id],
-    queryFn: async () => {
-      if (!staffData?.id) return [];
-
-      const { data: entries } = await supabase
-        .from("timetable_entries")
-        .select(`
-          class_id,
-          classes!inner(
-            id,
-            name,
-            grade_levels(name)
-          ),
-          subjects(id, name, code)
-        `)
-        .eq("teacher_id", staffData.id)
-        .eq("tenant_id", profile?.tenant_id || "");
-
-      // Get unique classes
-      type TimetableEntryWithClass = {
-        class_id: string;
-        classes?: { id: string; name?: string; grade_levels?: { name?: string } | null } | null;
-        subjects?: { id?: string; name?: string; code?: string } | null;
-      };
-      const uniqueClasses = new Map<string, { id: string; name: string; gradeLevel?: string; subject?: string; subjectCode?: string }>();
-      (entries as TimetableEntryWithClass[] | null)?.forEach((entry: TimetableEntryWithClass) => {
-        const classId = entry.class_id;
-        if (!uniqueClasses.has(classId)) {
-          uniqueClasses.set(classId, {
-            id: classId,
-            name: entry.classes?.name || "",
-            gradeLevel: entry.classes?.grade_levels?.name || undefined,
-            subject: entry.subjects?.name,
-            subjectCode: entry.subjects?.code,
-          });
-        }
-      });
-
-      return Array.from(uniqueClasses.values());
-    },
-    enabled: !!staffData?.id && !!profile?.tenant_id,
-  });
-
-  // Get student count for teacher's classes
-  const { data: studentCount, error: studentCountError } = useQuery({
-    queryKey: ["teacher-student-count", staffData?.id],
-    queryFn: async () => {
-      if (!staffData?.id || !teacherClasses || teacherClasses.length === 0) return 0;
-
-      type ClassItem = { id: string;[key: string]: unknown };
-      const classIds = (teacherClasses as ClassItem[]).map((c: ClassItem) => c.id);
-      const { count } = await supabase
-        .from("student_enrollments")
-        .select("*", { count: "exact", head: true })
-        .in("class_id", classIds)
-        .eq("status", "enrolled");
-
-      return count || 0;
-    },
-    enabled: !!staffData?.id && !!teacherClasses && teacherClasses.length > 0,
-  });
+  // Student count is now part of teacherClasses, calculate total
+  const studentCount = teacherClasses?.reduce((acc, cls) => acc + cls.studentCount, 0) || 0;
+  // Kept nil error for compatibility since it's now embedded in classesError
+  const studentCountError = null;
 
   // Get pending assessments (not graded yet)
   const { data: assessments, isLoading: assessmentsLoading, error: assessmentsError } = useAssessments();

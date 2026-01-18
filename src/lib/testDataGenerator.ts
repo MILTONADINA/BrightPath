@@ -1,9 +1,10 @@
 /**
- * Test Data Generator Utilities
+ * Test Data Generator Utilities - Backend-First Architecture
  * Provides functions to generate realistic test data for development and testing
  */
 
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/integrations/supabase/client"; // For auth only
+import { backendApi } from "@/lib/api/backendApi";
 
 export interface TestStudentData {
   full_name: string;
@@ -76,22 +77,7 @@ export async function createTestStudents(count: number, onProgress?: (current: n
     try {
       const studentData = generateTestStudent(i);
 
-      const { data, error } = await supabase.rpc('create_student_with_profile', {
-        p_full_name: studentData.full_name,
-        p_email: studentData.email,
-        p_phone: studentData.phone,
-        p_date_of_birth: studentData.date_of_birth,
-        p_gender: studentData.gender,
-        p_admission_number: studentData.admission_number,
-        p_admission_date: studentData.admission_date,
-        p_guardian_name: studentData.guardian_name,
-        p_guardian_phone: studentData.guardian_phone,
-        p_guardian_email: studentData.guardian_email,
-        p_guardian_relationship: studentData.guardian_relationship,
-        p_medical_info: null,
-      });
-
-      if (error) throw error;
+      await backendApi.post('/students/create-with-profile', studentData);
 
       results.success.push(studentData.full_name);
       if (onProgress) onProgress(i + 1, count);
@@ -117,23 +103,18 @@ export async function createTestAssessment(
   termId: string,
   totalMarks: number = 100
 ) {
-  const { data, error } = await supabase
-    .from('assessments')
-    .insert({
-      name,
-      course_id: courseId,
-      class_id: classId,
-      term_id: termId,
-      assessment_type: 'exam',
-      date: new Date().toISOString().split('T')[0],
-      total_marks: totalMarks,
-      passing_marks: totalMarks * 0.5,
-      status: 'draft',
-    })
-    .select()
-    .maybeSingle();
+  const { data } = await backendApi.post('/academic/assessments', {
+    name,
+    course_id: courseId,
+    class_id: classId,
+    term_id: termId,
+    assessment_type: 'exam',
+    date: new Date().toISOString().split('T')[0],
+    total_marks: totalMarks,
+    passing_marks: totalMarks * 0.5,
+    status: 'draft',
+  });
 
-  if (error) throw error;
   if (!data) {
     throw new Error('Failed to create assessment. You may not have permission.');
   }
@@ -146,14 +127,6 @@ export async function createTestAssessment(
 export async function generateTestGrades(assessmentId: string, studentIds: string[], totalMarks: number = 100) {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) throw new Error("Not authenticated");
-
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("tenant_id")
-    .eq("id", user.id)
-    .single();
-
-  if (!profile) throw new Error("Profile not found");
 
   const grades = studentIds.map(studentId => {
     // Generate realistic grade distribution
@@ -182,15 +155,11 @@ export async function generateTestGrades(assessmentId: string, studentIds: strin
       student_id: studentId,
       score: Math.min(score, totalMarks),
       submitted_at: new Date().toISOString(),
-      tenant_id: profile.tenant_id,
     };
   });
 
-  // Use Edge Function for bulk grade insertion (test data only)
-  const { error } = await supabase.functions.invoke('seed-production-test-data', {
-    body: { type: 'grades', data: grades }
-  });
-  if (error) throw error;
+  // Use backend API for bulk grade insertion
+  await backendApi.post('/academic/grades/bulk', { grades });
 
   return grades.length;
 }
@@ -209,38 +178,22 @@ export async function generateTestInvoices(studentIds: string[], termId: string,
       const invoiceNumber = `INV${new Date().getFullYear()}${String(Math.floor(Math.random() * 10000)).padStart(4, '0')}`;
       const totalAmount = Math.floor(Math.random() * 50000) + 10000; // 10,000 - 60,000
 
-      const { data: invoice, error: invoiceError } = await supabase
-        .from('invoices')
-        .insert({
-          invoice_number: invoiceNumber,
-          student_id: studentId,
-          term_id: termId,
-          total_amount: totalAmount,
-          paid_amount: 0,
-          status: 'pending',
-          due_date: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0], // 30 days from now
-        })
-        .select()
-        .maybeSingle();
-
-      if (invoiceError) throw invoiceError;
-      if (!invoice) {
-        throw new Error('Failed to create test invoice. You may not have permission.');
-      }
-
-      // Add invoice items
       const items = feeProfileIds.map(feeProfileId => ({
-        invoice_id: invoice.id,
         fee_profile_id: feeProfileId,
         description: 'Test Fee Item',
         amount: totalAmount / feeProfileIds.length,
       }));
 
-      // Use Edge Function for invoice items (test data only)
-      const { error: itemsError } = await supabase.functions.invoke('seed-production-test-data', {
-        body: { type: 'invoice_items', data: items }
+      await backendApi.post('/billing/invoices', {
+        invoice_number: invoiceNumber,
+        student_id: studentId,
+        term_id: termId,
+        total_amount: totalAmount,
+        paid_amount: 0,
+        status: 'pending',
+        due_date: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
+        items,
       });
-      if (itemsError) throw itemsError;
 
       results.success++;
     } catch (error) {
@@ -261,21 +214,9 @@ export async function cleanupTestData(confirmationText: string) {
     throw new Error('Invalid confirmation text. Data not deleted.');
   }
 
-  // Delete test students (those created by test data generator)
-  const { error: studentsError } = await supabase
-    .from('students')
-    .delete()
-    .ilike('admission_number', 'STU%TEST%');
-
-  if (studentsError) throw studentsError;
-
-  // Delete test invoices
-  const { error: invoicesError } = await supabase
-    .from('invoices')
-    .delete()
-    .ilike('invoice_number', 'INV%TEST%');
-
-  if (invoicesError) throw invoicesError;
+  await backendApi.delete('/admin/test-data/cleanup', {
+    data: { confirmationText }
+  });
 
   return { success: true, message: 'Test data cleaned up successfully' };
 }
@@ -289,7 +230,7 @@ export function validatePhone(phone: string): boolean {
   const cleaned = phone.replace(/[\s\-()]/g, '');
 
   // Reject malicious patterns
-  if (/[<>'";()]/.test(cleaned) || cleaned.toLowerCase().includes('script') || cleaned.toLowerCase().includes('drop') || cleaned.toLowerCase().includes('union')) {
+  if (/[<>'"();]/.test(cleaned) || cleaned.toLowerCase().includes('script') || cleaned.toLowerCase().includes('drop') || cleaned.toLowerCase().includes('union')) {
     return false;
   }
 

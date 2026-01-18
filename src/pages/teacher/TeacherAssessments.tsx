@@ -4,31 +4,24 @@
  */
 
 import { useState, useMemo } from "react";
-import AccessTimeIcon from "@mui/icons-material/AccessTime";
 import AddIcon from "@mui/icons-material/Add";
 import BarChartIcon from "@mui/icons-material/BarChart";
 import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import DeleteIcon from "@mui/icons-material/Delete";
 import DescriptionIcon from "@mui/icons-material/Description";
-import EditIcon from "@mui/icons-material/Edit";
-import ErrorIcon from "@mui/icons-material/Error";
 import MenuBookIcon from "@mui/icons-material/MenuBook";
 import PeopleIcon from "@mui/icons-material/People";
 import SearchIcon from "@mui/icons-material/Search";
 import { useNavigate } from "react-router-dom";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { useAuth } from "@/contexts/AuthContext";
-import { backendApi } from "@/lib/backend-api";
 import { format } from "date-fns";
 import {
   Select,
@@ -45,23 +38,40 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "sonner";
+import {
+  useStaffRecord,
+  useTeacherClassSubjects,
+  useTeacherClassesFromTimetable,
+  useCurrentTerm,
+} from "@/hooks/useTeacher";
+import {
+  useAssessmentsForManager,
+  useCreateAssessment,
+  useDeleteAssessment,
+} from "@/hooks/useAssessmentsManager";
 
 interface Assessment {
   id: string;
-  name: string;
-  assessment_type: string;
-  total_marks: number;
-  date: string;
-  status: string;
-  workflow_status: string;
+  name?: string;
+  title?: string;
+  assessment_type?: string;
+  type?: string;
+  total_marks?: number;
+  max_marks?: number;
+  date?: string;
+  due_date?: string;
+  status?: string;
+  is_published?: boolean;
+  workflow_status?: string;
   released_at?: string;
-  course_id: string;
-  class_id: string;
+  course_id?: string;
+  subject_id?: string;
+  class_id?: string;
   term_id?: string;
   created_at: string;
   subjects?: { id: string; name: string; code: string } | null;
+  courses?: { id: string; name: string; code: string } | null;
   classes?: { id: string; name: string } | null;
   terms?: { id: string; name: string } | null;
   _count?: { grades: number };
@@ -81,11 +91,9 @@ interface ClassSection {
 const TeacherAssessments = () => {
   const navigate = useNavigate();
   const { user, profile } = useAuth();
-  const queryClient = useQueryClient();
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
-  const [isCreating, setIsCreating] = useState(false);
 
   // Form state
   const [formData, setFormData] = useState({
@@ -97,153 +105,24 @@ const TeacherAssessments = () => {
     class_id: "",
   });
 
-  // Get teacher's subjects and classes via timetable_entries
-  const { data: teacherData, isLoading: dataLoading } = useQuery({
-    queryKey: ["teacher-classes-subjects", user?.id, profile?.tenant_id],
-    queryFn: async () => {
-      if (!user?.id || !profile?.tenant_id) return { courses: [], classes: [] };
+  // Use hooks instead of direct Supabase calls
+  const { data: staffRecord } = useStaffRecord(user?.id, profile?.tenant_id);
+  const { data: teacherCourses, isLoading: coursesLoading } = useTeacherClassSubjects(
+    staffRecord?.id,
+    profile?.tenant_id
+  );
+  const { data: teacherClasses, isLoading: classesLoading } = useTeacherClassesFromTimetable(
+    staffRecord?.id,
+    profile?.tenant_id
+  );
+  const { data: currentTerm } = useCurrentTerm(profile?.tenant_id);
+  const { data: assessments, isLoading: assessmentsLoading } = useAssessmentsForManager();
 
-      // First get staff record for this user
-      const { data: staffRecord, error: staffError } = await supabase
-        .from("staff")
-        .select("id")
-        .eq("user_id", user.id)
-        .maybeSingle();
+  // Mutations using existing hooks
+  const createMutation = useCreateAssessment(resetForm, () => setCreateDialogOpen(false));
+  const deleteMutation = useDeleteAssessment();
 
-      if (staffError || !staffRecord) {
-        console.warn("No staff record found for user");
-        return { courses: [], classes: [] };
-      }
-
-      const { data: entries, error } = await supabase
-        .from("timetable_entries")
-        .select(`
-          subject_id,
-          class_id,
-          subjects(id, name, code),
-          classes(id, name)
-        `)
-        .eq("teacher_id", staffRecord.id);
-
-      if (error) throw error;
-
-      type EntryWithData = {
-        subjects?: Course | null;
-        classes?: ClassSection | null;
-      };
-
-      const coursesMap = new Map<string, Course>();
-      const classesMap = new Map<string, ClassSection>();
-
-      (entries as EntryWithData[] | null)?.forEach((entry) => {
-        if (entry.subjects) coursesMap.set(entry.subjects.id, entry.subjects);
-        if (entry.classes) classesMap.set(entry.classes.id, entry.classes);
-      });
-
-      return {
-        courses: Array.from(coursesMap.values()),
-        classes: Array.from(classesMap.values()),
-      };
-    },
-    enabled: !!user?.id && !!profile?.tenant_id,
-  });
-
-
-  // Get current term
-  const { data: currentTerm } = useQuery({
-    queryKey: ["current-term", profile?.school_id],
-    queryFn: async () => {
-      if (!profile?.school_id) return null;
-      const { data } = await supabase
-        .from("terms")
-        .select("id, name")
-        .eq("school_id", profile.school_id)
-        .eq("is_current", true)
-        .single();
-      return data;
-    },
-    enabled: !!profile?.school_id,
-  });
-
-  // Get assessments
-  const { data: assessments, isLoading: assessmentsLoading } = useQuery({
-    queryKey: ["teacher-assessments", user?.id, profile?.tenant_id],
-    queryFn: async () => {
-      if (!user?.id || !profile?.tenant_id) return [];
-
-      const { data, error } = await supabase
-        .from("assessments")
-        .select(`
-          id,
-          name,
-          type,
-          max_marks,
-          due_date,
-          is_published,
-          term_id,
-          created_at,
-          subjects:subject_id(id, name, code),
-          classes:class_id(id, name),
-          terms(id, name)
-        `)
-        .eq("tenant_id", profile.tenant_id)
-        .order("due_date", { ascending: false });
-
-      if (error) throw error;
-      return (data || []) as Assessment[];
-    },
-    enabled: !!user?.id && !!profile?.tenant_id,
-  });
-
-  // Create assessment mutation
-  const createAssessment = useMutation({
-    mutationFn: async (data: typeof formData) => {
-      if (!user?.id || !profile?.tenant_id || !profile?.school_id) {
-        throw new Error("Missing required data");
-      }
-
-      const { error } = await supabase.from("assessments").insert({
-        tenant_id: profile.tenant_id,
-        name: data.name,
-        type: data.assessment_type,
-        max_marks: data.total_marks,
-        due_date: data.date,
-        term_id: currentTerm?.id,
-        is_published: false
-      });
-
-      if (error) throw error;
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["teacher-assessments"] });
-      toast.success("Assessment created successfully");
-      setCreateDialogOpen(false);
-      resetForm();
-    },
-    onError: (error: Error) => {
-      toast.error(`Failed to create: ${error.message}`);
-    },
-  });
-
-  // Delete assessment mutation
-  const deleteAssessment = useMutation({
-    mutationFn: async (id: string) => {
-      const { error } = await supabase
-        .from("assessments")
-        .delete()
-        .eq("id", id);
-      if (error) throw error;
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["teacher-assessments"] });
-      toast.success("Assessment deleted");
-    },
-    onError: (error: Error) => {
-      toast.error(`Failed to delete: ${error.message}`);
-    },
-  });
-
-  const resetForm = () => {
+  function resetForm() {
     setFormData({
       name: "",
       assessment_type: "classwork",
@@ -252,55 +131,55 @@ const TeacherAssessments = () => {
       course_id: "",
       class_id: "",
     });
-  };
+  }
 
   const handleCreate = async () => {
     if (!formData.name || !formData.course_id || !formData.class_id) {
       toast.error("Please fill in all required fields");
       return;
     }
-    setIsCreating(true);
-    try {
-      await createAssessment.mutateAsync(formData);
-    } finally {
-      setIsCreating(false);
-    }
+
+    createMutation.mutate({
+      title: formData.name,
+      type: formData.assessment_type,
+      max_marks: formData.total_marks,
+      due_date: formData.date,
+      subject_id: formData.course_id,
+      class_id: formData.class_id,
+      term_id: currentTerm?.id,
+      is_published: false,
+    });
   };
 
   // Filter assessments
   const filteredAssessments = useMemo(() => {
     if (!assessments) return [];
 
-    return assessments.filter((assessment) => {
+    return (assessments as Assessment[]).filter((assessment) => {
       if (searchQuery) {
         const query = searchQuery.toLowerCase();
-        const nameMatch = assessment.name.toLowerCase().includes(query);
-        const courseMatch = assessment.courses?.name.toLowerCase().includes(query);
+        const nameMatch = (assessment.name || assessment.title || "").toLowerCase().includes(query);
+        const courseMatch = (assessment.subjects?.name || assessment.courses?.name || "").toLowerCase().includes(query);
         if (!nameMatch && !courseMatch) return false;
       }
 
-      if (statusFilter !== "all" && assessment.status !== statusFilter) {
-        return false;
+      if (statusFilter !== "all") {
+        const status = assessment.is_published ? "published" : "draft";
+        if (statusFilter !== status) return false;
       }
 
       return true;
     });
   }, [assessments, searchQuery, statusFilter]);
 
-  const getStatusBadge = (status: string) => {
-    switch (status) {
-      case "released":
-        return <Badge variant="default"><CheckCircleIcon className="h-3 w-3 mr-1" />Released</Badge>;
-      case "draft":
-        return <Badge variant="secondary">Draft</Badge>;
-      case "published":
-        return <Badge variant="outline">Published</Badge>;
-      default:
-        return <Badge variant="outline">{status}</Badge>;
+  const getStatusBadge = (assessment: Assessment) => {
+    if (assessment.is_published) {
+      return <Badge variant="default"><CheckCircleIcon className="h-3 w-3 mr-1" />Published</Badge>;
     }
+    return <Badge variant="secondary">Draft</Badge>;
   };
 
-  const isLoading = dataLoading || assessmentsLoading;
+  const isLoading = coursesLoading || classesLoading || assessmentsLoading;
 
   if (isLoading) {
     return (
@@ -347,7 +226,7 @@ const TeacherAssessments = () => {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">
-              {assessments?.filter((a) => a.status === "draft").length || 0}
+              {(assessments as Assessment[] | undefined)?.filter((a) => !a.is_published).length || 0}
             </div>
           </CardContent>
         </Card>
@@ -359,20 +238,18 @@ const TeacherAssessments = () => {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">
-              {assessments?.filter((a) => a.status === "published").length || 0}
+              {(assessments as Assessment[] | undefined)?.filter((a) => a.is_published).length || 0}
             </div>
           </CardContent>
         </Card>
         <Card>
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground">
-              Released
+              Courses
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">
-              {assessments?.filter((a) => a.status === "released").length || 0}
-            </div>
+            <div className="text-2xl font-bold">{(teacherCourses as Course[] | undefined)?.length || 0}</div>
           </CardContent>
         </Card>
       </div>
@@ -398,7 +275,6 @@ const TeacherAssessments = () => {
                 <SelectItem value="all">All Status</SelectItem>
                 <SelectItem value="draft">Draft</SelectItem>
                 <SelectItem value="published">Published</SelectItem>
-                <SelectItem value="released">Released</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -426,16 +302,16 @@ const TeacherAssessments = () => {
                 >
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 mb-1">
-                      <h3 className="font-medium truncate">{assessment.name}</h3>
-                      {getStatusBadge(assessment.status)}
+                      <h3 className="font-medium truncate">{assessment.title || assessment.name}</h3>
+                      {getStatusBadge(assessment)}
                       <Badge variant="outline" className="text-xs">
-                        {assessment.assessment_type}
+                        {assessment.type || assessment.assessment_type}
                       </Badge>
                     </div>
                     <div className="flex items-center gap-4 text-sm text-muted-foreground">
                       <span className="flex items-center gap-1">
                         <MenuBookIcon className="h-3 w-3" />
-                        {assessment.courses?.name} ({assessment.courses?.code})
+                        {assessment.subjects?.name || assessment.courses?.name} ({assessment.subjects?.code || assessment.courses?.code})
                       </span>
                       <span className="flex items-center gap-1">
                         <PeopleIcon className="h-3 w-3" />
@@ -443,9 +319,9 @@ const TeacherAssessments = () => {
                       </span>
                       <span className="flex items-center gap-1">
                         <CalendarTodayIcon className="h-3 w-3" />
-                        {format(new Date(assessment.date), "MMM d, yyyy")}
+                        {format(new Date(assessment.due_date || assessment.date || assessment.created_at), "MMM d, yyyy")}
                       </span>
-                      <span>Max: {assessment.total_marks} marks</span>
+                      <span>Max: {assessment.max_marks || assessment.total_marks} marks</span>
                     </div>
                   </div>
                   <div className="flex items-center gap-2">
@@ -457,12 +333,12 @@ const TeacherAssessments = () => {
                       <BarChartIcon className="h-4 w-4 mr-1" />
                       Grade
                     </Button>
-                    {assessment.status === "draft" && (
+                    {!assessment.is_published && (
                       <Button
                         size="sm"
                         variant="ghost"
                         className="text-destructive hover:text-destructive"
-                        onClick={() => deleteAssessment.mutate(assessment.id)}
+                        onClick={() => deleteMutation.mutate(assessment.id)}
                       >
                         <DeleteIcon className="h-4 w-4" />
                       </Button>
@@ -564,7 +440,7 @@ const TeacherAssessments = () => {
                   <SelectValue placeholder="Select a course" />
                 </SelectTrigger>
                 <SelectContent>
-                  {teacherData?.courses.map((course) => (
+                  {(teacherCourses as Course[] | undefined)?.map((course) => (
                     <SelectItem key={course.id} value={course.id}>
                       {course.name} ({course.code})
                     </SelectItem>
@@ -583,7 +459,7 @@ const TeacherAssessments = () => {
                   <SelectValue placeholder="Select a class" />
                 </SelectTrigger>
                 <SelectContent>
-                  {teacherData?.classes.map((cls) => (
+                  {(teacherClasses as ClassSection[] | undefined)?.map((cls) => (
                     <SelectItem key={cls.id} value={cls.id}>
                       {cls.name}
                     </SelectItem>
@@ -596,8 +472,8 @@ const TeacherAssessments = () => {
             <Button variant="outline" onClick={() => setCreateDialogOpen(false)}>
               Cancel
             </Button>
-            <Button onClick={handleCreate} disabled={isCreating}>
-              {isCreating ? "Creating..." : "Create Assessment"}
+            <Button onClick={handleCreate} disabled={createMutation.isPending}>
+              {createMutation.isPending ? "Creating..." : "Create Assessment"}
             </Button>
           </DialogFooter>
         </DialogContent>

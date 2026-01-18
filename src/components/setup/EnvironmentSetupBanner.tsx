@@ -10,6 +10,7 @@ import WarningIcon from "@mui/icons-material/Warning";
 import { Button } from '@/components/ui/button';
 import { useState, useEffect } from 'react';
 import { validateEnv } from '@/lib/env';
+import { checkBackendHealth } from '@/lib/api/backend-api-client';
 
 const DISMISS_STORAGE_KEY = 'envBannerDismissed';
 
@@ -49,44 +50,10 @@ export function EnvironmentSetupBanner() {
     // Runtime health probe
     const performHealthCheck = async () => {
       try {
-        // Resolve base URL with fallback
-        const url = import.meta.env.VITE_SUPABASE_URL ??
-          (import.meta.env.VITE_SUPABASE_PROJECT_ID
-            ? `https://${import.meta.env.VITE_SUPABASE_PROJECT_ID}.supabase.co`
-            : undefined);
-
-        const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
-
-        if (!url || !key) {
-          setShow(true);
-          setChecking(false);
-          return;
-        }
-
-        // Perform health check with timeout
-        const controller = new AbortController();
-        const timeout = setTimeout(() => controller.abort(), 3000);
-
-        try {
-          const response = await fetch(`${url}/auth/v1/health`, {
-            method: 'HEAD',
-            signal: controller.signal,
-            headers: {
-              'apikey': key,
-            },
-          });
-
-          clearTimeout(timeout);
-
-          // If health check succeeds, hide banner
-          setShow(!response.ok);
-        } catch (error) {
-          clearTimeout(timeout);
-          // Network error or timeout - show banner
-          setShow(true);
-        }
+        const isHealthy = await checkBackendHealth();
+        setShow(!isHealthy);
       } catch (error) {
-        // Any other error - show banner
+        // Any error - show banner
         setShow(true);
       } finally {
         setChecking(false);

@@ -1,4 +1,5 @@
-import { useState } from "react";
+﻿import { useState } from "react";
+import ErrorIcon from "@mui/icons-material/Error";
 import AddIcon from "@mui/icons-material/Add";
 import DeleteIcon from "@mui/icons-material/Delete";
 import DescriptionIcon from "@mui/icons-material/Description";
@@ -31,7 +32,6 @@ import { CreateInvoiceDialog } from "./InvoiceDialog";
 import { useNavigate } from "react-router-dom";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { AlertCircle } from "lucide-react";
 
 // Define the shape of invoice data returned by the API
 interface InvoiceWithDetails {
@@ -139,7 +139,7 @@ export function InvoicesTab() {
         <CardContent>
           {isError ? (
             <Alert variant="destructive" className="my-4">
-              <AlertCircle className="h-4 w-4" />
+              <ErrorIcon className="h-4 w-4" />
               <AlertTitle>Error</AlertTitle>
               <AlertDescription>
                 {error instanceof Error ? error.message : "Failed to load invoices. Please try again."}

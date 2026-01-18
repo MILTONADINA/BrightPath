@@ -2,9 +2,6 @@ import { useState } from "react";
 import AddIcon from "@mui/icons-material/Add";
 import DownloadIcon from "@mui/icons-material/Download";
 import InventoryIcon from "@mui/icons-material/Inventory";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
-import { useAuth } from "@/contexts/AuthContext";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -12,13 +9,15 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { useToast } from "@/hooks/useToast";
 import { Badge } from "@/components/ui/badge";
+import {
+  useOfflinePacksForPage,
+  useCoursesForPacks,
+  useDepartmentsForPacks,
+  useCreatePackForPage,
+} from "@/hooks/useOfflinePacks";
 
 export default function OfflinePacksManagement() {
-  const { profile } = useAuth();
-  const { toast } = useToast();
-  const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
   const [formData, setFormData] = useState({
     name: "",
@@ -27,70 +26,15 @@ export default function OfflinePacksManagement() {
     departmentId: "",
   });
 
-  const { data: packs } = useQuery({
-    queryKey: ["offline-packs", profile?.tenant_id],
-    queryFn: async () => {
-      const { data } = await supabase
-        .from("offline_packs")
-        .select("*, courses(name), departments(name)")
-        .eq("tenant_id", profile?.tenant_id)
-        .order("created_at", { ascending: false });
-      return data || [];
-    },
-    enabled: !!profile?.tenant_id,
-  });
+  // Use hooks instead of direct Supabase calls
+  const { data: packs } = useOfflinePacksForPage();
+  const { data: courses } = useCoursesForPacks();
+  const { data: departments } = useDepartmentsForPacks();
+  const createPack = useCreatePackForPage(
+    () => setOpen(false),
+    () => setFormData({ name: "", description: "", courseId: "", departmentId: "" })
+  );
 
-  const { data: courses } = useQuery({
-    queryKey: ["courses"],
-    queryFn: async () => {
-      const { data } = await supabase.from("courses").select("id, name");
-      return data || [];
-    },
-  });
-
-  const { data: departments } = useQuery({
-    queryKey: ["departments"],
-    queryFn: async () => {
-      const { data } = await supabase.from("departments").select("id, name");
-      return data || [];
-    },
-  });
-
-  const createPack = useMutation({
-    mutationFn: async () => {
-      const manifest = {
-        version: "1.0",
-        files: [],
-        created_at: new Date().toISOString(),
-      };
-
-      const { error } = await supabase.from("offline_packs").insert({
-        tenant_id: profile?.tenant_id,
-        name: formData.name,
-        description: formData.description,
-        course_id: formData.courseId || null,
-        department_id: formData.departmentId || null,
-        manifest,
-        size_bytes: 0,
-        created_by: (await supabase.auth.getUser()).data.user?.id,
-      });
-
-      if (error) throw error;
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["offline-packs"] });
-      toast({ title: "Offline pack created successfully" });
-      setOpen(false);
-      setFormData({ name: "", description: "", courseId: "", departmentId: "" });
-    },
-    onError: (error: Error) => {
-      toast({
-        title: "Failed to create pack",
-        description: error.message,
-        variant: "destructive",
-      });
-    },
-  });
 
   const formatBytes = (bytes: number) => {
     if (bytes === 0) return "0 Bytes";
@@ -189,7 +133,7 @@ export default function OfflinePacksManagement() {
               </div>
 
               <Button
-                onClick={() => createPack.mutate()}
+                onClick={() => createPack.mutate(formData)}
                 disabled={createPack.isPending || !formData.name}
               >
                 Create Pack

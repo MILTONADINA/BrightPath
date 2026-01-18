@@ -6,16 +6,27 @@
  */
 import axios from 'axios';
 import { supabase } from '@/integrations/supabase/client';
+import { getConfig } from '../config';
+
+const config = getConfig();
 
 // Backend API URL - defaults to port 3000 where NestJS runs
-const baseURL = import.meta.env.VITE_API_BASE_URL || import.meta.env.VITE_API_URL || 'http://localhost:3000';
+const baseURL = import.meta.env.VITE_API_URL || import.meta.env.VITE_API_BASE_URL;
+
+if (!baseURL) {
+  // eslint-disable-next-line no-console
+  console.warn('VITE_API_URL not set, defaulting to relative path /api');
+}
+
+// Fallback to relative path to allow proxying or same-origin in production if var is missing
+const finalBaseURL = baseURL || '/api';
 
 export const backendApi = axios.create({
-    baseURL,
+    baseURL: finalBaseURL,
+    timeout: config.api.timeout,
     headers: {
         'Content-Type': 'application/json',
     },
-    timeout: 30000, // 30 second timeout
 });
 
 // Add request interceptor to include Supabase JWT token
@@ -37,12 +48,59 @@ backendApi.interceptors.request.use(async (config) => {
 // Add response interceptor for error handling
 backendApi.interceptors.response.use(
     (response) => response,
-    (error) => {
+    async (error) => {
         // Handle auth errors (401/403)
         if (error.response?.status === 401) {
             console.warn('[BackendAPI] Unauthorized request - session may have expired');
-            // Optionally trigger a session refresh here
+            
+            // Attempt to refresh the session
+            try {
+                const { data: { session }, error: refreshError } = await supabase.auth.refreshSession();
+                
+                if (session && !refreshError) {
+                    // Retry the original request with new token
+                    const originalRequest = error.config;
+                    originalRequest.headers.Authorization = `Bearer ${session.access_token}`;
+                    return axios(originalRequest);
+                }
+            } catch (refreshError) {
+                console.error('[BackendAPI] Failed to refresh session:', refreshError);
+            }
         }
+        
         return Promise.reject(error);
     }
 );
+
+/**
+ * Checks the health of the Supabase backend.
+ * Used by EnvironmentSetupBanner.
+ */
+export async function checkBackendHealth(timeoutMs = 3000): Promise<boolean> {
+    const url = import.meta.env.VITE_SUPABASE_URL ??
+          (import.meta.env.VITE_SUPABASE_PROJECT_ID
+            ? `https://${import.meta.env.VITE_SUPABASE_PROJECT_ID}.supabase.co`
+            : undefined);
+
+    const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
+
+    if (!url || !key) return false;
+
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), timeoutMs);
+
+    try {
+        const response = await fetch(`${url}/auth/v1/health`, {
+            method: 'HEAD',
+            signal: controller.signal,
+            headers: {
+                'apikey': key,
+            },
+        });
+        clearTimeout(timeout);
+        return response.ok;
+    } catch {
+        clearTimeout(timeout);
+        return false;
+    }
+}

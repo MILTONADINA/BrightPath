@@ -11,8 +11,7 @@ export default tseslint.config(
       "dist",
       "dev-dist",
       ".next/**", // Auto-generated Next.js files
-      "backend/dist/**",
-      "backend/generated/**",
+      "backend/**", // Backend has its own eslint config
       "e2e/**",
       "scripts/**/*.mjs", // ES module scripts - utility files
       "*.ts", // Root-level utility scripts like verify-data.ts

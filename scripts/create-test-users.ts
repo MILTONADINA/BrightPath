@@ -459,7 +459,7 @@ async function createTestUsers() {
       // - If skipOnboarding is undefined or not present → normal user → onboarding complete = true
       // - If skipOnboarding is false → onboarding test user → onboarding complete = false (needs to go through onboarding)
       // - If skipOnboarding is true → skip onboarding → onboarding complete = true
-      const skipOnboardingFlag = (user as any).skipOnboarding;
+      const skipOnboardingFlag = user.skipOnboarding;
       const shouldHaveCompletedOnboarding = skipOnboardingFlag === undefined || skipOnboardingFlag === true;
       const { error: userProfileError } = await supabase.from('profiles').upsert({
         id: userId,
@@ -507,7 +507,7 @@ async function createTestUsers() {
 
       // 5. Create onboarding_state for users who need to go through onboarding flow
       // This is for users with skipOnboarding: false (onboarding test users)
-      if ((user as any).skipOnboarding === false) {
+      if (user.skipOnboarding === false) {
         console.log(`  Creating onboarding_state for ${user.email} (onboarding test user)...`);
         
         // Delete any existing state first to ensure clean state

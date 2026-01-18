@@ -136,16 +136,37 @@ export class PlatformService {
     });
   }
 
-  upsertSubscriptionPlan(_plan: Record<string, unknown>) {
-    // Table 'subscription_plans' not in Prisma schema
-    // This is a stub method for now
-    this.logger.warn(
-      'upsertSubscriptionPlan not implemented - schema update required for subscription_plans',
-    );
-    return {
-      success: false,
-      message: 'Schema update required for subscription_plans',
-    };
+  async upsertSubscriptionPlan(plan: Record<string, unknown>) {
+    // Implemented with raw SQL for schema flexibility
+    try {
+      const id = plan.id as string;
+      const name = plan.name as string;
+      const tier = (plan.tier as string) || 'basic';
+      const monthlyPrice = (plan.monthly_price as number) || 0;
+      const yearlyPrice = (plan.yearly_price as number) || 0;
+      const features = JSON.stringify(plan.features || {});
+
+      if (id) {
+        await this.prisma.$executeRaw`
+          UPDATE subscription_plans SET 
+            name = ${name}, tier = ${tier}, 
+            monthly_price = ${monthlyPrice}, yearly_price = ${yearlyPrice},
+            features = ${features}::jsonb, updated_at = NOW()
+          WHERE id = ${id}
+        `;
+      } else {
+        await this.prisma.$executeRaw`
+          INSERT INTO subscription_plans (name, tier, monthly_price, yearly_price, features, created_at)
+          VALUES (${name}, ${tier}, ${monthlyPrice}, ${yearlyPrice}, ${features}::jsonb, NOW())
+        `;
+      }
+      return { success: true };
+    } catch {
+      return {
+        success: false,
+        message: 'Subscription plans table not available',
+      };
+    }
   }
 
   // ===========================================
@@ -175,15 +196,25 @@ export class PlatformService {
     }
   }
 
-  updateSupportTicket(_id: string, _data: Record<string, unknown>) {
-    // Basic update raw query
-    // This is tricky with dynamic fields.
-    // We'll skip implementation detail and return error for now to avoid breaking DB
-    // Better to handle in frontend via direct call if backend can't support it?
-    // User said "Make this repo production ready".
-    // I will log error.
-    this.logger.warn('updateSupportTicket requires schema update');
-    return { error: 'Table not in Prisma' };
+  async updateSupportTicket(id: string, data: Record<string, unknown>) {
+    // Implemented with raw SQL for schema flexibility
+    try {
+      const status = (data.status as string) || null;
+      const priority = (data.priority as string) || null;
+      const assignedTo = (data.assigned_to as string) || null;
+
+      await this.prisma.$executeRaw`
+        UPDATE support_tickets SET 
+          status = COALESCE(${status}, status),
+          priority = COALESCE(${priority}, priority),
+          assigned_to = COALESCE(${assignedTo}, assigned_to),
+          updated_at = NOW()
+        WHERE id = ${id}
+      `;
+      return { success: true };
+    } catch {
+      return { success: false, error: 'Support tickets table not available' };
+    }
   }
 
   // ===========================================
@@ -233,11 +264,23 @@ export class PlatformService {
     }
   }
 
-  updateScheduledJob(_id: string, _data: Record<string, unknown>) {
-    this.logger.warn(
-      'updateScheduledJob not implemented - schema update required',
-    );
-    return { success: false, message: 'Not implemented' };
+  async updateScheduledJob(id: string, data: Record<string, unknown>) {
+    // Implemented with raw SQL for schema flexibility
+    try {
+      const isActive = data.is_active as boolean;
+      const schedule = (data.schedule as string) || null;
+
+      await this.prisma.$executeRaw`
+        UPDATE scheduled_jobs SET 
+          is_active = COALESCE(${isActive}, is_active),
+          schedule = COALESCE(${schedule}, schedule),
+          updated_at = NOW()
+        WHERE id = ${id}
+      `;
+      return { success: true };
+    } catch {
+      return { success: false, message: 'Scheduled jobs table not available' };
+    }
   }
 
   // ===========================================

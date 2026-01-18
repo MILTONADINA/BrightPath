@@ -141,3 +141,35 @@ export function useSaveBankAccountSettings() {
         }
     });
 }
+
+// ============================================================================
+// GOOGLE CLASSROOM HOOKS
+// ============================================================================
+
+import {
+    fetchGoogleClassroomIntegration,
+    syncClassroomCourses,
+    type ClassroomCourse
+} from '@/lib/api/integrations';
+
+export function useGoogleClassroomIntegration() {
+    return useQuery({
+        queryKey: ['google-classroom-integration'],
+        queryFn: fetchGoogleClassroomIntegration,
+    });
+}
+
+export function useSyncClassroomCourses() {
+    const { profile } = useAuth();
+    const queryClient = useQueryClient();
+
+    return useMutation({
+        mutationFn: async (courses: ClassroomCourse[]) => {
+            if (!profile?.tenant_id) throw new Error('Tenant ID not found');
+            await syncClassroomCourses(courses, profile.tenant_id);
+        },
+        onSuccess: () => {
+             queryClient.invalidateQueries({ queryKey: ['classes'] });
+        }
+    });
+}

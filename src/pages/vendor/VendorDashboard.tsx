@@ -15,9 +15,8 @@ import TrendingDownIcon from "@mui/icons-material/TrendingDown";
 import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
-import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
 import { formatCurrency } from "@/lib/utils";
+import { useVendorMetrics } from "@/hooks/useVendor";
 import {
   ResponsiveContainer,
   LineChart,
@@ -32,17 +31,6 @@ import {
   Bar
 } from "recharts";
 
-interface SubscriptionMetrics {
-  totalTenants: number;
-  activeTenants: number;
-  totalRevenue: number;
-  monthlyRecurringRevenue: number;
-  churnRate: number;
-  growthRate: number;
-  planBreakdown: { plan: string; count: number; revenue: number }[];
-  revenueByMonth: { month: string; revenue: number }[];
-}
-
 // Use theme tokens instead of hardcoded colors
 import { chartPalette } from "@/theme/muiTheme";
 
@@ -54,20 +42,7 @@ const PLAN_COLORS = {
 };
 
 export default function VendorDashboard() {
-  const { data: metrics, isLoading, error } = useQuery<SubscriptionMetrics>({
-    queryKey: ["vendor-metrics"],
-    queryFn: async () => {
-      // Use the RPC for server-side aggregation
-      const { data, error } = await supabase
-        .rpc('get_vendor_metrics');
-
-      if (error) throw error;
-
-      // Type assertion as RPC returns JSON
-      return data as unknown as SubscriptionMetrics;
-    },
-    staleTime: 60000, // 1 minute
-  });
+  const { data: metrics, isLoading, error } = useVendorMetrics();
 
   if (isLoading) {
     return (
@@ -175,7 +150,7 @@ export default function VendorDashboard() {
                 <XAxis dataKey="month" fontSize={12} tickLine={false} axisLine={false} />
                 <YAxis fontSize={12} tickLine={false} axisLine={false} tickFormatter={(v) => `$${v}`} />
                 <Tooltip
-                  formatter={(value: number) => [`${formatCurrency(value)}`, 'Revenue']}
+                  formatter={(value: number | undefined) => [`${formatCurrency(value || 0)}`, 'Revenue']}
                   labelStyle={{ color: 'hsl(var(--foreground))' }}
                   contentStyle={{
                     backgroundColor: 'hsl(var(--background))',
@@ -215,7 +190,7 @@ export default function VendorDashboard() {
                   outerRadius={80}
                   dataKey="count"
                   nameKey="plan"
-                  label={({ plan, count }) => `${plan}: ${count}`}
+                  label={({ plan, count }: { plan: string; count: number }) => `${plan}: ${count}`}
                 >
                 {metrics?.planBreakdown?.map((entry, index) => (
                     <Cell
@@ -242,7 +217,7 @@ export default function VendorDashboard() {
             <BarChart data={metrics?.planBreakdown || []} layout="vertical">
               <XAxis type="number" tickFormatter={(v) => `$${v}`} />
               <YAxis dataKey="plan" type="category" width={80} />
-              <Tooltip formatter={(value: number) => [formatCurrency(value), 'Revenue']} />
+              <Tooltip formatter={(value: number | undefined) => [formatCurrency(value || 0), 'Revenue']} />
               <Bar dataKey="revenue" fill="hsl(var(--primary))" radius={[0, 4, 4, 0]} />
             </BarChart>
           </ResponsiveContainer>

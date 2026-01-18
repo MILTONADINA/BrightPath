@@ -71,12 +71,14 @@ export function useRecentPayments(limit = 10) {
 }
 
 // Re-export types for convenience
-// Re-export types for convenience
 export type { FinanceReportData, RecentInvoice, RecentPayment };
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
+import { 
+  updatePayment, 
+  fetchPayments as fetchPaymentsAPI
+} from '@/lib/api/financial';
 
 /**
  * Hook to reconcile an M-Pesa payment
@@ -87,19 +89,13 @@ export function useReconcilePayment() {
 
   return useMutation({
     mutationFn: async ({ paymentId, receiptNumber }: { paymentId: string; receiptNumber: string }) => {
-      // Placeholder for reconciliation logic
-      const { data: updatedPayment, error } = await supabase
-        .from('payments')
-        .update({ 
-           payment_reference: receiptNumber, 
-           status: 'completed' 
-        })
-        .eq('id', paymentId)
-        .eq('tenant_id', profile?.tenant_id)
-        .select()
-        .single();
-        
-      if (error) throw error;
+      if (!profile?.tenant_id) throw new Error("Tenant context missing");
+      
+      const updatedPayment = await updatePayment(paymentId, {
+        payment_reference: receiptNumber,
+        status: 'completed'
+      });
+      
       return updatedPayment;
     },
     onSuccess: () => {
@@ -124,36 +120,12 @@ export function usePayments(options?: { status?: string, method?: string }) {
      queryFn: async () => {
          if (!profile?.tenant_id) return [];
          
-         let query = supabase
-           .from('payments')
-           .select(`
-             *,
-             students (
-               id,
-               admission_number,
-               profiles (full_name)
-             ),
-             invoices (
-               invoice_number
-             )
-           `)
-           .eq('tenant_id', profile.tenant_id);
-           
-         if (options?.status) {
-             const statuses = options.status.split(',');
-             if (statuses.length > 1) {
-                 query = query.in('status', statuses);
-             } else {
-                 query = query.eq('status', options.status);
-             }
-         }
+         const params: Record<string, string> = {};
+         if (options?.status) params.status = options.status;
+         if (options?.method) params.paymentMethod = options.method;
          
-         if (options?.method) {
-             query = query.eq('payment_method', options.method);
-         }
-         
-         const { data, error } = await query.order('payment_date', { ascending: false });
-         if (error) throw error;
+         // fetchPaymentsAPI expects camelCase params
+         const data = await fetchPaymentsAPI(params);
          return data || [];
      },
      enabled: !!profile?.tenant_id

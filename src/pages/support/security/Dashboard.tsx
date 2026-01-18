@@ -1,4 +1,14 @@
-import { useState } from "react";
+﻿import { useState } from "react";
+import AccessTimeIcon from "@mui/icons-material/AccessTime";
+import AddIcon from "@mui/icons-material/Add";
+import AssignmentIcon from "@mui/icons-material/Assignment";
+import HowToRegIcon from "@mui/icons-material/HowToReg";
+import LoginIcon from "@mui/icons-material/Login";
+import LogoutIcon from "@mui/icons-material/Logout";
+import PeopleIcon from "@mui/icons-material/People";
+import SearchIcon from "@mui/icons-material/Search";
+import SecurityIcon from "@mui/icons-material/Security";
+import WarningIcon from "@mui/icons-material/Warning";
 import { ErrorState } from "@/components/shared/ErrorState";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -20,18 +30,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  Shield,
-  Users,
-  ClipboardList,
-  AlertTriangle,
-  UserCheck,
-  Clock,
-  Plus,
-  Search,
-  LogOut,
-  LogIn,
-} from "lucide-react";
 import { format } from "date-fns";
 import {
   useSecurityStats,
@@ -85,10 +83,10 @@ export default function SecurityDashboard() {
   );
 
   const statCards = [
-    { label: "Today's Check-ins", value: stats?.todayCheckIns || 0, icon: LogIn, color: "text-blue-600" },
-    { label: "Currently On-site", value: stats?.onSite || 0, icon: Users, color: "text-green-600" },
-    { label: "Pending Passes", value: stats?.pendingPasses || 0, icon: ClipboardList, color: "text-yellow-600" },
-    { label: "Incidents Today", value: stats?.incidents || 0, icon: AlertTriangle, color: "text-red-600" },
+    { label: "Today's Check-ins", value: stats?.todayCheckIns || 0, icon: LoginIcon, color: "text-blue-600" },
+    { label: "Currently On-site", value: stats?.onSite || 0, icon: PeopleIcon, color: "text-green-600" },
+    { label: "Pending Passes", value: stats?.pendingPasses || 0, icon: AssignmentIcon, color: "text-yellow-600" },
+    { label: "Incidents Today", value: stats?.incidents || 0, icon: WarningIcon, color: "text-red-600" },
   ];
 
   return (
@@ -101,11 +99,11 @@ export default function SecurityDashboard() {
         </div>
         <div className="flex gap-2">
           <Button variant="outline">
-            <ClipboardList className="mr-2 h-4 w-4" />
+            <AssignmentIcon className="mr-2 h-4 w-4" />
             Reports
           </Button>
           <Button onClick={() => setIsCheckInDialogOpen(true)}>
-            <Plus className="mr-2 h-4 w-4" />
+            <AddIcon className="mr-2 h-4 w-4" />
             Check In Visitor
           </Button>
         </div>
@@ -141,13 +139,13 @@ export default function SecurityDashboard() {
               <div className="flex justify-between items-center">
                 <div>
                   <CardTitle className="flex items-center gap-2">
-                    <Users className="h-5 w-5" />
+                    <PeopleIcon className="h-5 w-5" />
                     Current Visitors
                   </CardTitle>
                   <CardDescription>Currently on-site</CardDescription>
                 </div>
                 <div className="relative">
-                  <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
+                  <SearchIcon className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
                   <Input
                     placeholder="Search visitors..."
                     value={searchTerm}
@@ -165,7 +163,7 @@ export default function SecurityDashboard() {
                   {filteredVisitors.map((visitor: VisitorLog) => (
                     <div key={visitor.id} className="flex items-center justify-between p-4 border rounded-lg">
                       <div className="flex items-center gap-3">
-                        <UserCheck className="h-5 w-5 text-green-600" />
+                        <HowToRegIcon className="h-5 w-5 text-green-600" />
                         <div>
                           <p className="font-medium">{visitor.visitor_name}</p>
                           <p className="text-sm text-muted-foreground">
@@ -178,7 +176,7 @@ export default function SecurityDashboard() {
                         </div>
                       </div>
                       <Button size="sm" variant="outline" onClick={() => checkOutMutation.mutate(visitor.id)}>
-                        <LogOut className="h-4 w-4 mr-1" />
+                        <LogoutIcon className="h-4 w-4 mr-1" />
                         Check Out
                       </Button>
                     </div>
@@ -186,7 +184,7 @@ export default function SecurityDashboard() {
                 </div>
               ) : (
                 <div className="text-center py-8 text-muted-foreground">
-                  <Shield className="h-12 w-12 mx-auto mb-2 opacity-50" />
+                  <SecurityIcon className="h-12 w-12 mx-auto mb-2 opacity-50" />
                   <p>No visitors currently on-site</p>
                 </div>
               )}
@@ -198,7 +196,7 @@ export default function SecurityDashboard() {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <ClipboardList className="h-5 w-5" />
+                <AssignmentIcon className="h-5 w-5" />
                 Pending Gate Passes
               </CardTitle>
               <CardDescription>Requests awaiting approval</CardDescription>
@@ -228,7 +226,7 @@ export default function SecurityDashboard() {
                 </div>
               ) : (
                 <div className="text-center py-8 text-muted-foreground">
-                  <ClipboardList className="h-12 w-12 mx-auto mb-2 opacity-50" />
+                  <AssignmentIcon className="h-12 w-12 mx-auto mb-2 opacity-50" />
                   <p>No pending gate passes</p>
                 </div>
               )}
@@ -240,7 +238,7 @@ export default function SecurityDashboard() {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <AlertTriangle className="h-5 w-5" />
+                <WarningIcon className="h-5 w-5" />
                 Recent Incidents
               </CardTitle>
               <CardDescription>Security incidents and reports</CardDescription>
@@ -264,7 +262,7 @@ export default function SecurityDashboard() {
                 </div>
               ) : (
                 <div className="text-center py-8 text-muted-foreground">
-                  <Shield className="h-12 w-12 mx-auto mb-2 text-green-500" />
+                  <SecurityIcon className="h-12 w-12 mx-auto mb-2 text-green-500" />
                   <p className="font-medium">No incidents reported</p>
                 </div>
               )}
@@ -281,15 +279,15 @@ export default function SecurityDashboard() {
             <CardContent>
               <div className="grid gap-4 md:grid-cols-3">
                 <Button variant="outline" className="h-20 flex-col">
-                  <Clock className="h-6 w-6 mb-2" />
+                  <AccessTimeIcon className="h-6 w-6 mb-2" />
                   Visitor History
                 </Button>
                 <Button variant="outline" className="h-20 flex-col">
-                  <ClipboardList className="h-6 w-6 mb-2" />
+                  <AssignmentIcon className="h-6 w-6 mb-2" />
                   Pass History
                 </Button>
                 <Button variant="outline" className="h-20 flex-col">
-                  <AlertTriangle className="h-6 w-6 mb-2" />
+                  <WarningIcon className="h-6 w-6 mb-2" />
                   Incident Reports
                 </Button>
               </div>

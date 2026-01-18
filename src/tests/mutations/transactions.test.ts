@@ -97,7 +97,7 @@ describe('Database Transaction Tests (via API)', () => {
       vi.mocked(financialApi.createInvoiceFromHook).mockResolvedValue({
         invoice: { id: 'invoice-1', total_amount: 1000 },
         items: [{ id: 'item-1', amount: 1000 }]
-      } as any);
+      } as Awaited<ReturnType<typeof financialApi.createInvoiceFromHook>>);
 
       const { useCreateInvoice } = await import('@/hooks/useFees');
       const { result } = renderHook(() => useCreateInvoice(), { wrapper });
@@ -205,7 +205,7 @@ describe('Database Transaction Tests (via API)', () => {
       vi.mocked(financialApi.recordPaymentFromHook).mockResolvedValue({
         id: 'payment-1',
         amount: 500
-      } as any);
+      } as Awaited<ReturnType<typeof financialApi.recordPaymentFromHook>>);
 
       const { useRecordPayment } = await import('@/hooks/useFees');
       const { result } = renderHook(() => useRecordPayment(), { wrapper });

@@ -15,9 +15,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { toast } from "sonner";
-import { supabase } from "@/integrations/supabase/client";
-import { getCurrentUser } from "@/lib/services/authService";
-import { toJson } from "@/types/supabase-helpers";
+import { fetchTableBatchForExport } from "@/lib/api/data-ops";
+import { upsertSystemSetting } from "@/lib/api/settings";
 
 export function BackupSettings() {
   const [isExporting, setIsExporting] = useState(false);
@@ -54,13 +53,8 @@ export function BackupSettings() {
         const columns = getTableColumns(table);
 
         while (hasMore) {
-        // Dynamic table access for complete backup
-        const { data, error } = await supabase
-            .from(table)
-            .select(columns)
-            .range(from, from + batchSize - 1);
-
-          if (error) throw error;
+          // Dynamic table access for complete backup via API
+          const data = await fetchTableBatchForExport(table, columns.split(','), from, from + batchSize - 1);
 
           if (!data || data.length === 0) {
             hasMore = false;
@@ -106,17 +100,12 @@ export function BackupSettings() {
 
       if (!profile?.tenant_id) throw new Error('Profile not found');
 
-      const { error } = await supabase
-        .from("system_settings")
-        .upsert({
-          setting_key: "backup_frequency",
-          setting_value: toJson({ frequency: backupFrequency }),
-          tenant_id: profile.tenant_id,
-        } satisfies Parameters<typeof supabase.from<'system_settings'>>[0] extends never
-          ? Record<string, unknown>
-          : { setting_key: string; setting_value: ReturnType<typeof toJson>; tenant_id: string });
+      await upsertSystemSetting(
+          profile.tenant_id,
+          "backup_frequency",
+          toJson({ frequency: backupFrequency })
+      );
 
-      if (error) throw error;
       toast.success("Backup settings saved");
     } catch (error) {
       console.error("Error saving backup settings:", error);

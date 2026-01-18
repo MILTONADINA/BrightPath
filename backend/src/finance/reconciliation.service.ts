@@ -10,6 +10,12 @@ interface ReconciliationResult {
   notes: string;
 }
 
+interface InvoiceCandidate {
+  id: string;
+  total_amount: Prisma.Decimal;
+  currency: string | null;
+}
+
 @Injectable()
 export class ReconciliationService {
   private readonly logger = new Logger(ReconciliationService.name);
@@ -149,14 +155,14 @@ export class ReconciliationService {
    */
   private async tryMultipleInvoiceMatch(
     payment: { id: string; amount: Prisma.Decimal; currency: string | null },
-    candidates: any[],
+    candidates: InvoiceCandidate[],
   ): Promise<ReconciliationResult | null> {
     const remainingAmount = Number(payment.amount);
     const matchedInvoices: string[] = [];
 
     // Simulate match first
     let tempRemaining = remainingAmount;
-    const toMatch: any[] = [];
+    const toMatch: { invoice: InvoiceCandidate; amountToApply: number }[] = [];
 
     for (const invoice of candidates) {
       if (tempRemaining <= 0) break;
@@ -195,7 +201,7 @@ export class ReconciliationService {
    */
   private async tryPartialMatch(
     payment: { id: string; amount: Prisma.Decimal; currency: string | null },
-    candidates: any[],
+    candidates: InvoiceCandidate[],
   ): Promise<ReconciliationResult | null> {
     const paymentAmount = Number(payment.amount);
     // Find invoice that can accept this as partial payment (invoice amount > payment amount)
@@ -355,8 +361,9 @@ export class ReconciliationService {
         if (['matched', 'partial', 'overpayment'].includes(result.status)) {
           matchedCount++;
         }
-      } catch (e: any) {
-        errors.push(`Payment ${p.id}: ${e.message}`);
+      } catch (e: unknown) {
+        const message = e instanceof Error ? e.message : 'Unknown error';
+        errors.push(`Payment ${p.id}: ${message}`);
       }
     }
 

@@ -48,8 +48,11 @@ describe('StudentsController', () => {
       const mockResult = { data: [], meta: { total: 0 } };
       mockStudentsService.findAll.mockResolvedValue(mockResult);
 
-      const req = { user: { sub: 'user-1' } };
-      const result = await controller.findAll(req as any, {});
+      const req = { user: { sub: 'user-1' } } as { user: { sub: string } };
+      const result = await controller.findAll(
+        req as unknown as Parameters<typeof controller.findAll>[0],
+        {},
+      );
 
       expect(result).toEqual(mockResult);
     });

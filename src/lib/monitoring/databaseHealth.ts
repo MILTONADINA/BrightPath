@@ -1,9 +1,9 @@
 /**
- * Database Health Monitoring
- * Monitors database functions, performance, and connectivity
+ * Database Health Monitoring - Backend-First Architecture
+ * Monitors database functions, performance, and connectivity via backend
  */
 
-import { supabase } from "@/integrations/supabase/client";
+import { backendApi } from "@/lib/api/backendApi";
 import { prodConsole } from "@/lib/production-logger";
 import { errorReporter } from "./errorReporting";
 
@@ -76,54 +76,51 @@ class DatabaseHealthMonitor {
   }
 
   /**
-   * Perform comprehensive health check
+   * Perform comprehensive health check via backend
    */
   async performHealthCheck(): Promise<DatabaseHealthStatus> {
     const startTime = Date.now();
 
     try {
-      // Check connectivity
-      const connectivity = await this.checkConnectivity();
+      // Call backend health endpoint
+      const { data } = await backendApi.get<DatabaseHealthStatus>('/health/database');
+      
+      if (data) {
+        this.lastHealthCheck = data;
+        
+        // Log issues
+        if (!data.isHealthy) {
+          await this.reportHealthIssues(data);
+        }
 
-      // Check database functions
-      const functions = await this.checkDatabaseFunctions();
+        const checkDuration = Date.now() - startTime;
+        prodConsole.log(`Database health check completed in ${checkDuration}ms`, {
+          healthy: data.isHealthy,
+          connectivity: data.connectivity,
+          functionsOk: data.functions.filter(f => f.exists && f.executable).length,
+          functionsTotal: data.functions.length,
+        });
 
-      // Check performance
-      const performance = await this.checkPerformance();
-
-      const healthStatus: DatabaseHealthStatus = {
-        isHealthy: connectivity === 'connected' && functions.every(f => f.exists && f.executable),
-        connectivity,
-        functions,
-        performance,
-        lastChecked: new Date().toISOString(),
-      };
-
-      this.lastHealthCheck = healthStatus;
-
-      // Log issues
-      if (!healthStatus.isHealthy) {
-        await this.reportHealthIssues(healthStatus);
+        return data;
       }
 
-      const checkDuration = Date.now() - startTime;
-      prodConsole.log(`Database health check completed in ${checkDuration}ms`, {
-        healthy: healthStatus.isHealthy,
-        connectivity: healthStatus.connectivity,
-        functionsOk: functions.filter(f => f.exists && f.executable).length,
-        functionsTotal: functions.length,
-      });
-
-      return healthStatus;
+      throw new Error('No health data returned');
 
     } catch (error) {
       const healthStatus: DatabaseHealthStatus = {
         isHealthy: false,
         connectivity: 'disconnected',
-        functions: [],
+        functions: CRITICAL_FUNCTIONS.map(name => ({
+          name,
+          exists: false,
+          executable: false,
+          lastChecked: new Date().toISOString()
+        })),
         performance: { averageResponseTime: 0, slowQueries: 0 },
         lastChecked: new Date().toISOString(),
       };
+
+      this.lastHealthCheck = healthStatus;
 
       await errorReporter.reportError(
         error instanceof Error ? error : new Error(String(error)),
@@ -136,183 +133,6 @@ class DatabaseHealthMonitor {
 
       return healthStatus;
     }
-  }
-
-  /**
-   * Check database connectivity
-   */
-  private async checkConnectivity(): Promise<'connected' | 'disconnected' | 'degraded'> {
-    try {
-      const startTime = Date.now();
-
-      // Simple connectivity test
-      const { data, error } = await supabase
-        .from('profiles')
-        .select('id')
-        .limit(1)
-        .maybeSingle();
-
-      if (error) {
-        prodConsole.error('Database connectivity check failed:', error);
-        return 'disconnected';
-      }
-
-      const responseTime = Date.now() - startTime;
-
-      // Consider degraded if response time > 2 seconds
-      return responseTime > 2000 ? 'degraded' : 'connected';
-
-    } catch (error) {
-      prodConsole.error('Database connectivity check error:', error);
-      return 'disconnected';
-    }
-  }
-
-  /**
-   * Check critical database functions
-   */
-  private async checkDatabaseFunctions(): Promise<DatabaseFunctionCheck[]> {
-    const results: DatabaseFunctionCheck[] = [];
-
-    for (const functionName of CRITICAL_FUNCTIONS) {
-      const startTime = Date.now();
-      let check: DatabaseFunctionCheck = {
-        name: functionName,
-        exists: false,
-        executable: false,
-        lastChecked: new Date().toISOString(),
-      };
-
-      try {
-        // Check if function exists
-        const { data: functionExists, error: existsError } = await supabase.rpc(
-          'check_function_exists',
-          { function_name: functionName }
-        );
-
-        if (existsError) {
-          // Function check might not exist, try alternative method
-          check = await this.checkFunctionAlternative(functionName);
-        } else {
-          check.exists = Boolean(functionExists);
-          check.executable = check.exists;
-          check.responseTime = Date.now() - startTime;
-        }
-
-      } catch (error) {
-        check.error = error instanceof Error ? error.message : String(error);
-        check.responseTime = Date.now() - startTime;
-      }
-
-      results.push(check);
-    }
-
-    return results;
-  }
-
-  /**
-   * Alternative function check method
-   */
-  private async checkFunctionAlternative(functionName: string): Promise<DatabaseFunctionCheck> {
-    const startTime = Date.now();
-
-    try {
-      // Try to call the function with minimal parameters
-      let testCall;
-
-      switch (functionName) {
-        case 'get_tenant_entitlements':
-        case 'get_tenant_entitlements_v2':
-          testCall = supabase.rpc(functionName, { p_tenant_id: '00000000-0000-0000-0000-000000000000' });
-          break;
-        case 'increment_usage_counter':
-          testCall = supabase.rpc(functionName, {
-            p_tenant_id: '00000000-0000-0000-0000-000000000000',
-            p_counter_key: 'test',
-            p_increment: 0
-          });
-          break;
-        default: {
-          // For other functions, just check if they exist in pg_proc
-          const { data, error } = await supabase
-            .from('pg_proc')
-            .select('proname')
-            .eq('proname', functionName)
-            .limit(1);
-
-          return {
-            name: functionName,
-            exists: !error && data && data.length > 0,
-            executable: !error && data && data.length > 0,
-            lastChecked: new Date().toISOString(),
-            responseTime: Date.now() - startTime,
-          };
-        }
-      }
-
-      const { error } = await testCall;
-
-      // Function exists if we get a result or a controlled error (not "function does not exist")
-      const exists = !error || !error.message.includes('does not exist');
-
-      return {
-        name: functionName,
-        exists,
-        executable: exists,
-        lastChecked: new Date().toISOString(),
-        responseTime: Date.now() - startTime,
-        error: error?.message,
-      };
-
-    } catch (error) {
-      return {
-        name: functionName,
-        exists: false,
-        executable: false,
-        lastChecked: new Date().toISOString(),
-        responseTime: Date.now() - startTime,
-        error: error instanceof Error ? error.message : String(error),
-      };
-    }
-  }
-
-  /**
-   * Check database performance metrics
-   */
-  private async checkPerformance(): Promise<{ averageResponseTime: number; slowQueries: number }> {
-    const queries = [
-      { name: 'profiles_count', query: () => supabase.from('profiles').select('id', { count: 'exact', head: true }) },
-      { name: 'students_sample', query: () => supabase.from('students').select('id').limit(10) },
-      { name: 'schools_sample', query: () => supabase.from('schools').select('id').limit(10) },
-    ];
-
-    const responseTimes: number[] = [];
-    let slowQueries = 0;
-
-    for (const { name, query } of queries) {
-      try {
-        const startTime = Date.now();
-        await query();
-        const responseTime = Date.now() - startTime;
-
-        responseTimes.push(responseTime);
-
-        if (responseTime > 1000) { // Consider slow if > 1 second
-          slowQueries++;
-          prodConsole.warn(`Slow query detected: ${name} took ${responseTime}ms`);
-        }
-
-      } catch (error) {
-        prodConsole.error(`Performance check failed for ${name}:`, error);
-        slowQueries++;
-      }
-    }
-
-    const averageResponseTime = responseTimes.length > 0
-      ? responseTimes.reduce((sum, time) => sum + time, 0) / responseTimes.length
-      : 0;
-
-    return { averageResponseTime, slowQueries };
   }
 
   /**

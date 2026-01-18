@@ -1,4 +1,12 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
+import AddIcon from "@mui/icons-material/Add";
+import AssignmentTurnedInIcon from "@mui/icons-material/AssignmentTurnedIn";
+import BarChartIcon from "@mui/icons-material/BarChart";
+import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
+import FilterListIcon from "@mui/icons-material/FilterList";
+import PeopleIcon from "@mui/icons-material/People";
+import SearchIcon from "@mui/icons-material/Search";
+import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import { useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/contexts/AuthContext';
 import { useClasses } from '@/hooks/useClasses';
@@ -13,16 +21,6 @@ import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { 
-  ClipboardCheck, 
-  Plus, 
-  Calendar,
-  Users,
-  Search,
-  Filter,
-  TrendingUp,
-  BarChart3
-} from 'lucide-react';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
 import { LoadingSpinner } from '@/components/shared/LoadingSpinner';
@@ -127,7 +125,7 @@ const CATManagement: React.FC = () => {
       <div className="flex flex-col md:flex-row md:items-center md:justify-between">
         <div>
           <h1 className="text-3xl font-bold tracking-tight flex items-center gap-2">
-            <ClipboardCheck className="h-8 w-8 text-blue-500" />
+            <AssignmentTurnedInIcon className="h-8 w-8 text-blue-500" />
             CAT Management
           </h1>
           <p className="text-muted-foreground">
@@ -135,7 +133,7 @@ const CATManagement: React.FC = () => {
           </p>
         </div>
         <Button onClick={() => setIsCreateDialogOpen(true)}>
-          <Plus className="mr-2 h-4 w-4" />
+          <AddIcon className="mr-2 h-4 w-4" />
           Create New CAT
         </Button>
       </div>
@@ -182,7 +180,7 @@ const CATManagement: React.FC = () => {
           <div className="flex flex-col md:flex-row gap-4">
             <Select value={selectedClass} onValueChange={setSelectedClass}>
               <SelectTrigger className="w-[200px]">
-                <Filter className="h-4 w-4 mr-2" />
+                <FilterListIcon className="h-4 w-4 mr-2" />
                 <SelectValue placeholder="All Classes" />
               </SelectTrigger>
               <SelectContent>
@@ -194,7 +192,7 @@ const CATManagement: React.FC = () => {
             </Select>
             <Select value={selectedTerm} onValueChange={setSelectedTerm}>
               <SelectTrigger className="w-[200px]">
-                <Calendar className="h-4 w-4 mr-2" />
+                <CalendarTodayIcon className="h-4 w-4 mr-2" />
                 <SelectValue placeholder="All Terms" />
               </SelectTrigger>
               <SelectContent>

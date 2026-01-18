@@ -8,7 +8,7 @@ export interface EmailOptions {
   html?: string;
   text?: string;
   template?: string;
-  context?: Record<string, any>;
+  context?: Record<string, unknown>;
   from?: string;
   replyTo?: string;
   attachments?: Array<{
@@ -77,7 +77,8 @@ export class EmailService {
     try {
       if (this.transporter) {
         // Real email sending via SMTP
-        const info = await this.transporter.sendMail({
+        // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
+        const info: { messageId: string } = await this.transporter.sendMail({
           from: fromAddress,
           to: recipients.join(', '),
           subject,
@@ -151,7 +152,7 @@ export class EmailService {
   async sendTemplateEmail(
     to: string | string[],
     template: string,
-    context: Record<string, any>,
+    context: Record<string, unknown>,
     subject: string,
     tenantId?: string,
   ): Promise<EmailResult> {
@@ -176,7 +177,7 @@ export class EmailService {
 
   private renderTemplate(
     template: string,
-    context: Record<string, any>,
+    context: Record<string, unknown>,
   ): string {
     // Simple template rendering - replace {{variable}} with context values
     let html = this.getTemplateContent(template);

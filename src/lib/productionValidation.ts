@@ -1,4 +1,10 @@
-import { supabase } from "@/integrations/supabase/client";
+/**
+ * Production Validation - Backend-First Architecture
+ * Validates production readiness via backend API
+ */
+
+import { supabase } from "@/integrations/supabase/client"; // For auth only
+import { backendApi } from "@/lib/api/backendApi";
 
 export interface ValidationResult {
   category: string;
@@ -34,12 +40,12 @@ export class ProductionValidator {
 
   private async checkDatabaseConnectivity() {
     try {
-      const { error } = await supabase.from('profiles').select('id').limit(1);
+      const { data } = await backendApi.get<{ connected: boolean }>('/health/database/connectivity');
 
       this.addResult({
         category: 'Database',
-        status: error ? 'fail' : 'pass',
-        message: error ? 'Database connection failed' : 'Database connection successful'
+        status: data?.connected ? 'pass' : 'fail',
+        message: data?.connected ? 'Database connection successful' : 'Database connection failed'
       });
     } catch (error: unknown) {
       this.addResult({
@@ -52,65 +58,42 @@ export class ProductionValidator {
   }
 
   private async checkRLSPolicies() {
-    type ValidTable = 'profiles' | 'students' | 'invoices' | 'payments' | 'grades' | 'assessments' | 'attendance_sessions' | 'mpesa_settings';
+    try {
+      const { data } = await backendApi.get<{ passed: number; failed: number; total: number }>('/health/rls-check');
 
-    const tables: ValidTable[] = [
-      'profiles', 'students', 'invoices', 'payments', 'grades',
-      'assessments', 'attendance_sessions', 'mpesa_settings'
-    ];
+      const passed = data?.passed || 0;
+      const failed = data?.failed || 0;
+      const total = data?.total || 0;
 
-    let passed = 0;
-    let failed = 0;
-
-    for (const table of tables) {
-      try {
-        // Attempt to query without proper auth - should fail
-        // Using id only for RLS check (minimal column selection)
-        const { error } = await supabase.from(table).select('id').limit(1);
-
-        if (error && error.code === 'PGRST116') {
-          passed++;
-        } else {
-          failed++;
-        }
-      } catch (error) {
-        failed++;
-      }
+      this.addResult({
+        category: 'Security - RLS',
+        status: failed === 0 ? 'pass' : 'warning',
+        message: `${passed}/${total} tables have proper RLS policies`,
+        details: { passed, failed, total }
+      });
+    } catch (error: unknown) {
+      this.addResult({
+        category: 'Security - RLS',
+        status: 'warning',
+        message: 'RLS policy check could not be completed',
+        details: (error instanceof Error ? error.message : String(error))
+      });
     }
-
-    this.addResult({
-      category: 'Security - RLS',
-      status: failed === 0 ? 'pass' : 'warning',
-      message: `${passed}/${tables.length} tables have proper RLS policies`,
-      details: { passed, failed, total: tables.length }
-    });
   }
 
   private async checkDataIntegrity() {
     try {
-      // Check for orphaned student records
-      const { data: students, error: studentError } = await supabase
-        .from('students')
-        .select('profile_id')
-        .is('profile_id', null)
-        .limit(1);
+      const { data } = await backendApi.get<{ orphanedStudents: number; invalidInvoices: number }>('/health/data-integrity');
 
-      // Check for invalid invoice amounts
-      const { data: invoices, error: invoiceError } = await supabase
-        .from('invoices')
-        .select('total_amount, paid_amount')
-        .lt('total_amount', 0)
-        .limit(1);
-
-      const hasIssues = (students && students.length > 0) || (invoices && invoices.length > 0);
+      const hasIssues = (data?.orphanedStudents || 0) > 0 || (data?.invalidInvoices || 0) > 0;
 
       this.addResult({
         category: 'Data Integrity',
         status: hasIssues ? 'warning' : 'pass',
         message: hasIssues ? 'Data integrity issues detected' : 'Data integrity checks passed',
         details: {
-          orphanedStudents: students?.length || 0,
-          invalidInvoices: invoices?.length || 0
+          orphanedStudents: data?.orphanedStudents || 0,
+          invalidInvoices: data?.invalidInvoices || 0
         }
       });
     } catch (error: unknown) {
@@ -125,34 +108,15 @@ export class ProductionValidator {
 
   private async checkPerformance() {
     try {
-      type ValidTable = 'profiles' | 'students' | 'invoices';
-
-      const queries: Array<{ name: string; table: ValidTable }> = [
-        { name: 'profiles', table: 'profiles' },
-        { name: 'students', table: 'students' },
-        { name: 'invoices', table: 'invoices' }
-      ];
-
-      let slowQueries = 0;
-
-      for (const query of queries) {
-        const start = Date.now();
-        // Using id only for performance check (minimal column selection)
-        await supabase.from(query.table).select('id').limit(50);
-        const duration = Date.now() - start;
-
-        if (duration > 1000) {
-          slowQueries++;
-        }
-      }
+      const { data } = await backendApi.get<{ slowQueries: number; totalChecked: number }>('/health/performance');
 
       this.addResult({
         category: 'Performance',
-        status: slowQueries === 0 ? 'pass' : 'warning',
-        message: slowQueries === 0
+        status: (data?.slowQueries || 0) === 0 ? 'pass' : 'warning',
+        message: (data?.slowQueries || 0) === 0
           ? 'All queries performing well'
-          : `${slowQueries} slow queries detected`,
-        details: { slowQueries, totalChecked: queries.length }
+          : `${data?.slowQueries} slow queries detected`,
+        details: { slowQueries: data?.slowQueries || 0, totalChecked: data?.totalChecked || 0 }
       });
     } catch (error: unknown) {
       this.addResult({
@@ -166,28 +130,16 @@ export class ProductionValidator {
 
   private async checkSecuritySettings() {
     try {
-      // Check if critical tables have proper constraints
-      const checks = [];
+      const { data } = await backendApi.get<{ passed: number; total: number; checks: unknown[] }>('/health/security');
 
-      // Check mpesa_settings encryption
-      const { data: mpesaSettings } = await supabase
-        .from('mpesa_settings')
-        .select('consumer_key, consumer_secret')
-        .limit(1)
-        .maybeSingle();
-
-      checks.push({
-        name: 'M-Pesa credentials stored',
-        passed: !mpesaSettings || (mpesaSettings.consumer_key && mpesaSettings.consumer_secret)
-      });
-
-      const passedChecks = checks.filter(c => c.passed).length;
+      const passedChecks = data?.passed || 0;
+      const totalChecks = data?.total || 1;
 
       this.addResult({
         category: 'Security Settings',
-        status: passedChecks === checks.length ? 'pass' : 'warning',
-        message: `${passedChecks}/${checks.length} security checks passed`,
-        details: checks
+        status: passedChecks === totalChecks ? 'pass' : 'warning',
+        message: `${passedChecks}/${totalChecks} security checks passed`,
+        details: data?.checks
       });
     } catch (error: unknown) {
       this.addResult({
@@ -201,34 +153,9 @@ export class ProductionValidator {
 
   private async checkIntegrationReadiness() {
     try {
-      // Check M-Pesa configuration
-      const { data: mpesaConfig } = await supabase
-        .from('mpesa_settings')
-        .select('is_enabled, is_sandbox')
-        .limit(1)
-        .maybeSingle();
+      const { data } = await backendApi.get<{ integrations: unknown[]; sandboxCount: number }>('/health/integrations');
 
-      // Check SMS configuration
-      const { data: smsConfig } = await supabase
-        .from('sms_settings')
-        .select('is_enabled, is_sandbox')
-        .limit(1)
-        .maybeSingle();
-
-      // Check WhatsApp configuration
-      const { data: whatsappConfig } = await supabase
-        .from('whatsapp_settings')
-        .select('is_enabled')
-        .limit(1)
-        .maybeSingle();
-
-      const integrations = [
-        { name: 'M-Pesa', configured: !!mpesaConfig, sandbox: mpesaConfig?.is_sandbox },
-        { name: 'SMS', configured: !!smsConfig, sandbox: smsConfig?.is_sandbox },
-        { name: 'WhatsApp', configured: !!whatsappConfig, sandbox: false }
-      ];
-
-      const sandboxCount = integrations.filter(i => i.sandbox).length;
+      const sandboxCount = data?.sandboxCount || 0;
 
       this.addResult({
         category: 'Integrations',
@@ -236,7 +163,7 @@ export class ProductionValidator {
         message: sandboxCount > 0
           ? `${sandboxCount} integrations still in sandbox mode`
           : 'All integrations ready for production',
-        details: integrations
+        details: data?.integrations
       });
     } catch (error: unknown) {
       this.addResult({
@@ -251,9 +178,6 @@ export class ProductionValidator {
   private async checkAuthenticationSetup() {
     try {
       const { data: { session } } = await supabase.auth.getSession();
-
-      // Check if auth is configured
-      const authConfigured = session !== null || true; // Auth system exists
 
       this.addResult({
         category: 'Authentication',

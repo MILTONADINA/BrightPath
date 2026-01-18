@@ -65,8 +65,8 @@ export function useSaveProgram(isEditing = false) {
         tenantId: profile.tenant_id,
         action: existingId ? "program.updated" : "program.created",
         entityType: "program",
-        entityId: result?.id || existingId,
-        details: { name: data.name, type: data.type },
+        entityId: existingId,
+        details: { name: data.program_name, type: data.program_type },
       });
 
       return result;
@@ -85,6 +85,7 @@ export function useSaveProgram(isEditing = false) {
  * Hook to delete program
  */
 export function useDeleteProgram() {
+  const { profile } = useAuth();
   const queryClient = useQueryClient();
 
   return useMutation({

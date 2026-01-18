@@ -488,7 +488,10 @@ export class StudentsService {
     });
   }
 
-  async createCounselingSession(data: any, userId: string) {
+  async createCounselingSession(
+    data: Omit<Prisma.counseling_sessionsUncheckedCreateInput, 'tenant_id'>,
+    userId: string,
+  ) {
     // Verify tenant
     const user = await this.prisma.public_users.findUnique({
       where: { id: userId },
@@ -501,7 +504,7 @@ export class StudentsService {
       data: {
         ...data,
         tenant_id: user.tenant_id,
-      },
+      } as Prisma.counseling_sessionsUncheckedCreateInput,
     });
   }
   async getCoursesCount(studentId: string) {

@@ -1,4 +1,10 @@
-import { useState } from "react";
+﻿import { useState } from "react";
+import AssignmentIcon from "@mui/icons-material/Assignment";
+import BarChartIcon from "@mui/icons-material/BarChart";
+import Inventory2Icon from "@mui/icons-material/Inventory2";
+import InventoryIcon from "@mui/icons-material/Inventory";
+import SearchIcon from "@mui/icons-material/Search";
+import WarningIcon from "@mui/icons-material/Warning";
 import { ErrorState } from "@/components/shared/ErrorState";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -20,17 +26,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  Package,
-  PackagePlus,
-  PackageMinus,
-  AlertTriangle,
-  Search,
-  ClipboardList,
-  Boxes,
-  ArrowUpDown,
-  BarChart3,
-} from "lucide-react";
 import { format } from "date-fns";
 import {
   useStoresStats,
@@ -98,10 +93,10 @@ export default function StoresDashboard() {
   };
 
   const statCards = [
-    { label: "Total Items", value: stats?.totalItems || 0, icon: Package, color: "text-blue-600" },
-    { label: "Low Stock", value: stats?.lowStock || 0, icon: AlertTriangle, color: "text-orange-600" },
+    { label: "Total Items", value: stats?.totalItems || 0, icon: InventoryIcon, color: "text-blue-600" },
+    { label: "Low Stock", value: stats?.lowStock || 0, icon: WarningIcon, color: "text-orange-600" },
     { label: "Out of Stock", value: stats?.outOfStock || 0, icon: PackageMinus, color: "text-red-600" },
-    { label: "Pending Requests", value: stats?.pendingRequests || 0, icon: ClipboardList, color: "text-purple-600" },
+    { label: "Pending Requests", value: stats?.pendingRequests || 0, icon: AssignmentIcon, color: "text-purple-600" },
   ];
 
   return (
@@ -131,7 +126,7 @@ export default function StoresDashboard() {
         <Card className="border-orange-200 bg-orange-50">
           <CardHeader className="pb-2">
             <CardTitle className="flex items-center gap-2 text-orange-800">
-              <AlertTriangle className="h-5 w-5" />
+              <WarningIcon className="h-5 w-5" />
               {stats?.lowStock} Item{(stats?.lowStock || 0) > 1 ? "s" : ""} Running Low
               {stats?.outOfStock && stats.outOfStock > 0 && ` • ${stats.outOfStock} Out of Stock`}
             </CardTitle>
@@ -176,13 +171,13 @@ export default function StoresDashboard() {
               <div className="flex justify-between items-center">
                 <div>
                   <CardTitle className="flex items-center gap-2">
-                    <Boxes className="h-5 w-5" />
+                    <Inventory2Icon className="h-5 w-5" />
                     Store Inventory
                   </CardTitle>
                   <CardDescription>All items in storage</CardDescription>
                 </div>
                 <div className="relative">
-                  <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
+                  <SearchIcon className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
                   <Input
                     placeholder="Search items..."
                     value={searchTerm}
@@ -230,7 +225,7 @@ export default function StoresDashboard() {
                 </div>
               ) : (
                 <div className="text-center py-8 text-muted-foreground">
-                  <Package className="h-12 w-12 mx-auto mb-2 opacity-50" />
+                  <InventoryIcon className="h-12 w-12 mx-auto mb-2 opacity-50" />
                   <p>{searchTerm ? `No items found matching "${searchTerm}"` : "No items in inventory"}</p>
                 </div>
               )}
@@ -290,7 +285,7 @@ export default function StoresDashboard() {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <ClipboardList className="h-5 w-5" />
+                <AssignmentIcon className="h-5 w-5" />
                 Pending Requisitions
               </CardTitle>
               <CardDescription>Item requests from departments</CardDescription>
@@ -332,7 +327,7 @@ export default function StoresDashboard() {
                 </div>
               ) : (
                 <div className="text-center py-8 text-muted-foreground">
-                  <ClipboardList className="h-12 w-12 mx-auto mb-2 opacity-50" />
+                  <AssignmentIcon className="h-12 w-12 mx-auto mb-2 opacity-50" />
                   <p>No pending requisitions</p>
                 </div>
               )}
@@ -349,7 +344,7 @@ export default function StoresDashboard() {
             <CardContent>
               <div className="grid gap-4 md:grid-cols-3">
                 <Button variant="outline" className="h-20 flex-col">
-                  <BarChart3 className="h-6 w-6 mb-2" />
+                  <BarChartIcon className="h-6 w-6 mb-2" />
                   Stock Valuation
                 </Button>
                 <Button variant="outline" className="h-20 flex-col">
@@ -357,7 +352,7 @@ export default function StoresDashboard() {
                   Movement Report
                 </Button>
                 <Button variant="outline" className="h-20 flex-col">
-                  <AlertTriangle className="h-6 w-6 mb-2" />
+                  <WarningIcon className="h-6 w-6 mb-2" />
                   Reorder Report
                 </Button>
               </div>

@@ -21,7 +21,7 @@ import { PageHeader } from "@/components/shared/PageHeader";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { useAuth } from "@/contexts/AuthContext";
 import { useChildrenForParent } from "@/hooks/useStudents";
-import { supabase } from "@/integrations/supabase/client";
+import { studentPortalService } from "@/lib/api/student-portal";
 import { formatCurrency } from "@/lib/utils";
 import { MpesaPaymentDialog } from "@/components/fees/MpesaPaymentDialog";
 import { AirtelMoneyPaymentDialog } from "@/components/fees/AirtelMoneyPaymentDialog";
@@ -162,17 +162,7 @@ export default function ParentFees() {
   const handleDownloadReceipt = async (invoiceId: string) => {
     try {
       // Get payment receipts for this invoice
-      const { data: payments } = await supabase
-        .from("payments")
-        .select(`
-          id,
-          receipts(
-            receipt_number,
-            issued_at
-          )
-        `)
-        .eq("invoice_id", invoiceId)
-        .eq("status", "completed");
+      const payments = await studentPortalService.getPaymentReceipts(invoiceId);
 
       if (payments && payments.length > 0) {
         // Generate and download PDF receipt for the first completed payment

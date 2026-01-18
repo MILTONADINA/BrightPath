@@ -1,4 +1,13 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
+import AccessTimeIcon from "@mui/icons-material/AccessTime";
+import AddIcon from "@mui/icons-material/Add";
+import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import DescriptionIcon from "@mui/icons-material/Description";
+import FilterListIcon from "@mui/icons-material/FilterList";
+import MenuBookIcon from "@mui/icons-material/MenuBook";
+import PeopleIcon from "@mui/icons-material/People";
+import SearchIcon from "@mui/icons-material/Search";
 import { ErrorState } from "@/components/shared/ErrorState";
 import { useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/contexts/AuthContext';
@@ -15,17 +24,6 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { 
-  FileText, 
-  Plus, 
-  Calendar, 
-  BookOpen, 
-  CheckCircle2, 
-  Clock,
-  Users,
-  Search,
-  Filter
-} from 'lucide-react';
 import { toast } from 'sonner';
 import { format, addDays } from 'date-fns';
 import { useTranslation } from "react-i18next";
@@ -116,7 +114,7 @@ const HomeworkTracker: React.FC = () => {
         <div className="flex flex-col md:flex-row md:items-center md:justify-between">
           <div>
             <h1 className="text-3xl font-bold tracking-tight flex items-center gap-2">
-              <FileText className="h-8 w-8 text-blue-500" />
+              <DescriptionIcon className="h-8 w-8 text-blue-500" />
               Homework Tracker
             </h1>
             <p className="text-muted-foreground">
@@ -124,7 +122,7 @@ const HomeworkTracker: React.FC = () => {
             </p>
           </div>
           <Button onClick={() => setIsCreateDialogOpen(true)}>
-            <Plus className="mr-2 h-4 w-4" />
+            <AddIcon className="mr-2 h-4 w-4" />
             New Assignment
           </Button>
         </div>
@@ -170,7 +168,7 @@ const HomeworkTracker: React.FC = () => {
           <CardContent className="pt-6">
             <div className="flex flex-col md:flex-row gap-4">
               <div className="flex-1 relative">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                 <Input
                   placeholder="Search homework..."
                   value={searchTerm}
@@ -180,7 +178,7 @@ const HomeworkTracker: React.FC = () => {
               </div>
               <Select value={selectedClass} onValueChange={setSelectedClass}>
                 <SelectTrigger className="w-[200px]">
-                  <Filter className="h-4 w-4 mr-2" />
+                  <FilterListIcon className="h-4 w-4 mr-2" />
                   <SelectValue placeholder="All Classes" />
                 </SelectTrigger>
                 <SelectContent>

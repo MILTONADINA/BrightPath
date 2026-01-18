@@ -24,7 +24,7 @@ export class OnboardingController {
       temp_password?: string;
       phone?: string;
       channel?: string;
-      metadata?: Record<string, any>;
+      metadata?: Record<string, unknown>;
       expires_in_hours?: number;
     },
   ) {

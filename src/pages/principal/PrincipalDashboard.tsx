@@ -40,7 +40,7 @@ import { useStaffStats } from "@/hooks/useStaff";
 import { useSchoolAttendanceStats } from "@/hooks/useAttendanceStats";
 import { useFeeStats } from "@/hooks/useFees";
 import { useAssessments } from "@/hooks/useGrades";
-import { supabase } from "@/integrations/supabase/client";
+import { principalPortalService } from "@/lib/api/principal-portal";
 import { formatCurrency } from "@/lib/utils";
 import { format } from "date-fns";
 
@@ -81,88 +81,7 @@ export default function PrincipalDashboard() {
     queryFn: async () => {
       if (!profile?.school_id)
         return { assessments: 0, expenses: 0, leaveRequests: 0 };
-
-      // Assessments awaiting principal release (exam_verified but not released)
-      const { count: assessmentCount } = await supabase
-        .from("assessments")
-        .select("*", { count: "exact", head: true })
-        .eq("workflow_status", "exam_verified")
-        .is("released_at", null);
-
-      // Check for expense approvals and leave requests tables
-      let expenseCount = 0;
-      let leaveRequestCount = 0;
-
-      try {
-        // Try to query expense_approvals table if it exists
-        const { count: expenseApprovalCount, error: expenseError } =
-          await supabase
-            .from("expense_approvals")
-            .select("*", { count: "exact", head: true })
-            .eq("status", "pending")
-            .eq("school_id", profile.school_id);
-
-        // Check if error is 404 (table doesn't exist) or other error
-        if (expenseError) {
-          // Only ignore 404 errors (table doesn't exist), log others
-          if (
-            expenseError.code !== "PGRST116" &&
-            expenseError.code !== "42P01"
-          ) {
-            const { prodConsole } = await import("@/lib/production-logger");
-            prodConsole.warn("Error querying expense_approvals:", expenseError);
-          }
-        } else if (expenseApprovalCount !== null) {
-          expenseCount = expenseApprovalCount;
-        }
-      } catch (error) {
-        // Table doesn't exist or other error, ignore
-        if (
-          error instanceof Error &&
-          !error.message.includes("relation") &&
-          !error.message.includes("does not exist")
-        ) {
-          const { prodConsole } = await import("@/lib/production-logger");
-          prodConsole.warn("Error querying expense_approvals:", error);
-        }
-      }
-
-      try {
-        // Try to query leave_requests table if it exists
-        const { count: leaveRequestApprovalCount, error: leaveError } =
-          await supabase
-            .from("staff_leave_requests")
-            .select("*", { count: "exact", head: true })
-            .eq("status", "pending")
-            .eq("school_id", profile.school_id);
-
-        // Check if error is 404 (table doesn't exist) or other error
-        if (leaveError) {
-          // Only ignore 404 errors (table doesn't exist), log others
-          if (leaveError.code !== "PGRST116" && leaveError.code !== "42P01") {
-            const { prodConsole } = await import("@/lib/production-logger");
-            prodConsole.warn("Error querying leave_requests:", leaveError);
-          }
-        } else if (leaveRequestApprovalCount !== null) {
-          leaveRequestCount = leaveRequestApprovalCount;
-        }
-      } catch (error) {
-        // Table doesn't exist or other error, ignore
-        if (
-          error instanceof Error &&
-          !error.message.includes("relation") &&
-          !error.message.includes("does not exist")
-        ) {
-          const { prodConsole } = await import("@/lib/production-logger");
-          prodConsole.warn("Error querying leave_requests:", error);
-        }
-      }
-
-      return {
-        assessments: assessmentCount || 0,
-        expenses: expenseCount,
-        leaveRequests: leaveRequestCount,
-      };
+      return principalPortalService.getPendingApprovals(profile.school_id);
     },
     enabled: !!profile?.school_id,
   });
@@ -172,15 +91,7 @@ export default function PrincipalDashboard() {
     queryKey: ["recent-communications", profile?.tenant_id],
     queryFn: async () => {
       if (!profile?.tenant_id) return [];
-
-      const { data } = await supabase
-        .from("notifications")
-        .select("id, subject, channel, status, created_at, metadata")
-        .eq("tenant_id", profile.tenant_id)
-        .order("created_at", { ascending: false })
-        .limit(5);
-
-      return data || [];
+      return principalPortalService.getRecentCommunications(profile.tenant_id);
     },
     enabled: !!profile?.tenant_id,
   });
@@ -190,34 +101,7 @@ export default function PrincipalDashboard() {
     queryKey: ["upcoming-events", profile?.school_id],
     queryFn: async () => {
       if (!profile?.school_id) return [];
-
-      try {
-        const today = new Date().toISOString().split("T")[0];
-        const { data, error } = await supabase
-          .from("calendar_events")
-          .select("id, title, start_date, end_date, event_type")
-          .eq("school_id", profile.school_id)
-          .gte("start_date", today)
-          .order("start_date", { ascending: true })
-          .limit(3);
-
-        if (error) {
-          // If table doesn't exist or query fails, return empty array
-          if (
-            error.code === "PGRST116" ||
-            error.code === "42P01" ||
-            error.code === "P0001"
-          ) {
-            return [];
-          }
-          throw error;
-        }
-
-        return data || [];
-      } catch (error) {
-        // Return empty array on any error (table doesn't exist, query error, etc.)
-        return [];
-      }
+      return principalPortalService.getUpcomingEvents(profile.school_id);
     },
     enabled: !!profile?.school_id,
   });
@@ -227,52 +111,7 @@ export default function PrincipalDashboard() {
     queryKey: ["system-alerts", profile?.tenant_id],
     queryFn: async () => {
       if (!profile?.tenant_id) return [];
-
-      const alerts: Array<{ type: string; message: string; action?: string }> =
-        [];
-
-      // Check M-Pesa integration
-      try {
-        const { data: mpesaSettings, error: mpesaError } = await supabase
-          .from("payment_gateway_settings")
-          .select("is_enabled")
-          .eq("tenant_id", profile.tenant_id)
-          .eq("gateway_type", "mpesa")
-          .maybeSingle();
-
-        // Only show alert if table exists and integration is not enabled
-        if (!mpesaError && !mpesaSettings?.is_enabled) {
-          alerts.push({
-            type: "integration",
-            message: "M-Pesa integration not configured",
-            action: "/settings/integrations",
-          });
-        }
-      } catch (error) {
-        // Table doesn't exist, ignore
-      }
-
-      // Check SMS integration
-      try {
-        const { data: smsSettings, error: smsError } = await supabase
-          .from("sms_settings")
-          .select("is_enabled")
-          .eq("tenant_id", profile.tenant_id)
-          .maybeSingle();
-
-        // Only show alert if table exists and integration is not enabled
-        if (!smsError && !smsSettings?.is_enabled) {
-          alerts.push({
-            type: "integration",
-            message: "SMS service is not set up",
-            action: "/settings/integrations",
-          });
-        }
-      } catch (error) {
-        // Table doesn't exist, ignore
-      }
-
-      return alerts;
+      return principalPortalService.getSystemAlerts(profile.tenant_id);
     },
     enabled: !!profile?.tenant_id,
   });
@@ -282,48 +121,7 @@ export default function PrincipalDashboard() {
     queryKey: ["overdue-fees", profile?.tenant_id],
     queryFn: async () => {
       if (!profile?.tenant_id) return { count: 0, total: 0 };
-
-      try {
-        const today = new Date().toISOString().split("T")[0];
-        // Query invoices that are overdue (due_date < today and not fully paid)
-        const { data: invoices, error } = await supabase
-          .from("invoices")
-          .select("id, balance, due_date, status")
-          .eq("tenant_id", profile.tenant_id)
-          .lt("due_date", today)
-          .neq("status", "paid");
-
-        if (error) {
-          // If query fails, return empty result
-          if (
-            error.code === "PGRST116" ||
-            error.code === "42P01" ||
-            error.code === "P0001"
-          ) {
-            return { count: 0, total: 0 };
-          }
-          throw error;
-        }
-
-        // Filter for invoices with balance > 0 (overdue)
-        const overdueInvoices =
-          invoices?.filter((inv) => {
-            const balance = Number(inv.balance) || 0;
-            return balance > 0;
-          }) || [];
-
-        const total = overdueInvoices.reduce(
-          (sum, inv) => sum + (Number(inv.balance) || 0),
-          0
-        );
-        return {
-          count: overdueInvoices.length,
-          total,
-        };
-      } catch (error) {
-        // Return empty result on any error
-        return { count: 0, total: 0 };
-      }
+      return principalPortalService.getOverdueFees(profile.tenant_id);
     },
     enabled: !!profile?.tenant_id,
   });

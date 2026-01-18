@@ -81,7 +81,7 @@ export function useSaveResearchProject(isEditing = false) {
         tenantId: profile.tenant_id,
         action: existingId ? "research_project.updated" : "research_project.created",
         entityType: "research_project",
-        entityId: result?.id || existingId,
+        entityId: existingId,
         details: { title: data.title },
       });
 
@@ -101,6 +101,7 @@ export function useSaveResearchProject(isEditing = false) {
  * Hook to delete research project
  */
 export function useDeleteResearchProject() {
+  const { profile } = useAuth();
   const queryClient = useQueryClient();
 
   return useMutation({

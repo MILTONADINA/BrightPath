@@ -1,4 +1,14 @@
-import { useState } from "react";
+﻿import { useState } from "react";
+import AccessTimeIcon from "@mui/icons-material/AccessTime";
+import AssignmentTurnedInIcon from "@mui/icons-material/AssignmentTurnedIn";
+import BuildIcon from "@mui/icons-material/Build";
+import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
+import CancelIcon from "@mui/icons-material/Cancel";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import DescriptionIcon from "@mui/icons-material/Description";
+import EmojiEventsIcon from "@mui/icons-material/EmojiEvents";
+import MenuBookIcon from "@mui/icons-material/MenuBook";
+import PeopleIcon from "@mui/icons-material/People";
 import { ErrorState } from "@/components/shared/ErrorState";
 import { useAuth } from "@/contexts/AuthContext";
 import { useTVETInstructorUnits, useTVETPendingAssessments, useInstructorPendingLogbooks, useInstructorTraineeCount } from "@/hooks/useTvet";
@@ -7,18 +17,6 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
-import {
-  Wrench,
-  Users,
-  BookOpen,
-  ClipboardCheck,
-  Award,
-  Calendar,
-  FileText,
-  CheckCircle,
-  XCircle,
-  Clock,
-} from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 export default function InstructorDashboard() {
@@ -33,10 +31,10 @@ export default function InstructorDashboard() {
   const { data: traineeCount, error: traineeCountError } = useInstructorTraineeCount(tenantId, user?.id);
 
   const statCards = [
-    { label: "My Units", value: myUnits?.length || 0, icon: BookOpen, color: "text-blue-600" },
-    { label: "My Trainees", value: traineeCount || 0, icon: Users, color: "text-green-600" },
-    { label: "Pending Assessments", value: pendingAssessments || 0, icon: ClipboardCheck, color: "text-orange-600" },
-    { label: "Logbooks to Review", value: pendingLogbooks || 0, icon: FileText, color: "text-purple-600" },
+    { label: "My Units", value: myUnits?.length || 0, icon: MenuBookIcon, color: "text-blue-600" },
+    { label: "My Trainees", value: traineeCount || 0, icon: PeopleIcon, color: "text-green-600" },
+    { label: "Pending Assessments", value: pendingAssessments || 0, icon: AssignmentTurnedInIcon, color: "text-orange-600" },
+    { label: "Logbooks to Review", value: pendingLogbooks || 0, icon: DescriptionIcon, color: "text-purple-600" },
   ];
 
   return (
@@ -51,11 +49,11 @@ export default function InstructorDashboard() {
         </div>
         <div className="flex gap-2">
           <Button variant="outline">
-            <Calendar className="mr-2 h-4 w-4" />
+            <CalendarTodayIcon className="mr-2 h-4 w-4" />
             Workshop Schedule
           </Button>
           <Button>
-            <ClipboardCheck className="mr-2 h-4 w-4" />
+            <AssignmentTurnedInIcon className="mr-2 h-4 w-4" />
             Assess Trainee
           </Button>
         </div>
@@ -133,7 +131,7 @@ export default function InstructorDashboard() {
                     </div>
 
                     <Button variant="outline" className="w-full">
-                      <Users className="mr-2 h-4 w-4" />
+                      <PeopleIcon className="mr-2 h-4 w-4" />
                       View Trainees
                     </Button>
                   </CardContent>
@@ -143,7 +141,7 @@ export default function InstructorDashboard() {
           ) : (
             <Card>
               <CardContent className="py-12 text-center">
-                <BookOpen className="h-16 w-16 mx-auto mb-4 opacity-50" />
+                <MenuBookIcon className="h-16 w-16 mx-auto mb-4 opacity-50" />
                 <h3 className="text-lg font-medium mb-2">No Units Assigned</h3>
                 <p className="text-muted-foreground">
                   You don't have any competency units assigned yet.
@@ -157,7 +155,7 @@ export default function InstructorDashboard() {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <ClipboardCheck className="h-5 w-5" />
+                <AssignmentTurnedInIcon className="h-5 w-5" />
                 Competency Assessments
               </CardTitle>
               <CardDescription>Assess trainee competencies</CardDescription>
@@ -166,15 +164,15 @@ export default function InstructorDashboard() {
               <div className="space-y-4">
                 <div className="grid gap-4 md:grid-cols-3">
                   <Button variant="outline" className="h-20 flex-col">
-                    <Clock className="h-6 w-6 mb-2 text-yellow-600" />
+                    <AccessTimeIcon className="h-6 w-6 mb-2 text-yellow-600" />
                     <span>Pending ({pendingAssessments || 0})</span>
                   </Button>
                   <Button variant="outline" className="h-20 flex-col">
-                    <CheckCircle className="h-6 w-6 mb-2 text-green-600" />
+                    <CheckCircleIcon className="h-6 w-6 mb-2 text-green-600" />
                     <span>Completed</span>
                   </Button>
                   <Button variant="outline" className="h-20 flex-col">
-                    <XCircle className="h-6 w-6 mb-2 text-red-600" />
+                    <CancelIcon className="h-6 w-6 mb-2 text-red-600" />
                     <span>Failed</span>
                   </Button>
                 </div>
@@ -190,7 +188,7 @@ export default function InstructorDashboard() {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <FileText className="h-5 w-5" />
+                <DescriptionIcon className="h-5 w-5" />
                 Logbook Review
               </CardTitle>
               <CardDescription>Review trainee attachment logbooks</CardDescription>
@@ -200,7 +198,7 @@ export default function InstructorDashboard() {
                 <div className="space-y-4">
                   <div className="flex items-center justify-between p-4 border rounded-lg bg-yellow-50">
                     <div className="flex items-center gap-3">
-                      <Clock className="h-6 w-6 text-yellow-600" />
+                      <AccessTimeIcon className="h-6 w-6 text-yellow-600" />
                       <div>
                         <p className="font-medium">{pendingLogbooks} logbook entries pending review</p>
                         <p className="text-sm text-muted-foreground">
@@ -213,7 +211,7 @@ export default function InstructorDashboard() {
                 </div>
               ) : (
                 <div className="text-center py-8 text-muted-foreground">
-                  <CheckCircle className="h-12 w-12 mx-auto mb-2 text-green-500" />
+                  <CheckCircleIcon className="h-12 w-12 mx-auto mb-2 text-green-500" />
                   <p>All logbooks reviewed!</p>
                   <p className="text-sm">No pending logbook entries</p>
                 </div>
@@ -226,14 +224,14 @@ export default function InstructorDashboard() {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <Wrench className="h-5 w-5" />
+                <BuildIcon className="h-5 w-5" />
                 Workshop Schedule
               </CardTitle>
               <CardDescription>Practical session schedule and equipment</CardDescription>
             </CardHeader>
             <CardContent>
               <div className="text-center py-8 text-muted-foreground">
-                <Calendar className="h-12 w-12 mx-auto mb-2 opacity-50" />
+                <CalendarTodayIcon className="h-12 w-12 mx-auto mb-2 opacity-50" />
                 {/* <p>Workshop scheduling coming soon</p> */}
               </div>
             </CardContent>

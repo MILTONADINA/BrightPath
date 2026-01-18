@@ -35,6 +35,18 @@ vi.mock('@/lib/entitlements/quotaService', () => ({
   incrementUsage: vi.fn().mockResolvedValue(undefined),
 }));
 
+// Mock backendApi for permission checking
+vi.mock('@/lib/api/backendApi', () => ({
+  backendApi: {
+    get: vi.fn().mockResolvedValue({
+      data: { allowed: true, roles: [{ role: 'teacher' }] }
+    }),
+    post: vi.fn().mockResolvedValue({
+      data: { allowed: true }
+    })
+  }
+}));
+
 // Store role data per test
 let currentRoleData: Array<{ role: string; school_id: string }> = [{ role: 'teacher', school_id: 'school-1' }];
 

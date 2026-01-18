@@ -1,13 +1,13 @@
 import { useState } from "react";
 import CircularProgress from "@mui/material/CircularProgress";
-import PublicIcon from "@mui/icons-material/Public";
+
 import SchoolIcon from "@mui/icons-material/School";
-import { useNavigate } from "react-router-dom";
+// import { useNavigate } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { useAuth } from "@/contexts/AuthContext";
-import { supabase } from "@/integrations/supabase/client";
+// import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
@@ -31,17 +31,19 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
 const setupSchema = z.object({
   schoolName: z.string().min(3, "School name must be at least 3 characters"),
-  schoolType: z.enum(["primary", "secondary", "tertiary", "mixed"], {
-    required_error: "Please select a school type",
-  }),
+  schoolType: z.enum(["primary", "secondary", "tertiary", "mixed"]),
   country: z.string().min(1, "Please select a country"),
   currency: z.string().min(1, "Currency is required"),
 });
 
+import { useInitializeTenant } from "@/hooks/useSetup";
+
+// ...
+
 export default function PostSignupSetup() {
-  const { user, refreshProfile } = useAuth();
-  const navigate = useNavigate();
+  const { user, refreshUserData } = useAuth();
   const [isLoading, setIsLoading] = useState(false);
+  const { mutateAsync: initializeTenant } = useInitializeTenant();
 
   const form = useForm<z.infer<typeof setupSchema>>({
     resolver: zodResolver(setupSchema),
@@ -73,24 +75,15 @@ export default function PostSignupSetup() {
     setIsLoading(true);
     try {
       // 1. Initialize Tenant & School via RPC
-      const { data, error } = await supabase.rpc(
-        "initialize_tenant_for_signup",
-        {
-          p_school_name: values.schoolName,
-          p_country_code: values.country,
-          p_currency: values.currency,
-          p_school_type: values.schoolType,
-          p_full_name: user.user_metadata?.full_name || user.email.split("@")[0],
-          p_email: user.email,
-        }
-      );
-
-      if (error) {
-        if (error.message.includes("already exists")) {
-            throw new Error("A school with this name already exists.");
-        }
-        throw error;
-      }
+      await initializeTenant({
+        p_school_name: values.schoolName,
+        p_country_code: values.country,
+        p_currency: values.currency,
+        p_school_type: values.schoolType,
+        p_full_name: user.user_metadata?.full_name || user.email.split("@")[0],
+        p_email: user.email,
+        userId: user.id,
+      });
 
       // 2. Poll for profile update (wait for DB trigger)
       // The RPC creates the tenant, but we need the local profile to reflect it for RBAC
@@ -99,7 +92,7 @@ export default function PostSignupSetup() {
       
       while (retries < 5 && !profileUpdated) {
         await new Promise((resolve) => setTimeout(resolve, 1000));
-        await refreshProfile();
+        await refreshUserData();
         // Check if we have the tenant_id in the newly refreshed profile? 
         // We rely on AuthContext's refreshProfile updating the state.
         // For simplicity, we just wait a bit and assume success if no error thrown earlier.

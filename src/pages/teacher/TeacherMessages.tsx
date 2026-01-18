@@ -41,8 +41,10 @@ import { useQuota } from "@/hooks/useQuota";
 import { useTeacherCourses } from "@/hooks/useTeacherCourses";
 import { useDeliveryTracking } from "@/hooks/useDeliveryTracking";
 import { QuotaWarningBanner } from "@/components/quota/QuotaWarningBanner";
-import { supabase } from "@/integrations/supabase/client";
 import { useAIMessageDraft } from "@/hooks/useAI";
+import { fetchClassParents, fetchAllParents } from "@/lib/api/students";
+import { fetchSentNotifications } from "@/lib/api/notifications";
+import { fetchProfilesByIds } from "@/lib/api/profile";
 import {
   Select,
   SelectContent,
@@ -141,115 +143,21 @@ export default function TeacherMessages() {
   // Get parents for selected class
   const { data: classParents, isLoading: parentsLoading } = useQuery({
     queryKey: ["class-parents", selectedClassId],
-    queryFn: async () => {
-      if (!selectedClassId || !profile?.school_id) return [];
-
-      // Get students in the class
-      const { data: enrollments } = await supabase
-        .from("student_enrollments")
-        .select(
-          `
-          student_id,
-          students!inner(
-            id,
-            profiles:profile_id(
-              id,
-              full_name,
-              email,
-              phone
-            ),
-            households(
-              parent_profiles:parent_profile_id(
-                id,
-                full_name,
-                email,
-                phone
-              )
-            )
-          )
-        `
-        )
-        .eq("class_section_id", selectedClassId)
-        .eq("status", "active");
-
-      if (!enrollments) return [];
-
-      // Extract unique parents
-      type ParentProfile = { id: string;[key: string]: unknown };
-      type Household = { parent_profiles?: ParentProfile | null };
-      type EnrollmentWithStudent = {
-        students?: { households?: Household[] | null } | null;
-      };
-      const parentMap = new Map<string, ParentProfile>();
-      (enrollments as EnrollmentWithStudent[]).forEach(
-        (enrollment: EnrollmentWithStudent) => {
-          if (enrollment.students?.households) {
-            enrollment.students.households.forEach((household: Household) => {
-              if (household.parent_profiles) {
-                const parent = household.parent_profiles;
-                if (!parentMap.has(parent.id)) {
-                  parentMap.set(parent.id, parent);
-                }
-              }
-            });
-          }
-        }
-      );
-
-      return Array.from(parentMap.values());
-    },
+    queryFn: () => fetchClassParents(selectedClassId),
     enabled: !!selectedClassId && recipientType === "class",
   });
 
   // Get all parents (for "all_parents" option)
   const { data: allParents, isLoading: allParentsLoading } = useQuery({
     queryKey: ["all-parents", profile?.school_id],
-    queryFn: async () => {
-      if (!profile?.school_id) return [];
-
-      const { data } = await supabase
-        .from("households")
-        .select(
-          `
-          parent_profiles:parent_profile_id(
-            id,
-            full_name,
-            email,
-            phone
-          )
-        `
-        )
-        .eq("school_id", profile.school_id);
-
-      if (!data) return [];
-
-      type ParentProfile = { id: string;[key: string]: unknown };
-      type ItemWithParent = { parent_profiles?: ParentProfile | null };
-      const parentMap = new Map<string, ParentProfile>();
-      (data as ItemWithParent[]).forEach((item: ItemWithParent) => {
-        if (item.parent_profiles && !parentMap.has(item.parent_profiles.id)) {
-          parentMap.set(item.parent_profiles.id, item.parent_profiles);
-        }
-      });
-
-      return Array.from(parentMap.values());
-    },
+    queryFn: () => fetchAllParents(profile?.school_id || ""),
     enabled: recipientType === "all_parents" && !!profile?.school_id,
   });
 
   // Get notification history (SMS/WhatsApp) - keeping this for legacy/other channels
   const { data: notificationHistory, isLoading: notificationsLoading } = useQuery({
     queryKey: ["sent-notifications", profile?.id],
-    queryFn: async () => {
-      if (!profile?.id) return [];
-      const { data } = await supabase
-        .from("notifications")
-        .select('*')
-        .eq("sender_id", profile.id)
-        .order("created_at", { ascending: false })
-        .limit(20);
-      return data || [];
-    },
+    queryFn: () => fetchSentNotifications(profile?.id || ""),
     enabled: !!profile?.id
   });
 
@@ -413,16 +321,15 @@ export default function TeacherMessages() {
           })) || [];
       } else {
         // Individual - get details for selected IDs
-        const { data: parentData } = await supabase
-          .from("profiles")
-          .select("id, email, phone")
-          .in("id", selectedRecipients);
-
+        // Individual - get details for selected IDs
+        // Use service layer instead of direct call
+        const parentData = await fetchProfilesByIds(selectedRecipients);
+        
         recipients =
           parentData?.map((p) => ({
-            id: p.id,
-            email: p.email,
-            phone: p.phone,
+            id: p.id!,
+            email: p.email || undefined,
+            phone: p.phone || undefined,
           })) || [];
       }
 

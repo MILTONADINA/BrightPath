@@ -1,4 +1,14 @@
-import React from 'react';
+﻿import React from 'react';
+import AssignmentTurnedInIcon from "@mui/icons-material/AssignmentTurnedIn";
+import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
+import EmojiEventsIcon from "@mui/icons-material/EmojiEvents";
+import MenuBookIcon from "@mui/icons-material/MenuBook";
+import PeopleIcon from "@mui/icons-material/People";
+import PersonAddIcon from "@mui/icons-material/PersonAdd";
+import SchoolIcon from "@mui/icons-material/School";
+import ScienceIcon from "@mui/icons-material/Science";
+import TrendingUpIcon from "@mui/icons-material/TrendingUp";
+import WorkIcon from "@mui/icons-material/Work";
 import { useAuth } from '@/contexts/AuthContext';
 import { useSchoolStats } from '@/hooks/useSchoolStats';
 
@@ -6,18 +16,6 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { 
-  GraduationCap, 
-  Users, 
-  BookOpen, 
-  ClipboardCheck, 
-  Award,
-  TrendingUp,
-  Calendar,
-  Briefcase,
-  FlaskConical,
-  UserPlus
-} from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { format } from 'date-fns';
 
@@ -35,28 +33,28 @@ const JSSPrincipalDashboard: React.FC = () => {
     { 
       title: 'Total Students', 
       value: schoolStats?.totalStudents || 0,
-      icon: Users,
+      icon: PeopleIcon,
       color: 'text-blue-500',
       bgColor: 'bg-blue-50'
     },
     { 
       title: 'Teaching Staff', 
       value: schoolStats?.totalStaff || 0,
-      icon: GraduationCap,
+      icon: SchoolIcon,
       color: 'text-green-500',
       bgColor: 'bg-green-50'
     },
     { 
       title: 'Classes', 
       value: schoolStats?.totalClasses || 0,
-      icon: BookOpen,
+      icon: MenuBookIcon,
       color: 'text-purple-500',
       bgColor: 'bg-purple-50'
     },
     { 
       title: 'Attendance', 
       value: `${schoolStats?.attendanceRate || 0}%`,
-      icon: ClipboardCheck,
+      icon: AssignmentTurnedInIcon,
       color: 'text-orange-500',
       bgColor: 'bg-orange-50'
     }
@@ -72,12 +70,12 @@ const JSSPrincipalDashboard: React.FC = () => {
 
   // Quick actions
   const quickActions = [
-    { label: 'Subject Streaming', href: '/jss/streaming', icon: BookOpen },
-    { label: 'Practical Assessments', href: '/jss/practicals', icon: FlaskConical },
-    { label: 'Clubs & Societies', href: '/jss/clubs', icon: UserPlus },
-    { label: 'Career Exploration', href: '/jss/careers', icon: Briefcase },
-    { label: 'BECE Preparation', href: '/jss/bece', icon: GraduationCap },
-    { label: 'View Reports', href: '/reports', icon: TrendingUp }
+    { label: 'Subject Streaming', href: '/jss/streaming', icon: MenuBookIcon },
+    { label: 'Practical Assessments', href: '/jss/practicals', icon: ScienceIcon },
+    { label: 'Clubs & Societies', href: '/jss/clubs', icon: PersonAddIcon },
+    { label: 'Career Exploration', href: '/jss/careers', icon: WorkIcon },
+    { label: 'BECE Preparation', href: '/jss/bece', icon: SchoolIcon },
+    { label: 'View Reports', href: '/reports', icon: TrendingUpIcon }
   ];
 
   // Form performance
@@ -94,7 +92,7 @@ const JSSPrincipalDashboard: React.FC = () => {
         <div className="flex flex-col md:flex-row md:items-center md:justify-between">
           <div>
             <h1 className="text-3xl font-bold tracking-tight flex items-center gap-2">
-              <GraduationCap className="h-8 w-8 text-indigo-500" />
+              <SchoolIcon className="h-8 w-8 text-indigo-500" />
               Junior Secondary Dashboard
             </h1>
             <p className="text-muted-foreground">
@@ -107,7 +105,7 @@ const JSSPrincipalDashboard: React.FC = () => {
             </Button>
             <Button asChild>
               <Link to="/jss/bece">
-                <Award className="mr-2 h-4 w-4" />
+                <EmojiEventsIcon className="mr-2 h-4 w-4" />
                 BECE Prep
               </Link>
             </Button>
@@ -137,7 +135,7 @@ const JSSPrincipalDashboard: React.FC = () => {
           <Card className="lg:col-span-2">
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <TrendingUp className="h-5 w-5" />
+                <TrendingUpIcon className="h-5 w-5" />
                 Form Performance
               </CardTitle>
               <CardDescription>Academic overview by form</CardDescription>
@@ -192,7 +190,7 @@ const JSSPrincipalDashboard: React.FC = () => {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <BookOpen className="h-5 w-5" />
+              <MenuBookIcon className="h-5 w-5" />
               Subject Pathway Distribution
             </CardTitle>
             <CardDescription>Student distribution across academic tracks</CardDescription>
@@ -223,7 +221,7 @@ const JSSPrincipalDashboard: React.FC = () => {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <UserPlus className="h-5 w-5" />
+              <PersonAddIcon className="h-5 w-5" />
               Popular Clubs & Societies
             </CardTitle>
           </CardHeader>

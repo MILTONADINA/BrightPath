@@ -17,7 +17,6 @@ import DeleteIcon from "@mui/icons-material/Delete";
 import DescriptionIcon from "@mui/icons-material/Description";
 import EditIcon from "@mui/icons-material/Edit";
 import SearchIcon from "@mui/icons-material/Search";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -49,10 +48,15 @@ import {
 import { Checkbox } from "@/components/ui/checkbox";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
-import { useAuth } from "@/contexts/AuthContext";
-import { backendApi } from "@/lib/backend-api";
-import { toast } from "sonner";
 import { format } from "date-fns";
+import {
+  useTermsForManager,
+  useAssessmentsForManager,
+  useCreateAssessment,
+  useUpdateAssessment,
+  useDeleteAssessment,
+  useBulkPublishAssessments,
+} from "@/hooks/useAssessmentsManager";
 
 interface Assessment {
   id: string;
@@ -79,8 +83,6 @@ const ASSESSMENT_TYPES = [
 ];
 
 const AssessmentsManager = () => {
-  const { profile } = useAuth();
-  const queryClient = useQueryClient();
   const [searchTerm, setSearchTerm] = useState("");
   const [filterTermId, setFilterTermId] = useState<string>("all");
   const [filterType, setFilterType] = useState<string>("all");
@@ -98,168 +100,6 @@ const AssessmentsManager = () => {
     term_id: "",
   });
 
-  // Fetch terms
-  const { data: terms } = useQuery({
-    queryKey: ["terms", profile?.tenant_id],
-    queryFn: async () => {
-      if (!profile?.tenant_id) return [];
-      const { data, error } = await supabase
-        .from("terms")
-        .select("id, name, is_current")
-        .eq("tenant_id", profile.tenant_id)
-        .order("number", { ascending: true });
-      if (error) throw error;
-      return data || [];
-    },
-    enabled: !!profile?.tenant_id,
-  });
-
-  // Fetch assessments
-  const { data: assessments, isLoading } = useQuery({
-    queryKey: ["assessments-manager", profile?.tenant_id, filterTermId, filterType],
-    queryFn: async () => {
-      if (!profile?.tenant_id) return [];
-
-      let query = supabase
-        .from("assessments")
-        .select(`
-          id,
-          name,
-          type,
-          max_marks,
-          weight,
-          due_date,
-          is_published,
-          term_id,
-          terms(name)
-        `)
-        .eq("tenant_id", profile.tenant_id);
-
-      if (filterTermId !== "all") {
-        query = query.eq("term_id", filterTermId);
-      }
-      if (filterType !== "all") {
-        query = query.eq("type", filterType);
-      }
-
-      const { data, error } = await query.order("created_at", { ascending: false });
-      if (error) throw error;
-      return (data || []) as Assessment[];
-    },
-    enabled: !!profile?.tenant_id,
-  });
-
-  // Filter by search
-  const filteredAssessments = assessments?.filter(
-    (a) => a.name.toLowerCase().includes(searchTerm.toLowerCase())
-  ) || [];
-
-  // Create assessment mutation
-  const createMutation = useMutation({
-    mutationFn: async (data: typeof formData) => {
-      if (!profile?.tenant_id) throw new Error("Not authenticated");
-
-      const { error } = await supabase.from("assessments").insert({
-        tenant_id: profile.tenant_id,
-        name: data.name,
-        type: data.type,
-        max_marks: data.max_marks,
-        weight: data.weight || null,
-        due_date: data.due_date || null,
-        term_id: data.term_id || null,
-        is_published: false,
-      });
-
-      if (error) throw error;
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["assessments-manager"] });
-      setCreateDialogOpen(false);
-      resetForm();
-      toast.success("Assessment created successfully");
-    },
-    onError: (err: Error) => {
-      toast.error(`Failed to create: ${err.message}`);
-    },
-  });
-
-  // Update assessment mutation
-  const updateMutation = useMutation({
-    mutationFn: async ({ id, data }: { id: string; data: typeof formData }) => {
-      if (!profile?.tenant_id) throw new Error("Not authenticated");
-
-      const { error } = await supabase
-        .from("assessments")
-        .update({
-          name: data.name,
-          type: data.type,
-          max_marks: data.max_marks,
-          weight: data.weight || null,
-          due_date: data.due_date || null,
-          term_id: data.term_id || null,
-        })
-        .eq("id", id)
-        .eq("tenant_id", profile.tenant_id);
-
-      if (error) throw error;
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["assessments-manager"] });
-      setEditDialogOpen(false);
-      setEditingAssessment(null);
-      resetForm();
-      toast.success("Assessment updated successfully");
-    },
-    onError: (err: Error) => {
-      toast.error(`Failed to update: ${err.message}`);
-    },
-  });
-
-  // Delete assessment mutation
-  const deleteMutation = useMutation({
-    mutationFn: async (id: string) => {
-      if (!profile?.tenant_id) throw new Error("Not authenticated");
-
-      const { error } = await supabase
-        .from("assessments")
-        .delete()
-        .eq("id", id)
-        .eq("tenant_id", profile.tenant_id);
-
-      if (error) throw error;
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["assessments-manager"] });
-      toast.success("Assessment deleted");
-    },
-    onError: (err: Error) => {
-      toast.error(`Failed to delete: ${err.message}`);
-    },
-  });
-
-  // Bulk publish mutation
-  const publishMutation = useMutation({
-    mutationFn: async (ids: string[]) => {
-      if (!profile?.tenant_id) throw new Error("Not authenticated");
-
-      const { error } = await supabase
-        .from("assessments")
-        .update({ is_published: true })
-        .in("id", ids)
-        .eq("tenant_id", profile.tenant_id);
-
-      if (error) throw error;
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["assessments-manager"] });
-      setSelectedIds([]);
-      toast.success("Assessments published successfully");
-    },
-    onError: (err: Error) => {
-      toast.error(`Failed to publish: ${err.message}`);
-    },
-  });
-
   const resetForm = () => {
     setFormData({
       name: "",
@@ -270,6 +110,26 @@ const AssessmentsManager = () => {
       term_id: "",
     });
   };
+
+  // Use hooks instead of direct Supabase calls
+  const { data: terms } = useTermsForManager();
+  const { data: assessments, isLoading } = useAssessmentsForManager(
+    filterTermId === "all" ? undefined : filterTermId,
+    filterType === "all" ? undefined : filterType
+  );
+  const createMutation = useCreateAssessment(resetForm, () => setCreateDialogOpen(false));
+  const updateMutation = useUpdateAssessment(
+    resetForm,
+    () => setEditDialogOpen(false),
+    () => setEditingAssessment(null)
+  );
+  const deleteMutation = useDeleteAssessment();
+  const publishMutation = useBulkPublishAssessments(() => setSelectedIds([]));
+
+  // Filter by search
+  const filteredAssessments = assessments?.filter(
+    (a: Assessment) => a.name.toLowerCase().includes(searchTerm.toLowerCase())
+  ) || [];
 
   const openEditDialog = (assessment: Assessment) => {
     setEditingAssessment(assessment);

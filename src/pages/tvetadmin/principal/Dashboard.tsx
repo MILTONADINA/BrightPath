@@ -1,4 +1,15 @@
-import { useState } from "react";
+﻿import { useState } from "react";
+import AccessTimeIcon from "@mui/icons-material/AccessTime";
+import AddIcon from "@mui/icons-material/Add";
+import BuildIcon from "@mui/icons-material/Build";
+import BusinessIcon from "@mui/icons-material/Business";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import EmojiEventsIcon from "@mui/icons-material/EmojiEvents";
+import PeopleIcon from "@mui/icons-material/People";
+import SchoolIcon from "@mui/icons-material/School";
+import SettingsIcon from "@mui/icons-material/Settings";
+import TrendingUpIcon from "@mui/icons-material/TrendingUp";
+import WorkIcon from "@mui/icons-material/Work";
 import { ErrorState } from "@/components/shared/ErrorState";
 import { useAuth } from "@/contexts/AuthContext";
 import { useTVETPrincipalStats, useTVETTrades, useTVETPartners, useAttachmentStats, type Trade, type Partner } from "@/hooks/useTvet";
@@ -7,19 +18,6 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
-import {
-  Wrench,
-  Users,
-  GraduationCap,
-  Building2,
-  Briefcase,
-  Award,
-  TrendingUp,
-  CheckCircle2,
-  Clock,
-  Plus,
-  Settings,
-} from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 export default function TVETPrincipalDashboard() {
@@ -34,12 +32,12 @@ export default function TVETPrincipalDashboard() {
   const { data: attachmentStats, error: attachmentStatsError } = useAttachmentStats(tenantId);
 
   const statCards = [
-    { label: "Trainees", value: stats?.students || 0, icon: GraduationCap, color: "text-blue-600" },
-    { label: "Instructors", value: stats?.instructors || 0, icon: Users, color: "text-green-600" },
-    { label: "Trade Departments", value: stats?.trades || 0, icon: Wrench, color: "text-orange-600" },
-    { label: "Industry Partners", value: stats?.partners || 0, icon: Building2, color: "text-purple-600" },
-    { label: "Active Attachments", value: stats?.activeAttachments || 0, icon: Briefcase, color: "text-cyan-600" },
-    { label: "Competency Units", value: stats?.competencyUnits || 0, icon: Award, color: "text-pink-600" },
+    { label: "Trainees", value: stats?.students || 0, icon: SchoolIcon, color: "text-blue-600" },
+    { label: "Instructors", value: stats?.instructors || 0, icon: PeopleIcon, color: "text-green-600" },
+    { label: "Trade Departments", value: stats?.trades || 0, icon: BuildIcon, color: "text-orange-600" },
+    { label: "Industry Partners", value: stats?.partners || 0, icon: BusinessIcon, color: "text-purple-600" },
+    { label: "Active Attachments", value: stats?.activeAttachments || 0, icon: WorkIcon, color: "text-cyan-600" },
+    { label: "Competency Units", value: stats?.competencyUnits || 0, icon: EmojiEventsIcon, color: "text-pink-600" },
   ];
 
   return (
@@ -54,11 +52,11 @@ export default function TVETPrincipalDashboard() {
         </div>
         <div className="flex gap-2">
           <Button variant="outline">
-            <Settings className="mr-2 h-4 w-4" />
+            <SettingsIcon className="mr-2 h-4 w-4" />
             Institution Settings
           </Button>
           <Button>
-            <Plus className="mr-2 h-4 w-4" />
+            <AddIcon className="mr-2 h-4 w-4" />
             Add Trade
           </Button>
         </div>
@@ -96,7 +94,7 @@ export default function TVETPrincipalDashboard() {
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
-                  <Wrench className="h-5 w-5" />
+                  <BuildIcon className="h-5 w-5" />
                   Trade Departments
                 </CardTitle>
                 <CardDescription>Vocational training departments</CardDescription>
@@ -119,7 +117,7 @@ export default function TVETPrincipalDashboard() {
                   </div>
                 ) : (
                   <div className="text-center py-8 text-muted-foreground">
-                    <Wrench className="h-12 w-12 mx-auto mb-2 opacity-50" />
+                    <BuildIcon className="h-12 w-12 mx-auto mb-2 opacity-50" />
                     <p>No trade departments configured</p>
                     <Button variant="link">Add Trade Department</Button>
                   </div>
@@ -131,7 +129,7 @@ export default function TVETPrincipalDashboard() {
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
-                  <Briefcase className="h-5 w-5" />
+                  <WorkIcon className="h-5 w-5" />
                   Industrial Attachments
                 </CardTitle>
                 <CardDescription>Trainee placement status</CardDescription>
@@ -140,21 +138,21 @@ export default function TVETPrincipalDashboard() {
                 <div className="space-y-3">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
-                      <Clock className="h-4 w-4 text-yellow-600" />
+                      <AccessTimeIcon className="h-4 w-4 text-yellow-600" />
                       <span>Pending Placement</span>
                     </div>
                     <Badge variant="secondary">{attachmentStats?.pending || 0}</Badge>
                   </div>
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
-                      <TrendingUp className="h-4 w-4 text-blue-600" />
+                      <TrendingUpIcon className="h-4 w-4 text-blue-600" />
                       <span>Currently on Attachment</span>
                     </div>
                     <Badge>{attachmentStats?.active || 0}</Badge>
                   </div>
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
-                      <CheckCircle2 className="h-4 w-4 text-green-600" />
+                      <CheckCircleIcon className="h-4 w-4 text-green-600" />
                       <span>Completed</span>
                     </div>
                     <Badge variant="outline">{attachmentStats?.completed || 0}</Badge>
@@ -183,7 +181,7 @@ export default function TVETPrincipalDashboard() {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <Building2 className="h-5 w-5" />
+                <BusinessIcon className="h-5 w-5" />
                 Top Industry Partners
               </CardTitle>
               <CardDescription>Companies partnering for industrial attachments</CardDescription>
@@ -211,7 +209,7 @@ export default function TVETPrincipalDashboard() {
                 </div>
               ) : (
                 <div className="text-center py-8 text-muted-foreground">
-                  <Building2 className="h-12 w-12 mx-auto mb-2 opacity-50" />
+                  <BusinessIcon className="h-12 w-12 mx-auto mb-2 opacity-50" />
                   <p>No industry partners registered</p>
                   <Button variant="link">Add Industry Partner</Button>
                 </div>

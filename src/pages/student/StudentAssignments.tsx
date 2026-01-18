@@ -16,7 +16,7 @@ import UploadIcon from "@mui/icons-material/Upload";
 import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { format, formatDistanceToNow, isPast, isFuture } from "date-fns";
-import { supabase } from "@/integrations/supabase/client";
+import { studentPortalService } from "@/lib/api/student-portal";
 import { useAuth } from "@/contexts/AuthContext";
 import { useStudentAssignmentsHook } from "@/hooks/useAssignments";
 import { PageHeader } from "@/components/shared/PageHeader";
@@ -47,13 +47,7 @@ export default function StudentAssignments() {
     queryKey: ["student-profile-for-assignments", profile?.id],
     queryFn: async () => {
       if (!profile?.id) return null;
-      const { data, error } = await supabase
-        .from("students")
-        .select("id")
-        .eq("profile_id", profile.id)
-        .maybeSingle();
-      if (error) throw error;
-      return data;
+      return studentPortalService.getStudentProfile(profile.id);
     },
     enabled: !!profile?.id,
   });

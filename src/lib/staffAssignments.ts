@@ -1,9 +1,9 @@
 /**
- * Staff Assignments Service
+ * Staff Assignments Service - Backend-First Architecture
  * Phase 2.1: Class, subject, and homeroom assignments
  */
 
-import { supabase } from "@/integrations/supabase/client";
+import { backendApi } from "@/lib/api/backendApi";
 
 export interface StaffAssignment {
   id: string;
@@ -33,13 +33,7 @@ export interface CreateStaffAssignmentData {
 export async function getUserStaffAssignments(
   userId: string
 ): Promise<StaffAssignment[]> {
-  const { data, error } = await (supabase as Record<string, unknown>)
-    .from('staff_assignments')
-    .select('id, user_id, tenant_id, class_id, is_class_teacher, subject_code, effective_from, effective_to, created_at, updated_at')
-    .eq('user_id', userId)
-    .order('effective_from', { ascending: false });
-
-  if (error) throw error;
+  const { data } = await backendApi.get<StaffAssignment[]>(`/staff/${userId}/assignments`);
   return data || [];
 }
 
@@ -49,17 +43,7 @@ export async function getUserStaffAssignments(
 export async function getCurrentStaffAssignments(
   userId: string
 ): Promise<StaffAssignment[]> {
-  const now = new Date().toISOString();
-
-  const { data, error } = await (supabase as Record<string, unknown>)
-    .from('staff_assignments')
-    .select('id, user_id, tenant_id, class_id, is_class_teacher, subject_code, effective_from, effective_to, created_at, updated_at')
-    .eq('user_id', userId)
-    .lte('effective_from', now)
-    .or(`effective_to.is.null,effective_to.gt.${now}`)
-    .order('effective_from', { ascending: false });
-
-  if (error) throw error;
+  const { data } = await backendApi.get<StaffAssignment[]>(`/staff/${userId}/assignments/current`);
   return data || [];
 }
 
@@ -69,13 +53,7 @@ export async function getCurrentStaffAssignments(
 export async function getClassStaffAssignments(
   classId: string
 ): Promise<StaffAssignment[]> {
-  const { data, error } = await (supabase as Record<string, unknown>)
-    .from('staff_assignments')
-    .select('id, user_id, tenant_id, class_id, is_class_teacher, subject_code, effective_from, effective_to, created_at, updated_at')
-    .eq('class_id', classId)
-    .order('created_at', { ascending: false });
-
-  if (error) throw error;
+  const { data } = await backendApi.get<StaffAssignment[]>(`/academic/classes/${classId}/staff-assignments`);
   return data || [];
 }
 
@@ -86,18 +64,16 @@ export async function isHomeroomTeacher(
   userId: string,
   classId: string
 ): Promise<boolean> {
-  const { data, error } = await (supabase as Record<string, unknown>).rpc('is_homeroom_teacher', {
-    p_user_id: userId,
-    p_class_id: classId
-  });
-
-  if (error) {
+  try {
+    const { data } = await backendApi.get<{ isHomeroomTeacher: boolean }>(
+      `/staff/${userId}/is-homeroom-teacher/${classId}`
+    );
+    return data?.isHomeroomTeacher || false;
+  } catch (error) {
     const { prodConsole } = await import("@/lib/production-logger");
     prodConsole.error('Check homeroom teacher error:', error);
     return false;
   }
-
-  return data || false;
 }
 
 /**
@@ -107,32 +83,7 @@ export async function createStaffAssignment(
   assignmentData: CreateStaffAssignmentData
 ): Promise<{ success: boolean; assignment?: StaffAssignment; error?: string }> {
   try {
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) {
-      return { success: false, error: 'Not authenticated' };
-    }
-
-    const { data: profile } = await (supabase as Record<string, unknown>)
-      .from('profiles')
-      .select('tenant_id')
-      .eq('id', user.id)
-      .single();
-
-    if (!profile) {
-      return { success: false, error: 'User profile not found' };
-    }
-
-    const { data, error } = await (supabase as Record<string, unknown>)
-      .from('staff_assignments')
-      .insert({
-        ...assignmentData,
-        tenant_id: profile.tenant_id
-      })
-      .select()
-      .single();
-
-    if (error) throw error;
-
+    const { data } = await backendApi.post<StaffAssignment>('/staff/assignments', assignmentData);
     return { success: true, assignment: data };
   } catch (error: unknown) {
     const { prodConsole } = await import("@/lib/production-logger");
@@ -149,13 +100,7 @@ export async function updateStaffAssignment(
   updates: Partial<CreateStaffAssignmentData>
 ): Promise<{ success: boolean; error?: string }> {
   try {
-    const { error } = await (supabase as Record<string, unknown>)
-      .from('staff_assignments')
-      .update(updates)
-      .eq('id', assignmentId);
-
-    if (error) throw error;
-
+    await backendApi.patch(`/staff/assignments/${assignmentId}`, updates);
     return { success: true };
   } catch (error: unknown) {
     const { prodConsole } = await import("@/lib/production-logger");
@@ -183,13 +128,7 @@ export async function deleteStaffAssignment(
   assignmentId: string
 ): Promise<{ success: boolean; error?: string }> {
   try {
-    const { error } = await (supabase as Record<string, unknown>)
-      .from('staff_assignments')
-      .delete()
-      .eq('id', assignmentId);
-
-    if (error) throw error;
-
+    await backendApi.delete(`/staff/assignments/${assignmentId}`);
     return { success: true };
   } catch (error: unknown) {
     const { prodConsole } = await import("@/lib/production-logger");
@@ -202,11 +141,6 @@ export async function deleteStaffAssignment(
  * List all staff assignments for tenant
  */
 export async function listTenantStaffAssignments(): Promise<StaffAssignment[]> {
-  const { data, error } = await (supabase as Record<string, unknown>)
-    .from('staff_assignments')
-    .select('id, user_id, tenant_id, class_id, is_class_teacher, subject_code, effective_from, effective_to, created_at, updated_at')
-    .order('created_at', { ascending: false });
-
-  if (error) throw error;
+  const { data } = await backendApi.get<StaffAssignment[]>('/staff/assignments');
   return data || [];
 }

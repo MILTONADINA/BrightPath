@@ -31,14 +31,8 @@ export function useEntitlements() {
     queryKey: ["plan-catalog", subscription?.plan_id],
     queryFn: async () => {
       if (!subscription?.plan_id) return null;
-      const { supabase } = await import("@/integrations/supabase/client");
-      const { data, error } = await supabase
-        .from("plan_catalog")
-        .select("tier_name")
-        .eq("id", subscription.plan_id)
-        .maybeSingle();
-      if (error) throw error;
-      return data as { tier_name: string } | null;
+      const { fetchPlanTier } = await import("@/lib/api/plans");
+      return await fetchPlanTier(subscription.plan_id);
     },
     enabled: !!subscription?.plan_id,
     staleTime: 300000,

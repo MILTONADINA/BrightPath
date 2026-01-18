@@ -24,25 +24,9 @@ import { Progress } from "@/components/ui/progress";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { useAuth } from "@/contexts/AuthContext";
-import { supabase } from "@/integrations/supabase/client";
+import { principalPortalService } from "@/lib/api/principal-portal";
 import { toast } from "sonner";
 import { format } from "date-fns";
-
-interface Assessment {
-  id: string;
-  name: string;
-  type: string;
-  max_marks: number;
-  due_date: string | null;
-  is_published: boolean;
-  created_at: string;
-  terms?: { id: string; name: string } | null;
-}
-
-interface GradeStats {
-  assessment_id: string;
-  entered_count: number;
-}
 
 const GradeRelease = () => {
   const { profile } = useAuth();
@@ -54,16 +38,7 @@ const GradeRelease = () => {
     queryKey: ["current-term", profile?.tenant_id],
     queryFn: async () => {
       if (!profile?.tenant_id) return null;
-
-      const { data, error } = await supabase
-        .from("terms")
-        .select("id, name, start_date, end_date")
-        .eq("tenant_id", profile.tenant_id)
-        .eq("is_current", true)
-        .maybeSingle();
-
-      if (error) throw error;
-      return data;
+      return principalPortalService.getCurrentTerm(profile.tenant_id);
     },
     enabled: !!profile?.tenant_id,
   });
@@ -73,25 +48,7 @@ const GradeRelease = () => {
     queryKey: ["term-assessments-release", currentTerm?.id, profile?.tenant_id],
     queryFn: async () => {
       if (!profile?.tenant_id || !currentTerm?.id) return [];
-
-      const { data, error } = await supabase
-        .from("assessments")
-        .select(`
-          id,
-          name,
-          type,
-          max_marks,
-          due_date,
-          is_published,
-          created_at,
-          terms(id, name)
-        `)
-        .eq("tenant_id", profile.tenant_id)
-        .eq("term_id", currentTerm.id)
-        .order("name");
-
-      if (error) throw error;
-      return (data || []) as Assessment[];
+      return principalPortalService.getTermAssessmentsForRelease(profile.tenant_id, currentTerm.id);
     },
     enabled: !!profile?.tenant_id && !!currentTerm?.id,
   });
@@ -101,27 +58,7 @@ const GradeRelease = () => {
     queryKey: ["grade-stats", currentTerm?.id, profile?.tenant_id],
     queryFn: async () => {
       if (!profile?.tenant_id || !currentTerm?.id) return [];
-
-      // Get count of grades per assessment
-      const { data, error } = await supabase
-        .from("grades")
-        .select("assessment_id")
-        .eq("tenant_id", profile.tenant_id)
-        .eq("term_id", currentTerm.id);
-
-      if (error) throw error;
-
-      // Count by assessment
-      const counts = new Map<string, number>();
-      (data || []).forEach(grade => {
-        const count = counts.get(grade.assessment_id) || 0;
-        counts.set(grade.assessment_id, count + 1);
-      });
-
-      return Array.from(counts.entries()).map(([assessment_id, entered_count]) => ({
-        assessment_id,
-        entered_count,
-      })) as GradeStats[];
+      return principalPortalService.getGradeStats(profile.tenant_id, currentTerm.id);
     },
     enabled: !!profile?.tenant_id && !!currentTerm?.id,
   });
@@ -131,15 +68,7 @@ const GradeRelease = () => {
     queryKey: ["total-students", profile?.tenant_id],
     queryFn: async () => {
       if (!profile?.tenant_id) return 0;
-
-      const { count, error } = await supabase
-        .from("students")
-        .select("id", { count: "exact", head: true })
-        .eq("tenant_id", profile.tenant_id)
-        .eq("enrollment_status", "active");
-
-      if (error) throw error;
-      return count || 0;
+      return principalPortalService.getTotalActiveStudents(profile.tenant_id);
     },
     enabled: !!profile?.tenant_id,
   });
@@ -148,14 +77,7 @@ const GradeRelease = () => {
   const publishMutation = useMutation({
     mutationFn: async (assessmentIds: string[]) => {
       if (!profile?.tenant_id) throw new Error("Not authenticated");
-
-      const { error } = await supabase
-        .from("assessments")
-        .update({ is_published: true })
-        .in("id", assessmentIds)
-        .eq("tenant_id", profile.tenant_id);
-
-      if (error) throw error;
+      return principalPortalService.publishAssessments(profile.tenant_id, assessmentIds);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["term-assessments-release"] });

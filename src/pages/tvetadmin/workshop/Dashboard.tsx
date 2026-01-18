@@ -1,4 +1,13 @@
-import { useState } from "react";
+﻿import { useState } from "react";
+import AddIcon from "@mui/icons-material/Add";
+import AssignmentTurnedInIcon from "@mui/icons-material/AssignmentTurnedIn";
+import BuildIcon from "@mui/icons-material/Build";
+import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import InventoryIcon from "@mui/icons-material/Inventory";
+import SearchIcon from "@mui/icons-material/Search";
+import SecurityIcon from "@mui/icons-material/Security";
+import WarningIcon from "@mui/icons-material/Warning";
 import { ErrorState } from "@/components/shared/ErrorState";
 import { useAuth } from "@/contexts/AuthContext";
 import { useTVETWorkshopStats, useTVETEquipment, useLogEquipmentMaintenance, type Equipment } from "@/hooks/useTvet";
@@ -19,17 +28,6 @@ import {
   DialogTrigger,
   DialogFooter,
 } from "@/components/ui/dialog";
-import {
-  Wrench,
-  Package,
-  AlertTriangle,
-  CheckCircle2,
-  Calendar,
-  ClipboardCheck,
-  Plus,
-  Search,
-  Shield,
-} from "lucide-react";
 import { useToast } from "@/hooks/useToast";
 import { format } from "date-fns";
 import { useTranslation } from "react-i18next";
@@ -110,10 +108,10 @@ export default function WorkshopSupervisorDashboard() {
   };
 
   const statCards = [
-    { label: "Total Equipment", value: stats?.total || 0, icon: Package, color: "text-blue-600" },
-    { label: "Available", value: stats?.available || 0, icon: CheckCircle2, color: "text-green-600" },
-    { label: "In Use", value: stats?.inUse || 0, icon: Wrench, color: "text-purple-600" },
-    { label: "Needs Attention", value: (stats?.maintenance || 0) + (stats?.needsRepair || 0), icon: AlertTriangle, color: "text-orange-600" },
+    { label: "Total Equipment", value: stats?.total || 0, icon: InventoryIcon, color: "text-blue-600" },
+    { label: "Available", value: stats?.available || 0, icon: CheckCircleIcon, color: "text-green-600" },
+    { label: "In Use", value: stats?.inUse || 0, icon: BuildIcon, color: "text-purple-600" },
+    { label: "Needs Attention", value: (stats?.maintenance || 0) + (stats?.needsRepair || 0), icon: WarningIcon, color: "text-orange-600" },
   ];
 
   return (
@@ -128,11 +126,11 @@ export default function WorkshopSupervisorDashboard() {
         </div>
         <div className="flex gap-2">
           <Button variant="outline">
-            <Shield className="mr-2 h-4 w-4" />
+            <SecurityIcon className="mr-2 h-4 w-4" />
             Safety Checklist
           </Button>
           <Button>
-            <Plus className="mr-2 h-4 w-4" />
+            <AddIcon className="mr-2 h-4 w-4" />
             Add Equipment
           </Button>
         </div>
@@ -160,7 +158,7 @@ export default function WorkshopSupervisorDashboard() {
         <Card className="border-orange-200 bg-orange-50">
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-orange-800">
-              <AlertTriangle className="h-5 w-5" />
+              <WarningIcon className="h-5 w-5" />
               {maintenanceDue.length} Equipment Due for Maintenance
             </CardTitle>
           </CardHeader>
@@ -200,7 +198,7 @@ export default function WorkshopSupervisorDashboard() {
                 </div>
                 <div className="flex gap-2">
                   <div className="relative">
-                    <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
+                    <SearchIcon className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
                     <Input
                       placeholder="Search equipment..."
                       value={searchTerm}
@@ -264,7 +262,7 @@ export default function WorkshopSupervisorDashboard() {
                                   setIsMaintenanceDialogOpen(true);
                                 }}
                               >
-                                <Wrench className="h-4 w-4" />
+                                <BuildIcon className="h-4 w-4" />
                                 <span className="sr-only">Log maintenance</span>
                               </Button>
                             </div>
@@ -276,7 +274,7 @@ export default function WorkshopSupervisorDashboard() {
                 </div>
               ) : (
                 <div className="text-center py-8 text-muted-foreground">
-                  <Package className="h-12 w-12 mx-auto mb-2 opacity-50" />
+                  <InventoryIcon className="h-12 w-12 mx-auto mb-2 opacity-50" />
                   <p>No equipment found</p>
                   <Button variant="link">Add your first equipment</Button>
                 </div>
@@ -289,7 +287,7 @@ export default function WorkshopSupervisorDashboard() {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <Calendar className="h-5 w-5" />
+                <CalendarTodayIcon className="h-5 w-5" />
                 Maintenance Schedule
               </CardTitle>
               <CardDescription>Upcoming and overdue maintenance tasks</CardDescription>
@@ -322,7 +320,7 @@ export default function WorkshopSupervisorDashboard() {
                 </div>
               ) : (
                 <div className="text-center py-8 text-muted-foreground">
-                  <CheckCircle2 className="h-12 w-12 mx-auto mb-2 text-green-500" />
+                  <CheckCircleIcon className="h-12 w-12 mx-auto mb-2 text-green-500" />
                   <p>All equipment is up to date!</p>
                 </div>
               )}
@@ -334,14 +332,14 @@ export default function WorkshopSupervisorDashboard() {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <ClipboardCheck className="h-5 w-5" />
+                <AssignmentTurnedInIcon className="h-5 w-5" />
                 Equipment Usage Log
               </CardTitle>
               <CardDescription>Track equipment checkout and returns</CardDescription>
             </CardHeader>
             <CardContent>
               <div className="text-center py-8 text-muted-foreground">
-                <ClipboardCheck className="h-12 w-12 mx-auto mb-2 opacity-50" />
+                <AssignmentTurnedInIcon className="h-12 w-12 mx-auto mb-2 opacity-50" />
                 <p>Usage log tracking active</p>
                 <p className="text-sm">Checkout equipment to students for practical sessions</p>
               </div>
@@ -353,7 +351,7 @@ export default function WorkshopSupervisorDashboard() {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <Shield className="h-5 w-5" />
+                <SecurityIcon className="h-5 w-5" />
                 Safety Checklist
               </CardTitle>
               <CardDescription>Daily workshop safety verification</CardDescription>
@@ -381,7 +379,7 @@ export default function WorkshopSupervisorDashboard() {
                   </div>
                 ))}
                 <Button className="w-full mt-4">
-                  <CheckCircle2 className="mr-2 h-4 w-4" />
+                  <CheckCircleIcon className="mr-2 h-4 w-4" />
                   Submit Daily Safety Check
                 </Button>
               </div>

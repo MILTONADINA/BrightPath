@@ -1,4 +1,14 @@
-import React from 'react';
+﻿import React from 'react';
+import ChatBubbleIcon from "@mui/icons-material/ChatBubble";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import ChildCareIcon from "@mui/icons-material/ChildCare";
+import CircleIcon from "@mui/icons-material/Circle";
+import FavoriteIcon from "@mui/icons-material/Favorite";
+import FilterListIcon from "@mui/icons-material/FilterList";
+import PaletteIcon from "@mui/icons-material/Palette";
+import SearchIcon from "@mui/icons-material/Search";
+import StarIcon from "@mui/icons-material/Star";
+import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import { ErrorState } from "@/components/shared/ErrorState";
 import { useAuth } from '@/contexts/AuthContext';
 import {
@@ -16,7 +26,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
-import { Star, Search, Filter, CheckCircle2, Circle, TrendingUp, Baby, Brain, MessageCircle, Hand, Heart, Palette } from 'lucide-react';
 import { toast } from 'sonner';
 import { useState } from 'react';
 import { useTranslation } from "react-i18next";
@@ -39,11 +48,11 @@ interface ProgressData {
 // Domain icons and colors
 const domainConfig = {
   cognitive: { icon: Brain, color: 'text-blue-500', bgColor: 'bg-blue-50', label: 'Cognitive' },
-  language: { icon: MessageCircle, color: 'text-green-500', bgColor: 'bg-green-50', label: 'Language' },
+  language: { icon: ChatBubbleIcon, color: 'text-green-500', bgColor: 'bg-green-50', label: 'Language' },
   physical_motor: { icon: Hand, color: 'text-orange-500', bgColor: 'bg-orange-50', label: 'Physical & Motor' },
-  social_emotional: { icon: Heart, color: 'text-pink-500', bgColor: 'bg-pink-50', label: 'Social-Emotional' },
-  self_help: { icon: Baby, color: 'text-purple-500', bgColor: 'bg-purple-50', label: 'Self-Help' },
-  creative: { icon: Palette, color: 'text-yellow-500', bgColor: 'bg-yellow-50', label: 'Creative' }
+  social_emotional: { icon: FavoriteIcon, color: 'text-pink-500', bgColor: 'bg-pink-50', label: 'Social-Emotional' },
+  self_help: { icon: ChildCareIcon, color: 'text-purple-500', bgColor: 'bg-purple-50', label: 'Self-Help' },
+  creative: { icon: PaletteIcon, color: 'text-yellow-500', bgColor: 'bg-yellow-50', label: 'Creative' }
 };
 
 // Status progression
@@ -125,7 +134,7 @@ const DevelopmentMilestones: React.FC = () => {
         <div className="flex flex-col md:flex-row md:items-center md:justify-between">
           <div>
             <h1 className="text-3xl font-bold tracking-tight flex items-center gap-2">
-              <Star className="h-8 w-8 text-yellow-500" />
+              <StarIcon className="h-8 w-8 text-yellow-500" />
               Developmental Milestones
             </h1>
             <p className="text-muted-foreground">
@@ -149,7 +158,7 @@ const DevelopmentMilestones: React.FC = () => {
                   onClick={() => setSelectedChild(child.id)}
                   className="flex items-center gap-2"
                 >
-                  <Baby className="h-4 w-4" />
+                  <ChildCareIcon className="h-4 w-4" />
                   {child.first_name} {child.last_name}
                 </Button>
               ))}
@@ -163,7 +172,7 @@ const DevelopmentMilestones: React.FC = () => {
         {/* Filters */}
         <div className="flex flex-col md:flex-row gap-4">
           <div className="flex-1 relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
               placeholder="Search milestones..."
               value={searchTerm}
@@ -173,7 +182,7 @@ const DevelopmentMilestones: React.FC = () => {
           </div>
           <Select value={selectedDomain} onValueChange={setSelectedDomain}>
             <SelectTrigger className="w-[200px]">
-              <Filter className="h-4 w-4 mr-2" />
+              <FilterListIcon className="h-4 w-4 mr-2" />
               <SelectValue placeholder="All Domains" />
             </SelectTrigger>
             <SelectContent>
@@ -190,7 +199,7 @@ const DevelopmentMilestones: React.FC = () => {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <TrendingUp className="h-5 w-5" />
+                <TrendingUpIcon className="h-5 w-5" />
                 Progress Overview
               </CardTitle>
             </CardHeader>
@@ -258,9 +267,9 @@ const DevelopmentMilestones: React.FC = () => {
                               </div>
                               <div className="ml-2">
                                 {status === 'achieved' || status === 'exceeded' ? (
-                                  <CheckCircle2 className="h-6 w-6 text-green-500" />
+                                  <CheckCircleIcon className="h-6 w-6 text-green-500" />
                                 ) : (
-                                  <Circle className={`h-6 w-6 ${statusInfo?.color.replace('bg-', 'text-')}`} />
+                                  <CircleIcon className={`h-6 w-6 ${statusInfo?.color.replace('bg-', 'text-')}`} />
                                 )}
                               </div>
                             </div>

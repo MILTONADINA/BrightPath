@@ -6,15 +6,51 @@ import SchoolIcon from "@mui/icons-material/School";
 import BadgeIcon from "@mui/icons-material/Badge";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { useSchoolStats } from "@/hooks/useSchoolStats";
-import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { useNavigate } from "react-router-dom";
-import { supabase } from "@/integrations/supabase/client";
 import { useQuery } from "@tanstack/react-query";
 import { format } from "date-fns";
 import { Button } from "@/components/ui/button";
+import { fetchAdminRecentActivity, type ActivityLog } from "@/lib/api/admin";
+import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { AlertCircle } from "lucide-react";
 
 export default function AdminDashboard() {
-  const { data: stats, isLoading, error } = useSchoolStats();
+  const { data: stats, isLoading: statsLoading, error: statsError } = useSchoolStats();
+  const navigate = useNavigate();
+
+  // Fetch recent security audit logs for activity feed
+  const { data: recentActivity, isLoading: activityLoading, error: activityError } = useQuery({
+    queryKey: ['admin-recent-activity'],
+    queryFn: () => fetchAdminRecentActivity(5)
+  });
+
+  // Handle loading state for stats (critical for dashboard usage)
+  if (statsLoading) {
+    return (
+      <div className="flex justify-center items-center h-screen">
+        <LoadingSpinner />
+      </div>
+    );
+  }
+
+  // Handle error state
+  if (statsError) {
+    return (
+      <div className="p-6">
+        <Alert variant="destructive">
+          <AlertCircle className="h-4 w-4" />
+          <AlertTitle>Error</AlertTitle>
+          <AlertDescription>
+            Failed to load dashboard statistics. Please try refreshing the page.
+          </AlertDescription>
+        </Alert>
+        <Button className="mt-4" onClick={() => window.location.reload()}>
+          Retry
+        </Button>
+      </div>
+    );
+  }
 
   // Show dashboard with default stats if data is unavailable (no school_id, error, or still loading after reasonable time)
   const displayStats = stats || {
@@ -50,21 +86,6 @@ export default function AdminDashboard() {
       color: "text-warning",
     },
   ];
-
-  // Fetch recent security audit logs for activity feed
-  const { data: recentActivity } = useQuery({
-    queryKey: ['admin-recent-activity'],
-    queryFn: async () => {
-      const { data } = await supabase
-        .from('security_audit_log')
-        .select('*')
-        .order('created_at', { ascending: false })
-        .limit(5);
-      return data || [];
-    }
-  });
-
-  const navigate = useNavigate();
 
   return (
     <div className="space-y-4 sm:space-y-6">
@@ -123,9 +144,15 @@ export default function AdminDashboard() {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            {recentActivity && recentActivity.length > 0 ? (
+            {activityLoading ? (
+              <div className="flex justify-center py-4">
+                <LoadingSpinner />
+              </div>
+            ) : activityError ? (
+               <p className="text-xs sm:text-sm text-destructive">Failed to load activity.</p>
+            ) : recentActivity && recentActivity.length > 0 ? (
               <div className="space-y-4">
-                {recentActivity.map((log) => (
+                {recentActivity.map((log: ActivityLog) => (
                   <div key={log.id} className="flex flex-col space-y-1 pb-2 border-b last:border-0 border-border">
                     <span className="text-sm font-medium">{log.action}</span>
                     <div className="flex justify-between text-xs text-muted-foreground">

@@ -1,4 +1,11 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
+import AccessTimeIcon from "@mui/icons-material/AccessTime";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import DescriptionIcon from "@mui/icons-material/Description";
+import GpsFixedIcon from "@mui/icons-material/GpsFixed";
+import MenuBookIcon from "@mui/icons-material/MenuBook";
+import PlayArrowIcon from "@mui/icons-material/PlayArrow";
+import SchoolIcon from "@mui/icons-material/School";
 import { ErrorState } from "@/components/shared/ErrorState";
 import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '@/contexts/AuthContext';
@@ -8,15 +15,6 @@ import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Progress } from '@/components/ui/progress';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { 
-  GraduationCap, 
-  Play,
-  CheckCircle,
-  Clock,
-  BookOpen,
-  FileText,
-  Target
-} from 'lucide-react';
 import {
   fetchBECEPrepModules,
   fetchActiveStudents,
@@ -90,7 +88,7 @@ const BECEPrep: React.FC = () => {
       <div className="flex flex-col md:flex-row md:items-center md:justify-between">
         <div>
           <h1 className="text-3xl font-bold tracking-tight flex items-center gap-2">
-            <GraduationCap className="h-8 w-8 text-amber-500" />
+            <SchoolIcon className="h-8 w-8 text-amber-500" />
             BECE Preparation
           </h1>
           <p className="text-muted-foreground">
@@ -175,15 +173,15 @@ const BECEPrep: React.FC = () => {
       <Tabs defaultValue="modules">
         <TabsList>
           <TabsTrigger value="modules">
-            <BookOpen className="h-4 w-4 mr-2" />
+            <MenuBookIcon className="h-4 w-4 mr-2" />
             Learning Modules
           </TabsTrigger>
           <TabsTrigger value="practice">
-            <Target className="h-4 w-4 mr-2" />
+            <GpsFixedIcon className="h-4 w-4 mr-2" />
             Practice Exams
           </TabsTrigger>
           <TabsTrigger value="pastpapers">
-            <FileText className="h-4 w-4 mr-2" />
+            <DescriptionIcon className="h-4 w-4 mr-2" />
             Past Papers
           </TabsTrigger>
         </TabsList>
@@ -229,7 +227,7 @@ const BECEPrep: React.FC = () => {
                           {module.difficulty_level}
                         </Badge>
                         <Button size="sm">
-                          <Play className="h-4 w-4 mr-1" />
+                          <PlayArrowIcon className="h-4 w-4 mr-1" />
                           Start
                         </Button>
                       </div>

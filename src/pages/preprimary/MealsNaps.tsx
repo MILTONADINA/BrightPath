@@ -1,4 +1,11 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
+import CheckIcon from "@mui/icons-material/Check";
+import ChildCareIcon from "@mui/icons-material/ChildCare";
+import CloseIcon from "@mui/icons-material/Close";
+import CoffeeIcon from "@mui/icons-material/Coffee";
+import DarkModeIcon from "@mui/icons-material/DarkMode";
+import ErrorIcon from "@mui/icons-material/Error";
+import LightModeIcon from "@mui/icons-material/LightMode";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -7,17 +14,6 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Label } from '@/components/ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { 
-  Utensils, 
-  Moon, 
-  Baby, 
-  Check, 
-  X,
-  AlertCircle,
-  Coffee,
-  Sun,
-  Sunset
-} from 'lucide-react';
 import { format } from 'date-fns';
 import { ErrorState } from "@/components/shared/ErrorState";
 import {
@@ -59,18 +55,18 @@ const MealsNaps: React.FC = () => {
   );
 
   const mealTypes = [
-    { value: 'breakfast', label: 'Breakfast', icon: Coffee, time: '8:00 AM' },
-    { value: 'morning_snack', label: 'Morning Snack', icon: Sun, time: '10:30 AM' },
+    { value: 'breakfast', label: 'Breakfast', icon: CoffeeIcon, time: '8:00 AM' },
+    { value: 'morning_snack', label: 'Morning Snack', icon: LightModeIcon, time: '10:30 AM' },
     { value: 'lunch', label: 'Lunch', icon: Utensils, time: '12:00 PM' },
     { value: 'afternoon_snack', label: 'Afternoon Snack', icon: Sunset, time: '2:30 PM' }
   ];
 
   const ateAmounts = [
-    { value: 'all', label: 'Ate All', icon: Check, color: 'bg-green-100 text-green-700' },
-    { value: 'most', label: 'Ate Most', icon: Check, color: 'bg-lime-100 text-lime-700' },
-    { value: 'some', label: 'Ate Some', icon: AlertCircle, color: 'bg-yellow-100 text-yellow-700' },
-    { value: 'little', label: 'Ate Little', icon: AlertCircle, color: 'bg-orange-100 text-orange-700' },
-    { value: 'none', label: 'Did Not Eat', icon: X, color: 'bg-red-100 text-red-700' }
+    { value: 'all', label: 'Ate All', icon: CheckIcon, color: 'bg-green-100 text-green-700' },
+    { value: 'most', label: 'Ate Most', icon: CheckIcon, color: 'bg-lime-100 text-lime-700' },
+    { value: 'some', label: 'Ate Some', icon: ErrorIcon, color: 'bg-yellow-100 text-yellow-700' },
+    { value: 'little', label: 'Ate Little', icon: ErrorIcon, color: 'bg-orange-100 text-orange-700' },
+    { value: 'none', label: 'Did Not Eat', icon: CloseIcon, color: 'bg-red-100 text-red-700' }
   ];
 
   const napQualities = [
@@ -112,7 +108,7 @@ const MealsNaps: React.FC = () => {
                   variant={selectedChild === child.id ? 'default' : 'outline'}
                   onClick={() => setSelectedChild(child.id)}
                 >
-                  <Baby className="mr-2 h-4 w-4" />
+                  <ChildCareIcon className="mr-2 h-4 w-4" />
                   {child.first_name} {child.last_name}
                 </Button>
               ))}
@@ -128,7 +124,7 @@ const MealsNaps: React.FC = () => {
                 Meals
               </TabsTrigger>
               <TabsTrigger value="naps" className="flex items-center gap-2">
-                <Moon className="h-4 w-4" />
+                <DarkModeIcon className="h-4 w-4" />
                 Naps
               </TabsTrigger>
             </TabsList>
@@ -244,7 +240,7 @@ const MealsNaps: React.FC = () => {
                       {napLogs.map((nap, index) => (
                         <div key={nap.id} className="flex items-center justify-between p-3 bg-purple-50 rounded-lg">
                           <div className="flex items-center gap-3">
-                            <Moon className="h-5 w-5 text-purple-500" />
+                            <DarkModeIcon className="h-5 w-5 text-purple-500" />
                             <div>
                               <p className="font-medium">
                                 {nap.start_time} - {nap.end_time || 'ongoing'}

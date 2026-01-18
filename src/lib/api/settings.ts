@@ -414,3 +414,28 @@ export async function fetchCountries(): Promise<CountryPreset[]> {
   return data;
 }
 
+
+// ============================================================================
+// SYSTEM SETTINGS (Direct DB Access - Temporary)
+// ============================================================================
+
+import { supabase } from "@/integrations/supabase/client";
+
+/**
+ * Upsert a system setting.
+ */
+export async function upsertSystemSetting(
+  tenantId: string,
+  key: string,
+  value: Record<string, unknown>
+): Promise<void> {
+  const { error } = await supabase
+    .from("system_settings")
+    .upsert({
+      setting_key: key,
+      setting_value: value,
+      tenant_id: tenantId,
+    } as unknown as { setting_key: string; setting_value: unknown; tenant_id: string });
+
+  if (error) throw error;
+}

@@ -1,4 +1,12 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
+import AccessTimeIcon from "@mui/icons-material/AccessTime";
+import AddIcon from "@mui/icons-material/Add";
+import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import ChildCareIcon from "@mui/icons-material/ChildCare";
+import ErrorIcon from "@mui/icons-material/Error";
+import SearchIcon from "@mui/icons-material/Search";
+import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import { ErrorState } from "@/components/shared/ErrorState";
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/contexts/AuthContext';
@@ -10,16 +18,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
-import { 
-  Baby, 
-  Plus, 
-  Calendar,
-  Clock,
-  TrendingUp,
-  CheckCircle2,
-  AlertCircle,
-  Search
-} from 'lucide-react';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
 import { fetchToiletTrainingLogs, recordToiletTrainingLog } from '@/lib/api/institution';
@@ -95,7 +93,7 @@ const ToiletTraining: React.FC = () => {
       <div className="flex flex-col md:flex-row md:items-center md:justify-between">
         <div>
           <h1 className="text-3xl font-bold tracking-tight flex items-center gap-2">
-            <Baby className="h-8 w-8 text-green-500" />
+            <ChildCareIcon className="h-8 w-8 text-green-500" />
             Toilet Training Tracker
           </h1>
           <p className="text-muted-foreground">
@@ -150,7 +148,7 @@ const ToiletTraining: React.FC = () => {
                   className="h-24 flex flex-col gap-2 bg-blue-50 hover:bg-blue-100 border-blue-200"
                   onClick={() => handleQuickLog('potty_attempt', 'caregiver')}
                 >
-                  <Clock className="h-6 w-6 text-blue-600" />
+                  <AccessTimeIcon className="h-6 w-6 text-blue-600" />
                   <span className="text-sm">Potty Attempt</span>
                   <span className="text-xs text-muted-foreground">Caregiver prompted</span>
                 </Button>
@@ -159,7 +157,7 @@ const ToiletTraining: React.FC = () => {
                   className="h-24 flex flex-col gap-2 bg-green-50 hover:bg-green-100 border-green-200"
                   onClick={() => handleQuickLog('success', 'child')}
                 >
-                  <CheckCircle2 className="h-6 w-6 text-green-600" />
+                  <CheckCircleIcon className="h-6 w-6 text-green-600" />
                   <span className="text-sm">Success!</span>
                   <span className="text-xs text-muted-foreground">Child initiated</span>
                 </Button>
@@ -168,7 +166,7 @@ const ToiletTraining: React.FC = () => {
                   className="h-24 flex flex-col gap-2 bg-green-50 hover:bg-green-100 border-green-200"
                   onClick={() => handleQuickLog('success', 'caregiver')}
                 >
-                  <CheckCircle2 className="h-6 w-6 text-green-600" />
+                  <CheckCircleIcon className="h-6 w-6 text-green-600" />
                   <span className="text-sm">Success!</span>
                   <span className="text-xs text-muted-foreground">Caregiver prompted</span>
                 </Button>
@@ -177,7 +175,7 @@ const ToiletTraining: React.FC = () => {
                   className="h-24 flex flex-col gap-2 bg-orange-50 hover:bg-orange-100 border-orange-200"
                   onClick={() => handleQuickLog('accident', 'child')}
                 >
-                  <AlertCircle className="h-6 w-6 text-orange-600" />
+                  <ErrorIcon className="h-6 w-6 text-orange-600" />
                   <span className="text-sm">Accident</span>
                   <span className="text-xs text-muted-foreground">It happens!</span>
                 </Button>
@@ -231,7 +229,7 @@ const ToiletTraining: React.FC = () => {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <Calendar className="h-5 w-5" />
+                <CalendarTodayIcon className="h-5 w-5" />
                 Today's Log
               </CardTitle>
               <CardDescription>{format(new Date(selectedDate), 'EEEE, MMMM d, yyyy')}</CardDescription>

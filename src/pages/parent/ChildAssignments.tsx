@@ -34,7 +34,7 @@ import {
 } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Progress } from "@/components/ui/progress";
-import { supabase } from "@/integrations/supabase/client";
+import { studentPortalService } from "@/lib/api/student-portal";
 import { useQuery } from "@tanstack/react-query";
 import type { SubmissionStatus } from "@/types/database";
 
@@ -57,39 +57,7 @@ export default function ChildAssignments() {
     queryKey: ["parent-children", user?.id],
     queryFn: async () => {
       if (!user?.id) return [];
-
-      const { data, error } = await supabase
-        .from("parent_student_links")
-        .select(
-          `
-          student:students(
-            id,
-            admission_number,
-            profile:profiles(id, full_name)
-          )
-        `
-        )
-        .eq("parent_id", user.id)
-        .eq("status", "active");
-
-      if (error) throw error;
-
-      return data
-        ?.filter((d) => d.student)
-        .map((d) => {
-          const student = d.student as
-            | {
-                id: string;
-                admission_number?: string;
-                profile?: { id?: string; full_name?: string };
-              }
-            | undefined;
-          return {
-            id: student?.id ?? "",
-            full_name: student?.profile?.full_name || "Unknown",
-            admission_number: student?.admission_number,
-          };
-        }) as ChildInfo[];
+      return studentPortalService.getParentChildren(user.id);
     },
     enabled: !!user?.id,
   });

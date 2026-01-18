@@ -1,4 +1,10 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
+import AddIcon from "@mui/icons-material/Add";
+import AutoAwesomeIcon from "@mui/icons-material/AutoAwesome";
+import CameraAltIcon from "@mui/icons-material/CameraAlt";
+import PaletteIcon from "@mui/icons-material/Palette";
+import PeopleIcon from "@mui/icons-material/People";
+import TimelineIcon from "@mui/icons-material/Timeline";
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/contexts/AuthContext';
@@ -10,15 +16,6 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { 
-  Palette, 
-  Plus, 
-  Music,
-  Users,
-  Sparkles,
-  Activity,
-  Camera
-} from 'lucide-react';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
 import {
@@ -105,14 +102,14 @@ const ActivityAssessment: React.FC = () => {
 
   // Activity types
   const activityTypes = [
-    { value: 'all', label: 'All Activities', icon: Sparkles },
-    { value: 'play', label: 'Play-Based', icon: Users },
-    { value: 'art', label: 'Art & Craft', icon: Palette },
+    { value: 'all', label: 'All Activities', icon: AutoAwesomeIcon },
+    { value: 'play', label: 'Play-Based', icon: PeopleIcon },
+    { value: 'art', label: 'Art & Craft', icon: PaletteIcon },
     { value: 'music', label: 'Music & Movement', icon: Music },
-    { value: 'sensory', label: 'Sensory Play', icon: Activity },
-    { value: 'social', label: 'Social Skills', icon: Users },
-    { value: 'cognitive', label: 'Cognitive', icon: Sparkles },
-    { value: 'language', label: 'Language', icon: Activity }
+    { value: 'sensory', label: 'Sensory Play', icon: TimelineIcon },
+    { value: 'social', label: 'Social Skills', icon: PeopleIcon },
+    { value: 'cognitive', label: 'Cognitive', icon: AutoAwesomeIcon },
+    { value: 'language', label: 'Language', icon: TimelineIcon }
   ];
 
   const getEngagementColor = (level: string) => {
@@ -136,7 +133,7 @@ const ActivityAssessment: React.FC = () => {
       <div className="flex flex-col md:flex-row md:items-center md:justify-between">
         <div>
           <h1 className="text-3xl font-bold tracking-tight flex items-center gap-2">
-            <Palette className="h-8 w-8 text-purple-500" />
+            <PaletteIcon className="h-8 w-8 text-purple-500" />
             Activity-Based Assessment
           </h1>
           <p className="text-muted-foreground">
@@ -144,7 +141,7 @@ const ActivityAssessment: React.FC = () => {
           </p>
         </div>
         <Button onClick={() => setIsRecordDialogOpen(true)}>
-          <Plus className="mr-2 h-4 w-4" />
+          <AddIcon className="mr-2 h-4 w-4" />
           Record Activity
         </Button>
       </div>
@@ -270,7 +267,7 @@ const ActivityAssessment: React.FC = () => {
                   )}
                   <div className="flex gap-2 pt-2">
                     <Button variant="outline" size="sm" className="flex-1">
-                      <Camera className="h-4 w-4 mr-1" />
+                      <CameraAltIcon className="h-4 w-4 mr-1" />
                       Add Photo
                     </Button>
                     <Button variant="outline" size="sm" className="flex-1">

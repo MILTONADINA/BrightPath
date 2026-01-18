@@ -1,7 +1,5 @@
 import { useState } from "react";
 import AddIcon from "@mui/icons-material/Add";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -10,10 +8,14 @@ import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/useToast";
+import {
+  useTenantsList,
+  useContractOverridesByTenant,
+  useCreateContractOverride,
+} from "@/hooks/useContractOverrides";
 
 export default function ContractOverrides() {
   const { toast } = useToast();
-  const queryClient = useQueryClient();
   const [selectedTenant, setSelectedTenant] = useState("");
   const [formData, setFormData] = useState({
     featureKey: "",
@@ -23,90 +25,58 @@ export default function ContractOverrides() {
     expiresAt: "",
   });
 
-  const { data: tenants } = useQuery({
-    queryKey: ["all-tenants"],
-    queryFn: async () => {
-      const { data } = await supabase.from("tenants").select("id, name");
-      return data || [];
-    },
-  });
+  // Use hooks instead of direct Supabase calls
+  const { data: tenants } = useTenantsList();
+  const { data: overrides } = useContractOverridesByTenant(selectedTenant);
+  const createOverrideMutation = useCreateContractOverride();
 
-  const { data: overrides } = useQuery({
-    queryKey: ["contract-overrides", selectedTenant],
-    queryFn: async () => {
-      if (!selectedTenant) return [];
-      const { data } = await supabase
-        .from("contract_overrides")
-        .select("id, tenant_id, feature_key, override_value, is_enabled, reason, created_by, expires_at, created_at, updated_at")
-        .eq("tenant_id", selectedTenant);
-      return data || [];
-    },
-    enabled: !!selectedTenant,
-  });
-
-  const createOverride = useMutation({
-    mutationFn: async () => {
-      const { data: { user }, error: authError } = await supabase.auth.getUser();
-      if (authError || !user) {
-        throw new Error("Authentication required");
-      }
-
-      if (!selectedTenant) {
-        throw new Error("Please select a tenant");
-      }
-
-      if (!formData.featureKey?.trim()) {
-        throw new Error("Feature key is required");
-      }
-
-      const overrideValue = formData.overrideValue?.trim()
-        ? parseInt(formData.overrideValue.trim(), 10)
-        : null;
-
-      if (formData.overrideValue?.trim() && (isNaN(overrideValue!) || overrideValue! < 0)) {
-        throw new Error("Override value must be a positive number");
-      }
-
-      const { error, data } = await supabase.from("contract_overrides").insert({
-        tenant_id: selectedTenant,
-        feature_key: formData.featureKey.trim(),
-        is_enabled: formData.isEnabled,
-        override_value: overrideValue,
-        reason: formData.reason?.trim() || null,
-        expires_at: formData.expiresAt || null,
-        created_by: user.id,
-      }).select();
-
-      if (error) {
-        if (error.code === "23505") {
-          throw new Error("An override for this feature already exists for this tenant");
-        }
-        throw error;
-      }
-
-      if (!data || data.length === 0) {
-        throw new Error("Failed to create override - no data returned");
-      }
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["contract-overrides"] });
-      toast({ title: "Override created successfully" });
-      setFormData({
-        featureKey: "",
-        isEnabled: true,
-        overrideValue: "",
-        reason: "",
-        expiresAt: "",
-      });
-    },
-    onError: (error: Error) => {
+  const handleCreateOverride = () => {
+    if (!selectedTenant) {
       toast({
-        title: "Failed to create override",
-        description: error.message,
+        title: "Please select a tenant",
         variant: "destructive",
       });
-    },
-  });
+      return;
+    }
+
+    if (!formData.featureKey?.trim()) {
+      toast({
+        title: "Feature key is required",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    const overrideValue = formData.overrideValue?.trim()
+      ? parseInt(formData.overrideValue.trim(), 10)
+      : null;
+
+    if (formData.overrideValue?.trim() && (isNaN(overrideValue!) || overrideValue! < 0)) {
+      toast({
+        title: "Override value must be a positive number",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    createOverrideMutation.mutate({
+      tenant_id: selectedTenant,
+      feature_key: formData.featureKey.trim(),
+      is_enabled: formData.isEnabled,
+      override_value: overrideValue,
+      reason: formData.reason?.trim() || null,
+      expires_at: formData.expiresAt || null,
+    });
+
+    // Reset form on success
+    setFormData({
+      featureKey: "",
+      isEnabled: true,
+      overrideValue: "",
+      reason: "",
+      expiresAt: "",
+    });
+  };
 
   return (
     <div className="space-y-6">
@@ -205,8 +175,8 @@ export default function ContractOverrides() {
               </div>
 
               <Button
-                onClick={() => createOverride.mutate()}
-                disabled={createOverride.isPending || !formData.featureKey}
+                onClick={handleCreateOverride}
+                disabled={createOverrideMutation.isPending || !formData.featureKey}
               >
                 <AddIcon className="mr-2 h-4 w-4" />
                 Create Override

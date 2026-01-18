@@ -1,22 +1,19 @@
-import React from 'react';
+﻿import React from 'react';
+import AssignmentIcon from "@mui/icons-material/Assignment";
+import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
+import ChatIcon from "@mui/icons-material/Chat";
+import ChildCareIcon from "@mui/icons-material/ChildCare";
+import DarkModeIcon from "@mui/icons-material/DarkMode";
+import FavoriteIcon from "@mui/icons-material/Favorite";
+import PeopleIcon from "@mui/icons-material/People";
+import StarIcon from "@mui/icons-material/Star";
+import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import { useAuth } from '@/contexts/AuthContext';
 import { useECDChildren, useDailyReportStats, useECDAttendanceToday, useECDSchedule } from '@/hooks/usePreprimary';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { 
-  Baby, 
-  Heart, 
-  Utensils, 
-  Moon, 
-  ClipboardList, 
-  Users, 
-  TrendingUp,
-  Calendar,
-  MessageSquare,
-  Star
-} from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { format } from 'date-fns';
 import { LoadingSpinner } from '@/components/shared/LoadingSpinner';
@@ -53,14 +50,14 @@ const ECDDashboard: React.FC = () => {
     { 
       title: 'Children Present', 
       value: `${classStats?.presentToday || 0}/${classStats?.totalChildren || 0}`,
-      icon: Users,
+      icon: PeopleIcon,
       color: 'text-blue-500',
       bgColor: 'bg-blue-50'
     },
     { 
       title: 'Daily Reports', 
       value: `${reportStats?.completed || 0} completed`,
-      icon: ClipboardList,
+      icon: AssignmentIcon,
       color: 'text-green-500',
       bgColor: 'bg-green-50',
       badge: reportStats?.pending ? `${reportStats.pending} pending` : undefined
@@ -75,7 +72,7 @@ const ECDDashboard: React.FC = () => {
     { 
       title: 'Nap Time', 
       value: '1:00 - 2:30 PM',
-      icon: Moon,
+      icon: DarkModeIcon,
       color: 'text-purple-500',
       bgColor: 'bg-purple-50'
     }
@@ -89,12 +86,12 @@ const ECDDashboard: React.FC = () => {
 
   // Quick actions
   const quickActions = [
-    { label: 'Mark Attendance', href: '/attendance/mark', icon: Users },
+    { label: 'Mark Attendance', href: '/attendance/mark', icon: PeopleIcon },
     { label: 'Log Meals', href: '/preprimary/meals', icon: Utensils },
-    { label: 'Record Milestones', href: '/preprimary/milestones', icon: Star },
-    { label: 'Daily Reports', href: '/preprimary/daily-reports', icon: ClipboardList },
-    { label: 'Nap Tracking', href: '/preprimary/naps', icon: Moon },
-    { label: 'Message Parents', href: '/messaging', icon: MessageSquare }
+    { label: 'Record Milestones', href: '/preprimary/milestones', icon: StarIcon },
+    { label: 'Daily Reports', href: '/preprimary/daily-reports', icon: AssignmentIcon },
+    { label: 'Nap Tracking', href: '/preprimary/naps', icon: DarkModeIcon },
+    { label: 'Message Parents', href: '/messaging', icon: ChatIcon }
   ];
 
   // Default schedule as fallback
@@ -140,7 +137,7 @@ const ECDDashboard: React.FC = () => {
         <div className="flex flex-col md:flex-row md:items-center md:justify-between">
           <div>
             <h1 className="text-3xl font-bold tracking-tight flex items-center gap-2">
-              <Baby className="h-8 w-8 text-pink-500" />
+              <ChildCareIcon className="h-8 w-8 text-pink-500" />
               ECD Dashboard
             </h1>
             <p className="text-muted-foreground">
@@ -150,13 +147,13 @@ const ECDDashboard: React.FC = () => {
           <div className="mt-4 md:mt-0 flex gap-2">
             <Button variant="outline" asChild>
               <Link to="/preprimary/daily-reports">
-                <ClipboardList className="mr-2 h-4 w-4" />
+                <AssignmentIcon className="mr-2 h-4 w-4" />
                 Create Daily Report
               </Link>
             </Button>
             <Button asChild>
               <Link to="/preprimary/milestones">
-                <Star className="mr-2 h-4 w-4" />
+                <StarIcon className="mr-2 h-4 w-4" />
                 Record Milestone
               </Link>
             </Button>
@@ -189,7 +186,7 @@ const ECDDashboard: React.FC = () => {
           <Card className="lg:col-span-2">
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <Calendar className="h-5 w-5" />
+                <CalendarTodayIcon className="h-5 w-5" />
                 Today's Schedule
               </CardTitle>
               <CardDescription>Daily activities and learning time</CardDescription>
@@ -250,7 +247,7 @@ const ECDDashboard: React.FC = () => {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <TrendingUp className="h-5 w-5" />
+              <TrendingUpIcon className="h-5 w-5" />
               Developmental Domains
             </CardTitle>
             <CardDescription>Track progress across key development areas</CardDescription>
@@ -316,7 +313,7 @@ const ECDDashboard: React.FC = () => {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <Heart className="h-5 w-5 text-pink-500" />
+              <FavoriteIcon className="h-5 w-5 text-pink-500" />
               Recent Activity
             </CardTitle>
           </CardHeader>
@@ -334,10 +331,10 @@ const ECDDashboard: React.FC = () => {
                     activity.type === 'meal' ? 'bg-orange-100' :
                     activity.type === 'toilet' ? 'bg-green-100' : 'bg-blue-100'
                   }`}>
-                    {activity.type === 'milestone' ? <Star className="h-4 w-4 text-yellow-600" /> :
+                    {activity.type === 'milestone' ? <StarIcon className="h-4 w-4 text-yellow-600" /> :
                      activity.type === 'meal' ? <Utensils className="h-4 w-4 text-orange-600" /> :
-                     activity.type === 'toilet' ? <Baby className="h-4 w-4 text-green-600" /> :
-                     <ClipboardList className="h-4 w-4 text-blue-600" />}
+                     activity.type === 'toilet' ? <ChildCareIcon className="h-4 w-4 text-green-600" /> :
+                     <AssignmentIcon className="h-4 w-4 text-blue-600" />}
                   </div>
                   <div className="flex-1">
                     <p className="font-medium">{activity.child}</p>

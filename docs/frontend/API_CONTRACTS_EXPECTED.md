@@ -1,108 +1,90 @@
 # API Contracts Expected
 
-> **Last Updated:** 2026-01-08  
-> **Purpose:** Documents API endpoints the frontend expects but may not yet exist in backend
+> Last Updated: 2026-01-17
 
----
+## API Architecture
 
-## Missing API Endpoints
+The frontend expects a REST API at `VITE_API_URL` (default: `/api`).
 
-### 1. Student Clubs (JSS)
-**Used by:** `src/pages/jss/ClubsManagement.tsx`
+**Client**: `@/lib/api/backendApi.ts` (axios wrapper)
+**Resources**: `@/lib/api/index.ts` (typed CRUD helpers)
 
-| Endpoint | Method | Status |
-|----------|--------|--------|
-| `/institution/clubs` | GET | ✅ Exists (`fetchStudentClubs`) |
-| `/institution/clubs` | POST | ❌ Missing |
-| `/institution/clubs/:id` | PUT | ❌ Missing |
-| `/institution/clubs/:id` | DELETE | ❌ Missing |
-| `/institution/memberships` | GET | ✅ Exists (`fetchClubMemberships`) |
-| `/institution/memberships` | POST | ✅ Exists (`joinClub`) |
+## Core Endpoints
 
-**Expected Create Payload:**
-```typescript
+### Academic Years
+| Method | Endpoint | Request | Response |
+|--------|----------|---------|----------|
+| GET | `/academics/years` | - | `AcademicYear[]` |
+| POST | `/academics/years` | `CreateAcademicYear` | `AcademicYear` |
+| PATCH | `/academics/years/:id` | `UpdateAcademicYear` | `AcademicYear` |
+| DELETE | `/academics/years/:id` | - | `void` |
+
+### Terms
+| Method | Endpoint | Request | Response |
+|--------|----------|---------|----------|
+| GET | `/academics/terms` | `?yearId=` | `Term[]` |
+| POST | `/academics/terms` | `CreateTerm` | `Term` |
+
+### Students
+| Method | Endpoint | Request | Response |
+|--------|----------|---------|----------|
+| GET | `/students` | `?limit=&offset=` | `Student[]` |
+| GET | `/students/:id` | - | `Student` |
+| POST | `/students` | `CreateStudentInput` | `Student` |
+| PATCH | `/students/:id` | `UpdateStudentInput` | `Student` |
+| DELETE | `/students/:id` | - | `void` |
+
+### Assessments
+| Method | Endpoint | Request | Response |
+|--------|----------|---------|----------|
+| GET | `/assessments` | `?termId=&type=` | `Assessment[]` |
+| POST | `/assessments` | `CreateAssessment` | `Assessment` |
+| PATCH | `/assessments/:id` | `UpdateAssessment` | `Assessment` |
+
+### Grades
+| Method | Endpoint | Request | Response |
+|--------|----------|---------|----------|
+| GET | `/grades` | `?studentId=&assessmentId=` | `Grade[]` |
+| POST | `/grades` | `CreateGrade` | `Grade` |
+| POST | `/grades/bulk` | `{ grades: CreateGrade[] }` | `Grade[]` |
+
+### Attendance
+| Method | Endpoint | Request | Response |
+|--------|----------|---------|----------|
+| GET | `/attendance/sessions` | `?date=&classId=` | `AttendanceSession[]` |
+| POST | `/attendance/sessions` | `CreateSession` | `AttendanceSession` |
+| POST | `/attendance/records` | `CreateRecord[]` | `AttendanceRecord[]` |
+
+### Finance
+| Method | Endpoint | Request | Response |
+|--------|----------|---------|----------|
+| GET | `/finance/invoices` | `?studentId=&status=` | `Invoice[]` |
+| POST | `/finance/invoices` | `CreateInvoice` | `Invoice` |
+| GET | `/finance/payments` | `?invoiceId=` | `Payment[]` |
+| POST | `/finance/payments` | `CreatePayment` | `Payment` |
+
+## Authentication
+
+All endpoints require `Authorization: Bearer <jwt>` header.
+Tenant context is derived from JWT claims.
+
+## Error Response Format
+
+```json
 {
-  tenant_id: string;
-  name: string;
-  category: 'academic' | 'sports' | 'arts' | 'service' | 'tech' | 'other';
-  description?: string;
-  meeting_schedule?: string;
-  patron_id?: string;
+  "error": {
+    "code": "VALIDATION_ERROR",
+    "message": "Description",
+    "details": {}
+  }
 }
 ```
 
----
+## Type Definitions
 
-### 2. Course Registration (Tertiary)
-**Used by:** `src/pages/tertiary/CourseRegistration.tsx`
-
-| Endpoint | Method | Status |
-|----------|--------|--------|
-| `/course-offerings` | GET | ✅ Exists (`useCourseOfferings`) |
-| `/student-enrollments/:studentId` | GET | ✅ Exists (`useStudentEnrollments`) |
-| `/course-registrations` | POST | ❌ Missing |
-| `/course-registrations/:id` | DELETE | ❌ Missing (drop course) |
-
-**Expected Create Payload:**
-```typescript
-{
-  student_id: string;
-  course_offering_id: string;
-  semester: string;
-}
-```
-
----
-
-### 3. Subject Combination Creation (Secondary)
-**Used by:** `src/pages/secondary/SubjectCombinations.tsx`
-
-| Endpoint | Method | Status |
-|----------|--------|--------|
-| `/institution/subject-combinations` | GET | ✅ Exists (`fetchSubjectCombinations`) |
-| `/institution/subject-combinations` | POST | ❌ Missing |
-
-**Expected Create Payload:**
-```typescript
-{
-  tenant_id: string;
-  name: string;
-  code: string;
-  stream: 'science' | 'arts' | 'commerce' | 'technical';
-  compulsory_subjects: string[];
-  elective_subjects: string[];
-}
-```
-
----
-
-## Existing API Coverage (Working)
-
-| Module | Endpoints | Status |
-|--------|-----------|--------|
-| Homework (Primary) | CRUD | ✅ Complete |
-| Industry Attachments (TVET) | CRUD | ✅ Complete |
-| Development Milestones (PrePrimary) | CRUD | ✅ Complete |
-| Reading Levels (Primary) | GET | ✅ Complete |
-| BECE Prep Modules (JSS) | GET | ✅ Complete |
-| School Stats | GET | ✅ Complete |
-| Academic Structure | CRUD | ✅ Complete |
-| Attendance | CRUD | ✅ Complete |
-| Finances | CRUD | ✅ Complete |
-| VC Dashboard (University) | GET | ✅ Complete |
-
----
-
-## Analytics Pages (Sample Data Pattern)
-
-The following pages display sample/demo data which is appropriate for analytics visualizations. These would require dedicated analytics endpoints to show real data:
-
-| Page | Current State | Backend Needed |
-|------|---------------|----------------|
-| KCSEAnalytics | Sample data in component | `GET /analytics/kcse/:year` |
-| Grade Distribution | Sample data | `GET /analytics/grades` |
-| Subject Performance | Sample data | `GET /analytics/subjects` |
-
-> [!NOTE]
-> Analytics pages with sample data are valid for demos and staging environments. Backend analytics endpoints can be prioritized based on customer needs.
-
+Types are in `@/types/models.ts`:
+- `AcademicYear`, `Term`, `School`
+- `Student`, `ClassSection`, `Course`
+- `Assessment`, `Grade`
+- `AttendanceSession`, `AttendanceRecord`
+- `Invoice`, `Payment`

@@ -1,23 +1,20 @@
-import React from 'react';
+﻿import React from 'react';
+import BarChartIcon from "@mui/icons-material/BarChart";
+import BusinessIcon from "@mui/icons-material/Business";
+import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
+import EmojiEventsIcon from "@mui/icons-material/EmojiEvents";
+import GpsFixedIcon from "@mui/icons-material/GpsFixed";
+import MenuBookIcon from "@mui/icons-material/MenuBook";
+import PeopleIcon from "@mui/icons-material/People";
+import SchoolIcon from "@mui/icons-material/School";
+import TrendingUpIcon from "@mui/icons-material/TrendingUp";
+import WorkIcon from "@mui/icons-material/Work";
 import { useAuth } from '@/contexts/AuthContext';
 import { useSchoolStats } from '@/hooks/useSchoolStats';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { 
-  GraduationCap, 
-  Users, 
-  BookOpen, 
-  Award,
-  TrendingUp,
-  Calendar,
-  Briefcase,
-  Building2,
-  BarChart3,
-  Target,
-  School
-} from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { format } from 'date-fns';
 import { ErrorState } from "@/components/shared/ErrorState";
@@ -54,28 +51,28 @@ const SecondaryPrincipalDashboard: React.FC = () => {
     { 
       title: 'Total Students', 
       value: schoolStats?.totalStudents || 0,
-      icon: Users,
+      icon: PeopleIcon,
       color: 'text-blue-500',
       bgColor: 'bg-blue-50'
     },
     { 
       title: 'Teaching Staff', 
       value: schoolStats?.totalStaff || 0,
-      icon: GraduationCap,
+      icon: SchoolIcon,
       color: 'text-green-500',
       bgColor: 'bg-green-50'
     },
     { 
       title: 'Mean Grade', 
       value: '-',
-      icon: Award,
+      icon: EmojiEventsIcon,
       color: 'text-purple-500',
       bgColor: 'bg-purple-50'
     },
     { 
       title: 'Uni. Admissions', 
       value: '0%',
-      icon: Building2,
+      icon: BusinessIcon,
       color: 'text-orange-500',
       bgColor: 'bg-orange-50'
     }
@@ -99,12 +96,12 @@ const SecondaryPrincipalDashboard: React.FC = () => {
 
   // Quick actions
   const quickActions = [
-    { label: 'Subject Combinations', href: '/secondary/combinations', icon: BookOpen },
-    { label: 'Form Streaming', href: '/secondary/streaming', icon: BarChart3 },
-    { label: 'University Apps', href: '/secondary/university', icon: Building2 },
-    { label: 'KCSE Analytics', href: '/secondary/kcse', icon: TrendingUp },
-    { label: 'Career Counseling', href: '/secondary/careers', icon: Briefcase },
-    { label: 'Prefect Board', href: '/secondary/prefects', icon: Award }
+    { label: 'Subject Combinations', href: '/secondary/combinations', icon: MenuBookIcon },
+    { label: 'Form Streaming', href: '/secondary/streaming', icon: BarChartIcon },
+    { label: 'University Apps', href: '/secondary/university', icon: BusinessIcon },
+    { label: 'KCSE Analytics', href: '/secondary/kcse', icon: TrendingUpIcon },
+    { label: 'Career Counseling', href: '/secondary/careers', icon: WorkIcon },
+    { label: 'Prefect Board', href: '/secondary/prefects', icon: EmojiEventsIcon }
   ];
 
   // University application stats (simulated)
@@ -122,7 +119,7 @@ const SecondaryPrincipalDashboard: React.FC = () => {
       <div className="flex flex-col md:flex-row md:items-center md:justify-between">
         <div>
           <h1 className="text-3xl font-bold tracking-tight flex items-center gap-2">
-            <School className="h-8 w-8 text-primary" />
+            <SchoolIcon className="h-8 w-8 text-primary" />
             Secondary School Dashboard
           </h1>
           <p className="text-muted-foreground">
@@ -132,13 +129,13 @@ const SecondaryPrincipalDashboard: React.FC = () => {
         <div className="mt-4 md:mt-0 flex gap-2">
           <Button variant="outline" asChild>
             <Link to="/secondary/kcse">
-              <Target className="mr-2 h-4 w-4" />
+              <GpsFixedIcon className="mr-2 h-4 w-4" />
               KCSE Prep
             </Link>
           </Button>
           <Button asChild>
             <Link to="/secondary/university">
-              <Building2 className="mr-2 h-4 w-4" />
+              <BusinessIcon className="mr-2 h-4 w-4" />
               University Apps
             </Link>
           </Button>
@@ -174,7 +171,7 @@ const SecondaryPrincipalDashboard: React.FC = () => {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <BookOpen className="h-5 w-5" />
+                <MenuBookIcon className="h-5 w-5" />
                 Subject Combinations
               </CardTitle>
               <CardDescription>Student distribution by subject stream</CardDescription>
@@ -202,7 +199,7 @@ const SecondaryPrincipalDashboard: React.FC = () => {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <TrendingUp className="h-5 w-5" />
+                <TrendingUpIcon className="h-5 w-5" />
                 Form Performance
               </CardTitle>
             </CardHeader>
@@ -233,7 +230,7 @@ const SecondaryPrincipalDashboard: React.FC = () => {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <Building2 className="h-5 w-5" />
+                <BusinessIcon className="h-5 w-5" />
                 University Application Tracker
               </CardTitle>
               <CardDescription>Form 4 students' university applications</CardDescription>
@@ -316,7 +313,7 @@ const SecondaryPrincipalDashboard: React.FC = () => {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <Calendar className="h-5 w-5" />
+                <CalendarTodayIcon className="h-5 w-5" />
                 Upcoming Events
               </CardTitle>
             </CardHeader>

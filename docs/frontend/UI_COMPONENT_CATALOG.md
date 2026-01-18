@@ -1,98 +1,87 @@
 # UI Component Catalog
 
-> **Last Updated:** 2026-01-08
+> Last Updated: 2026-01-17
 
----
+## UI Primitives (`src/components/ui/`)
 
-## Navigation Components ✅
+60 base components from shadcn/ui:
 
-| Component | Location | Features |
-|-----------|----------|----------|
-| `AppSidebar` | `components/layout/` | RBAC-driven via `useRoleNavigation`, mobile Sheet, desktop icon-only |
-| `Breadcrumbs` | `components/layout/` | Auto-generated from pathname, accessible |
-| `IconSidebar` | `components/` | Alternative minimal sidebar |
+| Component | File | Purpose |
+|-----------|------|---------|
+| Button | `button.tsx` | Primary action trigger |
+| Card | `card.tsx` | Content container |
+| Dialog | `dialog.tsx` | Modal dialogs |
+| Table | `table.tsx` | Data tables |
+| Form | `form.tsx` | Form wrapper |
+| Input | `input.tsx` | Text input |
+| Select | `select.tsx` | Dropdown select |
+| Tabs | `tabs.tsx` | Tab navigation |
+| Accordion | `accordion.tsx` | Collapsible sections |
+| Alert | `alert.tsx` | Status messages |
+| Badge | `badge.tsx` | Status indicators |
+| Calendar | `calendar.tsx` | Date picker calendar |
+| Checkbox | `checkbox.tsx` | Boolean toggle |
+| Dropdown Menu | `dropdown-menu.tsx` | Context menus |
+| Popover | `popover.tsx` | Floating content |
+| Sheet | `sheet.tsx` | Slide-out panels |
+| Skeleton | `skeleton.tsx` | Loading placeholders |
+| Toast | `toast.tsx` | Notifications |
+| Tooltip | `tooltip.tsx` | Hover hints |
+| Pagination | `pagination.tsx` | Page navigation |
 
----
+## Shared Components (`src/components/shared/`)
 
-## Shared Components (41 total) ✅
+41 reusable application components:
 
-### Error Handling
-| Component | Purpose |
-|-----------|---------|
-| `ErrorState` | Base error display with retry |
-| `ErrorBoundary` | React error boundary |
-| `NetworkErrorState` | Network-specific preset |
-| `PermissionErrorState` | RBAC-specific preset |
+| Component | File | Purpose |
+|-----------|------|---------|
+| DataTable | `DataTable.tsx` | Data grid with sorting/filtering |
+| EmptyState | `EmptyState.tsx` | No data placeholder |
+| ErrorState | `ErrorState.tsx` | Error display |
+| ErrorBoundary | `ErrorBoundary.tsx` | Error catching wrapper |
+| LoadingSpinner | `LoadingSpinner.tsx` | Loading indicator |
+| PageHeader | `PageHeader.tsx` | Page title + breadcrumbs |
+| StatCard | `StatCard.tsx` | Dashboard metric card |
+| FilterPanel | `FilterPanel.tsx` | Search/filter sidebar |
+| ConfirmDialog | `ConfirmDialog.tsx` | Confirmation modal |
+| EntityDialog | `EntityDialog.tsx` | CRUD dialog wrapper |
+| EntityForm | `EntityForm.tsx` | Generic form builder |
+| ImportDialog | `ImportDialog.tsx` | CSV import modal |
+| ExportDataDialog | `ExportDataDialog.tsx` | Data export modal |
+| Wizard | `Wizard.tsx` | Multi-step form wizard |
+| QuickActions | `QuickActions.tsx` | Action button bar |
+| StatusBadge | `StatusBadge.tsx` | Status indicator |
+| SearchInput | `SearchInput.tsx` | Debounced search |
+| BaseDashboard | `BaseDashboard.tsx` | Dashboard layout template |
+| VirtualizedList | `VirtualizedList.tsx` | Virtualized scrolling |
 
-### Loading States
-| Component | Purpose |
-|-----------|---------|
-| `LoadingSpinner` | Simple spinner |
-| `Loading` | Full-page loading |
-| `LoadingSkeleton` | Content placeholder |
-| `SkeletonLoader` | Advanced skeleton |
+## Layout Components
 
-### Empty States
-| Component | Purpose |
-|-----------|---------|
-| `EmptyState` | Base empty with CTA |
-| `NoDataEmptyState` | "No X found" preset |
-| `SearchEmptyState` | No search results |
-| `PermissionEmptyState` | Access restricted |
+| Component | Location | Purpose |
+|-----------|----------|---------|
+| DashboardLayout | `DashboardLayout.tsx` | Main app layout |
+| AppSidebar | `AppSidebar.tsx` | Navigation sidebar |
+| ProtectedRoute | `ProtectedRoute.tsx` | Auth guard |
+| RBACRoute | `RBACRoute.tsx` | Role guard |
+| ErrorBoundary | `ErrorBoundary.tsx` | Error catching |
 
-### Forms & Wizards
-| Component | Purpose |
-|-----------|---------|
-| `EntityForm` | Standardized entity form |
-| `EntityDialog` | Form in dialog |
-| `FormPage` | Full-page form layout |
-| `SecureForm` | Form with validation |
-| `Wizard` | Multi-step with progress |
+## Usage Patterns
 
-### RBAC & Entitlements
-| Component | Purpose |
-|-----------|---------|
-| `LockedFeature` | Plan upgrade CTA |
-| `UsageGate` | Usage limit gating |
-| `QuotaWarning` | Quota alerts |
+### Data Table
+```tsx
+import { DataTable } from "@/components/shared/DataTable";
+<DataTable data={items} columns={columns} />
+```
 
-### Accessibility
-| Component | Purpose |
-|-----------|---------|
-| `AccessibleButton` | ARIA-compliant button |
-| All buttons | `touch-manipulation`, `min-h-[44px]` |
+### Empty/Loading/Error States
+```tsx
+import { EmptyState } from "@/components/shared/EmptyState";
+import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
+import { ErrorState } from "@/components/shared/ErrorState";
+```
 
----
-
-## Mobile Responsiveness Patterns ✅
-
-- Sheet sidebar on mobile, icon-only on desktop
-- `touch-manipulation` on interactive elements
-- `min-h-[44px]` touch targets (WCAG AA)
-- `sm:` breakpoint responsive classes
-- `useIsMobile()` hook for conditional rendering
-
----
-
-## RBAC Enforcement ✅
-
-1. **Route level**: `RBACRoute`, `ProtectedRoute` components
-2. **Navigation**: `useRoleNavigation()` filters by capabilities
-3. **Feature level**: `LockedFeature`, `UsageGate` components
-4. **API level**: Backend RLS policies
-
----
-
-## Quality Assessment
-
-| Category | Status | Notes |
-|----------|--------|-------|
-| Navigation | ✅ Complete | RBAC-driven, mobile-first |
-| Breadcrumbs | ✅ Complete | Auto-generated |
-| Loading | ✅ Complete | 4 components |
-| Errors | ✅ Complete | 4+ presets |
-| Empty States | ✅ Complete | 4 presets |
-| Forms/Wizards | ✅ Complete | 5 components |
-| RBAC | ✅ Complete | Multi-layer |
-| Mobile | ✅ Complete | Touch-optimized |
-| Accessibility | ✅ Basics | aria-labels, touch targets |
+### Wizard
+```tsx
+import { Wizard } from "@/components/shared/Wizard";
+<Wizard steps={steps} onComplete={handleComplete} />
+```

@@ -31,6 +31,7 @@ import { FcGoogle } from "react-icons/fc";
 import { FaMicrosoft, FaFacebook, FaXTwitter } from "react-icons/fa6";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/contexts/AuthContext";
+import { useInitializeTenant, useInitializeGroupTenant } from "@/hooks/useSetup";
 import { getCurrencyForCountry, getCountryPreset, getTimezoneForCountry } from "@/lib/constants/countryMappings";
 
 const createSignupSchema = (setupType: "standalone" | "group" | null) => {
@@ -76,6 +77,8 @@ function SchoolAdminSignup() {
   const { toast } = useToast();
   const { refreshUserData } = useAuth();
   const [searchParams] = useSearchParams();
+  const { mutateAsync: initializeTenant } = useInitializeTenant();
+  const { mutateAsync: initializeGroupTenant } = useInitializeGroupTenant();
 
   // Support URL parameter to set setup type (for testing/automation)
   const [setupType, setSetupType] = useState<"standalone" | "group" | null>(
@@ -276,41 +279,18 @@ function SchoolAdminSignup() {
 
       // Only initialize tenant for standalone schools
       // Group schools will go through organization setup flow
+      // Only initialize tenant for standalone schools
+      // Group schools will go through organization setup flow
       if (setupType === "standalone") {
-        // Note: RPC result data is not used directly - we verify setup via profile polling below
-        const { error: setupError } = await supabase.rpc(
-          "initialize_tenant_for_signup",
-          {
+        await initializeTenant({
             p_school_name: formData.schoolName,
             p_country_code: formData.country || "KE",
             p_currency: getCurrencyForCountry(formData.country || "KE"), // Auto-populated: supports all 54 African currencies
             p_school_type: formData.schoolType || "secondary",
             p_full_name: fullName,
             p_email: normalizedEmail,
-          }
-        );
-
-        if (setupError) throw setupError;
-
-        // Verify profile is set up before redirecting
-        // Wait for profile to be available with retry logic
-        // MAJOR-003 FIX: Increased timeout from 2s to 5s (25 retries * 200ms)
-        let retries = 0;
-        const maxRetries = 25;
-        while (retries < maxRetries) {
-          const { data: profileCheck } = await supabase
-            .from("profiles")
-            .select("tenant_id, school_id")
-            .eq("id", authData.user.id)
-            .maybeSingle();
-
-          if (profileCheck?.tenant_id && profileCheck?.school_id) {
-            break;
-          }
-
-          await new Promise((resolve) => setTimeout(resolve, 200));
-          retries++;
-        }
+            userId: authData.user.id,
+        });
 
         // Defer toast to avoid render-phase update warning
         setTimeout(() => {
@@ -324,51 +304,15 @@ function SchoolAdminSignup() {
         // BLOCKER-003 FIX: Initialize tenant for group signup
         // MAJOR-005 FIX: schoolName is empty for group flow, use proper fallback
         const orgName = formData.schoolName || `${formData.firstName} ${formData.lastName}'s Organization`;
-        // Note: RPC result data is not used directly - we verify setup via profile polling below
-        const { error: groupSetupError } =
-          await supabase.rpc("initialize_tenant_for_group_signup", {
+        
+        await initializeGroupTenant({
             p_organization_name: orgName,
             p_country_code: formData.country || "KE",
             p_currency: getCurrencyForCountry(formData.country || "KE"),
             p_full_name: fullName,
             p_email: normalizedEmail,
-          });
-
-        if (groupSetupError) {
-          throw groupSetupError;
-        }
-
-        // Verify profile is set up
-        // MAJOR-003 FIX: Increased timeout from 2s to 5s
-        let retries = 0;
-        const maxRetries = 25;
-        while (retries < maxRetries) {
-          const { data: profileCheck } = await supabase
-            .from("profiles")
-            .select("tenant_id")
-            .eq("id", authData.user.id)
-            .maybeSingle();
-
-          if (profileCheck?.tenant_id) {
-            break;
-          }
-
-          await new Promise((resolve) => setTimeout(resolve, 200));
-          retries++;
-        }
-
-        // MAJOR-009 FIX: Check if profile setup succeeded
-        const { data: finalProfileCheck } = await supabase
-          .from("profiles")
-          .select("tenant_id")
-          .eq("id", authData.user.id)
-          .maybeSingle();
-
-        if (!finalProfileCheck?.tenant_id) {
-          throw new Error(
-            "Failed to set up your profile. Please try again or contact support."
-          );
-        }
+            userId: authData.user.id,
+        });
 
         // For group setup, show success message
         setTimeout(() => {
@@ -485,7 +429,7 @@ function SchoolAdminSignup() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center p-4 sm:p-6 bg-gradient-to-br from-primary/5 via-background to-secondary/5">
+    <div className="flex min-h-screen items-center justify-center p-4 sm:p-6 bg-linear-to-br from-primary/5 via-background to-secondary/5">
       <div className="absolute top-2 right-2 sm:top-4 sm:right-4">
         {import.meta.env.DEV && <CleanupTestUsers />}
       </div>

@@ -5,7 +5,8 @@
  */
 
 import axios from 'axios';
-import { supabase } from '@/integrations/supabase/client';
+import { backendApi } from '@/lib/api/backendApi';
+import { supabase } from '@/integrations/supabase/client'; // Only for Edge Functions
 
 // Configuration
 const EMAIL_PROVIDER = import.meta.env.VITE_EMAIL_PROVIDER || 'sendgrid'; // sendgrid | ses | resend
@@ -424,7 +425,7 @@ async function logEmailCommunication(
             metadata: error ? { error } : undefined,
         }));
 
-        await supabase.from('communication_logs').insert(logs);
+        await backendApi.post('/communication/logs', { logs });
     } catch (err) {
         console.error('[Email] Failed to log communication:', err);
     }

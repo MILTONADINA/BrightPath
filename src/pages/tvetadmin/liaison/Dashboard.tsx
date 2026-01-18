@@ -1,4 +1,15 @@
-import { useState } from "react";
+﻿import { useState } from "react";
+import AddIcon from "@mui/icons-material/Add";
+import BusinessIcon from "@mui/icons-material/Business";
+import DescriptionIcon from "@mui/icons-material/Description";
+import HandshakeIcon from "@mui/icons-material/Handshake";
+import MailIcon from "@mui/icons-material/Mail";
+import OpenInNewIcon from "@mui/icons-material/OpenInNew";
+import PeopleIcon from "@mui/icons-material/People";
+import PhoneIcon from "@mui/icons-material/Phone";
+import PlaceIcon from "@mui/icons-material/Place";
+import StarIcon from "@mui/icons-material/Star";
+import WorkIcon from "@mui/icons-material/Work";
 import { ErrorState } from "@/components/shared/ErrorState";
 import { useAuth } from "@/contexts/AuthContext";
 import { useTVETLiaisonStats, useTVETPartners, useTVETPlacements, type Partner, type Placement } from "@/hooks/useTvet";
@@ -7,19 +18,6 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
-import {
-  Building2,
-  Users,
-  Briefcase,
-  FileText,
-  Handshake,
-  MapPin,
-  Phone,
-  Mail,
-  Plus,
-  ExternalLink,
-  Star,
-} from "lucide-react";
 import { format } from "date-fns";
 import { useTranslation } from "react-i18next";
 
@@ -35,10 +33,10 @@ export default function LiaisonDashboard() {
 
 
   const statCards = [
-    { label: "Total Partners", value: stats?.totalPartners || 0, icon: Building2, color: "text-blue-600" },
-    { label: "Active Partners", value: stats?.activePartners || 0, icon: Handshake, color: "text-green-600" },
-    { label: "Active Placements", value: stats?.activePlacements || 0, icon: Briefcase, color: "text-purple-600" },
-    { label: "Pending Placements", value: stats?.pendingPlacements || 0, icon: Users, color: "text-orange-600" },
+    { label: "Total Partners", value: stats?.totalPartners || 0, icon: BusinessIcon, color: "text-blue-600" },
+    { label: "Active Partners", value: stats?.activePartners || 0, icon: HandshakeIcon, color: "text-green-600" },
+    { label: "Active Placements", value: stats?.activePlacements || 0, icon: WorkIcon, color: "text-purple-600" },
+    { label: "Pending Placements", value: stats?.pendingPlacements || 0, icon: PeopleIcon, color: "text-orange-600" },
   ];
 
   return (
@@ -53,11 +51,11 @@ export default function LiaisonDashboard() {
         </div>
         <div className="flex gap-2">
           <Button variant="outline">
-            <FileText className="mr-2 h-4 w-4" />
+            <DescriptionIcon className="mr-2 h-4 w-4" />
             MOU Templates
           </Button>
           <Button>
-            <Plus className="mr-2 h-4 w-4" />
+            <AddIcon className="mr-2 h-4 w-4" />
             Add Partner
           </Button>
         </div>
@@ -114,25 +112,25 @@ export default function LiaisonDashboard() {
                     <div className="space-y-1 text-sm">
                       {partner.contact_person && (
                         <div className="flex items-center gap-2">
-                          <Users className="h-4 w-4 text-muted-foreground" />
+                          <PeopleIcon className="h-4 w-4 text-muted-foreground" />
                           <span>{partner.contact_person}</span>
                         </div>
                       )}
                       {partner.contact_email && (
                         <div className="flex items-center gap-2">
-                          <Mail className="h-4 w-4 text-muted-foreground" />
+                          <MailIcon className="h-4 w-4 text-muted-foreground" />
                           <span className="truncate">{partner.contact_email}</span>
                         </div>
                       )}
                       {partner.contact_phone && (
                         <div className="flex items-center gap-2">
-                          <Phone className="h-4 w-4 text-muted-foreground" />
+                          <PhoneIcon className="h-4 w-4 text-muted-foreground" />
                           <span>{partner.contact_phone}</span>
                         </div>
                       )}
                       {partner.city && (
                         <div className="flex items-center gap-2">
-                          <MapPin className="h-4 w-4 text-muted-foreground" />
+                          <PlaceIcon className="h-4 w-4 text-muted-foreground" />
                           <span>{partner.city}, {partner.country}</span>
                         </div>
                       )}
@@ -154,7 +152,7 @@ export default function LiaisonDashboard() {
                     {partner.rating && (
                       <div className="flex items-center gap-1">
                         {[1, 2, 3, 4, 5].map((starId, i) => (
-                          <Star
+                          <StarIcon
                             key={starId}
                             className={`h-4 w-4 ${
                               i < partner.rating ? "text-yellow-500 fill-yellow-500" : "text-gray-300"
@@ -174,7 +172,7 @@ export default function LiaisonDashboard() {
                       </Button>
                       {partner.website && (
                         <Button variant="outline" size="sm">
-                          <ExternalLink className="h-4 w-4" />
+                          <OpenInNewIcon className="h-4 w-4" />
                         </Button>
                       )}
                     </div>
@@ -185,13 +183,13 @@ export default function LiaisonDashboard() {
           ) : (
             <Card>
               <CardContent className="py-12 text-center">
-                <Building2 className="h-16 w-16 mx-auto mb-4 opacity-50" />
+                <BusinessIcon className="h-16 w-16 mx-auto mb-4 opacity-50" />
                 <h3 className="text-lg font-medium mb-2">No Industry Partners</h3>
                 <p className="text-muted-foreground mb-4">
                   Start building your industry network by adding partners.
                 </p>
                 <Button>
-                  <Plus className="mr-2 h-4 w-4" />
+                  <AddIcon className="mr-2 h-4 w-4" />
                   Add First Partner
                 </Button>
               </CardContent>
@@ -203,7 +201,7 @@ export default function LiaisonDashboard() {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <Briefcase className="h-5 w-5" />
+                <WorkIcon className="h-5 w-5" />
                 Trainee Placements
               </CardTitle>
               <CardDescription>Track and manage industrial attachments</CardDescription>
@@ -257,7 +255,7 @@ export default function LiaisonDashboard() {
                 </div>
               ) : (
                 <div className="text-center py-8 text-muted-foreground">
-                  <Briefcase className="h-12 w-12 mx-auto mb-2 opacity-50" />
+                  <WorkIcon className="h-12 w-12 mx-auto mb-2 opacity-50" />
                   <p>No placements recorded yet</p>
                 </div>
               )}
@@ -273,7 +271,7 @@ export default function LiaisonDashboard() {
             </CardHeader>
             <CardContent>
               <div className="text-center py-8 text-muted-foreground">
-                <FileText className="h-12 w-12 mx-auto mb-2 opacity-50" />
+                <DescriptionIcon className="h-12 w-12 mx-auto mb-2 opacity-50" />
                 {/* <p>MOU management coming soon</p> */}
               </div>
             </CardContent>
@@ -288,7 +286,7 @@ export default function LiaisonDashboard() {
             </CardHeader>
             <CardContent>
               <div className="text-center py-8 text-muted-foreground">
-                <Users className="h-12 w-12 mx-auto mb-2 opacity-50" />
+                <PeopleIcon className="h-12 w-12 mx-auto mb-2 opacity-50" />
                 {/* <p>Feedback tracking coming soon</p> */}
               </div>
             </CardContent>

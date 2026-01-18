@@ -6,7 +6,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '@/contexts/AuthContext';
 import { fetchChildrenForParent } from '@/lib/api/students';
-import { supabase } from "@/integrations/supabase/client";
+
 
 // Re-export everything from queries/useStudents
 export * from './queries/useStudents';
@@ -479,6 +479,25 @@ export function useCourseMaterialsForStudent(courseIds: string[] | undefined, te
   });
 }
 
+// ============================================================================
+// STUDENT ACTIVITY LOG
+// ============================================================================
+
+import {
+  fetchStudentActivities,
+  type ActivityItem,
+} from '@/lib/api/students';
+
+export type { ActivityItem };
+
+export function useStudentActivities(studentId: string | undefined) {
+  return useQuery({
+    queryKey: ['student-activities', studentId],
+    queryFn: () => fetchStudentActivities(studentId!),
+    enabled: !!studentId,
+  });
+}
+
 // CSV EXPORT HOOKS
 export interface StudentExport {
   full_name: string | null;
@@ -505,48 +524,17 @@ export interface StaffExport {
   role: string;
 }
 
+import {
+  fetchStudentsForExport,
+  fetchStaffForExport
+} from '@/lib/api/students';
+
 export function useExportStudents(schoolId: string | undefined, enabled = true) {
   return useQuery<StudentExport[]>({
     queryKey: ['export-students', schoolId],
     queryFn: async (): Promise<StudentExport[]> => {
-      const { data, error } = await supabase
-        .from('students')
-        .select(`
-          admission_number,
-          admission_date,
-          status,
-          guardian_name,
-          guardian_phone,
-          guardian_email,
-          guardian_relationship,
-          medical_info,
-          profiles!inner (
-            full_name,
-            email,
-            phone,
-            date_of_birth,
-            gender
-          )
-        `)
-        .eq('profiles.school_id', schoolId);
-
-      if (error) throw error;
-
-      return (data || []).map((s: unknown) => ({
-        full_name: (s as { profiles?: { full_name?: string } }).profiles?.full_name || null,
-        email: (s as { profiles?: { email?: string } }).profiles?.email || null,
-        phone: (s as { profiles?: { phone?: string } }).profiles?.phone || null,
-        date_of_birth: (s as { profiles?: { date_of_birth?: string } }).profiles?.date_of_birth || null,
-        gender: (s as { profiles?: { gender?: string } }).profiles?.gender || null,
-        admission_number: (s as { admission_number: string }).admission_number,
-        admission_date: (s as { admission_date?: string }).admission_date || null,
-        status: (s as { status: string }).status,
-        guardian_name: (s as { guardian_name?: string }).guardian_name || null,
-        guardian_phone: (s as { guardian_phone?: string }).guardian_phone || null,
-        guardian_email: (s as { guardian_email?: string }).guardian_email || null,
-        guardian_relationship: (s as { guardian_relationship?: string }).guardian_relationship || null,
-        medical_info: (s as { medical_info?: string }).medical_info || null,
-      }));
+      if (!schoolId) return [];
+      return fetchStudentsForExport(schoolId);
     },
     enabled: !!schoolId && enabled,
   });
@@ -556,32 +544,8 @@ export function useExportStaff(schoolId: string | undefined, enabled = true) {
   return useQuery<StaffExport[]>({
     queryKey: ['export-staff', schoolId],
     queryFn: async (): Promise<StaffExport[]> => {
-      const { data, error } = await supabase
-        .from('staff')
-        .select(`
-          employee_number,
-          hire_date,
-          profiles!inner (
-            full_name,
-            email,
-            phone
-          ),
-          user_roles!inner (
-            role
-          )
-        `)
-        .eq('profiles.school_id', schoolId);
-
-      if (error) throw error;
-
-      return (data || []).map((s: unknown) => ({
-        full_name: (s as { profiles?: { full_name?: string } }).profiles?.full_name || null,
-        email: (s as { profiles?: { email?: string } }).profiles?.email || null,
-        phone: (s as { profiles?: { phone?: string } }).profiles?.phone || null,
-        employee_number: (s as { employee_number: string }).employee_number,
-        hire_date: (s as { hire_date?: string }).hire_date || null,
-        role: (s as { user_roles?: Array<{ role?: string }> }).user_roles?.[0]?.role || 'N/A',
-      }));
+      if (!schoolId) return [];
+      return fetchStaffForExport(schoolId);
     },
     enabled: !!schoolId && enabled,
   });

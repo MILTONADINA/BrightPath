@@ -23,7 +23,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Input } from "@/components/ui/input";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { useAuth } from "@/contexts/AuthContext";
-import { supabase } from "@/integrations/supabase/client";
+import { useTeacherClasses, useClassRoster } from "@/hooks/useTeacherPortal";
 import {
   Dialog,
   DialogContent,
@@ -59,143 +59,10 @@ const MyClasses = () => {
 
   // Get teacher's classes from timetable_entries
   // Teacher is linked via staff table (teacher_id in timetable_entries refers to staff.id)
-  const { data: teacherClasses, isLoading: classesLoading } = useQuery({
-    queryKey: ["teacher-my-classes", user?.id, profile?.tenant_id],
-    queryFn: async () => {
-      if (!user?.id || !profile?.tenant_id) return [];
-
-      // First, get the staff record for this user
-      const { data: staffRecord, error: staffError } = await supabase
-        .from("staff")
-        .select("id")
-        .eq("user_id", user.id)
-        .maybeSingle();
-
-      if (staffError) {
-        console.error("Staff lookup error:", staffError);
-        return [];
-      }
-
-      if (!staffRecord) {
-        console.warn("No staff record found for user - returning empty classes");
-        return [];
-      }
-
-      // Get all timetable entries for this teacher (staff)
-      const { data: entries, error } = await supabase
-        .from("timetable_entries")
-        .select(`
-          class_id,
-          subject_id,
-          classes(
-            id,
-            name,
-            grade_levels(name)
-          ),
-          subjects(
-            id,
-            name,
-            code
-          )
-        `)
-        .eq("teacher_id", staffRecord.id);
-
-      if (error) throw error;
-
-      // Group by class and collect subjects (formerly courses)
-      const classMap = new Map<string, ClassWithDetails>();
-
-      type EntryWithDetails = {
-        class_id: string;
-        subject_id: string;
-        classes?: {
-          id: string;
-          name?: string;
-          grade_levels?: { name?: string } | null;
-        } | null;
-        subjects?: {
-          id: string;
-          name?: string;
-          code?: string;
-        } | null;
-      };
-
-      (entries as EntryWithDetails[] | null)?.forEach((entry) => {
-        const classId = entry.class_id;
-        if (!entry.classes) return;
-
-        if (!classMap.has(classId)) {
-          classMap.set(classId, {
-            id: classId,
-            name: entry.classes.name || "Unknown",
-            program: entry.classes.grade_levels?.name, // Use grade_levels instead of programs
-            studentCount: 0,
-            courses: [], // Keep as 'courses' for interface compatibility
-          });
-        }
-
-        const classData = classMap.get(classId)!;
-        if (entry.subjects && !classData.courses.find((c) => c.id === entry.subjects!.id)) {
-          classData.courses.push({
-            id: entry.subjects.id,
-            name: entry.subjects.name || "Unknown",
-            code: entry.subjects.code || "",
-          });
-        }
-      });
-
-      // Get student counts for each class
-      const classIds = Array.from(classMap.keys());
-      if (classIds.length > 0) {
-        const { data: enrollments } = await supabase
-          .from("student_enrollments")
-          .select("class_id, student_id")
-          .in("class_id", classIds)
-          .eq("status", "enrolled");
-
-        const countMap = new Map<string, number>();
-        enrollments?.forEach((e) => {
-          const count = countMap.get(e.class_id) || 0;
-          countMap.set(e.class_id, count + 1);
-        });
-
-        classMap.forEach((classData, classId) => {
-          classData.studentCount = countMap.get(classId) || 0;
-        });
-      }
-
-      return Array.from(classMap.values()).sort((a, b) => a.name.localeCompare(b.name));
-    },
-    enabled: !!user?.id && !!profile?.tenant_id,
-  });
-
+  const { data: teacherClasses, isLoading: classesLoading } = useTeacherClasses();
 
   // Get roster for selected class
-  const { data: roster, isLoading: rosterLoading } = useQuery({
-    queryKey: ["class-roster", selectedClass?.id, profile?.tenant_id],
-    queryFn: async () => {
-      if (!selectedClass?.id || !profile?.tenant_id) return [];
-
-      const { data, error } = await supabase
-        .from("student_enrollments")
-        .select(`
-          student_id,
-          students(
-            id,
-            admission_number,
-            profiles(full_name, email)
-          )
-        `)
-        .eq("class_section_id", selectedClass.id)
-        .eq("status", "active")
-        .eq("tenant_id", profile.tenant_id);
-
-      if (error) throw error;
-
-      return (data || []).map((e) => e.students).filter(Boolean) as Student[];
-    },
-    enabled: !!selectedClass?.id && !!profile?.tenant_id && rosterDialogOpen,
-  });
+  const { data: roster, isLoading: rosterLoading } = useClassRoster(selectedClass?.id);
 
   // Filter classes by search
   const filteredClasses = useMemo(() => {

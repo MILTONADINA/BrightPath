@@ -14,7 +14,6 @@ import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
 import CancelIcon from "@mui/icons-material/Cancel";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import DescriptionIcon from "@mui/icons-material/Description";
-import ErrorIcon from "@mui/icons-material/Error";
 import PeopleIcon from "@mui/icons-material/People";
 import SchoolIcon from "@mui/icons-material/School";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -26,33 +25,9 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { useAuth } from "@/contexts/AuthContext";
-import { supabase } from "@/integrations/supabase/client";
+import { principalPortalService } from "@/lib/api/principal-portal";
 import { toast } from "sonner";
 import { format } from "date-fns";
-
-interface Assessment {
-  id: string;
-  name: string;
-  type: string;
-  max_marks: number;
-  due_date: string | null;
-  is_published: boolean;
-  created_at: string;
-  terms?: { name: string } | null;
-}
-
-interface LeaveRequest {
-  id: string;
-  start_date: string;
-  end_date: string;
-  leave_type: string;
-  reason: string;
-  status: string;
-  created_at: string;
-  staff?: {
-    profiles?: { full_name: string } | null;
-  } | null;
-}
 
 const Approvals = () => {
   const { profile } = useAuth();
@@ -60,31 +35,11 @@ const Approvals = () => {
   const [activeTab, setActiveTab] = useState("assessments");
 
   // Fetch assessments pending principal action
-  // In the workflow: teacher submits -> HOD verifies -> Exam verifies -> Principal releases
-  // We show assessments that are ready for release (is_published = false, could add workflow_status later)
   const { data: pendingAssessments, isLoading: assessmentsLoading } = useQuery({
     queryKey: ["pending-assessments", profile?.tenant_id],
     queryFn: async () => {
       if (!profile?.tenant_id) return [];
-
-      const { data, error } = await supabase
-        .from("assessments")
-        .select(`
-          id,
-          name,
-          type,
-          max_marks,
-          due_date,
-          is_published,
-          created_at,
-          terms(name)
-        `)
-        .eq("tenant_id", profile.tenant_id)
-        .eq("is_published", false)
-        .order("created_at", { ascending: false });
-
-      if (error) throw error;
-      return (data || []) as Assessment[];
+      return principalPortalService.getPendingAssessments(profile.tenant_id);
     },
     enabled: !!profile?.tenant_id,
   });
@@ -94,37 +49,7 @@ const Approvals = () => {
     queryKey: ["pending-leave-requests", profile?.tenant_id],
     queryFn: async () => {
       if (!profile?.tenant_id) return [];
-
-      try {
-        const { data, error } = await supabase
-          .from("staff_leave_requests")
-          .select(`
-            id,
-            start_date,
-            end_date,
-            leave_type,
-            reason,
-            status,
-            created_at,
-            staff(
-              profiles(full_name)
-            )
-          `)
-          .eq("tenant_id", profile.tenant_id)
-          .eq("status", "pending")
-          .order("created_at", { ascending: false });
-
-        if (error) {
-          // Table might not exist
-          if (error.code === "PGRST116" || error.code === "42P01") {
-            return [];
-          }
-          throw error;
-        }
-        return (data || []) as LeaveRequest[];
-      } catch {
-        return [];
-      }
+      return principalPortalService.getPendingLeaveRequests(profile.tenant_id);
     },
     enabled: !!profile?.tenant_id,
   });
@@ -132,13 +57,8 @@ const Approvals = () => {
   // Approve assessment (publish)
   const approveAssessmentMutation = useMutation({
     mutationFn: async (assessmentId: string) => {
-      const { error } = await supabase
-        .from("assessments")
-        .update({ is_published: true })
-        .eq("id", assessmentId)
-        .eq("tenant_id", profile?.tenant_id);
-
-      if (error) throw error;
+      if (!profile?.tenant_id) throw new Error("Not authenticated");
+      return principalPortalService.approveAssessment(profile.tenant_id, assessmentId);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["pending-assessments"] });
@@ -152,17 +72,8 @@ const Approvals = () => {
   // Approve leave request
   const approveLeaveRequestMutation = useMutation({
     mutationFn: async (requestId: string) => {
-      const { error } = await supabase
-        .from("staff_leave_requests")
-        .update({
-          status: "approved",
-          approved_by: profile?.id,
-          approved_at: new Date().toISOString(),
-        })
-        .eq("id", requestId)
-        .eq("tenant_id", profile?.tenant_id);
-
-      if (error) throw error;
+      if (!profile?.tenant_id || !profile?.id) throw new Error("Not authenticated");
+      return principalPortalService.approveLeaveRequest(profile.tenant_id, requestId, profile.id);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["pending-leave-requests"] });
@@ -176,17 +87,8 @@ const Approvals = () => {
   // Deny leave request
   const denyLeaveRequestMutation = useMutation({
     mutationFn: async (requestId: string) => {
-      const { error } = await supabase
-        .from("staff_leave_requests")
-        .update({
-          status: "rejected",
-          approved_by: profile?.id,
-          approved_at: new Date().toISOString(),
-        })
-        .eq("id", requestId)
-        .eq("tenant_id", profile?.tenant_id);
-
-      if (error) throw error;
+      if (!profile?.tenant_id || !profile?.id) throw new Error("Not authenticated");
+      return principalPortalService.denyLeaveRequest(profile.tenant_id, requestId, profile.id);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["pending-leave-requests"] });

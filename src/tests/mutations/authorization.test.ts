@@ -125,7 +125,7 @@ describe('Mutation Authorization Tests', () => {
         avatar_url: null,
       };
 
-      // @ts-ignore
+      // @ts-expect-error - Mocking partial return value
       vi.mocked(useAuth).mockReturnValue({
         profile: mockProfile,
         user: { 
@@ -175,7 +175,7 @@ describe('Mutation Authorization Tests', () => {
         avatar_url: null,
       };
 
-      // @ts-ignore
+      // @ts-expect-error - Mocking partial return value
       vi.mocked(useAuth).mockReturnValue({
         profile: mockProfile,
         user: { 
@@ -221,7 +221,7 @@ describe('Mutation Authorization Tests', () => {
         avatar_url: null,
       };
 
-      // @ts-ignore
+      // @ts-expect-error - Mocking partial return value
       vi.mocked(useAuth).mockReturnValue({
         profile: mockProfile,
         user: { 
@@ -272,7 +272,7 @@ describe('Mutation Authorization Tests', () => {
         avatar_url: null,
       };
 
-      // @ts-ignore
+      // @ts-expect-error - Mocking partial return value
       vi.mocked(useAuth).mockReturnValue({
         profile: mockProfile,
         user: { 
@@ -329,7 +329,7 @@ describe('Mutation Authorization Tests', () => {
         avatar_url: null,
       };
 
-      // @ts-ignore
+      // @ts-expect-error - Mocking partial return value
       vi.mocked(useAuth).mockReturnValue({
         profile: mockProfile,
         user: { 

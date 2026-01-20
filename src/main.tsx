@@ -1,9 +1,21 @@
 import React from "react";
 import { createRoot } from "react-dom/client";
+
+// CRITICAL: Set this flag IMMEDIATELY after React import to unblock the proxy in index.html
+// The proxy in index.html waits for this flag before allowing React API calls
+// Without this, the app shows a blank page with "React.createElement not available after 2000ms"
+declare global {
+  interface Window {
+    __REACT_LOADED__?: boolean;
+  }
+}
+window.__REACT_LOADED__ = true;
+
 import "./index.css";
 import App from "./App.tsx";
 import { setupGlobalErrorHandlers } from "./lib/error-handler";
 import { validateEnv } from "./lib/env";
+
 
 // Validate environment variables at startup (CRITICAL)
 // Must be called before any other code runs

@@ -5,6 +5,7 @@ import {
   IsNumber,
   IsEmail,
   IsUrl,
+  ValidateIf,
 } from 'class-validator';
 
 export enum SetupType {
@@ -53,10 +54,12 @@ export class InitializeOrgDto {
   phone?: string;
 
   @IsOptional()
+  @ValidateIf((o) => o.email !== '')
   @IsEmail()
   email?: string;
 
   @IsOptional()
+  @ValidateIf((o) => o.website !== '')
   @IsUrl()
   website?: string;
 

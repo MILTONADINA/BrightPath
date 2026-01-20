@@ -289,7 +289,7 @@ function SchoolAdminSignup() {
             p_school_type: formData.schoolType || "secondary",
             p_full_name: fullName,
             p_email: normalizedEmail,
-            userId: authData.user.id,
+            p_user_id: authData.user.id,
         });
 
         // Defer toast to avoid render-phase update warning
@@ -311,7 +311,7 @@ function SchoolAdminSignup() {
             p_currency: getCurrencyForCountry(formData.country || "KE"),
             p_full_name: fullName,
             p_email: normalizedEmail,
-            userId: authData.user.id,
+            p_user_id: authData.user.id,
         });
 
         // For group setup, show success message

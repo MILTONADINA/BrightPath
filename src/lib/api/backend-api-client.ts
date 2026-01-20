@@ -14,7 +14,7 @@ const config = getConfig();
 const baseURL = import.meta.env.VITE_API_URL || import.meta.env.VITE_API_BASE_URL;
 
 if (!baseURL) {
-  // eslint-disable-next-line no-console
+   
   console.warn('VITE_API_URL not set, defaulting to relative path /api');
 }
 

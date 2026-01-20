@@ -55,6 +55,7 @@ export class QueueService {
     classId: string;
     termId: string;
     tenantId: string;
+    userId?: string;
   }): Promise<Job> {
     this.logger.log(
       `Adding bulk report card generation for class: ${data.classId}`,

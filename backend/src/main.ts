@@ -30,6 +30,21 @@ async function bootstrap() {
       whitelist: true,
       forbidNonWhitelisted: true,
       transform: true,
+      exceptionFactory: (errors) => {
+        // Log validation errors for debugging
+        console.error(
+          '[ValidationPipe] Validation errors:',
+          JSON.stringify(errors, null, 2),
+        );
+        const { BadRequestException } = require('@nestjs/common');
+        return new BadRequestException({
+          message: 'Validation failed',
+          errors: errors.map((e) => ({
+            field: e.property,
+            constraints: e.constraints,
+          })),
+        });
+      },
     }),
   );
 

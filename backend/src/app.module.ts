@@ -74,7 +74,7 @@ import { SyncModule } from './sync/sync.module';
     PrismaModule,
     RedisModule,
 
-    QueueModule,
+    QueueModule.forRoot(),
     SearchModule,
     ExportModule,
     NotificationModule,

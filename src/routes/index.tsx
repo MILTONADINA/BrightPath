@@ -26,7 +26,7 @@ const Terms = lazy(() => import("@/pages/Terms"));
 const SecurityPage = lazy(() => import("@/pages/Security"));
 const Contact = lazy(() => import("@/pages/Contact"));
 const AcceptInvitation = lazy(() => import("@/pages/AcceptInvitation"));
-const SchoolAdminSignup = lazy(() => import("@/pages/SchoolAdminSignup"));
+const SchoolAdminSignup = lazyWithRetry(() => import("@/pages/SchoolAdminSignup"), "SchoolAdminSignup");
 const NewSignupFlow = lazy(() => import("@/pages/NewSignupFlow"));
 const ResumeSignup = lazy(() => import("@/pages/ResumeSignup"));
 const ResetPassword = lazy(() => import("@/pages/ResetPassword"));

@@ -82,7 +82,7 @@ export default function PostSignupSetup() {
         p_school_type: values.schoolType,
         p_full_name: user.user_metadata?.full_name || user.email.split("@")[0],
         p_email: user.email,
-        userId: user.id,
+        p_user_id: user.id,
       });
 
       // 2. Poll for profile update (wait for DB trigger)

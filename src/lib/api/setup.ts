@@ -1,6 +1,7 @@
 import { supabase } from '@/integrations/supabase/client';
 
 export interface InitializeTenantInput {
+  p_user_id: string;
   p_school_name: string;
   p_country_code: string;
   p_currency: string;
@@ -10,6 +11,7 @@ export interface InitializeTenantInput {
 }
 
 export interface InitializeGroupTenantInput {
+  p_user_id: string;
   p_organization_name: string;
   p_country_code: string;
   p_currency: string;

@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { ROLES_KEY } from './roles.decorator';
+import { SKIP_ROLES_KEY } from './skip-roles.decorator';
 import { type AppRole, normalizeRole } from './app-roles';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuthenticatedRequest } from './authenticated-request.interface';
@@ -37,6 +38,18 @@ export class RolesGuard implements CanActivate {
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
+    // Check if roles should be skipped for this endpoint (but auth is still required)
+    const skipRoles = this.reflector.getAllAndOverride<boolean>(
+      SKIP_ROLES_KEY,
+      [context.getHandler(), context.getClass()],
+    );
+
+    if (skipRoles) {
+      // @SkipRoles() is set - allow access without checking roles
+      // User still needs to be authenticated (handled by SupabaseGuard)
+      return true;
+    }
+
     const requiredRoles = this.reflector.getAllAndOverride<AppRole[]>(
       ROLES_KEY,
       [context.getHandler(), context.getClass()],

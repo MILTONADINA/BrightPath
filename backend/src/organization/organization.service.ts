@@ -260,6 +260,7 @@ export class OrganizationService {
         { tenant_id?: string; organization_id?: string; message?: string }[]
       >`
         SELECT * FROM initialize_tenant_for_group_signup(
+          ${userId}::uuid,
           ${dto.orgName},
           ${countryCode},
           ${currencyCode},
@@ -274,23 +275,45 @@ export class OrganizationService {
       };
     } else {
       // Standalone Signup
-      const result = await this.prisma.$queryRaw<
-        { tenant_id?: string; organization_id?: string; message?: string }[]
-      >`
-        SELECT * FROM initialize_tenant_for_signup(
-          ${dto.orgName},
-          ${countryCode},
-          ${currencyCode},
-          'secondary', -- Default school type
-          ${fullName},
-          ${userEmail}
-        )
-      `;
-      initData = result[0] as {
-        tenant_id?: string;
-        organization_id?: string;
-        message?: string;
-      };
+      try {
+        console.log(
+          '[OrganizationService] Calling initialize_tenant_for_signup RPC with:',
+          {
+            orgName: dto.orgName,
+            countryCode,
+            currencyCode,
+            fullName,
+            userEmail,
+          },
+        );
+
+        const result = await this.prisma.$queryRaw<
+          { tenant_id?: string; organization_id?: string; message?: string }[]
+        >`
+          SELECT * FROM initialize_tenant_for_signup(
+            ${userId}::uuid,
+            ${dto.orgName},
+            ${countryCode},
+            ${currencyCode},
+            'secondary',
+            ${fullName},
+            ${userEmail}
+          )
+        `;
+
+        console.log(
+          '[OrganizationService] RPC result:',
+          JSON.stringify(result),
+        );
+        initData = result[0] as {
+          tenant_id?: string;
+          organization_id?: string;
+          message?: string;
+        };
+      } catch (rpcError) {
+        console.error('[OrganizationService] RPC call failed:', rpcError);
+        throw rpcError;
+      }
     }
 
     if (!initData || !initData.tenant_id) {

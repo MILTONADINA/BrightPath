@@ -6,6 +6,7 @@ import { Roles, UserRole } from '../auth/roles.decorator';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { UpdateOnboardingStateDto } from './dto/update-onboarding-state.dto';
 import { InitializeOrgDto } from './dto/initialize-org.dto';
+import { SkipRoles } from '../auth/skip-roles.decorator';
 
 interface AuthenticatedUser {
   sub: string;
@@ -32,6 +33,7 @@ export class OrganizationController {
     return this.organizationService.getTenantOnboardingStatus();
   }
 
+  @SkipRoles()
   @Get('onboarding-state')
   async getUserOnboardingState(@CurrentUser() user: AuthenticatedUser) {
     return this.organizationService.getUserOnboardingState(user.sub);
@@ -40,6 +42,7 @@ export class OrganizationController {
   /**
    * Update current user's onboarding state
    */
+  @SkipRoles()
   @Patch('onboarding-state')
   async updateOnboardingState(
     @CurrentUser() user: AuthenticatedUser,
@@ -60,11 +63,17 @@ export class OrganizationController {
     return this.organizationService.completeOnboarding(user.sub);
   }
 
+  // @Public allows new users without roles to initialize their organization during onboarding
+  @SkipRoles()
   @Post('initialize')
   async initializeOrganization(
     @CurrentUser() user: AuthenticatedUser,
     @Body() dto: InitializeOrgDto,
   ) {
+    // DEBUG: Log received DTO for troubleshooting 400 errors
+    console.log('[OrganizationController] initializeOrganization called');
+    console.log('[OrganizationController] User:', user);
+    console.log('[OrganizationController] DTO:', JSON.stringify(dto, null, 2));
     // Get full name and email from user meta is tricky here if decorator doesn't provide it
     // But we can fetch it? Or pass it from DTO?
     // AuthenticatedUser interface has sub, tenant_id.

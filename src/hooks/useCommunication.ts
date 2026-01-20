@@ -9,8 +9,6 @@ import {
   fetchCommunicationRecipients,
   fetchUnreadParentMessages,
   fetchStudentAnnouncements,
-  fetchUnreadParentMessages,
-  fetchStudentAnnouncements,
   type UnreadMessage,
   type StudentAnnouncement
 } from "@/lib/api/communication";

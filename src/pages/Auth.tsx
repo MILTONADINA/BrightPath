@@ -23,11 +23,7 @@ import { loginWithUsernameOrEmail } from "@/lib/auth/usernameAuth";
 import { prodConsole } from "@/lib/production-logger";
 
 function Auth() {
-  prodConsole.error("!!! [Auth] COMPONENT RENDER !!!");
-  console.error("!!! [Auth] COMPONENT RENDER (console) !!!");
   const { user, hasRole, isLoading, roles, profile } = useAuth();
-  prodConsole.error(`!!! [Auth] Hook State: User=${!!user}, Loading=${isLoading} !!!`);
-  console.error(`!!! [Auth] Hook State: User=${!!user}, Loading=${isLoading} !!!`);
   
   // Redirect if already logged in - simplified to avoid competing with OnboardingGuard
 
@@ -50,8 +46,6 @@ function Auth() {
 
   // Redirect if already logged in - simplified to avoid competing with OnboardingGuard
   useEffect(() => {
-    // DEBUG: Log effect start with all relevant state
-    console.error(`[Auth useEffect] Triggered. isLoading=${isLoading}, user=${!!user}, roles=${JSON.stringify(roles)}`);
     
     if (isLoading || !user) {
       if (isLoading) prodConsole.log('[Auth] Loading state...');
@@ -134,10 +128,6 @@ function Auth() {
       }
 
       // 2. Role-based redirects
-      // DEBUG: Log actual roles and hasRole checks for debugging E2E failures
-      console.error('[Auth] DEBUG: roles=', JSON.stringify(roles));
-      console.error('[Auth] DEBUG: hasRole("admin")=', hasRole && hasRole('admin'));
-      console.error('[Auth] DEBUG: hasRole("school_admin")=', hasRole && hasRole('school_admin'));
       
       if (hasRole && hasRole("school_admin")) {
         navigate("/school-admin/dashboard", { replace: true });

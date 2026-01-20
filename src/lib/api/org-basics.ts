@@ -51,10 +51,16 @@ export async function getCurrentOrgBasicsUser() {
 export async function loadCountryPresets(): Promise<
   { id: string; name: string }[]
 > {
-  const { data } = await backendApi.get<CountryPreset[]>(
+  const response = await backendApi.get<{ success: boolean; data: CountryPreset[] }>(
     '/settings/countries'
   );
-  return data.map((p) => ({ id: p.id, name: p.name || 'Unknown Country' }));
+  // Backend wraps response in { success, data, meta } - extract the data array
+  const countries = response.data?.data || response.data;
+  if (!Array.isArray(countries)) {
+    console.warn('[loadCountryPresets] Unexpected response format:', response.data);
+    return [];
+  }
+  return countries.map((p) => ({ id: p.id, name: p.name || 'Unknown Country' }));
 }
 
 /**
@@ -63,12 +69,11 @@ export async function loadCountryPresets(): Promise<
 export async function getCountryPresetDetails(
   presetId: string
 ): Promise<{ currency?: string; timezone?: string } | null> {
-    // Optimization: Fetch all and find, or assume caller has list. 
-    // Since we don't have get-one endpoint, reusing fetch all or assuming usage pattern.
-    // Better: Add specific endpoint if needed. But for now, let's fetch all (cached usually) or filtered.
-    // Actually, let's just use the /settings/countries endpoint.
-    const { data } = await backendApi.get<CountryPreset[]>('/settings/countries');
-    const preset = data.find(p => p.id === presetId);
+    const response = await backendApi.get<{ success: boolean; data: CountryPreset[] }>('/settings/countries');
+    const countries = response.data?.data || response.data;
+    if (!Array.isArray(countries)) return null;
+    
+    const preset = countries.find(p => p.id === presetId);
     
     // Handle both string and object currency formats
     let currencyCode: string | undefined;
@@ -87,8 +92,11 @@ export async function getCountryPresetDetails(
 export async function getCountryPresetWithCurrency(
   presetId: string
 ): Promise<{ id: string; currency?: string } | null> {
-    const { data } = await backendApi.get<CountryPreset[]>('/settings/countries');
-    const preset = data.find(p => p.id === presetId);
+    const response = await backendApi.get<{ success: boolean; data: CountryPreset[] }>('/settings/countries');
+    const countries = response.data?.data || response.data;
+    if (!Array.isArray(countries)) return null;
+    
+    const preset = countries.find(p => p.id === presetId);
     
     // Handle both string and object currency formats
     let currencyCode: string | undefined;

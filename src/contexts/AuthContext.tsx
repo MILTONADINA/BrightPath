@@ -524,19 +524,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
 
       // Initialize tenant, school, profile, admin role (idempotent)
-      const { error: initError } = await supabase.rpc(
+      const rpcParams = {
+        p_user_id: activeSession.user.id,
+        p_school_name: tenantData.schoolName,
+        p_country_code: tenantData.countryCode,
+        p_currency: tenantData.currency,
+        p_school_type: tenantData.schoolType,
+        p_full_name: fullName,
+        p_email: email,
+      };
+      
+      const { data: rpcResult, error: initError } = await supabase.rpc(
         "initialize_tenant_for_signup",
-        {
-          p_school_name: tenantData.schoolName,
-          p_country_code: tenantData.countryCode,
-          p_currency: tenantData.currency,
-          p_school_type: tenantData.schoolType,
-          p_full_name: fullName,
-          p_email: email,
-        }
+        rpcParams
       );
 
-      if (initError) return { error: new Error(initError.message) };
+      if (initError) {
+        return { error: new Error(initError.message) };
+      }
 
       return { error: null };
     } catch (error) {

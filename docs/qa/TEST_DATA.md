@@ -17,6 +17,8 @@ Test data is managed through Supabase seeding and test fixtures.
 
 ## Test Users
 
+### Local/Seeded Accounts (require db:seed)
+
 | Email | Password | Role | Tenant |
 |-------|----------|------|--------|
 | `admin@test.com` | `testpass123` | admin | Demo School |
@@ -24,6 +26,16 @@ Test data is managed through Supabase seeding and test fixtures.
 | `parent@test.com` | `testpass123` | parent | Demo School |
 | `student@test.com` | `testpass123` | student | Demo School |
 | `platform@test.com` | `testpass123` | platform_admin | All |
+
+> **Note**: These accounts only work after running `npm run db:seed` or `npx supabase db reset`
+
+### Production-Verified Test Accounts
+
+| Email | Password | Role | Created |
+|-------|----------|------|---------|
+| `qa.test.admin@brightpath.app` | `TestAdmin2026!` | school_admin | 2026-01-18 |
+
+> **Important**: These accounts exist in the live Supabase instance and can be used for manual/browser testing
 
 ---
 

@@ -12,6 +12,7 @@ import { SettingsService } from './settings.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { Public } from '../auth/public.decorator';
 
 @Controller('settings')
 @UseGuards(SupabaseGuard, RolesGuard)
@@ -203,9 +204,10 @@ export class SettingsController {
   }
 
   // ========== COUNTRY PRESETS ==========
-
+  // NOTE: @Public() decorator bypasses authentication - countries are public lookup data
+  // needed during onboarding before the user has been assigned any role
+  @Public()
   @Get('countries')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.SCHOOL_ADMIN)
   findAllCountries() {
     return this.settingsService.findAllCountries();
   }

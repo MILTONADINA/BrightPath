@@ -3,21 +3,22 @@ import { setupService, InitializeTenantInput, InitializeGroupTenantInput } from 
 
 export const useInitializeTenant = () => {
   return useMutation({
-    mutationFn: async (params: InitializeTenantInput & { userId: string }) => {
+    mutationFn: async (params: InitializeTenantInput) => {
        await setupService.initializeTenant(params);
-       await setupService.waitForTenantSetup(params.userId);
+       await setupService.waitForTenantSetup(params.p_user_id);
     },
   });
 };
 
 export const useInitializeGroupTenant = () => {
   return useMutation({
-    mutationFn: async (params: InitializeGroupTenantInput & { userId: string }) => {
+    mutationFn: async (params: InitializeGroupTenantInput) => {
       await setupService.initializeGroupTenant(params);
-      await setupService.waitForTenantSetup(params.userId);
+      await setupService.waitForTenantSetup(params.p_user_id);
     },
   });
 };
+
 
 export const useInvitation = (token: string | null) => {
   return useQuery({

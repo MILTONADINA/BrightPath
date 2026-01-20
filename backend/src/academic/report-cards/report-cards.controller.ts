@@ -12,16 +12,14 @@ import { ReportCardsService } from './report-cards.service';
 import { SupabaseGuard } from '../../auth/supabase.guard';
 import { RolesGuard } from '../../auth/roles.guard';
 import { Roles, UserRole } from '../../auth/roles.decorator';
-import { InjectQueue } from '@nestjs/bullmq';
-import { Queue } from 'bullmq';
-import { QUEUE_NAMES } from '../../queues/queue.constants';
+import { QueueService } from '../../queues/queue.service';
 
 @Controller('report-cards')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class ReportCardsController {
   constructor(
     private readonly reportCardsService: ReportCardsService,
-    @InjectQueue(QUEUE_NAMES.REPORT) private reportQueue: Queue,
+    private readonly queueService: QueueService,
   ) {}
 
   @Get('student/:studentId')
@@ -71,8 +69,8 @@ export class ReportCardsController {
   ) {
     const userId = req.user!.sub;
 
-    // For bulk reports, offload to queue
-    const job = await this.reportQueue.add('generate-bulk-reports', {
+    // For bulk reports, offload to queue via QueueService
+    const job = await this.queueService.generateBulkReportCards({
       classId,
       termId,
       tenantId,

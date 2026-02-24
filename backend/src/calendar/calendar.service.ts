@@ -87,7 +87,7 @@ export class CalendarService {
       throw new Error(`Failed to create calendar event: ${error.message}`);
     }
 
-    const row = created as CalendarEventRow;
+    const row = created;
     const fullEvent: CalendarEvent = {
       ...event,
       id: row.id,
@@ -209,7 +209,7 @@ export class CalendarService {
 
     this.logger.log(`Calendar event updated: ${eventId}`);
 
-    const row = updated as CalendarEventRow;
+    const row = updated;
     return {
       id: row.id,
       tenantId: row.tenant_id,

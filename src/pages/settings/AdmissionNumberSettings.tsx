@@ -1,7 +1,7 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
+import { fetchAdmissionNumberFormat, upsertAdmissionNumberFormat } from "@/lib/api/settings";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -18,20 +18,15 @@ export default function AdmissionNumberSettings() {
 
   const { data: format } = useQuery({
     queryKey: ["admission-format", profile?.tenant_id],
-    queryFn: async () => {
-      const { data } = await supabase
-        .from("admission_number_formats")
-        .select("id, tenant_id, format_pattern, counter_start, counter_current, level_prefix, created_at, updated_at")
-        .eq("tenant_id", profile?.tenant_id)
-        .maybeSingle();
-
-      if (data) {
-        setFormatPattern(data.format_pattern);
-      }
-      return data;
-    },
+    queryFn: () => fetchAdmissionNumberFormat(),
     enabled: !!profile?.tenant_id,
   });
+
+  useEffect(() => {
+    if (format?.format_pattern) {
+      setFormatPattern(format.format_pattern);
+    }
+  }, [format]);
 
   const generatePreview = (pattern: string) => {
     const year = new Date().getFullYear();
@@ -48,21 +43,11 @@ export default function AdmissionNumberSettings() {
 
   const saveFormat = useMutation({
     mutationFn: async () => {
-      if (format) {
-        const { error } = await supabase
-          .from("admission_number_formats")
-          .update({ format_pattern: formatPattern })
-          .eq("id", format.id);
-        if (error) throw error;
-      } else {
-        const { error } = await supabase
-          .from("admission_number_formats")
-          .insert({
-            tenant_id: profile?.tenant_id,
-            format_pattern: formatPattern,
-          });
-        if (error) throw error;
-      }
+      await upsertAdmissionNumberFormat({
+        id: format?.id,
+        tenant_id: profile?.tenant_id ?? undefined,
+        format_pattern: formatPattern,
+      });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["admission-format"] });

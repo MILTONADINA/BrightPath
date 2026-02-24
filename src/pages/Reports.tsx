@@ -21,7 +21,8 @@ import { ClassReportCard } from "@/components/reports/ClassReportCard";
 import { FinancialReportCard } from "@/components/reports/FinancialReportCard";
 import { AttendanceReportCard } from "@/components/reports/AttendanceReportCard";
 import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { fetchStudentsBasicList } from "@/lib/api/students";
+import { fetchAcademicYears } from "@/lib/api/settings";
 import { useAuth } from "@/contexts/AuthContext";
 import type { StudentWithProfile } from "@/types/database";
 
@@ -35,20 +36,12 @@ const Reports = () => {
   const { data: students } = useQuery({
     queryKey: ["students-for-reports", profile?.school_id],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("students")
-        .select(`
-          id,
-          admission_number,
-          profiles!inner (
-            full_name
-          )
-        `)
-        .eq("profiles.school_id", profile?.school_id)
-        .order("profiles(full_name)");
-
-      if (error) throw error;
-      return data || [];
+      const list = await fetchStudentsBasicList();
+      return list.map((s) => ({
+        id: s.id,
+        admission_number: s.admission_number,
+        profiles: { full_name: s.full_name },
+      }));
     },
     enabled: !!profile?.school_id
   });
@@ -57,14 +50,7 @@ const Reports = () => {
   const { data: terms } = useQuery({
     queryKey: ["academic-years", profile?.school_id],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("academic_years")
-        .select("id, name")
-        .eq("school_id", profile?.school_id)
-        .order("name", { ascending: false });
-
-      if (error) throw error;
-      return data || [];
+      return fetchAcademicYears();
     },
     enabled: !!profile?.school_id
   });

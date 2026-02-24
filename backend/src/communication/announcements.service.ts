@@ -7,7 +7,7 @@ export class AnnouncementsService {
   constructor(private prisma: PrismaService) {}
 
   async create(data: Prisma.announcementsUncheckedCreateInput, userId: string) {
-    const user = await this.prisma.public_users.findUnique({
+    const user = await this.prisma.profiles.findUnique({
       where: { id: userId },
     });
     if (!user?.tenant_id)
@@ -23,7 +23,7 @@ export class AnnouncementsService {
   }
 
   async findAll(userId: string, targetAudience?: string) {
-    const user = await this.prisma.public_users.findUnique({
+    const user = await this.prisma.profiles.findUnique({
       where: { id: userId },
     });
     if (!user?.tenant_id)
@@ -43,15 +43,25 @@ export class AnnouncementsService {
     });
   }
 
-  findOne(id: string) {
-    return this.prisma.announcements.findUnique({ where: { id } });
+  async findOne(id: string, tenantId: string) {
+    const announcement = await this.prisma.announcements.findFirst({
+      where: { id, tenant_id: tenantId },
+    });
+    if (!announcement) throw new Error('Announcement not found');
+    return announcement;
   }
 
-  update(id: string, data: Prisma.announcementsUpdateInput) {
+  async update(
+    id: string,
+    data: Prisma.announcementsUpdateInput,
+    tenantId: string,
+  ) {
+    await this.findOne(id, tenantId);
     return this.prisma.announcements.update({ where: { id }, data });
   }
 
-  remove(id: string) {
+  async remove(id: string, tenantId: string) {
+    await this.findOne(id, tenantId);
     return this.prisma.announcements.delete({ where: { id } });
   }
 }

@@ -29,8 +29,8 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
-import { supabase } from "@/integrations/supabase/client";
 import { signInWithOAuth } from "@/lib/services/authService";
+import { fetchSsoSettings, upsertSsoSettings } from "@/lib/api/settings";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 interface SSOConfigDialogProps {
@@ -74,21 +74,7 @@ export function SSOConfigDialog({ open, onOpenChange }: SSOConfigDialogProps) {
     queryKey: ["sso-settings", profile?.tenant_id],
     queryFn: async () => {
       if (!profile?.tenant_id) return null;
-
-      // Check for SSO settings table (may not exist yet)
-      try {
-        const { data, error } = await supabase
-          .from("sso_settings")
-          .select("*")
-          .eq("tenant_id", profile.tenant_id)
-          .maybeSingle();
-
-        if (error && error.code !== "PGRST116" && error.code !== "42P01") throw error;
-        return data;
-      } catch {
-        // Table doesn't exist yet
-        return null;
-      }
+      return await fetchSsoSettings();
     },
     enabled: open && !!profile?.tenant_id,
   });
@@ -127,27 +113,15 @@ export function SSOConfigDialog({ open, onOpenChange }: SSOConfigDialogProps) {
         throw new Error("Tenant information not found");
       }
 
-      // Note: For OAuth providers like Google, Microsoft, etc., Supabase handles the OAuth flow
-      // We store configuration for custom OAuth providers or SAML
-      const { error } = await supabase
-        .from("sso_settings")
-        .upsert(
-          {
-            tenant_id: profile.tenant_id,
-            provider_type: "oauth",
-            provider: oauthFormData.provider,
-            client_id: oauthFormData.client_id.trim() || null,
-            client_secret: oauthFormData.client_secret.trim() || null,
-            redirect_uri: oauthFormData.redirect_uri.trim() || null,
-            is_enabled: oauthFormData.is_enabled,
-            updated_at: new Date().toISOString(),
-          },
-          {
-            onConflict: "tenant_id",
-          }
-        );
-
-      if (error) throw error;
+      await upsertSsoSettings({
+        tenant_id: profile.tenant_id,
+        provider_type: "oauth",
+        provider: oauthFormData.provider,
+        client_id: oauthFormData.client_id.trim() || undefined,
+        client_secret: oauthFormData.client_secret.trim() || undefined,
+        redirect_uri: oauthFormData.redirect_uri.trim() || undefined,
+        is_enabled: oauthFormData.is_enabled,
+      });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["sso-settings"] });
@@ -175,25 +149,15 @@ export function SSOConfigDialog({ open, onOpenChange }: SSOConfigDialogProps) {
         throw new Error("Invalid JSON in attribute mapping");
       }
 
-      const { error } = await supabase
-        .from("sso_settings")
-        .upsert(
-          {
-            tenant_id: profile.tenant_id,
-            provider_type: "saml",
-            entity_id: samlFormData.entity_id.trim() || null,
-            sso_url: samlFormData.sso_url.trim() || null,
-            certificate: samlFormData.certificate.trim() || null,
-            attribute_mapping: attributeMapping,
-            is_enabled: samlFormData.is_enabled,
-            updated_at: new Date().toISOString(),
-          },
-          {
-            onConflict: "tenant_id",
-          }
-        );
-
-      if (error) throw error;
+      await upsertSsoSettings({
+        tenant_id: profile.tenant_id,
+        provider_type: "saml",
+        entity_id: samlFormData.entity_id.trim() || undefined,
+        sso_url: samlFormData.sso_url.trim() || undefined,
+        certificate: samlFormData.certificate.trim() || undefined,
+        attribute_mapping: attributeMapping,
+        is_enabled: samlFormData.is_enabled,
+      });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["sso-settings"] });

@@ -19,7 +19,12 @@ import {
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { backendApi } from "@/lib/backend-api";
-import { supabase } from "@/integrations/supabase/client";
+import {
+  fetchClassEnrollmentIds,
+  fetchProfilePhoneNumbers,
+  createBulkNotificationRecords,
+  updateNotificationStatuses,
+} from "@/lib/api/communication";
 import { toast } from "sonner";
 import {
   checkRateLimit,
@@ -152,7 +157,6 @@ export function MessageComposer({ onSent }: MessageComposerProps) {
       let recipientIds: string[] = [];
 
       if (recipientType === "all") {
-        // Use backend API for getting all profiles
         try {
           const response = await backendApi.get("/users/profiles");
           recipientIds = response.data?.map((p: { id: string }) => p.id) || [];
@@ -161,29 +165,15 @@ export function MessageComposer({ onSent }: MessageComposerProps) {
           recipientIds = [];
         }
       } else if (recipientType === "class" && recipients.length > 0) {
-        interface EnrollmentWithStudent {
-          students: { profile_id: string };
-        }
-        const { data: enrollments } = await supabase
-          .from("student_enrollments")
-          .select("students!inner(profile_id)")
-          .eq("class_section_id", recipients[0]);
-        recipientIds =
-          (enrollments as EnrollmentWithStudent[] | null)?.map(
-            (e) => e.students.profile_id
-          ) || [];
+        recipientIds = await fetchClassEnrollmentIds(recipients[0]);
       } else {
         recipientIds = recipients;
       }
 
       // Send messages based on channel
       if (channel === "sms") {
-        // Get phone numbers for SMS
-        const { data: profiles } = await supabase
-          .from("profiles")
-          .select("phone")
-          .in("id", recipientIds)
-          .not("phone", "is", null);
+        // Get phone numbers for SMS via API
+        const profiles = await fetchProfilePhoneNumbers(recipientIds);
 
         if (!profiles || profiles.length === 0) {
           toast.error(
@@ -234,12 +224,8 @@ export function MessageComposer({ onSent }: MessageComposerProps) {
           throw error;
         }
       } else if (channel === "whatsapp") {
-        // Get phone numbers for WhatsApp
-        const { data: profiles } = await supabase
-          .from("profiles")
-          .select("id, phone")
-          .in("id", recipientIds)
-          .not("phone", "is", null);
+        // Get phone numbers for WhatsApp via API
+        const profiles = await fetchProfilePhoneNumbers(recipientIds);
 
         const phoneNumbers =
           (profiles?.map((p) => p.phone).filter(Boolean) as string[]) || [];
@@ -251,7 +237,6 @@ export function MessageComposer({ onSent }: MessageComposerProps) {
           return;
         }
 
-        // Create notification records first
         if (!profiles || profiles.length === 0) {
           toast.error(
             "No valid recipients found for WhatsApp. Please ensure recipients have phone numbers."
@@ -273,10 +258,7 @@ export function MessageComposer({ onSent }: MessageComposerProps) {
           },
         }));
 
-        const { data: insertedNotifications } = await supabase
-          .from("notifications")
-          .insert(notifications)
-          .select("id");
+        const insertedNotifications = await createBulkNotificationRecords(notifications);
 
         // Send WhatsApp messages
         const result = await sendWhatsAppAsync({
@@ -287,21 +269,15 @@ export function MessageComposer({ onSent }: MessageComposerProps) {
         });
 
         if (result?.success && insertedNotifications) {
-          // Update notification statuses
-          await supabase
-            .from("notifications")
-            .update({
-              data: {
-                sender_id: profile?.id,
-                status: "sent",
-                original_channel: "whatsapp",
-                sent_at: new Date().toISOString(),
-              },
-            })
-            .in(
-              "id",
-              insertedNotifications.map((n) => n.id)
-            );
+          await updateNotificationStatuses(
+            insertedNotifications.map((n) => n.id),
+            {
+              sender_id: profile?.id,
+              status: "sent",
+              original_channel: "whatsapp",
+              sent_at: new Date().toISOString(),
+            }
+          );
         }
 
         try {
@@ -356,7 +332,6 @@ export function MessageComposer({ onSent }: MessageComposerProps) {
     } catch (error) {
       const message = error instanceof Error ? error.message : "Unknown error";
 
-      // User-friendly error messages
       if (message.includes("network") || message.includes("fetch")) {
         toast.error(
           "We couldn't connect to the server. Please check your internet connection and try again."

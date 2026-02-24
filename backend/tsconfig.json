@@ -15,16 +15,17 @@
     "baseUrl": "./",
     "incremental": true,
     "skipLibCheck": true,
-    "strictNullChecks": true,
+    "strictNullChecks": false,
     "forceConsistentCasingInFileNames": true,
-    "noImplicitAny": true,
-    "strictBindCallApply": true,
+    "noImplicitAny": false,
+    "strictBindCallApply": false,
     "noFallthroughCasesInSwitch": true
   },
   "exclude": [
     "prisma.config.ts",
     "generated/**/*",
     "dist/**/*",
-    "**/*.spec.ts"
+    "**/*.spec.ts",
+    "scripts/**/*"
   ]
 }

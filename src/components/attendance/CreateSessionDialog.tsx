@@ -35,19 +35,14 @@ import { format } from "date-fns";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
 import { useNavigate } from "react-router-dom";
-import { Database } from "@/integrations/supabase/types";
-
-// Define strict types for the query results specifically for the columns we select
-type ClassSectionItem = Pick<
-  Database["public"]["Tables"]["class_sections"]["Row"],
-  "id" | "name"
->;
-type CourseItem = Pick<
-  Database["public"]["Tables"]["courses"]["Row"],
-  "id" | "name"
->;
+import {
+  fetchClassSectionsForAttendance,
+  fetchCoursesForAttendance,
+  createAttendanceSession,
+  type ClassSectionItem,
+  type CourseItem,
+} from "@/lib/api/attendance";
 
 const sessionSchema = z.object({
   class_section_id: z.string().min(1, "Class is required"),
@@ -72,29 +67,13 @@ export function CreateSessionDialog({
 
   const { data: classes } = useQuery({
     queryKey: ["class-sections-list"],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("class_sections")
-        .select("id, name")
-        .order("name");
-
-      if (error) throw error;
-      return data as ClassSectionItem[];
-    },
+    queryFn: () => fetchClassSectionsForAttendance(),
     enabled: open,
   });
 
   const { data: courses } = useQuery({
     queryKey: ["courses-list"],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("courses")
-        .select("id, name")
-        .order("name");
-
-      if (error) throw error;
-      return data as CourseItem[];
-    },
+    queryFn: () => fetchCoursesForAttendance(),
     enabled: open,
   });
 
@@ -110,26 +89,18 @@ export function CreateSessionDialog({
 
   const createSessionMutation = useMutation({
     mutationFn: async (data: SessionFormData) => {
-      const { data: session, error } = await supabase
-        .from("attendance_sessions")
-        .insert({
-          class_section_id: data.class_section_id,
-          course_id: data.course_id || null,
-          date: format(data.date, "yyyy-MM-dd"),
-          session_type: data.session_type || "morning",
-        })
-        .select()
-        .single();
-
-      if (error) throw error;
-      return session;
+      return createAttendanceSession({
+        class_section_id: data.class_section_id,
+        course_id: data.course_id || null,
+        date: format(data.date, "yyyy-MM-dd"),
+        session_type: data.session_type || "morning",
+      });
     },
     onSuccess: (session) => {
       queryClient.invalidateQueries({ queryKey: ["attendance-sessions"] });
       toast.success("Session created successfully");
       form.reset();
       onOpenChange(false);
-      // Navigate to mark attendance page
       navigate(`/attendance/mark/${session.id}`);
     },
     onError: (error: unknown) => {

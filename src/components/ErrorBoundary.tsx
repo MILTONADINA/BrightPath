@@ -3,8 +3,7 @@ import WarningIcon from "@mui/icons-material/Warning";
 import { Button } from "./ui/button";
 import { Alert, AlertDescription, AlertTitle } from "./ui/alert";
 import { prodConsole } from "@/lib/production-logger";
-import { supabase } from "@/integrations/supabase/client";
-import { getCurrentUser } from "@/lib/services/authService";
+import { logFrontendError } from "@/lib/api/profile";
 
 interface Props {
   children: ReactNode;
@@ -29,22 +28,12 @@ export class ErrorBoundary extends Component<Props, State> {
   public async componentDidCatch(error: Error, errorInfo: ErrorInfo) {
     prodConsole.error("ErrorBoundary caught an error:", { error, errorInfo });
 
-    // Use logger for consistent error handling with database logging
+    // Log error to backend
     try {
-      const { logger } = await import("@/lib/logger");
-      const user = await getCurrentUser();
-      const { data: profile } = user?.id
-        ? await supabase
-            .from("profiles")
-            .select("tenant_id")
-            .eq("id", user.id)
-            .maybeSingle()
-        : { data: null };
-
-      logger.error("React Error Boundary caught error", error, {
-        componentStack: errorInfo.componentStack,
-        userId: user?.id,
-        tenantId: profile?.tenant_id ?? undefined,
+      await logFrontendError({
+        message: error.message,
+        stack: error.stack,
+        componentStack: errorInfo.componentStack || undefined,
       });
     } catch (logError) {
       prodConsole.error("Failed to log error:", logError);

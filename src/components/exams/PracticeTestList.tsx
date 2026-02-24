@@ -1,6 +1,6 @@
 import { useState, useCallback, useMemo, useEffect, useRef } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { fetchPracticeTests, submitPracticeTestResult, type PracticeQuestion } from "@/lib/api/exams";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -75,8 +75,6 @@ export function PracticeTestList({ examType, subject, studentId }: PracticeTestL
   const timerRef = useRef<NodeJS.Timeout | null>(null);
 
   const tenantId = profile?.tenant_id;
-  const tableName = examType === "KCPE" ? "kcpe_prep_modules" : "bece_prep_modules";
-  const progressTable = examType === "KCPE" ? "kcpe_student_progress" : "bece_student_progress";
 
   // Timer effect
   useEffect(() => {
@@ -98,32 +96,15 @@ export function PracticeTestList({ examType, subject, studentId }: PracticeTestL
     queryKey: [`${examType.toLowerCase()}-practice-tests`, tenantId, subject],
     queryFn: async () => {
       if (!tenantId) return [];
-      
-      let query = supabase
-        .from(tableName)
-        .select("id, topic, subject, difficulty_level, practice_questions")
-        .eq("tenant_id", tenantId)
-        .eq("is_active", true)
-        .not("practice_questions", "is", null);
-
-      if (subject && subject !== "all") {
-        query = query.eq("subject", subject);
-      }
-
-      const { data, error } = await query;
-      if (error) throw error;
-      
-      // Filter and validate questions
-      return (data || [])
-        .filter((m) => {
-          if (!m.practice_questions || !Array.isArray(m.practice_questions)) return false;
-          const validQuestions = (m.practice_questions as unknown[]).filter(isValidQuestion);
-          return validQuestions.length > 0;
-        })
-        .map((m) => ({
-          ...m,
-          practice_questions: (m.practice_questions as unknown[]).filter(isValidQuestion) as Question[]
-        })) as PracticeTest[];
+      const data = await fetchPracticeTests(examType, subject);
+      return data.filter((m) => {
+        if (!m.practice_questions || !Array.isArray(m.practice_questions)) return false;
+        const validQuestions = (m.practice_questions as unknown[]).filter(isValidQuestion);
+        return validQuestions.length > 0;
+      }).map((m) => ({
+        ...m,
+        practice_questions: (m.practice_questions as unknown[]).filter(isValidQuestion) as Question[]
+      })) as PracticeTest[];
     },
     enabled: !!tenantId,
     staleTime: QUERY_STALE_TIME,
@@ -137,19 +118,13 @@ export function PracticeTestList({ examType, subject, studentId }: PracticeTestL
         throw new Error("Missing required data for saving results");
       }
       
-      const { error } = await supabase
-        .from(progressTable)
-        .upsert({
-          tenant_id: tenantId,
-          student_id: studentId,
-          module_id: activeTest.id,
-          status: "completed",
-          score,
-          time_spent_minutes: Math.ceil(timeSpent / 60000),
-          completed_at: new Date().toISOString()
-        }, { onConflict: "student_id,module_id" });
-      
-      if (error) throw error;
+      await submitPracticeTestResult({
+        examType,
+        studentId,
+        moduleId: activeTest.id,
+        score,
+        timeSpentMinutes: Math.ceil(timeSpent / 60000),
+      });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [`${examType.toLowerCase()}-progress`] });

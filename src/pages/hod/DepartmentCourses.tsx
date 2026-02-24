@@ -4,7 +4,6 @@ import MenuBookIcon from "@mui/icons-material/MenuBook";
 import PeopleIcon from "@mui/icons-material/People";
 import PersonIcon from "@mui/icons-material/Person";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
@@ -12,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useAuth } from "@/contexts/AuthContext";
+import { fetchDepartmentCoursesDetailed, fetchDepartmentStaffAssignments } from "@/lib/api/hod";
 import { useHODDepartment } from "@/hooks/useHODDepartment";
 import { toast } from "sonner";
 
@@ -25,24 +25,7 @@ const DepartmentCourses = () => {
     queryKey: ["department-courses", department?.id, profile?.tenant_id],
     queryFn: async () => {
       if (!department?.id || !profile?.tenant_id) return [];
-
-      const { data, error } = await supabase
-        .from("courses")
-        .select(`
-          id,
-          code,
-          name,
-          description,
-          credits,
-          level,
-          status
-        `)
-        .eq("department", department.name)
-        .eq("tenant_id", profile.tenant_id)
-        .order("code");
-
-      if (error) throw error;
-      return data || [];
+      return fetchDepartmentCoursesDetailed(department.id);
     },
     enabled: !!department?.id && !!profile?.tenant_id,
   });
@@ -52,65 +35,7 @@ const DepartmentCourses = () => {
     queryKey: ["department-staff", department?.id, profile?.tenant_id],
     queryFn: async () => {
       if (!department?.id || !profile?.tenant_id || !courses) return [];
-
-      // Get unique teacher IDs from timetable_entries
-      // teacher_id in timetable_entries references staff.id
-      const { data: timetableData, error } = await supabase
-        .from("timetable_entries")
-        .select(`
-          teacher_id,
-          subject_id,
-          subjects!inner(id, name, code),
-          staff!inner(id, user_id, profiles(id, full_name, email))
-        `)
-        .in("subject_id", courses.map(c => c.id))
-        .eq("tenant_id", profile.tenant_id);
-
-      if (error) throw error;
-
-      // Interface for timetable entry with staff info
-      interface TimetableEntryWithStaff {
-        teacher_id: string | null;
-        subject_id?: string | null;
-        staff?: {
-          id: string;
-          user_id?: string | null;
-          profiles?: {
-            full_name: string | null;
-            email?: string | null;
-          } | null;
-        } | null;
-        subjects?: {
-          code?: string | null;
-          name?: string | null;
-        } | null;
-      }
-
-      // Group by teacher
-      const teacherMap = new Map();
-      timetableData?.forEach((entry: TimetableEntryWithStaff) => {
-        if (!entry.teacher_id || !entry.staff) return;
-
-        if (!teacherMap.has(entry.teacher_id)) {
-          teacherMap.set(entry.teacher_id, {
-            id: entry.teacher_id,
-            name: entry.staff.profiles?.full_name || "Unknown",
-            email: entry.staff.profiles?.email || "",
-            courses: new Set(),
-          });
-        }
-
-        const teacher = teacherMap.get(entry.teacher_id);
-        if (entry.subjects) {
-          teacher.courses.add(`${entry.subjects.code} - ${entry.subjects.name}`);
-        }
-      });
-
-
-      return Array.from(teacherMap.values()).map(t => ({
-        ...t,
-        courses: Array.from(t.courses),
-      }));
+      return fetchDepartmentStaffAssignments(department.id);
     },
     enabled: !!department?.id && !!profile?.tenant_id && !!courses,
   });

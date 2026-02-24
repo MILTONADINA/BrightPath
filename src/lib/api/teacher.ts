@@ -781,3 +781,106 @@ export async function fetchParentProfilesByIds(parentIds: string[]): Promise<Par
   const { data } = await backendApi.post<ParentProfile[]>('/teacher/parents/by-ids', { ids: parentIds });
   return data;
 }
+
+// ============================================================================
+// TEACHER DASHBOARD WIDGETS
+// ============================================================================
+
+export interface ClassPerformanceItem {
+  name: string;
+  students: number;
+  average: number;
+  trend: 'up' | 'down';
+}
+
+export async function fetchClassPerformanceData(): Promise<ClassPerformanceItem[]> {
+  const { data } = await backendApi.get<ClassPerformanceItem[]>(
+    '/teacher/widgets/class-performance'
+  );
+  return data;
+}
+
+export interface GradingTask {
+  id: string;
+  assessment: string;
+  class: string;
+  subject: string;
+  submitted: number;
+  total: number;
+  pending: number;
+  deadline: string;
+}
+
+export async function fetchGradingTasks(): Promise<GradingTask[]> {
+  const { data } = await backendApi.get<GradingTask[]>(
+    '/teacher/widgets/grading-tasks'
+  );
+  return data;
+}
+
+export interface UpcomingClass {
+  id: string;
+  start_time: string;
+  end_time: string;
+  day_of_week: string;
+  room: string;
+  subject: { name: string };
+  class: { name: string };
+}
+
+export async function fetchUpcomingClassesToday(): Promise<UpcomingClass[]> {
+  const { data } = await backendApi.get<UpcomingClass[]>(
+    '/teacher/widgets/upcoming-classes'
+  );
+  return data;
+}
+
+// ============================================================================
+// EXAM TIMETABLE CRUD
+// ============================================================================
+
+export interface ExamSlot {
+  id: string;
+  course_id: string;
+  exam_date: string;
+  start_time: string;
+  end_time: string;
+  venue: string | null;
+  invigilator_id: string | null;
+  term_id: string;
+  tenant_id: string;
+  created_at: string;
+  courses?: { code: string; name: string };
+  terms?: { name: string };
+  profiles?: { full_name: string };
+}
+
+export async function fetchExamSlots(termId: string): Promise<ExamSlot[]> {
+  const { data } = await backendApi.get<ExamSlot[]>('/exams/timetable/slots', {
+    params: { term_id: termId },
+  });
+  return data;
+}
+
+export async function saveExamSlot(
+  slot: {
+    course_id: string;
+    exam_date: string;
+    start_time: string;
+    end_time: string;
+    venue: string;
+    invigilator_id: string;
+    term_id: string;
+  },
+  existingId?: string
+): Promise<void> {
+  if (existingId) {
+    await backendApi.patch(`/exams/timetable/slots/${existingId}`, slot);
+  } else {
+    await backendApi.post('/exams/timetable/slots', slot);
+  }
+}
+
+export async function deleteExamSlotById(slotId: string): Promise<void> {
+  await backendApi.delete(`/exams/timetable/slots/${slotId}`);
+}

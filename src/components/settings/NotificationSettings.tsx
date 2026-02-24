@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
-import { supabase } from "@/integrations/supabase/client";
+import { saveNotificationPreferences } from "@/lib/api/notifications";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 
@@ -57,25 +57,19 @@ export function NotificationSettings() {
     }
 
     try {
-      const { error } = await supabase
-        .from('notification_preferences')
-        .upsert({
-          user_id: user.id,
-          tenant_id: profile.tenant_id,
-          email_enabled: settings.emailGrades || settings.emailAttendance || settings.emailFees,
-          sms_enabled: settings.smsGrades || settings.smsAttendance || settings.smsFees,
-          push_enabled: settings.pushGrades || settings.pushAttendance || settings.pushFees,
-          whatsapp_enabled: settings.whatsappGrades || settings.whatsappAttendance || settings.whatsappFees,
-          attendance_notifications: settings.emailAttendance || settings.smsAttendance || settings.pushAttendance,
-          grades_notifications: settings.emailGrades || settings.smsGrades || settings.pushGrades,
-          fee_notifications: settings.emailFees || settings.smsFees || settings.pushFees,
-          announcement_notifications: settings.emailAnnouncements || settings.smsAnnouncements || settings.pushAnnouncements,
-          quiet_hours_enabled: settings.quietHours,
-          quiet_hours_start: settings.quietStart,
-          quiet_hours_end: settings.quietEnd,
-        });
-
-      if (error) throw error;
+      await saveNotificationPreferences({
+        email_enabled: settings.emailGrades || settings.emailAttendance || settings.emailFees,
+        sms_enabled: settings.smsGrades || settings.smsAttendance || settings.smsFees,
+        push_enabled: settings.pushGrades || settings.pushAttendance || settings.pushFees,
+        whatsapp_enabled: settings.whatsappGrades || settings.whatsappAttendance || settings.whatsappFees,
+        attendance_notifications: settings.emailAttendance || settings.smsAttendance || settings.pushAttendance,
+        grades_notifications: settings.emailGrades || settings.smsGrades || settings.pushGrades,
+        fee_notifications: settings.emailFees || settings.smsFees || settings.pushFees,
+        announcement_notifications: settings.emailAnnouncements || settings.smsAnnouncements || settings.pushAnnouncements,
+        quiet_hours_enabled: settings.quietHours,
+        quiet_hours_start: settings.quietStart,
+        quiet_hours_end: settings.quietEnd,
+      });
       
       toast.success("Notification settings saved successfully");
     } catch (error) {

@@ -163,20 +163,54 @@ export async function markSystemNotificationAsRead(
 }
 
 // ============================================
-// Legacy Adapter Functions
+// Sent Notifications
 // ============================================
 
-import { supabase } from '@/integrations/supabase/client';
-
-export async function fetchSentNotifications(senderId: string) {
+export async function fetchSentNotifications(senderId: string): Promise<Notification[]> {
   if (!senderId) return [];
-  const { data, error } = await supabase
-    .from("notifications")
-    .select('*')
-    .eq("sender_id", senderId)
-    .order("created_at", { ascending: false })
-    .limit(20);
-    
-  if (error) throw error;
+  const { data } = await backendApi.get<Notification[]>('/notifications/sent', {
+    params: { senderId },
+  });
   return data;
+}
+
+// ============================================
+// Notification Templates
+// ============================================
+
+export async function upsertNotificationTemplate(template: {
+  name: string;
+  channel: string;
+  subject: string;
+  body: string;
+}): Promise<void> {
+  await backendApi.post('/notifications/templates', template);
+}
+
+/**
+ * Send a test notification (e.g. for email template testing)
+ */
+export async function sendTestNotification(input: {
+  channel: string;
+  subject: string;
+  body: string;
+}): Promise<void> {
+  await backendApi.post('/notifications/test', input);
+}
+
+// ============================================
+// Notification Preferences (Full Save)
+// ============================================
+
+export async function saveNotificationPreferences(
+  preferences: Record<string, unknown>
+): Promise<void> {
+  await backendApi.post('/notifications/preferences', preferences);
+}
+
+/**
+ * Delete a communication by ID (used in CommunicationsTab)
+ */
+export async function deleteCommunication(id: string): Promise<void> {
+  await backendApi.delete(`/notifications/${id}`);
 }

@@ -57,6 +57,14 @@ export default function AttendanceTracker() {
         </div>
       </div>
 
+      {error && (
+        <ErrorState
+          error={error}
+          title="Failed to load attendance"
+          message="Please try again or contact support."
+        />
+      )}
+
       {isLoading && <div className="flex items-center justify-center min-h-[200px]"><CircularProgress className="h-8 w-8 animate-spin text-primary" /></div>}
 
       {!isLoading && (

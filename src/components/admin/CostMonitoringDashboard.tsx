@@ -16,8 +16,8 @@ import BoltIcon from "@mui/icons-material/Bolt";
 import StorageIcon from "@mui/icons-material/Storage";
 import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import WarningIcon from "@mui/icons-material/Warning";
-import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
+import { fetchCostMetrics, type CostMetricsData } from "@/lib/api/admin";
 import {
   Card,
   CardContent,
@@ -163,104 +163,11 @@ export function CostMonitoringDashboard() {
     queryKey: ["cost-metrics", profile?.tenant_id],
     queryFn: async () => {
       if (!profile?.tenant_id) throw new Error("No tenant ID");
-
-      // Get current month's usage
-      const now = new Date();
-      const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
-      const daysInMonth = new Date(
-        now.getFullYear(),
-        now.getMonth() + 1,
-        0
-      ).getDate();
-      const daysElapsed = now.getDate();
-      const daysRemaining = daysInMonth - daysElapsed;
-
-      // Get API request count (from usage_counters or estimate)
-      const { data: apiUsage } = await supabase
-        .from("usage_counters")
-        .select("counter_value")
-        .eq("tenant_id", profile.tenant_id)
-        .eq("counter_key", "api_calls")
-        .gte("period_start", monthStart.toISOString())
-        .maybeSingle();
-
-      const currentApiRequests = apiUsage?.counter_value || 0;
-      const estimatedApiRequests = Math.ceil(
-        (currentApiRequests / daysElapsed) * daysInMonth
-      );
-
-      // Get database size (estimate from table counts)
-      // Note: Actual size would come from Supabase dashboard API
-      const { count: studentCount } = await supabase
-        .from("students")
-        .select("*", { count: "exact", head: true })
-        .eq("tenant_id", profile.tenant_id);
-
-      // Rough estimate: ~1KB per student record
-      const estimatedDbSize = (studentCount || 0) * 1; // MB
-      const currentDbSize = estimatedDbSize * (daysElapsed / daysInMonth);
-
-      // Get storage usage (from storage bucket)
-      // Note: Would need Supabase Storage API
-      const currentStorage = 0; // MB - would need actual API call
-      const estimatedStorage = currentStorage;
-
-      // Get realtime connections (estimate)
-      const currentRealtime = 0; // Would need Supabase Realtime API
-      const estimatedRealtime = currentRealtime;
-
-      const plan = "pro" as "pro" | "team"; // Would get from tenant settings
-
-      const costData = calculateCost(plan, {
-        apiRequests: {
-          current: currentApiRequests,
-          estimated: estimatedApiRequests,
-          limit: PRICING[plan].api.included,
-        },
-        databaseSize: {
-          current: currentDbSize,
-          estimated: estimatedDbSize,
-          limit: PRICING[plan].database.included,
-        },
-        storage: {
-          current: currentStorage,
-          estimated: estimatedStorage,
-          limit: PRICING[plan].storage.included,
-        },
-        realtimeConnections: {
-          current: currentRealtime,
-          estimated: estimatedRealtime,
-          limit: PRICING[plan].realtime.included,
-        },
-      });
-
-      return {
-        apiRequests: {
-          current: currentApiRequests,
-          estimated: estimatedApiRequests,
-          limit: PRICING[plan].api.included,
-        },
-        databaseSize: {
-          current: currentDbSize,
-          estimated: estimatedDbSize,
-          limit: PRICING[plan].database.included,
-        },
-        storage: {
-          current: currentStorage,
-          estimated: estimatedStorage,
-          limit: PRICING[plan].storage.included,
-        },
-        realtimeConnections: {
-          current: currentRealtime,
-          estimated: estimatedRealtime,
-          limit: PRICING[plan].realtime.included,
-        },
-        estimatedMonthlyCost: costData.total,
-        costBreakdown: costData.breakdown,
-      };
+      const data = await fetchCostMetrics();
+      return data as CostMetrics;
     },
     enabled: !!profile?.tenant_id,
-    refetchInterval: 5 * 60 * 1000, // Refetch every 5 minutes
+    refetchInterval: 5 * 60 * 1000,
   });
 
   if (isLoading) {

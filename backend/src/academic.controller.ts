@@ -99,12 +99,12 @@ export class AcademicController {
     @Request() req: Express.Request,
     @Body() data: Prisma.grade_levelsUncheckedCreateInput,
   ) {
-    return this.gradeLevelsService.create(req.user!.sub, data);
+    return this.gradeLevelsService.create(req.user.sub, data);
   }
 
   @Get('grade-levels')
   findAllGradeLevels(@Request() req: Express.Request) {
-    return this.gradeLevelsService.findAll(req.user!.sub);
+    return this.gradeLevelsService.findAll(req.user.sub);
   }
 
   @Get('grade-levels/:id')
@@ -134,12 +134,12 @@ export class AcademicController {
     @Request() req: Express.Request,
     @Body() data: Prisma.programsUncheckedCreateInput,
   ) {
-    return this.programsService.create(req.user!.sub, data);
+    return this.programsService.create(req.user.sub, data);
   }
 
   @Get('programs')
   findAllPrograms(@Request() req: Express.Request) {
-    return this.programsService.findAll(req.user!.sub);
+    return this.programsService.findAll(req.user.sub);
   }
 
   @Get('programs/:id')
@@ -169,12 +169,12 @@ export class AcademicController {
     @Request() req: Express.Request,
     @Body() data: Prisma.coursesUncheckedCreateInput,
   ) {
-    return this.coursesService.create(req.user!.sub, data);
+    return this.coursesService.create(req.user.sub, data);
   }
 
   @Get('courses')
   findAllCourses(@Request() req: Express.Request) {
-    return this.coursesService.findAll(req.user!.sub);
+    return this.coursesService.findAll(req.user.sub);
   }
 
   @Get('courses/:id')

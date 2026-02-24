@@ -3,7 +3,7 @@ import AddIcon from "@mui/icons-material/Add";
 import ErrorIcon from "@mui/icons-material/Error";
 import InventoryIcon from "@mui/icons-material/Inventory";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { fetchInventoryItems, createInventoryItem } from "@/lib/api/inventory";
 import { useToast } from "@/hooks/useToast";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
@@ -51,44 +51,14 @@ export default function InventoryManagement() {
     queryKey: ["inventory-items", profile?.tenant_id],
     queryFn: async () => {
       if (!profile?.tenant_id) throw new Error("No tenant context");
-      
-      const { data, error } = await supabase
-        .from("inventory_items")
-        .select("id, tenant_id, item_name, item_code, category, quantity, unit, unit_price, reorder_level, location, supplier, created_at, updated_at")
-        .eq("tenant_id", profile.tenant_id)
-        .order("item_name");
-      if (error) throw error;
-      return data;
+      return fetchInventoryItems(profile.tenant_id);
     },
     enabled: !!profile?.tenant_id,
   });
 
   const addItemMutation = useMutation({
     mutationFn: async (item: typeof newItem) => {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) {
-        toast({
-          title: "Authentication Required",
-          description: "Please log in to add items.",
-          variant: "destructive",
-        });
-        return;
-      }
-
-      const { data: profile } = await supabase
-        .from("profiles")
-        .select("tenant_id")
-        .eq("id", user.id)
-        .single();
-
-      const { data, error } = await supabase
-        .from("inventory_items")
-        .insert([{ ...item, tenant_id: profile?.tenant_id }])
-        .select()
-        .single();
-
-      if (error) throw error;
-      return data;
+      return createInventoryItem(item);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["inventory-items"] });

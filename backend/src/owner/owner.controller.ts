@@ -103,6 +103,13 @@ export class OwnerController {
     return this.ownerService.findSchoolsDirectory(tenantId, search);
   }
 
+  @Get('schools/with-principals')
+  @Roles(UserRole.ADMIN, UserRole.OWNER)
+  getSchoolsWithPrincipals(@Req() req: Request) {
+    const tenantId = req.user?.tenant_id ?? '';
+    return this.ownerService.getSchoolsWithPrincipals(tenantId);
+  }
+
   @Get('schools/:id')
   @Roles(UserRole.ADMIN, UserRole.OWNER)
   findSchool(@Param('id') id: string, @Req() req: Request) {
@@ -174,7 +181,45 @@ export class OwnerController {
     return this.ownerService.createInstitution(body, tenantId);
   }
 
+  // ========== OWNER CONTEXT ==========
+
+  @Get('context')
+  @Roles(UserRole.ADMIN, UserRole.OWNER)
+  getOwnerContext(@Req() req: Request) {
+    const user = req.user as { sub?: string; userId?: string } | undefined;
+    const userId = user?.sub ?? user?.userId ?? '';
+    return this.ownerService.getOwnerContext(userId);
+  }
+
+  // ========== DASHBOARD ==========
+
+  @Get('dashboard/schools')
+  @Roles(UserRole.ADMIN, UserRole.OWNER)
+  getDashboardSchools(@Query('search') search?: string, @Req() req?: Request) {
+    const tenantId = req?.user?.tenant_id ?? '';
+    return this.ownerService.getDashboardSchools(tenantId, search);
+  }
+
+  @Get('dashboard/metrics')
+  @Roles(UserRole.ADMIN, UserRole.OWNER)
+  getDashboardMetrics(@Req() req: Request) {
+    const tenantId = req.user?.tenant_id ?? '';
+    return this.ownerService.getDashboardMetrics(tenantId);
+  }
+
   // ========== ANALYTICS ==========
+
+  @Get('analytics/aggregated-report')
+  @Roles(UserRole.ADMIN, UserRole.OWNER)
+  getAggregatedReport(
+    @Query('start') start?: string,
+    @Query('end') end?: string,
+    @Req() req?: Request,
+  ) {
+    const tenantId = req?.user?.tenant_id ?? '';
+    const dateRange = start && end ? { start, end } : undefined;
+    return this.ownerService.getAggregatedReport(tenantId, dateRange);
+  }
 
   @Get('analytics/school-comparison')
   @Roles(UserRole.ADMIN, UserRole.OWNER)

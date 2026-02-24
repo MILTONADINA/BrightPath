@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, Suspense } from "react";
 import CircularProgress from "@mui/material/CircularProgress";
 import { useNavigate } from "react-router-dom";
 import { refreshSession } from "@/lib/services/authService";
@@ -163,14 +163,22 @@ export function OnboardingFlow({
       onBack={goToPreviousStep}
       onSaveAndContinueLater={handleSaveAndContinueLater}
     >
-      <StepComponent
-        onNext={goToNextStep}
-        onSkip={currentStepConfig.skippable ? handleSkip : undefined}
-        onBack={state.current_step > 0 ? goToPreviousStep : undefined}
-        correlationId={state.correlation_id}
-        stepNumber={state.current_step}
-        totalSteps={steps.length}
-      />
+      <div className="min-h-[400px]">
+        <Suspense fallback={
+          <div className="flex items-center justify-center p-12">
+            <CircularProgress className="h-8 w-8 animate-spin text-primary" />
+          </div>
+        }>
+          <StepComponent
+            onNext={goToNextStep}
+            onSkip={currentStepConfig.skippable ? handleSkip : undefined}
+            onBack={state.current_step > 0 ? goToPreviousStep : undefined}
+            correlationId={state.correlation_id}
+            stepNumber={state.current_step}
+            totalSteps={steps.length}
+          />
+        </Suspense>
+      </div>
     </OnboardingLayout>
   );
 }

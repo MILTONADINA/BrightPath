@@ -11,6 +11,7 @@ import {
 } from '@nestjs/common';
 import { NotificationService } from './notification.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
+import { RolesGuard } from '../auth/roles.guard';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { UpdateNotificationPreferencesDto } from './dto/update-notification-preferences.dto';
 
@@ -20,6 +21,7 @@ interface AuthenticatedUser {
 }
 
 @Controller('notifications')
+@UseGuards(SupabaseGuard, RolesGuard)
 export class NotificationController {
   constructor(private readonly notificationService: NotificationService) {}
 
@@ -29,7 +31,6 @@ export class NotificationController {
    * Get current user's notification preferences
    */
   @Get('preferences')
-  @UseGuards(SupabaseGuard)
   async getMyPreferences(@CurrentUser() user: AuthenticatedUser) {
     return this.notificationService.getPreferences(user.sub);
   }
@@ -38,7 +39,6 @@ export class NotificationController {
    * Update current user's notification preferences
    */
   @Patch('preferences')
-  @UseGuards(SupabaseGuard)
   async updateMyPreferences(
     @CurrentUser() user: AuthenticatedUser,
     @Body() data: UpdateNotificationPreferencesDto,
@@ -46,38 +46,56 @@ export class NotificationController {
     return this.notificationService.updatePreferences(user.sub, data);
   }
 
-  // ==================== Notifications (Legacy - userId in body) ====================
+  // ==================== Notifications ====================
 
+  /**
+   * Get current user's notifications.
+   * Uses authenticated user ID — never accepts userId from query params.
+   */
   @Get()
   async getNotifications(
-    @Query('userId') userId: string,
+    @CurrentUser() user: AuthenticatedUser,
     @Query('limit') limit?: string,
     @Query('unreadOnly') unreadOnly?: string,
   ) {
-    return this.notificationService.getUserNotifications(userId, {
+    return this.notificationService.getUserNotifications(user.sub, {
       limit: limit ? parseInt(limit) : undefined,
       unreadOnly: unreadOnly === 'true',
     });
   }
 
+  /**
+   * Mark a specific notification as read.
+   * Verifies the notification belongs to the authenticated user.
+   */
   @Post(':id/read')
-  async markAsRead(@Param('id') id: string, @Body('userId') userId: string) {
-    await this.notificationService.markAsRead(id, userId);
+  async markAsRead(
+    @Param('id') id: string,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    await this.notificationService.markAsRead(id, user.sub);
     return { success: true };
   }
 
+  /**
+   * Mark all notifications as read for the authenticated user.
+   */
   @Post('read-all')
-  async markAllAsRead(@Body('userId') userId: string) {
-    await this.notificationService.markAllAsRead(userId);
+  async markAllAsRead(@CurrentUser() user: AuthenticatedUser) {
+    await this.notificationService.markAllAsRead(user.sub);
     return { success: true };
   }
 
+  /**
+   * Delete a notification.
+   * Verifies the notification belongs to the authenticated user.
+   */
   @Delete(':id')
   async deleteNotification(
     @Param('id') id: string,
-    @Query('userId') userId: string,
+    @CurrentUser() user: AuthenticatedUser,
   ) {
-    await this.notificationService.deleteNotification(id, userId);
+    await this.notificationService.deleteNotification(id, user.sub);
     return { success: true };
   }
 }

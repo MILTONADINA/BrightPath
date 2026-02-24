@@ -415,8 +415,14 @@ export async function fetchUserRoles(_userId?: string): Promise<string[]> {
 }
 
 export async function fetchIncompleteOnboardingState(_userId?: string) {
-  const { data } = await backendApi.get('/analytics/onboarding/incomplete');
-  return data;
+  try {
+    const { data } = await backendApi.get('/analytics/onboarding/incomplete');
+    return data;
+  } catch {
+    // Return null if endpoint doesn't exist or returns 404
+    // This is expected for users who have completed onboarding or invited users
+    return null;
+  }
 }
 
 // ============================================
@@ -425,8 +431,8 @@ export async function fetchIncompleteOnboardingState(_userId?: string) {
 
 export async function fetchCompletedOnboardingState(_userId?: string, _tenantId?: string): Promise<boolean> {
   try {
-    const { data } = await backendApi.get<{ completed: boolean }>('/organization/onboarding-state');
-    return data?.completed || false;
+    const { data } = await backendApi.get<OnboardingState>('/organization/onboarding-state');
+    return !!data?.completed_at;
   } catch {
     return false;
   }
@@ -672,6 +678,53 @@ export async function fetchPolicyTemplates(
   const { data } = await backendApi.get<PolicyTemplate[]>('/analytics/policy-templates', {
     params: category ? { category } : undefined,
   });
+  return data;
+}
+
+// ============================================================================
+// Analytics Overview
+// ============================================================================
+
+export interface AnalyticsOverviewData {
+  totalStudents: number;
+  attendanceRate: number;
+  averageGPA: number;
+  collectionRate: number;
+  changeStudents: string;
+  changeAttendance: string;
+  changeGPA: string;
+  changeCollection: string;
+}
+
+export async function fetchAnalyticsOverview(): Promise<AnalyticsOverviewData> {
+  const { data } = await backendApi.get<AnalyticsOverviewData>('/analytics/overview');
+  return data;
+}
+
+// ============================================================================
+// Chart data helpers
+// ============================================================================
+
+export async function fetchStudentPerformanceChartData(params?: {
+  classId?: string;
+  subjectId?: string;
+}): Promise<unknown[]> {
+  const { data } = await backendApi.get('/analytics/charts/student-performance', { params });
+  return data;
+}
+
+export async function fetchFinancialChartData(): Promise<unknown[]> {
+  const { data } = await backendApi.get('/analytics/charts/financial');
+  return data;
+}
+
+export async function fetchAttendanceChartData(): Promise<unknown[]> {
+  const { data } = await backendApi.get('/analytics/charts/attendance');
+  return data;
+}
+
+export async function fetchEnrollmentChartData(): Promise<unknown[]> {
+  const { data } = await backendApi.get('/analytics/charts/enrollment');
   return data;
 }
 

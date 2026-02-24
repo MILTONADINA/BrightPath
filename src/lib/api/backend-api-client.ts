@@ -10,16 +10,19 @@ import { getConfig } from '../config';
 
 const config = getConfig();
 
-// Backend API URL - defaults to port 3000 where NestJS runs
-const baseURL = import.meta.env.VITE_API_URL || import.meta.env.VITE_API_BASE_URL;
+// Backend API URL - use Vite proxy path to avoid CORS issues during development
+// In production, this should be configured via VITE_API_URL
+const isProd = import.meta.env.PROD;
+const baseURL = isProd 
+  ? (import.meta.env.VITE_API_URL || import.meta.env.VITE_API_BASE_URL || '/api')
+  : '/api'; // Always use Vite proxy in development
 
-if (!baseURL) {
-   
+if (!baseURL && isProd) {
   console.warn('VITE_API_URL not set, defaulting to relative path /api');
 }
 
 // Fallback to relative path to allow proxying or same-origin in production if var is missing
-const finalBaseURL = baseURL || '/api';
+const finalBaseURL = baseURL;
 
 export const backendApi = axios.create({
     baseURL: finalBaseURL,
@@ -32,10 +35,19 @@ export const backendApi = axios.create({
 // Add request interceptor to include Supabase JWT token
 backendApi.interceptors.request.use(async (config) => {
     try {
-        const { data: { session } } = await supabase.auth.getSession();
+        let { data: { session } } = await supabase.auth.getSession();
+
+        // If no session, try refreshing - this handles timing issues during page load
+        if (!session) {
+            console.warn('[BackendAPI] No session found, attempting refresh...');
+            const refreshResult = await supabase.auth.refreshSession();
+            session = refreshResult.data.session;
+        }
 
         if (session?.access_token) {
             config.headers.Authorization = `Bearer ${session.access_token}`;
+        } else {
+            console.warn('[BackendAPI] No access token available for request to:', config.url);
         }
     } catch (error) {
         // Log error but don't block the request - let backend handle auth
@@ -45,9 +57,18 @@ backendApi.interceptors.request.use(async (config) => {
     return config;
 });
 
-// Add response interceptor for error handling
+// Add response interceptor for error handling and data unwrapping
 backendApi.interceptors.response.use(
-    (response) => response,
+    (response) => {
+        // If the backend wrapped the response in {success, data, meta} format, unwrap it
+        const serverData = response.data;
+        if (serverData && typeof serverData === 'object' && 'success' in serverData && 'data' in serverData) {
+            // Unwrap: return a modified response with just the inner data
+            return { ...response, data: serverData.data };
+        }
+        // Otherwise return as-is
+        return response;
+    },
     async (error) => {
         // Handle auth errors (401/403)
         if (error.response?.status === 401) {

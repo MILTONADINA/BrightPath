@@ -17,7 +17,7 @@ import { Button } from "@/components/ui/button";
 import { RoleSwitcher } from "@/components/shared/RoleSwitcher";
 
 export function UserMenu() {
-  const { PersonIcon, profile, signOut } = useAuth();
+  const { user, profile, signOut } = useAuth();
   const navigate = useNavigate();
 
   const getInitials = (name?: string) => {

@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import { UpdateOnboardingStateDto } from './dto/update-onboarding-state.dto';
@@ -31,6 +31,8 @@ export interface TenantOnboarding {
 
 @Injectable()
 export class OrganizationService {
+  private readonly logger = new Logger(OrganizationService.name);
+
   constructor(private prisma: PrismaService) {}
 
   async getOrgMetrics(tenantId: string): Promise<OrgMetrics> {
@@ -86,7 +88,11 @@ export class OrganizationService {
   }
 
   async getUserOnboardingState(userId: string, persona = 'school_admin') {
-    return this.prisma.onboarding_state.findFirst({
+    this.logger.log(
+      `getUserOnboardingState called for: ${JSON.stringify({ userId, persona })}`,
+    );
+
+    const state = await this.prisma.onboarding_state.findFirst({
       where: { user_id: userId, persona },
       select: {
         id: true,
@@ -103,6 +109,78 @@ export class OrganizationService {
         last_updated_at: true,
       },
     });
+
+    this.logger.log(
+      `onboarding_state query result: ${state?.id ?? 'NO RECORD FOUND'}`,
+    );
+
+    // Check profile for fallback scenarios
+    const profile = await this.prisma.profiles.findUnique({
+      where: { id: userId },
+      select: { onboarding_complete: true, tenant_id: true },
+    });
+
+    this.logger.log(
+      `Profile check: ${JSON.stringify({
+        profileFound: !!profile,
+        onboarding_complete: profile?.onboarding_complete,
+        tenant_id: profile?.tenant_id,
+        stateExists: !!state,
+        stateCompletedAt: state?.completed_at,
+      })}`,
+    );
+
+    // Fallback 1: No onboarding_state record exists, but profile has tenant_id
+    // This is for users who completed onboarding before the state tracking was added
+    if (!state && (profile?.onboarding_complete || profile?.tenant_id)) {
+      this.logger.log(
+        'Fallback 1: No state record, but profile has tenant_id - returning synthetic completed state',
+      );
+      return this.createSyntheticCompletedState(
+        userId,
+        profile.tenant_id,
+        persona,
+      );
+    }
+
+    // Fallback 2: onboarding_state record exists but is incomplete (no completed_at),
+    // AND profile has tenant_id - this means user is already onboarded but state wasn't updated
+    if (state && !state.completed_at && profile?.tenant_id) {
+      this.logger.log(
+        'Fallback 2: State exists but incomplete, profile has tenant_id - returning synthetic completed state',
+      );
+      return this.createSyntheticCompletedState(
+        userId,
+        profile.tenant_id,
+        persona,
+      );
+    }
+
+    return state;
+  }
+
+  /**
+   * Create a synthetic completed onboarding state for users who already have tenant_id
+   */
+  private createSyntheticCompletedState(
+    userId: string,
+    tenantId: string | null,
+    persona: string,
+  ) {
+    return {
+      id: `synthetic-${userId}`,
+      user_id: userId,
+      tenant_id: tenantId,
+      persona,
+      current_step: 11, // All steps done
+      total_steps: 11,
+      completed_steps: ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10'],
+      skipped_steps: [],
+      metadata: {},
+      started_at: new Date().toISOString(),
+      completed_at: new Date().toISOString(), // Mark as completed
+      last_updated_at: new Date().toISOString(),
+    };
   }
 
   /**
@@ -276,15 +354,14 @@ export class OrganizationService {
     } else {
       // Standalone Signup
       try {
-        console.log(
-          '[OrganizationService] Calling initialize_tenant_for_signup RPC with:',
-          {
+        this.logger.log(
+          `Calling initialize_tenant_for_signup RPC with: ${JSON.stringify({
             orgName: dto.orgName,
             countryCode,
             currencyCode,
             fullName,
             userEmail,
-          },
+          })}`,
         );
 
         const result = await this.prisma.$queryRaw<
@@ -301,17 +378,14 @@ export class OrganizationService {
           )
         `;
 
-        console.log(
-          '[OrganizationService] RPC result:',
-          JSON.stringify(result),
-        );
+        this.logger.log(`RPC result: ${JSON.stringify(result)}`);
         initData = result[0] as {
           tenant_id?: string;
           organization_id?: string;
           message?: string;
         };
       } catch (rpcError) {
-        console.error('[OrganizationService] RPC call failed:', rpcError);
+        this.logger.error('RPC call failed:', rpcError);
         throw rpcError;
       }
     }
@@ -448,5 +522,29 @@ export class OrganizationService {
     );
 
     return { success: true, tenant_id: tenantId };
+  }
+
+  /**
+   * Get organization by ID
+   */
+  async getOrganizationById(tenantId: string) {
+    const tenant = await this.prisma.tenants.findUnique({
+      where: { id: tenantId },
+      select: {
+        id: true,
+        name: true,
+        slug: true,
+        status: true,
+        created_at: true,
+        subscription_tier: true,
+        features: true,
+      },
+    });
+
+    if (!tenant) {
+      return null;
+    }
+
+    return tenant;
   }
 }

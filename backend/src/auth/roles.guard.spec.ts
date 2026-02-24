@@ -4,6 +4,7 @@ import { Reflector } from '@nestjs/core';
 import { ExecutionContext } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { APP_ROLES } from './app-roles';
+import { SKIP_ROLES_KEY } from './skip-roles.decorator';
 
 describe('RolesGuard', () => {
   let guard: RolesGuard;
@@ -74,9 +75,10 @@ describe('RolesGuard', () => {
 
   describe('canActivate - authentication required', () => {
     it('should throw when user is not authenticated', async () => {
-      jest
-        .spyOn(reflector, 'getAllAndOverride')
-        .mockReturnValue([APP_ROLES.ADMIN]);
+      jest.spyOn(reflector, 'getAllAndOverride').mockImplementation((key) => {
+        if (key === SKIP_ROLES_KEY) return undefined;
+        return [APP_ROLES.ADMIN];
+      });
 
       const context = createMockExecutionContext(undefined);
 
@@ -86,9 +88,10 @@ describe('RolesGuard', () => {
 
   describe('canActivate - role verification', () => {
     it('should allow access when user has required role', async () => {
-      jest
-        .spyOn(reflector, 'getAllAndOverride')
-        .mockReturnValue([APP_ROLES.ADMIN]);
+      jest.spyOn(reflector, 'getAllAndOverride').mockImplementation((key) => {
+        if (key === SKIP_ROLES_KEY) return undefined;
+        return [APP_ROLES.ADMIN];
+      });
 
       mockPrismaService.user_roles.findMany.mockResolvedValue([
         { role: 'admin', tenant_id: 'tenant-1' },
@@ -104,9 +107,10 @@ describe('RolesGuard', () => {
     });
 
     it('should allow access for teacher when required', async () => {
-      jest
-        .spyOn(reflector, 'getAllAndOverride')
-        .mockReturnValue([APP_ROLES.TEACHER]);
+      jest.spyOn(reflector, 'getAllAndOverride').mockImplementation((key) => {
+        if (key === SKIP_ROLES_KEY) return undefined;
+        return [APP_ROLES.TEACHER];
+      });
 
       mockPrismaService.user_roles.findMany.mockResolvedValue([
         { role: 'teacher', tenant_id: 'tenant-1' },
@@ -124,9 +128,10 @@ describe('RolesGuard', () => {
 
   describe('canActivate - tenant isolation', () => {
     it('should query database for user roles', async () => {
-      jest
-        .spyOn(reflector, 'getAllAndOverride')
-        .mockReturnValue([APP_ROLES.TEACHER]);
+      jest.spyOn(reflector, 'getAllAndOverride').mockImplementation((key) => {
+        if (key === SKIP_ROLES_KEY) return undefined;
+        return [APP_ROLES.TEACHER];
+      });
 
       mockPrismaService.user_roles.findMany.mockResolvedValue([
         { role: 'teacher', tenant_id: 'tenant-1' },

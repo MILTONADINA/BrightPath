@@ -162,7 +162,7 @@ export class ParentsService {
     });
     if (!enrollment) return null;
 
-    let classTeacher = null;
+    let classTeacher: { id: string; name: string; email: string } | null = null;
     if (enrollment.class_sections?.class_teacher_id) {
       const staff = await this.prisma.staff.findFirst({
         where: { id: enrollment.class_sections.class_teacher_id },
@@ -188,7 +188,12 @@ export class ParentsService {
       distinct: ['teacher_id', 'subject_id'],
     });
 
-    const subjectTeachers = [];
+    const subjectTeachers: {
+      id: string;
+      name: string;
+      email: string;
+      subject: string;
+    }[] = [];
     for (const entry of timetableEntries) {
       if (entry.teacher_id) {
         const staff = await this.prisma.staff.findFirst({

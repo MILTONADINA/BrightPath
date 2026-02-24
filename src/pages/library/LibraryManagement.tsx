@@ -3,7 +3,6 @@ import AddIcon from "@mui/icons-material/Add";
 import MenuBookIcon from "@mui/icons-material/MenuBook";
 import SearchIcon from "@mui/icons-material/Search";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/useToast";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -11,6 +10,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
+import { fetchLibraryBooksList, addLibraryBook, type LibraryBookListItem } from "@/lib/api/library";
 
 export default function LibraryManagement() {
   const { toast } = useToast();
@@ -27,58 +27,11 @@ export default function LibraryManagement() {
 
   const { data: books, isLoading } = useQuery({
     queryKey: ["library-books", searchTerm],
-    queryFn: async () => {
-      // Explicit columns to prevent over-fetching, limit to prevent unbounded queries
-      let query = supabase
-        .from("library_books")
-        .select("id, title, author, isbn, publisher, category, total_copies, available_copies, created_at, updated_at")
-        .order("title")
-        .limit(1000); // Prevent unbounded queries
-
-      if (searchTerm && searchTerm.trim()) {
-        // Sanitize search query to prevent SQL injection
-        const { sanitizeSearchQuery } = await import("@/lib/input-sanitization");
-        const sanitizedQuery = sanitizeSearchQuery(searchTerm.trim());
-        query = query.or(`title.ilike.%${sanitizedQuery}%,author.ilike.%${sanitizedQuery}%,isbn.ilike.%${sanitizedQuery}%`);
-      }
-
-      const { data, error } = await query;
-      if (error) throw error;
-      return data;
-    },
+    queryFn: () => fetchLibraryBooksList(searchTerm || undefined),
   });
 
   const addBookMutation = useMutation({
-    mutationFn: async (book: typeof newBook) => {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) {
-        toast({
-          title: "Authentication Required",
-          description: "Please log in to add books.",
-          variant: "destructive",
-        });
-        return;
-      }
-
-      const { data: profile } = await supabase
-        .from("profiles")
-        .select("tenant_id")
-        .eq("id", user.id)
-        .single();
-
-      const { data, error } = await supabase
-        .from("library_books")
-        .insert([{
-          ...book,
-          tenant_id: profile?.tenant_id,
-          copies_available: book.copies_total,
-        }])
-        .select()
-        .single();
-
-      if (error) throw error;
-      return data;
-    },
+    mutationFn: (book: typeof newBook) => addLibraryBook(book),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["library-books"] });
       toast({ title: "Book added successfully" });
@@ -195,15 +148,15 @@ export default function LibraryManagement() {
                   <TableCell colSpan={5} className="text-center">No books found</TableCell>
                 </TableRow>
               ) : (
-                books?.map((book) => (
+                books?.map((book: LibraryBookListItem) => (
                   <TableRow key={book.id}>
                     <TableCell className="font-medium">{book.title}</TableCell>
                     <TableCell>{book.author}</TableCell>
                     <TableCell>{book.isbn}</TableCell>
                     <TableCell>{book.category}</TableCell>
                     <TableCell>
-                      <span className={(book as { available_copies?: number }).available_copies === 0 ? "text-destructive" : ""}>
-                        {(book as { available_copies?: number }).available_copies || 0}/{(book as { total_copies?: number }).total_copies || 0}
+                      <span className={book.available_copies === 0 ? "text-destructive" : ""}>
+                        {book.available_copies || 0}/{book.total_copies || 0}
                       </span>
                     </TableCell>
                   </TableRow>

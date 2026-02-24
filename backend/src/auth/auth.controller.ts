@@ -11,6 +11,7 @@ import {
 import { SupabaseGuard } from './supabase.guard';
 import { RolesGuard } from './roles.guard';
 import { Roles, UserRole } from './roles.decorator';
+import { Public } from './public.decorator';
 import { PrismaService } from '../prisma/prisma.service';
 
 interface AuthenticatedRequest extends Request {
@@ -73,6 +74,75 @@ export class AuthController {
       return { allowed, roles: userRoles };
     } catch {
       return { allowed: false, roles: [] };
+    }
+  }
+
+  // ============ ROLES ============
+
+  /**
+   * Get current user's roles
+   * Used by frontend to determine routing and permissions
+   */
+  @Get('roles')
+  async getCurrentUserRoles(@Request() req: AuthenticatedRequest) {
+    try {
+      const userId = req.user.sub;
+      const roles = await this.prisma.$queryRaw<Array<{ role: string }>>`
+        SELECT role FROM user_roles WHERE user_id = ${userId}
+      `;
+
+      return { roles: roles.map((r) => r.role) };
+    } catch {
+      return { roles: [] };
+    }
+  }
+
+  /**
+   * [DEV ONLY] Self-assign a role to the current user
+   * This endpoint is for local development and E2E testing only
+   */
+  @Post('dev/assign-role')
+  async devAssignRole(
+    @Request() req: AuthenticatedRequest,
+    @Body() data: { role?: string },
+  ) {
+    // Block in production
+    if (process.env.NODE_ENV === 'production') {
+      return { success: false, error: 'Not available in production' };
+    }
+
+    const userId = req.user.sub;
+    const tenantId = req.user.tenant_id || null;
+    const role = data.role || 'admin';
+
+    try {
+      // Check if user already has a role
+      const existing = await this.prisma.$queryRaw<Array<{ role: string }>>`
+        SELECT role FROM user_roles WHERE user_id = ${userId}
+      `;
+
+      if (existing.length > 0) {
+        return {
+          success: true,
+          roles: existing.map((r) => r.role),
+          message: 'Role already assigned',
+        };
+      }
+
+      // Assign the role
+      await this.prisma.$executeRaw`
+        INSERT INTO user_roles (user_id, role, tenant_id)
+        VALUES (${userId}, ${role}, ${tenantId})
+        ON CONFLICT (user_id, role) DO NOTHING
+      `;
+
+      return {
+        success: true,
+        roles: [role],
+        message: `Assigned role: ${role}`,
+      };
+    } catch (error) {
+      return { success: false, error: String(error) };
     }
   }
 
@@ -173,6 +243,7 @@ export class AuthController {
     }
   }
 
+  @Public()
   @Post('username/lookup-email')
   async lookupEmailByUsername(@Body() data: { username: string }) {
     try {

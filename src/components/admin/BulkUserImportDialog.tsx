@@ -15,9 +15,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
-import { supabase } from "@/integrations/supabase/client";
-import { invokeEdgeFunction } from "@/lib/services/edgeFunctionService";
-import { backendApi } from "@/lib/backend-api";
+import { validateBulkUserImport, createBulkInvitations } from "@/lib/api/imports";
 import { readExcelFile, exportToExcel } from "@/lib/excel-utils";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Progress } from "@/components/ui/progress";
@@ -156,61 +154,18 @@ export function BulkUserImportDialog({
         .replace(/[^a-z0-9_]/g, "_")
     );
 
-    const [
-      { data: existingPrincipals },
-      { data: pendingPrincipals },
-      existingProfilesResponse,
-      { data: existingUsernames },
-      { data: existingInvitations },
-    ] = await Promise.all([
-      supabase
-        .from("user_roles")
-        .select("user_id")
-        .eq("school_id", profile.school_id)
-        .eq("role", "principal")
-        .limit(1),
-      supabase
-        .from("user_invitations_v2")
-        .select("id")
-        .eq("tenant_id", profile.tenant_id)
-        .eq("role", "principal")
-        .eq("status", "pending")
-        .limit(1),
-      backendApi.post('/profiles/batch', { emails }),
-      supabase
-        .from("user_identity")
-        .select("canonical_username")
-        .in("canonical_username", usernames),
-      supabase
-        .from("user_invitations_v2")
-        .select("id, email")
-        .in("email", emails)
-        .eq("status", "pending"),
-    ]);
-    
-    const existingProfiles = existingProfilesResponse.data || [];
+    const validationResult = await validateBulkUserImport({
+      emails,
+      usernames,
+      schoolId: profile.school_id!,
+    });
 
     const principalExists =
-      (existingPrincipals?.length || 0) > 0 ||
-      (pendingPrincipals?.length || 0) > 0;
-    const existingProfileEmails = new Set(
-      existingProfiles
-        ?.filter((p): p is { id: string; email: string } => p.email !== null)
-        .map((p) => p.email) || []
-    );
-    const existingUsernameSet = new Set(
-      existingUsernames
-        ?.filter(
-          (u): u is { canonical_username: string } =>
-            u.canonical_username !== null
-        )
-        .map((u) => u.canonical_username) || []
-    );
-    const existingInvitationEmails = new Set(
-      existingInvitations
-        ?.filter((i): i is { id: string; email: string } => i.email !== null)
-        .map((i) => i.email) || []
-    );
+      validationResult.existingPrincipalCount > 0 ||
+      validationResult.pendingPrincipalCount > 0;
+    const existingProfileEmails = new Set(validationResult.existingProfileEmails);
+    const existingUsernameSet = new Set(validationResult.existingUsernames);
+    const existingInvitationEmails = new Set(validationResult.existingInvitationEmails);
 
     const validationIssues: ValidationIssue[] = [];
     const validUsers: UserRow[] = [];
@@ -356,12 +311,12 @@ export function BulkUserImportDialog({
             };
           });
 
-          // Call Edge Function to create invitations with hashed passwords
-          const data = await invokeEdgeFunction<{ results?: Array<{ success?: boolean; credentials?: { email: string; name: string; username: string; temporaryPassword: string }; error?: string; email?: string }> }>("create-bulk-invitations", {
+          // Call backend to create invitations with hashed passwords
+          const data = await createBulkInvitations({
             users: batchData.map(({ globalIndex, ...user }) => user),
-            tenant_id: profile.tenant_id,
-            school_id: profile.school_id,
-            invited_by: profile.id,
+            tenantId: profile.tenant_id!,
+            schoolId: profile.school_id!,
+            invitedBy: profile.id,
           });
           const functionError = null;
 

@@ -132,7 +132,7 @@ export class ReportCardsService {
       },
     });
 
-    const results = [];
+    const results: { studentId: string; pdfBuffer: Buffer }[] = [];
     for (const enrollment of enrollments) {
       const pdf = await this.generateReportCard(
         enrollment.student_id,

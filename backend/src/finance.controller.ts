@@ -12,10 +12,7 @@ import {
   Res,
 } from '@nestjs/common';
 import { FeeStructuresService } from './finance/fee-structures.service';
-import {
-  InvoicesService,
-  CreateInvoiceWithItemsDto,
-} from './finance/invoices.service';
+import { InvoicesService } from './finance/invoices.service';
 import { PaymentsService } from './finance/payments.service';
 import { ReconciliationService } from './finance/reconciliation.service';
 import { Prisma } from '@prisma/client';
@@ -23,12 +20,16 @@ import { SupabaseGuard } from './auth/supabase.guard';
 import { RolesGuard } from './auth/roles.guard';
 import { Roles, UserRole } from './auth/roles.decorator';
 import { PrismaService } from './prisma/prisma.service';
+import { CreateFeeStructureDto } from './finance/dto/create-fee-structure.dto';
+import { CreateInvoiceWithItemsDto } from './finance/dto/create-invoice.dto';
+import { CreatePaymentDto } from './finance/dto/create-payment.dto';
 import * as ExcelJS from 'exceljs';
 import { Response } from 'express';
 
 interface AuthenticatedRequest {
   user: {
     sub: string;
+    tenant_id?: string;
   };
 }
 
@@ -149,9 +150,12 @@ export class FinanceController {
   @Roles(UserRole.ADMIN)
   createFeeStructure(
     @Request() req: AuthenticatedRequest,
-    @Body() data: Prisma.fee_structuresUncheckedCreateInput,
+    @Body() data: CreateFeeStructureDto,
   ) {
-    return this.feeService.create(req.user.sub, data);
+    return this.feeService.create(
+      req.user.sub,
+      data as Prisma.fee_structuresUncheckedCreateInput,
+    );
   }
 
   @Get('fee-structures')
@@ -210,6 +214,22 @@ export class FinanceController {
     return this.invoiceService.findAll(req.user.sub, studentId, status);
   }
 
+  // Specific routes MUST come before :id to avoid matching 'recent' as an ID
+  @Get('invoices/recent')
+  @Roles(UserRole.ADMIN, UserRole.FINANCE)
+  getRecentInvoices(
+    @Request() req: AuthenticatedRequest,
+    @Query('limit') limit?: number,
+  ) {
+    return this.invoiceService.findRecent(req.user.sub, Number(limit) || 10);
+  }
+
+  @Get('invoices/unpaid')
+  @Roles(UserRole.ADMIN, UserRole.FINANCE)
+  getUnpaidInvoices(@Request() req: AuthenticatedRequest) {
+    return this.invoiceService.findUnpaid(req.user.sub);
+  }
+
   @Get('invoices/:id')
   @Roles(UserRole.ADMIN, UserRole.FINANCE)
   findOneInvoice(
@@ -235,19 +255,11 @@ export class FinanceController {
     return this.invoiceService.getStats(req.user.sub);
   }
 
-  @Get('invoices/recent')
-  @Roles(UserRole.ADMIN, UserRole.FINANCE)
-  getRecentInvoices(
-    @Request() req: AuthenticatedRequest,
-    @Query('limit') limit?: number,
-  ) {
-    return this.invoiceService.findRecent(req.user.sub, Number(limit) || 10);
-  }
-
-  @Get('invoices/unpaid')
-  @Roles(UserRole.ADMIN, UserRole.FINANCE)
-  getUnpaidInvoices(@Request() req: AuthenticatedRequest) {
-    return this.invoiceService.findUnpaid(req.user.sub);
+  // Alias for stats - frontend uses /summary
+  @Get('summary')
+  @Roles(UserRole.ADMIN, UserRole.FINANCE, UserRole.PLATFORM_ADMIN)
+  getSummary(@Request() req: AuthenticatedRequest) {
+    return this.invoiceService.getStats(req.user.sub);
   }
 
   // Payments
@@ -255,9 +267,12 @@ export class FinanceController {
   @Roles(UserRole.ADMIN, UserRole.FINANCE)
   createPayment(
     @Request() req: AuthenticatedRequest,
-    @Body() data: Prisma.paymentsUncheckedCreateInput,
+    @Body() data: CreatePaymentDto,
   ) {
-    return this.paymentService.create(req.user.sub, data);
+    return this.paymentService.create(
+      req.user.sub,
+      data as Prisma.paymentsUncheckedCreateInput,
+    );
   }
 
   @Post('payments/:id/reconcile')
@@ -281,15 +296,7 @@ export class FinanceController {
     return this.paymentService.findAll(req.user.sub, studentId, status, method);
   }
 
-  @Get('payments/:id')
-  @Roles(UserRole.ADMIN, UserRole.FINANCE)
-  findOnePayment(
-    @Request() req: AuthenticatedRequest,
-    @Param('id') id: string,
-  ) {
-    return this.paymentService.findOne(req.user.sub, id);
-  }
-
+  // Specific routes MUST come before :id to avoid matching 'recent' as an ID
   @Get('payments/recent')
   @Roles(UserRole.ADMIN, UserRole.FINANCE)
   getRecentPayments(
@@ -303,6 +310,15 @@ export class FinanceController {
   @Roles(UserRole.ADMIN, UserRole.FINANCE)
   getUnmatchedPayments(@Request() req: AuthenticatedRequest) {
     return this.paymentService.findUnmatched(req.user.sub);
+  }
+
+  @Get('payments/:id')
+  @Roles(UserRole.ADMIN, UserRole.FINANCE)
+  findOnePayment(
+    @Request() req: AuthenticatedRequest,
+    @Param('id') id: string,
+  ) {
+    return this.paymentService.findOne(req.user.sub, id);
   }
 
   // Reconciliation
@@ -367,5 +383,37 @@ export class FinanceController {
         balance,
       },
     };
+  }
+
+  @Post('payments/verify-receipt')
+  @Roles(UserRole.ADMIN, UserRole.BURSAR)
+  async verifyReceiptUniqueness(
+    @Body() body: { receipt_number: string },
+    @Request() req: AuthenticatedRequest,
+  ) {
+    const tenantId = req.user.tenant_id ?? '';
+    const isUnique = await this.paymentService.verifyReceiptUniqueness(
+      body.receipt_number,
+      tenantId,
+    );
+    return { unique: isUnique };
+  }
+
+  @Post('payment-plans')
+  @Roles(UserRole.ADMIN, UserRole.BURSAR, UserRole.PARENT)
+  async createPaymentPlan(
+    @Body()
+    body: {
+      studentId: string;
+      totalAmount: number;
+      installmentsCount: number;
+      frequency: string;
+      startDate: string;
+      currency: string;
+    },
+    @Request() req: AuthenticatedRequest,
+  ) {
+    const tenantId = req.user.tenant_id ?? '';
+    return this.paymentService.createPaymentPlan(tenantId, body);
   }
 }

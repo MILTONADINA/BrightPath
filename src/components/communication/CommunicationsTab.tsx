@@ -18,7 +18,7 @@ import {
 import { useCommunications, useSendCommunication, getCommunicationIcon, getCommunicationColor, CommunicationWithDetails } from "@/hooks/useCommunication";
 import { CreateCommunicationDialog } from "./CommunicationDialog";
 import { formatDistanceToNow } from "date-fns";
-import { supabase } from "@/integrations/supabase/client";
+import { deleteCommunication } from "@/lib/api/notifications";
 import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
@@ -44,12 +44,7 @@ export function CommunicationsTab() {
     if (!deleteConfirmation.id) return;
 
     try {
-      const { error } = await supabase
-        .from('notifications')
-        .delete()
-        .eq('id', deleteConfirmation.id);
-
-      if (error) throw error;
+      await deleteCommunication(deleteConfirmation.id);
 
       toast.success("Communication deleted successfully");
       queryClient.invalidateQueries({ queryKey: ["communications"] });

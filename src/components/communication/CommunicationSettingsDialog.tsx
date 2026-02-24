@@ -23,7 +23,7 @@ import {
 } from "@/hooks/useCommunicationPermissions";
 import { Separator } from "@/components/ui/separator";
 import { useAuth } from "@/contexts/AuthContext";
-import { supabase } from "@/integrations/supabase/client";
+import { fetchTenantInstitutionLevel } from "@/lib/api/communication";
 
 interface CommunicationSettingsDialogProps {
   open: boolean;
@@ -43,21 +43,20 @@ export function CommunicationSettingsDialog({
   const [institutionLevel, setInstitutionLevel] = useState<string>("");
 
   useEffect(() => {
-    const fetchInstitutionLevel = async () => {
+    const loadInstitutionLevel = async () => {
       if (!profile?.tenant_id) return;
 
-      const { data } = await supabase
-        .from("tenants")
-        .select("institution_level")
-        .eq("id", profile.tenant_id)
-        .single();
-
-      if (data?.institution_level) {
-        setInstitutionLevel(data.institution_level);
+      try {
+        const level = await fetchTenantInstitutionLevel();
+        if (level) {
+          setInstitutionLevel(level);
+        }
+      } catch {
+        // Silently handle - will use default empty string
       }
     };
 
-    fetchInstitutionLevel();
+    loadInstitutionLevel();
   }, [profile?.tenant_id]);
 
   const hasParents = ["primary", "secondary", "high_school"].includes(

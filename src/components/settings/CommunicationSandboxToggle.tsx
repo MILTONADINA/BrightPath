@@ -11,8 +11,7 @@ import SecurityIcon from "@mui/icons-material/Security";
 import WarningIcon from "@mui/icons-material/Warning";
 import { Badge } from "@/components/ui/badge";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
-import { getCurrentUser } from "@/lib/services/authService";
+import { fetchSandboxSettings, updateSandboxMode } from "@/lib/api/communication";
 import { useToast } from "@/hooks/useToast";
 import { useState } from "react";
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
@@ -25,61 +24,13 @@ export function CommunicationSandboxToggle() {
   const { data: tenant } = useQuery({
     queryKey: ["tenant-settings"],
     queryFn: async () => {
-      const user = await getCurrentUser();
-      if (!user) throw new Error("Not authenticated");
-
-      const { data: profile, error: profileError } = await supabase
-        .from("profiles")
-        .select("tenant_id")
-        .eq("id", user.id)
-        .maybeSingle();
-
-      if (profileError) throw profileError;
-      if (!profile?.tenant_id) throw new Error("Profile not found");
-
-      const { data, error } = await supabase
-        .from("tenants")
-        .select(
-          "communication_sandbox_mode, sandbox_approved_by, sandbox_approved_at"
-        )
-        .eq("id", profile.tenant_id)
-        .maybeSingle();
-
-      if (error) throw error;
-      if (!data) throw new Error("Tenant configuration not found");
-      return data;
+      return fetchSandboxSettings();
     },
   });
 
   const toggleSandbox = useMutation({
     mutationFn: async (enabled: boolean) => {
-      const user = await getCurrentUser();
-      if (!user) throw new Error("Not authenticated");
-
-      const { data: profile, error: profileError } = await supabase
-        .from("profiles")
-        .select("tenant_id")
-        .eq("id", user.id)
-        .maybeSingle();
-
-      if (profileError) throw profileError;
-      if (!profile?.tenant_id) throw new Error("Profile not found");
-
-      const updates: Record<string, boolean | string> = {
-        communication_sandbox_mode: enabled,
-      };
-
-      if (!enabled) {
-        updates.sandbox_approved_by = user.id;
-        updates.sandbox_approved_at = new Date().toISOString();
-      }
-
-      const { error } = await supabase
-        .from("tenants")
-        .update(updates)
-        .eq("id", profile.tenant_id);
-
-      if (error) throw error;
+      await updateSandboxMode(enabled);
     },
     onSuccess: (_, enabled) => {
       queryClient.invalidateQueries({ queryKey: ["tenant-settings"] });

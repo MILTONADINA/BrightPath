@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { Prisma } from '@prisma/client';
 import { CreateMessageDto } from './dto/create-message.dto';
 
 @Injectable()
@@ -10,7 +11,7 @@ export class MessagesService {
     const { subject, body, recipients, recipient_type } = data;
 
     // Get sender to get tenant_id
-    const sender = await this.prisma.public_users.findUnique({
+    const sender = await this.prisma.profiles.findUnique({
       where: { id: senderId },
     });
     if (!sender?.tenant_id) throw new Error('Sender has no tenant assigned');
@@ -19,7 +20,7 @@ export class MessagesService {
       // 1. Create Message
       const message = await tx.messages.create({
         data: {
-          tenant_id: sender.tenant_id!, // Non-null assertion safer here as we checked above
+          tenant_id: sender.tenant_id, // Non-null assertion safer here as we checked above
           sender_id: senderId,
           subject,
           body,
@@ -43,21 +44,24 @@ export class MessagesService {
     });
   }
 
-  async findAll(userId: string) {
-    // Find messages where the user is the sender OR the recipient
-    return this.prisma.messages.findMany({
-      where: {
-        OR: [
-          { sender_id: userId },
-          {
-            message_recipients: {
-              some: {
-                recipient_id: userId,
-              },
+  async findAll(userId: string, tenantId?: string) {
+    // Find messages where the user is the sender OR the recipient (tenant-scoped)
+    const where: Prisma.messagesWhereInput = {
+      OR: [
+        { sender_id: userId },
+        {
+          message_recipients: {
+            some: {
+              recipient_id: userId,
             },
           },
-        ],
-      },
+        },
+      ],
+    };
+    if (tenantId) where.tenant_id = tenantId;
+
+    return this.prisma.messages.findMany({
+      where,
       orderBy: { created_at: 'desc' },
       include: {
         users: {
@@ -84,12 +88,14 @@ export class MessagesService {
     });
   }
 
-  async findOne(id: string) {
-    return this.prisma.messages.findUnique({
-      where: { id },
+  async findOne(id: string, tenantId?: string) {
+    const where: Prisma.messagesWhereInput = { id };
+    if (tenantId) where.tenant_id = tenantId;
+
+    return this.prisma.messages.findFirst({
+      where,
       include: {
         users: {
-          // Sender
           select: {
             first_name: true,
             last_name: true,
@@ -99,7 +105,6 @@ export class MessagesService {
         message_recipients: {
           include: {
             users: {
-              // Recipient
               select: {
                 first_name: true,
                 last_name: true,

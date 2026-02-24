@@ -315,7 +315,7 @@ export class ReconciliationService {
   }
 
   async getHistory(userId: string, limit: number) {
-    const user = await this.prisma.public_users.findUnique({
+    const user = await this.prisma.profiles.findUnique({
       where: { id: userId },
       select: { tenant_id: true },
     });
@@ -338,7 +338,7 @@ export class ReconciliationService {
   }
 
   async autoMatchAll(userId: string) {
-    const user = await this.prisma.public_users.findUnique({
+    const user = await this.prisma.profiles.findUnique({
       where: { id: userId },
       select: { tenant_id: true },
     });

@@ -1,27 +1,16 @@
 import { useQuery } from "@tanstack/react-query";
+import { fetchAssessmentWorkflowStats } from "@/lib/api/grades";
 import AccessTimeIcon from "@mui/icons-material/AccessTime";
 import AssignmentIcon from "@mui/icons-material/Assignment";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import ErrorIcon from "@mui/icons-material/Error";
-import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 export default function AssessmentStats() {
   const { data: stats } = useQuery({
     queryKey: ["assessment-stats"],
     queryFn: async () => {
-      const { data: assessments } = await supabase
-        .from("assessments")
-        .select("id, status, workflow_status");
-
-      const total = assessments?.length || 0;
-      const completed = assessments?.filter(a => a.workflow_status === "released").length || 0;
-      const pending = assessments?.filter(a => a.workflow_status === "draft").length || 0;
-      const inReview = assessments?.filter(a => 
-        a.workflow_status === "hod_review" || a.workflow_status === "exam_review"
-      ).length || 0;
-
-      return { total, completed, pending, inReview };
+      return fetchAssessmentWorkflowStats();
     },
   });
 

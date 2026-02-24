@@ -7,37 +7,37 @@ import { UpdateProfileDto } from './dto/update-profile.dto';
 export class UsersService {
   constructor(private prisma: PrismaService) {}
 
-  async create(data: Prisma.public_usersCreateInput) {
-    return this.prisma.public_users.create({
+  async create(data: Prisma.profilesCreateInput) {
+    return this.prisma.profiles.create({
       data,
     });
   }
 
   async findAll() {
-    return this.prisma.public_users.findMany();
+    return this.prisma.profiles.findMany();
   }
 
   async findOne(id: string) {
-    return this.prisma.public_users.findUnique({
+    return this.prisma.profiles.findUnique({
       where: { id },
     });
   }
 
   async findByEmail(email: string) {
-    return this.prisma.public_users.findUnique({
+    return this.prisma.profiles.findFirst({
       where: { email },
     });
   }
 
-  async update(id: string, data: Prisma.public_usersUpdateInput) {
-    return this.prisma.public_users.update({
+  async update(id: string, data: Prisma.profilesUpdateInput) {
+    return this.prisma.profiles.update({
       where: { id },
       data,
     });
   }
 
   async remove(id: string) {
-    return this.prisma.public_users.delete({
+    return this.prisma.profiles.delete({
       where: { id },
     });
   }
@@ -49,7 +49,7 @@ export class UsersService {
    * The profile ID matches the auth user ID
    */
   async getProfile(userId: string) {
-    const profile = await this.prisma.profiles.findUnique({
+    let profile = await this.prisma.profiles.findUnique({
       where: { id: userId },
       select: {
         id: true,
@@ -67,6 +67,48 @@ export class UsersService {
         updated_at: true,
       },
     });
+
+    if (!profile) {
+      // Lazy creation: Use auth.users data to create profile
+      const authUser = await this.prisma.auth_users.findUnique({
+        where: { id: userId },
+      });
+
+      if (authUser) {
+        // Create profile
+        await this.prisma.profiles.create({
+          data: {
+            id: userId,
+            email: authUser.email,
+            full_name:
+              (authUser.raw_user_meta_data as { full_name?: string } | null)
+                ?.full_name || '',
+            status: 'active',
+            onboarding_complete: false,
+          },
+        });
+
+        // Refetch
+        profile = await this.prisma.profiles.findUnique({
+          where: { id: userId },
+          select: {
+            id: true,
+            tenant_id: true,
+            school_id: true,
+            full_name: true,
+            email: true,
+            phone: true,
+            gender: true,
+            avatar_url: true,
+            status: true,
+            onboarding_complete: true,
+            consents: true,
+            created_at: true,
+            updated_at: true,
+          },
+        });
+      }
+    }
 
     if (!profile) {
       throw new NotFoundException('Profile not found');
@@ -147,5 +189,35 @@ export class UsersService {
         updated_at: new Date(),
       },
     });
+  }
+  /**
+   * Get all user profiles with roles for a tenant
+   */
+  async getProfilesWithRoles(tenantId: string) {
+    const profiles = await this.prisma.profiles.findMany({
+      where: { tenant_id: tenantId },
+      orderBy: {
+        full_name: 'asc',
+      },
+    });
+
+    // Fetch roles separately since relation is missing in Prisma schema
+    const userRoles = await this.prisma.user_roles.findMany({
+      where: {
+        tenant_id: tenantId,
+        user_id: { in: profiles.map((p) => p.id) },
+      },
+      select: {
+        user_id: true,
+        role: true,
+      },
+    });
+
+    return profiles.map((profile) => ({
+      ...profile,
+      roles: userRoles
+        .filter((ur) => ur.user_id === profile.id)
+        .map((ur) => ({ role: ur.role })),
+    }));
   }
 }

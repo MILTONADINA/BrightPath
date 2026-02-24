@@ -3,7 +3,7 @@ import { Logger } from '@nestjs/common';
 import { Job } from 'bullmq';
 import { QUEUE_NAMES } from '../queue.constants';
 import { ReportCardsService } from '../../academic/report-cards/report-cards.service';
-import { createClient, SupabaseClient } from '@supabase/supabase-js';
+import { createClient } from '@supabase/supabase-js';
 
 /** Job data types for type safety */
 interface GenerateReportCardData {
@@ -28,7 +28,7 @@ type ReportJobData = GenerateReportCardData | GenerateBulkReportsData;
 @Processor(QUEUE_NAMES.REPORT)
 export class ReportProcessor extends WorkerHost {
   private readonly logger = new Logger(ReportProcessor.name);
-  private readonly supabase: SupabaseClient | null = null;
+  private readonly supabase: ReturnType<typeof createClient> | null = null;
 
   constructor(private readonly reportCardsService: ReportCardsService) {
     super();

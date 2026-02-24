@@ -9,8 +9,8 @@ import { ChangePasswordPrompt } from "@/components/auth/ChangePasswordPrompt";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { useEffect, useState } from "react";
-import { supabase } from "@/integrations/supabase/client";
 import { prodConsole } from "@/lib/production-logger";
+import { fetchPasswordChangeStatus } from "@/lib/api/profile";
 import { logUnauthorizedAccess } from "@/lib/auth/securityAuditLogger";
 
 interface ProtectedRouteProps {
@@ -41,20 +41,9 @@ export function ProtectedRoute({ requiredRole }: ProtectedRouteProps) {
       }
 
       try {
-        const { data, error } = await supabase
-          .from("profiles")
-          .select("must_change_password")
-          .eq("id", user.id)
-          .maybeSingle();
-
-        if (error) {
-          // Log error for debugging
-          prodConsole.error("Error fetching password status:", error);
-        } else if (data) {
-          setMustChangePassword(data.must_change_password || false);
-        }
+        const result = await fetchPasswordChangeStatus();
+        setMustChangePassword(result.must_change_password);
       } catch (error) {
-        // Log error for debugging
         prodConsole.error("Error checking password status:", error);
       } finally {
         setCheckingPassword(false);
@@ -101,15 +90,12 @@ export function ProtectedRoute({ requiredRole }: ProtectedRouteProps) {
   }
 
   // Email verification check
-  // NOTE: Email confirmation is disabled for local development/testing.
-  // In production, uncomment the following to require email verification:
-  // if (!user.email_confirmed_at) {
-  //   return <EmailVerificationGate />;
-  // }
-  // To enable in production:
-  // 1. Set enable_confirmations = true in supabase/config.toml [auth.email] section
-  // 2. Uncomment the check above
-  // 3. Ensure email templates are configured
+  // In production, require email verification before granting access.
+  // For local dev with Supabase local, email confirmation may be disabled in config.toml.
+  const isProduction = import.meta.env.VITE_ENV === 'production';
+  if (isProduction && user.email && !user.email_confirmed_at) {
+    return <EmailVerificationGate />;
+  }
 
   // Check if password change is required
   if (mustChangePassword) {
@@ -282,24 +268,27 @@ export function ProtectedRoute({ requiredRole }: ProtectedRouteProps) {
     return <Navigate to={homeRoute} replace />;
   }
 
-  // Single redirect point: check capabilities only after full auth flow
+  // Capability check: verify user can access the current route.
+  // Some paths are universally accessible to any authenticated user:
+  // - /onboarding/* — user is completing setup
+  // - /profile — every user can view/edit their profile
+  // - /help, /terms, /privacy — informational pages
+  // - /setup-required — setup instructions
+  // - /dashboard — generic landing (role-specific content handled inside)
   const currentPath = location.pathname;
-  const skipPaths = ["/onboarding", "/auth", "/profile"];
-  const shouldSkipCheck = skipPaths.some((path) =>
-    currentPath.startsWith(path)
+  const universalPaths = ["/onboarding", "/profile", "/help", "/terms", "/privacy", "/setup-required", "/dashboard"];
+  const isUniversalPath = universalPaths.some((path) =>
+    currentPath === path || currentPath.startsWith(path + "/")
   );
 
-  if (!shouldSkipCheck) {
+  if (!isUniversalPath) {
     const hasAccess = canAccessRoute(currentPath);
     if (!hasAccess) {
-      const homeRoute = getHomeRoute();
-
       // Log unauthorized access attempt for security audit
       if (user?.id) {
         try {
           logUnauthorizedAccess(user.id, currentPath, "route_access");
         } catch (error) {
-          // Silently handle logging errors
           prodConsole.error(
             "[ProtectedRoute] Failed to log unauthorized access:",
             error
@@ -307,39 +296,27 @@ export function ProtectedRoute({ requiredRole }: ProtectedRouteProps) {
         }
       }
 
-      // Prevent self-redirect loop
+      const homeRoute = getHomeRoute();
+
+      // Prevent infinite redirect loop: if home route equals current path
+      // or home route is also inaccessible, go to root "/"
       if (currentPath === homeRoute) {
         prodConsole.warn(
-          "[ProtectedRoute] Prevented self-redirect to:",
-          homeRoute
+          "[ProtectedRoute] Self-redirect detected, falling back to /"
         );
-        return <Outlet />;
+        return <Navigate to="/" replace />;
       }
 
-      // Verify homeRoute is accessible
       if (homeRoute && !canAccessRoute(homeRoute)) {
         prodConsole.warn(
-          "[ProtectedRoute] Home route not accessible, fallback to /"
+          "[ProtectedRoute] Home route not accessible, falling back to /"
         );
-        try {
-          return <Navigate to="/" replace />;
-        } catch (error) {
-          // Fallback if Navigate fails
-          prodConsole.error("[ProtectedRoute] Navigation error:", error);
-          return <Outlet />;
-        }
+        return <Navigate to="/" replace />;
       }
 
-      try {
-        return <Navigate to={homeRoute || "/"} replace />;
-      } catch (error) {
-        // Fallback if Navigate fails
-        prodConsole.error("[ProtectedRoute] Navigation error:", error);
-        return <Outlet />;
-      }
+      return <Navigate to={homeRoute || "/"} replace />;
     }
   }
 
-  // Always render nested routes via Outlet
   return <Outlet />;
 }

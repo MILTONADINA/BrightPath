@@ -39,8 +39,11 @@ export class AnnouncementsController {
   }
 
   @Get(':id')
-  findOne(@Param('id') id: string) {
-    return this.announcementsService.findOne(id);
+  findOne(
+    @Param('id') id: string,
+    @Request() req: { user: { tenant_id?: string } },
+  ) {
+    return this.announcementsService.findOne(id, req.user.tenant_id ?? '');
   }
 
   @Patch(':id')
@@ -48,13 +51,17 @@ export class AnnouncementsController {
   update(
     @Param('id') id: string,
     @Body() data: Prisma.announcementsUpdateInput,
+    @Request() req: { user: { tenant_id?: string } },
   ) {
-    return this.announcementsService.update(id, data);
+    return this.announcementsService.update(id, data, req.user.tenant_id ?? '');
   }
 
   @Delete(':id')
   @Roles(UserRole.ADMIN)
-  remove(@Param('id') id: string) {
-    return this.announcementsService.remove(id);
+  remove(
+    @Param('id') id: string,
+    @Request() req: { user: { tenant_id?: string } },
+  ) {
+    return this.announcementsService.remove(id, req.user.tenant_id ?? '');
   }
 }

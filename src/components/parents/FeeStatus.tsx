@@ -15,44 +15,23 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
 import { formatCurrency } from "@/lib/utils";
+import { fetchStudentInvoices, fetchStudentPayments } from "@/lib/api/parent";
 
 interface FeeStatusProps {
   studentId: string;
 }
 
 export function FeeStatus({ studentId }: FeeStatusProps) {
-  // Fetch Invoices
   const { data: invoices = [] } = useQuery({
     queryKey: ["student-invoices-status", studentId],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("invoices")
-        .select("*")
-        .eq("student_id", studentId)
-        .order("due_date", { ascending: false });
-
-      if (error) throw error;
-      return data;
-    },
+    queryFn: () => fetchStudentInvoices(studentId),
     enabled: !!studentId,
   });
 
-  // Fetch Payments
   const { data: payments = [] } = useQuery({
     queryKey: ["student-payments-status", studentId],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("payments")
-        .select("*")
-        .eq("student_id", studentId)
-        .order("payment_date", { ascending: false })
-        .limit(5);
-
-      if (error) throw error;
-      return data;
-    },
+    queryFn: () => fetchStudentPayments(studentId),
     enabled: !!studentId,
   });
 

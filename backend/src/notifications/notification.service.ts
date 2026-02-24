@@ -104,7 +104,7 @@ export class NotificationService {
   private async sendEmailNotification(
     notification: Notification,
   ): Promise<void> {
-    const user = await this.prisma.public_users.findUnique({
+    const user = await this.prisma.profiles.findUnique({
       where: { id: notification.userId },
       select: { email: true },
     });
@@ -133,7 +133,7 @@ export class NotificationService {
    * Send SMS notification
    */
   private async sendSMSNotification(notification: Notification): Promise<void> {
-    const user = await this.prisma.public_users.findUnique({
+    const user = await this.prisma.profiles.findUnique({
       where: { id: notification.userId },
       select: { phone: true },
     });

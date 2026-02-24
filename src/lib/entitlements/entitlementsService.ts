@@ -1,9 +1,10 @@
 /**
  * Entitlements Service (V3)
  * Unified service using Feature Registry and Plan Matrix
+ * Migrated to use backend API instead of direct Supabase calls
  */
 
-import { supabase } from "@/integrations/supabase/client";
+import { backendApi } from "@/lib/api/backendApi";
 import { getFeature, isFeatureAllowedForRole, type AppRole } from "@/lib/features/featureRegistry";
 import { getPlan, isPlanFeatureIncluded, type PlanCode } from "@/lib/features/planMatrix";
 import { checkQuota, type QuotaCheckResult } from "@/lib/features/usageTracking";
@@ -26,19 +27,18 @@ export interface EntitlementCheckResult {
 
 /**
  * Get all entitlements for a tenant (plan + addons)
- * Returns default entitlements if the database function doesn't exist
+ * Returns default entitlements if the backend call fails
  */
 export async function getTenantEntitlements(tenantId: string): Promise<Entitlement[]> {
-  const { data, error } = await supabase.rpc("get_tenant_entitlements_v2", {
-    p_tenant_id: tenantId
-  });
-
-  if (error) {
+  try {
+    const { data } = await backendApi.get<Entitlement[]>(`/entitlements/tenant/${tenantId}`);
+    return data || [];
+  } catch (error) {
     const { prodConsole } = await import("@/lib/production-logger");
-    prodConsole.warn('Error fetching entitlements, using defaults:', error.message);
+    prodConsole.warn('Error fetching entitlements, using defaults:', error);
     
     // Return default entitlements instead of throwing
-    // This ensures the UI loads even if the database function doesn't exist
+    // This ensures the UI loads even if the backend call fails
     return [
       { feature_key: 'student_management', is_enabled: true, limit_value: null },
       { feature_key: 'academics', is_enabled: true, limit_value: null },
@@ -47,8 +47,6 @@ export async function getTenantEntitlements(tenantId: string): Promise<Entitleme
       { feature_key: 'reports', is_enabled: true, limit_value: null },
     ];
   }
-
-  return data || [];
 }
 
 /**
@@ -86,18 +84,14 @@ export async function logEntitlementDenial(
   requestedAction?: string,
   metadata?: Record<string, unknown>
 ): Promise<void> {
-  const { error } = await supabase
-    .from("entitlement_denials")
-    .insert({
-      tenant_id: tenantId,
-      user_id: userId,
-      feature_key: featureKey,
-      denial_reason: denialReason,
-      requested_action: requestedAction,
-      metadata: metadata || {}
+  try {
+    await backendApi.post('/entitlements/denial', {
+      featureKey,
+      denialReason,
+      requestedAction,
+      metadata
     });
-
-  if (error) {
+  } catch (error) {
     const { prodConsole } = await import("@/lib/production-logger");
     prodConsole.error('Error logging entitlement denial:', error);
   }

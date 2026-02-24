@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { Prisma } from '@prisma/client';
+import { Prisma, attendance_entries } from '@prisma/client';
 
 @Injectable()
 export class AttendanceService {
@@ -10,7 +10,7 @@ export class AttendanceService {
     userId: string,
     data: Prisma.attendance_recordsUncheckedCreateInput,
   ) {
-    const user = await this.prisma.public_users.findUnique({
+    const user = await this.prisma.profiles.findUnique({
       where: { id: userId },
       select: { tenant_id: true },
     });
@@ -55,7 +55,7 @@ export class AttendanceService {
   ) {
     // Process entries sequentially within a transaction
     return this.prisma.$transaction(async (tx) => {
-      const results = [];
+      const results: attendance_entries[] = [];
       for (const entry of data) {
         const existing = await tx.attendance_entries.findFirst({
           where: {
@@ -90,7 +90,7 @@ export class AttendanceService {
     startDate?: Date,
     endDate?: Date,
   ) {
-    const user = await this.prisma.public_users.findUnique({
+    const user = await this.prisma.profiles.findUnique({
       where: { id: userId },
       select: { tenant_id: true },
     });
@@ -129,7 +129,16 @@ export class AttendanceService {
   async updateRecord(
     id: string,
     data: Prisma.attendance_recordsUncheckedUpdateInput,
+    tenantId: string,
   ) {
+    // Verify the record belongs to the caller's tenant before updating
+    const record = await this.prisma.attendance_records.findFirst({
+      where: { id, tenant_id: tenantId },
+    });
+    if (!record) {
+      throw new Error('Attendance record not found or access denied');
+    }
+
     return this.prisma.attendance_records.update({
       where: { id },
       data,
@@ -144,7 +153,15 @@ export class AttendanceService {
     });
   }
 
-  async removeRecord(id: string) {
+  async removeRecord(id: string, tenantId: string) {
+    // Verify the record belongs to the caller's tenant before deleting
+    const record = await this.prisma.attendance_records.findFirst({
+      where: { id, tenant_id: tenantId },
+    });
+    if (!record) {
+      throw new Error('Attendance record not found or access denied');
+    }
+
     return this.prisma.attendance_records.delete({
       where: { id },
     });
@@ -157,7 +174,7 @@ export class AttendanceService {
     startDate?: Date,
     endDate?: Date,
   ) {
-    const user = await this.prisma.public_users.findUnique({
+    const user = await this.prisma.profiles.findUnique({
       where: { id: userId },
       select: { tenant_id: true },
     });
@@ -213,7 +230,7 @@ export class AttendanceService {
   }
 
   async getClassStats(userId: string, classId: string, date?: Date) {
-    const user = await this.prisma.public_users.findUnique({
+    const user = await this.prisma.profiles.findUnique({
       where: { id: userId },
       select: { tenant_id: true },
     });
@@ -261,7 +278,7 @@ export class AttendanceService {
   }
 
   async getSchoolStats(userId: string, date?: Date) {
-    const user = await this.prisma.public_users.findUnique({
+    const user = await this.prisma.profiles.findUnique({
       where: { id: userId },
       select: { tenant_id: true },
     });
@@ -308,7 +325,7 @@ export class AttendanceService {
   }
 
   async getTeacherStats(userId: string, teacherId: string) {
-    const user = await this.prisma.public_users.findUnique({
+    const user = await this.prisma.profiles.findUnique({
       where: { id: userId },
       select: { tenant_id: true },
     });
@@ -380,7 +397,7 @@ export class AttendanceService {
     studentIds: string[],
     status: string,
   ) {
-    const user = await this.prisma.public_users.findUnique({
+    const user = await this.prisma.profiles.findUnique({
       where: { id: userId },
       select: { tenant_id: true },
     });
@@ -416,7 +433,7 @@ export class AttendanceService {
     // 2. Upsert entries
     const entries: Prisma.attendance_entriesUncheckedCreateInput[] =
       studentIds.map((studentId) => ({
-        tenant_id: user.tenant_id!,
+        tenant_id: user.tenant_id,
         attendance_record_id: record.id,
         student_id: studentId,
         status: status,
@@ -425,7 +442,7 @@ export class AttendanceService {
     return this.bulkUpsertEntries(entries);
   }
   async getTrends(userId: string, days: number = 7) {
-    const user = await this.prisma.public_users.findUnique({
+    const user = await this.prisma.profiles.findUnique({
       where: { id: userId },
       select: { tenant_id: true },
     });
@@ -446,7 +463,13 @@ export class AttendanceService {
       },
     });
 
-    const trends = [];
+    const trends: {
+      date: string;
+      displayDate: string;
+      attendanceRate: number;
+      present: number;
+      absent: number;
+    }[] = [];
     for (let i = days - 1; i >= 0; i--) {
       const d = new Date();
       d.setDate(d.getDate() - i);

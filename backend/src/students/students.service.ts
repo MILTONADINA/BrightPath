@@ -26,7 +26,7 @@ export class StudentsService {
     let organization_id = data.organization_id;
 
     if (!tenant_id && userId) {
-      const user = await this.prisma.public_users.findUnique({
+      const user = await this.prisma.profiles.findUnique({
         where: { id: userId },
       });
       tenant_id = user?.tenant_id ?? '';
@@ -218,7 +218,7 @@ export class StudentsService {
 
   async findAll(options?: FindAllOptions) {
     // Get user's tenant_id
-    const user = await this.prisma.public_users.findUnique({
+    const user = await this.prisma.profiles.findUnique({
       where: { id: options?.userId },
       select: { tenant_id: true },
     });
@@ -305,7 +305,7 @@ export class StudentsService {
 
   async findOne(id: string, userId: string) {
     // Get user's tenant_id for security
-    const user = await this.prisma.public_users.findUnique({
+    const user = await this.prisma.profiles.findUnique({
       where: { id: userId },
       select: { tenant_id: true },
     });
@@ -388,7 +388,7 @@ export class StudentsService {
 
   async getStats(userId: string) {
     // Get user's tenant_id
-    const user = await this.prisma.public_users.findUnique({
+    const user = await this.prisma.profiles.findUnique({
       where: { id: userId },
       select: { tenant_id: true },
     });
@@ -441,9 +441,9 @@ export class StudentsService {
       inactive: total - active - suspended,
     };
   }
-  async getCertificates(studentId: string) {
+  async getCertificates(studentId: string, tenantId: string) {
     return this.prisma.student_certificates.findMany({
-      where: { student_id: studentId },
+      where: { student_id: studentId, tenant_id: tenantId },
       include: {
         students: {
           select: { first_name: true, last_name: true, admission_number: true },
@@ -453,9 +453,9 @@ export class StudentsService {
     });
   }
 
-  async getAchievements(studentId: string) {
+  async getAchievements(studentId: string, tenantId: string) {
     return this.prisma.student_achievements.findMany({
-      where: { student_id: studentId },
+      where: { student_id: studentId, tenant_id: tenantId },
       include: {
         students: {
           select: { first_name: true, last_name: true, admission_number: true },
@@ -465,8 +465,14 @@ export class StudentsService {
     });
   }
 
-  async getCounselingSessions(studentId?: string, counselorId?: string) {
-    const where: Prisma.counseling_sessionsWhereInput = {};
+  async getCounselingSessions(
+    tenantId: string,
+    studentId?: string,
+    counselorId?: string,
+  ) {
+    const where: Prisma.counseling_sessionsWhereInput = {
+      tenant_id: tenantId,
+    };
     if (studentId) where.student_id = studentId;
     if (counselorId) where.counselor_id = counselorId;
 
@@ -493,7 +499,7 @@ export class StudentsService {
     userId: string,
   ) {
     // Verify tenant
-    const user = await this.prisma.public_users.findUnique({
+    const user = await this.prisma.profiles.findUnique({
       where: { id: userId },
       select: { tenant_id: true },
     });
@@ -507,9 +513,15 @@ export class StudentsService {
       } as Prisma.counseling_sessionsUncheckedCreateInput,
     });
   }
-  async getCoursesCount(studentId: string) {
+  async getCoursesCount(studentId: string, tenantId?: string) {
+    const where: Prisma.student_enrollmentsWhereInput = {
+      student_id: studentId,
+      status: 'active',
+    };
+    if (tenantId) where.tenant_id = tenantId;
+
     const enrollment = await this.prisma.student_enrollments.findFirst({
-      where: { student_id: studentId, status: 'active' },
+      where,
       include: { class_sections: true },
     });
 
@@ -524,9 +536,15 @@ export class StudentsService {
 
   // ========== ADDITIONAL METHODS ==========
 
-  async getByProfile(profileId: string) {
+  async getByProfile(profileId: string, tenantId?: string) {
+    const where: Prisma.studentsWhereInput = {
+      profile_id: profileId,
+      deleted_at: null,
+    };
+    if (tenantId) where.tenant_id = tenantId;
+
     return this.prisma.students.findFirst({
-      where: { profile_id: profileId, deleted_at: null },
+      where,
       include: {
         student_enrollments: {
           where: { status: 'active' },
@@ -538,9 +556,15 @@ export class StudentsService {
     });
   }
 
-  async getByProfileWithEnrollments(profileId: string) {
+  async getByProfileWithEnrollments(profileId: string, tenantId?: string) {
+    const where: Prisma.studentsWhereInput = {
+      profile_id: profileId,
+      deleted_at: null,
+    };
+    if (tenantId) where.tenant_id = tenantId;
+
     return this.prisma.students.findFirst({
-      where: { profile_id: profileId, deleted_at: null },
+      where,
       include: {
         student_enrollments: {
           include: {
@@ -552,9 +576,15 @@ export class StudentsService {
     });
   }
 
-  async getStudentIdByProfile(profileId: string) {
+  async getStudentIdByProfile(profileId: string, tenantId?: string) {
+    const where: Prisma.studentsWhereInput = {
+      profile_id: profileId,
+      deleted_at: null,
+    };
+    if (tenantId) where.tenant_id = tenantId;
+
     const student = await this.prisma.students.findFirst({
-      where: { profile_id: profileId, deleted_at: null },
+      where,
       select: { id: true },
     });
     return student ? { id: student.id } : null;

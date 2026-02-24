@@ -105,10 +105,10 @@ export default function SchoolCalendar() {
 
 
   // Error state
-  if (error) {
+  if (eventsError) {
     return (
       <ErrorState
-        error={error}
+        error={eventsError}
         title="Failed to load"
         message="Please try again or contact support."
       />

@@ -1,6 +1,7 @@
 /**
  * Sheet Component (Drawer)
  * Migrated from Chakra UI to MUI
+ * Provides a slide-out panel/drawer UI pattern
  */
 
 import MuiDrawer from "@mui/material/Drawer";
@@ -10,112 +11,181 @@ import IconButton from "@mui/material/IconButton";
 import CloseIcon from "@mui/icons-material/Close";
 import * as React from "react";
 
+interface SheetContextType {
+  open: boolean;
+  setOpen: (open: boolean) => void;
+  onOpenChange?: (open: boolean) => void;
+}
+
+const SheetContext = React.createContext<SheetContextType>({
+  open: false,
+  setOpen: () => {},
+});
+
 interface SheetProps {
   children: React.ReactNode;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
-  side?: "left" | "right" | "top" | "bottom";
+  defaultOpen?: boolean;
 }
 
-export const Sheet = ({
+export function Sheet({
   children,
-  open,
+  open: controlledOpen,
   onOpenChange,
-  ...props
-}: SheetProps) => {
+  defaultOpen = false,
+}: SheetProps) {
+  const [internalOpen, setInternalOpen] = React.useState(defaultOpen);
+  
+  // Use controlled or internal state
+  const isControlled = controlledOpen !== undefined;
+  const open = isControlled ? controlledOpen : internalOpen;
+  
+  const setOpen = React.useCallback((value: boolean) => {
+    if (!isControlled) {
+      setInternalOpen(value);
+    }
+    onOpenChange?.(value);
+  }, [isControlled, onOpenChange]);
+
+  const contextValue = React.useMemo(() => ({
+    open,
+    setOpen,
+    onOpenChange,
+  }), [open, setOpen, onOpenChange]);
+
   return (
-    <SheetContext.Provider value={{ onOpenChange }}>
+    <SheetContext.Provider value={contextValue}>
       {children}
     </SheetContext.Provider>
   );
-};
-
-interface SheetContextType {
-  onOpenChange?: (open: boolean) => void;
 }
 
-const SheetContext = React.createContext<SheetContextType>({});
+interface SheetTriggerProps {
+  children: React.ReactNode;
+  asChild?: boolean;
+  className?: string;
+}
 
-export const SheetContent = ({ 
+export function SheetTrigger({ children, asChild, className }: SheetTriggerProps) {
+  const { setOpen } = React.useContext(SheetContext);
+  
+  const handleClick = () => setOpen(true);
+
+  if (asChild && React.isValidElement(children)) {
+    return React.cloneElement(children as React.ReactElement<Record<string, unknown>>, {
+      onClick: (e: React.MouseEvent) => {
+        handleClick();
+        const originalOnClick = (children as React.ReactElement<Record<string, unknown>>).props?.onClick as ((e: React.MouseEvent) => void) | undefined;
+        originalOnClick?.(e);
+      },
+    });
+  }
+
+  return (
+    <div onClick={handleClick} className={className}>
+      {children}
+    </div>
+  );
+}
+
+interface SheetContentProps {
+  children: React.ReactNode;
+  side?: "left" | "right" | "top" | "bottom";
+  className?: string;
+}
+
+export function SheetContent({ 
   children, 
   side = "right",
   className,
-  ...props 
-}: { 
-  children: React.ReactNode; 
-  side?: "left" | "right" | "top" | "bottom";
-  className?: string;
-}) => {
-  // This should be used with Sheet as parent but can be used standalone too
-  // For now, provide a basic Drawer that relies on parent Sheet for open state
-  return null; // Actual rendering happens through Sheet
-};
+}: SheetContentProps) {
+  const { open, setOpen } = React.useContext(SheetContext);
 
-// For standalone use with SheetContent being controlled via Sheet parent
-export const SheetWithContent = ({
-  children,
-  open,
-  onOpenChange,
-  side = "right",
-  ...props
-}: SheetProps) => {
+  const width = side === "left" || side === "right" ? { width: { xs: '100%', sm: 400 }, maxWidth: '90vw' } : {};
+  const height = side === "top" || side === "bottom" ? { height: 'auto', maxHeight: '90vh' } : {};
+
   return (
     <MuiDrawer
       anchor={side}
-      open={!!open}
-      onClose={() => onOpenChange?.(false)}
-      {...props}
+      open={open}
+      onClose={() => setOpen(false)}
+      PaperProps={{
+        sx: {
+          ...width,
+          ...height,
+          p: 3,
+          backgroundColor: 'var(--background, #fff)',
+        }
+      }}
     >
-      <Box sx={{ width: side === "left" || side === "right" ? 300 : "auto", p: 2 }}>
-        {children}
+      <Box sx={{ position: 'relative' }}>
+        <IconButton
+          aria-label="close"
+          onClick={() => setOpen(false)}
+          sx={{ position: 'absolute', right: 0, top: 0 }}
+        >
+          <CloseIcon />
+        </IconButton>
+        <Box className={className}>
+          {children}
+        </Box>
       </Box>
     </MuiDrawer>
   );
-};
+}
 
-export const SheetHeader = ({ children, className, ...props }: { children: React.ReactNode; className?: string }) => (
-  <Box mb={2} className={className} {...props}>
-    {children}
-  </Box>
-);
+export function SheetHeader({ children, className }: { children: React.ReactNode; className?: string }) {
+  return (
+    <Box mb={2} className={className}>
+      {children}
+    </Box>
+  );
+}
 
-export const SheetTitle = ({ children, className, ...props }: { children: React.ReactNode; className?: string }) => (
-  <Typography variant="h6" className={className} {...props}>
-    {children}
-  </Typography>
-);
+export function SheetTitle({ children, className }: { children: React.ReactNode; className?: string }) {
+  return (
+    <Typography variant="h6" className={className}>
+      {children}
+    </Typography>
+  );
+}
 
-export const SheetDescription = ({ children, className }: { children: React.ReactNode; className?: string }) => (
-  <Typography variant="body2" color="text.secondary" className={className}>
-    {children}
-  </Typography>
-);
+export function SheetDescription({ children, className }: { children: React.ReactNode; className?: string }) {
+  return (
+    <Typography variant="body2" color="text.secondary" className={className}>
+      {children}
+    </Typography>
+  );
+}
 
-export const SheetFooter = ({ children, className, ...props }: { children: React.ReactNode; className?: string }) => (
-  <Box mt={2} display="flex" gap={1} className={className} {...props}>
-    {children}
-  </Box>
-);
+export function SheetFooter({ children, className }: { children: React.ReactNode; className?: string }) {
+  return (
+    <Box mt={2} display="flex" gap={1} className={className}>
+      {children}
+    </Box>
+  );
+}
 
-export const SheetClose = ({ onClick, ...props }: { onClick?: () => void }) => {
-  const { onOpenChange } = React.useContext(SheetContext);
+export function SheetClose({ onClick }: { onClick?: () => void }) {
+  const { setOpen } = React.useContext(SheetContext);
   return (
     <IconButton
       aria-label="close"
-      onClick={onClick || (() => onOpenChange?.(false))}
-      {...props}
+      onClick={onClick || (() => setOpen(false))}
     >
       <CloseIcon />
     </IconButton>
   );
-};
+}
 
-export const SheetBody = ({ children, className, ...props }: { children: React.ReactNode; className?: string }) => (
-  <Box className={className} {...props}>
-    {children}
-  </Box>
-);
+export function SheetBody({ children, className }: { children: React.ReactNode; className?: string }) {
+  return (
+    <Box className={className}>
+      {children}
+    </Box>
+  );
+}
 
-export const SheetTrigger = ({ children, onClick, asChild, ...props }: { children: React.ReactNode; onClick?: () => void; asChild?: boolean }) => (
-  <div onClick={onClick} {...props}>{children}</div>
-);
+// Legacy export for backwards compatibility with SheetWithContent pattern
+export const SheetWithContent = Sheet;

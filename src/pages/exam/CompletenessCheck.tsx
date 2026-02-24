@@ -16,7 +16,7 @@ import DescriptionIcon from "@mui/icons-material/Description";
 import PeopleIcon from "@mui/icons-material/People";
 import VisibilityIcon from "@mui/icons-material/Visibility";
 import WarningIcon from "@mui/icons-material/Warning";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -47,32 +47,18 @@ import {
 import { PageHeader } from "@/components/shared/PageHeader";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { useAuth } from "@/contexts/AuthContext";
-import { supabase } from "@/integrations/supabase/client";
-import { toast } from "sonner";
-
-interface AssessmentCompletion {
-  assessment_id: string;
-  assessment_name: string;
-  assessment_type: string;
-  class_id: string;
-  class_name: string;
-  subject_id: string;
-  subject_name: string;
-  total_students: number;
-  graded_students: number;
-  completion_rate: number;
-  is_complete: boolean;
-}
-
-interface MissingGrade {
-  student_id: string;
-  student_name: string;
-  admission_number: string;
-}
+import {
+  fetchTermsForCompleteness,
+  fetchClassesForCompleteness,
+  fetchSubjectsForCompleteness,
+  fetchGradeCompletenessData,
+  fetchMissingGrades,
+  type AssessmentCompletion,
+  type MissingGrade,
+} from "@/lib/api/exams";
 
 const CompletenessCheck = () => {
   const { profile } = useAuth();
-  const queryClient = useQueryClient();
   const [selectedTermId, setSelectedTermId] = useState<string>("current");
   const [selectedClassId, setSelectedClassId] = useState<string>("all");
   const [selectedSubjectId, setSelectedSubjectId] = useState<string>("all");
@@ -83,16 +69,7 @@ const CompletenessCheck = () => {
   // Fetch terms
   const { data: terms } = useQuery({
     queryKey: ["terms", profile?.tenant_id],
-    queryFn: async () => {
-      if (!profile?.tenant_id) return [];
-      const { data, error } = await supabase
-        .from("terms")
-        .select("id, name, is_current")
-        .eq("tenant_id", profile.tenant_id)
-        .order("number", { ascending: true });
-      if (error) throw error;
-      return data || [];
-    },
+    queryFn: () => fetchTermsForCompleteness(profile?.tenant_id || ""),
     enabled: !!profile?.tenant_id,
   });
 
@@ -101,134 +78,24 @@ const CompletenessCheck = () => {
   // Fetch classes
   const { data: classes } = useQuery({
     queryKey: ["classes", profile?.tenant_id],
-    queryFn: async () => {
-      if (!profile?.tenant_id) return [];
-      const { data, error } = await supabase
-        .from("classes")
-        .select("id, name")
-        .eq("tenant_id", profile.tenant_id)
-        .order("name");
-      if (error) throw error;
-      return data || [];
-    },
+    queryFn: () => fetchClassesForCompleteness(profile?.tenant_id || ""),
     enabled: !!profile?.tenant_id,
   });
 
   // Fetch subjects
   const { data: subjects } = useQuery({
     queryKey: ["subjects", profile?.tenant_id],
-    queryFn: async () => {
-      if (!profile?.tenant_id) return [];
-      const { data, error } = await supabase
-        .from("subjects")
-        .select("id, name")
-        .eq("tenant_id", profile.tenant_id)
-        .order("name");
-      if (error) throw error;
-      return data || [];
-    },
+    queryFn: () => fetchSubjectsForCompleteness(profile?.tenant_id || ""),
     enabled: !!profile?.tenant_id,
   });
 
-  // Fetch assessments with grade counts - computed on client side
+  // Fetch completeness data
   const { data: completionData, isLoading } = useQuery({
     queryKey: ["completeness-data", profile?.tenant_id, selectedTermId, currentTermId],
-    queryFn: async () => {
-      if (!profile?.tenant_id) return [];
-
+    queryFn: () => {
       const termId = selectedTermId === "current" ? currentTermId : selectedTermId;
       if (!termId) return [];
-
-      // Get assessments for the term
-      const { data: assessments, error: assessmentsError } = await supabase
-        .from("assessments")
-        .select("id, name, type")
-        .eq("tenant_id", profile.tenant_id)
-        .eq("term_id", termId);
-
-      if (assessmentsError) throw assessmentsError;
-      if (!assessments || assessments.length === 0) return [];
-
-      // Get all grades for these assessments
-      const { data: grades, error: gradesError } = await supabase
-        .from("grades")
-        .select(`
-          id,
-          student_id,
-          subject_id,
-          assessment_id,
-          class_id,
-          students(id, admission_number, profiles(full_name)),
-          subjects(id, name),
-          classes(id, name)
-        `)
-        .eq("tenant_id", profile.tenant_id)
-        .in("assessment_id", assessments.map((a) => a.id));
-
-      if (gradesError) throw gradesError;
-
-      // Get enrollments to know expected student counts per class
-      const { data: enrollments, error: enrollmentsError } = await supabase
-        .from("enrollments")
-        .select("id, student_id, class_id, classes(id, name, grade_levels(id, name))")
-        .eq("tenant_id", profile.tenant_id)
-        .eq("status", "active");
-
-      if (enrollmentsError) throw enrollmentsError;
-
-      // Build completion data
-      const completionMap = new Map<string, AssessmentCompletion>();
-
-      // For each assessment, class, and subject combination
-      for (const assessment of assessments) {
-        // Group grades by class and subject
-        const assessmentGrades = grades?.filter((g) => g.assessment_id === assessment.id) || [];
-
-        // Get unique class-subject combinations from grades
-        const classSubjectCombos = new Map<string, { classId: string; className: string; subjectId: string; subjectName: string; gradedStudents: Set<string> }>();
-
-        for (const grade of assessmentGrades) {
-          const key = `${grade.class_id}-${grade.subject_id}`;
-          if (!classSubjectCombos.has(key)) {
-            classSubjectCombos.set(key, {
-              classId: grade.class_id || "",
-              className: grade.classes?.name || "Unknown",
-              subjectId: grade.subject_id || "",
-              subjectName: grade.subjects?.name || "Unknown",
-              gradedStudents: new Set(),
-            });
-          }
-          classSubjectCombos.get(key)?.gradedStudents.add(grade.student_id);
-        }
-
-        // For each combination, calculate completion
-        for (const [key, combo] of classSubjectCombos) {
-          // Count students in this class
-          const classEnrollments = enrollments?.filter(
-            (e) => e.class_sections?.class_id === combo.classId
-          ) || [];
-
-          const totalStudents = classEnrollments.length || 1;
-          const gradedStudents = combo.gradedStudents.size;
-          const completionRate = Math.round((gradedStudents / totalStudents) * 100);
-
-          completionMap.set(`${assessment.id}-${key}`, {
-            assessment_id: assessment.id,
-            assessment_name: assessment.name,
-            assessment_type: assessment.type,
-            class_id: combo.classId,
-            class_name: combo.className,
-            subject_id: combo.subjectId,
-            subject_name: combo.subjectName,
-            total_students: totalStudents,
-            graded_students: gradedStudents,
-            completion_rate: completionRate,
-            is_complete: gradedStudents >= totalStudents,
-          });
-        }
-      }
-
-      return Array.from(completionMap.values());
+      return fetchGradeCompletenessData(profile?.tenant_id || "", termId);
     },
     enabled: !!profile?.tenant_id && (!!currentTermId || selectedTermId !== "current"),
   });
@@ -238,7 +105,7 @@ const CompletenessCheck = () => {
     if (!completionData) return [];
 
     return completionData.filter((item) => {
-      if (selectedClassId !== "all" && item.class_id !== selectedClassId) return false;
+      if (selectedClassId !== "all" && item.class_section_id !== selectedClassId) return false;
       if (selectedSubjectId !== "all" && item.subject_id !== selectedSubjectId) return false;
       return true;
     });
@@ -265,32 +132,12 @@ const CompletenessCheck = () => {
   const handleViewMissing = async (item: AssessmentCompletion) => {
     setSelectedAssessment(item);
 
-    // Fetch students missing grades
-    const { data: enrollments } = await supabase
-      .from("enrollments")
-      .select(`
-        student_id,
-        students(id, admission_number, profiles(full_name))
-      `)
-      .eq("tenant_id", profile?.tenant_id)
-      .eq("status", "active");
-
-    const { data: grades } = await supabase
-      .from("grades")
-      .select("student_id")
-      .eq("assessment_id", item.assessment_id)
-      .eq("subject_id", item.subject_id)
-      .eq("class_section_id", item.class_id);
-
-    const gradedStudentIds = new Set(grades?.map((g) => g.student_id) || []);
-
-    const missing = enrollments
-      ?.filter((e) => !gradedStudentIds.has(e.student_id))
-      .map((e) => ({
-        student_id: e.student_id,
-        student_name: e.students?.profiles?.full_name || "Unknown",
-        admission_number: e.students?.admission_number || "",
-      })) || [];
+    const missing = await fetchMissingGrades(
+      profile?.tenant_id || "",
+      item.assessment_id,
+      item.subject_id,
+      item.class_section_id
+    );
 
     setMissingGrades(missing);
     setMissingGradesOpen(true);

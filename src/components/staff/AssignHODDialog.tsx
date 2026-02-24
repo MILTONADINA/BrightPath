@@ -19,8 +19,9 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useAssignHOD } from "@/hooks/useHODAssignment";
 import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
+import { fetchEligibleHODStaff } from "@/lib/api/staff";
+import { fetchProfileById } from "@/lib/api/profile";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -56,46 +57,14 @@ export function AssignHODDialog({
   // Fetch eligible staff (teachers and academic roles)
   const { data: eligibleStaff = [] } = useQuery({
     queryKey: ["eligible-hod-staff", profile?.school_id],
-    queryFn: async () => {
-      if (!profile?.school_id) return [];
-
-      const { data, error } = await supabase
-        .from("staff")
-        .select(
-          `
-          id,
-          profile:profile_id(
-            id,
-            full_name,
-            email
-          ),
-          user_roles!inner(role)
-        `
-        )
-        .eq("profile.school_id", profile.school_id)
-        .in("user_roles.role", ["teacher", "hod", "exam_officer"]);
-
-      if (error) throw error;
-      return data || [];
-    },
+    queryFn: () => fetchEligibleHODStaff(profile!.school_id!),
     enabled: !!profile?.school_id && open,
   });
 
   // Get current HOD details
   const { data: currentHOD } = useQuery({
     queryKey: ["current-hod", department?.head_id],
-    queryFn: async () => {
-      if (!department?.head_id) return null;
-
-      const { data, error } = await supabase
-        .from("profiles")
-        .select("id, full_name")
-        .eq("id", department.head_id)
-        .single();
-
-      if (error) throw error;
-      return data;
-    },
+    queryFn: () => fetchProfileById(department!.head_id!),
     enabled: !!department?.head_id && open,
   });
 

@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
+import { fetchGradesWithRelations } from "@/lib/api/grades";
 import EditIcon from "@mui/icons-material/Edit";
 import VisibilityIcon from "@mui/icons-material/Visibility";
-import { supabase } from "@/integrations/supabase/client";
 import {
   Table,
   TableBody,
@@ -59,29 +59,8 @@ export default function GradesTable({ searchQuery }: GradesTableProps) {
     queryFn: async () => {
       // Define the expected return type to avoid "Type instantiation is excessively deep" error
 
-      const query = supabase
-        .from("grades")
-        .select(
-          `
-          *,
-          students!student_id (
-            admission_number,
-            profiles!user_id (full_name)
-          ),
-          assessments (
-            name,
-            total_marks,
-            courses (name, code)
-          )
-        `
-        )
-        .order("created_at", { ascending: false })
-        .limit(100)
-        .returns<GradeWithDetails[]>();
-
-      const { data, error } = await query;
-      if (error) throw error;
-      return data;
+      const data = await fetchGradesWithRelations(searchQuery?.trim() || undefined);
+      return data as unknown as GradeWithDetails[];
     },
   });
 

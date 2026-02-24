@@ -1106,6 +1106,322 @@ export async function upsertOrganizationBillingContact(
 }
 
 // ============================================================================
+// STUDENT FEE SEARCH
+// ============================================================================
+
+export interface StudentFeeSearchResult {
+  id: string;
+  admission_number: string;
+  status: string;
+  profiles?: {
+    id: string;
+    full_name: string;
+    email: string;
+    phone: string;
+  } | null;
+}
+
+/**
+ * Search students by name or admission number (for fee lookup)
+ */
+export async function searchStudentsForFees(
+  searchTerm: string,
+  limit = 10
+): Promise<StudentFeeSearchResult[]> {
+  const { data } = await backendApi.get<StudentFeeSearchResult[]>(
+    '/finance/students/search',
+    { params: { q: searchTerm, limit } }
+  );
+  return data;
+}
+
+/**
+ * Fetch invoices for a student (with terms relation)
+ */
+export async function fetchStudentFeeInvoices(studentId: string) {
+  const { data } = await backendApi.get(`/finance/students/${studentId}/invoices`);
+  return data;
+}
+
+/**
+ * Fetch payments by invoice IDs
+ */
+export async function fetchPaymentsByInvoiceIds(invoiceIds: string[]) {
+  const { data } = await backendApi.get('/finance/payments/by-invoices', {
+    params: { invoiceIds: invoiceIds.join(',') },
+  });
+  return data;
+}
+
+// ============================================================================
+// INVOICE STUDENT PROFILE
+// ============================================================================
+
+/**
+ * Fetch invoice with student profile (for receipt emails)
+ */
+export async function fetchInvoiceStudentProfile(invoiceId: string) {
+  const { data } = await backendApi.get(`/finance/invoices/${invoiceId}/student-profile`);
+  return data;
+}
+
+// ============================================================================
+// RECEIPT VERIFICATION
+// ============================================================================
+
+/**
+ * Verify a receipt (approve, reject, or flag)
+ */
+export async function verifyReceipt(
+  receiptId: string,
+  input: { status: string; notes: string; verifiedBy?: string }
+): Promise<void> {
+  await backendApi.patch(`/finance/receipts/${receiptId}/verify`, input);
+}
+
+/**
+ * Check if a receipt number is unique within the tenant.
+ * Routed through backend to enforce tenant isolation.
+ */
+export async function verifyReceiptUniquenessViaBackend(
+  receiptNumber: string
+): Promise<boolean> {
+  const { data } = await backendApi.post<{ unique: boolean }>(
+    '/finance/payments/verify-receipt',
+    { receipt_number: receiptNumber }
+  );
+  return data.unique;
+}
+
+// ============================================================================
+// DUPLICATE PAYMENT CHECK
+// ============================================================================
+
+export interface DuplicatePaymentResult {
+  id: string;
+  invoice_id: string | null;
+  amount: number;
+  transaction_id: string | null;
+  status: string;
+  created_at: string;
+  invoices?: {
+    id: string;
+    invoice_number: string;
+    students?: {
+      profiles?: { full_name: string } | null;
+    } | null;
+  } | null;
+}
+
+/**
+ * Check for duplicate payment by transaction ID and method
+ */
+export async function checkDuplicatePayment(
+  transactionId: string,
+  paymentMethod: string
+): Promise<DuplicatePaymentResult | null> {
+  try {
+    const { data } = await backendApi.get<DuplicatePaymentResult | null>(
+      '/finance/payments/check-duplicate',
+      { params: { transactionId, paymentMethod } }
+    );
+    return data;
+  } catch {
+    return null;
+  }
+}
+
+// ============================================================================
+// PAYMENT PLANS WITH DETAILS
+// ============================================================================
+
+export interface PaymentPlanWithDetails {
+  id: string;
+  total_amount: number;
+  status: string;
+  student: {
+    first_name: string;
+    last_name: string;
+    admission_number: string;
+  };
+  installments: Array<{
+    id: string;
+    amount: number;
+    due_date: string;
+    status: string;
+    paid_date: string | null;
+  }>;
+}
+
+/**
+ * Fetch payment plans with student and installment details
+ */
+export async function fetchPaymentPlansWithDetails(): Promise<PaymentPlanWithDetails[]> {
+  const { data } = await backendApi.get<PaymentPlanWithDetails[]>(
+    '/finance/payment-plans/detailed'
+  );
+  return data;
+}
+
+// ============================================================================
+// PAYMENT HISTORY TIMELINE
+// ============================================================================
+
+export interface PaymentHistoryItem {
+  id: string;
+  amount: number;
+  payment_method: string;
+  payment_date: string;
+  transaction_id: string;
+  status: string;
+}
+
+/**
+ * Fetch payment history for timeline display
+ */
+export async function fetchPaymentHistoryForTimeline(params: {
+  studentId?: string;
+  invoiceId?: string;
+  limit?: number;
+}): Promise<PaymentHistoryItem[]> {
+  const { data } = await backendApi.get<PaymentHistoryItem[]>(
+    '/finance/payments/history',
+    { params }
+  );
+  return data;
+}
+
+// ============================================================================
+// STUDENTS LIST (BASIC) FOR INVOICE CREATION
+// ============================================================================
+
+export interface StudentBasicInfo {
+  id: string;
+  admission_number: string;
+  profiles?: { full_name: string } | null;
+}
+
+/**
+ * Fetch basic students list for invoice creation dropdowns
+ */
+export async function fetchStudentsListBasic(): Promise<StudentBasicInfo[]> {
+  const { data } = await backendApi.get<StudentBasicInfo[]>(
+    '/finance/students/list-basic'
+  );
+  return data;
+}
+
+// ============================================================================
+// BANK ACCOUNT BY ID
+// ============================================================================
+
+/**
+ * Fetch a single bank account by ID
+ */
+export async function fetchBankAccountById(id: string): Promise<BankAccount> {
+  const { data } = await backendApi.get<BankAccount>(`/finance/bank-accounts/${id}`);
+  return data;
+}
+
+// ============================================================================
+// CREATE BANK ACCOUNT
+// ============================================================================
+
+export interface CreateBankAccountInput {
+  name: string;
+  bank_name: string;
+  account_number: string;
+  account_type: string;
+  currency: string;
+  balance: number;
+}
+
+/**
+ * Create a bank account manually
+ */
+export async function createBankAccountManual(
+  input: CreateBankAccountInput
+): Promise<BankAccount> {
+  const { data } = await backendApi.post<BankAccount>('/finance/bank-accounts', input);
+  return data;
+}
+
+// ============================================================================
+// FINANCIAL REPORT BY TERM
+// ============================================================================
+
+export interface FinancialReportByTerm {
+  totalExpected: number;
+  totalCollected: number;
+  totalOutstanding: number;
+  collectionRate: string;
+  paidCount: number;
+  pendingCount: number;
+  overdueCount: number;
+  invoices: Array<{
+    id: string;
+    total_amount: number;
+    paid_amount: number;
+    status: string;
+    due_date: string;
+    student_id: string;
+    students?: {
+      profiles?: { full_name: string } | null;
+    } | null;
+  }>;
+}
+
+/**
+ * Fetch financial report data by term
+ */
+export async function fetchFinancialReportByTerm(
+  termId: string
+): Promise<FinancialReportByTerm> {
+  const { data } = await backendApi.get<FinancialReportByTerm>(
+    '/finance/reports/by-term',
+    { params: { termId } }
+  );
+  return data;
+}
+
+// ============================================================================
+// ACADEMIC YEARS BY SCHOOL
+// ============================================================================
+
+/**
+ * Fetch academic years for a specific school
+ */
+export async function fetchAcademicYearsBySchool(
+  schoolId: string
+): Promise<AcademicYear[]> {
+  const { data } = await backendApi.get<AcademicYear[]>('/academic/years', {
+    params: { schoolId },
+  });
+  return data;
+}
+
+// ============================================================================
+// FINANCE SUMMARY STATS (for dashboard cards)
+// ============================================================================
+
+export interface FinanceSummaryStats {
+  totalRevenue: number;
+  totalPending: number;
+  paidCount: number;
+  pendingCount: number;
+  overdueCount: number;
+  totalOutstanding: number;
+}
+
+/**
+ * Fetch finance summary stats for dashboard
+ */
+export async function fetchFinanceSummaryStats(): Promise<FinanceSummaryStats> {
+  const { data } = await backendApi.get<FinanceSummaryStats>('/finance/summary-stats');
+  return data;
+}
+
+// ============================================================================
 // FEE REMINDERS
 // ============================================================================
 

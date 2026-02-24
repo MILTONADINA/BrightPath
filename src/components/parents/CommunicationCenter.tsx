@@ -7,7 +7,11 @@ import MailIcon from "@mui/icons-material/Mail";
 import PhoneIcon from "@mui/icons-material/Phone";
 import SendIcon from "@mui/icons-material/Send";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import {
+  fetchStudentCommunicationMessages,
+  sendParentToSchoolMessage,
+  type CommunicationMessage,
+} from "@/lib/api/communication";
 import { useAuth } from "@/contexts/AuthContext";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -21,84 +25,17 @@ interface CommunicationCenterProps {
   studentId: string;
 }
 
-interface Message {
-  id: string;
-  type: "sms" | "email" | "whatsapp" | "push";
-  content: string;
-  timestamp: string;
-  status: "sent" | "delivered" | "read" | "failed" | "pending";
-  sender: string;
-}
-
 export function CommunicationCenter({ studentId }: CommunicationCenterProps) {
   const [newMessage, setNewMessage] = useState("");
   const { profile } = useAuth();
   const queryClient = useQueryClient();
 
-  // Fetch real messages from notifications table
+  // Fetch real messages via API
   const { data: messages, isLoading } = useQuery({
     queryKey: ["communication-messages", studentId, profile?.id],
-    queryFn: async (): Promise<Message[]> => {
+    queryFn: async (): Promise<CommunicationMessage[]> => {
       if (!profile?.id) return [];
-
-      // Get student's profile ID
-      const { data: student } = await supabase
-        .from("students")
-        .select("profile_id")
-        .eq("id", studentId)
-        .maybeSingle();
-
-      if (!student?.profile_id) return [];
-
-      // Fetch notifications for the student
-      const { data: notifications } = await supabase
-        .from("notifications")
-        .select(`
-          id,
-          channel,
-          subject,
-          body,
-          status,
-          created_at,
-          profiles!sender_id(
-            full_name
-          )
-        `)
-        .eq("recipient_id", student.profile_id)
-        .order("created_at", { ascending: false })
-        .limit(20);
-
-      // Also fetch messages sent to parent (if profile is parent)
-      const { data: parentMessages } = await supabase
-        .from("notifications")
-        .select(`
-          id,
-          channel,
-          subject,
-          body,
-          status,
-          created_at,
-          profiles!sender_id(
-            full_name
-          )
-        `)
-        .eq("recipient_id", profile.id)
-        .order("created_at", { ascending: false })
-        .limit(20);
-
-      const allNotifications = [
-        ...(notifications || []),
-        ...(parentMessages || []),
-      ];
-
-      return allNotifications.map((notif) => ({
-        id: notif.id,
-        type: (notif.channel || "email") as "sms" | "email" | "whatsapp" | "push",
-        content: notif.body || notif.subject || "",
-        timestamp: notif.created_at,
-        status: (notif.status || "pending") as "sent" | "delivered" | "read" | "failed" | "pending",
-        sender: (notif.profiles as { full_name?: string })?.full_name || "School Administration",
-      }));
+      return fetchStudentCommunicationMessages(studentId);
     },
     enabled: !!studentId && !!profile?.id,
   });
@@ -151,62 +88,13 @@ export function CommunicationCenter({ studentId }: CommunicationCenterProps) {
     if (!newMessage.trim() || !profile?.id || !studentId) return;
 
     try {
-      // Get student's profile ID
-      const { data: student } = await supabase
-        .from("students")
-        .select("profile_id")
-        .eq("id", studentId)
-        .maybeSingle();
-
-      if (!student?.profile_id) {
-        toast.error("Student profile not found");
-        return;
-      }
-
-      // Get school admin/principal profile for sending
-      const { data: senderProfile } = await supabase
-        .from("profiles")
-        .select("id, tenant_id")
-        .eq("id", profile.id)
-        .maybeSingle();
-
-      if (!senderProfile?.tenant_id) {
-        toast.error("Unable to send message - missing tenant context");
-        return;
-      }
-
-      // Create notification to school admin/principal
-      // For parent-to-school messaging, we send to the school's principal or admin
-      const { data: schoolAdmin } = await supabase
-        .from("user_roles")
-        .select("user_id")
-        .in("role", ["principal", "school_admin"])
-        .eq("tenant_id", senderProfile.tenant_id)
-        .limit(1)
-        .maybeSingle();
-
-      const recipientId = schoolAdmin?.user_id || profile.id; // Fallback to self if no admin found
-
-      const { error } = await supabase
-        .from("notifications")
-        .insert({
-          recipient_id: recipientId,
-          sender_id: profile.id,
-          subject: `Message from parent about student`,
-          body: newMessage,
-          channel: "email",
-          status: "pending",
-          tenant_id: senderProfile.tenant_id,
-        });
-
-      if (error) throw error;
+      await sendParentToSchoolMessage(studentId, newMessage);
 
       toast.success("Message sent successfully. The school will respond soon.");
       setNewMessage("");
 
-      // Refresh messages list using query invalidation
       queryClient.invalidateQueries({ queryKey: ["communication-messages"] });
-    } catch (error) {
+    } catch {
       toast.error("Unable to send message at this time.");
     }
   };

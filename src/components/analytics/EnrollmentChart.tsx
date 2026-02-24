@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { fetchEnrollmentChartData } from "@/lib/api/analytics";
 import {
   AreaChart,
   Area,
@@ -15,32 +15,8 @@ export default function EnrollmentChart() {
   const { data: enrollmentData } = useQuery({
     queryKey: ["enrollment-chart"],
     queryFn: async () => {
-      const { data: enrollments } = await supabase
-        .from("student_enrollments")
-        .select("created_at")
-        .order("created_at")
-        .limit(100);
-
-      // Group by month
-      const monthlyEnrollments: Record<string, number> = {};
-
-      enrollments?.forEach((enrollment) => {
-        const month = format(
-          new Date(enrollment.created_at ?? new Date()),
-          "MMM yyyy"
-        );
-        monthlyEnrollments[month] = (monthlyEnrollments[month] || 0) + 1;
-      });
-
-      // Calculate cumulative
-      let cumulative = 0;
-      return Object.entries(monthlyEnrollments).map(([month, count]) => {
-        cumulative += count;
-        return {
-          month,
-          enrollments: cumulative,
-        };
-      });
+      const data = await fetchEnrollmentChartData();
+      return data as Array<{ month: string; enrollments: number }>;
     },
   });
 

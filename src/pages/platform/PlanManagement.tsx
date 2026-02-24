@@ -7,38 +7,16 @@ import { useQuery } from "@tanstack/react-query";
 import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
 import BoltIcon from "@mui/icons-material/Bolt";
 import PeopleIcon from "@mui/icons-material/People";
-import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { fetchAllPlans } from "@/lib/api/platform";
 
 export default function PlanManagement() {
   const { data: plans, isLoading } = useQuery({
     queryKey: ["platform-plans"],
-    queryFn: async () => {
-      // @ts-expect-error - platform schema
-      const { data, error } = await (supabase as Record<string, unknown>)
-        .from("plan_catalog")
-        .select("id, tier_name, display_name, description, monthly_price, annual_price, trial_days, is_active, sort_order, metadata, created_at, updated_at")
-        .order("tier_name");
-
-      if (error) throw error;
-      return data;
-    },
+    queryFn: () => fetchAllPlans(),
   });
-
-  const getTierIcon = (tier: string) => {
-    switch (tier) {
-      case "free":
-        return Users;
-      case "basic":
-        return DollarSign;
-      case "standard":
-        return Zap;
-      default:
-        return Crown;
-    }
-  };
 
   const getTierColor = (tier: string) => {
     switch (tier) {
@@ -62,12 +40,11 @@ export default function PlanManagement() {
 
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
         {plans?.map((plan) => {
-          const Icon = getTierIcon(plan.tier);
           return (
             <Card key={plan.id}>
               <CardHeader>
                 <div className="flex items-center justify-between">
-                  <Icon className="h-8 w-8 text-primary" />
+                  <AttachMoneyIcon className="h-8 w-8 text-primary" />
                   <Badge className={getTierColor(plan.tier)}>{plan.tier}</Badge>
                 </div>
                 <CardTitle className="mt-4">{plan.name}</CardTitle>

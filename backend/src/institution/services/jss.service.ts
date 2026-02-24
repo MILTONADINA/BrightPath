@@ -154,7 +154,7 @@ export class JssService {
   // Stubbed - no async needed since no await
   getCareerInterests(_userId: string, _studentId?: string) {
     // Stubbed due to missing schema verification for 'student_career_interests'
-    return [];
+    return [] as unknown[];
   }
 
   // Implemented with raw SQL for schema flexibility
@@ -358,6 +358,6 @@ export class JssService {
   // Stubbed - no async needed since returns literal
   getSubjectPathways(_userId: string) {
     // Requires subject pathways model which seems missing.
-    return [];
+    return [] as unknown[];
   }
 }

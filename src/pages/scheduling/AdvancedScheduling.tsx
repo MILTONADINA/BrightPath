@@ -1,10 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
 import AccessTimeIcon from "@mui/icons-material/AccessTime";
 import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
-import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { useAuth } from "@/contexts/AuthContext";
+import { fetchAllTimetableEntries, type ScheduleCreatorEntry } from "@/lib/api/scheduling";
 
 const days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
 const dayNames = ["monday", "tuesday", "wednesday", "thursday", "friday"];
@@ -22,59 +22,22 @@ export default function AdvancedScheduling() {
   const { profile } = useAuth();
 
   const { data: schedules, isLoading } = useQuery({
-    queryKey: ["timetable-entries", profile?.tenant_id],
-    queryFn: async () => {
-      if (!profile?.tenant_id) return [];
-
-      const { data, error } = await supabase
-        .from("timetable_entries")
-        .select(`
-          id,
-          class_id,
-          subject_id,
-          teacher_id,
-          day_of_week,
-          period_number,
-          start_time,
-          end_time,
-          room,
-          classes(name),
-          subjects(name, code)
-        `)
-        .eq("tenant_id", profile.tenant_id);
-
-      if (error) throw error;
-      return data || [];
-    },
-    enabled: !!profile?.tenant_id,
+    queryKey: ["timetable-entries-all"],
+    queryFn: () => fetchAllTimetableEntries(),
   });
 
-  interface ScheduleEntry {
-    id: string;
-    day_of_week: string;
-    start_time: string;
-    end_time: string;
-    room?: string | null;
-    subjects?: { code?: string; name?: string } | null;
-    classes?: { name?: string } | null;
-  }
-
-  const getScheduleForSlot = (dayIdx: number, timeSlot: string): ScheduleEntry[] => {
+  const getScheduleForSlot = (dayIdx: number, timeSlot: string): ScheduleCreatorEntry[] => {
     if (!schedules) return [];
 
     const dayName = dayNames[dayIdx];
     const [slotStart, slotEnd] = timeSlot.split("-");
 
-    return schedules.filter((s): s is ScheduleEntry => {
-      const entry = s as ScheduleEntry;
+    return schedules.filter((entry: ScheduleCreatorEntry) => {
       if (!entry || !entry.day_of_week || !entry.start_time || !entry.end_time) {
         return false;
       }
 
-      // day_of_week is stored as string like 'monday', 'tuesday', etc.
       const entryDay = entry.day_of_week.toLowerCase();
-
-      // start_time and end_time are stored as time strings
       const startTime = typeof entry.start_time === 'string'
         ? entry.start_time.slice(0, 5)
         : '';

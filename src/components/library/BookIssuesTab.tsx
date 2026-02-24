@@ -1,93 +1,20 @@
-﻿import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import ErrorIcon from "@mui/icons-material/Error";
 import MenuBookIcon from "@mui/icons-material/MenuBook";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { format } from "date-fns";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-
-interface LibraryTransactionWithDetails {
-  id: string;
-  transaction_type: string;
-  issue_date: string;
-  due_date: string | null;
-  return_date: string | null;
-  status: string;
-  student_name: string;
-  library_books: {
-    id: string;
-    title: string;
-    isbn: string;
-  } | null;
-  students: {
-    id: string;
-    admission_number: string;
-    profile_id: string;
-  } | null;
-}
+import { fetchLibraryTransactions, type LibraryTransactionWithDetails } from "@/lib/api/library";
 
 export function BookIssuesTab() {
   const { profile } = useAuth();
 
   const { data: transactions, isLoading, isError, error } = useQuery({
-    queryKey: ["library-transactions", profile?.tenant_id], // Used tenant_id instead of school_id
-    queryFn: async () => {
-      if (!profile?.tenant_id) return [];
-
-      const { data, error } = await supabase
-        .from("library_transactions")
-        .select(`
-          id,
-          transaction_type,
-          issue_date,
-          due_date,
-          return_date,
-          status,
-          library_books(id, title, isbn),
-          students(id, admission_number, profile_id)
-        `)
-        .eq('tenant_id', profile.tenant_id) // Filter by tenant_id
-        .order("issue_date", { ascending: false })
-        .limit(100);
-
-      if (error) throw error;
-
-      // Type the raw data using defined interface
-      interface RawTransaction {
-        id: string;
-        transaction_type: string;
-        issue_date: string;
-        due_date: string | null;
-        return_date: string | null;
-        status: string;
-        library_books: { id: string; title: string; isbn: string } | null;
-        students: { id: string; admission_number: string; profile_id: string } | null;
-      }
-      const rawTransactions = data as RawTransaction[];
-
-      // Get student profiles
-      const studentIds = rawTransactions.map(t => t.students?.profile_id).filter(Boolean);
-      
-      let profileMap = new Map<string, string>();
-      if (studentIds.length > 0) {
-        const { data: profiles } = await supabase
-          .from("profiles")
-          .select("id, full_name")
-          .in("id", studentIds);
-          
-        if (profiles) {
-          profileMap = new Map(profiles.map(p => [p.id, p.full_name]));
-        }
-      }
-
-      return rawTransactions.map(t => ({
-        ...t,
-        student_name: t.students?.profile_id ? (profileMap.get(t.students.profile_id) || 'Unknown') : 'N/A'
-      })) as LibraryTransactionWithDetails[];
-    },
+    queryKey: ["library-transactions", profile?.tenant_id],
+    queryFn: () => fetchLibraryTransactions(),
     enabled: !!profile?.tenant_id
   });
 
@@ -156,7 +83,7 @@ export function BookIssuesTab() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {transactions.map((transaction) => (
+                {transactions.map((transaction: LibraryTransactionWithDetails) => (
                   <TableRow key={transaction.id}>
                     <TableCell className="font-medium">
                       {transaction.library_books?.title || 'N/A'}

@@ -2,8 +2,8 @@ import { useState } from "react";
 import DownloadIcon from "@mui/icons-material/Download";
 import SearchIcon from "@mui/icons-material/Search";
 import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
+import { fetchActivities, type ActivityLog } from "@/lib/api/settings";
 import {
   Card,
   CardContent,
@@ -50,56 +50,13 @@ export function AuditLogViewer() {
     ],
     queryFn: async () => {
       const config = getConfig();
-      let query = supabase
-        .from("activities")
-        .select(
-          `
-          id,
-          tenant_id,
-          user_id,
-          entity_type,
-          entity_id,
-          action,
-          metadata,
-          created_at
-        `
-        )
-        .eq("tenant_id", profile?.tenant_id || "")
-        .order("created_at", { ascending: false });
-
-      if (entityType !== "all") {
-        query = query.eq("entity_type", entityType);
-      }
-
-      if (actionFilter !== "all") {
-        query = query.eq("action", actionFilter);
-      }
-
-      if (dateRange?.from) {
-        query = query.gte("created_at", dateRange.from.toISOString());
-      }
-
-      if (dateRange?.to) {
-        query = query.lte("created_at", dateRange.to.toISOString());
-      }
-
-      // Apply pagination limit
-      query = query.range(0, config.database.queryLimit - 1);
-
-      const { data, error } = await query;
-      if (error) throw error;
-
-      interface Activity {
-        id: string;
-        action: string;
-        entity_type: string;
-        entity_id: string;
-        created_at: string;
-        user_id: string;
-        metadata: unknown;
-      }
-
-      return (data || []) as Activity[];
+      return await fetchActivities({
+        entityType: entityType !== "all" ? entityType : undefined,
+        action: actionFilter !== "all" ? actionFilter : undefined,
+        dateFrom: dateRange?.from?.toISOString(),
+        dateTo: dateRange?.to?.toISOString(),
+        limit: config.database.queryLimit,
+      });
     },
     enabled: !!profile?.tenant_id,
   });

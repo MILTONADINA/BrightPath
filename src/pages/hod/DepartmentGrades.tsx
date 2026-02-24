@@ -4,7 +4,7 @@ import DescriptionIcon from "@mui/icons-material/Description";
 import ErrorIcon from "@mui/icons-material/Error";
 import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { fetchDepartmentPendingGrades, verifyGrades as verifyGradesApi } from "@/lib/api/hod";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
@@ -29,56 +29,7 @@ const DepartmentGrades = () => {
     queryFn: async () => {
       if (!department?.id || !profile?.tenant_id) return [];
 
-      // Get department courses
-      const { data: courses } = await supabase
-        .from("courses")
-        .select("id")
-        .eq("department", department.name)
-        .eq("tenant_id", profile.tenant_id);
-
-      if (!courses || courses.length === 0) return [];
-
-      // Get assessments for these courses
-      const { data: assessments } = await supabase
-        .from("assessments")
-        .select("id")
-        .in("course_id", courses.map(c => c.id))
-        .eq("tenant_id", profile.tenant_id);
-
-      if (!assessments || assessments.length === 0) return [];
-
-      // Get grades pending HOD verification (submitted by teacher)
-      const { data, error } = await supabase
-        .from("grades")
-        .select(`
-          id,
-          score,
-          grade,
-          remarks,
-          workflow_status,
-          submitted_at,
-          verified_at,
-          students(
-            admission_number,
-            profiles(full_name)
-          ),
-          assessments(
-            id,
-            name,
-            assessment_type,
-            total_marks,
-            date,
-            workflow_status,
-            courses(name, code)
-          )
-        `)
-        .in("assessment_id", assessments.map(a => a.id))
-        .eq("tenant_id", profile.tenant_id)
-        .in("workflow_status", ["submitted", "teacher_verified"])
-        .order("submitted_at", { ascending: false });
-
-      if (error) throw error;
-      return data || [];
+      return fetchDepartmentPendingGrades(department.id);
     },
     enabled: !!department?.id && !!profile?.tenant_id,
   });
@@ -90,20 +41,10 @@ const DepartmentGrades = () => {
         throw new Error("User profile not found");
       }
 
-      // Update grades to hod_verified status
-      const { error } = await supabase
-        .from("grades")
-        .update({
-          workflow_status: "hod_verified",
-          verified_at: new Date().toISOString(),
-          verified_by: profile.id,
-        })
-        .in("id", gradeIds)
-        .eq("tenant_id", profile.tenant_id);
-
-      if (error) throw error;
-
-      return gradeIds.length;
+      if (!profile?.tenant_id || !profile?.id) {
+        throw new Error("User profile not found");
+      }
+      return verifyGradesApi(gradeIds);
     },
     onSuccess: (count) => {
       queryClient.invalidateQueries({ queryKey: ["department-pending-grades"] });

@@ -7,7 +7,10 @@ import SmartphoneIcon from "@mui/icons-material/Smartphone";
 import { useAuth } from "@/contexts/AuthContext";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import {
+  fetchStudentIdByProfile,
+  fetchStudentInvoices,
+} from "@/lib/api/students";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -31,13 +34,7 @@ export default function StudentFees() {
   const { data: studentData, isLoading: studentLoading } = useQuery({
     queryKey: ["student-profile", profile?.id],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("students")
-        .select("id")
-        .eq("profile_id", profile?.id)
-        .maybeSingle();
-
-      if (error) throw error;
+      const data = await fetchStudentIdByProfile(profile!.id!);
       if (!data) {
         throw new Error('Student record not found. This account may not be linked to a student profile.');
       }
@@ -48,40 +45,7 @@ export default function StudentFees() {
 
   const { data: invoices, isLoading: invoicesLoading } = useQuery({
     queryKey: ["student-invoices", studentData?.id],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("invoices")
-        .select(`
-          id,
-          invoice_number,
-          total_amount,
-          paid_amount,
-          status,
-          due_date,
-          created_at,
-          terms (
-            name,
-            term_number
-          ),
-          invoice_items (
-            description,
-            amount
-          ),
-          payments (
-            id,
-            amount,
-            method,
-            status,
-            paid_at,
-            payment_reference
-          )
-        `)
-        .eq("student_id", studentData?.id)
-        .order("created_at", { ascending: false });
-
-      if (error) throw error;
-      return data;
-    },
+    queryFn: () => fetchStudentInvoices(studentData!.id),
     enabled: !!studentData?.id,
   });
 

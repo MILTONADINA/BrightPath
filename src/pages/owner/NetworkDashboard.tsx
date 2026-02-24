@@ -3,105 +3,16 @@ import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
 import BusinessIcon from "@mui/icons-material/Business";
 import PeopleIcon from "@mui/icons-material/People";
 import TrendingUpIcon from "@mui/icons-material/TrendingUp";
-import { supabase } from "@/integrations/supabase/client";
+import { fetchNetworkDashboardStats } from "@/lib/api/owner";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 
 export default function NetworkDashboard() {
   const { data: stats, isLoading, error } = useQuery({
     queryKey: ["owner-stats"],
-    queryFn: async () => {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) {
-        console.warn("NetworkDashboard: No user found");
-        return { totalInstitutions: 0, totalStudents: 0, totalRevenue: 0, institutions: [] };
-      }
-
-      // Get user's role and associated tenant
-      const { data: roleData, error: roleError } = await supabase
-        .from("user_roles")
-        .select("tenant_id")
-        .eq("user_id", user.id)
-        .in("role", ["owner", "school_owner"])
-        .maybeSingle();
-
-      if (roleError) {
-        console.error("NetworkDashboard: Error fetching role:", roleError);
-        return { totalInstitutions: 0, totalStudents: 0, totalRevenue: 0, institutions: [] };
-      }
-
-      if (!roleData?.tenant_id) {
-        console.warn("NetworkDashboard: No tenant_id found for user");
-        return { totalInstitutions: 0, totalStudents: 0, totalRevenue: 0, institutions: [] };
-      }
-
-      // Get tenant info (using the ID found in user_roles)
-      // Note: In real app, we might query tenants directly if user has access
-      const { data: tenant, error: tenantError } = await supabase
-        .from("tenants")
-        .select("id, name")
-        .eq("id", roleData.tenant_id)
-        .maybeSingle();
-
-      if (tenantError) {
-        console.error("NetworkDashboard: Error fetching tenant:", tenantError);
-        return { totalInstitutions: 0, totalStudents: 0, totalRevenue: 0, institutions: [] };
-      }
-
-      if (!tenant) {
-        console.warn("NetworkDashboard: Tenant not found");
-        return { totalInstitutions: 0, totalStudents: 0, totalRevenue: 0, institutions: [] };
-      }
-
-      // Get schools in this tenant
-      const { data: schools, error: schoolsError } = await supabase
-        .from("organizations")
-        .select("id, name")
-        .eq("tenant_id", roleData.tenant_id);
-
-      if (schoolsError) {
-        console.error("NetworkDashboard: Error fetching schools:", schoolsError);
-      }
-
-      // Get total students across all schools in tenant
-      // Note: This assumes students have organization_id or tenant_id
-      // Schema check: students has organization_id and tenant_id
-      const { count: totalStudents, error: studentsError } = await supabase
-        .from("students")
-        .select("*", { count: "exact", head: true })
-        .eq("tenant_id", roleData.tenant_id);
-
-      if (studentsError) {
-        console.error("NetworkDashboard: Error fetching students count:", studentsError);
-      }
-
-      // Get revenue from invoices for this tenant
-      // Note: invoices table has tenant_id and amount_paid (not school_id or paid_amount)
-      // Per schema: invoices(tenant_id, student_id, amount_paid, status)
-      const { data: revenues, error: revenuesError } = await supabase
-        .from("invoices")
-        .select("amount_paid")
-        .eq("tenant_id", roleData.tenant_id)
-        .eq("status", "paid");
-
-      if (revenuesError) {
-        console.error("NetworkDashboard: Error fetching revenues:", revenuesError);
-      }
-
-      // Ensure revenues is an array before calling reduce
-      const totalRevenue = Array.isArray(revenues) 
-        ? revenues.reduce((sum, inv) => sum + Number(inv.amount_paid || 0), 0) 
-        : 0;
-
-      return {
-        totalInstitutions: schools?.length || 0,
-        totalStudents: totalStudents || 0,
-        totalRevenue,
-        institutions: schools || [], // these map to the simplified array needed
-      };
-    },
+    queryFn: () => fetchNetworkDashboardStats(),
     retry: 1,
-    staleTime: 30000, // Cache for 30 seconds
+    staleTime: 30000,
   });
 
   // Show header immediately even while loading to prevent test flakiness

@@ -4,7 +4,7 @@ import ErrorIcon from "@mui/icons-material/Error";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { fetchStudentByProfileId, fetchStudentGradeResults } from "@/lib/api/grades";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -19,13 +19,7 @@ export function StudentGradesView() {
   const { data: studentData, isLoading: studentLoading, error: studentError } = useQuery({
     queryKey: ["student-profile", profile?.id],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("students")
-        .select("id")
-        .eq("profile_id", profile?.id as string)
-        .maybeSingle();
-
-      if (error) throw error;
+      const data = await fetchStudentByProfileId(profile?.id as string);
       if (!data) {
         throw new Error('Student record not found. This account may not be linked to a student profile.');
       }
@@ -38,36 +32,7 @@ export function StudentGradesView() {
     queryKey: ["student-grades", studentData?.id],
     queryFn: async () => {
       if (!studentData?.id) return [];
-
-      const { data, error } = await supabase
-        .from("grades")
-        .select(`
-          id,
-          score,
-          grade,
-          remarks,
-          submitted_at,
-          assessments (
-            id,
-            name,
-            assessment_type,
-            total_marks,
-            date,
-            status,
-            courses (
-              name,
-              code
-            ),
-            terms (
-              name
-            )
-          )
-        `)
-        .eq("student_id", studentData.id)
-        .order("submitted_at", { ascending: false });
-
-      if (error) throw error;
-      return data || [];
+      return fetchStudentGradeResults(studentData.id);
     },
     enabled: !!studentData?.id,
   });

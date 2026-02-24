@@ -30,10 +30,10 @@ export default function StaffDirectory() {
 
 
   // Error state
-  if (error) {
+  if (staffError || statsError) {
     return (
       <ErrorState
-        error={error}
+        error={staffError || statsError}
         title="Failed to load"
         message="Please try again or contact support."
       />

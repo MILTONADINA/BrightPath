@@ -10,7 +10,7 @@ export class FeeStructuresService {
     userId: string,
     data: Prisma.fee_structuresUncheckedCreateInput,
   ) {
-    const user = await this.prisma.public_users.findUnique({
+    const user = await this.prisma.profiles.findUnique({
       where: { id: userId },
       select: { tenant_id: true },
     });
@@ -32,7 +32,7 @@ export class FeeStructuresService {
     academicYearId?: string,
     gradeLevelId?: string,
   ) {
-    const user = await this.prisma.public_users.findUnique({
+    const user = await this.prisma.profiles.findUnique({
       where: { id: userId },
       select: { tenant_id: true },
     });
@@ -66,7 +66,7 @@ export class FeeStructuresService {
   }
 
   async findOne(userId: string, id: string) {
-    const user = await this.prisma.public_users.findUnique({
+    const user = await this.prisma.profiles.findUnique({
       where: { id: userId },
       select: { tenant_id: true },
     });
@@ -88,7 +88,7 @@ export class FeeStructuresService {
     id: string,
     data: Prisma.fee_structuresUncheckedUpdateInput,
   ) {
-    const user = await this.prisma.public_users.findUnique({
+    const user = await this.prisma.profiles.findUnique({
       where: { id: userId },
       select: { tenant_id: true },
     });
@@ -104,7 +104,7 @@ export class FeeStructuresService {
   }
 
   async remove(userId: string, id: string) {
-    const user = await this.prisma.public_users.findUnique({
+    const user = await this.prisma.profiles.findUnique({
       where: { id: userId },
       select: { tenant_id: true },
     });

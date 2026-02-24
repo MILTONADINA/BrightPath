@@ -24,7 +24,6 @@ import { ErrorState } from "@/components/shared/ErrorState";
 import { DataTable } from "@/components/table/DataTable";
 import { useAuth } from "@/contexts/AuthContext";
 import { useRecentInvoices, useRecentPayments, useFinanceStats } from "@/hooks/useFinance";
-import { supabase } from "@/integrations/supabase/client";
 import { formatCurrency } from "@/lib/utils";
 import { format } from "date-fns";
 

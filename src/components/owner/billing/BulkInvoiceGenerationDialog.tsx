@@ -5,9 +5,8 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
-import { invokeEdgeFunction } from "@/lib/services/edgeFunctionService";
 import { toast } from "sonner";
+import { fetchActivePlanInstances, generateBulkInvoice } from "@/lib/api/owner";
 import { Checkbox } from "@/components/ui/checkbox";
 import { ScrollArea } from "@/components/ui/scroll-area";
 
@@ -37,17 +36,8 @@ export function BulkInvoiceGenerationDialog({
   const { data: planInstances, isLoading } = useQuery({
     queryKey: ["plan-instances-bulk"],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("plan_instances")
-        .select(`
-          *,
-          organizations:organization_id (name),
-          tenants:tenant_id (name)
-        `)
-        .eq("status", "active")
-        .limit(1000);
-      if (error) throw error;
-      return data as PlanInstance[];
+      const data = await fetchActivePlanInstances();
+      return data as unknown as PlanInstance[];
     },
     enabled: open,
   });
@@ -58,7 +48,7 @@ export function BulkInvoiceGenerationDialog({
       
       for (const instanceId of selectedInstances) {
         try {
-          const data = await invokeEdgeFunction<{ invoiceId?: string }>("generate-subscription-invoice", {
+          const data = await generateBulkInvoice({
             planInstanceId: instanceId,
             billingPeriodStart: _billingPeriod.start,
             billingPeriodEnd: _billingPeriod.end,

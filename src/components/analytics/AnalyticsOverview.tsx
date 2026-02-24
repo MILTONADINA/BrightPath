@@ -5,8 +5,8 @@ import DownloadIcon from "@mui/icons-material/Download";
 import MenuBookIcon from "@mui/icons-material/MenuBook";
 import PeopleIcon from "@mui/icons-material/People";
 import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
+import { fetchAnalyticsOverview, type AnalyticsOverviewData } from "@/lib/api/analytics";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
@@ -27,57 +27,9 @@ export function AnalyticsOverview() {
     queryKey: ["analytics-overview", profile?.tenant_id],
     queryFn: async () => {
       if (!profile?.tenant_id) return null;
-
-      // Get total students
-      const { count: totalStudents } = await supabase
-        .from("students")
-        .select("*", { count: "exact", head: true })
-        .eq("tenant_id", profile.tenant_id)
-        .eq("status", "active");
-
-      // Get attendance rate (last 30 days)
-      const thirtyDaysAgo = new Date();
-      thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
-
-      const { data: attendanceRecords } = await supabase
-        .from("attendance_records")
-        .select("status")
-        .gte("created_at", thirtyDaysAgo.toISOString());
-
-      const totalAttendance = attendanceRecords?.length || 0;
-      const presentCount = attendanceRecords?.filter(a => a.status === "present").length || 0;
-      const attendanceRate = totalAttendance > 0 ? (presentCount / totalAttendance) * 100 : 0;
-
-      // Get average GPA from grades
-      const { data: grades } = await supabase
-        .from("grades")
-        .select("score, assessments(total_marks)")
-        .limit(1000); // Reasonable limit for calculation
-
-      let totalScore = 0;
-      let totalPossible = 0;
-      grades?.forEach(grade => {
-        const score = Number(grade.score) || 0;
-        const possible = Number(grade.assessments?.total_marks) || 100;
-        totalScore += score;
-        totalPossible += possible;
-      });
-      const averageGPA = totalPossible > 0 ? (totalScore / totalPossible) * 4.0 : 0; // Convert to 4.0 scale
-
-      // Get collection rate from invoices
-      const { data: invoices } = await supabase
-        .from("invoices")
-        .select("total_amount, paid_amount")
-        .eq("tenant_id", profile.tenant_id);
-
-      const totalInvoiced = invoices?.reduce((sum, inv) => sum + (Number(inv.total_amount) || 0), 0) || 0;
-      const totalCollected = invoices?.reduce((sum, inv) => sum + (Number(inv.paid_amount) || 0), 0) || 0;
-      const collectionRate = totalInvoiced > 0 ? (totalCollected / totalInvoiced) * 100 : 0;
-
-      // Calculate changes (simplified - would need historical data for real calculations)
-      const changeStudents = "+0%"; // Would need historical comparison
-      const changeAttendance = "+0%"; // Would need historical comparison
-      const changeGPA = "+0.00"; // Would need historical comparison
+      const data = await fetchAnalyticsOverview();
+      const { totalStudents, attendanceRate, averageGPA, collectionRate,
+        changeStudents, changeAttendance, changeGPA } = data;
       const changeCollection = "+0%"; // Would need historical comparison
 
       // Convert dashboard data to array format for export

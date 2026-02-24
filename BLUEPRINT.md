@@ -44,7 +44,7 @@
 - **Web App:** React 18+ with TypeScript
 - **Mobile:** Progressive Web App (PWA) with Workbox for offline support
 - **State Management:** Redux Toolkit + RTK Query for API caching
-- **UI Framework:** Material You (Material Design 3) via Material-UI (MUI) or equivalent, accessible, mobile-first
+- **UI Framework:** Material UI (MUI) v7+ implementing Material Design 3 (Material You) principles — the sole component library and design system. No alternative UI libraries (shadcn, Radix, Chakra, etc.) shall be used. Accessible, mobile-first.
 - **Forms:** React Hook Form + Zod validation
 - **Charts:** Recharts or Chart.js
 - **PDF Generation:** react-pdf or jsPDF
@@ -13596,7 +13596,16 @@ _This section defines the user interface and user experience design principles, 
 ## 13.2 Design System & Component Library
 
 ### Design Language
-**Material You (Material Design 3)** is the chosen design language for BrightPath. It emphasizes personalization, accessibility, and adaptability across devices. The implementation should leverage dynamic color schemes and modern Material Design components.
+**Material UI (MUI) v7+** is the sole UI framework for BrightPath, implementing **Material Design 3 (Material You)** principles. It is the single source of truth for all UI components, theming, and design tokens. No other component libraries (shadcn/ui, Radix UI, Chakra UI, etc.) shall be used alongside MUI.
+
+**Key principles:**
+- All components must use MUI primitives (`Button`, `TextField`, `Card`, `Dialog`, `DataGrid`, etc.)
+- Theming via MUI's `createTheme()` with CSS variables enabled for dynamic color switching
+- Tenant branding supported through MUI theme overrides
+- Dark/light mode via MUI palette modes
+- Typography, spacing, and elevation follow Material Design 3 specs
+- No Tailwind CSS utility classes for layout or styling — use MUI's `sx` prop, `styled()`, or theme tokens
+- Tailwind CSS may be retained only for one-off utility needs during migration, but the target state is pure MUI
 
 ### Design Tokens
 

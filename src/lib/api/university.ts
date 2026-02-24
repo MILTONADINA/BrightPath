@@ -401,3 +401,23 @@ export async function fetchDeptStaff(tenantId: string): Promise<StaffMember[]> {
   const response = await backendApi.get('/university/chair/staff');
   return response.data;
 }
+
+export async function assignInstructorToSection(
+  sectionId: string,
+  instructorId: string
+): Promise<void> {
+  await backendApi.patch(`/university/chair/sections/${sectionId}`, {
+    instructor_id: instructorId,
+  });
+}
+
+export async function createCourseSection(params: {
+  courseId: string;
+  sectionNumber: string;
+  semester: string;
+  academicYearId: string;
+  maxEnrollment?: number;
+  status?: string;
+}): Promise<void> {
+  await backendApi.post('/university/chair/sections', params);
+}

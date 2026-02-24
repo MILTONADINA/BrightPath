@@ -14,18 +14,19 @@ import { BulkUserImportDialog } from "@/components/admin/BulkUserImportDialog";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { useTenantUsers } from "@/hooks/useAdmin";
+import { useAuth } from "@/contexts/AuthContext";
 
 export default function UsersRoles() {
   const { profile } = useAuth();
   const [searchTerm, setSearchTerm] = useState("");
   const [inviteDialogOpen, setInviteDialogOpen] = useState(false);
   const [bulkImportOpen, setBulkImportOpen] = useState(false);
+  const [editDialogOpen, setEditDialogOpen] = useState(false);
   // State for user editing
   const [selectedUser, setSelectedUser] = useState<{
     id: string;
@@ -125,7 +126,7 @@ export default function UsersRoles() {
                         <div className="flex gap-1 flex-wrap">
                           {user.roles?.map((ur, idx: number) => (
                             <Badge key={idx} variant="outline">
-                              {ur.role.replace('_', ' ')}
+                              {ur.role.replaceAll('_', ' ')}
                             </Badge>
                           ))}
                         </div>

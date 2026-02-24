@@ -52,10 +52,18 @@ function Auth() {
       return;
     }
 
+    // FIX: Wait for profile to be loaded
+    // AuthContext's isLoading may become false before profile is fully set
+    // due to async nature of the Supabase query. We need profile to make routing decisions.
+    if (!profile) {
+      prodConsole.log('[Auth] Profile not yet loaded, waiting...');
+      return;
+    }
+
     // FIX: Wait for roles to load for users who have completed onboarding
     // This prevents the race condition where we redirect to /setup-required
     // before roles have been fetched from the database
-    const isOnboardingComplete = profile && 'onboarding_complete' in profile && profile.onboarding_complete === true;
+    const isOnboardingComplete = 'onboarding_complete' in profile && profile.onboarding_complete === true;
     const hasNoRolesYet = !roles || roles.length === 0;
     
     if (isOnboardingComplete && hasNoRolesYet) {

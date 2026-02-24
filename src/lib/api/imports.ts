@@ -76,3 +76,60 @@ export async function releaseImportLock(
     userId,
   });
 }
+
+/**
+ * Fetch import details by ID
+ */
+export async function fetchImportDetails(importId: string): Promise<Record<string, unknown> | null> {
+  try {
+    const { data } = await backendApi.get(`/admin/imports/${importId}`);
+    return data;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Validate bulk user import data
+ */
+export async function validateBulkUserImport(params: {
+  emails: string[];
+  usernames: string[];
+  schoolId: string;
+}): Promise<{
+  existingPrincipalCount: number;
+  pendingPrincipalCount: number;
+  existingProfileEmails: string[];
+  existingUsernames: string[];
+  existingInvitationEmails: string[];
+}> {
+  const { data } = await backendApi.post('/admin/imports/validate-bulk-users', params);
+  return data;
+}
+
+/**
+ * Create bulk invitations via backend
+ */
+export async function createBulkInvitations(params: {
+  users: Array<{
+    email: string;
+    full_name: string;
+    phone?: string;
+    role: string;
+    username: string;
+    temp_password: string;
+  }>;
+  tenantId: string;
+  schoolId: string;
+  invitedBy: string;
+}): Promise<{
+  results: Array<{
+    success: boolean;
+    credentials?: { email: string; name: string; username: string; temporaryPassword: string };
+    error?: string;
+    email?: string;
+  }>;
+}> {
+  const { data } = await backendApi.post('/admin/imports/bulk-invitations', params);
+  return data;
+}

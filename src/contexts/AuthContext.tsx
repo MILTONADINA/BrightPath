@@ -28,6 +28,9 @@ interface Profile {
   avatar_url: string | null;
   status?: string | null;
   archived_at?: string | null;
+  onboarding_complete?: boolean | null;
+  gender?: string | null;
+  created_at?: string | null;
 }
 
 interface UserRole {
@@ -189,14 +192,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             });
           }
           // Set profile to null for new users or on error
-          // FALLBACK: Create minimal profile from user session if we have a user but no profile
-          // This allows E2E tests to proceed even if RLS blocks profile access
+          // No profile found — user must complete onboarding.
+          // Do NOT create a synthetic profile with fake tenant/school IDs.
+          // That bypasses RLS, onboarding, and tenant isolation.
           if (user) {
-            prodConsole.warn('[AuthContext] No profile found in DB, creating fallback from user metadata');
+            prodConsole.warn('[AuthContext] No profile found in DB for user:', userId);
+            const metaTenantId = user.user_metadata?.tenant_id || null;
+            const metaSchoolId = user.user_metadata?.school_id || null;
             setProfile({
               id: userId,
-              tenant_id: '11111111-1111-1111-1111-111111111111', // Test tenant ID
-              school_id: '22222222-2222-2222-2222-222222222222', // Test school ID
+              tenant_id: metaTenantId,
+              school_id: metaSchoolId,
               full_name: user.user_metadata?.full_name || user.email?.split('@')[0] || 'User',
               email: userEmail || user.email || '',
               phone: '',
@@ -205,7 +211,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
               status: 'active',
               archived_at: null,
               created_at: new Date().toISOString(),
-              onboarding_complete: true, // Mark complete to bypass onboarding for test users
+              onboarding_complete: false,
             } as Profile);
           } else {
             setProfile(null);
@@ -250,15 +256,42 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
 
         // Fetch roles - handle gracefully if user has no roles yet
-        // RETRY LOGIC: Retry up to 3 times for network errors (name resolution failed)
+        // OPTIMIZATION: Check cache first to avoid repeated queries for new users
+        const cacheKey = `authContext_roles_${userId}`;
+        const cachedRoles = sessionStorage.getItem(cacheKey);
+        
+        if (cachedRoles) {
+          const cached = JSON.parse(cachedRoles);
+          const cacheAge = Date.now() - cached.timestamp;
+          // Use cache if less than 5 minutes old
+          if (cacheAge < 5 * 60 * 1000) {
+            prodConsole.log('[AuthContext] Using cached roles:', cached.roles);
+            if (cached.roles.length > 0) {
+              setRoles(cached.roles);
+            } else {
+              // For empty roles, use metadata fallback
+              const metadataRole = user?.user_metadata?.role;
+              if (metadataRole) {
+                setRoles([{ role: metadataRole }]);
+              } else {
+                setRoles([]);
+              }
+            }
+            setIsLoading(false);
+            return;
+          }
+        }
+
+        // RETRY LOGIC: Retry only for network errors, not for empty results
         let rolesData = null;
         let rolesError = null;
+        const maxRetries = 2; // Reduced from 3
 
-        for (let attempt = 0; attempt < 3; attempt++) {
-          prodConsole.log(`[AuthContext] Fetching roles attempt ${attempt + 1}/3 for user:`, userId);
+        for (let attempt = 0; attempt < maxRetries; attempt++) {
+          prodConsole.log(`[AuthContext] Fetching roles attempt ${attempt + 1}/${maxRetries} for user:`, userId);
           const queryStartTime = Date.now();
           
-          // Wrap query in a timeout to prevent indefinite hanging
+          // OPTIMIZATION: Reduced timeout from 15s to 5s for faster failure
           const queryWithTimeout = Promise.race([
             supabase
               .from("user_roles")
@@ -281,23 +314,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
               roles: rolesData?.map(r => r.role) ?? []
             });
           } catch (timeoutErr) {
-            prodConsole.error('[AuthContext] Role query timed out:', timeoutErr);
+            prodConsole.warn('[AuthContext] Role query timed out:', timeoutErr);
             rolesError = { message: (timeoutErr as Error).message, code: 'TIMEOUT' } as PostgrestError;
           }
 
-          if (!rolesError) break; // Success!
+          // Success - exit loop
+          if (!rolesError) break;
 
-          // If error is network-related or timeout, wait and retry
-          if (
+          // OPTIMIZATION: Only retry for network errors, not timeouts (which waste time)
+          const isNetworkError = 
             rolesError.message?.includes('name resolution') || 
             rolesError.message?.includes('fetch') ||
-            rolesError.message?.includes('network') ||
-            rolesError.message?.includes('Timeout')
-          ) {
-            prodConsole.warn(`[AuthContext] Network/timeout error fetching roles (Attempt ${attempt + 1}/3):`, rolesError.message);
-            if (attempt < 2) await new Promise(resolve => setTimeout(resolve, 1000)); // Wait 1s
+            rolesError.message?.includes('network');
+          
+          if (isNetworkError && attempt < maxRetries - 1) {
+            prodConsole.warn(`[AuthContext] Network error fetching roles (Attempt ${attempt + 1}/${maxRetries}):`, rolesError.message);
+            await new Promise(resolve => setTimeout(resolve, 500)); // Reduced wait from 1s to 500ms
           } else {
-            break; // Non-network error, don't retry
+            break; // Non-network error or timeout, don't retry
           }
         }
 
@@ -321,10 +355,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           const metadataRole = user?.user_metadata?.role;
           if (metadataRole) {
             prodConsole.warn('[AuthContext] No roles in DB, using fallback from user metadata:', metadataRole);
-            setRoles([{ role: metadataRole }]);
+            const fallbackRoles = [{ role: metadataRole }];
+            setRoles(fallbackRoles as UserRole[]);
+            // OPTIMIZATION: Cache the fallback result
+            sessionStorage.setItem(cacheKey, JSON.stringify({ roles: fallbackRoles, timestamp: Date.now() }));
           } else {
             // Set empty roles array for new users or on error
             setRoles([]);
+            // OPTIMIZATION: Cache empty result to prevent repeated queries
+            sessionStorage.setItem(cacheKey, JSON.stringify({ roles: [], timestamp: Date.now() }));
           }
         } else {
           // Normalize roles preserving all roles without aliasing
@@ -356,6 +395,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           }
           
           setRoles(normalized);
+          // OPTIMIZATION: Cache the fetched roles
+          sessionStorage.setItem(cacheKey, JSON.stringify({ roles: normalized, timestamp: Date.now() }));
         }
       } catch (error) {
         // Catch any unexpected errors and handle gracefully
@@ -456,9 +497,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!isLoading) return;
     
     const fallbackTimeoutId = setTimeout(() => {
-      console.warn('[AuthContext] Safety timeout reached (10s), forcing isLoading to false');
+      console.warn('[AuthContext] Safety timeout reached (8s), forcing isLoading to false');
       setIsLoading(false);
-    }, 10000);
+    }, 8000);
     
     return () => clearTimeout(fallbackTimeoutId);
   }, [isLoading]);
@@ -534,7 +575,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         p_email: email,
       };
       
-      const { data: rpcResult, error: initError } = await supabase.rpc(
+      // @ts-expect-error - RPC function exists in database but not in generated Supabase types
+      const { error: initError } = await supabase.rpc(
         "initialize_tenant_for_signup",
         rpcParams
       );

@@ -71,6 +71,16 @@ const CustomButton = React.forwardRef<HTMLButtonElement, ButtonProps>(
           ref={ref}
           color={variantProps.color}
           className={className}
+          sx={{
+            transition: 'all 150ms ease-out',
+            '&:hover': {
+              backgroundColor: 'rgba(0, 0, 0, 0.08)',
+              transform: 'scale(1.05)',
+            },
+            '&:active': {
+              transform: 'scale(0.95)',
+            },
+          }}
           {...props}
         >
           {children}

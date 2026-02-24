@@ -23,7 +23,7 @@ export class SecondaryService {
     if (!profile?.tenant_id) throw new Error('Tenant not found');
 
     // Table form_streams not found in schema. Returning empty.
-    return [];
+    return [] as unknown[];
   }
 
   // Stubbed - no async needed since returns literal
@@ -35,7 +35,7 @@ export class SecondaryService {
     _academicYearId?: string,
   ) {
     // Stubbed due to missing schema verification for 'form_ranking_history'
-    return [];
+    return [] as unknown[];
   }
 
   async getSubjectCombinations(userId: string) {

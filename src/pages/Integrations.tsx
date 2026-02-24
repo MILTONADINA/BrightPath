@@ -6,8 +6,8 @@ import { SMSIntegrationCard } from "@/components/integrations/SMSIntegrationCard
 import { WhatsAppIntegrationCard } from "@/components/integrations/WhatsAppIntegrationCard";
 import { PaymentGatewayCard } from "@/components/integrations/PaymentGatewayCard";
 import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
+import { fetchTenantCountryPreset } from "@/lib/api/settings";
 
 const Integrations = () => {
   const { profile } = useAuth();
@@ -16,40 +16,19 @@ const Integrations = () => {
   const { data: countryData } = useQuery({
     queryKey: ["country-preset", profile?.tenant_id],
     queryFn: async () => {
-      const { data: tenant } = await supabase
-        .from("tenants")
-        .select("country_code")
-        .eq("id", profile?.tenant_id)
-        .single();
-
-      if (!tenant) return null;
-
-      const { data: preset } = await supabase
-        .from("country_presets")
-        .select("id, name, payment_gateways")
-        .eq("id", tenant.country_code)
-        .single();
-
-      return preset as {
-        id: string;
-        name: string;
-        payment_gateways?: Array<{
-          provider: string;
-          name: string;
-          is_active: boolean;
-          config?: unknown;
-        }>;
-      } | null;
+      return await fetchTenantCountryPreset();
     },
     enabled: !!profile?.tenant_id,
   });
 
-  const paymentGateways = (countryData?.payment_gateways as Array<{
+  interface PaymentGateway {
     provider: string;
     name: string;
     is_active: boolean;
     config?: unknown;
-  }>) || [];
+  }
+
+  const paymentGateways: PaymentGateway[] = (countryData?.payment_gateways as PaymentGateway[]) || [];
 
   return (
     <DashboardLayout>
@@ -77,9 +56,9 @@ const Integrations = () => {
               </p>
             </div>
             <div className="grid gap-6 md:grid-cols-2">
-              {paymentGateways.map((gateway: unknown) => (
+              {paymentGateways.map((gateway) => (
                 <PaymentGatewayCard
-                  key={gateway.key}
+                  key={gateway.provider}
                   gateway={gateway}
                   countryCode={countryData?.id || ""}
                 />

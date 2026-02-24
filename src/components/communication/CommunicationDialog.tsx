@@ -32,7 +32,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { useCreateCommunication, useStudentsForCommunication, useParentsForCommunication, useStaffForCommunication, useAddCommunicationRecipients, CommunicationWithDetails } from "@/hooks/useCommunication";
 import { useClassSections } from "@/hooks/useAcademicData";
 import { useDepartments } from "@/hooks/queries/useStaff";
-import { supabase } from "@/integrations/supabase/client";
+import { fetchClassEnrollmentIds, fetchDepartmentStaffIds } from "@/lib/api/communication";
 
 interface StudentRecipient {
   id: string;
@@ -229,20 +229,7 @@ export function CreateCommunicationDialog({
 
   const handleSelectByClass = async (classId: string) => {
     try {
-      // Fetch students enrolled in this class
-      const { data: enrollments, error } = await supabase
-        .from("student_enrollments")
-        .select("student_id")
-        .eq("class_section_id", classId)
-        .eq("status", "active");
-
-      if (error) {
-        const { prodConsole } = await import("@/lib/production-logger");
-        prodConsole.error("Error fetching class enrollments:", error);
-        return;
-      }
-
-      const classStudentIds = enrollments?.map((e) => e.student_id).filter(Boolean) as string[] || [];
+      const classStudentIds = await fetchClassEnrollmentIds(classId);
 
       setFormData(prev => ({
         ...prev,
@@ -259,19 +246,7 @@ export function CreateCommunicationDialog({
 
   const handleSelectByDepartment = async (deptId: string) => {
     try {
-      // Fetch staff members in this department
-      const { data: staffDepts, error } = await supabase
-        .from("staff_departments")
-        .select("staff_id")
-        .eq("department_id", deptId);
-
-      if (error) {
-        const { prodConsole } = await import("@/lib/production-logger");
-        prodConsole.error("Error fetching staff by department:", error);
-        return;
-      }
-
-      const deptStaffIds = staffDepts?.map((sd) => sd.staff_id).filter(Boolean) as string[] || [];
+      const deptStaffIds = await fetchDepartmentStaffIds(deptId);
 
       setFormData(prev => ({
         ...prev,

@@ -8,7 +8,7 @@ import { useState, useEffect } from "react";
 import OpenInNewIcon from "@mui/icons-material/OpenInNew";
 import WarningIcon from "@mui/icons-material/Warning";
 import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { checkDuplicatePayment } from "@/lib/api/financial";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import {
   Card,
@@ -39,37 +39,7 @@ export function DuplicatePaymentDetector({
 
   const { data: existingPayment, isLoading } = useQuery({
     queryKey: ["duplicate-payment", transactionId, paymentMethod],
-    queryFn: async () => {
-      if (!transactionId || !paymentMethod) return null;
-
-      const { data, error } = await supabase
-        .from("payments")
-        .select(
-          `
-          id,
-          invoice_id,
-          amount,
-          transaction_id,
-          status,
-          created_at,
-          invoices!payments_invoice_id_fkey (
-            id,
-            invoice_number,
-            students!invoices_student_id_fkey (
-              profiles!students_profile_id_fkey (
-                full_name
-              )
-            )
-          )
-        `
-        )
-        .eq("transaction_id", transactionId)
-        .eq("method", paymentMethod)
-        .maybeSingle();
-
-      if (error) throw error;
-      return data;
-    },
+    queryFn: () => checkDuplicatePayment(transactionId, paymentMethod),
     enabled: !!transactionId && !!paymentMethod && transactionId.length > 0,
   });
 

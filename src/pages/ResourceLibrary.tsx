@@ -14,7 +14,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { supabase } from "@/integrations/supabase/client";
+import { createSignedUrl } from "@/lib/api/storage";
 import { toast } from "sonner";
 
 export default function ResourceLibrary() {
@@ -40,15 +40,11 @@ export default function ResourceLibrary() {
       // Download the first file (or all files if multiple)
       for (const filePath of resource.file_paths) {
         // Get signed URL for download
-        const { data, error } = await supabase.storage
-          .from("shared-resources")
-          .createSignedUrl(filePath, 60); // 60 seconds expiry
-
-        if (error) throw error;
+        const signedUrl = await createSignedUrl("shared-resources", filePath, 60);
 
         // Trigger download
         const link = document.createElement("a");
-        link.href = data.signedUrl;
+        link.href = signedUrl;
         link.download = filePath.split('/').pop() || resource.title || "resource";
         document.body.appendChild(link);
         link.click();
@@ -79,14 +75,10 @@ export default function ResourceLibrary() {
       const filePath = resource.file_paths[0];
 
       // Get signed URL for viewing
-      const { data, error } = await supabase.storage
-        .from("shared-resources")
-        .createSignedUrl(filePath, 300); // 5 minutes expiry for viewing
-
-      if (error) throw error;
+      const signedUrl = await createSignedUrl("shared-resources", filePath, 300);
 
       // Open in new tab for viewing
-      window.open(data.signedUrl, "_blank");
+      window.open(signedUrl, "_blank");
     } catch (error) {
       const { prodConsole } = await import("@/lib/production-logger");
       prodConsole.error("Error viewing resource:", error);

@@ -15,6 +15,7 @@ import { EnrollmentsService } from './enrollments.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { CreateEnrollmentDto } from './dto/create-enrollment.dto';
 
 @Controller('enrollments')
 @UseGuards(SupabaseGuard, RolesGuard)
@@ -114,17 +115,7 @@ export class EnrollmentsController {
 
   @Post()
   @Roles(UserRole.ADMIN, UserRole.TEACHER)
-  async create(
-    @Body()
-    body: {
-      student_id: string;
-      class_section_id: string;
-      grade_level_id: string;
-      academic_year_id: string;
-      enrollment_date?: string;
-    },
-    @Req() req: Request,
-  ) {
+  async create(@Body() body: CreateEnrollmentDto, @Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.enrollmentsService.create({ ...body, tenant_id: tenantId });
   }

@@ -3,7 +3,6 @@ import AddIcon from "@mui/icons-material/Add";
 import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
 import ErrorIcon from "@mui/icons-material/Error";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -14,6 +13,15 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
+import {
+  fetchActiveTimetableInfo,
+  fetchScheduleClasses,
+  fetchScheduleSubjects,
+  fetchScheduleTeachers,
+  fetchScheduleCreatorEntries,
+  createScheduleEntry,
+  type ScheduleCreatorEntry,
+} from "@/lib/api/scheduling";
 
 const DAYS_OF_WEEK = [
   { value: "monday", label: "Monday" },
@@ -38,7 +46,6 @@ const ScheduleCreator = () => {
   const queryClient = useQueryClient();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
 
-  // Form state - using correct schema column names
   const [formData, setFormData] = useState({
     class_id: "",
     subject_id: "",
@@ -50,105 +57,39 @@ const ScheduleCreator = () => {
     room: "",
   });
 
-  // Get active timetable
   const { data: activeTimetable } = useQuery({
-    queryKey: ["active-timetable", profile?.tenant_id],
-    queryFn: async () => {
-      if (!profile?.tenant_id) return null;
-      const { data } = await supabase
-        .from("timetables")
-        .select("id, name, academic_year_id")
-        .eq("tenant_id", profile.tenant_id)
-        .eq("is_active", true)
-        .maybeSingle();
-      return data;
-    },
-    enabled: !!profile?.tenant_id,
+    queryKey: ["active-timetable"],
+    queryFn: () => fetchActiveTimetableInfo(),
   });
 
-  // Get classes
   const { data: classes } = useQuery({
-    queryKey: ["classes", profile?.tenant_id],
-    queryFn: async () => {
-      if (!profile?.tenant_id) return [];
-      const { data } = await supabase
-        .from("classes")
-        .select("id, name")
-        .eq("tenant_id", profile.tenant_id)
-        .order("name");
-      return data || [];
-    },
-    enabled: !!profile?.tenant_id,
+    queryKey: ["classes"],
+    queryFn: () => fetchScheduleClasses(),
   });
 
-  // Get subjects
   const { data: subjects } = useQuery({
-    queryKey: ["subjects", profile?.tenant_id],
-    queryFn: async () => {
-      if (!profile?.tenant_id) return [];
-      const { data } = await supabase
-        .from("subjects")
-        .select("id, code, name")
-        .eq("tenant_id", profile.tenant_id)
-        .order("code");
-      return data || [];
-    },
-    enabled: !!profile?.tenant_id,
+    queryKey: ["subjects"],
+    queryFn: () => fetchScheduleSubjects(),
   });
 
-  // Get staff (teachers)
   const { data: teachers } = useQuery({
-    queryKey: ["staff-teachers", profile?.tenant_id],
-    queryFn: async () => {
-      if (!profile?.tenant_id) return [];
-      const { data } = await supabase
-        .from("staff")
-        .select("id, user_id, profiles(full_name)")
-        .eq("tenant_id", profile.tenant_id);
-      return data || [];
-    },
-    enabled: !!profile?.tenant_id,
+    queryKey: ["staff-teachers"],
+    queryFn: () => fetchScheduleTeachers(),
   });
 
-  // Get existing timetable entries
   const { data: entries, isLoading } = useQuery({
-    queryKey: ["timetable-entries", activeTimetable?.id, profile?.tenant_id],
-    queryFn: async () => {
-      if (!activeTimetable?.id || !profile?.tenant_id) return [];
-      const { data } = await supabase
-        .from("timetable_entries")
-        .select(`
-          id,
-          class_id,
-          subject_id,
-          teacher_id,
-          day_of_week,
-          period_number,
-          start_time,
-          end_time,
-          room,
-          classes(name),
-          subjects(code, name),
-          staff(id, profiles(full_name))
-        `)
-        .eq("timetable_id", activeTimetable.id)
-        .eq("tenant_id", profile.tenant_id)
-        .order("day_of_week")
-        .order("period_number");
-      return data || [];
-    },
-    enabled: !!activeTimetable?.id && !!profile?.tenant_id,
+    queryKey: ["timetable-entries", activeTimetable?.id],
+    queryFn: () => fetchScheduleCreatorEntries(activeTimetable!.id),
+    enabled: !!activeTimetable?.id,
   });
 
-  // Create mutation
   const createMutation = useMutation({
     mutationFn: async (data: typeof formData) => {
-      if (!profile?.tenant_id || !activeTimetable?.id) {
-        throw new Error("Missing required data");
+      if (!activeTimetable?.id) {
+        throw new Error("Missing active timetable");
       }
 
-      const payload = {
-        tenant_id: profile.tenant_id,
+      return createScheduleEntry({
         timetable_id: activeTimetable.id,
         class_id: data.class_id,
         subject_id: data.subject_id,
@@ -158,13 +99,7 @@ const ScheduleCreator = () => {
         start_time: data.start_time,
         end_time: data.end_time,
         room: data.room || null,
-      };
-
-      const { error } = await supabase
-        .from("timetable_entries")
-        .insert(payload);
-
-      if (error) throw error;
+      });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["timetable-entries"] });
@@ -289,7 +224,7 @@ const ScheduleCreator = () => {
                       <SelectValue placeholder="Select teacher (optional)" />
                     </SelectTrigger>
                     <SelectContent>
-                      {teachers?.map((teacher: { id: string; profiles?: { full_name: string | null } | null }) => (
+                      {teachers?.map((teacher) => (
                         <SelectItem key={teacher.id} value={teacher.id}>
                           {teacher.profiles?.full_name || "Unknown"}
                         </SelectItem>
@@ -390,7 +325,7 @@ const ScheduleCreator = () => {
       ) : (
         <div className="grid gap-4">
           {DAYS_OF_WEEK.map((day) => {
-            const dayEntries = entries.filter((e: { day_of_week: string }) =>
+            const dayEntries = entries.filter((e: ScheduleCreatorEntry) =>
               e.day_of_week?.toLowerCase() === day.value.toLowerCase()
             );
             if (dayEntries.length === 0) return null;
@@ -403,16 +338,7 @@ const ScheduleCreator = () => {
                 </CardHeader>
                 <CardContent>
                   <div className="space-y-2">
-                    {dayEntries.map((entry: {
-                      id: string;
-                      subjects?: { code?: string | null; name?: string | null } | null;
-                      classes?: { name?: string | null } | null;
-                      staff?: { profiles?: { full_name?: string | null } | null } | null;
-                      start_time?: string | null;
-                      end_time?: string | null;
-                      period_number?: number | null;
-                      room?: string | null;
-                    }) => (
+                    {dayEntries.map((entry: ScheduleCreatorEntry) => (
                       <div
                         key={entry.id}
                         className="flex items-center justify-between p-3 border rounded-lg"

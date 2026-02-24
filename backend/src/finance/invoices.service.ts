@@ -10,17 +10,14 @@ export interface InvoiceItemDto {
   unit_price?: number;
 }
 
-export interface CreateInvoiceWithItemsDto
-  extends Prisma.invoicesUncheckedCreateInput {
-  items?: InvoiceItemDto[];
-}
+import { CreateInvoiceWithItemsDto } from './dto/create-invoice.dto';
 
 @Injectable()
 export class InvoicesService {
   constructor(private prisma: PrismaService) {}
 
   async create(userId: string, data: CreateInvoiceWithItemsDto) {
-    const user = await this.prisma.public_users.findUnique({
+    const user = await this.prisma.profiles.findUnique({
       where: { id: userId },
       select: { tenant_id: true },
     });
@@ -29,17 +26,22 @@ export class InvoicesService {
       throw new Error('User does not have a tenant assigned');
     }
 
-    const { items, ...invoiceData } = data;
+    const { items, academic_year_id, student_id, ...invoiceData } = data;
 
     return this.prisma.invoices.create({
       data: {
         ...invoiceData,
+        issue_date: new Date(invoiceData.issue_date),
+        due_date: new Date(invoiceData.due_date),
+        academic_year_id,
+        student_id,
+        created_by: userId,
         tenant_id: user.tenant_id,
         invoice_items:
           items && Array.isArray(items)
             ? {
                 create: items.map((item) => ({
-                  tenant_id: user.tenant_id!,
+                  tenant_id: user.tenant_id,
                   description: item.description,
                   amount: item.amount,
                   fee_structure_id: item.fee_profile_id,
@@ -56,7 +58,7 @@ export class InvoicesService {
   }
 
   async findAll(userId: string, studentId?: string, status?: string) {
-    const user = await this.prisma.public_users.findUnique({
+    const user = await this.prisma.profiles.findUnique({
       where: { id: userId },
       select: { tenant_id: true },
     });
@@ -89,7 +91,7 @@ export class InvoicesService {
   }
 
   async findOne(userId: string, id: string) {
-    const user = await this.prisma.public_users.findUnique({
+    const user = await this.prisma.profiles.findUnique({
       where: { id: userId },
       select: { tenant_id: true },
     });
@@ -120,7 +122,7 @@ export class InvoicesService {
     id: string,
     data: Prisma.invoicesUncheckedUpdateInput,
   ) {
-    const user = await this.prisma.public_users.findUnique({
+    const user = await this.prisma.profiles.findUnique({
       where: { id: userId },
       select: { tenant_id: true },
     });
@@ -137,7 +139,7 @@ export class InvoicesService {
   }
 
   async findRecent(userId: string, limit: number) {
-    const user = await this.prisma.public_users.findUnique({
+    const user = await this.prisma.profiles.findUnique({
       where: { id: userId },
       select: { tenant_id: true },
     });
@@ -156,7 +158,7 @@ export class InvoicesService {
   }
 
   async findUnpaid(userId: string) {
-    const user = await this.prisma.public_users.findUnique({
+    const user = await this.prisma.profiles.findUnique({
       where: { id: userId },
       select: { tenant_id: true },
     });
@@ -177,7 +179,7 @@ export class InvoicesService {
   }
 
   async getStats(userId: string) {
-    const user = await this.prisma.public_users.findUnique({
+    const user = await this.prisma.profiles.findUnique({
       where: { id: userId },
       select: { tenant_id: true },
     });
@@ -235,7 +237,7 @@ export class InvoicesService {
   }
 
   async getCollectionByGrade(userId: string) {
-    const user = await this.prisma.public_users.findUnique({
+    const user = await this.prisma.profiles.findUnique({
       where: { id: userId },
       select: { tenant_id: true },
     });
@@ -244,7 +246,7 @@ export class InvoicesService {
     const invoices = await this.prisma.invoices.findMany({
       where: {
         tenant_id: user.tenant_id,
-        status: { in: ['paid', 'partially_paid'] },
+        status: { in: ['paid', 'partial'] },
       },
       include: {
         students: {

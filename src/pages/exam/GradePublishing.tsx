@@ -7,6 +7,7 @@ import { useState, useMemo } from "react";
 import AccessTimeIcon from "@mui/icons-material/AccessTime";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import ErrorIcon from "@mui/icons-material/Error";
+import FactCheckIcon from "@mui/icons-material/FactCheck";
 import SendIcon from "@mui/icons-material/Send";
 import { useAuth } from "@/contexts/AuthContext";
 import { useAssessments, useUpdateAssessmentStatus } from "@/hooks/useGrades";
@@ -205,7 +206,7 @@ export default function GradePublishing() {
     if (status === "verified") {
       return (
         <Badge variant="secondary">
-          <FileCheck className="h-3 w-3 mr-1" />
+          <FactCheckIcon className="h-3 w-3 mr-1" />
           Verified
         </Badge>
       );
@@ -385,7 +386,7 @@ export default function GradePublishing() {
             </Table>
           ) : (
             <div className="py-12 text-center">
-              <FileCheck className="h-12 w-12 mx-auto mb-4 opacity-50" />
+              <FactCheckIcon className="h-12 w-12 mx-auto mb-4 opacity-50" />
               <p className="text-muted-foreground">
                 No verified assessments ready to publish
               </p>

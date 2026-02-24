@@ -6,10 +6,8 @@
 import { useState } from "react";
 import ManageAccountsIcon from "@mui/icons-material/ManageAccounts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
-import { TypedSupabaseClient } from "@/types/supabase-custom";
-import { getCurrentUser } from "@/lib/services/authService";
 import { useAuth } from "@/contexts/AuthContext";
+import { fetchEligiblePrincipals, requestPrincipalTransfer } from "@/lib/api/owner";
 import {
   Dialog,
   DialogContent,
@@ -47,26 +45,10 @@ export function RequestPrincipalTransfer({
   const [selectedUserId, setSelectedUserId] = useState("");
   const [reason, setReason] = useState("");
 
-  // Use typed client
-  const typedSupabase = supabase as TypedSupabaseClient;
-
   // Get eligible staff members (admins and current teachers)
   const { data: eligibleUsers } = useQuery({
     queryKey: ["eligible-principals", profile?.tenant_id, schoolId],
-    queryFn: async () => {
-      if (!profile?.tenant_id) return [];
-
-      const { data, error } = await supabase
-        .from("profiles")
-        .select("id, full_name, email")
-        .eq("tenant_id", profile.tenant_id)
-        .eq("school_id", schoolId)
-        .neq("id", currentPrincipalId || "")
-        .order("full_name");
-
-      if (error) throw error;
-      return data;
-    },
+    queryFn: () => fetchEligiblePrincipals(schoolId),
     enabled: !!profile?.tenant_id && open,
   });
 
@@ -74,22 +56,12 @@ export function RequestPrincipalTransfer({
     mutationFn: async () => {
       if (!profile?.tenant_id) throw new Error("No tenant found");
 
-      const user = await getCurrentUser();
-      if (!user) throw new Error("Not authenticated");
-
-      const { error } = await typedSupabase
-        .from("principal_transfer_requests")
-        .insert({
-          tenant_id: profile.tenant_id,
-          school_id: schoolId,
-          current_principal_id: currentPrincipalId || null,
-          requested_principal_id: selectedUserId,
-          requested_by: user.id,
-          reason: reason.trim() || null,
-          status: "pending",
-        });
-
-      if (error) throw error;
+      await requestPrincipalTransfer({
+        schoolId,
+        currentPrincipalId: currentPrincipalId || undefined,
+        requestedPrincipalId: selectedUserId,
+        reason: reason.trim() || undefined,
+      });
     },
     onSuccess: () => {
       toast({

@@ -123,3 +123,30 @@ export async function updateGradeLevel(id: string, input: Partial<GradeLevel>) {
 export async function deleteGradeLevel(id: string) {
     await backendApi.delete(`/classes/grade-levels/${id}`);
 }
+
+/**
+ * Fetch class sections for dropdowns
+ */
+export async function fetchClassSections(): Promise<Array<{ id: string; name: string }>> {
+  const { data } = await backendApi.get<Array<{ id: string; name: string }>>('/classes/sections');
+  return data;
+}
+
+/**
+ * Fetch courses with program and department info
+ */
+export async function fetchCoursesWithRelations(params?: {
+  search?: string;
+}): Promise<Array<Record<string, unknown>>> {
+  const { data } = await backendApi.get('/courses', {
+    params: params?.search ? { search: params.search } : undefined,
+  });
+  return data;
+}
+
+/**
+ * Delete a course
+ */
+export async function deleteCourse(id: string): Promise<void> {
+  await backendApi.delete(`/courses/${id}`);
+}

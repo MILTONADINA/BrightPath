@@ -12,7 +12,7 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Progress } from "@/components/ui/progress";
-import { supabase } from "@/integrations/supabase/client";
+import { fetchSignupIntentByToken, fetchSignupIntentByEmail, sendResumeSignupEmail } from "@/lib/api/settings";
 import { toast } from "sonner";
 import { prodConsole } from "@/lib/production-logger";
 
@@ -85,15 +85,8 @@ export default function ResumeSignup() {
     setError(null);
 
     try {
-      // Load signup intent (public read allowed via RLS)
-      const { data: intent, error: intentError } = await supabase
-        .from("signup_intents")
-        .select("id, email, full_name, choice, token, status, expires_at, created_at")
-        .eq("token", intentToken)
-        .eq("status", "pending")
-        .maybeSingle();
-
-      if (intentError) throw intentError;
+      // Load signup intent via API
+      const intent = await fetchSignupIntentByToken(intentToken);
 
       if (!intent) {
         setError("Signup token not found or already used. Please start a new signup.");
@@ -155,22 +148,13 @@ export default function ResumeSignup() {
       setError(null);
 
       try {
-        const { data: intents, error: intentError } = await supabase
-          .from("signup_intents")
-          .select("id, email, full_name, choice, token, status, expires_at, created_at")
-          .eq("email", email.toLowerCase().trim())
-          .eq("status", "pending")
-          .order("created_at", { ascending: false })
-          .limit(1);
+        const intent = await fetchSignupIntentByEmail(email.toLowerCase().trim());
 
-        if (intentError) throw intentError;
-
-        if (!intents || intents.length === 0) {
+        if (!intent) {
           setError("No pending signup found for this email. Please start a new signup.");
           return;
         }
 
-        const intent = intents[0];
         if (new Date(intent.expires_at) < new Date()) {
           setError("Your signup link has expired. Please start a new signup.");
           return;
@@ -196,12 +180,8 @@ export default function ResumeSignup() {
     setError(null);
 
     try {
-      // Call edge function to send resume email
-      const { data, error: emailError } = await supabase.functions.invoke("send-resume-email", {
-        body: { email: email.toLowerCase().trim() },
-      });
-
-      if (emailError) throw emailError;
+      // Call API to send resume email
+      await sendResumeSignupEmail(email.toLowerCase().trim());
 
       toast.success("Resume email sent! Please check your inbox.");
     } catch (err: unknown) {

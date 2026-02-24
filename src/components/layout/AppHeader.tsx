@@ -34,7 +34,7 @@ import { AccessibilityMenu } from "@/components/accessibility/AccessibilityMenu"
 import { OfflineIndicator } from "@/components/pwa/OfflineIndicator";
 import { NotificationsPanel } from "@/components/NotificationsPanel";
 import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { fetchUnreadCount } from "@/lib/api/notifications";
 import { useState, useEffect, useCallback } from "react";
 import {
   isImpersonating,
@@ -112,15 +112,7 @@ export function AppHeader() {
     queryKey: ["unread-notifications", profile?.id],
     queryFn: async () => {
       if (!profile?.id) return 0;
-
-      const { count, error } = await supabase
-        .from("notifications")
-        .select("id", { count: "exact", head: true })
-        .eq("recipient_id", profile.id)
-        .eq("status", "pending");
-
-      if (error) return 0;
-      return count || 0;
+      return fetchUnreadCount();
     },
     enabled: !!profile?.id,
     refetchInterval: 30000, // Refetch every 30 seconds

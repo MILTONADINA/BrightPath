@@ -16,7 +16,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
-import { verifyReceiptUniqueness } from "@/lib/services/rpcService";
+import { verifyReceiptUniquenessViaBackend } from "@/lib/api/financial";
 import { useAuth } from "@/contexts/AuthContext";
 import type { PaymentMethod } from "@/types/supabase-helpers";
 import { usePayments } from "@/hooks/useFees";
@@ -71,7 +71,7 @@ export function ManualPaymentDialog({
 
     setVerificationStatus('checking');
     try {
-      const isUnique = await verifyReceiptUniqueness(receiptNumber);
+      const isUnique = await verifyReceiptUniquenessViaBackend(receiptNumber);
       setVerificationStatus(isUnique ? 'valid' : 'duplicate');
     } catch (error) {
       const { prodConsole } = await import("@/lib/production-logger");

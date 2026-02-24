@@ -67,7 +67,7 @@ export class ReportCardsController {
     @Query('tenantId') tenantId: string,
     @Req() req: Request,
   ) {
-    const userId = req.user!.sub;
+    const userId = req.user.sub;
 
     // For bulk reports, offload to queue via QueueService
     const job = await this.queueService.generateBulkReportCards({

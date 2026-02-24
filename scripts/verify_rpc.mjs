@@ -1,0 +1,32 @@
+
+import { createClient } from '@supabase/supabase-js';
+
+const SUPABASE_URL = 'https://goyccjlekcczyyjipcqx.supabase.co';
+const SUPABASE_KEY = '***REMOVED-SECRET***';
+
+const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
+
+async function verify() {
+    console.log('Verifying RPC initialize_tenant_for_signup...');
+    const userId = crypto.randomUUID();
+    const email = `verify_${Date.now()}@test.com`;
+    
+    const { data, error } = await supabase.rpc('initialize_tenant_for_signup', {
+        p_user_id: userId,
+        p_school_name: 'Verification School Check',
+        p_country_code: 'KE',
+        p_currency: 'KES',
+        p_school_type: 'secondary',
+        p_full_name: 'Verification Bot',
+        p_email: email
+    });
+
+    if (error) {
+        console.error('❌ RPC Failed:', error);
+        process.exit(1);
+    } else {
+        console.log('✅ RPC Success! Data:', JSON.stringify(data));
+    }
+}
+
+verify();

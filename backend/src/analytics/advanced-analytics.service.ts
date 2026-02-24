@@ -11,7 +11,7 @@ export class AdvancedAnalyticsService {
     _termId?: string,
   ) {
     // Get user's tenant_id
-    const user = await this.prisma.public_users.findUnique({
+    const user = await this.prisma.profiles.findUnique({
       where: { id: userId },
       select: { tenant_id: true },
     });
@@ -104,7 +104,7 @@ export class AdvancedAnalyticsService {
   }
 
   async getStudentsAtRisk(userId: string) {
-    const user = await this.prisma.public_users.findUnique({
+    const user = await this.prisma.profiles.findUnique({
       where: { id: userId },
       select: { tenant_id: true },
     });
@@ -120,7 +120,17 @@ export class AdvancedAnalyticsService {
       take: 100,
     });
 
-    const atRiskStudents = [];
+    const atRiskStudents: {
+      id: string;
+      name: string;
+      admissionNumber: string;
+      class: string;
+      riskScore: number;
+      riskLevel: 'high' | 'medium' | 'low';
+      reasons: string[];
+      averageGrade: number;
+      attendanceRate: number;
+    }[] = [];
 
     for (const student of students) {
       // Get recent grades
@@ -193,7 +203,7 @@ export class AdvancedAnalyticsService {
   }
 
   async getStudentEngagement(userId: string) {
-    const user = await this.prisma.public_users.findUnique({
+    const user = await this.prisma.profiles.findUnique({
       where: { id: userId },
       select: { tenant_id: true },
     });
@@ -217,7 +227,7 @@ export class AdvancedAnalyticsService {
       select: { id: true },
     });
 
-    const studentIds = students.map((s) => s.id);
+    const studentIds = (students || []).map((s) => s.id);
 
     if (studentIds.length === 0) {
       return {
@@ -279,7 +289,7 @@ export class AdvancedAnalyticsService {
   }
 
   async getAdvancedAnalytics(userId: string) {
-    const user = await this.prisma.public_users.findUnique({
+    const user = await this.prisma.profiles.findUnique({
       where: { id: userId },
       select: { tenant_id: true },
     });
@@ -377,7 +387,13 @@ export class AdvancedAnalyticsService {
       select: { id: true, name: true },
     });
 
-    const classPerformance = [];
+    const classPerformance: {
+      classId: string;
+      className: string;
+      averagePerformance: number;
+      studentCount: number;
+      assessmentCount: number;
+    }[] = [];
 
     for (const classSection of classSections) {
       const grades = await this.prisma.grades.findMany({

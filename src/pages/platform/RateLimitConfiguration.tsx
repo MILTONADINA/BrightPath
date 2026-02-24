@@ -9,7 +9,6 @@ import ErrorIcon from "@mui/icons-material/Error";
 import SaveIcon from "@mui/icons-material/Save";
 import TimelineIcon from "@mui/icons-material/Timeline";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -18,17 +17,11 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-
-interface RateLimitConfig {
-  id: string;
-  endpoint_key: string;
-  max_requests: number;
-  window_seconds: number;
-  scope: "ip" | "tenant" | "user";
-  description?: string;
-  created_at: string;
-  updated_at: string;
-}
+import {
+  fetchRateLimitConfigsList,
+  updateRateLimitConfigById,
+  type RateLimitConfig,
+} from "@/lib/api/platform";
 
 export default function RateLimitConfiguration() {
   const queryClient = useQueryClient();
@@ -41,25 +34,12 @@ export default function RateLimitConfiguration() {
 
   const { data: configs, isLoading } = useQuery({
     queryKey: ["rate-limit-configs"],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("rate_limit_configs")
-        .select("*")
-        .order("endpoint_key");
-
-      if (error) throw error;
-      return (data || []) as RateLimitConfig[];
-    },
+    queryFn: () => fetchRateLimitConfigsList(),
   });
 
   const updateMutation = useMutation({
     mutationFn: async ({ id, ...updates }: Partial<RateLimitConfig> & { id: string }) => {
-      const { error } = await supabase
-        .from("rate_limit_configs")
-        .update(updates)
-        .eq("id", id);
-
-      if (error) throw error;
+      await updateRateLimitConfigById(id, updates);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["rate-limit-configs"] });
@@ -274,4 +254,3 @@ export default function RateLimitConfiguration() {
     </div>
   );
 }
-

@@ -1,4 +1,4 @@
-import { defineConfig } from "vite";
+import { defineConfig, loadEnv } from "vite";
 import react from "@vitejs/plugin-react-swc";
 import { VitePWA } from "vite-plugin-pwa";
 import tailwindcss from "@tailwindcss/vite";
@@ -26,21 +26,57 @@ import type {
  *
  * Learn more: https://vitejs.dev/config/
  */
-export default defineConfig(({ mode }) => ({
-  server: {
-    host: "localhost",
-    port: 8080,
-    // Explicit HMR configuration to fix WebSocket connection issues
-    hmr: {
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, process.cwd(), '');
+  const supabaseUrl = env.VITE_SUPABASE_URL || 'http://127.0.0.1:54321';
+
+  return {
+    server: {
       host: "localhost",
       port: 8080,
-      protocol: "ws",
+      // Explicit HMR configuration to fix WebSocket connection issues
+      hmr: {
+        host: "localhost",
+        port: 8080,
+        protocol: "ws",
+      },
+      // Watch options for better file change detection on Windows
+      watch: {
+        usePolling: false,
+      },
+      // Proxy API requests to backend
+      proxy: {
+        '/api': {
+          target: 'http://127.0.0.1:3000',
+          changeOrigin: true,
+          secure: false,
+          rewrite: (path) => path.replace(/^\/api/, ''),
+        },
+        // Proxy Supabase requests — target read from env, never hardcoded
+        '/rest': {
+          target: supabaseUrl,
+          changeOrigin: true,
+          secure: supabaseUrl.startsWith('https'),
+        },
+        // Proxy Supabase auth API only (not the frontend /auth page)
+        '/auth/v1': {
+          target: supabaseUrl,
+          changeOrigin: true,
+          secure: supabaseUrl.startsWith('https'),
+        },
+        '/storage': {
+          target: supabaseUrl,
+          changeOrigin: true,
+          secure: supabaseUrl.startsWith('https'),
+        },
+        '/realtime': {
+          target: supabaseUrl,
+          changeOrigin: true,
+          secure: supabaseUrl.startsWith('https'),
+          ws: true,
+        },
+      },
     },
-    // Watch options for better file change detection on Windows
-    watch: {
-      usePolling: false,
-    },
-  },
   plugins: [
     react(),
     tailwindcss(),
@@ -153,16 +189,15 @@ export default defineConfig(({ mode }) => ({
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "./src"),
-      "@chakra-ui/react": path.resolve(__dirname, "node_modules/@chakra-ui/react/dist/cjs/index.cjs"),
     },
-    dedupe: ["react", "react-dom", "@emotion/react", "@emotion/styled", "framer-motion"],
+    dedupe: ["react", "react-dom", "@emotion/react", "@emotion/styled"],
     extensions: [".mjs", ".js", ".mts", ".ts", ".jsx", ".tsx", ".json"],
   },
 
   // Note: Vite automatically injects import.meta.env.VITE_* variables at build time
   // No need to manually define them here
   ssr: {
-    noExternal: ['jspdf', 'jspdf-autotable', '@chakra-ui/react', '@emotion/react'],
+    noExternal: ['jspdf', 'jspdf-autotable', '@emotion/react'],
   },
   build: {
     rollupOptions: {
@@ -233,4 +268,5 @@ export default defineConfig(({ mode }) => ({
       ],
     },
   },
-}));
+  };
+});

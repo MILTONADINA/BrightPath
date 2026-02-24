@@ -7,7 +7,7 @@ export class GradeLevelsService {
   constructor(private prisma: PrismaService) {}
 
   async create(userId: string, data: Prisma.grade_levelsUncheckedCreateInput) {
-    const user = await this.prisma.public_users.findUnique({
+    const user = await this.prisma.profiles.findUnique({
       where: { id: userId },
       select: { tenant_id: true },
     });
@@ -26,7 +26,7 @@ export class GradeLevelsService {
   }
 
   async findAll(userId: string) {
-    const user = await this.prisma.public_users.findUnique({
+    const user = await this.prisma.profiles.findUnique({
       where: { id: userId },
       select: { tenant_id: true },
     });

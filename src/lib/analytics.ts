@@ -3,7 +3,7 @@
  */
 
 import { supabase } from "@/integrations/supabase/client";
-import { prodConsole } from "@/lib/production-logger";
+
 
 interface AnalyticsEventProperties {
   [key: string]: string | number | boolean | null | undefined;
@@ -46,7 +46,8 @@ class AnalyticsService {
       if (!user?.id) {
         // For non-authenticated events, just log in development
         if (import.meta.env.DEV) {
-          prodConsole.info(`[Analytics] ${eventName} (unauthenticated)`, properties);
+          // eslint-disable-next-line no-console
+          console.info(`[Analytics] ${eventName} (unauthenticated)`, properties);
         }
         return;
       }
@@ -81,7 +82,8 @@ class AnalyticsService {
         } catch {
           // Silently fail - edge function may not be deployed
         }
-        prodConsole.info(`[Analytics] ${eventName}`, properties);
+        // eslint-disable-next-line no-console
+        console.info(`[Analytics] ${eventName}`, properties);
       }
       // In production, analytics events are tracked via RPC only (above)
     } catch {
@@ -372,3 +374,11 @@ export class PerformanceMonitor {
     }
   }
 }
+
+// Register Analytics as the global error tracker for production logger
+// This avoids circular dependency: analytics -> client -> production-logger -> analytics
+import { registerErrorTracker } from "./production-logger";
+registerErrorTracker({
+  trackError: (error, context, severity) => Analytics.trackError(error, context, severity)
+});
+

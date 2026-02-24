@@ -12,8 +12,7 @@ import ErrorIcon from "@mui/icons-material/Error";
 import SendIcon from "@mui/icons-material/Send";
 import VerifiedUserIcon from "@mui/icons-material/VerifiedUser";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
-import { getCurrentUser } from "@/lib/services/authService";
+import { updateAssessmentWorkflow } from "@/lib/api/grades";
 import { useRoleHierarchy } from "@/hooks/useRoleHierarchy";
 import { Button } from "@/components/ui/button";
 import {
@@ -138,27 +137,7 @@ export function GradeWorkflowActions({
         updateData.release_comments = comments;
       }
 
-      // Get tenant_id from profile
-      const user = await getCurrentUser();
-      if (!user) throw new Error("Not authenticated");
-
-      const { data: profile } = await supabase
-        .from("profiles")
-        .select("tenant_id")
-        .eq("id", user.id)
-        .maybeSingle();
-
-      if (!profile?.tenant_id) {
-        throw new Error("User profile not found");
-      }
-
-      const { error } = await supabase
-        .from("assessments")
-        .update(updateData)
-        .eq("id", assessmentId)
-        .eq("tenant_id", profile.tenant_id);
-
-      if (error) throw error;
+      await updateAssessmentWorkflow(assessmentId, updateData);
     },
     onSuccess: () => {
       toast({

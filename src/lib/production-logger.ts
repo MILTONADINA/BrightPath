@@ -49,7 +49,18 @@ function redactSensitive(obj: unknown): unknown {
   return redacted;
 }
 
-import { Analytics } from "./analytics";
+// Removed direct import to break circular dependency with analytics.ts
+// import { Analytics } from "./analytics";
+
+type ErrorTracker = {
+  trackError: (error: Error | string, context: Record<string, unknown>, severity: 'error' | 'warning' | 'info') => void;
+};
+
+let globalErrorTracker: ErrorTracker | null = null;
+
+export const registerErrorTracker = (tracker: ErrorTracker) => {
+  globalErrorTracker = tracker;
+};
 
 export const prodConsole = {
   /**
@@ -77,10 +88,10 @@ export const prodConsole = {
    */
   warn: (...args: unknown[]) => {
     console.warn(...(isProduction ? args.map(redactSensitive) : args));
-    if (isProduction) {
+    if (isProduction && globalErrorTracker) {
       // Track warning as non-fatal error
       const message = args.map(a => typeof a === 'string' ? a : JSON.stringify(a)).join(' ');
-      Analytics.trackError(message, { severity: 'warning' }, 'warning');
+      globalErrorTracker.trackError(message, { severity: 'warning' }, 'warning');
     }
   },
 
@@ -94,10 +105,12 @@ export const prodConsole = {
     const errorObj = args.find(a => a instanceof Error) || args[0];
     const message = args.map(a => a instanceof Error ? a.message : (typeof a === 'string' ? a : JSON.stringify(a))).join(' ');
     
-    Analytics.trackError(errorObj as Error | string, { 
-      severity: 'error',
-      full_log: message
-    }, 'error');
+    if (globalErrorTracker) {
+      globalErrorTracker.trackError(errorObj as Error | string, { 
+        severity: 'error',
+        full_log: message
+      }, 'error');
+    }
   },
 
   /**

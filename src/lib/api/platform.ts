@@ -809,3 +809,247 @@ export async function runCustomReport(
   );
   return data;
 }
+
+// ============================================================================
+// PLATFORM DASHBOARD (direct DB replacement helpers)
+// ============================================================================
+
+export interface PlatformDashboardMetrics {
+  totalTenants: number;
+  totalActiveUsers: number;
+  totalStudentsManaged: number;
+  revenueThisMonth: number;
+}
+
+export interface PlatformDashboardTenant {
+  id: string;
+  name: string | null;
+  type: string;
+  subscription_plan: string | null;
+  student_count: number;
+  status: string;
+  created_date: string;
+}
+
+export interface PlatformPaymentIssue {
+  tenant_id: string;
+  status: string;
+  current_period_end: string;
+  tenants?: { name?: string | null } | null;
+}
+
+export async function fetchPlatformDashboardMetrics(): Promise<PlatformDashboardMetrics> {
+  const { data } = await backendApi.get<PlatformDashboardMetrics>('/platform/dashboard/metrics');
+  return data;
+}
+
+export async function fetchPlatformDashboardTenants(searchQuery?: string): Promise<PlatformDashboardTenant[]> {
+  const { data } = await backendApi.get<PlatformDashboardTenant[]>('/platform/dashboard/tenants', {
+    params: searchQuery ? { search: searchQuery } : undefined,
+  });
+  return data;
+}
+
+export async function fetchPlatformPaymentIssues(): Promise<{ count: number; tenants: PlatformPaymentIssue[] }> {
+  const { data } = await backendApi.get<{ count: number; tenants: PlatformPaymentIssue[] }>('/platform/dashboard/payment-issues');
+  return data;
+}
+
+// ============================================================================
+// TENANT DIRECTORY (direct DB replacement helpers)
+// ============================================================================
+
+export interface TenantDirectoryItem {
+  id: string;
+  name: string | null;
+  country_code: string | null;
+  currency: string | null;
+  institution_level: string | null;
+  created_at: string;
+  active?: boolean | null;
+}
+
+export async function fetchTenantDirectoryList(): Promise<TenantDirectoryItem[]> {
+  const { data } = await backendApi.get<TenantDirectoryItem[]>('/platform/tenants/list');
+  return data;
+}
+
+export async function fetchTenantRegistryList(): Promise<TenantDirectoryItem[]> {
+  const { data } = await backendApi.get<TenantDirectoryItem[]>('/platform/tenants/registry-list');
+  return data;
+}
+
+export async function platformSuspendTenant(tenantId: string): Promise<void> {
+  await backendApi.post(`/platform/tenants/${tenantId}/suspend`);
+}
+
+export async function platformActivateTenant(tenantId: string): Promise<void> {
+  await backendApi.post(`/platform/tenants/${tenantId}/activate`);
+}
+
+export async function fetchTenantPrincipalUser(tenantId: string): Promise<{ id: string; full_name: string } | null> {
+  const { data } = await backendApi.get<{ id: string; full_name: string } | null>(`/platform/tenants/${tenantId}/principal-user`);
+  return data;
+}
+
+// ============================================================================
+// AUDIT LOGS (direct DB replacement helpers)
+// ============================================================================
+
+export interface PlatformAuditLogEntry {
+  id: string;
+  tenant_id: string;
+  user_id: string | null;
+  action: string;
+  entity_type: string | null;
+  entity_id: string | null;
+  old_values: Record<string, unknown> | null;
+  new_values: Record<string, unknown> | null;
+  metadata: Record<string, unknown> | null;
+  ip_address: string | null;
+  user_agent: string | null;
+  created_at: string;
+}
+
+export interface PlatformAuditLogFilters {
+  action?: string;
+  entity_type?: string;
+  tenant_id?: string;
+  user_id?: string;
+  dateFrom?: string;
+  dateTo?: string;
+  search?: string;
+}
+
+export async function fetchPlatformAuditLogsFiltered(filters: PlatformAuditLogFilters): Promise<PlatformAuditLogEntry[]> {
+  const { data } = await backendApi.get<PlatformAuditLogEntry[]>('/platform/audit-logs/search', {
+    params: filters,
+  });
+  return data;
+}
+
+export async function fetchAuditLogUniqueActions(): Promise<string[]> {
+  const { data } = await backendApi.get<string[]>('/platform/audit-logs/actions');
+  return data;
+}
+
+export async function fetchAuditLogUniqueEntityTypes(): Promise<string[]> {
+  const { data } = await backendApi.get<string[]>('/platform/audit-logs/entity-types');
+  return data;
+}
+
+// ============================================================================
+// SUBSCRIPTION / PLAN CATALOG (direct DB replacement helpers)
+// ============================================================================
+
+export interface PlanCatalogItem {
+  id: string;
+  tier_name: string;
+  display_name: string;
+  description: string | null;
+  monthly_price: number;
+  annual_price: number;
+  trial_days: number;
+  is_active: boolean;
+  sort_order: number;
+  metadata: Record<string, unknown> | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface PlanFeatureItem {
+  id: string;
+  plan_id: string;
+  feature_key: string;
+  is_enabled: boolean;
+  limit_value: number | null;
+  metadata: Record<string, unknown> | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export async function fetchPlanCatalog(): Promise<PlanCatalogItem[]> {
+  const { data } = await backendApi.get<PlanCatalogItem[]>('/platform/plan-catalog');
+  return data;
+}
+
+export async function fetchPlanFeatures(): Promise<PlanFeatureItem[]> {
+  const { data } = await backendApi.get<PlanFeatureItem[]>('/platform/plan-features');
+  return data;
+}
+
+export async function deletePlanCatalogItem(planId: string): Promise<void> {
+  await backendApi.delete(`/platform/plan-catalog/${planId}`);
+}
+
+// ============================================================================
+// NETWORK MANAGEMENT (direct DB replacement helpers)
+// ============================================================================
+
+export interface Network {
+  id: string;
+  name: string;
+  description?: string | null;
+  created_at: string;
+  network_users?: { count: number }[];
+}
+
+export async function createNetwork(input: { name: string; description?: string }): Promise<Network> {
+  const { data } = await backendApi.post<Network>('/platform/networks', input);
+  return data;
+}
+
+export async function fetchNetworks(): Promise<Network[]> {
+  const { data } = await backendApi.get<Network[]>('/platform/networks');
+  return data;
+}
+
+// ============================================================================
+// MAINTENANCE MODE (direct DB replacement helpers)
+// ============================================================================
+
+export interface PlatformMaintenanceConfig {
+  id?: string;
+  enabled: boolean;
+  message: string;
+  scheduled_start?: string;
+  scheduled_end?: string;
+  allowed_ips?: string[];
+  updated_at?: string;
+  updated_by?: string;
+}
+
+export async function fetchPlatformMaintenanceMode(): Promise<PlatformMaintenanceConfig> {
+  const { data } = await backendApi.get<PlatformMaintenanceConfig>('/platform/maintenance-mode');
+  return data;
+}
+
+export async function updatePlatformMaintenanceMode(config: Partial<PlatformMaintenanceConfig>): Promise<void> {
+  await backendApi.put('/platform/maintenance-mode', config);
+}
+
+// ============================================================================
+// PLATFORM LAYOUT (role check)
+// ============================================================================
+
+export async function checkPlatformAdminRole(userId: string): Promise<boolean> {
+  try {
+    const { data } = await backendApi.get<{ isPlatformAdmin: boolean }>(`/platform/check-admin/${userId}`);
+    return data.isPlatformAdmin;
+  } catch {
+    return false;
+  }
+}
+
+// ============================================================================
+// RATE LIMIT CONFIG (direct DB replacement helpers)
+// ============================================================================
+
+export async function fetchRateLimitConfigsList(): Promise<RateLimitConfig[]> {
+  const { data } = await backendApi.get<RateLimitConfig[]>('/platform/rate-limits');
+  return data;
+}
+
+export async function updateRateLimitConfigById(id: string, updates: Partial<RateLimitConfig>): Promise<void> {
+  await backendApi.patch(`/platform/rate-limits/${id}`, updates);
+}

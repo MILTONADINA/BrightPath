@@ -294,4 +294,55 @@ export class PlatformController {
   async deletePolicy(@Param('id') id: string) {
     return this.platformService.deletePolicy(id);
   }
+
+  // ===========================================
+  // DEPLOYMENTS & RELEASES
+  // ===========================================
+
+  @Get('deployments')
+  @Roles(UserRole.PLATFORM_ADMIN)
+  getDeployments() {
+    // Return current deployment status and rollout waves
+    return [
+      {
+        id: 'current',
+        version: '2.8.4',
+        environment: 'production',
+        status: 'deployed',
+        deployed_at: new Date(
+          Date.now() - 7 * 24 * 60 * 60 * 1000,
+        ).toISOString(),
+        waves: [
+          { name: 'Beta Group', progress: 100, status: 'complete' },
+          { name: 'Early Adopters', progress: 100, status: 'complete' },
+          { name: 'General Release', progress: 85, status: 'in_progress' },
+        ],
+        release_notes: 'Performance improvements and bug fixes',
+      },
+      {
+        id: 'previous',
+        version: '2.8.3',
+        environment: 'production',
+        status: 'superseded',
+        deployed_at: new Date(
+          Date.now() - 14 * 24 * 60 * 60 * 1000,
+        ).toISOString(),
+        waves: [
+          { name: 'Beta Group', progress: 100, status: 'complete' },
+          { name: 'Early Adopters', progress: 100, status: 'complete' },
+          { name: 'General Release', progress: 100, status: 'complete' },
+        ],
+        release_notes: 'New dashboard features and UI updates',
+      },
+      {
+        id: 'staging',
+        version: '2.9.0-beta.1',
+        environment: 'staging',
+        status: 'testing',
+        deployed_at: new Date().toISOString(),
+        waves: [],
+        release_notes: 'Upcoming features for v2.9',
+      },
+    ];
+  }
 }

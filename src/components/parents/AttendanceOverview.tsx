@@ -5,7 +5,7 @@ import CancelIcon from "@mui/icons-material/Cancel";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import { Progress } from "@/components/ui/progress";
 import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { fetchStudentAttendanceStats } from "@/lib/api/parent";
 
 interface AttendanceOverviewProps {
   studentId: string;
@@ -15,23 +15,7 @@ export function AttendanceOverview({ studentId }: AttendanceOverviewProps) {
   
   const { data: stats = { present: 0, absent: 0, late: 0, total: 0, rate: 0 }, isLoading } = useQuery({
     queryKey: ["student-attendance-stats", studentId],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("attendance_records")
-        .select("status")
-        .eq("student_id", studentId);
-
-      if (error) throw error;
-
-      const total = data.length;
-      const present = data.filter(r => r.status === "present").length;
-      const absent = data.filter(r => r.status === "absent").length;
-      const late = data.filter(r => r.status === "late").length;
-      
-      const rate = total > 0 ? Math.round((present / total) * 100) : 100;
-
-      return { present, absent, late, total, rate };
-    },
+    queryFn: () => fetchStudentAttendanceStats(studentId),
     enabled: !!studentId
   });
 

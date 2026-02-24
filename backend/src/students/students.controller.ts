@@ -105,29 +105,43 @@ export class StudentsController {
   }
   @Get(':id/certificates')
   @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.STUDENT, UserRole.PARENT)
-  getCertificates(@Param('id') id: string) {
-    return this.studentsService.getCertificates(id);
+  getCertificates(
+    @Param('id') id: string,
+    @Request() req: { user: { tenant_id?: string } },
+  ) {
+    return this.studentsService.getCertificates(id, req.user.tenant_id ?? '');
   }
 
   @Get(':id/achievements')
   @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.STUDENT, UserRole.PARENT)
-  getAchievements(@Param('id') id: string) {
-    return this.studentsService.getAchievements(id);
+  getAchievements(
+    @Param('id') id: string,
+    @Request() req: { user: { tenant_id?: string } },
+  ) {
+    return this.studentsService.getAchievements(id, req.user.tenant_id ?? '');
   }
 
   @Get('counseling/sessions')
   @Roles(UserRole.ADMIN, UserRole.TEACHER)
   getCounselingSessions(
+    @Request() req: { user: { tenant_id?: string } },
     @Query('studentId') studentId?: string,
     @Query('counselorId') counselorId?: string,
   ) {
-    return this.studentsService.getCounselingSessions(studentId, counselorId);
+    return this.studentsService.getCounselingSessions(
+      req.user.tenant_id ?? '',
+      studentId,
+      counselorId,
+    );
   }
 
   @Get(':id/courses/count')
   @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.STUDENT, UserRole.PARENT)
-  getCoursesCount(@Param('id') id: string) {
-    return this.studentsService.getCoursesCount(id);
+  getCoursesCount(
+    @Param('id') id: string,
+    @Request() req: { user: { tenant_id?: string } },
+  ) {
+    return this.studentsService.getCoursesCount(id, req.user.tenant_id);
   }
 
   @Post('counseling/sessions')
@@ -143,20 +157,35 @@ export class StudentsController {
 
   @Get('profile/:profileId')
   @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.STUDENT, UserRole.PARENT)
-  getByProfile(@Param('profileId') profileId: string) {
-    return this.studentsService.getByProfile(profileId);
+  getByProfile(
+    @Param('profileId') profileId: string,
+    @Request() req: { user: { tenant_id?: string } },
+  ) {
+    return this.studentsService.getByProfile(profileId, req.user.tenant_id);
   }
 
   @Get('profile/:profileId/enrollments')
   @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.STUDENT, UserRole.PARENT)
-  getByProfileWithEnrollments(@Param('profileId') profileId: string) {
-    return this.studentsService.getByProfileWithEnrollments(profileId);
+  getByProfileWithEnrollments(
+    @Param('profileId') profileId: string,
+    @Request() req: { user: { tenant_id?: string } },
+  ) {
+    return this.studentsService.getByProfileWithEnrollments(
+      profileId,
+      req.user.tenant_id,
+    );
   }
 
   @Get('by-profile/:profileId/id')
   @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.STUDENT, UserRole.PARENT)
-  getStudentIdByProfile(@Param('profileId') profileId: string) {
-    return this.studentsService.getStudentIdByProfile(profileId);
+  getStudentIdByProfile(
+    @Param('profileId') profileId: string,
+    @Request() req: { user: { tenant_id?: string } },
+  ) {
+    return this.studentsService.getStudentIdByProfile(
+      profileId,
+      req.user.tenant_id,
+    );
   }
 
   @Post('bulk')

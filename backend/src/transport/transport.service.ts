@@ -267,7 +267,7 @@ export class TransportService {
         student_id: data.studentId,
         route_id: data.routeId,
         stop_id: data.stopId,
-        academic_year_id: data.academicYearId!,
+        academic_year_id: data.academicYearId,
         start_date: new Date(),
         is_active: true,
         tenant_id: data.tenantId,

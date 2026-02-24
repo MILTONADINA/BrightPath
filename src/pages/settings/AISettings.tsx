@@ -10,7 +10,7 @@ import TranslateIcon from "@mui/icons-material/Translate";
 import WarningIcon from "@mui/icons-material/Warning";
 import { useAuth } from "@/contexts/AuthContext";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { fetchAISettingsDetailed, upsertAISettingsDetailed, updateAISettingsDetailed } from "@/lib/api/settings";
 import { useTenantPlan } from "@/hooks/usePlanGating";
 import type { PlanCode } from "@/lib/features/planMatrix";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -37,39 +37,21 @@ export default function AISettings() {
     queryFn: async () => {
       if (!profile?.tenant_id) return null;
 
-      const { data, error } = await supabase
-        .from("ai_settings")
-        .select("id, tenant_id, summaries_enabled, templates_enabled, heuristics_enabled, ocr_enabled, speech_enabled, study_aids_enabled, student_privacy_mode, default_tts_language, default_stt_language, created_at, updated_at")
-        .eq("tenant_id", profile.tenant_id)
-        .maybeSingle();
+      const data = await fetchAISettingsDetailed();
 
-      if (error && error.code !== "PGRST116") {
-        const { prodConsole } = await import("@/lib/production-logger");
-        prodConsole.error("Error fetching AI settings:", error);
-        throw error;
-      }
-
-      // Create default settings if none exist
       if (!data) {
-        const { data: newSettings, error: insertError } = await supabase
-          .from("ai_settings")
-          .insert({
-            tenant_id: profile.tenant_id,
-            summaries_enabled: true,
-            templates_enabled: true,
-            heuristics_enabled: true,
-            ocr_enabled: true,
-            speech_enabled: true,
-            study_aids_enabled: true,
-            student_privacy_mode: true,
-            default_tts_language: "en-US",
-            default_stt_language: "en-US",
-          })
-          .select()
-          .single();
-
-        if (insertError) throw insertError;
-        return newSettings;
+        return await upsertAISettingsDetailed({
+          tenant_id: profile.tenant_id,
+          summaries_enabled: true,
+          templates_enabled: true,
+          heuristics_enabled: true,
+          ocr_enabled: true,
+          speech_enabled: true,
+          study_aids_enabled: true,
+          student_privacy_mode: true,
+          default_tts_language: "en-US",
+          default_stt_language: "en-US",
+        });
       }
 
       return data;
@@ -101,12 +83,7 @@ export default function AISettings() {
         return;
       }
 
-      const { error } = await supabase
-        .from("ai_settings")
-        .update(updates)
-        .eq("tenant_id", profile.tenant_id);
-
-      if (error) throw error;
+      await updateAISettingsDetailed(updates);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["ai-settings"] });

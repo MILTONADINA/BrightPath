@@ -24,7 +24,8 @@ export function useBackendHealth() {
                 const url = BACKEND_URL ? `${BACKEND_URL}/health` : '/api/health';
                 const response = await fetch(url);
                 if (!response.ok) throw new Error('Backend unhealthy');
-                return response.json();
+                const json = await response.json();
+                return json.data || json;
             } catch {
                 return {
                     status: 'error',

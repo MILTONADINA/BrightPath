@@ -11,28 +11,22 @@ import {
   hasPlatformContext,
   getVisibilityFlags,
   getDefaultRedirectPath,
-  type UserProfile,
   type VisibilityFlags,
 } from "@/lib/rbac/visibility";
 
 export function useVisibility() {
-  const { profile } = useAuth();
+  const { profile, roles: authRoles } = useAuth();
 
-  // Map auth profile to UserProfile with roles from any source
-  const userProfile: UserProfile | null = profile
-    ? ({
-        ...profile,
-        roles: (profile as { roles?: string[] }).roles || [],
-      } as UserProfile)
-    : null;
+  // Extract role strings from AuthContext's UserRole[] structure
+  const roleStrings = (authRoles || []).map((r: { role: string }) => r.role);
 
   return {
-    hasSchoolContext: hasSchoolContext(userProfile),
-    hasTenantContext: hasTenantContext(userProfile),
-    hasOrganizationContext: hasOrganizationContext(userProfile),
-    hasPlatformContext: hasPlatformContext(userProfile),
-    visibilityFlags: getVisibilityFlags(userProfile),
-    defaultRedirectPath: getDefaultRedirectPath(userProfile),
+    hasSchoolContext: hasSchoolContext(profile, roleStrings),
+    hasTenantContext: hasTenantContext(profile),
+    hasOrganizationContext: hasOrganizationContext(profile, roleStrings),
+    hasPlatformContext: hasPlatformContext(profile, roleStrings),
+    visibilityFlags: getVisibilityFlags(profile, roleStrings),
+    defaultRedirectPath: getDefaultRedirectPath(profile, roleStrings),
   };
 }
 

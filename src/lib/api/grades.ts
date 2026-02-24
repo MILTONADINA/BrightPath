@@ -794,3 +794,175 @@ export async function importGrades(
   );
   return data;
 }
+
+// ============================================================================
+// ASSESSMENT FULL DETAIL (with relations)
+// ============================================================================
+
+export async function fetchAssessmentWithRelations(
+  assessmentId: string
+): Promise<Record<string, unknown> | null> {
+  const { data } = await backendApi.get<Record<string, unknown> | null>(
+    `/grades/assessments/${assessmentId}/full`
+  );
+  return data;
+}
+
+// ============================================================================
+// ASSESSMENT GRADE SCORES (for stats calculation)
+// ============================================================================
+
+export async function fetchAssessmentGradeScores(
+  assessmentId: string
+): Promise<{ score: number }[]> {
+  const { data } = await backendApi.get<{ score: number }[]>(
+    `/grades/assessments/${assessmentId}/scores`
+  );
+  return data;
+}
+
+// ============================================================================
+// ASSESSMENTS LIST WITH RELATIONS (for table views)
+// ============================================================================
+
+export async function fetchAssessmentsWithRelations(
+  searchQuery?: string
+): Promise<Record<string, unknown>[]> {
+  const { data } = await backendApi.get<Record<string, unknown>[]>(
+    '/grades/assessments/list',
+    { params: searchQuery ? { search: searchQuery } : undefined }
+  );
+  return data;
+}
+
+// ============================================================================
+// ASSESSMENT WORKFLOW STATS
+// ============================================================================
+
+export interface AssessmentWorkflowStats {
+  total: number;
+  completed: number;
+  pending: number;
+  inReview: number;
+}
+
+export async function fetchAssessmentWorkflowStats(): Promise<AssessmentWorkflowStats> {
+  const { data } = await backendApi.get<AssessmentWorkflowStats>(
+    '/grades/assessments/workflow-stats'
+  );
+  return data;
+}
+
+// ============================================================================
+// GRADES LIST WITH RELATIONS (for table views)
+// ============================================================================
+
+export async function fetchGradesWithRelations(
+  searchQuery?: string
+): Promise<Record<string, unknown>[]> {
+  const { data } = await backendApi.get<Record<string, unknown>[]>(
+    '/grades/list',
+    { params: searchQuery ? { search: searchQuery } : undefined }
+  );
+  return data;
+}
+
+// ============================================================================
+// GRADE SCALE SETTINGS
+// ============================================================================
+
+export interface GradeScaleItem {
+  grade: string;
+  min_score: number;
+  max_score: number;
+  points: number;
+  description: string;
+  is_active?: boolean;
+}
+
+export async function saveGradeScaleSettings(
+  settings: GradeScaleItem[]
+): Promise<void> {
+  await backendApi.post('/grades/scale-settings', { settings });
+}
+
+// ============================================================================
+// ASSESSMENT WORKFLOW UPDATE
+// ============================================================================
+
+export async function updateAssessmentWorkflow(
+  assessmentId: string,
+  updateData: Record<string, unknown>
+): Promise<void> {
+  await backendApi.patch(
+    `/grades/assessments/${assessmentId}/workflow`,
+    updateData
+  );
+}
+
+// ============================================================================
+// STUDENT LOOKUP BY PROFILE ID
+// ============================================================================
+
+export async function fetchStudentByProfileId(
+  profileId: string
+): Promise<{ id: string } | null> {
+  try {
+    const { data } = await backendApi.get<{ id: string }>(
+      `/grades/students/by-profile/${profileId}`
+    );
+    return data;
+  } catch {
+    return null;
+  }
+}
+
+// ============================================================================
+// STUDENT GRADE RESULTS (with assessment/course details)
+// ============================================================================
+
+export async function fetchStudentGradeResults(
+  studentId: string
+): Promise<Record<string, unknown>[]> {
+  const { data } = await backendApi.get<Record<string, unknown>[]>(
+    `/grades/students/${studentId}/results`
+  );
+  return data;
+}
+
+// ============================================================================
+// STUDENT RANKINGS
+// ============================================================================
+
+export interface StudentRanking {
+  rank: number;
+  studentId: string;
+  studentName: string;
+  admissionNumber: string;
+  meanScore: number;
+  grade: string;
+  classSection: string;
+}
+
+export async function fetchStudentRankings(
+  classId?: string,
+  subjectId?: string
+): Promise<StudentRanking[]> {
+  const { data } = await backendApi.get<StudentRanking[]>('/grades/rankings', {
+    params: { classId, subjectId },
+  });
+  return data;
+}
+
+// ============================================================================
+// REJECT ASSESSMENT WITH NOTIFICATION
+// ============================================================================
+
+export async function rejectAssessmentWithNotification(
+  assessmentId: string,
+  reason: string
+): Promise<void> {
+  await backendApi.post(`/grades/assessments/${assessmentId}/reject-notify`, {
+    reason,
+  });
+}

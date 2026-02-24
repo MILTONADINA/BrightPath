@@ -44,7 +44,10 @@ export function StudentsTable({
 
   const [localSelected, setLocalSelected] = useState<string[]>(selectedStudents);
 
-  const { data: students = [], isLoading, error } = useStudents();
+  const { data: studentsResult, isLoading, error } = useStudents();
+  // @ts-expect-error - data property missing on type definition but present in runtime
+  const rawStudents = studentsResult?.data;
+  const students = Array.isArray(rawStudents) ? rawStudents : [];
   const { mutate: deleteStudent, isPending: isDeleting } = useDeleteStudent();
 
   // Filter locally for now as useStudents fetches all. 

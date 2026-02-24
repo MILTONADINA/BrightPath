@@ -34,7 +34,7 @@ export class GradesController {
     UserRole.HOD,
   )
   create(@Body() createDto: CreateGradeDto, @Req() req: Request) {
-    const userId = req.user!.sub;
+    const userId = req.user.sub;
     return this.gradesService.create(createDto, userId);
   }
 
@@ -47,7 +47,7 @@ export class GradesController {
     UserRole.HOD,
   )
   createBulk(@Body() createDtos: CreateGradeDto[], @Req() req: Request) {
-    const userId = req.user!.sub;
+    const userId = req.user.sub;
     return this.gradesService.createBulk(createDtos, userId);
   }
 
@@ -58,7 +58,7 @@ export class GradesController {
     @Query('tenantId') tenantId: string,
     @Req() req: Request,
   ) {
-    const userId = req.user!.sub;
+    const userId = req.user.sub;
     return this.gradesService.setupGradingSystems(dto, tenantId, userId);
   }
 
@@ -137,7 +137,7 @@ export class GradesController {
     @Query('tenantId') tenantId: string,
     @Req() req: Request,
   ) {
-    const userId = req.user!.sub;
+    const userId = req.user.sub;
     return this.gradesService.publish(id, tenantId, userId);
   }
 
@@ -147,7 +147,7 @@ export class GradesController {
     @Query('tenantId') tenantId: string,
     @Req() req: Request,
   ) {
-    const userId = req.user!.sub;
+    const userId = req.user.sub;
     return this.gradesService.publishBulk(ids, tenantId, userId);
   }
 
@@ -169,14 +169,14 @@ export class GradesController {
   @Post('upsert')
   @Roles(UserRole.TEACHER, UserRole.ADMIN)
   upsert(@Body() createDto: CreateGradeDto, @Req() req: Request) {
-    const userId = req.user!.sub;
+    const userId = req.user.sub;
     return this.gradesService.upsert(createDto, userId);
   }
 
   @Post('bulk-upsert')
   @Roles(UserRole.TEACHER, UserRole.ADMIN)
   bulkUpsert(@Body() createDtos: CreateGradeDto[], @Req() req: Request) {
-    const userId = req.user!.sub;
+    const userId = req.user.sub;
     return this.gradesService.bulkUpsert(createDtos, userId);
   }
 
@@ -229,7 +229,7 @@ export class GradesController {
     @Body() body: { approved: boolean; notes?: string },
     @Req() req: Request,
   ) {
-    const userId = req.user!.sub;
+    const userId = req.user.sub;
     const tenantId = req.user?.tenant_id || '';
     return this.gradesService.verifyAssessmentAsHOD(
       id,
@@ -247,7 +247,7 @@ export class GradesController {
     @Body() body: { approved: boolean; notes?: string },
     @Req() req: Request,
   ) {
-    const userId = req.user!.sub;
+    const userId = req.user.sub;
     const tenantId = req.user?.tenant_id || '';
     return this.gradesService.verifyAssessmentAsExamOfficer(
       id,
@@ -283,7 +283,7 @@ export class GradesController {
     @Body() body: { grades: { student_id: string; score: number }[] },
     @Req() req: Request,
   ) {
-    const userId = req.user!.sub;
+    const userId = req.user.sub;
     const tenantId = req.user?.tenant_id || '';
     return this.gradesService.importGrades(id, body.grades, tenantId, userId);
   }

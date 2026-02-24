@@ -56,12 +56,15 @@ export function PWAInstallPrompt() {
     <div className="fixed bottom-4 right-4 z-50 animate-in slide-in-from-bottom-4 duration-300">
       <div className="flex items-center gap-2 pl-4 pr-2 py-2 bg-primary text-primary-foreground rounded-lg shadow-lg">
         <GetAppIcon className="h-4 w-4" />
-        <button onClick={handleInstall} className="text-sm font-medium hover:underline">
+        <button 
+          onClick={handleInstall} 
+          className="text-sm font-medium underline-offset-2 transition-all hover:underline hover:opacity-90"
+        >
           Install App
         </button>
         <button
           onClick={handleDismiss}
-          className="p-1 hover:bg-white/10 rounded"
+          className="p-1.5 rounded-full transition-all hover:bg-white/20 hover:scale-110 active:scale-95"
           aria-label="Dismiss"
         >
           <CloseIcon className="h-4 w-4" />

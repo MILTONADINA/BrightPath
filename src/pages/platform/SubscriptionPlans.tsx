@@ -14,9 +14,15 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { supabase } from "@/integrations/supabase/client";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { useToast } from "@/hooks/useToast";
+import {
+  fetchPlanCatalog,
+  fetchPlanFeatures,
+  deletePlanCatalogItem,
+  type PlanCatalogItem,
+  type PlanFeatureItem,
+} from "@/lib/api/platform";
 
 export default function SubscriptionPlans() {
   const { toast } = useToast();
@@ -24,38 +30,16 @@ export default function SubscriptionPlans() {
 
   const { data: plans, isLoading } = useQuery({
     queryKey: ["plan-catalog"],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("plan_catalog")
-        .select("id, tier_name, display_name, description, monthly_price, annual_price, trial_days, is_active, sort_order, metadata, created_at, updated_at")
-        .order("sort_order", { ascending: true });
-
-      if (error) throw error;
-      return data || [];
-    },
+    queryFn: () => fetchPlanCatalog(),
   });
 
   const { data: planFeatures } = useQuery({
     queryKey: ["plan-features"],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("plan_features")
-        .select("id, plan_id, feature_key, is_enabled, limit_value, metadata, created_at, updated_at");
-
-      if (error) throw error;
-      return data || [];
-    },
+    queryFn: () => fetchPlanFeatures(),
   });
 
   const deletePlan = useMutation({
-    mutationFn: async (planId: string) => {
-      const { error } = await supabase
-        .from("plan_catalog")
-        .delete()
-        .eq("id", planId);
-
-      if (error) throw error;
-    },
+    mutationFn: (planId: string) => deletePlanCatalogItem(planId),
     onSuccess: () => {
       toast({ title: "Success", description: "Plan deleted successfully" });
       queryClient.invalidateQueries({ queryKey: ["plan-catalog"] });
@@ -74,7 +58,7 @@ export default function SubscriptionPlans() {
   }
 
   const getPlanFeatures = (planId: string) => {
-    return planFeatures?.filter((f: unknown) => f.plan_id === planId) || [];
+    return planFeatures?.filter((f: PlanFeatureItem) => f.plan_id === planId) || [];
   };
 
   return (
@@ -93,9 +77,9 @@ export default function SubscriptionPlans() {
       </div>
 
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-        {plans?.map((plan: unknown) => {
+        {plans?.map((plan: PlanCatalogItem) => {
           const features = getPlanFeatures(plan.id);
-          const enabledFeatures = features.filter((f: unknown) => f.is_enabled);
+          const enabledFeatures = features.filter((f: PlanFeatureItem) => f.is_enabled);
 
           return (
             <Card key={plan.id} className={!plan.is_active ? "opacity-60" : ""}>
@@ -146,7 +130,7 @@ export default function SubscriptionPlans() {
                 <div className="space-y-2">
                   <p className="text-sm font-medium">Features ({enabledFeatures.length})</p>
                   <div className="space-y-1">
-                    {enabledFeatures.slice(0, 5).map((feature: unknown) => (
+                    {enabledFeatures.slice(0, 5).map((feature: PlanFeatureItem) => (
                       <div key={feature.id} className="flex items-center justify-between text-sm">
                         <span className="text-muted-foreground">{feature.feature_key}</span>
                         {feature.limit_value && (

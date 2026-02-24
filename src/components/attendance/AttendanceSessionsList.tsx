@@ -1,7 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import EditIcon from "@mui/icons-material/Edit";
 import VisibilityIcon from "@mui/icons-material/Visibility";
-import { supabase } from "@/integrations/supabase/client";
 import {
   Table,
   TableBody,
@@ -16,54 +15,14 @@ import { useNavigate } from "react-router-dom";
 import { Skeleton } from "@/components/ui/skeleton";
 import { format } from "date-fns";
 import { ATTENDANCE_STATUS_VALUES } from "@/lib/constants/attendance";
-
-interface AttendanceSession {
-  id: string;
-  date: string;
-  session_type: string | null;
-  created_at: string;
-  class_sections: { id: string; name: string } | null;
-  courses: { id: string; name: string } | null;
-  profiles: { full_name: string | null } | null;
-  attendance_records: { status: string }[];
-}
+import { fetchAttendanceSessions, type AttendanceSession } from "@/lib/api/attendance";
 
 export function AttendanceSessionsList() {
   const navigate = useNavigate();
 
   const { data: sessions, isLoading } = useQuery({
     queryKey: ["attendance-sessions"],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("attendance_sessions")
-        .select(
-          `
-          id,
-          date,
-          session_type,
-          created_at,
-          class_sections(
-            id,
-            name
-          ),
-          courses(
-            id,
-            name
-          ),
-          profiles!attendance_sessions_taken_by_fkey(
-            full_name
-          ),
-          attendance_records(
-            status
-          )
-        `
-        )
-        .order("date", { ascending: false })
-        .limit(20);
-
-      if (error) throw error;
-      return data as unknown as AttendanceSession[];
-    },
+    queryFn: () => fetchAttendanceSessions(20),
   });
 
   if (isLoading) {
@@ -99,7 +58,7 @@ export function AttendanceSessionsList() {
           </TableRow>
         </TableHeader>
         <TableBody>
-          {sessions.map((session) => {
+          {sessions.map((session: AttendanceSession) => {
             const present =
               session.attendance_records?.filter(
                 (r) => r.status === ATTENDANCE_STATUS_VALUES.PRESENT

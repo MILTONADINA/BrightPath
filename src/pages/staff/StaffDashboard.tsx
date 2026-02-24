@@ -26,10 +26,14 @@ export default function StaffDashboard() {
   const { t } = useTranslation('pages');
   const { data: staff, isLoading: staffLoading, error: staffError } = useStaff();
   const { data: departments, isLoading: departmentsLoading, error: departmentsError } = useDepartments();
-  const { data: stats, error: statsError } = useStaffStats();
+  const { data: staffStats, isLoading: staffStatsLoading, error: statsError } = useStaffStats(); // Renamed isLoading to staffStatsLoading to avoid conflict
   const deleteStaff = useDeleteStaff();
 
-  const isLoading = staffLoading || deptLoading;
+  // Use a fallback or remove deptLoading if not available
+  const isLoading = staffLoading || departmentsLoading || staffStatsLoading; // Combined all relevant loading states
+
+  // Consolidated error handling
+  const error = staffError || departmentsError || statsError;
 
   if (isLoading) {
     return <div className="flex items-center justify-center min-h-[400px]"><CircularProgress className="h-8 w-8 animate-spin text-primary" /></div>;

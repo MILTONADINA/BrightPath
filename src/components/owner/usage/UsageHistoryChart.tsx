@@ -2,27 +2,20 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from "recharts";
 import { getChartColor } from "@/lib/chart-colors";
 import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { fetchUsageHistory } from "@/lib/api/owner";
 
 export function UsageHistoryChart({ organizationId }: { organizationId: string }) {
   const { data: historyData, isLoading } = useQuery({
     queryKey: ["usage-history", organizationId],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("usage_snapshots_daily")
-        .select("snapshot_date, active_students, active_staff, storage_used_mb")
-        .eq("tenant_id", organizationId)
-        .order("snapshot_date", { ascending: true })
-        .limit(6);
+      const data = await fetchUsageHistory(organizationId);
 
-      if (error) throw error;
-
-      return data?.map((d) => ({
+      return data.map((d) => ({
         month: new Date(d.snapshot_date).toLocaleDateString("en-US", { month: "short" }),
         students: d.active_students || 0,
         staff: d.active_staff || 0,
         storage: Number(((d.storage_used_mb || 0) / 1024).toFixed(2)),
-      })) || [];
+      }));
     },
     enabled: !!organizationId,
   });

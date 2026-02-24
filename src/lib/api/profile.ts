@@ -78,41 +78,72 @@ export async function markOnboardingComplete(): Promise<Profile> {
 }
 
 // ============================================
-// Legacy Adapter Functions
+// Additional Profile Functions
 // ============================================
 
-import { supabase } from '@/integrations/supabase/client';
-
-export async function fetchProfilesByIds(ids: string[]): Promise<Partial<Profile>[]> {
-  if (!ids.length) return [];
-  
-  const { data, error } = await supabase
-    .from("profiles")
-    .select("id, email, phone, full_name")
-    .in("id", ids);
-
-  if (error) throw error;
-  return data || [];
+/**
+ * Check if user must change password
+ */
+export async function fetchPasswordChangeStatus(): Promise<{ must_change_password: boolean }> {
+  try {
+    const { data } = await backendApi.get<{ must_change_password: boolean }>('/users/me/password-status');
+    return data;
+  } catch {
+    return { must_change_password: false };
+  }
 }
 
-export async function fetchMyOrganizationId(): Promise<string | null> {
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return null;
+/**
+ * Fetch profiles by IDs
+ */
+export async function fetchProfilesByIds(ids: string[]): Promise<Partial<Profile>[]> {
+  if (!ids.length) return [];
+  const { data } = await backendApi.post<Partial<Profile>[]>('/users/profiles/by-ids', { ids });
+  return data;
+}
 
-  // Try to find organization_id from school or other relation if not on profile
-  // For now, checking if it exists on profile directly via raw query since type is missing it
-  const { data, error } = await supabase
-    .from("profiles")
-    .select("organization_id") // checking if this column exists
-    .eq("id", user.id)
-    .single();
-
-  if (error || !data) {
-     // Fallback: use tenant_id from context or metadata if available, 
-     // or fetch school and get organization_id from there
-     return null;
+/**
+ * Fetch a single profile by ID
+ */
+export async function fetchProfileById(id: string): Promise<Profile | null> {
+  try {
+    const { data } = await backendApi.get<Profile>(`/users/profiles/${id}`);
+    return data;
+  } catch {
+    return null;
   }
-  
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  return (data as any).organization_id;
+}
+
+/**
+ * Fetch current user's organization ID
+ */
+export async function fetchMyOrganizationId(): Promise<string | null> {
+  try {
+    const { data } = await backendApi.get<{ organizationId: string | null }>('/users/me/organization');
+    return data.organizationId;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Mark password as changed (clear must_change_password flag)
+ */
+export async function markPasswordChanged(): Promise<void> {
+  await backendApi.post('/users/me/password-changed');
+}
+
+/**
+ * Log frontend error to backend
+ */
+export async function logFrontendError(params: {
+  message: string;
+  stack?: string;
+  componentStack?: string;
+}): Promise<void> {
+  try {
+    await backendApi.post('/errors/frontend', params);
+  } catch {
+    // Silently fail - we don't want error logging to cause more errors
+  }
 }

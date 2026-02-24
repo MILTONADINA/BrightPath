@@ -3,7 +3,7 @@ import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import ErrorIcon from "@mui/icons-material/Error";
 import TrendingUpIcon from "@mui/icons-material/TrendingUp";
-import { supabase } from "@/integrations/supabase/client";
+import { fetchFinanceSummaryStats } from "@/lib/api/financial";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 
@@ -11,30 +11,12 @@ export function FinanceSummaryCards() {
   const { data: summary, isLoading } = useQuery({
     queryKey: ["finance-summary"],
     queryFn: async () => {
-      const { data: invoices, error } = await supabase
-        .from("invoices")
-        .select("total_amount, paid_amount, status");
-
-      if (error) throw error;
-
-      const totalRevenue = invoices?.reduce(
-        (sum, inv) => sum + Number(inv.paid_amount || 0),
-        0
-      ) || 0;
-
-      const totalPending = invoices?.reduce(
-        (sum, inv) => sum + (Number(inv.total_amount) - Number(inv.paid_amount || 0)),
-        0
-      ) || 0;
-
-      const paidCount = invoices?.filter(inv => inv.status === "paid").length || 0;
-      const pendingCount = invoices?.filter(inv => inv.status === "pending").length || 0;
-
+      const stats = await fetchFinanceSummaryStats();
       return {
-        totalRevenue,
-        totalPending,
-        paidCount,
-        pendingCount,
+        totalRevenue: stats.totalRevenue,
+        totalPending: stats.totalPending,
+        paidCount: stats.paidCount,
+        pendingCount: stats.pendingCount,
       };
     },
   });

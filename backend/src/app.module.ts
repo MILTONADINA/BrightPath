@@ -65,6 +65,8 @@ import { ItSupportModule } from './it-support/it-support.module';
 import { LogsModule } from './logs/logs.module';
 import { ConsentsModule } from './consents/consents.module';
 import { SyncModule } from './sync/sync.module';
+import { EntitlementsModule } from './entitlements/entitlements.module';
+import { LmsModule } from './lms/lms.module';
 
 @Module({
   imports: [
@@ -131,6 +133,8 @@ import { SyncModule } from './sync/sync.module';
     LogsModule,
     ConsentsModule,
     SyncModule,
+    EntitlementsModule,
+    LmsModule,
   ],
   controllers: [AppController, AcademicController, FinanceController],
   providers: [AppService],

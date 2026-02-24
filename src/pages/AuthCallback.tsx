@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import CircularProgress from "@mui/material/CircularProgress";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
+import { fetchUserProfile, getUserRolesForOAuthCallback } from "@/lib/api/auth";
 import { useToast } from "@/hooks/useToast";
 import { prodConsole } from "@/lib/logging/prod-console";
 
@@ -43,16 +44,8 @@ export default function AuthCallback() {
 
         prodConsole.log("[AuthCallback] OAuth session established", { userId, userEmail });
 
-        // Check if profile exists
-        const { data: profile, error: profileError } = await supabase
-          .from("profiles")
-          .select("id, tenant_id, school_id, onboarding_complete")
-          .eq("id", userId)
-          .maybeSingle();
-
-        if (profileError && profileError.code !== "PGRST116") {
-          throw new Error(`Profile query error: ${profileError.message}`);
-        }
+        // Check if profile exists via API
+        const profile = await fetchUserProfile(userId);
 
         // If no profile exists, we need to redirect to setup page
         // This handles OAuth users who authenticated successfully but don't have a tenant yet
@@ -66,16 +59,8 @@ export default function AuthCallback() {
           return;
         }
 
-        // Check if user has roles assigned
-        const { data: roles, error: rolesError } = await supabase
-          .from("user_roles")
-          .select("role")
-          .eq("user_id", userId)
-          .eq("tenant_id", profile.tenant_id);
-
-        if (rolesError) {
-          throw new Error(`Roles query error: ${rolesError.message}`);
-        }
+        // Check if user has roles assigned via API
+        const roles = await getUserRolesForOAuthCallback(userId, profile.tenant_id);
 
         // If no roles assigned, redirect to setup required page
         if (!roles || roles.length === 0) {

@@ -27,7 +27,7 @@ import { Separator } from "@/components/ui/separator";
 import { useRecordPayment, useSendReceiptEmail } from "@/hooks/useFees";
 import { useSMS } from "@/hooks/useSMS";
 import { useAuth } from "@/contexts/AuthContext";
-import { supabase } from "@/integrations/supabase/client";
+import { fetchInvoiceStudentProfile } from "@/lib/api/financial";
 import { Invoice } from "@/types/common";
 import { PaymentMethodSelector, PaymentMethod } from "./PaymentMethodSelector";
 import type { PaymentMethod as DbPaymentMethod } from "@/types/supabase-helpers";
@@ -117,18 +117,10 @@ export function RecordPaymentDialog({
       // Send email receipt if requested
       if (sendEmailReceipt && payment) {
         try {
-          // Get parent/guardian profile ID from invoice
-          const { data: invoiceData } = await supabase
-            .from("invoices")
-            .select(
-              `
-              students(
-                profiles(id)
-              )
-            `
-            )
-            .eq("id", invoice.id)
-            .maybeSingle();
+          // Get parent/guardian profile ID from invoice via API
+          const invoiceData = await fetchInvoiceStudentProfile(invoice.id) as {
+            students?: { profiles?: { id: string } | null } | null;
+          } | null;
 
           const parentProfileId =
             invoiceData?.students &&

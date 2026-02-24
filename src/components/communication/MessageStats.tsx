@@ -1,8 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
 import ChatIcon from "@mui/icons-material/Chat";
+import InboxIcon from "@mui/icons-material/Inbox";
 import PeopleIcon from "@mui/icons-material/People";
 import SendIcon from "@mui/icons-material/Send";
-import { supabase } from "@/integrations/supabase/client";
+import { fetchMessageStats } from "@/lib/api/communication";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useAuth } from "@/contexts/AuthContext";
 
@@ -12,28 +13,7 @@ export default function MessageStats() {
   const { data: stats } = useQuery({
     queryKey: ["message-stats", user?.id],
     queryFn: async () => {
-      const { data: sentMessages } = await supabase
-        .from("messages")
-        .select("id")
-        .eq("sender_id", user?.id || "");
-
-      const { data: receivedMessages } = await supabase
-        .from("messages")
-        .select("id, recipient_ids")
-        .filter("recipient_ids", "cs", `{${user?.id}}`);
-
-      const { data: unreadMessages } = await supabase
-        .from("messages")
-        .select("id, recipient_ids, read")
-        .filter("recipient_ids", "cs", `{${user?.id}}`)
-        .eq("read", false);
-
-      return {
-        sent: sentMessages?.length || 0,
-        received: receivedMessages?.length || 0,
-        unread: unreadMessages?.length || 0,
-        total: (sentMessages?.length || 0) + (receivedMessages?.length || 0),
-      };
+      return fetchMessageStats();
     },
     enabled: !!user?.id,
   });
@@ -54,7 +34,7 @@ export default function MessageStats() {
     {
       title: "Received",
       value: stats?.received || 0,
-      icon: Inbox,
+      icon: InboxIcon,
       color: "text-purple-500",
     },
     {

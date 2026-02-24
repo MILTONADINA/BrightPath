@@ -82,8 +82,8 @@ export class TvetService {
     data: Prisma.competency_assessmentsUncheckedCreateInput,
   ) {
     // Determine overall result
-    const theoryResult = data.theory_result as string;
-    const practicalResult = data.practical_result as string;
+    const theoryResult = data.theory_result;
+    const practicalResult = data.practical_result;
 
     let overallResult = 'not_yet_competent';
     if (theoryResult === 'competent' && practicalResult === 'competent') {
@@ -136,7 +136,7 @@ export class TvetService {
     data: Prisma.competency_assessmentsUncheckedUpdateInput,
   ) {
     // Recalculate overall result if theory or practical changed
-    let overallResult = undefined;
+    let overallResult: string | undefined = undefined;
     if (data.theory_result || data.practical_result) {
       const current = await this.prisma.competency_assessments.findUnique({
         where: { id },

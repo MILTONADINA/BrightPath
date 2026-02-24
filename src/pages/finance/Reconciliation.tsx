@@ -41,42 +41,17 @@ import {
 import { PageHeader } from "@/components/shared/PageHeader";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { useAuth } from "@/contexts/AuthContext";
-import { supabase } from "@/integrations/supabase/client";
+import {
+  fetchUnmatchedPayments,
+  fetchUnpaidInvoices,
+  fetchStudentInvoicesForMatch,
+  matchPaymentToInvoice,
+  autoMatchPayments,
+} from "@/lib/api/finance";
+import type { UnmatchedPayment, UnpaidInvoice } from "@/lib/api/finance";
 import { formatCurrency } from "@/lib/utils";
 import { toast } from "sonner";
 import { format } from "date-fns";
-
-interface UnmatchedPayment {
-  id: string;
-  receipt_number: string;
-  amount: number;
-  payment_date: string;
-  payment_method: string;
-  payment_reference: string | null;
-  status: string;
-  student_id: string;
-  students?: {
-    first_name: string;
-    last_name: string;
-    admission_number: string;
-  } | null;
-}
-
-interface UnpaidInvoice {
-  id: string;
-  invoice_number: string;
-  total_amount: number;
-  amount_paid: number | null;
-  balance: number | null;
-  due_date: string;
-  status: string;
-  student_id: string;
-  students?: {
-    first_name: string;
-    last_name: string;
-    admission_number: string;
-  } | null;
-}
 
 const Reconciliation = () => {
   const { profile } = useAuth();
@@ -89,122 +64,28 @@ const Reconciliation = () => {
   // Fetch unmatched payments (invoice_id is null)
   const { data: unmatchedPayments, isLoading: paymentsLoading } = useQuery({
     queryKey: ["unmatched-payments", profile?.tenant_id],
-    queryFn: async () => {
-      if (!profile?.tenant_id) return [];
-
-      const { data, error } = await supabase
-        .from("payments")
-        .select(`
-          id,
-          receipt_number,
-          amount,
-          payment_date,
-          payment_method,
-          payment_reference,
-          status,
-          student_id,
-          students(first_name, last_name, admission_number)
-        `)
-        .eq("tenant_id", profile.tenant_id)
-        .is("invoice_id", null)
-        .eq("status", "completed")
-        .order("payment_date", { ascending: false });
-
-      if (error) throw error;
-      return (data || []) as UnmatchedPayment[];
-    },
+    queryFn: () => fetchUnmatchedPayments(profile?.tenant_id),
     enabled: !!profile?.tenant_id,
   });
 
   // Fetch unpaid invoices (balance > 0)
   const { data: unpaidInvoices, isLoading: invoicesLoading } = useQuery({
     queryKey: ["unpaid-invoices", profile?.tenant_id],
-    queryFn: async () => {
-      if (!profile?.tenant_id) return [];
-
-      const { data, error } = await supabase
-        .from("invoices")
-        .select(`
-          id,
-          invoice_number,
-          total_amount,
-          amount_paid,
-          balance,
-          due_date,
-          status,
-          student_id,
-          students(first_name, last_name, admission_number)
-        `)
-        .eq("tenant_id", profile.tenant_id)
-        .neq("status", "paid")
-        .gt("balance", 0)
-        .order("due_date", { ascending: true });
-
-      if (error) throw error;
-      return (data || []) as UnpaidInvoice[];
-    },
+    queryFn: () => fetchUnpaidInvoices(profile?.tenant_id),
     enabled: !!profile?.tenant_id,
   });
 
   // For matching: get invoices for the selected payment's student
   const { data: studentInvoices } = useQuery({
     queryKey: ["student-invoices-for-match", selectedPayment?.student_id, profile?.tenant_id],
-    queryFn: async () => {
-      if (!profile?.tenant_id || !selectedPayment?.student_id) return [];
-
-      const { data, error } = await supabase
-        .from("invoices")
-        .select("id, invoice_number, total_amount, balance, due_date")
-        .eq("tenant_id", profile.tenant_id)
-        .eq("student_id", selectedPayment.student_id)
-        .neq("status", "paid")
-        .gt("balance", 0)
-        .order("due_date", { ascending: true });
-
-      if (error) throw error;
-      return data || [];
-    },
+    queryFn: () => fetchStudentInvoicesForMatch(selectedPayment!.student_id),
     enabled: !!profile?.tenant_id && !!selectedPayment?.student_id,
   });
 
   // Match payment to invoice mutation
   const matchMutation = useMutation({
     mutationFn: async ({ paymentId, invoiceId }: { paymentId: string; invoiceId: string }) => {
-      if (!profile?.tenant_id) throw new Error("Not authenticated");
-
-      // Get payment amount
-      const payment = unmatchedPayments?.find(p => p.id === paymentId);
-      if (!payment) throw new Error("Payment not found");
-
-      // Get invoice
-      const invoice = studentInvoices?.find(i => i.id === invoiceId);
-      if (!invoice) throw new Error("Invoice not found");
-
-      // Update payment with invoice_id
-      const { error: paymentError } = await supabase
-        .from("payments")
-        .update({ invoice_id: invoiceId })
-        .eq("id", paymentId)
-        .eq("tenant_id", profile.tenant_id);
-
-      if (paymentError) throw paymentError;
-
-      // Update invoice balance
-      const newAmountPaid = (invoice.amount_paid || 0) + payment.amount;
-      const newBalance = invoice.total_amount - newAmountPaid;
-      const newStatus = newBalance <= 0 ? "paid" : "partial";
-
-      const { error: invoiceError } = await supabase
-        .from("invoices")
-        .update({
-          amount_paid: newAmountPaid,
-          balance: Math.max(0, newBalance),
-          status: newStatus,
-        })
-        .eq("id", invoiceId)
-        .eq("tenant_id", profile.tenant_id);
-
-      if (invoiceError) throw invoiceError;
+      await matchPaymentToInvoice(paymentId, invoiceId);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["unmatched-payments"] });
@@ -221,50 +102,7 @@ const Reconciliation = () => {
 
   // Auto-match mutation
   const autoMatchMutation = useMutation({
-    mutationFn: async () => {
-      if (!profile?.tenant_id) throw new Error("Not authenticated");
-      if (!unmatchedPayments || !unpaidInvoices) return { matched: 0 };
-
-      let matchedCount = 0;
-
-      for (const payment of unmatchedPayments) {
-        // Find matching invoice for same student with exact or higher balance
-        const matchingInvoice = unpaidInvoices.find(
-          i => i.student_id === payment.student_id &&
-            (i.balance || 0) >= payment.amount
-        );
-
-        if (matchingInvoice) {
-          // Update payment
-          const { error: paymentError } = await supabase
-            .from("payments")
-            .update({ invoice_id: matchingInvoice.id })
-            .eq("id", payment.id)
-            .eq("tenant_id", profile.tenant_id);
-
-          if (paymentError) continue;
-
-          // Update invoice
-          const newAmountPaid = (matchingInvoice.amount_paid || 0) + payment.amount;
-          const newBalance = matchingInvoice.total_amount - newAmountPaid;
-          const newStatus = newBalance <= 0 ? "paid" : "partial";
-
-          await supabase
-            .from("invoices")
-            .update({
-              amount_paid: newAmountPaid,
-              balance: Math.max(0, newBalance),
-              status: newStatus,
-            })
-            .eq("id", matchingInvoice.id)
-            .eq("tenant_id", profile.tenant_id);
-
-          matchedCount++;
-        }
-      }
-
-      return { matched: matchedCount };
-    },
+    mutationFn: () => autoMatchPayments(profile?.tenant_id),
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ["unmatched-payments"] });
       queryClient.invalidateQueries({ queryKey: ["unpaid-invoices"] });

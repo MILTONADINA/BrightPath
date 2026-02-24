@@ -19,7 +19,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useToast } from "@/hooks/useToast";
-import { backendApi } from "@/lib/backend-api";
+import { rejectAssessmentWithNotification } from "@/lib/api/grades";
 import { useQueryClient } from "@tanstack/react-query";
 
 interface GradeRejectionDialogProps {
@@ -52,36 +52,7 @@ export function GradeRejectionDialog({
 
     setIsSubmitting(true);
     try {
-      // Update assessment status to rejected
-      const { error: updateError } = await supabase
-        .from("assessments")
-        .update({
-          workflow_status: "rejected",
-          metadata: {
-            rejection_reason: reason,
-            rejected_at: new Date().toISOString(),
-          },
-        })
-        .eq("id", assessmentId);
-
-      if (updateError) throw updateError;
-
-      // Create notification for teacher
-      const { data: assessment } = await supabase
-        .from("assessments")
-        .select("created_by, tenant_id")
-        .eq("id", assessmentId)
-        .single();
-
-      if (assessment?.created_by) {
-        // Use backend API for notification
-        await backendApi.post("/notifications", {
-          recipientId: assessment.created_by,
-          subject: "Grades Rejected",
-          body: `Your grades for assessment have been rejected. Reason: ${reason}`,
-          channel: "email",
-        });
-      }
+      await rejectAssessmentWithNotification(assessmentId, reason);
 
       queryClient.invalidateQueries({ queryKey: ["assessments"] });
       queryClient.invalidateQueries({ queryKey: ["grades"] });

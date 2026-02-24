@@ -8,13 +8,31 @@ import HowToRegIcon from "@mui/icons-material/HowToReg";
 import MailIcon from "@mui/icons-material/Mail";
 import PhoneIcon from "@mui/icons-material/Phone";
 import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { fetchDepartmentStaffMembers } from "@/lib/api/hod";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+
+interface StaffProfile {
+  avatar_url?: string | null;
+  full_name?: string | null;
+  email?: string | null;
+  phone?: string | null;
+}
+
+interface StaffRecord {
+  id: string;
+  employee_number?: string | null;
+  profile: StaffProfile;
+}
+
+interface DepartmentStaffMember {
+  staff: StaffRecord;
+  is_primary?: boolean;
+}
 
 export default function DepartmentStaff() {
   const { data: department, isLoading: deptLoading } = useHODDepartment();
@@ -23,28 +41,7 @@ export default function DepartmentStaff() {
     queryKey: ["department-staff", department?.id],
     queryFn: async () => {
       if (!department?.id) return [];
-
-      const { data, error } = await supabase
-        .from("staff_departments")
-        .select(`
-          is_primary,
-          staff:staff_id(
-            id,
-            employee_number,
-            hire_date,
-            profile:profile_id(
-              id,
-              full_name,
-              email,
-              phone,
-              avatar_url
-            )
-          )
-        `)
-        .eq("department_id", department.id);
-
-      if (error) throw error;
-      return data || [];
+      return fetchDepartmentStaffMembers(department.id);
     },
     enabled: !!department?.id,
   });
@@ -72,19 +69,19 @@ export default function DepartmentStaff() {
       />
 
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-        {staff?.map((member: unknown) => (
+        {staff?.map((member: DepartmentStaffMember) => (
           <Card key={member.staff.id}>
             <CardHeader className="pb-3">
               <div className="flex items-center gap-3">
                 <Avatar>
-                  <AvatarImage src={member.staff.profile.avatar_url} />
+                  <AvatarImage src={member.staff.profile.avatar_url ?? undefined} />
                   <AvatarFallback>
-                    {member.staff.profile.full_name.split(' ').map((n: string) => n[0]).join('')}
+                    {member.staff.profile.full_name?.split(' ').map((n: string) => n[0]).join('') ?? '?'}
                   </AvatarFallback>
                 </Avatar>
                 <div className="flex-1">
-                  <CardTitle className="text-base">{member.staff.profile.full_name}</CardTitle>
-                  <p className="text-xs text-muted-foreground">{member.staff.employee_number}</p>
+                  <CardTitle className="text-base">{member.staff.profile.full_name ?? 'Unknown'}</CardTitle>
+                  <p className="text-xs text-muted-foreground">{member.staff.employee_number ?? '-'}</p>
                 </div>
                 {member.is_primary && (
                   <Badge variant="secondary" className="text-xs">
@@ -111,7 +108,7 @@ export default function DepartmentStaff() {
           </Card>
         ))}
 
-        {!staff || staff.length === 0 && (
+        {(!staff || staff.length === 0) && (
           <Card className="col-span-full">
             <CardContent className="py-8 text-center text-muted-foreground">
               No staff members assigned to this department yet

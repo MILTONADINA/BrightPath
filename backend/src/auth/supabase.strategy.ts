@@ -17,6 +17,13 @@ export class SupabaseStrategy extends PassportStrategy(Strategy) {
   constructor() {
     const jwtSecret = process.env.SUPABASE_JWT_SECRET;
 
+    if (!jwtSecret && process.env.NODE_ENV === 'production') {
+      throw new Error(
+        'SUPABASE_JWT_SECRET is required in production. ' +
+          'Find it in Supabase Dashboard: Settings > API > JWT Secret',
+      );
+    }
+
     if (!jwtSecret) {
       console.warn(
         '[Auth] SUPABASE_JWT_SECRET not set! ' +
@@ -27,7 +34,7 @@ export class SupabaseStrategy extends PassportStrategy(Strategy) {
     super({
       jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
       ignoreExpiration: false,
-      secretOrKey: jwtSecret || 'MISSING_JWT_SECRET',
+      secretOrKey: jwtSecret || 'dev-only-insecure-fallback',
     });
   }
 

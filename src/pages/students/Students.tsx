@@ -48,7 +48,8 @@ const Students = () => {
   const { profile } = useAuth();
 
   // Fetch students to check if empty
-  const { students, isLoading, error } = useStudents();
+  const { data: studentsData, isLoading, error } = useStudents();
+  const students = studentsData?.data || [];
   const studentsCount = students?.length || 0;
 
   // Keyboard shortcuts (desktop only)

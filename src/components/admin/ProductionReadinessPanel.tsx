@@ -22,6 +22,7 @@ import { useToast } from "@/hooks/useToast";
 import { DeploymentReadinessPanel } from "./DeploymentReadinessPanel";
 import { getErrorMessage } from "@/lib/error-utils";
 import { downloadBlob } from "@/lib/utils/download";
+import { Rocket } from "lucide-react";
 
 export function ProductionReadinessPanel() {
   return (

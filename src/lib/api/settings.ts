@@ -416,10 +416,8 @@ export async function fetchCountries(): Promise<CountryPreset[]> {
 
 
 // ============================================================================
-// SYSTEM SETTINGS (Direct DB Access - Temporary)
+// SYSTEM SETTINGS
 // ============================================================================
-
-import { supabase } from "@/integrations/supabase/client";
 
 /**
  * Upsert a system setting.
@@ -429,13 +427,572 @@ export async function upsertSystemSetting(
   key: string,
   value: Record<string, unknown>
 ): Promise<void> {
-  const { error } = await supabase
-    .from("system_settings")
-    .upsert({
-      setting_key: key,
-      setting_value: value,
-      tenant_id: tenantId,
-    } as unknown as { setting_key: string; setting_value: unknown; tenant_id: string });
+  await backendApi.post('/settings/system', {
+    tenant_id: tenantId,
+    setting_key: key,
+    setting_value: value,
+  });
+}
 
-  if (error) throw error;
+// ============================================================================
+// SCHOOL SETTINGS (update)
+// ============================================================================
+
+export async function updateSchool(
+  schoolId: string,
+  data: Record<string, unknown>
+): Promise<void> {
+  await backendApi.patch(`/organization/schools/${schoolId}`, data);
+}
+
+// ============================================================================
+// USER PROFILE UPDATE (settings)
+// ============================================================================
+
+export async function updateUserProfile(
+  updates: Record<string, unknown>
+): Promise<void> {
+  await backendApi.patch('/users/me/profile', updates);
+}
+
+// ============================================================================
+// ACTIVITIES / AUDIT LOGS (for AuditLogViewer)
+// ============================================================================
+
+export interface ActivityLog {
+  id: string;
+  tenant_id: string;
+  user_id: string;
+  entity_type: string;
+  entity_id: string;
+  action: string;
+  metadata: unknown;
+  created_at: string;
+}
+
+export async function fetchActivities(params: {
+  entityType?: string;
+  action?: string;
+  dateFrom?: string;
+  dateTo?: string;
+  limit?: number;
+}): Promise<ActivityLog[]> {
+  const { data } = await backendApi.get<ActivityLog[]>('/settings/activities', {
+    params,
+  });
+  return data;
+}
+
+// ============================================================================
+// PLAN INSTANCES (for PlanSettings)
+// ============================================================================
+
+export interface PlanInstance {
+  id: string;
+  tenant_id: string;
+  status: string;
+  cadence: string;
+  monthly_price: number;
+  annual_price?: number;
+  start_date: string;
+  end_date?: string;
+  template_snapshot?: Record<string, unknown>;
+  template?: { name?: string };
+}
+
+export async function fetchActivePlanInstance(): Promise<PlanInstance | null> {
+  try {
+    const { data } = await backendApi.get<PlanInstance | null>('/billing/tenant-plans/active');
+    return data;
+  } catch {
+    return null;
+  }
+}
+
+// ============================================================================
+// SSO SETTINGS
+// ============================================================================
+
+export interface SsoSettings {
+  id?: string;
+  tenant_id: string;
+  provider_type: 'oauth' | 'saml';
+  provider?: string;
+  client_id?: string;
+  client_secret?: string;
+  redirect_uri?: string;
+  entity_id?: string;
+  sso_url?: string;
+  certificate?: string;
+  attribute_mapping?: Record<string, unknown>;
+  is_enabled: boolean;
+  updated_at?: string;
+}
+
+export async function fetchSsoSettings(): Promise<SsoSettings | null> {
+  try {
+    const { data } = await backendApi.get<SsoSettings | null>('/settings/integrations/sso');
+    return data;
+  } catch {
+    return null;
+  }
+}
+
+export async function upsertSsoSettings(
+  input: Partial<SsoSettings>
+): Promise<SsoSettings> {
+  const { data } = await backendApi.post<SsoSettings>('/settings/integrations/sso', input);
+  return data;
+}
+
+// ============================================================================
+// EMAIL SETTINGS
+// ============================================================================
+
+export interface EmailSettings {
+  id?: string;
+  tenant_id: string;
+  provider: string;
+  smtp_host?: string;
+  smtp_port?: number;
+  smtp_username?: string;
+  smtp_password?: string;
+  from_email?: string;
+  from_name?: string;
+  use_tls?: boolean;
+  use_ssl?: boolean;
+  is_enabled: boolean;
+}
+
+export async function fetchEmailSettings(): Promise<EmailSettings | null> {
+  try {
+    const { data } = await backendApi.get<EmailSettings | null>('/settings/integrations/email');
+    return data;
+  } catch {
+    return null;
+  }
+}
+
+export async function upsertEmailSettings(
+  input: Partial<EmailSettings>
+): Promise<EmailSettings> {
+  const { data } = await backendApi.post<EmailSettings>('/settings/integrations/email', input);
+  return data;
+}
+
+export async function testEmailConnection(
+  config: Record<string, unknown>
+): Promise<{ success: boolean; message?: string }> {
+  const { data } = await backendApi.post<{ success: boolean; message?: string }>(
+    '/settings/integrations/email/test',
+    config
+  );
+  return data;
+}
+
+// ============================================================================
+// EXTENDED WHATSAPP SETTINGS (dialog-level fields)
+// ============================================================================
+
+export interface WhatsappDialogSettings {
+  id?: string;
+  tenant_id?: string;
+  phone_number_id?: string;
+  business_account_id?: string;
+  access_token?: string;
+  webhook_verify_token?: string;
+  is_enabled?: boolean;
+  is_sandbox?: boolean;
+}
+
+export async function fetchWhatsappDialogSettings(): Promise<WhatsappDialogSettings | null> {
+  try {
+    const { data } = await backendApi.get<WhatsappDialogSettings | null>('/settings/integrations/whatsapp');
+    return data;
+  } catch {
+    return null;
+  }
+}
+
+export async function upsertWhatsappDialogSettings(
+  input: Partial<WhatsappDialogSettings>
+): Promise<WhatsappDialogSettings> {
+  const { data } = await backendApi.post<WhatsappDialogSettings>(
+    '/settings/integrations/whatsapp',
+    input
+  );
+  return data;
+}
+
+export async function testWhatsappConnection(
+  config: Record<string, unknown>
+): Promise<{ success: boolean; error?: string }> {
+  const { data } = await backendApi.post<{ success: boolean; error?: string }>(
+    '/settings/integrations/whatsapp/test',
+    config
+  );
+  return data;
+}
+
+// ============================================================================
+// EXTENDED SMS SETTINGS (dialog-level fields)
+// ============================================================================
+
+export interface SmsDialogSettings {
+  id?: string;
+  tenant_id?: string;
+  provider: string;
+  api_key?: string;
+  username?: string;
+  sender_id?: string;
+  account_sid?: string;
+  auth_token?: string;
+  is_enabled?: boolean;
+  is_sandbox?: boolean;
+}
+
+export async function fetchSmsDialogSettings(): Promise<SmsDialogSettings | null> {
+  try {
+    const { data } = await backendApi.get<SmsDialogSettings | null>('/settings/integrations/sms');
+    return data;
+  } catch {
+    return null;
+  }
+}
+
+export async function upsertSmsDialogSettings(
+  input: Partial<SmsDialogSettings>
+): Promise<SmsDialogSettings> {
+  const { data } = await backendApi.post<SmsDialogSettings>(
+    '/settings/integrations/sms',
+    input
+  );
+  return data;
+}
+
+export async function testSmsConnection(
+  config: Record<string, unknown>
+): Promise<{ success: boolean; error?: string }> {
+  const { data } = await backendApi.post<{ success: boolean; error?: string }>(
+    '/settings/integrations/sms/test',
+    config
+  );
+  return data;
+}
+
+// ============================================================================
+// PAYMENT GATEWAYS
+// ============================================================================
+
+export interface PaymentGatewayConfig {
+  id?: string;
+  tenant_id?: string;
+  provider: string;
+  config?: Record<string, unknown>;
+  is_active?: boolean;
+  is_test_mode?: boolean;
+  created_at?: string;
+  updated_at?: string;
+}
+
+export async function fetchPaymentGateway(
+  provider: string
+): Promise<PaymentGatewayConfig | null> {
+  try {
+    const { data } = await backendApi.get<PaymentGatewayConfig | null>(
+      '/settings/integrations/payment-gateways',
+      { params: { provider } }
+    );
+    return data;
+  } catch {
+    return null;
+  }
+}
+
+export async function upsertPaymentGateway(
+  input: Partial<PaymentGatewayConfig>
+): Promise<PaymentGatewayConfig> {
+  const { data } = await backendApi.post<PaymentGatewayConfig>(
+    '/settings/integrations/payment-gateways',
+    input
+  );
+  return data;
+}
+
+// ============================================================================
+// AI SETTINGS (for AISettings page)
+// ============================================================================
+
+export interface AISettingsDetailed {
+  id?: string;
+  tenant_id?: string;
+  summaries_enabled?: boolean;
+  templates_enabled?: boolean;
+  heuristics_enabled?: boolean;
+  ocr_enabled?: boolean;
+  speech_enabled?: boolean;
+  study_aids_enabled?: boolean;
+  student_privacy_mode?: boolean;
+  default_tts_language?: string;
+  default_stt_language?: string;
+  created_at?: string;
+  updated_at?: string;
+}
+
+export async function fetchAISettingsDetailed(): Promise<AISettingsDetailed | null> {
+  try {
+    const { data } = await backendApi.get<AISettingsDetailed | null>('/settings/ai/detailed');
+    return data;
+  } catch {
+    return null;
+  }
+}
+
+export async function upsertAISettingsDetailed(
+  input: Partial<AISettingsDetailed>
+): Promise<AISettingsDetailed> {
+  const { data } = await backendApi.post<AISettingsDetailed>('/settings/ai/detailed', input);
+  return data;
+}
+
+export async function updateAISettingsDetailed(
+  updates: Partial<AISettingsDetailed>
+): Promise<void> {
+  await backendApi.patch('/settings/ai/detailed', updates);
+}
+
+// ============================================================================
+// ADMISSION NUMBER FORMATS
+// ============================================================================
+
+export interface AdmissionNumberFormat {
+  id?: string;
+  tenant_id?: string;
+  format_pattern: string;
+  counter_start?: number;
+  counter_current?: number;
+  level_prefix?: string;
+  created_at?: string;
+  updated_at?: string;
+}
+
+export async function fetchAdmissionNumberFormat(): Promise<AdmissionNumberFormat | null> {
+  try {
+    const { data } = await backendApi.get<AdmissionNumberFormat | null>(
+      '/settings/admission-number-format'
+    );
+    return data;
+  } catch {
+    return null;
+  }
+}
+
+export async function upsertAdmissionNumberFormat(
+  input: Partial<AdmissionNumberFormat>
+): Promise<AdmissionNumberFormat> {
+  const { data } = await backendApi.post<AdmissionNumberFormat>(
+    '/settings/admission-number-format',
+    input
+  );
+  return data;
+}
+
+// ============================================================================
+// TWO-FACTOR AUTH
+// ============================================================================
+
+export interface TwoFactorSettings {
+  id?: string;
+  user_id?: string;
+  enabled: boolean;
+  secret?: string;
+  backup_codes?: string[];
+  created_at?: string;
+  updated_at?: string;
+}
+
+export async function fetchTwoFactorStatus(): Promise<TwoFactorSettings | null> {
+  try {
+    const { data } = await backendApi.get<TwoFactorSettings | null>('/security/2fa/status');
+    return data;
+  } catch {
+    return null;
+  }
+}
+
+export async function enableTwoFactor(): Promise<TwoFactorSettings> {
+  const { data } = await backendApi.post<TwoFactorSettings>('/security/2fa/enable');
+  return data;
+}
+
+export async function disableTwoFactor(): Promise<void> {
+  await backendApi.post('/security/2fa/disable');
+}
+
+// ============================================================================
+// COUNTRY PRESETS (for Integrations page)
+// ============================================================================
+
+export interface CountryPresetWithGateways {
+  id: string;
+  name: string;
+  payment_gateways?: Array<{
+    provider: string;
+    name: string;
+    is_active: boolean;
+    config?: unknown;
+  }>;
+}
+
+export async function fetchTenantCountryPreset(): Promise<CountryPresetWithGateways | null> {
+  try {
+    const { data } = await backendApi.get<CountryPresetWithGateways | null>(
+      '/settings/country-preset'
+    );
+    return data;
+  } catch {
+    return null;
+  }
+}
+
+// ============================================================================
+// ROLE DESCRIPTIONS
+// ============================================================================
+
+export interface RoleDescription {
+  role_key: string;
+  role_name: string;
+  description: string;
+  hierarchy_level: number;
+  permissions: string[];
+}
+
+export async function fetchRoleDescriptions(): Promise<RoleDescription[]> {
+  const { data } = await backendApi.get<RoleDescription[]>('/settings/role-descriptions');
+  return data;
+}
+
+// ============================================================================
+// COUNTRY PRESETS (for SetupWizard)
+// ============================================================================
+
+export interface CountryPresetDetailed {
+  id: string;
+  name: string;
+  currency: string;
+  grading_system?: unknown;
+  academic_structure?: unknown;
+}
+
+export async function fetchCountryPresetById(id: string): Promise<CountryPresetDetailed | null> {
+  try {
+    const { data } = await backendApi.get<CountryPresetDetailed>(`/settings/countries/${id}`);
+    return data;
+  } catch {
+    return null;
+  }
+}
+
+// ============================================================================
+// SIGNUP INTENTS
+// ============================================================================
+
+export interface SignupIntent {
+  id: string;
+  email: string;
+  full_name: string;
+  choice: 'standalone' | 'group';
+  token: string;
+  status: 'pending' | 'confirmed' | 'expired';
+  expires_at: string;
+  created_at: string;
+}
+
+export async function fetchSignupIntentByToken(token: string): Promise<SignupIntent | null> {
+  try {
+    const { data } = await backendApi.get<SignupIntent>(`/auth/signup-intents/${token}`);
+    return data;
+  } catch {
+    return null;
+  }
+}
+
+export async function fetchSignupIntentByEmail(email: string): Promise<SignupIntent | null> {
+  try {
+    const { data } = await backendApi.get<SignupIntent>('/auth/signup-intents', {
+      params: { email, status: 'pending' },
+    });
+    return data;
+  } catch {
+    return null;
+  }
+}
+
+export async function sendResumeSignupEmail(email: string): Promise<void> {
+  await backendApi.post('/auth/signup-intents/send-resume', { email });
+}
+
+// ============================================================================
+// ONBOARDING STATE (for SetupRequired)
+// ============================================================================
+
+export interface IncompleteOnboardingState {
+  current_step: number;
+  persona: string;
+  completed_at: string | null;
+}
+
+export async function fetchIncompleteOnboardingState(): Promise<IncompleteOnboardingState | null> {
+  try {
+    const { data } = await backendApi.get<IncompleteOnboardingState>('/onboarding/incomplete-state');
+    return data;
+  } catch {
+    return null;
+  }
+}
+
+// ============================================================================
+// TEACHER LIST (for admin timetable view)
+// ============================================================================
+
+export async function fetchTeachersList(): Promise<Array<{ id: string; full_name: string }>> {
+  const { data } = await backendApi.get<Array<{ id: string; full_name: string }>>('/staff/teachers');
+  return data || [];
+}
+
+// ============================================================================
+// ORG ADMIN - SCHOOLS WITH COUNTS
+// ============================================================================
+
+export interface OrgSchoolWithCounts {
+  id: string;
+  name: string;
+  status: string;
+  student_count: number;
+  staff_count: number;
+}
+
+export async function fetchOrgSchoolsWithCounts(): Promise<OrgSchoolWithCounts[]> {
+  const { data } = await backendApi.get<OrgSchoolWithCounts[]>('/organization/schools-with-counts');
+  return data || [];
+}
+
+// ============================================================================
+// COURSE UNIT IMPORT
+// ============================================================================
+
+export async function importCourseUnits(units: Array<{
+  course_code: string;
+  unit_code: string;
+  unit_name: string;
+  credits?: number;
+  description?: string;
+  order_number?: number;
+}>): Promise<{
+  successful: number;
+  failed: number;
+  errors: Array<{ row: number; field: string; message: string; value?: string }>;
+}> {
+  const { data } = await backendApi.post('/imports/course-units', { units });
+  return data;
 }

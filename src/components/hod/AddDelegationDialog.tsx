@@ -1,7 +1,10 @@
 import { useState } from "react";
 import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import {
+  fetchDepartmentStaffForDelegation,
+  createDelegationSimple,
+} from "@/lib/api/hod";
 import { useAuth } from "@/contexts/AuthContext";
 import {
   Dialog,
@@ -57,47 +60,10 @@ export function AddDelegationDialog({
 
   // Fetch department staff (excluding HOD)
   const { data: departmentStaff } = useQuery({
-    queryKey: ["department-staff", departmentId],
-    queryFn: async () => {
+    queryKey: ["department-staff-delegation", departmentId],
+    queryFn: () => {
       if (!departmentId) return [];
-
-      // Get staff in this department
-      const { data: staffDeptData, error: staffDeptError } = await supabase
-        .from("staff_departments")
-        .select("staff_id")
-        .eq("department_id", departmentId);
-
-      if (staffDeptError || !staffDeptData) return [];
-
-      const staffIds = staffDeptData.map((sd) => sd.staff_id);
-      if (staffIds.length === 0) return [];
-
-      // Get staff profiles
-      const { data: staffData, error: staffError } = await supabase
-        .from("staff")
-        .select("id, profile_id")
-        .in("id", staffIds);
-
-      if (staffError || !staffData) return [];
-
-      const profileIds = staffData
-        .map((s) => s.profile_id)
-        .filter((pid) => pid !== user?.id); // Exclude current user
-
-      if (profileIds.length === 0) return [];
-
-      // Get profiles
-      const { data: profilesData, error: profilesError } = await supabase
-        .from("profiles")
-        .select("id, full_name, email")
-        .in("id", profileIds);
-
-      if (profilesError) return [];
-
-      return profilesData?.map((p) => ({
-        user_id: p.id,
-        profiles: p,
-      }));
+      return fetchDepartmentStaffForDelegation(departmentId);
     },
     enabled: !!departmentId && open,
   });
@@ -108,27 +74,13 @@ export function AddDelegationDialog({
         throw new Error("Please select staff and permission");
       }
 
-      const insertData: Record<string, unknown> = {
-        department_id: departmentId,
-        delegator_id: user?.id,
-        delegate_id: selectedStaff,
+      await createDelegationSimple({
+        departmentId,
+        delegateId: selectedStaff,
         permission: selectedPermission,
+        expiresAt: expiresAt ? expiresAt.toISOString() : null,
         notes: notes || null,
-      };
-
-      if (profile?.tenant_id) {
-        insertData.tenant_id = profile.tenant_id;
-      }
-
-      if (expiresAt) {
-        insertData.expires_at = expiresAt.toISOString();
-      }
-
-      const { error } = await supabase
-        .from("department_delegations")
-        .insert([insertData]);
-
-      if (error) throw error;
+      });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["department-delegations"] });
@@ -173,7 +125,7 @@ export function AddDelegationDialog({
                 <SelectValue placeholder="Select staff member" />
               </SelectTrigger>
               <SelectContent>
-                {departmentStaff?.map((staff: unknown) => (
+                {departmentStaff?.map((staff) => (
                   <SelectItem key={staff.user_id} value={staff.user_id}>
                     {staff.profiles.full_name} ({staff.profiles.email})
                   </SelectItem>

@@ -20,8 +20,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
-import { supabase } from "@/integrations/supabase/client";
-import { invokeEdgeFunction } from "@/lib/services/edgeFunctionService";
+import { fetchWhatsappDialogSettings, upsertWhatsappDialogSettings, testWhatsappConnection } from "@/lib/api/settings";
 
 interface WhatsAppConfigDialogProps {
   open: boolean;
@@ -47,15 +46,7 @@ export function WhatsAppConfigDialog({ open, onOpenChange }: WhatsAppConfigDialo
     queryKey: ["whatsapp-settings", profile?.tenant_id],
     queryFn: async () => {
       if (!profile?.tenant_id) return null;
-
-      const { data, error } = await supabase
-        .from("whatsapp_settings")
-        .select("*")
-        .eq("tenant_id", profile.tenant_id)
-        .maybeSingle();
-
-      if (error && error.code !== "PGRST116") throw error;
-      return data;
+      return await fetchWhatsappDialogSettings();
     },
     enabled: open && !!profile?.tenant_id,
   });
@@ -81,26 +72,15 @@ export function WhatsAppConfigDialog({ open, onOpenChange }: WhatsAppConfigDialo
         throw new Error("Tenant information not found");
       }
 
-      const { error } = await supabase
-        .from("whatsapp_settings")
-        .upsert(
-          {
-            tenant_id: profile.tenant_id,
-            provider: "whatsapp_business",
-            phone_number_id: formData.phone_number_id.trim() || null,
-            business_account_id: formData.business_account_id.trim() || null,
-            access_token: formData.access_token.trim() || null,
-            webhook_verify_token: formData.webhook_verify_token.trim() || null,
-            is_enabled: formData.is_enabled,
-            is_sandbox: formData.is_sandbox,
-            updated_at: new Date().toISOString(),
-          },
-          {
-            onConflict: "tenant_id",
-          }
-        );
-
-      if (error) throw error;
+      await upsertWhatsappDialogSettings({
+        tenant_id: profile.tenant_id,
+        phone_number_id: formData.phone_number_id.trim() || undefined,
+        business_account_id: formData.business_account_id.trim() || undefined,
+        access_token: formData.access_token.trim() || undefined,
+        webhook_verify_token: formData.webhook_verify_token.trim() || undefined,
+        is_enabled: formData.is_enabled,
+        is_sandbox: formData.is_sandbox,
+      });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["whatsapp-settings"] });
@@ -124,7 +104,7 @@ export function WhatsAppConfigDialog({ open, onOpenChange }: WhatsAppConfigDialo
 
     setIsTesting(true);
     try {
-      const data = await invokeEdgeFunction<{ success: boolean; error?: string }>("test-whatsapp-connection", {
+      const data = await testWhatsappConnection({
         phone_number_id: formData.phone_number_id,
         access_token: formData.access_token,
         is_sandbox: formData.is_sandbox,

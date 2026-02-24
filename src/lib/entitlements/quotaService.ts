@@ -1,9 +1,10 @@
 /**
  * Quota Service
  * Manages usage counters and quota enforcement
+ * Migrated to use backend API instead of direct Supabase calls
  */
 
-import { supabase } from "@/integrations/supabase/client";
+import { backendApi } from "@/lib/api/backendApi";
 
 export interface QuotaStatus {
   allowed: boolean;
@@ -23,19 +24,16 @@ export async function checkQuotaAvailable(
   counterKey: string,
   increment: number = 1
 ): Promise<QuotaStatus> {
-  const { data, error } = await supabase.rpc("check_quota_available", {
-    p_tenant_id: tenantId,
-    p_counter_key: counterKey,
-    p_increment: increment
-  });
-
-  if (error) {
+  try {
+    const { data } = await backendApi.get<QuotaStatus>('/entitlements/quota/check', {
+      params: { counterKey, increment: String(increment) }
+    });
+    return data;
+  } catch (error) {
     const { prodConsole } = await import("@/lib/production-logger");
     prodConsole.error('Error checking quota:', error);
     throw error;
   }
-
-  return data as QuotaStatus;
 }
 
 /**
@@ -46,45 +44,15 @@ export async function incrementUsage(
   counterKey: string,
   incrementBy: number = 1
 ): Promise<void> {
-  // Get current period boundaries (monthly)
-  const now = new Date();
-  const periodStart = new Date(now.getFullYear(), now.getMonth(), 1);
-  const periodEnd = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59);
-
-  // Check if counter exists for this period
-  const { data: existing } = await supabase
-    .from("usage_counters")
-    .select('id, tenant_id, counter_key, count_value, period_start, period_end, created_at, updated_at')
-    .eq('tenant_id', tenantId)
-    .eq('counter_key', counterKey)
-    .gte('period_start', periodStart.toISOString())
-    .lte('period_end', periodEnd.toISOString())
-    .maybeSingle();
-
-  if (existing) {
-    // Update existing counter
-    const existingData = existing as { id: string; current_value: number };
-    const { error } = await supabase
-      .from("usage_counters")
-      .update({
-        current_value: existingData.current_value + incrementBy
-      })
-      .eq('id', existingData.id);
-
-    if (error) throw error;
-  } else {
-    // Create new counter for this period
-    const { error } = await supabase
-      .from("usage_counters")
-      .insert({
-        tenant_id: tenantId,
-        counter_key: counterKey,
-        period_start: periodStart.toISOString(),
-        period_end: periodEnd.toISOString(),
-        current_value: incrementBy
-      });
-
-    if (error) throw error;
+  try {
+    await backendApi.post('/entitlements/quota/increment', {
+      counterKey,
+      incrementBy
+    });
+  } catch (error) {
+    const { prodConsole } = await import("@/lib/production-logger");
+    prodConsole.error('Error incrementing usage:', error);
+    throw error;
   }
 }
 
@@ -95,27 +63,16 @@ export async function getCurrentUsage(
   tenantId: string,
   counterKey: string
 ): Promise<number> {
-  const now = new Date();
-  const periodStart = new Date(now.getFullYear(), now.getMonth(), 1);
-  const periodEnd = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59);
-
-  const { data, error } = await supabase
-    .from("usage_counters")
-    .select('current_value')
-    .eq('tenant_id', tenantId)
-    .eq('counter_key', counterKey)
-    .gte('period_start', periodStart.toISOString())
-    .lte('period_end', periodEnd.toISOString())
-    .maybeSingle();
-
-  if (error) {
+  try {
+    const { data } = await backendApi.get<{ usage: number }>('/entitlements/quota/usage', {
+      params: { counterKey }
+    });
+    return data.usage || 0;
+  } catch (error) {
     const { prodConsole } = await import("@/lib/production-logger");
     prodConsole.error('Error fetching usage:', error);
     return 0;
   }
-
-  const usageData = data as { current_value?: number } | null;
-  return usageData?.current_value || 0;
 }
 
 /**

@@ -41,9 +41,13 @@ export function StaffDirectoryTab({ initialRoleFilter = "all" }: StaffDirectoryT
   const [departmentFilter, setDepartmentFilter] = useState<string>("all");
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [editingStaff, setEditingStaff] = useState<StaffMember | null>(null);
-  const [deleteConfirmation, setDeleteConfirmation] = useState<{ open: boolean; id: string | null }>({ open: false, id: null });
+  const { data: allStaffResult, isLoading } = useStaff();
+  const [deleteConfirmation, setDeleteConfirmation] = useState<{ open: boolean; id?: string }>({
+    open: false,
+  });
+  // @ts-expect-error - Response structure mismatch in types vs runtime
+  const allStaff = allStaffResult?.data || allStaffResult || [];
 
-  const { data: allStaff, isLoading } = useStaff();
   const { data: departments } = useDepartments();
   const deleteMutation = useDeleteStaff();
 

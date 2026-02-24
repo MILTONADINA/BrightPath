@@ -9,10 +9,10 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/useToast";
 import { useAuth } from "@/contexts/AuthContext";
 import { resendInvitation, cancelInvitation } from "@/lib/api/invitations";
+import { fetchPendingInvitations } from "@/lib/api/staff";
 import {
   Table,
   TableBody,
@@ -33,16 +33,7 @@ export function PendingInvitationsTab() {
 
   const { data: invitations, isLoading } = useQuery({
     queryKey: ["staff-invitations"],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("user_invitations_v2")
-        .select("id, tenant_id, invited_by, username, display_name, email, phone, role, department_id, class_id, status, created_at, expires_at, accepted_at, tenant_note, temp_password")
-        .eq("status", "pending")
-        .order("created_at", { ascending: false });
-
-      if (error) throw error;
-      return data || [];
-    },
+    queryFn: () => fetchPendingInvitations(),
   });
 
   const resendMutation = useMutation({

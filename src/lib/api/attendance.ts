@@ -183,3 +183,70 @@ export async function fetchAttendanceTrends(
     });
     return data;
 }
+
+// ============================================================================
+// ATTENDANCE SESSION MANAGEMENT (direct DB replacement helpers)
+// ============================================================================
+
+export interface ClassSectionItem {
+    id: string;
+    name: string;
+}
+
+export interface CourseItem {
+    id: string;
+    name: string;
+}
+
+export async function fetchClassSectionsForAttendance(): Promise<ClassSectionItem[]> {
+    const { data } = await backendApi.get<ClassSectionItem[]>('/classes/sections');
+    return data;
+}
+
+export async function fetchCoursesForAttendance(): Promise<CourseItem[]> {
+    const { data } = await backendApi.get<CourseItem[]>('/academic/courses');
+    return data;
+}
+
+export interface CreateAttendanceSessionInput {
+    class_section_id: string;
+    course_id?: string | null;
+    date: string;
+    session_type?: string;
+}
+
+export interface AttendanceSession {
+    id: string;
+    date: string;
+    session_type: string | null;
+    created_at: string;
+    class_sections?: { id: string; name: string } | null;
+    courses?: { id: string; name: string } | null;
+    profiles?: { full_name: string | null } | null;
+    attendance_records?: { status: string }[];
+}
+
+export async function createAttendanceSession(input: CreateAttendanceSessionInput): Promise<AttendanceSession> {
+    const { data } = await backendApi.post<AttendanceSession>('/attendance/sessions', input);
+    return data;
+}
+
+export interface AttendanceSummaryData {
+    totalRecords: number;
+    totalPresent: number;
+    totalAbsent: number;
+    totalLate: number;
+    attendanceRate: number;
+}
+
+export async function fetchAttendanceWeeklySummary(): Promise<AttendanceSummaryData> {
+    const { data } = await backendApi.get<AttendanceSummaryData>('/attendance/summary/weekly');
+    return data;
+}
+
+export async function fetchAttendanceSessions(limit = 20): Promise<AttendanceSession[]> {
+    const { data } = await backendApi.get<AttendanceSession[]>('/attendance/sessions', {
+        params: { limit },
+    });
+    return data;
+}

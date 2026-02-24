@@ -107,10 +107,23 @@ export function useOnboardingStatus() {
 
       if (onboardingState) {
         // They have incomplete onboarding - redirect to appropriate flow
-        const redirectPath =
-          onboardingState.persona === "school_admin"
-            ? "/onboarding/school-admin"
-            : "/onboarding/user";
+        // Map database persona values to valid onboarding routes
+        const personaToRoute: Record<string, string> = {
+          'school_admin': '/onboarding/school-admin',
+          'school-admin': '/onboarding/school-admin',
+          'end_user': '/onboarding/end-user',
+          'end-user': '/onboarding/end-user',
+          'user': '/onboarding/end-user',           // 'user' persona maps to end-user route
+          'teacher': '/onboarding/end-user',
+          'student': '/onboarding/end-user',
+          'parent': '/onboarding/end-user',
+          'owner': '/onboarding/school-admin',       // owners use school-admin flow
+          'admin': '/onboarding/school-admin',       // admins use school-admin flow
+          'platform_admin': '/onboarding/school-admin',
+        };
+        
+        const persona = onboardingState.persona || 'school_admin';
+        const redirectPath = personaToRoute[persona] || '/onboarding/school-admin';
 
         setStatus({
           isLoading: false,
@@ -136,7 +149,7 @@ export function useOnboardingStatus() {
       setStatus({
         isLoading: false,
         isComplete: !!completedOnboarding,
-        persona: (completedOnboarding?.persona as OnboardingPersona) || null,
+        persona: null,  // completedOnboarding is boolean, no persona property
         shouldRedirect: false,
         redirectPath: null,
       });

@@ -10,7 +10,7 @@ export class CoursesService {
     userId: string,
     data: Prisma.coursesUncheckedCreateInput & { program_id?: string },
   ) {
-    const user = await this.prisma.public_users.findUnique({
+    const user = await this.prisma.profiles.findUnique({
       where: { id: userId },
       select: { tenant_id: true },
     });
@@ -46,7 +46,7 @@ export class CoursesService {
   }
 
   async findAll(userId: string, programId?: string) {
-    const user = await this.prisma.public_users.findUnique({
+    const user = await this.prisma.profiles.findUnique({
       where: { id: userId },
       select: { tenant_id: true },
     });

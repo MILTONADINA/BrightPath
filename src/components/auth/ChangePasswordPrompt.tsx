@@ -7,8 +7,8 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/useToast";
 import { PasswordInput } from "@/components/auth/PasswordInput";
-import { updatePassword, getUser } from "@/lib/auth/authService";
-import { supabase } from "@/integrations/supabase/client";
+import { updatePassword } from "@/lib/auth/authService";
+import { markPasswordChanged } from "@/lib/api/profile";
 
 export function ChangePasswordPrompt() {
   const navigate = useNavigate();
@@ -56,18 +56,7 @@ export function ChangePasswordPrompt() {
       await updatePassword(newPassword);
 
       // Update profile to mark password as changed
-      const user = await getUser();
-      if (!user?.id) throw new Error("User not found");
-
-      const { error: profileError } = await supabase
-        .from('profiles')
-        .update({
-          must_change_password: false,
-          password_changed_at: new Date().toISOString()
-        })
-        .eq('id', user.id);
-
-      if (profileError) throw profileError;
+      await markPasswordChanged();
 
       // SECURITY: Explicit password memory clearing (defense in depth)
       setNewPassword("");

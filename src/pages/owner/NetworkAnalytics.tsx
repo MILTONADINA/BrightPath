@@ -17,7 +17,6 @@ import ShareIcon from "@mui/icons-material/Share";
 import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/contexts/AuthContext";
-import { supabase } from "@/integrations/supabase/client";
 import {
   Card,
   CardContent,
@@ -50,38 +49,16 @@ import { format } from "date-fns";
 import { toast } from "sonner";
 import { createWorkbook, downloadWorkbook } from "@/lib/excel-utils";
 import { prodConsole } from "@/lib/production-logger";
-
-interface SchoolComparison {
-  school_id: string;
-  school_name: string;
-  student_count: number;
-  staff_count: number;
-  total_revenue: number;
-  collection_rate: number;
-  attendance_rate: number;
-  avg_gpa: number;
-  active_plan: string | null;
-}
-
-interface AggregatedReport {
-  total_schools: number;
-  total_students: number;
-  total_staff: number;
-  total_revenue: number;
-  avg_collection_rate: number;
-  avg_attendance_rate: number;
-  avg_gpa: number;
-  enrollment_trend: Array<{ month: string; count: number }>;
-  revenue_trend: Array<{ month: string; amount: number }>;
-}
-
-interface SharedResource {
-  resource_type: string;
-  resource_name: string;
-  shared_by: string;
-  shared_with: string[];
-  created_at: string;
-}
+import {
+  fetchOwnerContext,
+  fetchSchoolComparison,
+  fetchAggregatedReport,
+  fetchSharedResources,
+  fetchSchoolsDirectoryList,
+  type SchoolComparisonData,
+  type AggregatedReportData,
+  type SharedResourceData,
+} from "@/lib/api/owner";
 
 export default function NetworkAnalytics() {
   const { user } = useAuth();
@@ -91,35 +68,33 @@ export default function NetworkAnalytics() {
   });
   const [selectedSchools, setSelectedSchools] = useState<string[]>([]);
 
-  // Get organization ID
-  const { data: organizationData } = useQuery({
+  // Get organization context
+  const { data: ownerContext } = useQuery({
     queryKey: ["owner-organization", user?.id],
     queryFn: async () => {
-      if (!user?.id) return null;
-      const { data } = await supabase
-        .from("org_users")
-        .select("organization_id, organizations(name)")
-        .eq("user_id", user.id)
-        .eq("role", "owner")
-        .maybeSingle();
-      return data;
+      try {
+        return await fetchOwnerContext();
+      } catch (error) {
+        toast.error("Failed to load organization context");
+        return null;
+      }
     },
     enabled: !!user?.id,
   });
 
-  const organizationId = organizationData?.organization_id;
+  const organizationId = ownerContext?.organization_id;
 
-  // Get all schools in organization
+  // Get all schools in organization (for display in shared resources tab)
   const { data: schools } = useQuery({
     queryKey: ["organization-schools", organizationId],
     queryFn: async () => {
-      if (!organizationId) return [];
-      const { data } = await supabase
-        .from("schools")
-        .select("id, name")
-        .eq("organization_id", organizationId)
-        .order("name");
-      return data || [];
+      try {
+        const list = await fetchSchoolsDirectoryList();
+        return list.map((s) => ({ id: s.id, name: s.name }));
+      } catch (error) {
+        console.warn("[NetworkAnalytics] Failed to load schools list:", error);
+        return [];
+      }
     },
     enabled: !!organizationId,
   });
@@ -127,114 +102,13 @@ export default function NetworkAnalytics() {
   // Inter-school comparison data
   const { data: schoolComparison, isLoading: comparisonLoading } = useQuery({
     queryKey: ["school-comparison", organizationId, dateRange],
-    queryFn: async (): Promise<SchoolComparison[]> => {
-      if (!organizationId || !schools) return [];
-
-      const comparisonData = await Promise.all(
-        schools.map(async (school) => {
-          // Get student count
-          const { count: studentCount } = await supabase
-            .from("students")
-            .select("*", { count: "exact", head: true })
-            .eq("school_id", school.id)
-            .eq("status", "active");
-
-          // Get staff count
-          const { count: staffCount } = await supabase
-            .from("staff")
-            .select("*", { count: "exact", head: true })
-            .eq("school_id", school.id)
-            .eq("status", "active");
-
-          // Get revenue and collection rate
-          const { data: invoices } = await supabase
-            .from("invoices")
-            .select("total_amount, paid_amount, status")
-            .eq("school_id", school.id)
-            .gte("created_at", dateRange.start)
-            .lte("created_at", dateRange.end);
-
-          const totalRevenue =
-            invoices?.reduce(
-              (sum, inv) => sum + Number(inv.paid_amount || 0),
-              0
-            ) || 0;
-          const totalInvoiced =
-            invoices?.reduce(
-              (sum, inv) => sum + Number(inv.total_amount || 0),
-              0
-            ) || 0;
-          const collectionRate =
-            totalInvoiced > 0 ? (totalRevenue / totalInvoiced) * 100 : 0;
-
-          // Get attendance rate
-          const { data: attendanceRecords } = await supabase
-            .from("attendance_records")
-            .select("status")
-            .eq("school_id", school.id)
-            .gte("created_at", dateRange.start)
-            .lte("created_at", dateRange.end);
-
-          const totalRecords = attendanceRecords?.length || 0;
-          const presentRecords =
-            attendanceRecords?.filter((r) => r.status === "present").length ||
-            0;
-          const attendanceRate =
-            totalRecords > 0 ? (presentRecords / totalRecords) * 100 : 0;
-
-          // Get average GPA
-          const { data: grades } = await supabase
-            .from("grades")
-            .select("score, assessments(total_marks)")
-            .eq("school_id", school.id)
-            .gte("created_at", dateRange.start)
-            .lte("created_at", dateRange.end);
-
-          const avgGpa =
-            grades && grades.length > 0
-              ? grades.reduce((sum, g) => {
-                  const score = Number(g.score) || 0;
-                  const total =
-                    Number(
-                      (g.assessments as { total_marks: number })?.total_marks
-                    ) || 100;
-                  return sum + (score / total) * 4; // Convert to 4.0 scale
-                }, 0) / grades.length
-              : 0;
-
-          // Get active plan
-          const { data: tenant } = await supabase
-            .from("tenants")
-            .select("id")
-            .eq("school_id", school.id)
-            .maybeSingle();
-
-          const { data: subscription } = tenant
-            ? await supabase
-                .from("tenant_subscription")
-                .select("plan_catalog(tier_name)")
-                .eq("tenant_id", tenant.id)
-                .eq("status", "active")
-                .maybeSingle()
-            : { data: null };
-
-          return {
-            school_id: school.id,
-            school_name: school.name,
-            student_count: studentCount || 0,
-            staff_count: staffCount || 0,
-            total_revenue: totalRevenue,
-            collection_rate: Math.round(collectionRate),
-            attendance_rate: Math.round(attendanceRate),
-            avg_gpa: Math.round(avgGpa * 100) / 100,
-            active_plan:
-              (subscription?.plan_catalog as { tier_name?: string } | null)
-                ?.tier_name || "Free",
-          };
-        })
-      );
-
-      return comparisonData;
+    queryFn: async (): Promise<SchoolComparisonData[]> => {
+      try {
+        return await fetchSchoolComparison(dateRange);
+      } catch (error) {
+        toast.error("Failed to load school comparison data");
+        return [];
+      }
     },
     enabled: !!organizationId && !!schools && schools.length > 0,
   });
@@ -242,8 +116,11 @@ export default function NetworkAnalytics() {
   // Aggregated reporting
   const { data: aggregatedReport, isLoading: reportLoading } = useQuery({
     queryKey: ["aggregated-report", organizationId, dateRange],
-    queryFn: async (): Promise<AggregatedReport> => {
-      if (!organizationId || !schools) {
+    queryFn: async (): Promise<AggregatedReportData> => {
+      try {
+        return await fetchAggregatedReport(dateRange);
+      } catch (error) {
+        toast.error("Failed to load aggregated report");
         return {
           total_schools: 0,
           total_students: 0,
@@ -256,133 +133,6 @@ export default function NetworkAnalytics() {
           revenue_trend: [],
         };
       }
-
-      const schoolIds = schools.map((s) => s.id);
-
-      // Get totals
-      const { count: totalStudents } = await supabase
-        .from("students")
-        .select("*", { count: "exact", head: true })
-        .in("school_id", schoolIds)
-        .eq("status", "active");
-
-      const { count: totalStaff } = await supabase
-        .from("staff")
-        .select("*", { count: "exact", head: true })
-        .in("school_id", schoolIds)
-        .eq("status", "active");
-
-      // Get revenue data
-      const { data: invoices } = await supabase
-        .from("invoices")
-        .select("total_amount, paid_amount, created_at")
-        .in("school_id", schoolIds)
-        .gte("created_at", dateRange.start)
-        .lte("created_at", dateRange.end);
-
-      const totalRevenue =
-        invoices?.reduce((sum, inv) => sum + Number(inv.paid_amount || 0), 0) ||
-        0;
-      const totalInvoiced =
-        invoices?.reduce(
-          (sum, inv) => sum + Number(inv.total_amount || 0),
-          0
-        ) || 0;
-      const avgCollectionRate =
-        totalInvoiced > 0 ? (totalRevenue / totalInvoiced) * 100 : 0;
-
-      // Get attendance data
-      const { data: attendanceRecords } = await supabase
-        .from("attendance_records")
-        .select("status")
-        .in("school_id", schoolIds)
-        .gte("created_at", dateRange.start)
-        .lte("created_at", dateRange.end);
-
-      const totalRecords = attendanceRecords?.length || 0;
-      const presentRecords =
-        attendanceRecords?.filter((r) => r.status === "present").length || 0;
-      const avgAttendanceRate =
-        totalRecords > 0 ? (presentRecords / totalRecords) * 100 : 0;
-
-      // Get GPA data
-      const { data: grades } = await supabase
-        .from("grades")
-        .select("score, assessments(total_marks), created_at")
-        .in("school_id", schoolIds)
-        .gte("created_at", dateRange.start)
-        .lte("created_at", dateRange.end);
-
-      const avgGpa =
-        grades && grades.length > 0
-          ? grades.reduce((sum, g) => {
-              const score = Number(g.score) || 0;
-              const total =
-                Number(
-                  (g.assessments as { total_marks: number })?.total_marks
-                ) || 100;
-              return sum + (score / total) * 4;
-            }, 0) / grades.length
-          : 0;
-
-      // Enrollment trend (last 6 months)
-      const enrollmentTrend: Array<{ month: string; count: number }> = [];
-      for (let i = 5; i >= 0; i--) {
-        const date = new Date();
-        date.setMonth(date.getMonth() - i);
-        const monthStart = new Date(date.getFullYear(), date.getMonth(), 1);
-        const monthEnd = new Date(date.getFullYear(), date.getMonth() + 1, 0);
-
-        const { count } = await supabase
-          .from("students")
-          .select("*", { count: "exact", head: true })
-          .in("school_id", schoolIds)
-          .gte("admission_date", monthStart.toISOString().split("T")[0])
-          .lte("admission_date", monthEnd.toISOString().split("T")[0]);
-
-        enrollmentTrend.push({
-          month: format(monthStart, "MMM yyyy"),
-          count: count || 0,
-        });
-      }
-
-      // Revenue trend (last 6 months)
-      const revenueTrend: Array<{ month: string; amount: number }> = [];
-      for (let i = 5; i >= 0; i--) {
-        const date = new Date();
-        date.setMonth(date.getMonth() - i);
-        const monthStart = new Date(date.getFullYear(), date.getMonth(), 1);
-        const monthEnd = new Date(date.getFullYear(), date.getMonth() + 1, 0);
-
-        const { data: monthInvoices } = await supabase
-          .from("invoices")
-          .select("paid_amount")
-          .in("school_id", schoolIds)
-          .gte("paid_at", monthStart.toISOString())
-          .lte("paid_at", monthEnd.toISOString());
-
-        const monthRevenue =
-          monthInvoices?.reduce(
-            (sum, inv) => sum + Number(inv.paid_amount || 0),
-            0
-          ) || 0;
-        revenueTrend.push({
-          month: format(monthStart, "MMM yyyy"),
-          amount: monthRevenue,
-        });
-      }
-
-      return {
-        total_schools: schools.length,
-        total_students: totalStudents || 0,
-        total_staff: totalStaff || 0,
-        total_revenue: totalRevenue,
-        avg_collection_rate: Math.round(avgCollectionRate),
-        avg_attendance_rate: Math.round(avgAttendanceRate),
-        avg_gpa: Math.round(avgGpa * 100) / 100,
-        enrollment_trend: enrollmentTrend,
-        revenue_trend: revenueTrend,
-      };
     },
     enabled: !!organizationId && !!schools && schools.length > 0,
   });
@@ -390,24 +140,13 @@ export default function NetworkAnalytics() {
   // Shared resources
   const { data: sharedResources, isLoading: resourcesLoading } = useQuery({
     queryKey: ["shared-resources", organizationId],
-    queryFn: async (): Promise<SharedResource[]> => {
-      if (!organizationId) return [];
-
-      // Get shared resources (this would depend on your actual shared resources implementation)
-      // For now, we'll check for shared materials, templates, etc.
-      const { data: sharedMaterials } = await supabase
-        .from("materials")
-        .select("id, title, created_by, school_id, created_at")
-        .eq("is_shared", true)
-        .in("school_id", schools?.map((s) => s.id) || []);
-
-      return (sharedMaterials || []).map((material) => ({
-        resource_type: "Material",
-        resource_name: material.title,
-        shared_by: material.school_id,
-        shared_with: [], // Would need to query sharing relationships
-        created_at: material.created_at,
-      }));
+    queryFn: async (): Promise<SharedResourceData[]> => {
+      try {
+        return await fetchSharedResources();
+      } catch (error) {
+        console.warn("[NetworkAnalytics] Failed to load shared resources:", error);
+        return [];
+      }
     },
     enabled: !!organizationId && !!schools && schools.length > 0,
   });
@@ -415,7 +154,6 @@ export default function NetworkAnalytics() {
   const handleExport = async (type: "comparison" | "report") => {
     try {
       if (type === "comparison" && schoolComparison) {
-        // Export inter-school comparison
         const comparisonData = schoolComparison.map((school) => ({
           "School Name": school.school_name,
           Students: school.student_count,
@@ -437,7 +175,6 @@ export default function NetworkAnalytics() {
           comparisonData.forEach((row) => worksheet.addRow(row));
         }
 
-        // Add summary sheet
         const summaryData = [
           { Metric: "Total Schools", Value: String(schoolComparison.length) },
           {
@@ -491,10 +228,8 @@ export default function NetworkAnalytics() {
         await downloadWorkbook(workbook, `network_comparison_${timestamp}`);
         toast.success("School comparison exported successfully");
       } else if (type === "report" && aggregatedReport) {
-        // Export aggregated report
         const workbook = createWorkbook();
 
-        // Summary sheet
         const summaryData = [
           {
             Metric: "Total Schools",
@@ -529,7 +264,6 @@ export default function NetworkAnalytics() {
         ];
         summaryData.forEach((row) => summarySheet.addRow(row));
 
-        // Enrollment trend sheet
         const enrollmentData = aggregatedReport.enrollment_trend.map(
           (trend) => ({
             Month: trend.month,
@@ -543,7 +277,6 @@ export default function NetworkAnalytics() {
         ];
         enrollmentData.forEach((row) => enrollmentSheet.addRow(row));
 
-        // Revenue trend sheet
         const revenueData = aggregatedReport.revenue_trend.map((trend) => ({
           Month: trend.month,
           Revenue: formatCurrency(trend.amount),

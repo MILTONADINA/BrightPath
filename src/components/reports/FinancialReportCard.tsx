@@ -21,7 +21,10 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import {
+  fetchAcademicYearsBySchool,
+  fetchFinancialReportByTerm,
+} from "@/lib/api/financial";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import { exportToExcel } from "@/lib/excel-utils";
@@ -35,80 +38,14 @@ export function FinancialReportCard() {
   // Fetch academic years
   const { data: terms } = useQuery({
     queryKey: ["academic-years", profile?.school_id],
-    queryFn: async () => {
-      if (!profile?.school_id) return [];
-      const { data, error } = await supabase
-        .from("academic_years")
-        .select("id, name")
-        .eq("school_id", profile.school_id)
-        .order("name", { ascending: false });
-
-      if (error) throw error;
-      return data || [];
-    },
+    queryFn: () => fetchAcademicYearsBySchool(profile!.school_id!),
     enabled: !!profile?.school_id,
   });
 
   // Fetch financial data
   const { data: financialData, isLoading } = useQuery({
     queryKey: ["financial-report", selectedTerm, profile?.school_id],
-    queryFn: async () => {
-      if (!selectedTerm || !profile?.school_id) return null;
-
-      const { data: invoices, error } = await supabase
-        .from("invoices")
-        .select(
-          `
-          id,
-          total_amount,
-          paid_amount,
-          status,
-          due_date,
-          student_id,
-          students!inner (
-            profiles!inner (
-              full_name
-            )
-          )
-        `
-        )
-        .eq("term_id", selectedTerm)
-        .eq("students.profiles.school_id", profile.school_id);
-
-      if (error) throw error;
-
-      // Calculate statistics
-      const totalExpected =
-        invoices?.reduce((sum, inv) => sum + (inv.total_amount || 0), 0) || 0;
-      const totalCollected =
-        invoices?.reduce((sum, inv) => sum + (inv.paid_amount || 0), 0) || 0;
-      const totalOutstanding = totalExpected - totalCollected;
-      const collectionRate =
-        totalExpected > 0 ? (totalCollected / totalExpected) * 100 : 0;
-
-      const paidCount =
-        invoices?.filter((inv) => inv.status === "paid").length || 0;
-      const pendingCount =
-        invoices?.filter((inv) => inv.status === "pending").length || 0;
-      const overdueCount =
-        invoices?.filter(
-          (inv) =>
-            inv.status === "pending" &&
-            inv.due_date &&
-            new Date(inv.due_date) < new Date()
-        ).length || 0;
-
-      return {
-        totalExpected,
-        totalCollected,
-        totalOutstanding,
-        collectionRate: collectionRate.toFixed(1),
-        paidCount,
-        pendingCount,
-        overdueCount,
-        invoices: invoices || [],
-      };
-    },
+    queryFn: () => fetchFinancialReportByTerm(selectedTerm),
     enabled: !!selectedTerm && !!profile?.school_id,
   });
 

@@ -8,8 +8,8 @@ import InventoryIcon from "@mui/icons-material/Inventory";
 import PeopleIcon from "@mui/icons-material/People";
 import StorageIcon from "@mui/icons-material/Storage";
 import TrendingUpIcon from "@mui/icons-material/TrendingUp";
-import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
+import { fetchActivePlanInstance } from "@/lib/api/settings";
 import { useUsageTracking, type UsageData } from "@/hooks/useUsageTracking";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -30,14 +30,7 @@ export function PlanSettings() {
   const { data: planInstance, isLoading: planLoading } = useQuery({
     queryKey: ["current-plan", profile?.tenant_id],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("plan_instances")
-        .select("*, template:plan_templates(*)")
-        .eq("tenant_id", profile?.tenant_id || '')
-        .eq("status", "active")
-        .maybeSingle();
-
-      if (error) throw error;
+      const data = await fetchActivePlanInstance();
       if (!data) {
         throw new Error('No active plan found for this tenant.');
       }

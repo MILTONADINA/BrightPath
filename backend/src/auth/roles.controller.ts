@@ -30,6 +30,21 @@ export class RolesController {
   constructor(private readonly prisma: PrismaService) {}
 
   /**
+   * Get roles for current user
+   */
+  @Get()
+  async getMyRoles(@Request() req: AuthenticatedRequest) {
+    const userId = req.user.sub;
+    const roles = await this.prisma.user_roles.findMany({
+      where: {
+        user_id: userId,
+      },
+      orderBy: { created_at: 'desc' },
+    });
+    return { roles: roles.map((r) => r.role) };
+  }
+
+  /**
    * Get effective roles for a user
    */
   @Get(':userId/effective')

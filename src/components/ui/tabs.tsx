@@ -1,6 +1,7 @@
 /**
  * Tabs Component
  * Migrated from Chakra UI to MUI
+ * Uses string-based values for tab identification
  */
 
 import MuiTabs from "@mui/material/Tabs";
@@ -19,36 +20,32 @@ interface TabsProps {
 interface TabsContextType {
   value: string;
   setValue: (value: string) => void;
-  triggerValues: string[];
-  registerTrigger: (value: string) => void;
 }
 
 const TabsContext = React.createContext<TabsContextType>({
   value: "",
   setValue: () => {},
-  triggerValues: [],
-  registerTrigger: () => {},
 });
 
 export function Tabs({ children, value, onValueChange, defaultValue = "", className, ...props }: TabsProps) {
   const [internalValue, setInternalValue] = React.useState(defaultValue);
-  const [triggerValues, setTriggerValues] = React.useState<string[]>([]);
   
   const currentValue = value !== undefined ? value : internalValue;
 
-  const setValue = (newValue: string) => {
+  const setValue = React.useCallback((newValue: string) => {
     if (value === undefined) {
       setInternalValue(newValue);
     }
     onValueChange?.(newValue);
-  };
+  }, [value, onValueChange]);
 
-  const registerTrigger = (triggerValue: string) => {
-    setTriggerValues(prev => prev.includes(triggerValue) ? prev : [...prev, triggerValue]);
-  };
+  const contextValue = React.useMemo(() => ({
+    value: currentValue, 
+    setValue
+  }), [currentValue, setValue]);
 
   return (
-    <TabsContext.Provider value={{ value: currentValue, setValue, triggerValues, registerTrigger }}>
+    <TabsContext.Provider value={contextValue}>
       <div className={className} {...props}>
         {children}
       </div>
@@ -57,19 +54,15 @@ export function Tabs({ children, value, onValueChange, defaultValue = "", classN
 }
 
 export function TabsList({ children, className, ...props }: { children?: React.ReactNode; className?: string }) {
-  const { value, setValue, triggerValues } = React.useContext(TabsContext);
+  const { value, setValue } = React.useContext(TabsContext);
   
-  const handleChange = (_event: React.SyntheticEvent, newValue: number) => {
-    if (triggerValues[newValue]) {
-      setValue(triggerValues[newValue]);
-    }
+  const handleChange = (_event: React.SyntheticEvent, newValue: string) => {
+    setValue(newValue);
   };
 
-  const currentIndex = triggerValues.indexOf(value);
-
-  // Use false when no valid tab is found - MUI Tabs accepts false to indicate no selection
-  // This prevents the "value 0 does not match any children" warning during initial render
-  const tabValue = currentIndex >= 0 ? currentIndex : (triggerValues.length > 0 ? 0 : false);
+  // Use the string value directly - MUI Tabs supports string values
+  // Use false (no tab selected) when value is empty to avoid MUI warning
+  const tabValue = value || false;
 
   return (
     <MuiTabs 
@@ -84,14 +77,9 @@ export function TabsList({ children, className, ...props }: { children?: React.R
 }
 
 export function TabsTrigger({ value, children, className, ...props }: { value: string; children?: React.ReactNode; className?: string }) {
-  const { registerTrigger } = React.useContext(TabsContext);
-  
-  React.useEffect(() => {
-    registerTrigger(value);
-  }, [value, registerTrigger]);
-
+  // Pass the string value directly to MuiTab so MUI uses string-based comparison
   return (
-    <MuiTab label={children} className={className} {...props} />
+    <MuiTab value={value} label={children} className={className} {...props} />
   );
 }
 

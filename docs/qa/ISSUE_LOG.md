@@ -1,6 +1,6 @@
 # Issue Log
 
-**Last Updated:** 2026-01-18
+**Last Updated:** 2026-02-06
 
 ---
 
@@ -8,9 +8,9 @@
 
 | Severity | Open | Resolved |
 |----------|------|----------|
-| P0 - Critical | 0 | 0 |
-| P1 - Major | 1 | 1 |
-| P2 - Moderate | 0 | 2 |
+| P0 - Critical | 0 | 1 |
+| P1 - Major | 1 | 2 |
+| P2 - Moderate | 1 | 2 |
 | P3 - Minor | 0 | 1 |
 
 ---
@@ -21,6 +21,7 @@
 - **P1 - Major:** Major feature broken for a role/module
 - **P2 - Moderate:** Partial failure or bad UX but workable
 - **P3 - Minor:** Cosmetic or minor warning
+
 
 ---
 
@@ -56,7 +57,38 @@
 
 ---
 
+### ISSUE-007: Login Redirects to /setup-required Before Dashboard
+
+**Severity:** P2 - Moderate
+**Status:** Open
+**Role:** All
+**Module:** Authentication
+
+**Repro Steps:**
+1. Login with valid credentials (e.g., verify.final.01@brightpath.app / TestAdmin2026!)
+2. Observe initial redirect to /setup-required
+3. Manually navigate to /dashboard - works correctly
+
+**Expected:** Direct redirect to appropriate dashboard after login
+**Actual:** Initial redirect to /setup-required, then works when manually navigating
+
+**Root Cause:**
+- File: src/pages/Auth.tsx or AuthContext
+- Issue: Race condition in role loading logic before navigation
+
+**Fix:**
+- [ ] Investigate auth redirect logic timing
+- [ ] Fix role-based routing decision
+
+---
+
 ## Resolved Issues
+
+### ISSUE-006: Test Account Password Mismatch (RESOLVED)
+
+**Severity:** P1 - Major
+**Fix:** Used Supabase Admin API to reset passwords for test accounts: `verify.final.01@brightpath.app`, `student@test.schoolhub`. New password: `TestAdmin2026!`
+**Resolved:** 2026-02-06
 
 ### ISSUE-001: Test Accounts Missing from Production (RESOLVED)
 **Fix:** Created test account `qa.test.admin@brightpath.app` / `TestAdmin2026!`
@@ -73,6 +105,12 @@
 ### ISSUE-005: Transient React Crash on SetupRequired (RESOLVED)
 **Root Cause:** Race condition during Vite HMR, not reproducible on page reload
 **Resolved:** 2026-01-18 (non-issue after reload)
+
+### ISSUE-008: Settings Page Crash - Missing Export (RESOLVED)
+
+**Severity:** P0 - Critical
+**Fix:** Added missing `getDefaultSecuritySettings` export to `src/lib/api/sessions.ts`. The function was re-exported from `useSecuritySettings.ts` but didn't exist, causing a SyntaxError that crashed the entire Settings page.
+**Resolved:** 2026-02-06
 
 ---
 

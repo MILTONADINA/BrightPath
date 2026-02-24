@@ -56,6 +56,23 @@ export class SecurityService {
     return this.prisma.security_audit_events.create({ data });
   }
 
+  async fetchAuditLogs(limit = 5) {
+    // Fetch recent security audit events for the Recent Activity section
+    return this.prisma.security_audit_events.findMany({
+      orderBy: { created_at: 'desc' },
+      take: limit,
+      select: {
+        id: true,
+        event_type: true,
+        description: true,
+        severity: true,
+        created_at: true,
+        user_id: true,
+        ip_address: true,
+      },
+    });
+  }
+
   // ============================================
   // MFA
   // ============================================

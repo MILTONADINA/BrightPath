@@ -26,7 +26,7 @@ export class AssessmentsController {
   @Post()
   @Roles(UserRole.TEACHER, UserRole.ADMIN, UserRole.HOD)
   create(@Body() createDto: CreateAssessmentDto, @Req() req: Request) {
-    const userId = req.user!.sub;
+    const userId = req.user.sub;
     return this.assessmentsService.create(createDto, userId);
   }
 
@@ -79,7 +79,7 @@ export class AssessmentsController {
     @Query('tenantId') tenantId: string,
     @Req() req: Request,
   ) {
-    const userId = req.user!.sub;
+    const userId = req.user.sub;
     return this.assessmentsService.updateStatus(id, tenantId, status, userId);
   }
 

@@ -283,7 +283,7 @@ const PaymentsReceipts = () => {
                         const mpesaRef = payment.payment_reference || "N/A";
 
                         return (
-                          <TableRow key={displayRef}>
+                          <TableRow key={payment.id}>
                             <TableCell className="font-mono text-sm">{displayRef}</TableCell>
                             <TableCell>
                               {payment.students?.profiles?.full_name || "N/A"}

@@ -21,8 +21,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
-import { supabase } from "@/integrations/supabase/client";
-import { invokeEdgeFunction } from "@/lib/services/edgeFunctionService";
+import { fetchEmailSettings as fetchEmailSettingsApi, upsertEmailSettings, testEmailConnection } from "@/lib/api/settings";
 
 interface EmailConfigDialogProps {
   open: boolean;
@@ -52,15 +51,7 @@ export function EmailConfigDialog({ open, onOpenChange }: EmailConfigDialogProps
     queryKey: ["email-settings", profile?.tenant_id],
     queryFn: async () => {
       if (!profile?.tenant_id) return null;
-
-      const { data, error } = await supabase
-        .from("email_settings")
-        .select("*")
-        .eq("tenant_id", profile.tenant_id)
-        .maybeSingle();
-
-      if (error && error.code !== "PGRST116") throw error;
-      return data;
+      return await fetchEmailSettingsApi();
     },
     enabled: open && !!profile?.tenant_id,
   });
@@ -104,28 +95,19 @@ export function EmailConfigDialog({ open, onOpenChange }: EmailConfigDialogProps
         throw new Error("Tenant information not found");
       }
 
-      const { error } = await supabase
-        .from("email_settings")
-        .upsert(
-          {
-            tenant_id: profile.tenant_id,
-            provider: formData.provider,
-            smtp_host: formData.smtp_host.trim() || null,
-            smtp_port: formData.smtp_port || 587,
-            smtp_username: formData.smtp_username.trim() || null,
-            smtp_password: formData.smtp_password.trim() || null,
-            from_email: formData.from_email.trim() || null,
-            from_name: formData.from_name.trim() || null,
-            use_tls: formData.use_tls,
-            use_ssl: formData.use_ssl,
-            is_enabled: formData.is_enabled,
-          },
-          {
-            onConflict: "tenant_id",
-          }
-        );
-
-      if (error) throw error;
+      await upsertEmailSettings({
+        tenant_id: profile.tenant_id,
+        provider: formData.provider,
+        smtp_host: formData.smtp_host.trim() || undefined,
+        smtp_port: formData.smtp_port || 587,
+        smtp_username: formData.smtp_username.trim() || undefined,
+        smtp_password: formData.smtp_password.trim() || undefined,
+        from_email: formData.from_email.trim() || undefined,
+        from_name: formData.from_name.trim() || undefined,
+        use_tls: formData.use_tls,
+        use_ssl: formData.use_ssl,
+        is_enabled: formData.is_enabled,
+      });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["email-settings", profile?.tenant_id] });
@@ -148,7 +130,7 @@ export function EmailConfigDialog({ open, onOpenChange }: EmailConfigDialogProps
 
     setIsTesting(true);
     try {
-      const data = await invokeEdgeFunction<{ success: boolean; message?: string }>("test-email-connection", {
+      const data = await testEmailConnection({
         tenant_id: profile?.tenant_id,
         smtp_host: formData.smtp_host,
         smtp_port: formData.smtp_port,

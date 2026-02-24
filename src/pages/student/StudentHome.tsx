@@ -36,8 +36,12 @@ export default function StudentHome() {
   // Get student record from profile
   const { data: studentData, isLoading: studentLoading, error: studentError } = useStudentProfile();
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const currentClass = (studentData as any)?.student_enrollments?.[0]?.class_sections?.name;
+  const studentWithEnrollments = studentData as {
+    student_enrollments?: Array<{
+      class_sections?: { name?: string } | null;
+    }>;
+  } | undefined;
+  const currentClass = studentWithEnrollments?.student_enrollments?.[0]?.class_sections?.name;
 
   // Get today's timetable
   const today = new Date();
@@ -63,6 +67,7 @@ export default function StudentHome() {
   // Get current period
   const currentTime = today.getHours() * 60 + today.getMinutes();
   const currentPeriod = todaySlots.find((slot: TimetableSlot) => {
+    if (!slot.start_time || !slot.end_time) return false;
     const [startHour, startMin] = slot.start_time.split(":").map(Number);
     const [endHour, endMin] = slot.end_time.split(":").map(Number);
     const startMinutes = startHour * 60 + startMin;
@@ -72,6 +77,7 @@ export default function StudentHome() {
 
   // Get next period
   const nextPeriod = todaySlots.find((slot: TimetableSlot) => {
+    if (!slot.start_time) return false;
     const [startHour, startMin] = slot.start_time.split(":").map(Number);
     const startMinutes = startHour * 60 + startMin;
     return currentTime < startMinutes;
@@ -273,7 +279,9 @@ export default function StudentHome() {
               </CardHeader>
               <CardContent>
                 <div className="text-2xl font-bold">
-                  {outstandingFees && outstandingFees > 0 ? "Yes" : "No"}
+                  {outstandingFees && outstandingFees > 0
+                    ? `${outstandingFees.toLocaleString()}`
+                    : "None"}
                 </div>
                 <p className="text-xs text-muted-foreground mt-1">
                   {outstandingFees && outstandingFees > 0 ? "Payment required" : "All clear"}

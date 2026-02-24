@@ -583,7 +583,7 @@ export class PlatformService {
       );
   }
 
-  getQuotaBreaches() {
+  getQuotaBreaches(): unknown[] {
     // Mock implementation as quota checking is complex
     return [];
   }

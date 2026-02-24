@@ -246,6 +246,21 @@ export function useRoleNavigation() {
         icon: GroupsIcon,
       });
       addItem({
+        label: "Staff",
+        href: "/hr/staff-directory",
+        icon: PeopleIcon,
+      });
+      addItem({
+        label: "Classes",
+        href: "/admin/classes",
+        icon: ClassIcon,
+      });
+      addItem({
+        label: "Attendance",
+        href: "/attendance/tracker",
+        icon: EventAvailableIcon,
+      });
+      addItem({
         label: "Enrollment",
         href: "/admin/enrollment",
         icon: SchoolIcon,

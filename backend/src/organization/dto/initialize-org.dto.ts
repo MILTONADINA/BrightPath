@@ -54,12 +54,12 @@ export class InitializeOrgDto {
   phone?: string;
 
   @IsOptional()
-  @ValidateIf((o) => o.email !== '')
+  @ValidateIf((o: InitializeOrgDto) => o.email !== '')
   @IsEmail()
   email?: string;
 
   @IsOptional()
-  @ValidateIf((o) => o.website !== '')
+  @ValidateIf((o: InitializeOrgDto) => o.website !== '')
   @IsUrl()
   website?: string;
 

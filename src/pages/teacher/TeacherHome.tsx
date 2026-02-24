@@ -52,9 +52,10 @@ export default function TeacherHome() {
   // Get pending assessments (not graded yet)
   const { data: assessments, isLoading: assessmentsLoading, error: assessmentsError } = useAssessments();
   type Assessment = { workflow_status?: string;[key: string]: unknown };
-  const pendingAssessments = (assessments as Assessment[] | undefined)?.filter(
+  const assessmentsArray = Array.isArray(assessments) ? assessments : [];
+  const pendingAssessments = assessmentsArray.filter(
     (a: Assessment) => a.workflow_status === "draft" || a.workflow_status === "submitted"
-  ) || [];
+  );
 
   // Use new hooks for teacher stats
   const { data: teacherAttendanceStats, isLoading: attendanceStatsLoading, error: attendanceStatsError } = useTeacherAttendanceStats(user?.id || "");
@@ -85,7 +86,12 @@ export default function TeacherHome() {
 
   // Get current period (if during school hours)
   const currentTime = today.getHours() * 60 + today.getMinutes();
-  type TimetableSlotWithTime = { start_time: string; end_time: string;[key: string]: unknown };
+  type TimetableSlotWithTime = { start_time: string; end_time: string; day_of_week?: number;[key: string]: unknown };
+  
+  // Filter today's slots from the schedule
+  const todaySlots: TimetableSlotWithTime[] = (todaySchedule || []).filter(
+    (slot: TimetableSlotWithTime) => slot.day_of_week === dayOfWeekNum
+  );
   const currentPeriod = todaySlots.find((slot: TimetableSlotWithTime) => {
     const [startHour, startMin] = slot.start_time.split(":").map(Number);
     const [endHour, endMin] = slot.end_time.split(":").map(Number);

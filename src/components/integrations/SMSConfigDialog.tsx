@@ -26,8 +26,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
-import { supabase } from "@/integrations/supabase/client";
-import { invokeEdgeFunction } from "@/lib/services/edgeFunctionService";
+import { fetchSmsDialogSettings, upsertSmsDialogSettings, testSmsConnection } from "@/lib/api/settings";
 
 interface SMSConfigDialogProps {
   open: boolean;
@@ -55,15 +54,7 @@ export function SMSConfigDialog({ open, onOpenChange }: SMSConfigDialogProps) {
     queryKey: ["sms-settings", profile?.tenant_id],
     queryFn: async () => {
       if (!profile?.tenant_id) return null;
-
-      const { data, error } = await supabase
-        .from("sms_settings")
-        .select("*")
-        .eq("tenant_id", profile.tenant_id)
-        .maybeSingle();
-
-      if (error && error.code !== "PGRST116") throw error;
-      return data;
+      return await fetchSmsDialogSettings();
     },
     enabled: open && !!profile?.tenant_id,
   });
@@ -91,27 +82,17 @@ export function SMSConfigDialog({ open, onOpenChange }: SMSConfigDialogProps) {
         throw new Error("Tenant information not found");
       }
 
-      const { error } = await supabase
-        .from("sms_settings")
-        .upsert(
-          {
-            tenant_id: profile.tenant_id,
-            provider: formData.provider,
-            api_key: formData.api_key.trim() || null,
-            username: formData.username.trim() || null,
-            sender_id: formData.sender_id.trim() || null,
-            account_sid: formData.account_sid.trim() || null,
-            auth_token: formData.auth_token.trim() || null,
-            is_enabled: formData.is_enabled,
-            is_sandbox: formData.is_sandbox,
-            updated_at: new Date().toISOString(),
-          },
-          {
-            onConflict: "tenant_id",
-          }
-        );
-
-      if (error) throw error;
+      await upsertSmsDialogSettings({
+        tenant_id: profile.tenant_id,
+        provider: formData.provider,
+        api_key: formData.api_key.trim() || undefined,
+        username: formData.username.trim() || undefined,
+        sender_id: formData.sender_id.trim() || undefined,
+        account_sid: formData.account_sid.trim() || undefined,
+        auth_token: formData.auth_token.trim() || undefined,
+        is_enabled: formData.is_enabled,
+        is_sandbox: formData.is_sandbox,
+      });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["sms-settings"] });
@@ -140,7 +121,7 @@ export function SMSConfigDialog({ open, onOpenChange }: SMSConfigDialogProps) {
     setIsTesting(true);
     try {
       // Test by sending a test SMS to a test number (if sandbox) or checking API credentials
-      const data = await invokeEdgeFunction<{ success: boolean; error?: string }>("test-sms-connection", {
+      const data = await testSmsConnection({
         provider: formData.provider,
         api_key: formData.api_key,
         username: formData.username,

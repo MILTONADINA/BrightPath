@@ -11,15 +11,11 @@ import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import CircularProgress from "@mui/material/CircularProgress";
 import CreditCardIcon from "@mui/icons-material/CreditCard";
-import DeleteIcon from "@mui/icons-material/Delete";
-import EditIcon from "@mui/icons-material/Edit";
 import ManageAccountsIcon from "@mui/icons-material/ManageAccounts";
 import MoreHorizIcon from "@mui/icons-material/MoreHoriz";
 import PeopleIcon from "@mui/icons-material/People";
-import SettingsIcon from "@mui/icons-material/Settings";
 import VisibilityIcon from "@mui/icons-material/Visibility";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
@@ -40,29 +36,26 @@ import {
   DialogHeader,
   DialogTitle
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import { ImpersonateUserDialog } from "@/components/platform/ImpersonateUserDialog";
 import { formatDistanceToNow } from "date-fns";
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { useToast } from "@/hooks/useToast";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { TenantSubscriptionManager } from "@/components/platform/TenantSubscriptionManager";
+import {
+  fetchTenantDirectoryList,
+  fetchTenantRegistryList,
+  platformSuspendTenant,
+  platformActivateTenant,
+  fetchTenantPrincipalUser,
+  type TenantDirectoryItem,
+} from "@/lib/api/platform";
 
 export default function TenantDirectory() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  const [selectedTenant, setSelectedTenant] = useState<{
-    id: string;
-    name: string | null;
-    country_code: string | null;
-    currency: string | null;
-    institution_level: string | null;
-    created_at: string;
-    active?: boolean | null;
-  } | null>(null);
+  const [selectedTenant, setSelectedTenant] = useState<TenantDirectoryItem | null>(null);
   const [subscriptionDialogOpen, setSubscriptionDialogOpen] = useState(false);
   const [detailsDialogOpen, setDetailsDialogOpen] = useState(false);
   const [suspendDialogOpen, setSuspendDialogOpen] = useState(false);
@@ -75,72 +68,30 @@ export default function TenantDirectory() {
 
   const { data: tenants, isLoading } = useQuery({
     queryKey: ["platform-tenants"],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("tenants")
-        .select("id, name, country_code, currency, institution_level, created_at, active")
-        .order("created_at", { ascending: false });
-
-      if (error) throw error;
-      return (data || []) as Array<{
-        id: string;
-        name: string | null;
-        country_code: string | null;
-        currency: string | null;
-        institution_level: string | null;
-        created_at: string;
-        active?: boolean | null;
-      }>;
-    },
+    queryFn: () => fetchTenantDirectoryList(),
   });
 
-  // Get registry info for isolation type
-  interface TenantRegistryEntry {
-    id: string;
-    schema_name: string;
-    isolation_type: string;
-    created_at: string;
-    name?: string;
-    status?: string;
-  }
-
-  const { data: registry } = useQuery<TenantRegistryEntry[]>({
+  const { data: registry } = useQuery({
     queryKey: ["platform-registry"],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("tenants")
-        .select("id, name, status, created_at, organization_id")
-        .order("created_at", { ascending: false });
-
-      if (error) throw error;
-
-      // Transform to match expected interface
-      return (data?.map(tenant => ({
+      const data = await fetchTenantRegistryList();
+      return data.map(tenant => ({
         id: tenant.id,
         schema_name: `tenant_${tenant.id.replace(/-/g, '_')}`,
         isolation_type: "row_level_security" as const,
         created_at: tenant.created_at,
         name: tenant.name,
-        status: tenant.status,
-      })) || []) as TenantRegistryEntry[];
+      }));
     },
   });
 
   const getIsolationType = (tenantId: string) => {
     const reg = registry?.find((r) => r.id === tenantId);
-    return (reg?.isolation_type as string | undefined) || "shared";
+    return reg?.isolation_type || "shared";
   };
 
-  // Suspend tenant mutation
   const suspendTenant = useMutation({
-    mutationFn: async (tenantId: string) => {
-      const { error } = await supabase
-        .from("tenants")
-        .update({ active: false, suspended_at: new Date().toISOString() })
-        .eq("id", tenantId);
-
-      if (error) throw error;
-    },
+    mutationFn: (tenantId: string) => platformSuspendTenant(tenantId),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["platform-tenants"] });
       toast({
@@ -159,16 +110,8 @@ export default function TenantDirectory() {
     },
   });
 
-  // Activate tenant mutation
   const activateTenant = useMutation({
-    mutationFn: async (tenantId: string) => {
-      const { error } = await supabase
-        .from("tenants")
-        .update({ active: true, suspended_at: null })
-        .eq("id", tenantId);
-
-      if (error) throw error;
-    },
+    mutationFn: (tenantId: string) => platformActivateTenant(tenantId),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["platform-tenants"] });
       toast({
@@ -185,17 +128,17 @@ export default function TenantDirectory() {
     },
   });
 
-  const handleViewDetails = (tenant: unknown) => {
+  const handleViewDetails = (tenant: TenantDirectoryItem) => {
     setSelectedTenant(tenant);
     setDetailsDialogOpen(true);
   };
 
-  const handleManageSubscription = (tenant: unknown) => {
+  const handleManageSubscription = (tenant: TenantDirectoryItem) => {
     setSelectedTenant(tenant);
     setSubscriptionDialogOpen(true);
   };
 
-  const handleSuspend = (tenant: unknown) => {
+  const handleSuspend = (tenant: TenantDirectoryItem) => {
     setSelectedTenant(tenant);
     setSuspendDialogOpen(true);
   };
@@ -312,14 +255,7 @@ export default function TenantDirectory() {
                         <DropdownMenuSeparator />
                         <DropdownMenuItem
                           onClick={async () => {
-                            // Get principal user for this tenant
-                            const { data: principal } = await supabase
-                              .from("profiles")
-                              .select("id, full_name")
-                              .eq("tenant_id", tenant.id)
-                              .eq("role", "principal")
-                              .limit(1)
-                              .maybeSingle();
+                            const principal = await fetchTenantPrincipalUser(tenant.id);
 
                             if (principal) {
                               setSelectedUserForImpersonation({

@@ -14,7 +14,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/useToast";
-import { supabase } from "@/integrations/supabase/client";
+import { updateUserProfile } from "@/lib/api/settings";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Separator } from "@/components/ui/separator";
 import { Badge } from "@/components/ui/badge";
@@ -61,18 +61,13 @@ export default function Profile() {
     setIsLoading(true);
 
     try {
-      const { error } = await supabase
-        .from("profiles")
-        .update({
-          full_name: formData.full_name,
-          email: formData.email || null,
-          phone: formData.phone || null,
-          date_of_birth: formData.date_of_birth || null,
-          bio: formData.bio || null,
-        })
-        .eq("id", user?.id);
-
-      if (error) throw error;
+      await updateUserProfile({
+        full_name: formData.full_name,
+        email: formData.email || null,
+        phone: formData.phone || null,
+        date_of_birth: formData.date_of_birth || null,
+        bio: formData.bio || null,
+      });
 
       toast({
         title: "Profile Updated",

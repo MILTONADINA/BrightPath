@@ -345,3 +345,108 @@ export async function logResourceUsage(
 ): Promise<void> {
   await backendApi.post(`/library/resources/${resourceId}/usage`, { action, metadata });
 }
+
+// ============================================================================
+// LIBRARY TRANSACTIONS (direct DB replacement helpers)
+// ============================================================================
+
+export interface LibraryTransactionWithDetails {
+    id: string;
+    transaction_type: string;
+    issue_date: string;
+    due_date: string | null;
+    return_date: string | null;
+    status: string;
+    student_name: string;
+    library_books: {
+        id: string;
+        title: string;
+        isbn: string;
+    } | null;
+    students: {
+        id: string;
+        admission_number: string;
+        profile_id: string;
+    } | null;
+}
+
+export async function fetchLibraryTransactions(): Promise<LibraryTransactionWithDetails[]> {
+    const { data } = await backendApi.get<LibraryTransactionWithDetails[]>('/library/transactions');
+    return data;
+}
+
+// ============================================================================
+// LIBRARY STATISTICS (direct DB replacement helpers)
+// ============================================================================
+
+export interface LibraryStats {
+    totalBooks: number;
+    availableBooks: number;
+    issuedBooks: number;
+    totalTransactions: number;
+    activeIssues: number;
+    overdueBooks: number;
+    uniqueBorrowers: number;
+    circulationRate: string;
+}
+
+export async function fetchLibraryStatistics(): Promise<LibraryStats> {
+    const { data } = await backendApi.get<LibraryStats>('/library/statistics');
+    return data;
+}
+
+// ============================================================================
+// OVERDUE BOOKS (direct DB replacement helpers)
+// ============================================================================
+
+export interface OverdueBookEntry {
+    id: string;
+    due_date: string;
+    issue_date: string;
+    library_books: { id: string; title: string; isbn: string } | null;
+    students: { id: string; admission_number: string; profile_id: string } | null;
+    student_name: string;
+    student_email?: string;
+    student_phone?: string;
+    days_overdue: number;
+}
+
+export async function fetchOverdueBooksList(): Promise<OverdueBookEntry[]> {
+    const { data } = await backendApi.get<OverdueBookEntry[]>('/library/overdue');
+    return data;
+}
+
+// ============================================================================
+// LIBRARY MANAGEMENT (direct DB replacement helpers)
+// ============================================================================
+
+export interface LibraryBookListItem {
+    id: string;
+    title: string;
+    author: string | null;
+    isbn: string | null;
+    publisher?: string | null;
+    category: string | null;
+    total_copies: number;
+    available_copies: number;
+    created_at: string;
+    updated_at: string;
+}
+
+export async function fetchLibraryBooksList(search?: string): Promise<LibraryBookListItem[]> {
+    const { data } = await backendApi.get<LibraryBookListItem[]>('/library/books', {
+        params: search ? { search } : undefined,
+    });
+    return data;
+}
+
+export async function addLibraryBook(book: {
+    title: string;
+    author: string;
+    isbn: string;
+    category: string;
+    copies_total: number;
+}): Promise<LibraryBookListItem> {
+    const { data } = await backendApi.post<LibraryBookListItem>('/library/books', book);
+    return data;
+}

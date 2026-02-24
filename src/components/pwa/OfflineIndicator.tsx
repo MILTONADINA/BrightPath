@@ -8,17 +8,24 @@ import CloudIcon from "@mui/icons-material/Cloud";
 import CloudOffIcon from "@mui/icons-material/CloudOff";
 import ErrorIcon from "@mui/icons-material/Error";
 import { useOfflineSync } from "@/hooks/useOfflineSync";
+import { useBackendHealth } from "@/hooks/queries/useBackendHealth";
 
 export function OfflineIndicator() {
   const { isOnline, pendingCount, isSyncing } = useOfflineSync();
 
-  if (isOnline && pendingCount === 0) {
+  const { data: healthData } = useBackendHealth();
+  const isBackendUnhealthy = healthData?.status === 'error';
+
+  if (isOnline && pendingCount === 0 && !isBackendUnhealthy) {
     return null;
   }
 
   const getTitle = () => {
     if (!isOnline) {
       return "You're offline. Changes will sync when you reconnect.";
+    }
+    if (isBackendUnhealthy) {
+      return "Backend connection lost. Some features may be unavailable.";
     }
     if (isSyncing) {
       return "Syncing changes with server...";
@@ -28,26 +35,29 @@ export function OfflineIndicator() {
 
   return (
     <Badge
-      variant={isOnline ? "secondary" : "destructive"}
+      variant={isOnline && !isBackendUnhealthy ? "secondary" : "destructive"}
       className="flex items-center space-x-1"
       title={getTitle()}
     >
-      {isOnline ? (
-        isSyncing ? (
-          <>
-            <CloudIcon className="h-3 w-3 animate-pulse" />
-            <span>Syncing...</span>
-          </>
-        ) : (
-          <>
-            <ErrorIcon className="h-3 w-3" />
-            <span>{pendingCount} pending</span>
-          </>
-        )
-      ) : (
+      {!isOnline ? (
         <>
           <CloudOffIcon className="h-3 w-3" />
           <span>Offline</span>
+        </>
+      ) : isBackendUnhealthy ? (
+        <>
+          <CloudOffIcon className="h-3 w-3" />
+          <span>Backend Offline</span>
+        </>
+      ) : isSyncing ? (
+        <>
+          <CloudIcon className="h-3 w-3 animate-pulse" />
+          <span>Syncing...</span>
+        </>
+      ) : (
+        <>
+          <ErrorIcon className="h-3 w-3" />
+          <span>{pendingCount} pending</span>
         </>
       )}
     </Badge>

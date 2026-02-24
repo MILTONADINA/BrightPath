@@ -1,8 +1,8 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { fetchAssessmentsWithRelations, deleteAssessment } from "@/lib/api/grades";
 import DeleteIcon from "@mui/icons-material/Delete";
 import EditIcon from "@mui/icons-material/Edit";
 import VisibilityIcon from "@mui/icons-material/Visibility";
-import { supabase } from "@/integrations/supabase/client";
 import { ASSESSMENT_STATUS } from "@/lib/constants/grades";
 import {
   Table,
@@ -31,42 +31,13 @@ export function AssessmentsTable({
   const { data: assessments, isLoading } = useQuery({
     queryKey: ["assessments", searchQuery],
     queryFn: async () => {
-      let query = supabase
-        .from("assessments")
-        .select(
-          `
-          *,
-          class_sections (name),
-          courses (name, code),
-          academic_terms (name)
-        `
-        )
-        .order("created_at", { ascending: false });
-
-      if (searchQuery && searchQuery.trim()) {
-        // Sanitize search query to prevent SQL injection
-        const { sanitizeSearchQuery } = await import(
-          "@/lib/input-sanitization"
-        );
-        const sanitizedQuery = sanitizeSearchQuery(searchQuery.trim());
-        query = query.or(
-          `name.ilike.%${sanitizedQuery}%,assessment_type.ilike.%${sanitizedQuery}%`
-        );
-      }
-
-      const { data, error } = await query;
-      if (error) throw error;
-      return data;
+      return fetchAssessmentsWithRelations(searchQuery?.trim() || undefined);
     },
   });
 
   const deleteMutation = useMutation({
     mutationFn: async (id: string) => {
-      const { error } = await supabase
-        .from("assessments")
-        .delete()
-        .eq("id", id);
-      if (error) throw error;
+      await deleteAssessment(id);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["assessments"] });

@@ -5,7 +5,7 @@ import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
 import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { fetchClassPerformanceData } from "@/lib/api/teacher";
 import { useAuth } from "@/contexts/AuthContext";
 
 export function ClassPerformanceWidget() {
@@ -13,48 +13,7 @@ export function ClassPerformanceWidget() {
 
   const { data: classes = [], isLoading } = useQuery({
     queryKey: ["class-performance", user?.id],
-    queryFn: async () => {
-      // 1. Get classes for this teacher (assuming they are linked via assignments or schedule)
-      // For now, let's get classes where assessments exist
-      const { data: classList, error } = await supabase
-        .from("classes")
-        .select("id, name")
-        .limit(5); // In real app, filter by teacher's classes
-
-      if (error) throw error;
-      if (!classList) return [];
-
-      // 2. For each class, calculate avg grade
-      const performanceData = await Promise.all(classList.map(async (cls) => {
-        // Count students
-        const { count: studentCount } = await supabase
-          .from("student_enrollments")
-          .select("id", { count: 'exact', head: true })
-          .eq("class_id", cls.id)
-          .eq("status", "active");
-        
-        // Get average grade from all grades in this class (inefficient but works for small scale)
-        // Ideally use a DB view or RPC for this aggregation
-        const { data: grades } = await supabase
-          .from("grades")
-          .select("score")
-          .eq("class_id", cls.id) // Assuming grades table has class_id or joined
-          .not("score", "is", null);
-
-        const avg = grades && grades.length > 0 
-          ? grades.reduce((sum, g) => sum + (g.score || 0), 0) / grades.length
-          : 0;
-
-        return {
-          name: cls.name,
-          students: studentCount || 0,
-          average: Math.round(avg),
-          trend: avg >= 50 ? "up" : "down" // Simple logic for trend
-        };
-      }));
-
-      return performanceData.sort((a,b) => b.average - a.average);
-    },
+    queryFn: () => fetchClassPerformanceData(),
     enabled: !!user?.id
   });
 

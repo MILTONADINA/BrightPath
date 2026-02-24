@@ -18,7 +18,7 @@ import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { fetchOrgSchoolsWithCounts } from "@/lib/api/settings";
 import { useAuth } from "@/contexts/AuthContext";
 import { useNavigate } from "react-router-dom";
 import { formatCurrency } from "@/lib/utils";
@@ -48,27 +48,7 @@ export default function OrgAdminDashboard() {
     queryFn: async () => {
       if (!profile?.tenant_id) throw new Error("No tenant");
 
-      // Get all schools in the organization
-      const { data: schools, error: schoolsError } = await supabase
-        .from("schools")
-        .select(`
-          id,
-          name,
-          status,
-          students:students(count),
-          staff:staff(count)
-        `)
-        .eq("tenant_id", profile.tenant_id);
-      
-      if (schoolsError) throw schoolsError;
-
-      const schoolList: OrgSchool[] = (schools || []).map((s: { id: string; name: string; status: string; students: { count: number }[]; staff: { count: number }[] }) => ({
-        id: s.id,
-        name: s.name,
-        status: s.status || 'active',
-        student_count: s.students?.[0]?.count || 0,
-        staff_count: s.staff?.[0]?.count || 0,
-      }));
+      const schoolList = await fetchOrgSchoolsWithCounts();
 
       const totalStudents = schoolList.reduce((acc, s) => acc + s.student_count, 0);
       const totalStaff = schoolList.reduce((acc, s) => acc + s.staff_count, 0);

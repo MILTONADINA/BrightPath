@@ -28,8 +28,8 @@ import {
 } from "@/components/ui/table";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { format } from "date-fns";
-import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
+import { fetchImportDetails } from "@/lib/api/imports";
 import { toast } from "sonner";
 import { exportToExcel } from "@/lib/excel-utils";
 
@@ -58,19 +58,7 @@ export function ImportDetailsDialog({
   // Fetch import details
   const { data: importDetails, isLoading } = useQuery({
     queryKey: ["import-details", importId],
-    queryFn: async () => {
-      if (!profile?.tenant_id) return null;
-
-      const { data, error } = await supabase
-        .from("import_history")
-        .select("*")
-        .eq("id", importId)
-        .eq("tenant_id", profile.tenant_id)
-        .single();
-
-      if (error) throw error;
-      return data;
-    },
+    queryFn: () => fetchImportDetails(importId),
     enabled: open && !!importId && !!profile?.tenant_id,
   });
 

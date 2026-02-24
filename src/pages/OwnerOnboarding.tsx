@@ -1,21 +1,9 @@
-import { useEffect, useState } from "react";
+import { Suspense, lazy, useEffect, useState } from "react";
 import CircularProgress from "@mui/material/CircularProgress";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import { OnboardingFlow } from "@/components/onboarding/OnboardingFlow";
 import { OWNER_ONBOARDING_STEPS } from "@/types/onboarding";
-import { OrgBasicsStep } from "@/components/onboarding/steps/OrgBasicsStep";
-import { IdentityStep } from "@/components/onboarding/steps/user/IdentityStep";
-import { BrandingStep } from "@/components/onboarding/steps/BrandingStep";
-import { GroupConfigurationStep } from "@/components/onboarding/steps/GroupConfigurationStep";
-import { IntegrationsStep } from "@/components/onboarding/steps/IntegrationsStep";
-import { DataImportStep } from "@/components/onboarding/steps/DataImportStep";
-import { RolesInvitesStep } from "@/components/onboarding/steps/RolesInvitesStep";
-import { PoliciesDefaultsStep } from "@/components/onboarding/steps/PoliciesDefaultsStep";
-import { TemplatesStep } from "@/components/onboarding/steps/TemplatesStep";
-import { AcademicStructureStep } from "@/components/onboarding/steps/AcademicStructureStep";
-import { OnboardingSuccessStep } from "@/components/onboarding/steps/OnboardingSuccessStep";
-import { PlanSelectionStep } from "@/components/onboarding/PlanSelectionStep";
 import {
   Card,
   CardContent,
@@ -27,6 +15,21 @@ import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { prodConsole } from "@/lib/production-logger";
 import type { OnboardingStepProps } from "@/types/onboarding";
+
+// Lazy load steps to avoid circular dependencies and dynamic import failures
+const OrgBasicsStep = lazy(() => import("@/components/onboarding/steps/OrgBasicsStep").then(m => ({ default: m.OrgBasicsStep })));
+const IdentityStep = lazy(() => import("@/components/onboarding/steps/user/IdentityStep").then(m => ({ default: m.IdentityStep })));
+const BrandingStep = lazy(() => import("@/components/onboarding/steps/BrandingStep").then(m => ({ default: m.BrandingStep })));
+const GroupConfigurationStep = lazy(() => import("@/components/onboarding/steps/GroupConfigurationStep").then(m => ({ default: m.GroupConfigurationStep })));
+const IntegrationsStep = lazy(() => import("@/components/onboarding/steps/IntegrationsStep").then(m => ({ default: m.IntegrationsStep })));
+const DataImportStep = lazy(() => import("@/components/onboarding/steps/DataImportStep").then(m => ({ default: m.DataImportStep })));
+const RolesInvitesStep = lazy(() => import("@/components/onboarding/steps/RolesInvitesStep").then(m => ({ default: m.RolesInvitesStep })));
+const PoliciesDefaultsStep = lazy(() => import("@/components/onboarding/steps/PoliciesDefaultsStep").then(m => ({ default: m.PoliciesDefaultsStep })));
+const TemplatesStep = lazy(() => import("@/components/onboarding/steps/TemplatesStep").then(m => ({ default: m.TemplatesStep })));
+const AcademicStructureStep = lazy(() => import("@/components/onboarding/steps/AcademicStructureStep").then(m => ({ default: m.AcademicStructureStep })));
+const OnboardingSuccessStep = lazy(() => import("@/components/onboarding/steps/OnboardingSuccessStep").then(m => ({ default: m.OnboardingSuccessStep })));
+const PlanSelectionStep = lazy(() => import("@/components/onboarding/PlanSelectionStep").then(m => ({ default: m.PlanSelectionStep })));
+
 
 /**
  * Error Step - Fallback for unmapped onboarding steps
@@ -181,21 +184,23 @@ export default function OwnerOnboarding() {
           return;
         }
 
-        // Check if user has already completed school admin onboarding
-        const startDb = performance.now();
-        const { data: existingState } = await supabase
-          .from("onboarding_state")
-          .select("completed_at")
-          .eq("user_id", user.id)
-          .eq("persona", "school_admin")
-          .maybeSingle();
-        prodConsole.log(`[OwnerOnboarding] DB query took ${performance.now() - startDb}ms. CompletedAt: ${existingState?.completed_at}`);
+        // Check if user has already completed school admin onboarding via backend API
+        // Backend has fallback logic for users with tenant_id
+        const startApi = performance.now();
+        try {
+          const { backendApi } = await import("@/lib/api/backendApi");
+          const { data: existingState } = await backendApi.get<{ completed_at?: string }>('/organization/onboarding-state');
+          prodConsole.log(`[OwnerOnboarding] API query took ${performance.now() - startApi}ms. CompletedAt: ${existingState?.completed_at}`);
 
-        if (existingState?.completed_at) {
-          // Already completed, redirect to dashboard
-          prodConsole.log('[OwnerOnboarding] Already complete, redirecting to dashboard');
-          navigate("/dashboard", { replace: true });
-          return;
+          if (existingState?.completed_at) {
+            // Already completed, redirect to dashboard
+            prodConsole.log('[OwnerOnboarding] Already complete, redirecting to dashboard');
+            navigate("/dashboard", { replace: true });
+            return;
+          }
+        } catch (apiError) {
+          // If API fails, allow onboarding to render
+          prodConsole.warn('[OwnerOnboarding] API check failed, allowing onboarding:', apiError);
         }
 
         setIsChecking(false);

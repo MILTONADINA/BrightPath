@@ -1,8 +1,10 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 
 @Injectable()
 export class FinancialService {
+  private readonly logger = new Logger(FinancialService.name);
+
   constructor(private readonly prisma: PrismaService) {}
 
   // ============================================================================
@@ -274,7 +276,9 @@ export class FinancialService {
   ) {
     // Stub: Log and return success
     // In real impl: Iterate with Daraja API
-    console.warn('Initiating M-Pesa Payment', { tenantId, userId, data });
+    this.logger.warn(
+      `Initiating M-Pesa Payment: ${JSON.stringify({ tenantId, userId, data })}`,
+    );
     return {
       CheckoutRequestID: `ws_CO_${Date.now()}`,
       ResponseCode: '0',

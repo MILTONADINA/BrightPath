@@ -11,18 +11,37 @@ import { useEntitlements } from "@/hooks/useEntitlements";
  */
 export default function DashboardPage() {
   const navigate = useNavigate();
-  const { isLoading: authLoading } = useAuth();
+  const { isLoading: authLoading, roles, hasRole } = useAuth();
   const { isLoading: entitlementsLoading } = useEntitlements();
   const { getHomeRoute } = useCapabilities();
 
   useEffect(() => {
-    if (!authLoading && !entitlementsLoading) {
-      const homeRoute = getHomeRoute();
-      if (homeRoute && homeRoute !== "/dashboard") {
-        navigate(homeRoute, { replace: true });
-      }
+    // Wait for auth to complete
+    if (authLoading) return;
+
+    // Debug: Log current roles
+    console.warn("[Dashboard] Current roles:", roles?.map(r => r.role));
+    console.warn("[Dashboard] hasRole('platform_admin'):", hasRole("platform_admin"));
+    console.warn("[Dashboard] entitlementsLoading:", entitlementsLoading);
+
+    // Platform admins don't need entitlements (they don't have a tenant)
+    // Redirect them immediately
+    if (hasRole("platform_admin")) {
+      console.warn("[Dashboard] Redirecting platform_admin to /platform-admin");
+      navigate("/platform-admin", { replace: true });
+      return;
     }
-  }, [authLoading, entitlementsLoading, navigate, getHomeRoute]);
+
+    // For other roles, wait for entitlements
+    if (entitlementsLoading) return;
+
+    const homeRoute = getHomeRoute();
+    console.warn("[Dashboard] getHomeRoute() returned:", homeRoute);
+    
+    if (homeRoute && homeRoute !== "/dashboard") {
+      navigate(homeRoute, { replace: true });
+    }
+  }, [authLoading, entitlementsLoading, navigate, getHomeRoute, roles, hasRole]);
 
   if (authLoading || entitlementsLoading) {
     return (
@@ -40,7 +59,11 @@ export default function DashboardPage() {
         <p className="text-muted-foreground">
           Welcome to your SchoolHub dashboard. Redirecting to your role-specific dashboard...
         </p>
+        <p className="text-sm text-muted-foreground mt-2">
+          Current roles: {roles?.map(r => r.role).join(", ") || "Loading..."}
+        </p>
       </div>
     </div>
   );
 }
+

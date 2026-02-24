@@ -93,7 +93,7 @@ export function AirtelMoneyPaymentDialog({ open, onOpenChange, invoice, balance 
       const result = await initiateAirtelMutation.mutateAsync({
         invoiceId: invoice.id,
         phoneNumber: phone,
-        currency: "UGX", // Airtel Money typically uses UGX
+        currency: invoice.currency || "UGX",
       });
 
       if (result?.paymentId) {
@@ -136,7 +136,7 @@ export function AirtelMoneyPaymentDialog({ open, onOpenChange, invoice, balance 
             {lastPaymentId ? (
               "Waiting for payment confirmation..."
             ) : (
-              `Pay ${formatCurrency(balance, "UGX")} using Airtel Money. You will receive a prompt on your phone.`
+              `Pay ${formatCurrency(balance, invoice.currency || "UGX")} using Airtel Money. You will receive a prompt on your phone.`
             )}
           </DialogDescription>
         </DialogHeader>
@@ -196,7 +196,7 @@ export function AirtelMoneyPaymentDialog({ open, onOpenChange, invoice, balance 
                 {paymentStatus.amount && (
                   <div className="flex justify-between items-center">
                     <span className="text-sm text-muted-foreground">Amount:</span>
-                    <span className="text-sm font-medium">{formatCurrency(paymentStatus.amount, "UGX")}</span>
+                    <span className="text-sm font-medium">{formatCurrency(paymentStatus.amount, invoice.currency || "UGX")}</span>
                   </div>
                 )}
               </div>
@@ -232,7 +232,7 @@ export function AirtelMoneyPaymentDialog({ open, onOpenChange, invoice, balance 
               <div className="p-4 bg-muted rounded-lg">
                 <div className="flex justify-between items-center">
                   <span className="text-sm text-muted-foreground">Amount to pay:</span>
-                  <span className="text-lg font-bold">{formatCurrency(balance, "UGX")}</span>
+                  <span className="text-lg font-bold">{formatCurrency(balance, invoice.currency || "UGX")}</span>
                 </div>
               </div>
             </div>

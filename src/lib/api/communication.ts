@@ -817,3 +817,233 @@ export async function fetchStudentAnnouncements(studentId: string): Promise<Stud
   });
   return data;
 }
+
+// ============================================================================
+// BROADCAST BY RECIPIENT TYPE (ComposeMessageDialog)
+// ============================================================================
+
+/**
+ * Send a broadcast message resolved by recipient type.
+ * The backend resolves recipient IDs based on the type.
+ */
+export async function sendBroadcastByRecipientType(input: {
+  subject: string;
+  body: string;
+  priority?: string;
+  recipientType: string;
+}): Promise<{ message: Record<string, unknown>; recipientCount: number }> {
+  const { data } = await backendApi.post('/communication/messages/broadcast', input);
+  return data;
+}
+
+// ============================================================================
+// DELIVERY TRACKING EXTENDED
+// ============================================================================
+
+/**
+ * Fetch a single broadcast log by ID
+ */
+export async function fetchBroadcastLogById(id: string): Promise<Record<string, unknown> | null> {
+  const { data } = await backendApi.get(`/communication/broadcasts/${id}`);
+  return data;
+}
+
+/**
+ * Fetch delivery recipients for a message by channel
+ */
+export async function fetchMessageDeliveryRecipients(
+  messageId: string,
+  channel: string
+): Promise<Array<{
+  id: string;
+  recipient_id: string;
+  recipient_name: string;
+  recipient_phone?: string;
+  status: string;
+  sent_at: string | null;
+  delivered_at: string | null;
+  read_at: string | null;
+  error_message: string | null;
+  metadata?: Record<string, unknown>;
+}>> {
+  const { data } = await backendApi.get(`/communication/delivery/${messageId}/recipients`, {
+    params: { channel },
+  });
+  return data;
+}
+
+/**
+ * Retry a failed message delivery
+ */
+export async function retryFailedDelivery(notificationId: string): Promise<void> {
+  await backendApi.post(`/communication/delivery/${notificationId}/retry`);
+}
+
+// ============================================================================
+// RECIPIENT RESOLUTION HELPERS
+// ============================================================================
+
+/**
+ * Fetch class enrollments (student profile IDs for a class)
+ */
+export async function fetchClassEnrollmentIds(classId: string): Promise<string[]> {
+  const { data } = await backendApi.get<string[]>(`/communication/recipients/class/${classId}`);
+  return data;
+}
+
+/**
+ * Fetch staff member IDs in a department
+ */
+export async function fetchDepartmentStaffIds(departmentId: string): Promise<string[]> {
+  const { data } = await backendApi.get<string[]>(`/communication/recipients/department/${departmentId}`);
+  return data;
+}
+
+/**
+ * Fetch phone numbers for a list of profile IDs
+ */
+export async function fetchProfilePhoneNumbers(
+  profileIds: string[]
+): Promise<Array<{ id: string; phone: string }>> {
+  const { data } = await backendApi.post<Array<{ id: string; phone: string }>>(
+    '/communication/recipients/phones',
+    { profileIds }
+  );
+  return data;
+}
+
+/**
+ * Create bulk notification records (for WhatsApp/SMS tracking)
+ */
+export async function createBulkNotificationRecords(
+  notifications: Array<Record<string, unknown>>
+): Promise<Array<{ id: string }>> {
+  const { data } = await backendApi.post<Array<{ id: string }>>(
+    '/communication/notifications/bulk',
+    { notifications }
+  );
+  return data;
+}
+
+/**
+ * Update notification statuses in bulk
+ */
+export async function updateNotificationStatuses(
+  ids: string[],
+  statusData: Record<string, unknown>
+): Promise<void> {
+  await backendApi.post('/communication/notifications/update-statuses', { ids, statusData });
+}
+
+// ============================================================================
+// RECIPIENTS LIST (RecipientsTab)
+// ============================================================================
+
+export interface RecipientListItem {
+  id: string;
+  name: string;
+  type: 'student' | 'parent' | 'staff';
+  class?: string;
+  student?: string;
+  role?: string;
+  phone: string;
+  email: string;
+  status: 'active' | 'inactive';
+}
+
+/**
+ * Fetch all recipients for the communication recipients tab
+ */
+export async function fetchAllRecipients(filterType?: string): Promise<RecipientListItem[]> {
+  const { data } = await backendApi.get<RecipientListItem[]>('/communication/recipients', {
+    params: { filterType },
+  });
+  return data;
+}
+
+// ============================================================================
+// MESSAGE STATS
+// ============================================================================
+
+export interface MessageStatsData {
+  sent: number;
+  received: number;
+  unread: number;
+  total: number;
+}
+
+/**
+ * Fetch message statistics for the current user
+ */
+export async function fetchMessageStats(): Promise<MessageStatsData> {
+  const { data } = await backendApi.get<MessageStatsData>('/communication/messages/stats');
+  return data;
+}
+
+// ============================================================================
+// TENANT SETTINGS HELPERS
+// ============================================================================
+
+/**
+ * Fetch tenant institution level
+ */
+export async function fetchTenantInstitutionLevel(): Promise<string> {
+  const { data } = await backendApi.get<{ institution_level: string }>(
+    '/communication/tenant/institution-level'
+  );
+  return data.institution_level;
+}
+
+/**
+ * Fetch tenant sandbox settings
+ */
+export async function fetchSandboxSettings(): Promise<{
+  communication_sandbox_mode: boolean;
+  sandbox_approved_by: string | null;
+  sandbox_approved_at: string | null;
+}> {
+  const { data } = await backendApi.get('/communication/sandbox');
+  return data;
+}
+
+/**
+ * Update tenant sandbox mode
+ */
+export async function updateSandboxMode(enabled: boolean): Promise<void> {
+  await backendApi.post('/communication/sandbox', { enabled });
+}
+
+// ============================================================================
+// PARENT COMMUNICATION CENTER
+// ============================================================================
+
+export interface CommunicationMessage {
+  id: string;
+  type: 'sms' | 'email' | 'whatsapp' | 'push';
+  content: string;
+  timestamp: string;
+  status: 'sent' | 'delivered' | 'read' | 'failed' | 'pending';
+  sender: string;
+}
+
+/**
+ * Fetch communication messages for a student (parent view)
+ */
+export async function fetchStudentCommunicationMessages(
+  studentId: string
+): Promise<CommunicationMessage[]> {
+  const { data } = await backendApi.get<CommunicationMessage[]>(
+    `/communication/messages/student/${studentId}`
+  );
+  return data;
+}
+
+/**
+ * Send a message from parent to school
+ */
+export async function sendParentToSchoolMessage(
+  studentId: string,
+  body: string
+): Promise<void> {
+  await backendApi.post('/communication/messages/parent-to-school', { studentId, body });
+}

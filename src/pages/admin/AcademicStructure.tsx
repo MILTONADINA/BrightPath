@@ -26,7 +26,7 @@ const AcademicStructure = () => {
       />
 
       <Tabs defaultValue="years" className="space-y-6">
-        <TabsList className="grid w-full grid-cols-5 h-auto">
+        <TabsList className="grid w-full grid-cols-6 h-auto">
           <TabsTrigger value="years" className="flex items-center gap-2">
             <CalendarTodayIcon className="h-4 w-4 hidden sm:block" />
             <span className="hidden md:inline">Academic Years</span>

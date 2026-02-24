@@ -2,8 +2,8 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import DeleteIcon from "@mui/icons-material/Delete";
 import EditIcon from "@mui/icons-material/Edit";
 import VisibilityIcon from "@mui/icons-material/Visibility";
-import { supabase } from "@/integrations/supabase/client";
 import { useNavigate } from "react-router-dom";
+import { fetchCoursesWithRelations, deleteCourse } from "@/lib/api/classes";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 import {
@@ -30,30 +30,8 @@ export function CoursesTable({ searchQuery }: CoursesTableProps) {
   const { data: courses, isLoading, error } = useQuery({
     queryKey: ["courses", searchQuery, profile?.tenant_id],
     queryFn: async () => {
-      if (!profile?.tenant_id) {
-        return [];
-      }
-      
-      let query = supabase
-        .from("courses")
-        .select(`
-          *,
-          program:programs(name),
-          department:departments(name)
-        `)
-        .eq("tenant_id", profile.tenant_id)
-        .order("name");
-
-      if (searchQuery && searchQuery.trim()) {
-        // Sanitize search query to prevent SQL injection
-        const { sanitizeSearchQuery } = await import("@/lib/input-sanitization");
-        const sanitizedQuery = sanitizeSearchQuery(searchQuery.trim());
-        query = query.or(`name.ilike.%${sanitizedQuery}%,code.ilike.%${sanitizedQuery}%`);
-      }
-
-      const { data, error } = await query;
-      if (error) throw error;
-      return data || [];
+      if (!profile?.tenant_id) return [];
+      return await fetchCoursesWithRelations({ search: searchQuery?.trim() || undefined });
     },
     enabled: !!profile?.tenant_id,
     retry: 1,
@@ -61,15 +39,7 @@ export function CoursesTable({ searchQuery }: CoursesTableProps) {
 
   const deleteMutation = useMutation({
     mutationFn: async (id: string) => {
-      if (!profile?.tenant_id) {
-        throw new Error("No tenant context available");
-      }
-      const { error } = await supabase
-        .from("courses")
-        .delete()
-        .eq("id", id)
-        .eq("tenant_id", profile.tenant_id);
-      if (error) throw error;
+      await deleteCourse(id);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["courses"] });

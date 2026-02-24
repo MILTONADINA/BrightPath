@@ -242,15 +242,15 @@ export function normalizeRole(role: string): AppRole | null {
 
   const lowerRole = role.toLowerCase().trim();
 
+  // Check aliases first (priority over direct match)
+  if (lowerRole in ROLE_ALIASES) {
+    return ROLE_ALIASES[lowerRole];
+  }
+
   // Check if it's already a valid role
   const allRoles = Object.values(APP_ROLES) as string[];
   if (allRoles.includes(lowerRole)) {
     return lowerRole as AppRole;
-  }
-
-  // Check aliases
-  if (lowerRole in ROLE_ALIASES) {
-    return ROLE_ALIASES[lowerRole];
   }
 
   return null;

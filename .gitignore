@@ -19,10 +19,10 @@ build/
 *_debug.log
 *_output.log
 
-# Environment
-.env
+# Environment — NEVER commit secrets
 .env.local
 .env.*.local
+# .env is committed with safe defaults only (no secrets)
 
 # IDE
 .vscode/

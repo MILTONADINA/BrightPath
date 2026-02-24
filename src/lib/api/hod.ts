@@ -343,3 +343,163 @@ export async function createHODAnnouncement(announcement: {
   });
   return data;
 }
+
+// ============================================================================
+// DEPARTMENT STAFF MEMBERS (with full profile details)
+// ============================================================================
+
+export interface DepartmentStaffMember {
+  is_primary: boolean;
+  staff: {
+    id: string;
+    employee_number?: string;
+    hire_date?: string;
+    profile: {
+      id: string;
+      full_name: string;
+      email?: string;
+      phone?: string;
+      avatar_url?: string;
+    };
+  };
+}
+
+export async function fetchDepartmentStaffMembers(
+  departmentId: string
+): Promise<DepartmentStaffMember[]> {
+  const { data } = await backendApi.get<DepartmentStaffMember[]>(
+    `/hod/department/${departmentId}/staff/members`
+  );
+  return data;
+}
+
+// ============================================================================
+// DEPARTMENT COURSES WITH STAFF ASSIGNMENTS
+// ============================================================================
+
+export interface DepartmentCourseDetailed {
+  id: string;
+  code: string;
+  name: string;
+  description?: string;
+  credits?: number;
+  level?: string;
+  status?: string;
+}
+
+export interface DepartmentStaffAssignment {
+  id: string;
+  name: string;
+  email: string;
+  courses: string[];
+}
+
+export async function fetchDepartmentCoursesDetailed(
+  departmentId: string
+): Promise<DepartmentCourseDetailed[]> {
+  const { data } = await backendApi.get<DepartmentCourseDetailed[]>(
+    `/hod/department/${departmentId}/courses`
+  );
+  return data;
+}
+
+export async function fetchDepartmentStaffAssignments(
+  departmentId: string
+): Promise<DepartmentStaffAssignment[]> {
+  const { data } = await backendApi.get<DepartmentStaffAssignment[]>(
+    `/hod/department/${departmentId}/staff/assignments`
+  );
+  return data;
+}
+
+// ============================================================================
+// DEPARTMENT ANALYTICS
+// ============================================================================
+
+export interface DepartmentMeanScore {
+  subject_code: string;
+  mean_value: number;
+  term_name?: string;
+}
+
+export interface DepartmentCoverageItem {
+  subject_code: string;
+  planned_assessments: number;
+  completed_assessments: number;
+  coverage_percentage: number;
+  term_name?: string;
+}
+
+export interface DepartmentAnalyticsCourse {
+  id: string;
+  name: string;
+  code: string;
+}
+
+export async function fetchDepartmentForHOD(): Promise<Department | null> {
+  const { data } = await backendApi.get<Department | null>('/hod/department');
+  return data;
+}
+
+export async function fetchDepartmentMeanScores(
+  departmentId: string
+): Promise<DepartmentMeanScore[]> {
+  const { data } = await backendApi.get<DepartmentMeanScore[]>(
+    `/hod/department/${departmentId}/analytics/mean-scores`
+  );
+  return data;
+}
+
+export async function fetchDepartmentAssessmentCoverage(
+  departmentId: string
+): Promise<DepartmentCoverageItem[]> {
+  const { data } = await backendApi.get<DepartmentCoverageItem[]>(
+    `/hod/department/${departmentId}/analytics/coverage`
+  );
+  return data;
+}
+
+export async function fetchDepartmentCoursesList(
+  departmentId: string
+): Promise<DepartmentAnalyticsCourse[]> {
+  const { data } = await backendApi.get<DepartmentAnalyticsCourse[]>(
+    `/hod/department/${departmentId}/courses/list`
+  );
+  return data;
+}
+
+// ============================================================================
+// DELEGATION STAFF LOOKUP
+// ============================================================================
+
+export interface DelegationStaffOption {
+  user_id: string;
+  profiles: { full_name: string; email: string };
+}
+
+export async function fetchDepartmentStaffForDelegation(
+  departmentId: string
+): Promise<DelegationStaffOption[]> {
+  const { data } = await backendApi.get<DelegationStaffOption[]>(
+    `/hod/department/${departmentId}/staff/delegation-options`
+  );
+  return data;
+}
+
+export async function createDelegationSimple(input: {
+  departmentId: string;
+  delegateId: string;
+  permission: string;
+  expiresAt?: string | null;
+  notes?: string | null;
+}): Promise<void> {
+  await backendApi.post(
+    `/hod/department/${input.departmentId}/delegations`,
+    {
+      delegate_id: input.delegateId,
+      permission: input.permission,
+      expires_at: input.expiresAt,
+      notes: input.notes,
+    }
+  );
+}

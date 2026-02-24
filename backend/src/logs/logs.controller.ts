@@ -1,4 +1,11 @@
-import { Controller, Post, Body, UseGuards, Request } from '@nestjs/common';
+import {
+  Controller,
+  Post,
+  Body,
+  UseGuards,
+  Request,
+  Logger,
+} from '@nestjs/common';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -13,6 +20,8 @@ interface AuthenticatedRequest extends Request {
 @Controller('logs')
 @UseGuards(SupabaseGuard)
 export class LogsController {
+  private readonly logger = new Logger(LogsController.name);
+
   constructor(private readonly prisma: PrismaService) {}
 
   /**
@@ -41,7 +50,7 @@ export class LogsController {
       return { success: true };
     } catch {
       // Fallback: just log to console if DB fails
-      console.error('Error logging failed:', data.message);
+      this.logger.error('Error logging failed:', data.message);
       return { success: true, note: 'Logged to console' };
     }
   }

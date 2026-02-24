@@ -658,6 +658,22 @@ export async function fetchSecuritySettings(): Promise<SecuritySettings> {
   return data;
 }
 
+/**
+ * Returns default security settings for initialization
+ * Used by Settings page when no tenant-specific settings exist
+ */
+export function getDefaultSecuritySettings(): SecuritySettings {
+  return {
+    require_mfa: false,
+    session_timeout_minutes: 60,
+    password_min_length: 8,
+    password_require_special: true,
+    max_login_attempts: 5,
+    lockout_duration_minutes: 15,
+    ip_whitelist_enabled: false,
+  };
+}
+
 // ============================================================================
 // USER SESSIONS (Additional)
 // ============================================================================

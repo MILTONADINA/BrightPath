@@ -25,7 +25,7 @@ import {
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { formatCurrency } from "@/lib/utils";
 import { format } from "date-fns";
-import { supabase } from "@/integrations/supabase/client";
+import { fetchBankAccountById } from "@/lib/api/financial";
 import {
   useBankTransactions,
   useSyncBankAccount,
@@ -49,16 +49,7 @@ export function BankAccountDetailsDialog({
 }: BankAccountDetailsDialogProps) {
   const { data: account, isLoading: isLoadingAccount } = useQuery({
     queryKey: ["bank-account", accountId],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("bank_accounts")
-        .select("*")
-        .eq("id", accountId)
-        .single();
-
-      if (error) throw error;
-      return data;
-    },
+    queryFn: () => fetchBankAccountById(accountId),
     enabled: open && !!accountId,
   });
 

@@ -1,10 +1,9 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import BarChartIcon from "@mui/icons-material/BarChart";
 import DescriptionIcon from "@mui/icons-material/Description";
 import DownloadIcon from "@mui/icons-material/Download";
 import ErrorIcon from "@mui/icons-material/Error";
 import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
@@ -12,6 +11,13 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
+import {
+  fetchTermsForExamReports,
+  fetchClassSections,
+  fetchCoursesForReports,
+  fetchExamReportStats,
+  generatePdfReport,
+} from "@/lib/api/exams";
 
 const ExamReports = () => {
   const { profile } = useAuth();
@@ -22,111 +28,41 @@ const ExamReports = () => {
   // Get terms
   const { data: terms } = useQuery({
     queryKey: ["terms", profile?.tenant_id],
-    queryFn: async () => {
-      if (!profile?.tenant_id) return [];
-      const { data } = await supabase
-        .from("terms")
-        .select("id, name, is_current")
-        .eq("tenant_id", profile.tenant_id)
-        .order("start_date", { ascending: false });
-      return data || [];
-    },
+    queryFn: () => fetchTermsForExamReports(profile?.tenant_id || ""),
     enabled: !!profile?.tenant_id,
   });
 
-  // Auto-select current term
-  if (terms && terms.length > 0 && !selectedTerm) {
-    const current = terms.find(t => t.is_current);
-    setSelectedTerm(current?.id || terms[0].id);
-  }
+  // Auto-select current term when terms data arrives
+  useEffect(() => {
+    if (terms && terms.length > 0 && !selectedTerm) {
+      const current = terms.find(t => t.is_current);
+      setSelectedTerm(current?.id || terms[0].id);
+    }
+  }, [terms, selectedTerm]);
 
   // Get classes
   const { data: classes } = useQuery({
     queryKey: ["class-sections", profile?.tenant_id],
-    queryFn: async () => {
-      if (!profile?.tenant_id) return [];
-      const { data } = await supabase
-        .from("class_sections")
-        .select("id, name")
-        .eq("tenant_id", profile.tenant_id)
-        .order("name");
-      return data || [];
-    },
+    queryFn: () => fetchClassSections(profile?.tenant_id || ""),
     enabled: !!profile?.tenant_id,
   });
 
   // Get courses/subjects
   const { data: courses } = useQuery({
     queryKey: ["courses", profile?.tenant_id],
-    queryFn: async () => {
-      if (!profile?.tenant_id) return [];
-      const { data } = await supabase
-        .from("courses")
-        .select("id, code, name")
-        .eq("tenant_id", profile.tenant_id)
-        .order("code");
-      return data || [];
-    },
+    queryFn: () => fetchCoursesForReports(profile?.tenant_id || ""),
     enabled: !!profile?.tenant_id,
   });
 
   // Get report statistics
   const { data: stats, isLoading: statsLoading } = useQuery({
     queryKey: ["exam-report-stats", selectedTerm, selectedClass, selectedSubject, profile?.tenant_id],
-    queryFn: async () => {
-      if (!selectedTerm || !profile?.tenant_id) return null;
-
-      // Build assessment query
-      let assessmentQuery = supabase
-        .from("assessments")
-        .select("id")
-        .eq("term_id", selectedTerm)
-        .eq("tenant_id", profile.tenant_id);
-
-      if (selectedClass) {
-        assessmentQuery = assessmentQuery.eq("class_section_id", selectedClass);
-      }
-      if (selectedSubject) {
-        assessmentQuery = assessmentQuery.eq("course_id", selectedSubject);
-      }
-
-      const { data: assessments } = await assessmentQuery;
-      if (!assessments || assessments.length === 0) return null;
-
-      const assessmentIds = assessments.map(a => a.id);
-
-      // Get grades for these assessments
-      const { data: grades } = await supabase
-        .from("grades")
-        .select("marks_obtained, assessments!inner(max_marks)")
-        .in("assessment_id", assessmentIds)
-        .eq("tenant_id", profile.tenant_id);
-
-      if (!grades || grades.length === 0) return null;
-
-      // Calculate statistics
-      const scores = grades.map(g => {
-        const score = Number(g.marks_obtained || 0);
-        const total = Number(g.assessments?.max_marks || 100);
-        return total > 0 ? (score / total) * 100 : 0;
-      });
-
-      const average = scores.reduce((sum, s) => sum + s, 0) / scores.length;
-      const highest = Math.max(...scores);
-      const lowest = Math.min(...scores);
-      const passed = scores.filter(s => s >= 50).length;
-      const failed = scores.length - passed;
-
-      return {
-        totalStudents: scores.length,
-        averageScore: Math.round(average * 10) / 10,
-        highestScore: Math.round(highest * 10) / 10,
-        lowestScore: Math.round(lowest * 10) / 10,
-        passRate: Math.round((passed / scores.length) * 100),
-        passed,
-        failed,
-      };
-    },
+    queryFn: () => fetchExamReportStats(
+      profile?.tenant_id || "",
+      selectedTerm,
+      selectedClass || undefined,
+      selectedSubject || undefined
+    ),
     enabled: !!selectedTerm && !!profile?.tenant_id,
   });
 
@@ -139,20 +75,14 @@ const ExamReports = () => {
     try {
       toast.info("Generating report...");
 
-      // Call Edge Function to generate PDF report
-      const { data, error } = await supabase.functions.invoke("generate-pdf-report", {
-        body: {
-          term_id: selectedTerm,
-          class_id: selectedClass || null,
-          course_id: selectedSubject || null,
-        },
-      });
+      const result = await generatePdfReport(
+        selectedTerm,
+        selectedClass || undefined,
+        selectedSubject || undefined
+      );
 
-      if (error) throw error;
-
-      if (data?.url) {
-        // Open PDF in new tab
-        window.open(data.url, "_blank");
+      if (result?.url) {
+        window.open(result.url, "_blank");
         toast.success("Report generated successfully");
       } else {
         toast.success("Report generation initiated");

@@ -14,8 +14,8 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { toast } from "sonner";
-import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
+import { saveGradeScaleSettings } from "@/lib/api/grades";
 
 export function GradeScaleSettings() {
   const { profile } = useAuth();
@@ -58,28 +58,16 @@ export function GradeScaleSettings() {
     }
 
     try {
-      // Delete existing scale and insert new one
-      await supabase
-        .from('grade_scale_settings')
-        .delete()
-        .eq('school_id', profile.school_id);
-
-      const { error } = await supabase
-        .from('grade_scale_settings')
-        .insert(
-          gradeScale.map(item => ({
-            school_id: profile.school_id as string,
-            tenant_id: profile.tenant_id,
-            grade: item.grade,
-            min_score: item.minScore,
-            max_score: item.maxScore,
-            points: item.points,
-            description: item.description,
-            is_active: true,
-          }))
-        );
-
-      if (error) throw error;
+      await saveGradeScaleSettings(
+        gradeScale.map(item => ({
+          grade: item.grade,
+          min_score: item.minScore,
+          max_score: item.maxScore,
+          points: item.points,
+          description: item.description,
+          is_active: true,
+        }))
+      );
       
       toast.success("Grade scale saved successfully");
     } catch (error) {

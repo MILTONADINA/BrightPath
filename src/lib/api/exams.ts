@@ -567,3 +567,42 @@ export async function bulkPublishAssessments(
     );
 }
 
+// ============================================================================
+// Practice Tests
+// ============================================================================
+
+export interface PracticeQuestion {
+  id: string;
+  question: string;
+  options: string[];
+  correct_answer: number;
+}
+
+export interface PracticeTest {
+  id: string;
+  topic: string;
+  subject: string;
+  difficulty_level: string;
+  practice_questions: PracticeQuestion[];
+}
+
+export async function fetchPracticeTests(
+  examType: string,
+  subject?: string
+): Promise<PracticeTest[]> {
+  const { data } = await backendApi.get<PracticeTest[]>(`/exams/practice-tests`, {
+    params: { examType, subject: subject !== 'all' ? subject : undefined },
+  });
+  return data;
+}
+
+export async function submitPracticeTestResult(params: {
+  examType: string;
+  studentId: string;
+  moduleId: string;
+  score: number;
+  timeSpentMinutes: number;
+}): Promise<void> {
+  await backendApi.post('/exams/practice-tests/results', params);
+}
+

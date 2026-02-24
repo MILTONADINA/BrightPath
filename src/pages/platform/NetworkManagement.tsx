@@ -9,29 +9,18 @@ import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
 import BusinessIcon from "@mui/icons-material/Business";
 import PeopleIcon from "@mui/icons-material/People";
 import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useNavigate } from "react-router-dom";
 import { Badge } from "@/components/ui/badge";
+import { fetchNetworks } from "@/lib/api/platform";
 
 export default function NetworkManagement() {
   const navigate = useNavigate();
 
   const { data: networks, isLoading } = useQuery({
     queryKey: ["networks"],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("networks")
-        .select(`
-          *,
-          network_users(count)
-        `)
-        .order("created_at", { ascending: false });
-
-      if (error) throw error;
-      return data;
-    },
+    queryFn: () => fetchNetworks(),
   });
 
   return (

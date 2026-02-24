@@ -3,9 +3,9 @@ import ErrorIcon from "@mui/icons-material/Error";
 import MailIcon from "@mui/icons-material/Mail";
 import RefreshIcon from "@mui/icons-material/Refresh";
 import { useAuth } from "@/contexts/AuthContext";
+import { fetchIncompleteOnboardingState } from "@/lib/api/settings";
 import { Button } from "@/components/ui/button";
 import { useEffect, useState } from "react";
-import { supabase } from "@/integrations/supabase/client";
 
 /**
  * Setup Required Page
@@ -30,32 +30,33 @@ export default function SetupRequired() {
       console.error(`[SetupRequired] Checking state for user ${user.id}`);
 
       try {
-        // Check if user has onboarding_state for ANY persona
-        // FIX: Query ALL personas, not just school_admin, so teachers/parents/students 
-        // can also resume onboarding if they have incomplete state
-        const { data: onboardingStates, error } = await supabase
-          .from("onboarding_state")
-          .select("current_step, persona, completed_at")
-          .eq("user_id", user.id)
-          .is("completed_at", null) // Only get incomplete ones
-          .order("created_at", { ascending: false })
-          .limit(1);
-
-        if (error) {
-           console.error(`[SetupRequired] DB Error: ${error.message}`);
-        }
-        
-        const onboardingState = onboardingStates?.[0] || null;
+        // Check if user has incomplete onboarding state for ANY persona
+        const onboardingState = await fetchIncompleteOnboardingState();
         console.error(`[SetupRequired] Found state: ${JSON.stringify(onboardingState)}`);
 
         if (onboardingState) {
           // User started onboarding but didn't finish - redirect to resume
           setHasOnboardingState(true);
           const persona = onboardingState.persona || "school_admin";
-          // FIX: Map snake_case persona to kebab-case route (e.g. school_admin -> school-admin)
-          const routePersona = persona.replace(/_/g, "-");
           
-          console.error(`[SetupRequired] Redirecting to /onboarding/${routePersona}`);
+          // Map database persona values to valid onboarding routes
+          const personaToRoute: Record<string, string> = {
+            'school_admin': 'school-admin',
+            'school-admin': 'school-admin',
+            'end_user': 'end-user',
+            'end-user': 'end-user',
+            'user': 'end-user',           // 'user' persona maps to end-user route
+            'teacher': 'end-user',
+            'student': 'end-user',
+            'parent': 'end-user',
+            'owner': 'school-admin',       // owners use school-admin flow
+            'admin': 'school-admin',       // admins use school-admin flow
+            'platform_admin': 'school-admin',
+          };
+          
+          const routePersona = personaToRoute[persona] || persona.replace(/_/g, "-");
+          
+          console.error(`[SetupRequired] Persona: ${persona}, Route: /onboarding/${routePersona}`);
           
           setTimeout(() => {
             navigate(`/onboarding/${routePersona}`, { replace: true });

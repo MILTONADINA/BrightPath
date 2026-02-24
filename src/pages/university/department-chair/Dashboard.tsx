@@ -1,4 +1,4 @@
-﻿import { useState } from "react";
+import { useState } from "react";
 import AccessTimeIcon from "@mui/icons-material/AccessTime";
 import BarChartIcon from "@mui/icons-material/BarChart";
 import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
@@ -9,6 +9,7 @@ import MenuBookIcon from "@mui/icons-material/MenuBook";
 import PeopleIcon from "@mui/icons-material/People";
 import PersonAddIcon from "@mui/icons-material/PersonAdd";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { assignInstructorToSection, createCourseSection } from "@/lib/api/university";
 import { useAuth } from "@/contexts/AuthContext";
 import { useDeptChairStats, useDeptCourses, useDeptStaff } from "@/hooks/useUniversity";
 import type { Course, StaffMember } from "@/hooks/useUniversity";
@@ -44,12 +45,7 @@ export default function DepartmentChairDashboard() {
   // Mutation for assigning instructor to section
   const assignInstructorMutation = useMutation({
     mutationFn: async ({ sectionId, instructorId }: { sectionId: string; instructorId: string }) => {
-      const { error } = await supabase
-        .from("course_sections")
-        .update({ instructor_id: instructorId })
-        .eq("id", sectionId);
-
-      if (error) throw error;
+      await assignInstructorToSection(sectionId, instructorId);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["dept-courses"] });
@@ -70,19 +66,14 @@ export default function DepartmentChairDashboard() {
   // Mutation for creating new section
   const createSectionMutation = useMutation({
     mutationFn: async ({ courseId, sectionNumber }: { courseId: string; sectionNumber: string }) => {
-      const { error } = await supabase
-        .from("course_sections")
-        .insert({
-          tenant_id: tenantId,
-          course_id: courseId,
-          section_number: sectionNumber,
-          semester: selectedSemester,
-          academic_year_id: "00000000-0000-0000-0000-000000000000", // Placeholder - should be selected
-          max_enrollment: 50,
-          status: "open",
-        });
-
-      if (error) throw error;
+      await createCourseSection({
+        courseId,
+        sectionNumber,
+        semester: selectedSemester,
+        academicYearId: "00000000-0000-0000-0000-000000000000",
+        maxEnrollment: 50,
+        status: "open",
+      });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["dept-courses"] });

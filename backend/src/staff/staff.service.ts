@@ -23,7 +23,7 @@ export class StaffService {
   ) {
     // 1. Resolve Tenant
     if (!tenantId && creatorId) {
-      const creator = await this.prisma.public_users.findUnique({
+      const creator = await this.prisma.profiles.findUnique({
         where: { id: creatorId },
         select: { tenant_id: true },
       });

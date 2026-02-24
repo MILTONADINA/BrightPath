@@ -6,8 +6,8 @@
 
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
+import { backendApi } from "@/lib/api/backendApi";
 import SchoolIcon from "@mui/icons-material/School";
 
 export function SplashScreen() {
@@ -18,11 +18,7 @@ export function SplashScreen() {
     queryKey: ["school-logo", profile?.school_id],
     queryFn: async () => {
       if (!profile?.school_id) return null;
-      const { data } = await supabase
-        .from("organizations")
-        .select("name")
-        .eq("id", profile.school_id)
-        .maybeSingle();
+      const { data } = await backendApi.get(`/organization/schools/${profile.school_id}/basic`);
       return data;
     },
     enabled: !!profile?.school_id,

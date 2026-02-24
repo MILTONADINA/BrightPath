@@ -26,7 +26,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { createBankAccountManual } from "@/lib/api/financial";
 import { invokeEdgeFunction } from "@/lib/services/edgeFunctionService";
 import { useAuth } from "@/contexts/AuthContext";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -117,24 +117,14 @@ export function ConnectBankAccountDialog({
         throw new Error("Tenant information not found");
       }
 
-      const { data, error } = await supabase
-        .from("bank_accounts")
-        .insert({
-          tenant_id: profile.tenant_id,
-          name: manualFormData.name,
-          bank_name: manualFormData.bank_name,
-          account_number: manualFormData.account_number,
-          account_type: manualFormData.account_type,
-          currency: manualFormData.currency,
-          balance: manualFormData.balance,
-          provider: "manual",
-          is_active: true,
-        })
-        .select()
-        .single();
-
-      if (error) throw error;
-      return data;
+      return createBankAccountManual({
+        name: manualFormData.name,
+        bank_name: manualFormData.bank_name,
+        account_number: manualFormData.account_number,
+        account_type: manualFormData.account_type,
+        currency: manualFormData.currency,
+        balance: manualFormData.balance,
+      });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["bank-accounts", profile?.tenant_id] });

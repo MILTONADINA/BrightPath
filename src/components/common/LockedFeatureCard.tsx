@@ -1,4 +1,5 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import InventoryIcon from "@mui/icons-material/Inventory";
 import LockIcon from "@mui/icons-material/Lock";
 import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import { Button } from "@/components/ui/button";
@@ -52,7 +53,7 @@ export function LockedFeatureCard({
               <p className="text-sm font-medium mb-2">This requires:</p>
               {requiredPlan && (
                 <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                  <Package className="h-4 w-4" />
+                  <InventoryIcon className="h-4 w-4" />
                   <span>{requiredPlan} Plan</span>
                 </div>
               )}

@@ -4,7 +4,7 @@ import SecurityIcon from "@mui/icons-material/Security";
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { fetchRoleDescriptions } from "@/lib/api/settings";
 
 interface RoleDescription {
   role: string;
@@ -18,12 +18,7 @@ export function RolePermissionsReference() {
   const { data: roles, isLoading } = useQuery({
     queryKey: ["role-descriptions"],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("role_descriptions")
-        .select("role_name, role_key, description, hierarchy_level, permissions")
-        .order("hierarchy_level", { ascending: false });
-
-      if (error) throw error;
+      const data = await fetchRoleDescriptions();
       return (data || []).map((item) => ({
         role: item.role_key,
         display_name: item.role_name,

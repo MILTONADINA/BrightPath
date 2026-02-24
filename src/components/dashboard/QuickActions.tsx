@@ -26,7 +26,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { fetchClassSections } from "@/lib/api/classes";
 
 export function QuickActions() {
   const navigate = useNavigate();
@@ -37,15 +37,7 @@ export function QuickActions() {
   // Fetch classes for attendance marking
   const { data: classes } = useQuery({
     queryKey: ["class-sections"],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("class_sections")
-        .select("id, name")
-        .order("name");
-      
-      if (error) throw error;
-      return data;
-    },
+    queryFn: () => fetchClassSections(),
     enabled: canPerformAction("mark_attendance"),
   });
 

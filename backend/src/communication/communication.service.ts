@@ -59,10 +59,17 @@ export class CommunicationService {
   async updateMessage(
     id: string,
     data: Partial<{ subject: string; body: string }>,
-    _tenantId: string,
-    _userId: string,
+    tenantId: string,
+    userId: string,
   ) {
-    // MessagesService doesn't have update, so we'll use Prisma directly
+    // Verify message belongs to the caller's tenant and was sent by the caller
+    const message = await this.prisma.messages.findFirst({
+      where: { id, tenant_id: tenantId, sender_id: userId },
+    });
+    if (!message) {
+      throw new Error('Message not found or access denied');
+    }
+
     return this.prisma.messages.update({
       where: { id },
       data: {
@@ -72,8 +79,15 @@ export class CommunicationService {
     });
   }
 
-  async deleteMessage(id: string, _tenantId: string, _userId: string) {
-    // MessagesService doesn't have delete, so we'll use Prisma directly
+  async deleteMessage(id: string, tenantId: string, userId: string) {
+    // Verify message belongs to the caller's tenant and was sent by the caller
+    const message = await this.prisma.messages.findFirst({
+      where: { id, tenant_id: tenantId, sender_id: userId },
+    });
+    if (!message) {
+      throw new Error('Message not found or access denied');
+    }
+
     return this.prisma.messages.delete({
       where: { id },
     });
@@ -83,7 +97,7 @@ export class CommunicationService {
   async getAnnouncements(tenantId: string, _query?: unknown) {
     // Get user from tenantId - this is a simplified approach
     // In production, you'd get userId from the request
-    const user = await this.prisma.public_users.findFirst({
+    const user = await this.prisma.profiles.findFirst({
       where: { tenant_id: tenantId },
     });
     if (!user) return [];
@@ -111,20 +125,20 @@ export class CommunicationService {
     );
   }
 
-  async getAnnouncement(id: string, _tenantId: string) {
-    return this.announcementsService.findOne(id);
+  async getAnnouncement(id: string, tenantId: string) {
+    return this.announcementsService.findOne(id, tenantId);
   }
 
   async updateAnnouncement(
     id: string,
     data: Partial<{ title: string; content: string; target_audience: string }>,
-    _tenantId: string,
+    tenantId: string,
   ) {
-    return this.announcementsService.update(id, data);
+    return this.announcementsService.update(id, data, tenantId);
   }
 
-  async deleteAnnouncement(id: string, _tenantId: string) {
-    return this.announcementsService.remove(id);
+  async deleteAnnouncement(id: string, tenantId: string) {
+    return this.announcementsService.remove(id, tenantId);
   }
 
   // Notifications

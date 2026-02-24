@@ -7,8 +7,7 @@ import DownloadIcon from "@mui/icons-material/Download";
 import ErrorIcon from "@mui/icons-material/Error";
 import TableChartIcon from "@mui/icons-material/TableChart";
 import UploadIcon from "@mui/icons-material/Upload";
-import { supabase } from "@/integrations/supabase/client";
-import { getCurrentUser } from "@/lib/services/authService";
+import { importCourseUnits } from "@/lib/api/settings";
 import { useToast } from "@/hooks/useToast";
 import { Analytics } from "@/lib/analytics";
 import {
@@ -345,102 +344,27 @@ export function CourseUnitsImport({
     setProgress(0);
 
     try {
-      const user = await getCurrentUser();
-      if (!user) throw new Error("Not authenticated");
+      setProgress(50);
 
-      const { data: profile } = await supabase
-        .from("profiles")
-        .select("tenant_id, school_id")
-        .eq("id", user.id)
-        .single();
+      const apiResult = await importCourseUnits(
+        parsedData.map((unit) => ({
+          course_code: unit.course_code,
+          unit_code: unit.unit_code,
+          unit_name: unit.unit_name,
+          credits: unit.credits,
+          description: unit.description,
+          order_number: unit.order_number,
+        }))
+      );
 
-      if (!profile?.tenant_id) throw new Error("No tenant found");
+      setProgress(100);
 
       const result: ImportResult = {
         total: parsedData.length,
-        successful: 0,
-        failed: 0,
-        errors: [],
+        successful: apiResult.successful,
+        failed: apiResult.failed,
+        errors: apiResult.errors,
       };
-
-      for (let i = 0; i < parsedData.length; i++) {
-        const unit = parsedData[i];
-        setProgress(((i + 1) / parsedData.length) * 100);
-
-        try {
-          // Find course by code
-          const { data: course } = await supabase
-            .from("courses")
-            .select("id")
-            .eq("code", unit.course_code)
-            .maybeSingle();
-
-          if (!course) {
-            result.errors.push({
-              row: unit.row,
-              field: "course_code",
-              message: "Course not found",
-              value: unit.course_code,
-            });
-            result.failed++;
-            continue;
-          }
-
-          // Check for duplicate unit code in this course
-          const { data: existing } = await supabase
-            .from("course_units")
-            .select("id")
-            .eq("course_id", course.id)
-            .eq("unit_code", unit.unit_code)
-            .maybeSingle();
-
-          if (existing) {
-            result.errors.push({
-              row: unit.row,
-              field: "unit_code",
-              message: "Duplicate unit code for this course",
-              value: unit.unit_code,
-            });
-            result.failed++;
-            continue;
-          }
-
-          // Insert course unit
-          const { error: insertError } = await supabase
-            .from("course_units")
-            .insert({
-              tenant_id: profile.tenant_id,
-              course_id: course.id,
-              unit_code: unit.unit_code,
-              unit_name: unit.unit_name,
-              credits: unit.credits,
-              description: unit.description,
-              order_number: unit.order_number || 1,
-            });
-
-          if (insertError) {
-            console.error('[IMPORT DEBUG] Course unit insert error:', {
-              message: insertError.message,
-              details: insertError.details,
-              hint: insertError.hint,
-              code: insertError.code,
-              unitData: unit
-            });
-            throw insertError;
-          }
-
-          result.successful++;
-        } catch (error: unknown) {
-          result.errors.push({
-            row: unit.row,
-            field: "general",
-            message:
-              (error instanceof Error ? error.message : String(error)) ||
-              "Failed to import unit",
-          });
-          result.failed++;
-        }
-      }
 
       setImportResult(result);
       await Analytics.trackImportCommitted(

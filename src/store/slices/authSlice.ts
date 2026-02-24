@@ -1,47 +1,25 @@
 /**
- * Auth Slice
- * Redux state for authentication
+ * Auth Slice — DEPRECATED
+ * 
+ * Authentication state is managed by AuthContext (src/contexts/AuthContext.tsx).
+ * This slice is kept as a no-op to avoid breaking the Redux store configuration.
+ * Do NOT use this slice for any new code.
  */
 
-import { createSlice, PayloadAction } from '@reduxjs/toolkit';
-import type { User, Session } from '@supabase/supabase-js';
+import { createSlice } from '@reduxjs/toolkit';
 
 export interface AuthState {
-    user: User | null;
-    session: Session | null;
-    loading: boolean;
-    initialized: boolean;
+    _deprecated: true;
 }
 
 const initialState: AuthState = {
-    user: null,
-    session: null,
-    loading: true,
-    initialized: false,
+    _deprecated: true,
 };
 
 const authSlice = createSlice({
     name: 'auth',
     initialState,
-    reducers: {
-        setUser: (state, action: PayloadAction<User | null>) => {
-            state.user = action.payload;
-            state.loading = false;
-            state.initialized = true;
-        },
-        setSession: (state, action: PayloadAction<Session | null>) => {
-            state.session = action.payload;
-        },
-        setLoading: (state, action: PayloadAction<boolean>) => {
-            state.loading = action.payload;
-        },
-        logout: (state) => {
-            state.user = null;
-            state.session = null;
-            state.loading = false;
-        },
-    },
+    reducers: {},
 });
 
-export const { setUser, setSession, setLoading, logout } = authSlice.actions;
 export default authSlice.reducer;

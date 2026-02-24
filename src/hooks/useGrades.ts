@@ -80,36 +80,47 @@ export function useAssessmentGradeStats(assessmentId: string | undefined, passin
 
 /**
  * Hook for teacher assessment statistics
- * Used by Teacher Dashboard
+ * Used by Teacher Dashboard — fetches real data from backend
  */
 export function useTeacherAssessmentStats(teacherId: string) {
   return useQuery({
     queryKey: ['teacher-assessment-stats', teacherId],
     queryFn: async () => {
-      // Placeholder implementation
-      return {
-        ungradedSubmissions: 0,
-        upcomingAssessments: 0
+      const { backendApi } = await import('@/lib/api/backend-api-client');
+      const response = await backendApi.get(`/grades/teacher/${teacherId}/assessment-stats`);
+      return response.data as {
+        ungradedSubmissions: number;
+        upcomingAssessments: number;
+        totalAssessments: number;
+        averageClassScore: number | null;
       };
     },
     enabled: !!teacherId,
-    initialData: { ungradedSubmissions: 0, upcomingAssessments: 0 }
+    staleTime: 2 * 60 * 1000,
   });
 }
 
 /**
  * Hook for class performance overview
- * Used by Teacher Dashboard
+ * Used by Teacher Dashboard — fetches real data from backend
  */
 export function useClassPerformanceOverview(teacherId: string) {
   return useQuery({
     queryKey: ['class-performance-overview', teacherId],
     queryFn: async () => {
-      // Placeholder implementation
-      return [];
+      const { backendApi } = await import('@/lib/api/backend-api-client');
+      const response = await backendApi.get(`/grades/teacher/${teacherId}/class-performance`);
+      return response.data as Array<{
+        classId: string;
+        className: string;
+        subjectName: string;
+        averageScore: number;
+        studentCount: number;
+        passRate: number;
+      }>;
     },
     enabled: !!teacherId,
-    initialData: []
+    staleTime: 5 * 60 * 1000,
   });
 }
 

@@ -5,7 +5,11 @@ import CreditCardIcon from "@mui/icons-material/CreditCard";
 import ErrorIcon from "@mui/icons-material/Error";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import {
+  fetchStudentIdByProfile,
+  fetchStudentInvoices,
+  fetchPaymentsForInvoices,
+} from "@/lib/api/students";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -21,13 +25,7 @@ export function StudentFeesView() {
   const { data: studentData, isLoading: studentLoading } = useQuery({
     queryKey: ["student-profile", profile?.id],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("students")
-        .select("id")
-        .eq("profile_id", profile?.id as string)
-        .maybeSingle();
-
-      if (error) throw error;
+      const data = await fetchStudentIdByProfile(profile!.id!);
       if (!data) {
         throw new Error('Student record not found. This account may not be linked to a student profile.');
       }
@@ -38,20 +36,7 @@ export function StudentFeesView() {
 
   const { data: invoices, isLoading: invoicesLoading } = useQuery({
     queryKey: ["student-invoices", studentData?.id],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("invoices")
-        .select(`
-          *,
-          terms (name),
-          invoice_items (*)
-        `)
-        .eq("student_id", studentData?.id as string)
-        .order("created_at", { ascending: false });
-
-      if (error) throw error;
-      return data;
-    },
+    queryFn: () => fetchStudentInvoices(studentData!.id),
     enabled: !!studentData?.id,
   });
 
@@ -59,31 +44,9 @@ export function StudentFeesView() {
     queryKey: ["student-payments", studentData?.id],
     queryFn: async () => {
       if (!invoices) return [];
-
       const invoiceIds = invoices.map(inv => inv.id);
-
-      const { data, error } = await supabase
-        .from("payments")
-        .select(`
-          id,
-          invoice_id,
-          amount,
-          status,
-          method,
-          payment_reference,
-          transaction_ref,
-          phone_number,
-          provider,
-          paid_at,
-          created_at
-        `)
-        .in("invoice_id", invoiceIds)
-        .eq("status", "completed")
-        .order("paid_at", { ascending: false })
-        .limit(200);
-
-      if (error) throw error;
-      return data;
+      if (invoiceIds.length === 0) return [];
+      return fetchPaymentsForInvoices(invoiceIds);
     },
     enabled: !!invoices,
   });

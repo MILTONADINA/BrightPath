@@ -3,30 +3,19 @@ import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import ErrorIcon from "@mui/icons-material/Error";
 import TrendingUpIcon from "@mui/icons-material/TrendingUp";
-import { supabase } from "@/integrations/supabase/client";
+import { fetchFinanceSummaryStats } from "@/lib/api/financial";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 export default function FinanceStats() {
   const { data: stats } = useQuery({
     queryKey: ["finance-stats"],
     queryFn: async () => {
-      const { data: invoices } = await supabase
-        .from("invoices")
-        .select("total_amount, paid_amount, status");
-
-      const totalRevenue = invoices?.reduce((sum, inv) => sum + (inv.paid_amount || 0), 0) || 0;
-      const totalOutstanding = invoices?.reduce(
-        (sum, inv) => sum + (inv.total_amount - (inv.paid_amount || 0)),
-        0
-      ) || 0;
-      const paidCount = invoices?.filter(inv => inv.status === "paid").length || 0;
-      const overdueCount = invoices?.filter(inv => inv.status === "overdue").length || 0;
-
+      const data = await fetchFinanceSummaryStats();
       return {
-        totalRevenue,
-        totalOutstanding,
-        paidCount,
-        overdueCount,
+        totalRevenue: data.totalRevenue,
+        totalOutstanding: data.totalOutstanding,
+        paidCount: data.paidCount,
+        overdueCount: data.overdueCount,
       };
     },
   });

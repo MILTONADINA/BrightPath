@@ -6,8 +6,6 @@
  */
 
 import { backendApi } from './backendApi';
-import { supabase } from "@/integrations/supabase/client";
-import { formatDistanceToNow } from "date-fns";
 
 // ============================================================================
 // CORE TYPES
@@ -163,80 +161,42 @@ export async function bulkImportStudents(students: CreateStudentInput[]): Promis
 
 /**
  * Fetch students for CSV export
+ * Uses backend export endpoint instead of direct Supabase calls
  */
 export async function fetchStudentsForExport(schoolId: string): Promise<Record<string, unknown>[]> {
-  const { data, error } = await supabase
-    .from('students')
-    .select(`
-      admission_number,
-      admission_date,
-      status,
-      guardian_name,
-      guardian_phone,
-      guardian_email,
-      guardian_relationship,
-      medical_info,
-      profiles!inner (
-        full_name,
-        email,
-        phone,
-        date_of_birth,
-        gender
-      )
-    `)
-    .eq('profiles.school_id', schoolId);
-
-  if (error) throw error;
-  
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  return (data || []).map((s: any) => ({
-    full_name: s.profiles?.full_name || null,
-    email: s.profiles?.email || null,
-    phone: s.profiles?.phone || null,
-    date_of_birth: s.profiles?.date_of_birth || null,
-    gender: s.profiles?.gender || null,
-    admission_number: s.admission_number,
-    admission_date: s.admission_date || null,
-    status: s.status,
-    guardian_name: s.guardian_name || null,
-    guardian_phone: s.guardian_phone || null,
-    guardian_email: s.guardian_email || null,
-    guardian_relationship: s.guardian_relationship || null,
-    medical_info: s.medical_info || null,
-  }));
+  // Backend uses tenantId param - schoolId maps to tenant context
+  const { data } = await backendApi.get<Record<string, unknown>[]>('/export/students/json', {
+    params: { tenantId: schoolId }
+  });
+  return data || [];
 }
 
 /**
  * Fetch staff for CSV export
+ * Uses backend export endpoint instead of direct Supabase calls
  */
 export async function fetchStaffForExport(schoolId: string): Promise<Record<string, unknown>[]> {
-  const { data, error } = await supabase
-    .from('staff')
-    .select(`
-      employee_number,
-      hire_date,
-      profiles!inner (
-        full_name,
-        email,
-        phone
-      ),
-      user_roles!inner (
-        role
-      )
-    `)
-    .eq('profiles.school_id', schoolId);
+  // Backend uses tenantId param - schoolId maps to tenant context
+  const { data } = await backendApi.get<Record<string, unknown>[]>('/export/staff/json', {
+    params: { tenantId: schoolId }
+  });
+  return data || [];
+}
 
-  if (error) throw error;
-
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  return (data || []).map((s: any) => ({
-    full_name: s.profiles?.full_name || null,
-    email: s.profiles?.email || null,
-    phone: s.profiles?.phone || null,
-    employee_number: s.employee_number,
-    hire_date: s.hire_date || null,
-    role: s.user_roles?.[0]?.role || 'N/A',
-  }));
+/**
+ * Fetch lightweight students list for dropdowns (reports, selectors)
+ */
+export async function fetchStudentsBasicList(): Promise<Array<{
+  id: string;
+  admission_number: string;
+  full_name: string;
+}>> {
+  const { data } = await backendApi.get<Array<{
+    id: string;
+    admission_number: string;
+    full_name: string;
+  }>>('/students/basic-list');
+  return data || [];
 }
 
 // ============================================================================
@@ -984,5 +944,28 @@ export async function fetchClassParents(classId: string): Promise<ParentInfo[]> 
 export async function fetchAllParents(schoolId: string): Promise<ParentInfo[]> {
   if (!schoolId) return [];
   const { data } = await backendApi.get<ParentInfo[]>(`/organization/schools/${schoolId}/parents`);
+  return data;
+}
+
+// ============================================================================
+// Transcript
+// ============================================================================
+
+export async function fetchStudentTranscriptInfo(studentId: string): Promise<{
+  name: string;
+  admissionNumber: string;
+  class: string;
+  stream: string;
+} | null> {
+  try {
+    const { data } = await backendApi.get(`/students/${studentId}/transcript-info`);
+    return data;
+  } catch {
+    return null;
+  }
+}
+
+export async function fetchStudentTranscriptHistory(studentId: string): Promise<unknown[]> {
+  const { data } = await backendApi.get(`/students/${studentId}/transcript-history`);
   return data;
 }

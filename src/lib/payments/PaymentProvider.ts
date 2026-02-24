@@ -179,19 +179,87 @@ export class MTNMoMoProvider implements PaymentProvider {
     if (!params.phoneNumber) {
       return { success: false, error: "Phone number is required for MTN MoMo" };
     }
-    return { success: true, transactionId: "test-ref-id", provider: this.name };
+
+    const supportedCurrencies = ['UGX', 'GHS', 'XOF', 'XAF', 'RWF', 'ZMW'];
+    if (!supportedCurrencies.includes(params.currency)) {
+      return { success: false, error: `Unsupported currency: ${params.currency}. MTN MoMo supports: ${supportedCurrencies.join(', ')}` };
+    }
+
+    try {
+      const idempotencyKey = `${Date.now()}-${crypto.randomUUID()}`;
+
+      const { data, error } = await supabase.functions.invoke("initiate-mtn-payment", {
+        body: {
+          invoiceId: params.reference,
+          phoneNumber: params.phoneNumber,
+          amount: params.amount,
+          currency: params.currency,
+        },
+        headers: {
+          "idempotency-key": idempotencyKey,
+        },
+      });
+
+      if (error) {
+        throw new InitiationError(error.message || "Failed to initiate MTN MoMo payment", this.name);
+      }
+
+      if (data?.error) {
+        throw new InitiationError(data.error || "MTN MoMo payment initiation failed", this.name);
+      }
+
+      return {
+        success: true,
+        transactionId: data?.referenceId || `MTN_${Date.now()}`,
+        provider: this.name,
+      };
+    } catch (error) {
+      return handlePaymentError(error, this.name, "MTN MoMo Initiation");
+    }
   }
 
   async processPayment(paymentDetails: { currency: string }): Promise<{ success: boolean; message?: string }> {
-    const supportedCurrencies = ['UGX', 'GHS', 'XOF'];
+    const supportedCurrencies = ['UGX', 'GHS', 'XOF', 'XAF', 'RWF', 'ZMW'];
     if (!supportedCurrencies.includes(paymentDetails.currency)) {
-      return { success: false, message: 'Unsupported currency' };
+      return { success: false, message: `Unsupported currency: ${paymentDetails.currency}` };
     }
     return { success: true };
   }
 
   async getStatus(transactionId: string): Promise<PaymentStatusResponse> {
-    return { status: "success", amount: 10000, transactionId };
+    try {
+      const { data: payment, error } = await supabase
+        .from("payments")
+        .select("status, amount, paid_at, metadata")
+        .or(`transaction_id.eq.${transactionId},metadata->>referenceId.eq.${transactionId}`)
+        .maybeSingle();
+
+      if (error || !payment) {
+        throw new VerificationError("Payment not found", this.name);
+      }
+
+      const statusMap: Record<string, "pending" | "success" | "failed" | "cancelled"> = {
+        pending: "pending",
+        completed: "success",
+        failed: "failed",
+        cancelled: "cancelled",
+      };
+
+      return {
+        status: statusMap[payment.status] || "pending",
+        transactionId,
+        amount: payment.amount || undefined,
+        paidAt: payment.paid_at || undefined,
+      };
+    } catch (error) {
+      prodConsole.error("MTN MoMo status check exception:", error);
+      const message = error instanceof Error ? error.message : "Unknown error";
+      return {
+        status: "failed",
+        transactionId,
+        error: message,
+      };
+    }
   }
 
   async verifyWebhook(payload: Record<string, unknown>, signature: string): Promise<WebhookPayload | null> {
@@ -529,13 +597,76 @@ export class BankProvider implements PaymentProvider {
     if (!params.metadata?.tenant_id) {
        return handlePaymentError(new InitiationError("Tenant ID is required for bank transfers."), this.name, params.reference);
     }
-    // Bank transfers work with any currency - no provider-specific restrictions
-    // The actual bank account details would be configured per tenant
-    return { success: true, transactionId: `bank-${params.reference}`, provider: this.name };
+
+    try {
+      // Create a pending bank transfer record that will be verified manually
+      const { data, error } = await supabase
+        .from("payments")
+        .insert({
+          amount: params.amount,
+          currency: params.currency,
+          payment_method: "bank_transfer",
+          status: "pending",
+          payment_reference: params.reference,
+          tenant_id: params.metadata.tenant_id,
+          metadata: {
+            description: params.description,
+            ...params.metadata,
+          },
+        })
+        .select("id")
+        .single();
+
+      if (error) {
+        throw new InitiationError(error.message || "Failed to create bank transfer record", this.name);
+      }
+
+      return {
+        success: true,
+        transactionId: data?.id || `bank-${params.reference}`,
+        provider: this.name,
+      };
+    } catch (error) {
+      return handlePaymentError(error, this.name, "Bank Transfer Initiation");
+    }
   }
 
   async getStatus(transactionId: string): Promise<PaymentStatusResponse> {
-    return { status: "pending", transactionId };
+    try {
+      const { data: payment, error } = await supabase
+        .from("payments")
+        .select("status, amount, paid_at, metadata")
+        .or(`id.eq.${transactionId},transaction_id.eq.${transactionId},payment_reference.ilike.%${transactionId}%`)
+        .maybeSingle();
+
+      if (error || !payment) {
+        throw new VerificationError("Payment not found", this.name);
+      }
+
+      const statusMap: Record<string, "pending" | "success" | "failed" | "cancelled"> = {
+        pending: "pending",
+        completed: "success",
+        verified: "success",
+        failed: "failed",
+        rejected: "failed",
+        cancelled: "cancelled",
+      };
+
+      return {
+        status: statusMap[payment.status] || "pending",
+        transactionId,
+        amount: payment.amount || undefined,
+        paidAt: payment.paid_at || undefined,
+      };
+    } catch (error) {
+      prodConsole.error("Bank transfer status check exception:", error);
+      const message = error instanceof Error ? error.message : "Unknown error";
+      return {
+        status: "pending",
+        transactionId,
+        error: message,
+      };
+    }
   }
 
   async verifyWebhook(payload: Record<string, unknown>, _signature: string): Promise<WebhookPayload | null> {

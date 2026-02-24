@@ -5,7 +5,7 @@ import FilterListIcon from "@mui/icons-material/FilterList";
 import PeopleIcon from "@mui/icons-material/People";
 import SearchIcon from "@mui/icons-material/Search";
 import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { fetchAllRecipients, type RecipientListItem } from "@/lib/api/communication";
 import { useAuth } from "@/contexts/AuthContext";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -23,162 +23,18 @@ import {
 } from "@/components/ui/table";
 import { toast } from "sonner";
 
-interface Recipient {
-  id: string;
-  name: string;
-  type: "student" | "parent" | "staff";
-  class?: string;
-  student?: string;
-  role?: string;
-  phone: string;
-  email: string;
-  status: "active" | "inactive";
-}
-
 export function RecipientsTab() {
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedRecipients, setSelectedRecipients] = useState<string[]>([]);
   const [filterType, setFilterType] = useState("all");
   const { profile } = useAuth();
 
-  // Fetch real recipients data
+  // Fetch real recipients data via API
   const { data: recipients } = useQuery({
     queryKey: ["recipients", profile?.tenant_id, filterType],
-    queryFn: async (): Promise<Recipient[]> => {
+    queryFn: async (): Promise<RecipientListItem[]> => {
       if (!profile?.tenant_id) return [];
-
-      const recipientsList: Recipient[] = [];
-
-      // Fetch students
-      if (filterType === "all" || filterType === "student") {
-        const { data: students } = await supabase
-          .from("students")
-          .select(
-            `
-            id,
-            admission_number,
-            profiles:profiles!students_profile_id_fkey!inner(
-              id,
-              full_name,
-              email,
-              phone
-            ),
-            class_sections:class_sections!students_class_section_id_fkey!inner(
-              id,
-              name
-            )
-          `
-          )
-          .eq("tenant_id", profile.tenant_id)
-          .eq("status", "active")
-          .limit(100);
-
-        students?.forEach((student) => {
-          recipientsList.push({
-            id: student.id,
-            name: student.profiles?.full_name || "Unknown",
-            type: "student",
-            class: student.class_sections?.name || "Unassigned",
-            phone: student.profiles?.phone || "",
-            email: student.profiles?.email || "",
-            status: "active",
-          });
-        });
-      }
-
-      // Fetch staff
-      if (filterType === "all" || filterType === "staff") {
-        const { data: staff } = await supabase
-          .from("staff")
-          .select(
-            `
-            id,
-            profiles:profiles!staff_profile_id_fkey!inner(
-              id,
-              full_name,
-              email,
-              phone
-            )
-          `
-          )
-          .eq("tenant_id", profile.tenant_id)
-          .eq("status", "active")
-          .limit(100);
-
-        // Get user roles separately for staff members
-        const staffIds = staff?.map((s) => s.id).filter(Boolean) as string[];
-        const staffRoles: Record<string, string> = {};
-
-        if (staffIds.length > 0 && staff) {
-          const { data: roles } = await supabase
-            .from("user_roles")
-            .select("user_id, role")
-            .in(
-              "user_id",
-              staff.map((s) => s.profiles?.id).filter(Boolean) as string[]
-            );
-
-          roles?.forEach((role) => {
-            if (role.user_id) {
-              staffRoles[role.user_id] = role.role || "staff";
-            }
-          });
-        }
-
-        staff?.forEach((member) => {
-          const profileId = member.profiles?.id;
-          recipientsList.push({
-            id: member.id,
-            name: member.profiles?.full_name || "Unknown",
-            type: "staff",
-            role: profileId ? staffRoles[profileId] || "staff" : "staff",
-            phone: member.profiles?.phone || "",
-            email: member.profiles?.email || "",
-            status: "active",
-          });
-        });
-      }
-
-      // Fetch parents (via students)
-      if (filterType === "all" || filterType === "parent") {
-        const { data: students } = await supabase
-          .from("students")
-          .select(
-            `
-            id,
-            admission_number,
-            profiles:profiles!students_profile_id_fkey!inner(
-              id,
-              full_name
-            ),
-            guardian_name,
-            guardian_phone,
-            guardian_email
-          `
-          )
-          .eq("tenant_id", profile.tenant_id)
-          .not("guardian_name", "is", null)
-          .limit(100);
-
-        students?.forEach((student) => {
-          if (student.guardian_name && student.guardian_phone) {
-            recipientsList.push({
-              id: `parent-${student.id}`,
-              name: student.guardian_name,
-              type: "parent",
-              student:
-                student.profiles?.full_name ||
-                student.admission_number ||
-                "Unknown",
-              phone: student.guardian_phone || "",
-              email: student.guardian_email || "",
-              status: "active",
-            });
-          }
-        });
-      }
-
-      return recipientsList;
+      return fetchAllRecipients(filterType);
     },
     enabled: !!profile?.tenant_id,
   });
@@ -215,17 +71,15 @@ export function RecipientsTab() {
 
     try {
       if (action === "add") {
-        // Add recipients to a message draft or recipient list
         toast.success(
           `${selectedRecipients.length} recipients added to message`
         );
         setSelectedRecipients([]);
       } else if (action === "remove") {
-        // Remove recipients from the system or mark as inactive
         toast.success(`${selectedRecipients.length} recipients removed`);
         setSelectedRecipients([]);
       }
-    } catch (error) {
+    } catch {
       toast.error("Failed to perform bulk action");
     }
   };

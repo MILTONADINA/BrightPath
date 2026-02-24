@@ -24,6 +24,98 @@ export class ExportController {
     private readonly supabase: SupabaseService,
   ) {}
 
+  /**
+   * Get students data as JSON (for frontend data fetching)
+   */
+  @Get('students/json')
+  async getStudentsJson(@Query('tenantId') tenantId: string) {
+    const { data: students, error } = await this.supabase
+      .getClient()
+      .from('students')
+      .select(
+        `
+        admission_number,
+        first_name,
+        last_name,
+        current_status,
+        profiles:profiles!students_profile_id_fkey(full_name, email, phone, date_of_birth, gender),
+        student_enrollments(
+          status,
+          enrollment_date,
+          grade_levels:grade_levels!student_enrollments_grade_level_id_fkey(name)
+        )
+      `,
+      )
+      .eq('tenant_id', tenantId)
+      .is('deleted_at', null);
+
+    if (error) {
+      throw error;
+    }
+
+    return (students || []).map((s: Record<string, unknown>) => {
+      const profiles = s.profiles as Record<string, unknown> | undefined;
+      const enrollments = s.student_enrollments as
+        | Array<Record<string, unknown>>
+        | undefined;
+      const enrollment = enrollments?.find((e) => e.status === 'enrolled');
+      const gradeLevels = enrollment?.grade_levels as
+        | Record<string, unknown>
+        | undefined;
+
+      return {
+        admission_number: s.admission_number,
+        full_name:
+          profiles?.full_name ||
+          `${asString(s.first_name)} ${asString(s.last_name)}`.trim(),
+        email: profiles?.email || null,
+        phone: profiles?.phone || null,
+        date_of_birth: profiles?.date_of_birth || null,
+        gender: profiles?.gender || null,
+        status: s.current_status,
+        grade_level: gradeLevels?.name || 'N/A',
+        enrollment_date: enrollment?.enrollment_date || null,
+      };
+    });
+  }
+
+  /**
+   * Get staff data as JSON (for frontend data fetching)
+   */
+  @Get('staff/json')
+  async getStaffJson(@Query('tenantId') tenantId: string) {
+    const { data: staff, error } = await this.supabase
+      .getClient()
+      .from('staff')
+      .select(
+        `
+        employee_number,
+        hire_date,
+        profiles:profiles!staff_profile_id_fkey(full_name, email, phone),
+        user_roles(role)
+      `,
+      )
+      .eq('tenant_id', tenantId);
+
+    if (error) {
+      throw error;
+    }
+
+    return (staff || []).map((s: Record<string, unknown>) => {
+      const profiles = s.profiles as Record<string, unknown> | undefined;
+      const roles = s.user_roles as Array<Record<string, unknown>> | undefined;
+
+      return {
+        full_name: profiles?.full_name || null,
+        email: profiles?.email || null,
+        phone: profiles?.phone || null,
+        employee_number: s.employee_number,
+        hire_date: s.hire_date || null,
+        role: roles?.[0]?.role || 'N/A',
+      };
+    });
+  }
+
   @Get('students/:format')
   async exportStudents(
     @Param('format') format: 'csv' | 'excel' | 'pdf',

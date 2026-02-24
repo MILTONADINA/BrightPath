@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import AccessTimeIcon from "@mui/icons-material/AccessTime";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
-import { supabase } from "@/integrations/supabase/client";
+import { fetchPaymentHistoryForTimeline } from "@/lib/api/financial";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { formatCurrency } from "@/lib/utils";
@@ -17,66 +17,26 @@ export function PaymentHistoryTimeline({
   studentId,
   invoiceId,
 }: PaymentHistoryTimelineProps) {
-  // Fetch real payment data from database
+  // Fetch real payment data from API
   const { data: payments, isLoading } = useQuery({
     queryKey: ["payment-history", studentId, invoiceId],
     queryFn: async () => {
-      let query = supabase
-        .from("payments")
-        .select(`
-          id,
-          amount,
-          payment_method,
-          paid_at,
-          transaction_id,
-          status,
-          invoices!inner(
-            id,
-            student_id
-          )
-        `)
-        .eq("status", "completed")
-        .order("paid_at", { ascending: false })
-        .limit(20);
+      if (!studentId && !invoiceId) return [];
 
-      if (invoiceId) {
-        query = query.eq("invoices.id", invoiceId);
-      } else if (studentId) {
-        query = query.eq("invoices.student_id", studentId);
-      } else {
-        return [];
-      }
-
-      const { data, error } = await query;
-
-      if (error) throw error;
-
-      interface DatabasePayment {
-        id: string;
-        amount: number;
-        payment_method: string | null;
-        paid_at: string | null;
-        transaction_id: string | null;
-        status: string | null;
-        invoices: {
-          id: string;
-          student_id: string;
-        } | null;
-        // Handle variations in returned data structure if necessary, though strict typing suggests sticking to the select
-        [key: string]: unknown;
-      }
-
-      return (data || []).map((payment: unknown) => {
-        const p = payment as DatabasePayment;
-        return {
-          id: p.id,
-          amount: Number(p.amount) || 0,
-          payment_method: p.payment_method || "unknown",
-          payment_date: p.paid_at || new Date().toISOString(),
-          transaction_id: p.transaction_id || p.id,
-          status: p.status || "completed",
-        };
+      const data = await fetchPaymentHistoryForTimeline({
+        studentId,
+        invoiceId,
+        limit: 20,
       });
+
+      return (data || []).map((p) => ({
+        id: p.id,
+        amount: Number(p.amount) || 0,
+        payment_method: p.payment_method || "unknown",
+        payment_date: p.payment_date || new Date().toISOString(),
+        transaction_id: p.transaction_id || p.id,
+        status: p.status || "completed",
+      }));
     },
     enabled: !!(studentId || invoiceId),
   });

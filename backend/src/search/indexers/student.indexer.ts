@@ -27,6 +27,12 @@ export class StudentIndexer {
    * Index multiple students
    */
   async indexStudents(students: students[]): Promise<void> {
+    if (!students || !Array.isArray(students)) {
+      this.logger.warn(
+        `indexStudents called with invalid data type: ${typeof students}`,
+      );
+      return;
+    }
     const documents = students.map((s) => this.transformStudent(s));
     await this.searchService.indexDocuments(
       this.searchService.INDEXES.STUDENTS,

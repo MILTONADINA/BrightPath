@@ -7,7 +7,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { useState } from "react";
 import { toast } from "sonner";
-import { supabase } from "@/integrations/supabase/client";
+import { upsertNotificationTemplate, sendTestNotification } from "@/lib/api/notifications";
 import { useAuth } from "@/contexts/AuthContext";
 
 const TEMPLATE_TYPES = [
@@ -77,19 +77,13 @@ export function EmailTemplateManager() {
       const template = templates[selectedTemplate as keyof typeof templates];
       const templateName = TEMPLATE_TYPES.find(t => t.id === selectedTemplate)?.name || selectedTemplate;
 
-      const { error } = await supabase
-        .from("notification_templates")
-        .upsert({
-          tenant_id: profile.tenant_id,
-          name: templateName,
-          channel: "email",
-          subject: templateName,
-          body: template,
-        }, {
-          onConflict: "tenant_id,name,channel"
-        });
+      await upsertNotificationTemplate({
+        name: templateName,
+        channel: "email",
+        subject: templateName,
+        body: template,
+      });
 
-      if (error) throw error;
       toast.success("Template saved successfully");
     } catch (error: unknown) {
       toast.error(`Failed to save template: ${(error instanceof Error ? error.message : String(error))}`);
@@ -107,7 +101,6 @@ export function EmailTemplateManager() {
     setIsSendingTest(true);
     try {
       const template = templates[selectedTemplate as keyof typeof templates];
-      // Replace template variables with placeholder values for testing
       const testContent = template
         .replace(/\{\{organizationName\}\}/g, "Test Organization")
         .replace(/\{\{invoiceNumber\}\}/g, "TEST-001")
@@ -119,24 +112,16 @@ export function EmailTemplateManager() {
         .replace(/\{\{remainingBalance\}\}/g, "0.00")
         .replace(/\{\{dueDate\}\}/g, new Date().toLocaleDateString())
         .replace(/\{\{invoiceUrl\}\}/g, "https://example.com/invoice")
-        .replace(/\{\{#if daysPastDue\}\}.*?\{\{\/if\}\}/g, "") // Remove conditional blocks
+        .replace(/\{\{#if daysPastDue\}\}.*?\{\{\/if\}\}/g, "")
         .replace(/\{\{daysPastDue\}\}/g, "0");
       
       const templateName = TEMPLATE_TYPES.find(t => t.id === selectedTemplate)?.name || selectedTemplate;
       
-      // Use notification creation which will trigger email sending
-      const { error } = await supabase
-        .from("notifications")
-        .insert([{
-          recipient_id: profile?.id || "",
-          tenant_id: profile?.tenant_id || "",
-          channel: "email",
-          subject: `Test: ${templateName}`,
-          body: testContent,
-          status: "pending",
-        }]);
-
-      if (error) throw error;
+      await sendTestNotification({
+        channel: "email",
+        subject: `Test: ${templateName}`,
+        body: testContent,
+      });
       
       toast.success(`Test email queued for ${testEmail}. Check your email inbox shortly.`);
     } catch (error: unknown) {

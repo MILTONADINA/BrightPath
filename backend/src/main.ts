@@ -1,7 +1,8 @@
 import 'dotenv/config';
+import 'reflect-metadata';
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
-import { ValidationPipe, Logger } from '@nestjs/common';
+import { ValidationPipe, Logger, BadRequestException } from '@nestjs/common';
 import * as express from 'express';
 
 async function bootstrap() {
@@ -17,8 +18,10 @@ async function bootstrap() {
       'http://127.0.0.1:8080',
       'http://localhost:8081',
       'http://127.0.0.1:8081',
+      'http://localhost:3001',
+      'http://127.0.0.1:3001',
       process.env.FRONTEND_URL, // Production frontend URL
-    ].filter(Boolean) as string[],
+    ].filter(Boolean),
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With'],
@@ -32,11 +35,7 @@ async function bootstrap() {
       transform: true,
       exceptionFactory: (errors) => {
         // Log validation errors for debugging
-        console.error(
-          '[ValidationPipe] Validation errors:',
-          JSON.stringify(errors, null, 2),
-        );
-        const { BadRequestException } = require('@nestjs/common');
+        logger.error(`Validation errors: ${JSON.stringify(errors, null, 2)}`);
         return new BadRequestException({
           message: 'Validation failed',
           errors: errors.map((e) => ({
@@ -53,7 +52,7 @@ async function bootstrap() {
   app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 
   const port = process.env.PORT ?? 3000;
-  await app.listen(port);
+  await app.listen(port, '0.0.0.0');
 
   logger.log(`🚀 Backend server running on http://localhost:${port}`);
 }

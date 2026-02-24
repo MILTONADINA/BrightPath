@@ -33,214 +33,97 @@ import { DataTable } from "@/components/shared/DataTable";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { useAuth } from "@/contexts/AuthContext";
-import { supabase } from "@/integrations/supabase/client";
 import { formatCurrency } from "@/lib/utils";
 import { SuspendSchoolDialog } from "@/components/owner/SuspendSchoolDialog";
 import { Input } from "@/components/ui/input";
 import { useState } from "react";
-
-interface SchoolWithStats {
-  id: string;
-  name: string;
-  location: string | null;
-  school_type: string | null;
-  principal_name: string | null;
-  student_count: number;
-  staff_count: number;
-  status: string;
-  created_at: string;
-}
+import { toast } from "sonner";
+import {
+  fetchOwnerContext,
+  fetchNetworkStats,
+  fetchNetworkSubscription,
+  fetchDashboardSchools,
+  fetchDashboardMetrics,
+  type DashboardSchoolItem,
+} from "@/lib/api/owner";
 
 export default function OwnerDashboard() {
   const navigate = useNavigate();
   const { profile, user } = useAuth();
   const [searchQuery, setSearchQuery] = useState("");
   const [suspendDialogOpen, setSuspendDialogOpen] = useState(false);
-  const [selectedSchool, setSelectedSchool] = useState<SchoolWithStats | null>(
+  const [selectedSchool, setSelectedSchool] = useState<DashboardSchoolItem | null>(
     null
   );
 
-  // Get organization ID for owner
-  const { data: organizationData } = useQuery({
+  // Get organization context for owner
+  const { data: ownerContext } = useQuery({
     queryKey: ["owner-organization", user?.id],
     queryFn: async () => {
-      if (!user?.id) return null;
-
-      const { data: orgUser } = await supabase
-        .from("user_roles")
-        .select("school_id, organizations(name)")
-        .eq("user_id", user.id)
-        .in("role", ["owner", "school_owner"]) // Handle both role names
-        .maybeSingle();
-
-      return orgUser;
+      try {
+        return await fetchOwnerContext();
+      } catch (error) {
+        toast.error("Failed to load organization context");
+        return null;
+      }
     },
     enabled: !!user?.id,
   });
 
-  const organizationId = organizationData?.school_id;
-
   // Get organization overview stats
   const { data: networkStats, isLoading: statsLoading } = useQuery({
-    queryKey: ["network-stats", organizationId],
+    queryKey: ["network-stats", ownerContext?.organization_id],
     queryFn: async () => {
-      if (!organizationId) return null;
-
-      // Get schools (organizations) in this network (tenant) -> simplified to Just this school for now,
-      // as we derived organizationId from school_id.
-      // Ideally we'd use tenant_id to find siblings.
-      const { data: schools } = await supabase
-        .from("organizations")
-        .select("id")
-        .eq("id", organizationId);
-
-      if (!schools) return { totalSchools: 0, totalStudents: 0, totalStaff: 0 };
-
-      const schoolIds = schools.map((s) => s.id);
-
-      // Get total students across all schools
-      const { count: totalStudents } = await supabase
-        .from("students")
-        .select("*", { count: "exact", head: true })
-        .in("organization_id", schoolIds)
-        .eq("current_status", "active");
-
-      // Get total staff across all schools
-      const { count: totalStaff } = await supabase
-        .from("staff")
-        .select("*", { count: "exact", head: true })
-        .in("organization_id", schoolIds)
-        .eq("employment_status", "permanent");
-
-      return {
-        totalSchools: schools.length,
-        totalStudents: totalStudents || 0,
-        totalStaff: totalStaff || 0,
-      };
+      try {
+        return await fetchNetworkStats();
+      } catch (error) {
+        toast.error("Failed to load network stats");
+        return { totalSchools: 0, totalStudents: 0, totalStaff: 0 };
+      }
     },
-    enabled: !!organizationId,
+    enabled: !!ownerContext?.organization_id,
   });
 
   // Get subscription status
   const { data: subscription } = useQuery({
-    queryKey: ["network-subscription", organizationId],
+    queryKey: ["network-subscription", ownerContext?.organization_id],
     queryFn: async () => {
-      if (!organizationId) return null;
-
-      // 1. Get tenant_id from organization
-      const { data: org } = await supabase
-        .from("organizations")
-        .select("tenant_id")
-        .eq("id", organizationId)
-        .single();
-
-      if (!org?.tenant_id) return null;
-
-      // 2. Fetch subscription for this tenant
-      const { data: sub, error } = await supabase
-        .from("tenant_subscription")
-        .select(`
-            *,
-            plan_catalog (
-                name,
-                display_name
-            )
-        `)
-        .eq("tenant_id", org.tenant_id)
-        .maybeSingle();
-
-      if (error) throw error;
-      return sub;
+      try {
+        return await fetchNetworkSubscription();
+      } catch (error) {
+        console.warn("[OwnerDashboard] Subscription fetch failed:", error);
+        return null;
+      }
     },
-    enabled: !!organizationId,
+    enabled: !!ownerContext?.organization_id,
   });
 
   // Get schools list with stats
   const { data: schoolsList, isLoading: schoolsLoading } = useQuery({
-    queryKey: ["owner-schools", organizationId, searchQuery],
-    queryFn: async (): Promise<SchoolWithStats[]> => {
-      if (!organizationId) return [];
-
-      // Use RPC to get efficient network overview
-      const { data, error } = await supabase
-        .rpc('get_network_overview', { network_org_id: organizationId });
-
-      if (error) throw error;
-
-      // The RPC returns { schools: [...] }. 
-      // We need to filter by search query here since RPC doesn't support search param yet
-      // In a larger app, we'd pass search to RPC or separate search endpoint.
-      const result = data as unknown as { schools: SchoolWithStats[] };
-      let schools = result.schools || [];
-
-      if (searchQuery) {
-        schools = schools.filter(s =>
-          s.name.toLowerCase().includes(searchQuery.toLowerCase())
-        );
+    queryKey: ["owner-schools", ownerContext?.organization_id, searchQuery],
+    queryFn: async (): Promise<DashboardSchoolItem[]> => {
+      try {
+        return await fetchDashboardSchools(searchQuery || undefined);
+      } catch (error) {
+        toast.error("Failed to load schools list");
+        return [];
       }
-
-      return schools;
     },
-    enabled: !!organizationId,
+    enabled: !!ownerContext?.organization_id,
   });
 
   // Get network-wide metrics (if plan allows)
   const { data: networkMetrics } = useQuery({
-    queryKey: ["network-metrics", organizationId],
+    queryKey: ["network-metrics", ownerContext?.organization_id],
     queryFn: async () => {
-      if (!organizationId) return null;
-
-      // Get enrollment trends (last 3 months)
-      const threeMonthsAgo = new Date();
-      threeMonthsAgo.setMonth(threeMonthsAgo.getMonth() - 3);
-
-      const { data: recentEnrollments } = await supabase
-        .from("students")
-        .select("admission_date, school_id")
-        .gte("admission_date", threeMonthsAgo.toISOString());
-
-      // Get fee collection rates by school
-      const { data: schools } = await supabase
-        .from("schools")
-        .select("id, name")
-        .eq("organization_id", organizationId);
-
-      if (!schools) return null;
-
-      const collectionRates = await Promise.all(
-        schools.map(async (school) => {
-          const { data: invoices } = await supabase
-            .from("invoices")
-            .select("total_amount, paid_amount")
-            .eq("school_id", school.id)
-            .in("status", ["paid", "pending", "overdue"]);
-
-          const total =
-            invoices?.reduce(
-              (sum, inv) => sum + (Number(inv.total_amount) || 0),
-              0
-            ) || 0;
-          const paid =
-            invoices?.reduce(
-              (sum, inv) => sum + (Number(inv.paid_amount) || 0),
-              0
-            ) || 0;
-          const rate = total > 0 ? (paid / total) * 100 : 0;
-
-          return {
-            schoolId: school.id,
-            schoolName: school.name,
-            rate: Math.round(rate),
-          };
-        })
-      );
-
-      return {
-        recentEnrollments: recentEnrollments?.length || 0,
-        collectionRates,
-      };
+      try {
+        return await fetchDashboardMetrics();
+      } catch (error) {
+        console.warn("[OwnerDashboard] Metrics fetch failed:", error);
+        return null;
+      }
     },
-    enabled: !!organizationId,
+    enabled: !!ownerContext?.organization_id,
   });
 
   const isLoading = statsLoading || schoolsLoading;
@@ -258,7 +141,7 @@ export default function OwnerDashboard() {
     {
       accessorKey: "name",
       header: "School Name",
-      cell: ({ row }: { row: { original: SchoolWithStats } }) => (
+      cell: ({ row }: { row: { original: DashboardSchoolItem } }) => (
         <div>
           <p className="font-medium">{row.original.name}</p>
           <p className="text-xs text-muted-foreground">
@@ -274,7 +157,7 @@ export default function OwnerDashboard() {
     {
       accessorKey: "principal_name",
       header: "Principal",
-      cell: ({ row }: { row: { original: SchoolWithStats } }) =>
+      cell: ({ row }: { row: { original: DashboardSchoolItem } }) =>
         row.original.principal_name || (
           <Button
             variant="link"
@@ -307,21 +190,21 @@ export default function OwnerDashboard() {
     {
       accessorKey: "student_count",
       header: "Students",
-      cell: ({ row }: { row: { original: SchoolWithStats } }) => (
+      cell: ({ row }: { row: { original: DashboardSchoolItem } }) => (
         <span className="font-medium">{row.original.student_count}</span>
       ),
     },
     {
       accessorKey: "staff_count",
       header: "Staff",
-      cell: ({ row }: { row: { original: SchoolWithStats } }) => (
+      cell: ({ row }: { row: { original: DashboardSchoolItem } }) => (
         <span className="font-medium">{row.original.staff_count}</span>
       ),
     },
     {
       accessorKey: "status",
       header: "Status",
-      cell: ({ row }: { row: { original: SchoolWithStats } }) => {
+      cell: ({ row }: { row: { original: DashboardSchoolItem } }) => {
         const status = row.original.status;
         return (
           <Badge
@@ -353,7 +236,7 @@ export default function OwnerDashboard() {
     {
       id: "actions",
       header: "Actions",
-      cell: ({ row }: { row: { original: SchoolWithStats } }) => (
+      cell: ({ row }: { row: { original: DashboardSchoolItem } }) => (
         <div className="flex gap-2">
           <Button
             variant="ghost"
@@ -425,7 +308,7 @@ export default function OwnerDashboard() {
         <CardHeader>
           <CardTitle>Organization Overview</CardTitle>
           <CardDescription>
-            {organizationData?.organizations?.name || "Your organization"}
+            {ownerContext?.organization_name || "Your organization"}
           </CardDescription>
         </CardHeader>
         <CardContent>

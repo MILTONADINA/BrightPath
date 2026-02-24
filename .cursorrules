@@ -1,11 +1,12 @@
 # Project Rules for Cursor AI
 
 ## Project Overview
-This is a school management system built with:
+This is a multi-tenant school management system built with:
 - React 18 + TypeScript
 - Vite for build tooling
-- Tailwind CSS + shadcn/ui for styling
-- Supabase for backend
+- **Material UI (MUI) v7+ as the sole UI framework** (Material Design 3 / Material You)
+- Supabase for backend (auth, database, edge functions, storage)
+- NestJS backend for API layer
 - PWA with offline support
 
 ## Key Constraints
@@ -14,36 +15,41 @@ This is a school management system built with:
 These are auto-generated or managed externally:
 - `src/integrations/supabase/types.ts` - Auto-generated from database
 - `src/integrations/supabase/client.ts` - Auto-configured
-- `.env` - Configure manually or via deployment platform
+- `.env` - Safe defaults only; secrets go in `.env.local`
 - `supabase/config.toml` - Managed via Supabase CLI
 - `package.json` - Use npm commands to modify
 
 ### Backend Integration
-- This project uses Supabase directly
-- Never hardcode API calls - use the Supabase client
-- All backend changes should go through database migrations
+- NestJS backend in `backend/` is the canonical API server
+- Supabase is used for auth, database (with RLS), edge functions, and storage
+- Never hardcode API calls - use the backend API client (`src/lib/api/backend-api-client.ts`)
+- All database changes go through Supabase migrations in `supabase/migrations/`
 - Edge functions are in `supabase/functions/`
 
 ### Code Style
 - Use TypeScript strict mode
 - Follow existing file structure and naming conventions
-- Use semantic design tokens from `src/index.css` and `tailwind.config.ts`
-- Prefer HSL colors over RGB/hex
+- Use MUI theme tokens from `src/theme/muiTheme.ts` — never hardcode colors
+- Use MUI's `sx` prop or `styled()` for component styling
 - Keep components focused and small
 - Use React hooks appropriately
+
+### Design System — Material UI ONLY
+- Use MUI components exclusively (`@mui/material`, `@mui/icons-material`, `@mui/x-data-grid`)
+- Do NOT use shadcn/ui, Radix UI, or Tailwind utility classes for new code
+- Theme customization via `src/theme/muiTheme.ts` using `createTheme()`
+- Use MUI's `sx` prop for one-off styles, `styled()` for reusable styled components
+- Use MUI's responsive breakpoints (`theme.breakpoints`) for responsive layouts
+- Use MUI's `useTheme()` and `useMediaQuery()` hooks for dynamic styling
+- Toasts/Notifications: Use `notistack` (MUI-compatible), not sonner
+- Dialogs: Use MUI `Dialog`, not Radix Dialog
+- Tables: Use MUI `DataGrid` or `Table`, not HTML tables with Tailwind
 
 ### Offline Support
 - The app has PWA support with service workers
 - Always handle network failures gracefully
 - Use `src/lib/offlineMode.ts` utilities for offline detection
 - Queue operations when offline using `useOfflineSync` hook
-
-### Design System
-- Use shadcn/ui components from `src/components/ui/`
-- Customize components via variants, not inline styles
-- Use semantic color tokens (--primary, --secondary, etc.)
-- Never use direct colors like `text-white`, `bg-black`
-- Maintain responsive design with Tailwind breakpoints
 
 ### Testing
 - Unit tests: Vitest (run with `npm run test`)
@@ -81,6 +87,7 @@ npm run test        # Run unit tests
 - Uses Supabase Auth
 - Wrapped in `AuthContext` (`src/contexts/AuthContext.tsx`)
 - Protected routes use auth guards
+- RBAC via `src/lib/rbac-constants.ts` (single source of truth)
 
 ### Data Flow
 - React Query for server state
@@ -88,7 +95,7 @@ npm run test        # Run unit tests
 - Local storage for persistence (encrypted via `secureStorage`)
 
 ### Routing
-- React Router v6
+- React Router v7
 - Route definitions in `src/routes/`
 - Lazy loading for code splitting
 
@@ -100,9 +107,10 @@ npm run test        # Run unit tests
 
 ## When Making Changes
 
-1. **Adding new features**: Create focused components, use existing design tokens
-2. **Database changes**: Create migration SQL, never edit types.ts manually
-3. **Styling**: Use Tailwind utilities with semantic tokens
+1. **Adding new features**: Use MUI components, follow existing patterns
+2. **Database changes**: Create migration SQL in `supabase/migrations/`, never edit types.ts manually
+3. **Styling**: Use MUI theme tokens and `sx` prop — no Tailwind utility classes
 4. **State management**: Use React Query for server state, Context for global state
 5. **Testing**: Add tests for new functionality
 6. **Offline**: Ensure feature works offline or degrades gracefully
+7. **Security**: Never put secrets in files with VITE_ prefix; use .env.local

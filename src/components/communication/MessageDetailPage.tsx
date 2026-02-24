@@ -6,7 +6,7 @@
 import { useParams, useNavigate } from "react-router-dom";
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { fetchBroadcastLogById } from "@/lib/api/communication";
 import { useMessage } from "@/hooks/useMessages";
 import {
   Card,
@@ -43,31 +43,7 @@ export function MessageDetailPage() {
     queryKey: ["message-detail-broadcast", messageId],
     queryFn: async () => {
       if (!messageId) throw new Error("Message ID required");
-
-      const { data, error } = await supabase
-        .from("broadcast_logs")
-        .select(
-          `
-          id,
-          message_preview,
-          recipient_count,
-          status,
-          sent_at,
-          created_at,
-          created_by,
-          profiles!broadcast_logs_created_by_fkey (
-            full_name
-          )
-        `
-        )
-        .eq("id", messageId)
-        .single();
-
-      if (error) {
-        if (error.code === "PGRST116") return null; // Not found
-        throw error;
-      }
-      return data;
+      return fetchBroadcastLogById(messageId);
     },
     enabled: !!messageId && !internalMessage,
   });

@@ -8,9 +8,9 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Separator } from "@/components/ui/separator";
-import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
+import { updateSchool } from "@/lib/api/settings";
 
 export function SchoolSettings() {
   const { profile } = useAuth();
@@ -48,19 +48,14 @@ export function SchoolSettings() {
     }
 
     try {
-      const { error } = await supabase
-        .from('schools')
-        .update({
-          name: settings.schoolName,
-          type: settings.schoolType,
-          address: settings.address,
-          phone: settings.phone,
-          email: settings.email,
-          website: settings.website,
-        })
-        .eq('id', profile.school_id);
-
-      if (error) throw error;
+      await updateSchool(profile.school_id, {
+        name: settings.schoolName,
+        type: settings.schoolType,
+        address: settings.address,
+        phone: settings.phone,
+        email: settings.email,
+        website: settings.website,
+      });
       
       toast.success("School settings saved successfully");
     } catch (error) {

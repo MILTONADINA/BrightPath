@@ -33,7 +33,7 @@ interface ITranscriptRecord {
 }
 
 import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { fetchStudentTranscriptInfo, fetchStudentTranscriptHistory } from "@/lib/api/students";
 
 interface StudentTranscriptProps {
   studentId: string; // Renamed from _studentId for consistency
@@ -44,31 +44,7 @@ export function StudentTranscript({ studentId }: StudentTranscriptProps) {
   // Fetch Student Info
   const { data: studentInfo, isLoading: loadingInfo } = useQuery({
     queryKey: ["student-transcript-info", studentId],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("students")
-        .select(`
-          first_name,
-          last_name,
-          admission_number,
-          student_enrollments (
-            class:classes (name)
-          )
-        `)
-        .eq("id", studentId)
-        .maybeSingle();
-      
-      if (error) throw error;
-      
-      const currentClass = data?.student_enrollments?.[0]?.class?.name || "N/A";
-      
-      return {
-        name: `${data?.first_name || ""} ${data?.last_name || ""}`,
-        admissionNumber: data?.admission_number || "N/A",
-        class: currentClass,
-        stream: "Main", // Placeholder until stream is in schema
-      };
-    },
+    queryFn: () => fetchStudentTranscriptInfo(studentId),
     enabled: !!studentId
   });
 
@@ -77,95 +53,9 @@ export function StudentTranscript({ studentId }: StudentTranscriptProps) {
   const { data: academicHistory = [], isLoading: loadingHistory } = useQuery({
     queryKey: ["student-transcript-history", studentId],
     queryFn: async () => {
-      // Logic would be:
-      // 1. Get all assessments for student
-      // 2. Group by Term/Year
-      // 3. Calculate grades
-      // For strict production readiness, we should at least fetch REAL grades if available.
-      
-      const { data: gradesData, error } = await supabase
-        .from("grades")
-        .select(`
-          score,
-          assessment:assessments (
-            title,
-            date,
-            subject:subjects (name),
-            term_id
-          )
-        `)
-        .eq("student_id", studentId)
-        .order("created_at", { ascending: false });
-
-      if (error) throw error;
-
-      // naive grouping for demo purposes since we lack a robust 'terms' table structure in known schema
-      if (!gradesData || gradesData.length === 0) return [];
-
-
-interface ISubject {
-  name: string;
-  score: number;
-  grade: string;
-  points: number;
-  position: number;
-}
-
-interface ITranscriptRecord {
-  id: string;
-  year: number;
-  term: string;
-  subjects: ISubject[];
-  meanGrade: string;
-  meanPoints: number;
-  outOf: number;
-  position: number;
-}
-
-interface GroupedTermData {
-  id: string;
-  year: number;
-  term: string;
-  subjects: ISubject[];
-  totalScore: number;
-  count: number;
-}
-
-      const grouped: Record<string, GroupedTermData> = {
-        "Current Term": {
-            id: "current", 
-            year: new Date().getFullYear(), 
-            term: "Current",
-            subjects: [] as ISubject[],
-            totalScore: 0,
-            count: 0
-        }
-      };
-
-      gradesData.forEach((g: { score: number; assessment?: { subject?: { name: string } } }) => {
-          const subjectName = g.assessment?.subject?.name || "Unknown";
-          // Start simplified: Just show listed grades under "Current Term" for now until we have `terms` table
-          grouped["Current Term"].subjects.push({
-              name: subjectName,
-              score: g.score,
-              grade: calculateGrade(g.score),
-              points: calculatePoints(g.score),
-              position: 0 // Rank calculation is expensive client-side
-          });
-          grouped["Current Term"].totalScore += g.score;
-          grouped["Current Term"].count++;
-      });
-      
-      return Object.values(grouped).map((g): ITranscriptRecord => ({
-          id: g.id,
-          year: g.year,
-          term: g.term,
-          subjects: g.subjects,
-          meanGrade: calculateGrade(g.totalScore / (g.count || 1)),
-          meanPoints: Number((calculatePoints(g.totalScore / (g.count || 1))).toFixed(1)),
-          outOf: g.count * 100, // Assuming 100 per subject
-          position: 0
-      }));
+      const history = await fetchStudentTranscriptHistory(studentId);
+      if (!history || history.length === 0) return [];
+      return history as ITranscriptRecord[];
     },
     enabled: !!studentId
   });

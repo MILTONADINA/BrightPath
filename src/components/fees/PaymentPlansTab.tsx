@@ -17,7 +17,8 @@ import {
 } from "@/components/ui/table";
 import { CreatePaymentPlanDialog } from "./PaymentPlanDialog";
 import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { fetchPaymentPlansWithDetails } from "@/lib/api/financial";
+import type { PaymentPlanWithDetails } from "@/lib/api/financial";
 import { useAuth } from "@/contexts/AuthContext";
 import { formatCurrency } from "@/lib/utils";
 
@@ -47,49 +48,18 @@ export function PaymentPlansTab() {
 
   const { data: paymentPlans = [], isLoading } = useQuery({
     queryKey: ["payment-plans", profile?.tenant_id],
-    queryFn: async () => {
+    queryFn: async (): Promise<PaymentPlan[]> => {
       if (!profile?.tenant_id) return [];
 
-      const { data, error } = await supabase
-        .from("payment_plans")
-        .select(`
-          id,
-          total_amount,
-          status,
-          student:student_id (
-            first_name,
-            last_name,
-            admission_number
-          ),
-          installments:payment_installments (
-            id,
-            amount,
-            due_date,
-            status,
-            paid_date
-          )
-        `)
-        .eq("tenant_id", profile.tenant_id)
-        .order("created_at", { ascending: false });
+      const data = await fetchPaymentPlansWithDetails();
 
-      if (error) throw error;
-
-      // Type the database response
-      interface RawPlanData {
-        id: string;
-        total_amount: number;
-        status: string;
-        student: { first_name: string; last_name: string; admission_number: string } | null;
-        installments: PaymentInstallment[] | null;
-      }
-
-      return (data as RawPlanData[]).map((plan) => ({
+      return data.map((plan: PaymentPlanWithDetails) => ({
         ...plan,
         student: plan.student || { first_name: "Unknown", last_name: "Student", admission_number: "N/A" },
         installments: (plan.installments || []).sort((a, b) => 
           new Date(a.due_date).getTime() - new Date(b.due_date).getTime()
         )
-      })) as PaymentPlan[];
+      }));
     },
     enabled: !!profile?.tenant_id
   });

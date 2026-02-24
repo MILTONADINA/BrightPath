@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { useSubscriptionBilling } from "@/hooks/useSubscriptionBilling";
 import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { fetchAllPlanInstances } from "@/lib/api/owner";
 import { useBillingExport } from "@/hooks/useBillingExport";
 import { Payment } from "@/types/common";
 
@@ -51,28 +51,7 @@ export function SubscriptionBillingTab() {
   const { data: _planInstances } = useQuery({
     queryKey: ["plan-instances"],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("plan_instances")
-        .select(`
-          id,
-          tenant_id,
-          organization_id,
-          template_id,
-          template_snapshot,
-          status,
-          effective_date,
-          end_date,
-          cadence,
-          monthly_price,
-          annual_price,
-          created_at,
-          updated_at
-        `)
-        .order("created_at", { ascending: false })
-        .limit(100);
-
-      if (error) throw error;
-      return data;
+      return await fetchAllPlanInstances();
     },
   });
 

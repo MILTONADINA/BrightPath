@@ -20,7 +20,7 @@ import { TaxConfigurationCard } from "./billing/TaxConfigurationCard";
 import { DiscountManagementCard } from "./billing/DiscountManagementCard";
 import { NotificationPreferencesCard } from "./billing/NotificationPreferencesCard";
 import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { fetchAllPlanInstances } from "@/lib/api/owner";
 import { BulkInvoiceGenerationDialog } from "./billing/BulkInvoiceGenerationDialog";
 import { useBillingExport } from "@/hooks/useBillingExport";
 import { BillingHistoryItem, Payment, PlanInstance } from "@/types/common";
@@ -36,26 +36,8 @@ export function BillingTab() {
   const { data: planInstances } = useQuery({
     queryKey: ["plan-instances-for-churn"],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("plan_instances")
-        .select(`
-          id,
-          tenant_id,
-          organization_id,
-          template_id,
-          template_snapshot,
-          status,
-          effective_date,
-          end_date,
-          cadence,
-          monthly_price,
-          annual_price,
-          created_at,
-          updated_at
-        `)
-        .limit(100);
-      if (error) throw error;
-      return data as PlanInstance[] || [];
+      const data = await fetchAllPlanInstances();
+      return data as unknown as PlanInstance[];
     },
   });
 

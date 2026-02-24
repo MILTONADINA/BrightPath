@@ -6,7 +6,6 @@ import DeleteIcon from "@mui/icons-material/Delete";
 import EditIcon from "@mui/icons-material/Edit";
 import ErrorIcon from "@mui/icons-material/Error";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -21,29 +20,16 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import { format } from "date-fns";
-
-interface ExamSlot {
-  id: string;
-  course_id: string;
-  exam_date: string;
-  start_time: string;
-  end_time: string;
-  venue: string | null;
-  invigilator_id: string | null;
-  term_id: string;
-  tenant_id: string;
-  created_at: string;
-  courses?: {
-    code: string;
-    name: string;
-  };
-  terms?: {
-    name: string;
-  };
-  profiles?: {
-    full_name: string;
-  };
-}
+import {
+  fetchCurrentTermForExams,
+  fetchCoursesForExams,
+} from "@/lib/api/exams";
+import {
+  fetchExamSlots,
+  saveExamSlot as saveExamSlotApi,
+  deleteExamSlotById,
+  type ExamSlot,
+} from "@/lib/api/teacher";
 
 const ExamTimetable = () => {
   const { profile } = useAuth();
@@ -65,55 +51,23 @@ const ExamTimetable = () => {
   // Get current term
   const { data: currentTerm } = useQuery({
     queryKey: ["current-term", profile?.tenant_id],
-    queryFn: async () => {
-      if (!profile?.tenant_id) return null;
-      const { data } = await supabase
-        .from("terms")
-        .select("id, name")
-        .eq("tenant_id", profile.tenant_id)
-        .eq("is_current", true)
-        .maybeSingle();
-      return data;
-    },
+    queryFn: () => fetchCurrentTermForExams(profile?.tenant_id || ""),
     enabled: !!profile?.tenant_id,
   });
 
   // Get courses
   const { data: courses } = useQuery({
     queryKey: ["courses", profile?.tenant_id],
-    queryFn: async () => {
-      if (!profile?.tenant_id) return [];
-      const { data } = await supabase
-        .from("courses")
-        .select("id, code, name")
-        .eq("tenant_id", profile.tenant_id)
-        .order("code");
-      return data || [];
-    },
+    queryFn: () => fetchCoursesForExams(profile?.tenant_id || ""),
     enabled: !!profile?.tenant_id,
   });
 
   // Get exam slots
   const { data: examSlots, isLoading } = useQuery({
     queryKey: ["exam-timetable", currentTerm?.id, profile?.tenant_id],
-    queryFn: async () => {
-      if (!currentTerm?.id || !profile?.tenant_id) return [];
-
-      const { data, error } = await supabase
-        .from("exam_timetable")
-        .select(`
-          *,
-          courses(code, name),
-          terms(name),
-          profiles(full_name)
-        `)
-        .eq("term_id", currentTerm.id)
-        .eq("tenant_id", profile.tenant_id)
-        .order("exam_date")
-        .order("start_time");
-
-      if (error) throw error;
-      return (data || []) as ExamSlot[];
+    queryFn: () => {
+      if (!currentTerm?.id) return [];
+      return fetchExamSlots(currentTerm.id);
     },
     enabled: !!currentTerm?.id && !!profile?.tenant_id,
   });
@@ -125,26 +79,14 @@ const ExamTimetable = () => {
         throw new Error("Missing required data");
       }
 
-      const payload = {
-        ...data,
-        term_id: currentTerm.id,
-        tenant_id: profile.tenant_id,
-        invigilator_id: data.invigilator_id || null,
-      };
-
-      if (editingExam) {
-        const { error } = await supabase
-          .from("exam_timetable")
-          .update(payload)
-          .eq("id", editingExam.id)
-          .eq("tenant_id", profile.tenant_id);
-        if (error) throw error;
-      } else {
-        const { error } = await supabase
-          .from("exam_timetable")
-          .insert(payload);
-        if (error) throw error;
-      }
+      await saveExamSlotApi(
+        {
+          ...data,
+          term_id: currentTerm.id,
+          invigilator_id: data.invigilator_id || "",
+        },
+        editingExam?.id
+      );
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["exam-timetable"] });
@@ -159,15 +101,7 @@ const ExamTimetable = () => {
   // Delete mutation
   const deleteMutation = useMutation({
     mutationFn: async (examId: string) => {
-      if (!profile?.tenant_id) throw new Error("Missing tenant ID");
-      
-      const { error } = await supabase
-        .from("exam_timetable")
-        .delete()
-        .eq("id", examId)
-        .eq("tenant_id", profile.tenant_id);
-
-      if (error) throw error;
+      await deleteExamSlotById(examId);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["exam-timetable"] });

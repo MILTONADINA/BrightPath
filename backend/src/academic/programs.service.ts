@@ -7,7 +7,7 @@ export class ProgramsService {
   constructor(private prisma: PrismaService) {}
 
   async create(userId: string, data: Prisma.programsUncheckedCreateInput) {
-    const user = await this.prisma.public_users.findUnique({
+    const user = await this.prisma.profiles.findUnique({
       where: { id: userId },
       select: { tenant_id: true },
     });
@@ -43,7 +43,7 @@ export class ProgramsService {
   }
 
   async findAll(userId: string) {
-    const user = await this.prisma.public_users.findUnique({
+    const user = await this.prisma.profiles.findUnique({
       where: { id: userId },
       select: { tenant_id: true },
     });

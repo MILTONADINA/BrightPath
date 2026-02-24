@@ -197,7 +197,7 @@ const Students = () => {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                {students.map((student) => {
+                {(Array.isArray(students) ? students : []).map((student) => {
                     // Get primary guardian info
                     const primaryGuardian = student.student_guardians?.[0]?.guardians;
                     const guardianName = primaryGuardian 

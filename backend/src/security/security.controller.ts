@@ -99,4 +99,10 @@ export class SecurityController {
   async getTrustedDevices(@Param('userId') userId: string) {
     return this.securityService.fetchTrustedDevices(userId);
   }
+
+  // Audit Logs for Recent Activity
+  @Get('audit-logs')
+  async getAuditLogs(@Query('limit') limit?: number) {
+    return this.securityService.fetchAuditLogs(limit ? Number(limit) : 5);
+  }
 }

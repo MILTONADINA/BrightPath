@@ -3,8 +3,12 @@ import CheckIcon from "@mui/icons-material/Check";
 import CloseIcon from "@mui/icons-material/Close";
 import SecurityIcon from "@mui/icons-material/Security";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/useToast";
+import {
+  fetchTwoFactorStatus as fetchTwoFactorStatusApi,
+  enableTwoFactor as enableTwoFactorApi,
+  disableTwoFactor as disableTwoFactorApi,
+} from "@/lib/api/settings";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -19,54 +23,13 @@ export default function TwoFactorSetup() {
   const { data: twoFactorStatus } = useQuery({
     queryKey: ["2fa-status"],
     queryFn: async () => {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) {
-        // Return null for unauthenticated users - query will handle gracefully
-        return null;
-      }
-
-      const { data, error } = await supabase
-        .from("user_2fa")
-        .select("id, user_id, enabled, secret, backup_codes, created_at, updated_at")
-        .eq("user_id", user.id)
-        .maybeSingle();
-
-      if (error && error.code !== "PGRST116") throw error;
-      return data;
+      return await fetchTwoFactorStatusApi();
     },
   });
 
   const enableMutation = useMutation({
     mutationFn: async () => {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) {
-        toast({
-          title: "Authentication Required",
-          description: "Please log in to enable two-factor authentication.",
-          variant: "destructive",
-        });
-        throw new Error("Not authenticated");
-      }
-
-      // Generate a random secret (in production, use proper TOTP library)
-      const secret = Math.random().toString(36).substring(2, 15);
-      const backupCodes = Array.from({ length: 6 }, () =>
-        Math.random().toString(36).substring(2, 10).toUpperCase()
-      );
-
-      const { data, error } = await supabase
-        .from("user_2fa")
-        .upsert({
-          user_id: user.id,
-          enabled: true,
-          secret,
-          backup_codes: backupCodes,
-        })
-        .select()
-        .single();
-
-      if (error) throw error;
-      return data;
+      return await enableTwoFactorApi();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["2fa-status"] });
@@ -83,22 +46,7 @@ export default function TwoFactorSetup() {
 
   const disableMutation = useMutation({
     mutationFn: async () => {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) {
-        toast({
-          title: "Authentication Required",
-          description: "Please log in to disable two-factor authentication.",
-          variant: "destructive",
-        });
-        throw new Error("Not authenticated");
-      }
-
-      const { error } = await supabase
-        .from("user_2fa")
-        .update({ enabled: false })
-        .eq("user_id", user.id);
-
-      if (error) throw error;
+      await disableTwoFactorApi();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["2fa-status"] });

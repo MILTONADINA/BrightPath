@@ -3,7 +3,7 @@ import AccessTimeIcon from "@mui/icons-material/AccessTime";
 import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
 import DownloadIcon from "@mui/icons-material/Download";
 import PersonIcon from "@mui/icons-material/Person";
-import { supabase } from "@/integrations/supabase/client";
+import { fetchTeachersList } from "@/lib/api/settings";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import {
@@ -31,32 +31,14 @@ export function TeacherTimetableTab() {
   // Fetch all teachers for admin view
   useEffect(() => {
     if (isAdmin) {
-      const fetchTeachers = async () => {
-        // First get teacher user IDs from user_roles
-        const { data: teacherRoles } = await supabase
-          .from('user_roles')
-          .select('user_id')
-          .eq('role', 'teacher');
-
-        if (teacherRoles && teacherRoles.length > 0) {
-          const teacherIds = teacherRoles.map(r => r.user_id);
-
-          // Then fetch their profiles
-          const { data: profileData } = await supabase
-            .from('profiles')
-            .select('id, full_name')
-            .in('id', teacherIds)
-            .order('full_name');
-
-          if (profileData) {
-            setTeachers(profileData.map(t => ({
-              id: t.id,
-              name: t.full_name || 'Unnamed'
-            })));
-          }
-        }
+      const loadTeachers = async () => {
+        const teacherList = await fetchTeachersList();
+        setTeachers(teacherList.map(t => ({
+          id: t.id,
+          name: t.full_name || 'Unnamed'
+        })));
       };
-      fetchTeachers();
+      loadTeachers();
     }
   }, [isAdmin]);
 

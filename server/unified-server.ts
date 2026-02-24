@@ -832,7 +832,9 @@ app.post('/invitations/:id/resend', async (req, res) => {
     const invitationId = req.params.id;
     const { email, fullName } = req.body;
     
-    const tempPassword = Math.random().toString(36).slice(-12) + Math.random().toString(36).slice(-12);
+    // Use crypto.randomUUID for cryptographically secure temp password
+    const { randomBytes } = await import('crypto');
+    const tempPassword = randomBytes(24).toString('base64url');
     const newExpiresAt = new Date();
     newExpiresAt.setDate(newExpiresAt.getDate() + 7);
     

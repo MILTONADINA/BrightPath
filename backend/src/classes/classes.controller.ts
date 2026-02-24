@@ -16,6 +16,7 @@ import { Prisma } from '@prisma/client';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { CreateClassDto } from './dto/create-class.dto';
 
 @Controller('classes')
 @UseGuards(SupabaseGuard, RolesGuard)
@@ -25,10 +26,13 @@ export class ClassesController {
   @Post()
   @Roles(UserRole.ADMIN)
   create(
-    @Req() req: Request,
-    @Body() data: Prisma.classesUncheckedCreateInput,
+    @Req() req: Request & { user?: { sub: string; tenant_id?: string } },
+    @Body() data: CreateClassDto,
   ) {
-    return this.classesService.create(data);
+    return this.classesService.create({
+      ...data,
+      tenant_id: req.user?.tenant_id,
+    });
   }
 
   @Get()
@@ -38,7 +42,7 @@ export class ClassesController {
     @Query('academic_year_id') academicYearId?: string,
     @Query('class_teacher_id') teacherId?: string,
   ) {
-    return this.classesService.findAll(req.user!.sub, {
+    return this.classesService.findAll(req.user.sub, {
       academicYearId,
       teacherId,
     });
@@ -79,7 +83,7 @@ export class ClassesController {
   @Get('grade-levels')
   @Roles(UserRole.ADMIN, UserRole.TEACHER)
   findAllGradeLevels(@Req() req: Request) {
-    return this.classesService.findAllGradeLevels(req.user!.sub);
+    return this.classesService.findAllGradeLevels(req.user.sub);
   }
 
   @Post('grade-levels')
@@ -88,7 +92,7 @@ export class ClassesController {
     @Req() req: Request,
     @Body() data: Prisma.grade_levelsUncheckedCreateInput,
   ) {
-    return this.classesService.createGradeLevel(req.user!.sub, data);
+    return this.classesService.createGradeLevel(req.user.sub, data);
   }
 
   @Patch('grade-levels/:id')

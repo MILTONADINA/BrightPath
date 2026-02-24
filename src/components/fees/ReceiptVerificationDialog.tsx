@@ -11,7 +11,7 @@ import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { toast } from "sonner";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { verifyReceipt } from "@/lib/api/financial";
 import { useAuth } from "@/contexts/AuthContext";
 import { format } from "date-fns";
 
@@ -51,22 +51,11 @@ export function ReceiptVerificationDialog({
     mutationFn: async ({ status, notes }: { status: string; notes: string }) => {
       if (!receipt) return;
 
-      const { error } = await supabase
-        .from("receipts")
-        .update({
-          verified_by: profile?.id || null,
-        })
-        .eq("id", receipt.id);
-
-      if (error) throw error;
-
-      // If rejected, update payment status
-      if (status === 'rejected' && receipt.payment_id) {
-        await supabase
-          .from("payments")
-          .update({ status: 'failed' })
-          .eq("id", receipt.payment_id);
-      }
+      await verifyReceipt(receipt.id, {
+        status,
+        notes,
+        verifiedBy: profile?.id || undefined,
+      });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["payment-receipts"] });

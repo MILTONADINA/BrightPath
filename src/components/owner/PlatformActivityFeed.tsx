@@ -5,7 +5,7 @@ import PeopleIcon from "@mui/icons-material/People";
 import SchoolIcon from "@mui/icons-material/School";
 import SettingsIcon from "@mui/icons-material/Settings";
 import TimelineIcon from "@mui/icons-material/Timeline";
-import { query } from "@/lib/supabase-query";
+import { fetchPlatformAuditLogs } from "@/lib/api/platform";
 import { ActivityLogWithUser } from "@/types/database";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -17,14 +17,8 @@ export function PlatformActivityFeed() {
   const { data: activities, isLoading } = useQuery({
     queryKey: ["platform-audit-logs"],
     queryFn: async () => {
-      const { data, error } = await (query
-        .from("audit_logs"))
-        .select("id, tenant_id, user_id, action, entity_type, entity_id, old_values, new_values, metadata, ip_address, user_agent, created_at")
-        .order("created_at", { ascending: false })
-        .limit(20);
-
-      if (error) throw error;
-      return (data || []).map((log: unknown) => ({
+      const logs = await fetchPlatformAuditLogs(20);
+      return logs.map((log) => ({
         id: log.id,
         action: log.action,
         entity_type: log.entity_type,

@@ -3,7 +3,6 @@ import DownloadIcon from "@mui/icons-material/Download";
 import EmojiEventsIcon from "@mui/icons-material/EmojiEvents";
 import MenuBookIcon from "@mui/icons-material/MenuBook";
 import TrendingUpIcon from "@mui/icons-material/TrendingUp";
-import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -18,6 +17,7 @@ import {
 } from "@/components/ui/table";
 import { useStudentStats } from "@/hooks/useStudentStats";
 import { Skeleton } from "@/components/ui/skeleton";
+import { fetchStudentSubjectPerformance } from "@/lib/api/parent";
 
 interface StudentProgressProps {
   studentId: string;
@@ -26,104 +26,12 @@ interface StudentProgressProps {
 export function StudentProgress({ studentId }: StudentProgressProps) {
   const { data: studentStats, isLoading: statsLoading } = useStudentStats(studentId);
 
-  // Calculate term-based performance by subject
   const { data: subjectPerformance, isLoading: performanceLoading } = useQuery({
     queryKey: ["student-subject-performance", studentId],
-    queryFn: async () => {
-      // Get all terms
-      const { data: terms } = await supabase
-        .from("terms")
-        .select("id, name")
-        .order("start_date", { ascending: true });
-
-      if (!terms || terms.length === 0) return [];
-
-      // Get all grades with assessments and courses
-      const { data: allGrades } = await supabase
-        .from("grades")
-        .select(`
-          id,
-          score,
-          assessments!inner(
-            id,
-            term_id,
-            total_marks,
-            courses!inner(
-              id,
-              name,
-              code
-            )
-          )
-        `)
-        .eq("student_id", studentId)
-        .order("created_at", { ascending: true });
-
-      if (!allGrades || allGrades.length === 0) return [];
-
-      // Group by course and term
-      const courseMap = new Map<string, {
-        code: string;
-        name: string;
-        termScores: Record<string, { total: number; possible: number; count: number }>;
-      }>();
-
-      allGrades.forEach((grade) => {
-        const courseId = grade.assessments?.courses?.id;
-        const courseName = grade.assessments?.courses?.name || "Unknown";
-        const courseCode = grade.assessments?.courses?.code || "UNK";
-        const termId = grade.assessments?.term_id;
-        const score = Number(grade.score || 0);
-        const possible = Number(grade.assessments?.total_marks || 100);
-
-        if (!courseId || !termId) return;
-
-        if (!courseMap.has(courseId)) {
-          courseMap.set(courseId, {
-            code: courseCode,
-            name: courseName,
-            termScores: {},
-          });
-        }
-
-        const course = courseMap.get(courseId)!;
-        if (!course.termScores[termId]) {
-          course.termScores[termId] = { total: 0, possible: 0, count: 0 };
-        }
-
-        course.termScores[termId].total += score;
-        course.termScores[termId].possible += possible;
-        course.termScores[termId].count += 1;
-      });
-
-      // Convert to array format
-      return Array.from(courseMap.values()).map((course) => {
-        const termScores = terms.map((term) => {
-          const termData = course.termScores[term.id];
-          if (!termData || termData.count === 0) return null;
-          return Math.round((termData.total / termData.possible) * 100);
-        }).filter((score): score is number => score !== null);
-
-        const average = termScores.length > 0
-          ? Math.round(termScores.reduce((sum, s) => sum + s, 0) / termScores.length)
-          : 0;
-
-        const grade = average >= 80 ? "A" : average >= 70 ? "B+" : average >= 60 ? "B" : average >= 50 ? "C+" : average >= 40 ? "C" : "D";
-
-        return {
-          subject: course.name,
-          term1: termScores[0] || null,
-          term2: termScores[1] || null,
-          term3: termScores[2] || null,
-          average,
-          grade,
-          position: 0, // Would need class comparison to calculate
-        };
-      });
-    },
+    queryFn: () => fetchStudentSubjectPerformance(studentId),
     enabled: !!studentId,
   });
 
-  // Calculate overall stats
   const overallAverage = studentStats?.averagePercentage || (subjectPerformance?.reduce((sum, s) => sum + s.average, 0) || 0) / (subjectPerformance?.length || 1);
   const overallGrade = overallAverage >= 80 ? "A" : overallAverage >= 70 ? "B" : overallAverage >= 60 ? "C" : "D";
   const classPosition = studentStats?.classComparison?.position;

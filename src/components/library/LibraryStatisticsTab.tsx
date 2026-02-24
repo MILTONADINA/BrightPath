@@ -3,79 +3,15 @@ import ErrorIcon from "@mui/icons-material/Error";
 import MenuBookIcon from "@mui/icons-material/MenuBook";
 import PeopleIcon from "@mui/icons-material/People";
 import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
-
-// Type definitions for library data
-interface LibraryBook {
-  id: string;
-  status: 'available' | 'issued' | 'maintenance' | 'lost';
-}
-
-interface LibraryTransaction {
-  id: string;
-  status: 'issued' | 'returned' | 'overdue';
-  due_date: string;
-  student_id: string;
-}
+import { fetchLibraryStatistics } from "@/lib/api/library";
 
 export function LibraryStatisticsTab() {
   const { profile } = useAuth();
 
   const { data: stats, isLoading } = useQuery({
     queryKey: ["library-stats", profile?.school_id],
-    queryFn: async () => {
-      if (!profile?.school_id) return null;
-
-      // Get total books
-      const { data: books } = await supabase
-        .from("library_books")
-        .select("id, status")
-        .eq("school_id", profile.school_id);
-
-      const typedBooks = (books || []) as LibraryBook[];
-      const totalBooks = typedBooks.length;
-      const availableBooks = typedBooks.filter((b) => b.status === 'available').length;
-      const issuedBooks = typedBooks.filter((b) => b.status === 'issued').length;
-
-      // Get transactions stats - MUST filter by school_id for security
-      const { data: transactions } = await supabase
-        .from("library_transactions")
-        .select("id, status, due_date, student_id")
-        .eq("school_id", profile.school_id)
-        .order("issue_date", { ascending: false })
-        .limit(1000);
-
-      const typedTransactions = (transactions || []) as LibraryTransaction[];
-      const totalTransactions = typedTransactions.length;
-      const activeIssues = typedTransactions.filter((t) => t.status === 'issued').length;
-
-      const today = new Date().toISOString();
-      const overdueBooks = typedTransactions.filter(
-        (t) => t.status === 'issued' && t.due_date < today
-      ).length;
-
-      // Get unique borrowers
-      const uniqueBorrowers = new Set(
-        typedTransactions
-          .filter((t) => t.status === 'issued')
-          .map((t) => t.student_id)
-      ).size;
-
-      // Calculate circulation rate (issues per book)
-      const circulationRate = totalBooks > 0 ? (totalTransactions / totalBooks).toFixed(2) : '0.00';
-
-      return {
-        totalBooks,
-        availableBooks,
-        issuedBooks,
-        totalTransactions,
-        activeIssues,
-        overdueBooks,
-        uniqueBorrowers,
-        circulationRate
-      };
-    },
+    queryFn: () => fetchLibraryStatistics(),
     enabled: !!profile?.school_id
   });
 

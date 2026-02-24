@@ -3,7 +3,12 @@ import CancelIcon from "@mui/icons-material/Cancel";
 import PersonAddIcon from "@mui/icons-material/PersonAdd";
 import SecurityIcon from "@mui/icons-material/Security";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import {
+  fetchHodDepartmentId,
+  fetchDelegationsWithProfiles,
+  revokeDelegation,
+  type DelegationWithProfile,
+} from "@/lib/api/hod";
 import { useAuth } from "@/contexts/AuthContext";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -31,83 +36,26 @@ const DepartmentDelegations = () => {
   const queryClient = useQueryClient();
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
 
-  // Get HOD's department via staff_departments
+  // Get HOD's department via API
   const { data: hodDepartment } = useQuery({
     queryKey: ["hod-department", user?.id],
-    queryFn: async () => {
-      if (!user?.id || !profile?.id) return null;
-      
-      // First get staff record
-      const { data: staffData, error: staffError } = await supabase
-        .from("staff")
-        .select("id")
-        .eq("profile_id", profile.id)
-        .single();
-
-      if (staffError || !staffData) return null;
-
-      // Then get department where they're HOD
-      const { data, error } = await supabase
-        .from("staff_departments")
-        .select("department_id")
-        .eq("staff_id", staffData.id)
-        .eq("is_primary", true)
-        .single();
-
-      if (error) throw error;
-      return data?.department_id;
-    },
+    queryFn: () => fetchHodDepartmentId(),
     enabled: !!user?.id && !!profile?.id,
   });
 
   // Fetch delegations
   const { data: delegations, isLoading } = useQuery({
     queryKey: ["department-delegations", hodDepartment],
-    queryFn: async () => {
+    queryFn: () => {
       if (!hodDepartment) return [];
-
-      const { data, error } = await supabase
-        .from("department_delegations")
-        .select("id, delegate_id, permission, granted_at, expires_at, notes")
-        .eq("department_id", hodDepartment)
-        .is("revoked_at", null)
-        .order("granted_at", { ascending: false });
-
-      if (error) throw error;
-
-      // Fetch profile info separately
-      const delegateIds = data?.map((d) => d.delegate_id) || [];
-      if (delegateIds.length === 0) return [];
-
-      const { data: profilesData, error: profilesError } = await supabase
-        .from("profiles")
-        .select("id, full_name, email")
-        .in("id", delegateIds);
-
-      if (profilesError) throw profilesError;
-
-      // Merge data
-      return data?.map((d) => ({
-        ...d,
-        profiles: profilesData?.find((p) => p.id === d.delegate_id) || {
-          full_name: "Unknown",
-          email: "Unknown",
-        },
-      })) as Delegation[];
+      return fetchDelegationsWithProfiles(hodDepartment);
     },
     enabled: !!hodDepartment,
   });
 
   // Revoke delegation mutation
   const revokeMutation = useMutation({
-    mutationFn: async (delegationId: string) => {
-      const { error } = await supabase
-        .from("department_delegations")
-        .update({ revoked_at: new Date().toISOString() })
-        .eq("id", delegationId);
-
-      if (error) throw error;
-    },
+    mutationFn: (delegationId: string) => revokeDelegation(delegationId),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["department-delegations"] });
       toast({

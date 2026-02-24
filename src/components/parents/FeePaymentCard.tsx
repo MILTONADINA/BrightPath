@@ -9,7 +9,7 @@ import { MpesaPaymentDialog } from "@/components/fees/MpesaPaymentDialog";
 import { formatCurrency } from "@/lib/utils";
 import { Invoice } from "@/types/common";
 import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { fetchStudentInvoices } from "@/lib/api/parent";
 
 interface FeePaymentCardProps {
   studentId: string;
@@ -21,14 +21,8 @@ export function FeePaymentCard({ studentId }: FeePaymentCardProps) {
   const { data: invoices = [], isLoading } = useQuery({
     queryKey: ["student-invoices", studentId],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("invoices")
-        .select("*")
-        .eq("student_id", studentId)
-        .order("due_date", { ascending: true });
-
-      if (error) throw error;
-      return data as Invoice[];
+      const data = await fetchStudentInvoices(studentId);
+      return data as unknown as Invoice[];
     },
     enabled: !!studentId,
   });

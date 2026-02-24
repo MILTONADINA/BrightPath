@@ -29,10 +29,10 @@ export default function GradesManager() {
 
 
   // Error state
-  if (error) {
+  if (gradesError) {
     return (
       <ErrorState
-        error={error}
+        error={gradesError}
         title="Failed to load"
         message="Please try again or contact support."
       />

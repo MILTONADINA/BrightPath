@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { fetchGradingTasks } from "@/lib/api/teacher";
 import { useAuth } from "@/contexts/AuthContext";
 
 export function GradingTasksWidget() {
@@ -15,54 +15,7 @@ export function GradingTasksWidget() {
 
   const { data: tasks = [], isLoading } = useQuery({
     queryKey: ["grading-tasks", user?.id],
-    queryFn: async () => {
-      // Fetch assessments created by this teacher that are recent
-      const { data: assessments, error } = await supabase
-        .from("assessments")
-        .select(`
-          id,
-          title,
-          date,
-          subject:subjects(name),
-          class:classes(name, id),
-          total_marks
-        `)
-        //.eq("teacher_id", user?.id) // assuming RLS or teacher_id
-        .order("date", { ascending: false })
-        .limit(5);
-
-      if (error) throw error;
-
-      // Calculate progress for each assessment (this is expensive in loop, ideally a view)
-      // For now, doing parallel fetches for counts
-      const tasksWithCounts = await Promise.all(assessments.map(async (a) => {
-        // Count students in class
-        const { count: totalStudents } = await supabase
-          .from("student_enrollments")
-          .select("id", { count: 'exact', head: true })
-          .eq("class_id", a.class.id)
-          .eq("status", "active");
-
-        // Count graded students
-        const { count: gradedCount } = await supabase
-          .from("grades")
-          .select("id", { count: 'exact', head: true })
-          .eq("assessment_id", a.id);
-
-        return {
-          id: a.id,
-          assessment: a.title,
-          class: a.class?.name || "Unknown Class",
-          subject: a.subject?.name || "Unknown Subject",
-          submitted: gradedCount || 0,
-          total: totalStudents || 0,
-          pending: (totalStudents || 0) - (gradedCount || 0),
-          deadline: new Date(a.date).toLocaleDateString()
-        };
-      }));
-
-      return tasksWithCounts;
-    },
+    queryFn: () => fetchGradingTasks(),
     enabled: !!user?.id
   });
 

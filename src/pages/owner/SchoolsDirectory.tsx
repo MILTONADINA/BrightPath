@@ -3,7 +3,6 @@ import BlockIcon from "@mui/icons-material/Block";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
-import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -21,29 +20,15 @@ import SchoolIcon from "@mui/icons-material/School";
 import EditIcon from "@mui/icons-material/Edit";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import ErrorIcon from "@mui/icons-material/Error";
-
-interface SchoolWithStats {
-  id: string;
-  name: string;
-  address: string | null;
-  phone: string | null;
-  email: string | null;
-  school_type: string | null;
-  status: string;
-  principal_name: string | null;
-  principal_id: string | null;
-  student_count: number;
-  staff_count: number;
-  created_at: string;
-}
-
-interface SchoolFormData {
-  name: string;
-  address: string;
-  phone: string;
-  email: string;
-  school_type: string;
-}
+import {
+  fetchOwnerContext,
+  fetchSchoolsDirectoryList,
+  createSchool,
+  updateSchool,
+  suspendSchool,
+  type SchoolDirectoryItem,
+  type SchoolFormData,
+} from "@/lib/api/owner";
 
 const SchoolsDirectory = () => {
   const navigate = useNavigate();
@@ -54,7 +39,7 @@ const SchoolsDirectory = () => {
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(searchParams.get("action") === "add");
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [isSuspendDialogOpen, setIsSuspendDialogOpen] = useState(false);
-  const [selectedSchool, setSelectedSchool] = useState<SchoolWithStats | null>(null);
+  const [selectedSchool, setSelectedSchool] = useState<SchoolDirectoryItem | null>(null);
   const [formData, setFormData] = useState<SchoolFormData>({
     name: "",
     address: "",
@@ -63,95 +48,32 @@ const SchoolsDirectory = () => {
     school_type: "secondary",
   });
 
-  // Get organization ID for owner
-  const { data: organizationData } = useQuery({
+  // Get organization context for owner
+  const { data: ownerContext } = useQuery({
     queryKey: ["owner-organization", user?.id],
     queryFn: async () => {
-      if (!user?.id) return null;
-      const { data: orgUser } = await supabase
-        .from("org_users")
-        .select("organization_id, organizations(name)")
-        .eq("user_id", user.id)
-        .eq("role", "owner")
-        .maybeSingle();
-      return orgUser;
+      try {
+        return await fetchOwnerContext();
+      } catch (error) {
+        toast.error("Failed to load organization context");
+        return null;
+      }
     },
     enabled: !!user?.id,
   });
 
-  const organizationId = organizationData?.organization_id;
+  const organizationId = ownerContext?.organization_id;
 
   // Get schools list with stats
   const { data: schoolsList, isLoading: schoolsLoading } = useQuery({
     queryKey: ["owner-schools", organizationId, searchQuery],
-    queryFn: async (): Promise<SchoolWithStats[]> => {
-      if (!organizationId) return [];
-
-      let query = supabase
-        .from("schools")
-        .select(`
-          id,
-          name,
-          address,
-          phone,
-          email,
-          school_type,
-          status,
-          created_at
-        `)
-        .eq("organization_id", organizationId);
-
-      if (searchQuery) {
-        query = query.ilike("name", `%${searchQuery}%`);
+    queryFn: async (): Promise<SchoolDirectoryItem[]> => {
+      try {
+        return await fetchSchoolsDirectoryList(searchQuery || undefined);
+      } catch (error) {
+        toast.error("Failed to load schools directory");
+        return [];
       }
-
-      const { data: schools } = await query.order("created_at", { ascending: false });
-
-      if (!schools || schools.length === 0) return [];
-
-      // Get stats for each school
-      const schoolsWithStats = await Promise.all(
-        schools.map(async (school) => {
-          // Get student count
-          const { count: studentCount } = await supabase
-            .from("students")
-            .select("*", { count: "exact", head: true })
-            .eq("school_id", school.id)
-            .eq("status", "active");
-
-          // Get staff count
-          const { count: staffCount } = await supabase
-            .from("staff")
-            .select("*", { count: "exact", head: true })
-            .eq("school_id", school.id)
-            .eq("status", "active");
-
-          // Get principal
-          const { data: principal } = await supabase
-            .from("user_roles")
-            .select("user_id, profiles!inner(full_name)")
-            .eq("role", "principal")
-            .eq("school_id", school.id)
-            .maybeSingle();
-
-          return {
-            id: school.id,
-            name: school.name,
-            address: school.address,
-            phone: school.phone,
-            email: school.email,
-            school_type: school.school_type,
-            status: school.status || "active",
-            principal_name: principal?.profiles?.full_name || null,
-            principal_id: principal?.user_id || null,
-            student_count: studentCount || 0,
-            staff_count: staffCount || 0,
-            created_at: school.created_at,
-          };
-        })
-      );
-
-      return schoolsWithStats;
     },
     enabled: !!organizationId,
   });
@@ -160,33 +82,7 @@ const SchoolsDirectory = () => {
   const createSchoolMutation = useMutation({
     mutationFn: async (data: SchoolFormData) => {
       if (!organizationId) throw new Error("Organization ID required");
-
-      // Get tenant ID from organization
-      const { data: tenant } = await supabase
-        .from("tenants")
-        .select("id")
-        .eq("organization_id", organizationId)
-        .maybeSingle();
-
-      if (!tenant) throw new Error("Tenant not found for organization");
-
-      const { data: school, error } = await supabase
-        .from("schools")
-        .insert({
-          name: data.name,
-          address: data.address || null,
-          phone: data.phone || null,
-          email: data.email || null,
-          school_type: data.school_type,
-          tenant_id: tenant.id,
-          organization_id: organizationId,
-          status: "active",
-        })
-        .select()
-        .single();
-
-      if (error) throw error;
-      return school;
+      return await createSchool(organizationId, data);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["owner-schools"] });
@@ -203,19 +99,7 @@ const SchoolsDirectory = () => {
   // Update school mutation
   const updateSchoolMutation = useMutation({
     mutationFn: async ({ id, data }: { id: string; data: Partial<SchoolFormData> }) => {
-      const { error } = await supabase
-        .from("schools")
-        .update({
-          name: data.name,
-          address: data.address || null,
-          phone: data.phone || null,
-          email: data.email || null,
-          school_type: data.school_type,
-          updated_at: new Date().toISOString(),
-        })
-        .eq("id", id);
-
-      if (error) throw error;
+      return await updateSchool(id, data);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["owner-schools"] });
@@ -230,16 +114,8 @@ const SchoolsDirectory = () => {
 
   // Suspend/reactivate school mutation
   const suspendSchoolMutation = useMutation({
-    mutationFn: async ({ id, suspend }: { id: string; suspend: boolean }) => {
-      const { error } = await supabase
-        .from("schools")
-        .update({
-          status: suspend ? "suspended" : "active",
-          updated_at: new Date().toISOString(),
-        })
-        .eq("id", id);
-
-      if (error) throw error;
+    mutationFn: async ({ id, suspend: isSuspend }: { id: string; suspend: boolean }) => {
+      return await suspendSchool(id, isSuspend);
     },
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: ["owner-schools"] });
@@ -267,7 +143,7 @@ const SchoolsDirectory = () => {
     suspendSchoolMutation.mutate({ id: selectedSchool.id, suspend: !isSuspended });
   };
 
-  const openEditDialog = (school: SchoolWithStats) => {
+  const openEditDialog = (school: SchoolDirectoryItem) => {
     setSelectedSchool(school);
     setFormData({
       name: school.name,
@@ -279,7 +155,7 @@ const SchoolsDirectory = () => {
     setIsEditDialogOpen(true);
   };
 
-  const openSuspendDialog = (school: SchoolWithStats) => {
+  const openSuspendDialog = (school: SchoolDirectoryItem) => {
     setSelectedSchool(school);
     setIsSuspendDialogOpen(true);
   };
@@ -289,7 +165,7 @@ const SchoolsDirectory = () => {
     {
       accessorKey: "name",
       header: "School Name",
-      cell: ({ row }: { row: { original: SchoolWithStats } }) => (
+      cell: ({ row }: { row: { original: SchoolDirectoryItem } }) => (
         <div>
           <p className="font-medium">{row.original.name}</p>
           <p className="text-xs text-muted-foreground">{row.original.address || "No address"}</p>
@@ -299,14 +175,14 @@ const SchoolsDirectory = () => {
     {
       accessorKey: "school_type",
       header: "Type",
-      cell: ({ row }: { row: { original: SchoolWithStats } }) => (
+      cell: ({ row }: { row: { original: SchoolDirectoryItem } }) => (
         <Badge variant="outline">{row.original.school_type || "N/A"}</Badge>
       ),
     },
     {
       accessorKey: "principal_name",
       header: "Principal",
-      cell: ({ row }: { row: { original: SchoolWithStats } }) =>
+      cell: ({ row }: { row: { original: SchoolDirectoryItem } }) =>
         row.original.principal_name || (
           <Button
             variant="link"
@@ -321,22 +197,22 @@ const SchoolsDirectory = () => {
     {
       accessorKey: "student_count",
       header: "Students",
-      cell: ({ row }: { row: { original: SchoolWithStats } }) => (
+      cell: ({ row }: { row: { original: SchoolDirectoryItem } }) => (
         <span className="font-medium">{row.original.student_count}</span>
       ),
     },
     {
       accessorKey: "staff_count",
       header: "Staff",
-      cell: ({ row }: { row: { original: SchoolWithStats } }) => (
+      cell: ({ row }: { row: { original: SchoolDirectoryItem } }) => (
         <span className="font-medium">{row.original.staff_count}</span>
       ),
     },
     {
       accessorKey: "status",
       header: "Status",
-      cell: ({ row }: { row: { original: SchoolWithStats } }) => {
-        const status = row.original.status;
+      cell: ({ row }: { row: { original: SchoolDirectoryItem } }) => {
+        const status = row.original.status || "active";
         return (
           <Badge
             variant={status === "active" ? "default" : status === "suspended" ? "destructive" : "secondary"}
@@ -361,7 +237,7 @@ const SchoolsDirectory = () => {
     {
       id: "actions",
       header: "Actions",
-      cell: ({ row }: { row: { original: SchoolWithStats } }) => (
+      cell: ({ row }: { row: { original: SchoolDirectoryItem } }) => (
         <div className="flex gap-2">
           <Button
             variant="ghost"
@@ -370,7 +246,7 @@ const SchoolsDirectory = () => {
           >
             <EditIcon className="h-4 w-4" />
           </Button>
-          {row.original.status === "active" ? (
+          {(row.original.status || "active") === "active" ? (
             <Button
               variant="ghost"
               size="sm"

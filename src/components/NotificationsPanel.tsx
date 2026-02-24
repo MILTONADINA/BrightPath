@@ -10,7 +10,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
 import { formatDistanceToNow } from "date-fns";
 import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { fetchNotifications } from "@/lib/api/notifications";
 import { useAuth } from "@/contexts/AuthContext";
 import { useNavigate } from "react-router-dom";
 import { CreateCommunicationDialog } from "@/components/communication/CommunicationDialog";
@@ -38,17 +38,18 @@ export function NotificationsPanel() {
     queryFn: async () => {
       if (!profile?.id) return [];
 
-      const { data, error } = await supabase
-        .from("notifications")
-        .select(
-          "id, title, message, type, is_read, link, created_at, tenant_id, user_id"
-        )
-        .eq("user_id", profile.id)
-        .order("created_at", { ascending: false })
-        .limit(20);
-
-      if (error) throw error;
-      return (data || []) as Notification[];
+      const data = await fetchNotifications(undefined, 20);
+      return (data || []).map((n) => ({
+        id: n.id,
+        title: n.title,
+        message: n.message,
+        type: n.type,
+        is_read: n.is_read,
+        link: n.action_url || null,
+        created_at: n.created_at,
+        tenant_id: n.tenant_id,
+        user_id: n.user_id,
+      })) as Notification[];
     },
     enabled: !!profile?.id,
   });

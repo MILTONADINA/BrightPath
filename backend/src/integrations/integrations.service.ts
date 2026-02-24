@@ -1,4 +1,6 @@
 import { Injectable, BadRequestException, Logger } from '@nestjs/common';
+import * as nodemailer from 'nodemailer';
+
 import { PrismaService } from '../prisma/prisma.service';
 import { ConfigService } from '@nestjs/config';
 import { HttpService } from '@nestjs/axios';
@@ -246,41 +248,122 @@ export class IntegrationsService {
     return { success: false, error: 'Connection failed' };
   }
 
-  private testSms(provider: string, creds: Record<string, unknown>) {
-    // Placeholder for SMS providers like Africa's Talking
-    // TODO: Implement specific provider logic
-
+  private async testSms(provider: string, creds: Record<string, unknown>) {
+    // Basic check for Africa's Talking
     if (provider === 'africas_talking' || provider === 'africastalking') {
-      // Basic check if apiKey and username exist (username wasn't in list but typically AT needs it)
-      // creds might just have apiKey and senderId based on frontend form
-      if (creds.apiKey) {
-        return {
-          success: true,
-          message: 'SMS Credentials Validated (Format Check Only)',
-        };
+      const { apiKey, username, isSandbox } = creds as {
+        apiKey: string;
+        username: string;
+        isSandbox?: boolean;
+      };
+
+      if (!apiKey || !username) {
+        return { success: false, error: 'Missing apiKey or username' };
       }
-      return { success: false, error: 'Missing apiKey' };
+
+      const baseUrl = isSandbox
+        ? 'https://api.sandbox.africastalking.com'
+        : 'https://api.africastalking.com';
+      const url = `${baseUrl}/version1/user?username=${username}`;
+
+      try {
+        const response = await firstValueFrom(
+          this.httpService.get(url, {
+            headers: { apiKey, Accept: 'application/json' },
+          }),
+        );
+
+        const atResponse = response.data as {
+          UserData?: { balance?: string };
+        } | null;
+        if (atResponse?.UserData) {
+          return {
+            success: true,
+            message: "SMS Connection Verified (Africa's Talking)",
+            details: { balance: atResponse.UserData.balance },
+          };
+        }
+      } catch (err: unknown) {
+        const e = err as { message: string; response?: { data?: unknown } };
+        this.logger.error(
+          `AT SMS connection failed: ${e.message}`,
+          e.response?.data,
+        );
+        return { success: false, error: `Connection failed: ${e.message}` };
+      }
+      return { success: false, error: 'Invalid response from provider' };
     }
 
+    // Fallback for other providers or if no specific logic implemented
     return {
       success: true,
-      message: `SMS Connection Verified for ${provider} (Mock)`,
+      message: `SMS Connection Check Skipped for ${provider} (Not Implemented)`,
     };
   }
 
-  private testEmail(creds: Record<string, unknown>) {
-    // Mock for now, would typically use nodemailer.verify()
-    if (creds.smtpHost && creds.smtpPort && creds.smtpUsername) {
-      return { success: true, message: 'SMTP Connection Verified (Mock)' };
+  private async testEmail(creds: Record<string, unknown>) {
+    const { smtpHost, smtpPort, smtpUsername, smtpPassword } = creds as {
+      smtpHost: string;
+      smtpPort: string | number;
+      smtpUsername: string;
+      smtpPassword?: string;
+    };
+
+    if (!smtpHost || !smtpPort || !smtpUsername) {
+      return { success: false, error: 'Missing SMTP configuration fields' };
     }
-    return { success: false, error: 'Invalid SMTP configuration' };
+
+    try {
+      const transporter = nodemailer.createTransport({
+        host: smtpHost,
+        port: Number(smtpPort),
+        secure: Number(smtpPort) === 465, // logic: 465 usually secure
+        auth: {
+          user: smtpUsername,
+          pass: smtpPassword,
+        },
+      });
+
+      await transporter.verify();
+      return { success: true, message: 'SMTP Connection Verified' };
+    } catch (err: unknown) {
+      const e = err as Error;
+      this.logger.error(`SMTP connection failed: ${e.message}`);
+      return { success: false, error: `Connection failed: ${e.message}` };
+    }
   }
 
-  private testWhatsapp(creds: Record<string, unknown>) {
-    // Mock for now
-    if (creds.accessToken && creds.phoneNumberId) {
-      return { success: true, message: 'WhatsApp Connection Verified (Mock)' };
+  private async testWhatsapp(creds: Record<string, unknown>) {
+    const { accessToken, phoneNumberId } = creds as {
+      accessToken: string;
+      phoneNumberId: string;
+    };
+
+    if (!accessToken || !phoneNumberId) {
+      return { success: false, error: 'Missing accessToken or phoneNumberId' };
     }
-    return { success: false, error: 'Invalid WhatsApp configuration' };
+
+    try {
+      // Check phone number ID validity
+      const url = `https://graph.facebook.com/v17.0/${phoneNumberId}`;
+      const response = await firstValueFrom(
+        this.httpService.get(url, {
+          headers: { Authorization: `Bearer ${accessToken}` },
+        }),
+      );
+
+      const waResponse = response.data as { id?: string } | null;
+      if (waResponse?.id === phoneNumberId) {
+        return { success: true, message: 'WhatsApp Connection Verified' };
+      }
+    } catch (err: unknown) {
+      const e = err as { message: string; response?: { data?: unknown } };
+      this.logger.error(
+        `WhatsApp connection failed: ${e.message}`,
+        e.response?.data,
+      );
+      return { success: false, error: `Connection failed: ${e.message}` };
+    }
+    return { success: false, error: 'Validation failed' };
   }
 }

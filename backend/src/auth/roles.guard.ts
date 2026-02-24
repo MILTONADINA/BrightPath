@@ -4,6 +4,7 @@ import {
   ExecutionContext,
   UnauthorizedException,
   ForbiddenException,
+  Logger,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { ROLES_KEY } from './roles.decorator';
@@ -32,6 +33,8 @@ import { AuthenticatedRequest } from './authenticated-request.interface';
  */
 @Injectable()
 export class RolesGuard implements CanActivate {
+  private readonly logger = new Logger(RolesGuard.name);
+
   constructor(
     private reflector: Reflector,
     private prisma: PrismaService,
@@ -139,6 +142,15 @@ export class RolesGuard implements CanActivate {
     );
 
     if (!hasRole) {
+      this.logger.log(
+        `RolesGuard Debug: ${JSON.stringify({
+          userId,
+          tenantId,
+          dbRoles: userRoles.map((r) => r.role),
+          normalized: normalizedUserRoles,
+          required: requiredRoles,
+        })}`,
+      );
       throw new ForbiddenException(
         `Insufficient permissions. Required: ${requiredRoles.join(' or ')}`,
       );

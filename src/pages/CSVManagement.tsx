@@ -8,7 +8,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAuth } from "@/contexts/AuthContext";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { fetchStudentsForExport, fetchStaffForExport } from "@/lib/api/students";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
 
@@ -46,46 +46,8 @@ export default function CSVManagement() {
   const { data: students = [], isLoading: loadingStudents } = useQuery<StudentExport[]>({
     queryKey: ["export-students", profile?.school_id],
     queryFn: async (): Promise<StudentExport[]> => {
-      const { data, error } = await supabase
-        .from("students")
-        .select(`
-          id,
-          admission_number,
-          admission_date,
-          status,
-          guardian_name,
-          guardian_phone,
-          guardian_email,
-          guardian_relationship,
-          medical_info,
-          profiles!inner (
-            full_name,
-            email,
-            phone,
-            date_of_birth,
-            gender
-          )
-        `)
-        .eq("profiles.school_id", profile?.school_id);
-      
-      if (error) throw error;
-      
-      // Flatten the data
-      return (data || []).map((s: unknown) => ({
-        full_name: s.profiles?.full_name || null,
-        email: s.profiles?.email || null,
-        phone: s.profiles?.phone || null,
-        date_of_birth: s.profiles?.date_of_birth || null,
-        gender: s.profiles?.gender || null,
-        admission_number: s.admission_number,
-        admission_date: s.admission_date,
-        status: s.status,
-        guardian_name: s.guardian_name,
-        guardian_phone: s.guardian_phone,
-        guardian_email: s.guardian_email,
-        guardian_relationship: s.guardian_relationship,
-        medical_info: s.medical_info
-      }));
+      const data = await fetchStudentsForExport(profile?.school_id || "");
+      return data as StudentExport[];
     },
     enabled: !!profile?.school_id && exportType === "students"
   });
@@ -94,34 +56,8 @@ export default function CSVManagement() {
   const { data: staff = [], isLoading: loadingStaff } = useQuery<StaffExport[]>({
     queryKey: ["export-staff", profile?.school_id],
     queryFn: async (): Promise<StaffExport[]> => {
-      const { data, error } = await supabase
-        .from("staff")
-        .select(`
-          id,
-          employee_number,
-          hire_date,
-          profiles!inner (
-            full_name,
-            email,
-            phone
-          ),
-          user_roles!inner (
-            role
-          )
-        `)
-        .eq("profiles.school_id", profile?.school_id);
-      
-      if (error) throw error;
-      
-      // Flatten the data
-      return (data || []).map((s: unknown) => ({
-        full_name: s.profiles?.full_name || null,
-        email: s.profiles?.email || null,
-        phone: s.profiles?.phone || null,
-        employee_number: s.employee_number,
-        hire_date: s.hire_date,
-        role: s.user_roles?.[0]?.role || 'N/A'
-      }));
+      const data = await fetchStaffForExport(profile?.school_id || "");
+      return data as StaffExport[];
     },
     enabled: !!profile?.school_id && exportType === "staff"
   });

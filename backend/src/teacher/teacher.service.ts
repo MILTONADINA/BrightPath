@@ -139,7 +139,7 @@ export class TeacherService {
     });
   }
 
-  getTeacherMaterials(_userId: string) {
+  getTeacherMaterials(_userId: string): unknown[] {
     return [];
   }
 
@@ -326,7 +326,7 @@ export class TeacherService {
         });
       }
       if (e.class_section_id && e.class_sections) {
-        map.get(e.subject_id)!.classes.push({
+        map.get(e.subject_id).classes.push({
           id: e.class_section_id,
           name: e.class_sections.name,
         });
@@ -543,7 +543,11 @@ export class TeacherService {
         pass_rate: passRate,
       });
     }
-    return results;
+    return results as {
+      class_id: string;
+      average_score: number;
+      pass_rate: number;
+    }[];
   }
 
   async getAssignmentStats(userId: string) {

@@ -105,7 +105,8 @@ export function CreateInvoiceDialog({ open, onOpenChange }: CreateInvoiceDialogP
       due_date: formData.due_date,
       description: formData.notes,
       items: formattedItems,
-      invoice_number: `INV-${Date.now()}`, // Temporary, backend should probably generate this or we generate it
+      // Invoice number is generated server-side by the backend/database.
+      // Passing undefined lets the backend assign a sequential, unique number.
       total_amount: totalAmount,
     }, {
       onSuccess: async (result) => {

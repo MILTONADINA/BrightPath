@@ -448,3 +448,66 @@ export async function fetchTransportAssignments(): Promise<TransportAssignment[]
   );
   return data;
 }
+
+// ============================================================================
+// SCHEDULE CREATOR (direct DB replacement helpers)
+// ============================================================================
+
+export interface ActiveTimetableInfo {
+  id: string;
+  name: string;
+  academic_year_id: string;
+}
+
+export async function fetchActiveTimetableInfo(): Promise<ActiveTimetableInfo | null> {
+  const { data } = await backendApi.get<ActiveTimetableInfo | null>('/timetables/active');
+  return data;
+}
+
+export interface ScheduleCreatorEntry {
+  id: string;
+  class_id?: string;
+  subject_id?: string;
+  teacher_id?: string | null;
+  day_of_week: string;
+  period_number: number;
+  start_time: string;
+  end_time: string;
+  room?: string | null;
+  classes?: { name?: string | null } | null;
+  subjects?: { code?: string | null; name?: string | null } | null;
+  staff?: { id?: string; profiles?: { full_name?: string | null } | null } | null;
+}
+
+export async function fetchScheduleCreatorEntries(timetableId: string): Promise<ScheduleCreatorEntry[]> {
+  const { data } = await backendApi.get<ScheduleCreatorEntry[]>('/timetables/entries', {
+    params: { timetableId },
+  });
+  return data;
+}
+
+export interface CreateScheduleEntryInput {
+  timetable_id: string;
+  class_id: string;
+  subject_id: string;
+  teacher_id?: string | null;
+  day_of_week: string;
+  period_number: number;
+  start_time: string;
+  end_time: string;
+  room?: string | null;
+}
+
+export async function createScheduleEntry(input: CreateScheduleEntryInput): Promise<ScheduleCreatorEntry> {
+  const { data } = await backendApi.post<ScheduleCreatorEntry>('/timetables/entries', input);
+  return data;
+}
+
+// ============================================================================
+// ADVANCED SCHEDULING (direct DB replacement helpers)
+// ============================================================================
+
+export async function fetchAllTimetableEntries(): Promise<ScheduleCreatorEntry[]> {
+  const { data } = await backendApi.get<ScheduleCreatorEntry[]>('/timetables/entries/all');
+  return data;
+}

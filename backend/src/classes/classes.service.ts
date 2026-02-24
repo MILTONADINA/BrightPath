@@ -1,14 +1,34 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 
 @Injectable()
 export class ClassesService {
+  private readonly logger = new Logger(ClassesService.name);
+
   constructor(private readonly prisma: PrismaService) {}
 
-  create(data: Prisma.classesUncheckedCreateInput) {
-    return this.prisma.classes.create({
-      data,
+  async create(data: Prisma.classesUncheckedCreateInput) {
+    return this.prisma.$transaction(async (tx) => {
+      const newClass = await tx.classes.create({
+        data,
+      });
+
+      // Auto-create default section "Stream A"
+      await tx.class_sections.create({
+        data: {
+          tenant_id: data.tenant_id,
+          name: 'Stream A',
+          code: data.code ? `${data.code}-A` : undefined,
+          class_id: newClass.id,
+          academic_year_id: data.academic_year_id,
+          grade_level_id: data.grade_level_id,
+          capacity: data.capacity,
+          room_number: data.room_number,
+        },
+      });
+
+      return newClass;
     });
   }
 
@@ -19,7 +39,7 @@ export class ClassesService {
       teacherId?: string;
     },
   ) {
-    const user = await this.prisma.public_users.findUnique({
+    const user = await this.prisma.profiles.findUnique({
       where: { id: userId },
       select: { tenant_id: true },
     });
@@ -80,7 +100,7 @@ export class ClassesService {
   }
 
   async findAllGradeLevels(userId: string) {
-    const user = await this.prisma.public_users.findUnique({
+    const user = await this.prisma.profiles.findUnique({
       where: { id: userId },
       select: { tenant_id: true },
     });
@@ -95,7 +115,7 @@ export class ClassesService {
     userId: string,
     data: Prisma.grade_levelsUncheckedCreateInput,
   ) {
-    const user = await this.prisma.public_users.findUnique({
+    const user = await this.prisma.profiles.findUnique({
       where: { id: userId },
       select: { tenant_id: true },
     });
@@ -132,7 +152,7 @@ export class ClassesService {
       return Number(result[0]?.count || 0);
     } catch (e) {
       // Fallback to 0 if table missing or error
-      console.error('Error counting students:', e);
+      this.logger.error('Error counting students:', e);
       return 0;
     }
   }

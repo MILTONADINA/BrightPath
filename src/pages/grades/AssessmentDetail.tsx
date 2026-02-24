@@ -10,7 +10,7 @@ import DescriptionIcon from "@mui/icons-material/Description";
 import MenuBookIcon from "@mui/icons-material/MenuBook";
 import PeopleIcon from "@mui/icons-material/People";
 import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { fetchAssessmentWithRelations, fetchAssessmentGradeScores } from "@/lib/api/grades";
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { Button } from "@/components/ui/button";
 import {
@@ -40,37 +40,7 @@ export default function AssessmentDetail() {
     queryKey: ["assessment-detail", id],
     queryFn: async () => {
       if (!id) throw new Error("No assessment ID");
-
-      const { data, error } = await supabase
-        .from("assessments")
-        .select(
-          `
-          *,
-          courses (
-            id,
-            name,
-            code,
-            department_id
-          ),
-          class_sections (
-            id,
-            name
-          ),
-          terms (
-            id,
-            name
-          ),
-          created_by_profile:profiles!assessments_created_by_fkey (
-            full_name
-          ),
-          grades (count)
-        `
-        )
-        .eq("id", id)
-        .single();
-
-      if (error) throw error;
-      return data;
+      return fetchAssessmentWithRelations(id);
     },
     enabled: !!id,
   });
@@ -81,22 +51,17 @@ export default function AssessmentDetail() {
     queryFn: async () => {
       if (!id) return null;
 
-      const { data: grades, error } = await supabase
-        .from("grades")
-        .select("score")
-        .eq("assessment_id", id);
-
-      if (error) throw error;
-      if (!grades || grades.length === 0) {
+      const scores = await fetchAssessmentGradeScores(id);
+      if (!scores || scores.length === 0) {
         return { average: 0, passRate: 0, totalGrades: 0 };
       }
 
-      const totalGrades = grades.length;
-      const totalScore = grades.reduce((sum, grade) => sum + (grade.score || 0), 0);
+      const totalGrades = scores.length;
+      const totalScore = scores.reduce((sum, s) => sum + (s.score || 0), 0);
       const averageScore = totalScore / totalGrades;
 
       const passingMarks = assessment?.passing_marks || 0;
-      const passedCount = grades.filter((grade) => (grade.score || 0) >= passingMarks).length;
+      const passedCount = scores.filter((s) => (s.score || 0) >= passingMarks).length;
       const passRate = (passedCount / totalGrades) * 100;
 
       return {

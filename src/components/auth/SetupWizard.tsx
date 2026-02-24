@@ -2,6 +2,8 @@ import { useState, useEffect } from "react";
 import CircularProgress from "@mui/material/CircularProgress";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
+import { fetchUserProfile } from "@/lib/api/auth";
+import { fetchCountryPresetById } from "@/lib/api/settings";
 import { initializeTenantForSignup } from "@/lib/services/rpcService";
 import { backendApi } from "@/lib/backend-api";
 import { Button } from "@/components/ui/button";
@@ -49,11 +51,7 @@ export function SetupWizard() {
       if (!user) return;
 
       try {
-        const { data: profile } = await supabase
-          .from("profiles")
-          .select("full_name, email")
-          .eq("id", user.id)
-          .single();
+        const profile = await fetchUserProfile(user.id);
 
         if (profile?.full_name) {
           // Split full name into first and last name
@@ -113,21 +111,8 @@ export function SetupWizard() {
     setIsLoading(true);
     try {
       // Get country preset data
-      const { data: countryPreset, error: countryError } = await supabase
-        .from("country_presets")
-        .select(
-          `
-          id,
-          name,
-          currency,
-          grading_system,
-          academic_structure
-        `
-        )
-        .eq("id", selectedCountry)
-        .maybeSingle();
+      const countryPreset = await fetchCountryPresetById(selectedCountry);
 
-      if (countryError) throw countryError;
       if (!countryPreset) {
         throw new Error(
           "Selected country configuration not found. Please try again or contact support."

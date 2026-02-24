@@ -28,7 +28,7 @@ export class AttendanceController {
     @Req() req: Request,
     @Body() data: Prisma.attendance_recordsUncheckedCreateInput,
   ) {
-    return this.attendanceService.createRecord(req.user!.sub, data);
+    return this.attendanceService.createRecord(req.user.sub, data);
   }
 
   @Post('entries')
@@ -58,7 +58,7 @@ export class AttendanceController {
     },
   ) {
     return this.attendanceService.markBulkAttendance(
-      req.user!.sub,
+      req.user.sub,
       data.classId,
       new Date(data.date),
       data.studentIds,
@@ -76,7 +76,7 @@ export class AttendanceController {
     @Query('endDate') endDate?: string,
   ) {
     return this.attendanceService.findAllRecords(
-      req.user!.sub,
+      req.user.sub,
       classId,
       date ? new Date(date) : undefined,
       startDate ? new Date(startDate) : undefined,
@@ -95,8 +95,10 @@ export class AttendanceController {
   updateRecord(
     @Param('id') id: string,
     @Body() data: Prisma.attendance_recordsUncheckedUpdateInput,
+    @Req() req: Request,
   ) {
-    return this.attendanceService.updateRecord(id, data);
+    const tenantId = req.user?.tenant_id ?? '';
+    return this.attendanceService.updateRecord(id, data, tenantId);
   }
 
   @Get('stats/student/:studentId')
@@ -108,7 +110,7 @@ export class AttendanceController {
     @Query('endDate') endDate?: string,
   ) {
     return this.attendanceService.getStudentStats(
-      req.user!.sub,
+      req.user.sub,
       studentId,
       startDate ? new Date(startDate) : undefined,
       endDate ? new Date(endDate) : undefined,
@@ -123,7 +125,7 @@ export class AttendanceController {
     @Query('date') date?: string,
   ) {
     return this.attendanceService.getClassStats(
-      req.user!.sub,
+      req.user.sub,
       classId,
       date ? new Date(date) : undefined,
     );
@@ -133,7 +135,7 @@ export class AttendanceController {
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   getSchoolStats(@Req() req: Request, @Query('date') date?: string) {
     return this.attendanceService.getSchoolStats(
-      req.user!.sub,
+      req.user.sub,
       date ? new Date(date) : undefined,
     );
   }
@@ -141,21 +143,22 @@ export class AttendanceController {
   @Get('stats/teacher/:teacherId')
   @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.PRINCIPAL)
   getTeacherStats(@Req() req: Request, @Param('teacherId') teacherId: string) {
-    return this.attendanceService.getTeacherStats(req.user!.sub, teacherId);
+    return this.attendanceService.getTeacherStats(req.user.sub, teacherId);
   }
 
   @Get('trends')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   getTrends(@Req() req: Request, @Query('days') days?: string) {
     return this.attendanceService.getTrends(
-      req.user!.sub,
+      req.user.sub,
       days ? parseInt(days) : 7,
     );
   }
 
   @Delete('records/:id')
   @Roles(UserRole.ADMIN, UserRole.TEACHER)
-  removeRecord(@Param('id') id: string) {
-    return this.attendanceService.removeRecord(id);
+  removeRecord(@Param('id') id: string, @Req() req: Request) {
+    const tenantId = req.user?.tenant_id ?? '';
+    return this.attendanceService.removeRecord(id, tenantId);
   }
 }

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import AddIcon from "@mui/icons-material/Add";
 import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { fetchStudentsListBasic, fetchAcademicYears } from "@/lib/api/financial";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
@@ -63,26 +63,12 @@ export default function CreateInvoiceDialog() {
 
   const { data: students } = useQuery({
     queryKey: ["students-list"],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("students")
-        .select("id, admission_number, profiles (full_name)")
-        .order("admission_number");
-      if (error) throw error;
-      return data;
-    },
+    queryFn: () => fetchStudentsListBasic(),
   });
 
   const { data: academicYears } = useQuery({
     queryKey: ["academic-years-list"],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("academic_years")
-        .select("id, name")
-        .order("name");
-      if (error) throw error;
-      return data;
-    },
+    queryFn: () => fetchAcademicYears(),
   });
 
   const onSubmit = (values: InvoiceFormData) => {

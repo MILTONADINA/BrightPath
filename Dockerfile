@@ -28,12 +28,21 @@ COPY --from=deps /app/node_modules ./node_modules
 # Copy source code
 COPY . .
 
-# Build arguments
+# Build arguments — all VITE_ vars needed at build time
 ARG VITE_SUPABASE_URL
 ARG VITE_SUPABASE_ANON_KEY
+ARG VITE_API_BASE_URL
+ARG VITE_SENTRY_DSN
+ARG VITE_SENTRY_ENVIRONMENT=production
+ARG VITE_APP_VERSION=1.0.0
 
 ENV VITE_SUPABASE_URL=$VITE_SUPABASE_URL
 ENV VITE_SUPABASE_ANON_KEY=$VITE_SUPABASE_ANON_KEY
+ENV VITE_API_BASE_URL=$VITE_API_BASE_URL
+ENV VITE_SENTRY_DSN=$VITE_SENTRY_DSN
+ENV VITE_SENTRY_ENVIRONMENT=$VITE_SENTRY_ENVIRONMENT
+ENV VITE_APP_VERSION=$VITE_APP_VERSION
+ENV VITE_ENV=production
 ENV NODE_ENV=production
 
 # Build application
@@ -60,9 +69,9 @@ RUN chmod +x /docker-entrypoint.sh
 # Expose port
 EXPOSE 80
 
-# Health check
+# Health check — nginx serves the SPA, so check for the index page
 HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
-  CMD curl -f http://localhost/api/health || exit 1
+  CMD curl -f http://localhost/ || exit 1
 
 # Start nginx
 ENTRYPOINT ["/docker-entrypoint.sh"]

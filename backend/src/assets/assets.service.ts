@@ -22,7 +22,7 @@ export class AssetsService {
 
   // ========== HELPER METHODS ==========
   private async getUserTenant(userId: string): Promise<string> {
-    const user = await this.prisma.public_users.findUnique({
+    const user = await this.prisma.profiles.findUnique({
       where: { id: userId },
       select: { tenant_id: true },
     });
@@ -274,7 +274,7 @@ export class AssetsService {
     const tenantId = await this.getUserTenant(userId);
 
     return this.prisma.$transaction(async (tx) => {
-      const results = [];
+      const results: Awaited<ReturnType<typeof tx.assets.update>>[] = [];
 
       for (const transfer of transfers) {
         // Verify asset ownership

@@ -4,7 +4,7 @@ import ContentCopyIcon from "@mui/icons-material/ContentCopy";
 import DescriptionIcon from "@mui/icons-material/Description";
 import EditIcon from "@mui/icons-material/Edit";
 import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { fetchPlanTemplates } from "@/lib/api/owner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -30,24 +30,7 @@ export function PlanTemplatesTab() {
   const { data: templates, isLoading } = useQuery({
     queryKey: ["plan-templates"],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("plan_templates")
-        .select(`
-          id,
-          name,
-          status,
-          pricing,
-          features,
-          parameters,
-          version,
-          created_at,
-          updated_at
-        `)
-        .order("created_at", { ascending: false })
-        .limit(100);
-
-      if (error) throw error;
-      return data;
+      return await fetchPlanTemplates();
     },
   });
 

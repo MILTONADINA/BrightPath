@@ -184,7 +184,13 @@ export class EmailService {
 
     for (const [key, value] of Object.entries(context)) {
       const regex = new RegExp(`{{\\s*${key}\\s*}}`, 'g');
-      html = html.replace(regex, String(value));
+      const stringValue =
+        typeof value === 'string' ||
+        typeof value === 'number' ||
+        typeof value === 'boolean'
+          ? String(value)
+          : '';
+      html = html.replace(regex, stringValue);
     }
 
     return html;

@@ -423,3 +423,67 @@ export async function fetchHODAssignments(
   });
   return data;
 }
+
+// ============================================================================
+// Department Stats & Management
+// ============================================================================
+
+export async function fetchDepartmentStatsBulk(
+  departmentIds: string[]
+): Promise<Record<string, { staffCount: number; coursesCount: number }>> {
+  if (!departmentIds.length) return {};
+  const { data } = await backendApi.post<
+    Record<string, { staffCount: number; coursesCount: number }>
+  >('/staff/departments/stats', { departmentIds });
+  return data;
+}
+
+export async function fetchOrphanedHODsCount(): Promise<number> {
+  try {
+    const { data } = await backendApi.get<{ count: number }>('/staff/hod-assignments/orphaned-count');
+    return data.count;
+  } catch {
+    return 0;
+  }
+}
+
+export async function deleteDepartment(id: string): Promise<void> {
+  await backendApi.delete(`/staff/departments/${id}`);
+}
+
+export async function fetchEligibleHODStaff(
+  schoolId: string
+): Promise<Array<{
+  id: string;
+  profile: { id: string; full_name: string; email: string } | null;
+  user_roles: Array<{ role: string }>;
+}>> {
+  const { data } = await backendApi.get(`/staff/eligible-hod`, {
+    params: { schoolId },
+  });
+  return data;
+}
+
+export async function fetchPendingInvitations(): Promise<Array<{
+  id: string;
+  tenant_id: string;
+  invited_by: string | null;
+  username: string;
+  display_name: string;
+  email: string | null;
+  phone: string | null;
+  role: string;
+  department_id: string | null;
+  class_id: string | null;
+  status: string;
+  created_at: string;
+  expires_at: string;
+  accepted_at: string | null;
+  tenant_note: string | null;
+  temp_password: string | null;
+}>> {
+  const { data } = await backendApi.get('/invitations', {
+    params: { status: 'pending' },
+  });
+  return data;
+}

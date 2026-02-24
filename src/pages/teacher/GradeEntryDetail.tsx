@@ -26,6 +26,8 @@ import { toast } from "sonner";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { useAuth } from "@/contexts/AuthContext";
 import { backendApi } from "@/lib/backend-api";
+import { fetchAssessmentById } from "@/lib/api/grades";
+import { fetchGradeRoster, saveGrades } from "@/lib/api/teacher";
 
 interface GradeEntry {
     student_id: string;
@@ -52,27 +54,12 @@ export default function GradeEntryDetail() {
     // Check for missing params - but DON'T early return before hooks
     const hasMissingParams = !assessmentId || !classId || !subjectId;
 
-    // Fetch Assessment Details
+    // Fetch Assessment Details via API service
     const { data: assessment, isLoading: assessmentLoading, error: assessmentError } = useQuery({
         queryKey: ["assessment-detail", assessmentId],
         queryFn: async () => {
             if (!assessmentId) return null;
-            const { data, error } = await supabase
-                .from("assessments")
-                .select(`
-          id, 
-          name, 
-          type,
-          max_marks, 
-          due_date,
-          is_published,
-          terms(id, name, is_current)
-        `)
-                .eq("id", assessmentId)
-                .single();
-
-            if (error) throw error;
-            return data;
+            return fetchAssessmentById(assessmentId);
         },
         enabled: !!assessmentId,
     });
@@ -82,7 +69,6 @@ export default function GradeEntryDetail() {
         queryKey: ["class-subject-info", classId, subjectId],
         queryFn: async () => {
             if (!classId || !subjectId) return null;
-            // Use backend API for class and subject data
             const [classResult, subjectResult] = await Promise.all([
                 backendApi.get(`/classes/${classId}`),
                 backendApi.get(`/subjects/${subjectId}`),
@@ -97,69 +83,26 @@ export default function GradeEntryDetail() {
         enabled: !!classId && !!subjectId,
     });
 
-    // Fetch Students in class + Existing Grades
+    // Fetch Students in class + Existing Grades via API service
     const { data: rosterData, isLoading: rosterLoading, error: rosterError } = useQuery({
         queryKey: ["grade-roster", assessmentId, classId, subjectId, profile?.tenant_id],
         queryFn: async () => {
             if (!profile?.tenant_id || !assessmentId || !classId || !subjectId) return null;
 
-            // Get current term
-            const { data: currentTerm } = await supabase
-                .from("terms")
-                .select("id")
-                .eq("tenant_id", profile.tenant_id)
-                .eq("is_current", true)
-                .maybeSingle();
+            const roster = await fetchGradeRoster(profile.tenant_id, assessmentId, classId, subjectId);
 
-            // Get Students enrolled in this class
-            const { data: enrollments, error: studentsError } = await supabase
-                .from("student_enrollments")
-                .select(`
-          student_id,
-          students(
-            id, 
-            admission_number,
-            first_name,
-            last_name
-          )
-        `)
-                .eq("class_section_id", classId)
-                .eq("tenant_id", profile.tenant_id)
-                .eq("status", "active");
-
-            if (studentsError) throw studentsError;
-
-            // Get Existing Grades for this assessment + class + subject
-            const { data: existingGrades, error: gradesError } = await supabase
-                .from("grades")
-                .select("id, student_id, marks_obtained, remarks")
-                .eq("assessment_id", assessmentId)
-                .eq("class_section_id", classId)
-                .eq("subject_id", subjectId)
-                .eq("tenant_id", profile.tenant_id);
-
-            if (gradesError) throw gradesError;
-
-            // Create grade lookup
-            const gradeMap = new Map(existingGrades?.map(g => [g.student_id, g]) || []);
-
-            // Map students with their grades
-            const students = (enrollments || []).map(enrollment => {
-                const student = enrollment.students;
-                const existing = gradeMap.get(enrollment.student_id);
-
-                return {
-                    id: enrollment.student_id,
-                    name: student ? `${student.first_name || ""} ${student.last_name || ""}`.trim() : "Unknown",
-                    admNo: student?.admission_number || "N/A",
-                    existingGrade: existing || null,
-                };
-            });
+            // Map API response to the expected shape
+            const students = (roster.students || []).map(s => ({
+                id: s.student_id || s.id,
+                name: s.name || "Unknown",
+                admNo: s.admission_number || "N/A",
+                existingGrade: s.marks != null ? { id: s.id, student_id: s.student_id || s.id, marks_obtained: s.marks, remarks: s.grade || "" } : null,
+            }));
 
             return {
                 students,
-                termId: currentTerm?.id || "",
-                gradeCount: existingGrades?.length || 0,
+                termId: "",
+                gradeCount: students.filter(s => s.existingGrade).length,
             };
         },
         enabled: !!assessmentId && !!classId && !!subjectId && !!profile?.tenant_id,
@@ -208,10 +151,10 @@ export default function GradeEntryDetail() {
         }));
     };
 
-    // Save Mutation
+    // Save Mutation via API service
     const saveMutation = useMutation({
         mutationFn: async () => {
-            if (!profile?.tenant_id || !rosterData?.termId || !assessmentId || !classId || !subjectId) {
+            if (!profile?.tenant_id || !assessmentId || !classId || !subjectId) {
                 throw new Error("Missing required data");
             }
 
@@ -219,33 +162,20 @@ export default function GradeEntryDetail() {
 
             if (modifiedGrades.length === 0) return;
 
-            const now = new Date().toISOString();
-
-            // Prepare upsert data
-            const upsertData = modifiedGrades.map(g => ({
-                // If existing grade, include ID for update
-                ...(g.existing_grade_id ? { id: g.existing_grade_id } : {}),
-                assessment_id: assessmentId,
-                student_id: g.student_id,
-                class_id: classId,
-                subject_id: subjectId,
-                term_id: rosterData.termId,
-                tenant_id: profile.tenant_id,
-                marks_obtained: Number(g.marks_obtained),
-                max_marks: assessment?.max_marks || 100,
-                remarks: g.remarks || null,
-                entered_by: profile.id,
-                entered_at: now,
-            }));
-
-            const { error } = await supabase
-                .from("grades")
-                .upsert(upsertData, {
-                    onConflict: "assessment_id,student_id,class_id,subject_id",
-                    ignoreDuplicates: false
-                });
-
-            if (error) throw error;
+            await saveGrades(
+                profile.tenant_id,
+                assessmentId,
+                classId,
+                subjectId,
+                rosterData?.termId || "",
+                profile.id,
+                assessment?.max_marks || 100,
+                modifiedGrades.map(g => ({
+                    student_id: g.student_id,
+                    marks: Number(g.marks_obtained),
+                    grade: g.remarks || undefined,
+                }))
+            );
         },
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ["grade-roster"] });

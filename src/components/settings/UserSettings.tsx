@@ -18,8 +18,8 @@ import {
 } from "@/components/ui/select";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useAuth } from "@/contexts/AuthContext";
-import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import { updateUserProfile } from "@/lib/api/settings";
 import {
   AFRICAN_CURRENCIES,
   AFRICAN_TIMEZONES,
@@ -102,17 +102,10 @@ export function UserSettings() {
     mutationFn: async (data: UserSettingsState) => {
       if (!user) throw new Error("User not authenticated");
 
-      const { error } = await supabase
-        .from("profiles")
-        .update({
-          full_name: data.fullName.trim(),
-          phone: data.phone.trim() || null,
-          // Note: Other preferences would be saved to a user_preferences table
-          // This is a simplified implementation
-        })
-        .eq("id", user.id);
-
-      if (error) throw error;
+      await updateUserProfile({
+        full_name: data.fullName.trim(),
+        phone: data.phone.trim() || null,
+      });
     },
     onSuccess: () => {
       toast.success("Settings saved successfully");

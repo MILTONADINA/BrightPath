@@ -584,3 +584,21 @@ export async function fetchAdminRecentActivity(limit = 5): Promise<ActivityLog[]
     });
     return data;
 }
+
+// ============================================================================
+// Cost Monitoring
+// ============================================================================
+
+export interface CostMetricsData {
+  apiRequests: { current: number; estimated: number; limit: number | null };
+  databaseSize: { current: number; estimated: number; limit: number | null };
+  storage: { current: number; estimated: number; limit: number | null };
+  realtimeConnections: { current: number; estimated: number; limit: number | null };
+  estimatedMonthlyCost: number;
+  costBreakdown: { database: number; storage: number; api: number; realtime: number };
+}
+
+export async function fetchCostMetrics(): Promise<CostMetricsData> {
+  const { data } = await backendApi.get<CostMetricsData>('/admin/cost-metrics');
+  return data;
+}

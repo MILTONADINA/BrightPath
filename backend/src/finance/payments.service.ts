@@ -7,7 +7,7 @@ export class PaymentsService {
   constructor(private prisma: PrismaService) {}
 
   async create(userId: string, data: Prisma.paymentsUncheckedCreateInput) {
-    const user = await this.prisma.public_users.findUnique({
+    const user = await this.prisma.profiles.findUnique({
       where: { id: userId },
       select: { tenant_id: true },
     });
@@ -30,7 +30,7 @@ export class PaymentsService {
     status?: string,
     method?: string,
   ) {
-    const user = await this.prisma.public_users.findUnique({
+    const user = await this.prisma.profiles.findUnique({
       where: { id: userId },
       select: { tenant_id: true },
     });
@@ -76,7 +76,7 @@ export class PaymentsService {
   }
 
   async findOne(userId: string, id: string) {
-    const user = await this.prisma.public_users.findUnique({
+    const user = await this.prisma.profiles.findUnique({
       where: { id: userId },
       select: { tenant_id: true },
     });
@@ -107,7 +107,7 @@ export class PaymentsService {
     id: string,
     data: Prisma.paymentsUncheckedUpdateInput,
   ) {
-    const user = await this.prisma.public_users.findUnique({
+    const user = await this.prisma.profiles.findUnique({
       where: { id: userId },
       select: { tenant_id: true },
     });
@@ -123,7 +123,7 @@ export class PaymentsService {
   }
 
   async findRecent(userId: string, limit: number) {
-    const user = await this.prisma.public_users.findUnique({
+    const user = await this.prisma.profiles.findUnique({
       where: { id: userId },
       select: { tenant_id: true },
     });
@@ -142,7 +142,7 @@ export class PaymentsService {
   }
 
   async findUnmatched(userId: string) {
-    const user = await this.prisma.public_users.findUnique({
+    const user = await this.prisma.profiles.findUnique({
       where: { id: userId },
       select: { tenant_id: true },
     });
@@ -171,7 +171,7 @@ export class PaymentsService {
     startDate?: string,
     endDate?: string,
   ) {
-    const user = await this.prisma.public_users.findUnique({
+    const user = await this.prisma.profiles.findUnique({
       where: { id: userId },
       select: { tenant_id: true },
     });
@@ -197,7 +197,7 @@ export class PaymentsService {
   }
 
   async reconcile(userId: string, paymentId: string, receiptNumber: string) {
-    const user = await this.prisma.public_users.findUnique({
+    const user = await this.prisma.profiles.findUnique({
       where: { id: userId },
       select: { tenant_id: true },
     });
@@ -246,5 +246,83 @@ export class PaymentsService {
     });
 
     return { success: true };
+  }
+
+  async verifyReceiptUniqueness(
+    receiptNumber: string,
+    tenantId: string,
+  ): Promise<boolean> {
+    const existing = await this.prisma.payments.findFirst({
+      where: {
+        receipt_number: receiptNumber,
+        tenant_id: tenantId,
+      },
+      select: { id: true },
+    });
+    return !existing;
+  }
+
+  async createPaymentPlan(
+    tenantId: string,
+    data: {
+      studentId: string;
+      totalAmount: number;
+      installmentsCount: number;
+      frequency: string;
+      startDate: string;
+      currency: string;
+    },
+  ) {
+    // Calculate end date based on frequency and count
+    const startDate = new Date(data.startDate);
+    const endDate = new Date(startDate);
+    if (data.frequency === 'monthly') {
+      endDate.setMonth(endDate.getMonth() + data.installmentsCount);
+    } else if (data.frequency === 'weekly') {
+      endDate.setDate(endDate.getDate() + data.installmentsCount * 7);
+    } else if (data.frequency === 'termly') {
+      endDate.setMonth(endDate.getMonth() + data.installmentsCount * 4);
+    }
+
+    const plan = await this.prisma.payment_plans.create({
+      data: {
+        tenant_id: tenantId,
+        student_id: data.studentId,
+        total_amount: data.totalAmount,
+        installments_count: data.installmentsCount,
+        frequency: data.frequency,
+        start_date: startDate,
+        end_date: endDate,
+        currency: data.currency,
+        status: 'active',
+      },
+    });
+
+    // Generate installments
+    const installmentAmount =
+      Math.round((data.totalAmount / data.installmentsCount) * 100) / 100;
+
+    for (let i = 0; i < data.installmentsCount; i++) {
+      const dueDate = new Date(startDate);
+      if (data.frequency === 'monthly') {
+        dueDate.setMonth(dueDate.getMonth() + i);
+      } else if (data.frequency === 'weekly') {
+        dueDate.setDate(dueDate.getDate() + i * 7);
+      } else if (data.frequency === 'termly') {
+        dueDate.setMonth(dueDate.getMonth() + i * 4);
+      }
+
+      await this.prisma.payment_installments.create({
+        data: {
+          payment_plan_id: plan.id,
+          installment_number: i + 1,
+          amount: installmentAmount,
+          due_date: dueDate,
+          status: 'pending',
+        },
+      });
+    }
+
+    return plan;
   }
 }

@@ -17,6 +17,7 @@ import {
 import { toast } from "sonner";
 import { fetchTableBatchForExport } from "@/lib/api/data-ops";
 import { upsertSystemSetting } from "@/lib/api/settings";
+import { getMyProfile } from "@/lib/api/profile";
 
 export function BackupSettings() {
   const [isExporting, setIsExporting] = useState(false);
@@ -89,21 +90,13 @@ export function BackupSettings() {
 
   const handleSaveBackupSettings = async () => {
     try {
-      const user = await getCurrentUser();
-      if (!user) throw new Error('Not authenticated');
-
-      const { data: profile } = await supabase
-        .from("profiles")
-        .select("tenant_id")
-        .eq("id", user.id)
-        .single();
-
-      if (!profile?.tenant_id) throw new Error('Profile not found');
+      const myProfile = await getMyProfile();
+      if (!myProfile?.tenant_id) throw new Error('Profile not found');
 
       await upsertSystemSetting(
-          profile.tenant_id,
+          myProfile.tenant_id,
           "backup_frequency",
-          toJson({ frequency: backupFrequency })
+          { frequency: backupFrequency } as Record<string, unknown>
       );
 
       toast.success("Backup settings saved");

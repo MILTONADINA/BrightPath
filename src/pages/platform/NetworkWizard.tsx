@@ -1,6 +1,6 @@
 /**
  * Network Creation Wizard
- * Group Owner creates network → adds institutions → assigns principals
+ * Group Owner creates network -> adds institutions -> assigns principals
  */
 
 import { useState } from "react";
@@ -13,13 +13,13 @@ import { useNavigate } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { useToast } from "@/hooks/useToast";
+import { createNetwork } from "@/lib/api/platform";
 
 const networkSchema = z.object({
   name: z.string().min(2, "Name must be at least 2 characters"),
@@ -48,17 +48,10 @@ export default function NetworkWizard() {
   const onSubmit = async (data: NetworkFormData) => {
     setIsLoading(true);
     try {
-      // Create network
-      const { data: network, error } = await supabase
-        .from("networks")
-        .insert({
-          name: data.name,
-          description: data.description,
-        })
-        .select()
-        .single();
-
-      if (error) throw error;
+      const network = await createNetwork({
+        name: data.name,
+        description: data.description,
+      });
 
       setNetworkId(network.id);
       toast({

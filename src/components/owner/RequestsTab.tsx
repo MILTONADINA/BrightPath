@@ -2,8 +2,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import CancelIcon from "@mui/icons-material/Cancel";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import PeopleIcon from "@mui/icons-material/People";
-import { supabase } from "@/integrations/supabase/client";
-import { getCurrentUser } from "@/lib/services/authService";
+import { fetchUpgradeRequests, reviewUpgradeRequest } from "@/lib/api/owner";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -31,34 +30,12 @@ export function RequestsTab() {
 
   const { data: requests, isLoading } = useQuery({
     queryKey: ["upgrade-requests"],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("upgrade_requests")
-        .select(`
-          *,
-          tenant:tenants(name),
-          requested_template:plan_templates(name)
-        `)
-        .order("created_at", { ascending: false });
-
-      if (error) throw error;
-      return data;
-    },
+    queryFn: () => fetchUpgradeRequests(),
   });
 
   const handleRequestMutation = useMutation({
     mutationFn: async ({ requestId, action }: { requestId: string; action: 'approve' | 'reject' }) => {
-      const user = await getCurrentUser();
-      const { error } = await supabase
-        .from('upgrade_requests')
-        .update({ 
-          status: action === 'approve' ? 'approved' : 'rejected',
-          reviewed_at: new Date().toISOString(),
-          reviewed_by: user?.id
-        })
-        .eq('id', requestId);
-
-      if (error) throw error;
+      await reviewUpgradeRequest(requestId, action);
     },
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: ['upgrade-requests'] });

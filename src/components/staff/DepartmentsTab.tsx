@@ -10,8 +10,8 @@ import type { Department } from "@/hooks/useDepartments";
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { useMutation, useQueryClient, useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import { fetchDepartmentStatsBulk, fetchOrphanedHODsCount, deleteDepartment as deleteDepartmentApi } from "@/lib/api/staff";
 import { DepartmentPresetsWizard } from "./DepartmentPresetsWizard";
 import { CreateDepartmentDialog } from "./DepartmentDialog";
 import { AssignHODDialog } from "./AssignHODDialog";
@@ -49,73 +49,22 @@ export function DepartmentsTab() {
     useState<Department | null>(null);
   const [assigningHOD, setAssigningHOD] = useState<Department | null>(null);
 
-  // Get enhanced stats for each department (optimized with parallel queries)
+  // Get enhanced stats for each department
   const { data: departmentStats } = useQuery({
     queryKey: ["department-stats-all", departments?.map((d) => d.id)],
     queryFn: async () => {
       if (!departments || departments.length === 0) return {};
-
       const departmentIds = departments.map((d) => d.id);
-
-      // Parallel queries instead of sequential
-      const [staffResults, coursesResults] = await Promise.all([
-        supabase
-          .from("staff_departments")
-          .select("department_id")
-          .in("department_id", departmentIds),
-        supabase
-          .from("courses")
-          .select("department_id")
-          .in("department_id", departmentIds),
-      ]);
-
-      // Count by department
-      const stats: Record<
-        string,
-        { staffCount: number; coursesCount: number }
-      > = {};
-
-      // Initialize all departments with zero counts
-      departments.forEach((dept) => {
-        stats[dept.id] = { staffCount: 0, coursesCount: 0 };
-      });
-
-      // Count staff per department
-      if (staffResults.data) {
-        staffResults.data.forEach((item) => {
-          if (stats[item.department_id]) {
-            stats[item.department_id].staffCount++;
-          }
-        });
-      }
-
-      // Count courses per department
-      if (coursesResults.data) {
-        coursesResults.data.forEach((item) => {
-          if (item.department_id && stats[item.department_id]) {
-            stats[item.department_id].coursesCount++;
-          }
-        });
-      }
-
-      return stats;
+      return await fetchDepartmentStatsBulk(departmentIds);
     },
     enabled: !!departments && departments.length > 0,
-    staleTime: 5 * 60 * 1000, // Cache for 5 minutes
+    staleTime: 5 * 60 * 1000,
   });
 
   // Check for orphaned HODs
   const { data: orphanedHODsCount } = useQuery({
     queryKey: ["orphaned-hods-count"],
-    queryFn: async () => {
-      const { count } = await supabase
-        .from("user_roles")
-        .select("*", { count: "exact", head: true })
-        .eq("role", "hod")
-        .is("department_id", null);
-
-      return count || 0;
-    },
+    queryFn: () => fetchOrphanedHODsCount(),
   });
 
   // Show presets wizard on first visit if no departments exist
@@ -127,11 +76,7 @@ export function DepartmentsTab() {
 
   const deleteMutation = useMutation({
     mutationFn: async (id: string) => {
-      const { error } = await supabase
-        .from("departments")
-        .delete()
-        .eq("id", id);
-      if (error) throw error;
+      await deleteDepartmentApi(id);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["departments"] });

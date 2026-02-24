@@ -1,7 +1,7 @@
 import { useAuth } from "@/contexts/AuthContext";
 import ErrorIcon from "@mui/icons-material/Error";
 import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { fetchStudentByProfileId, fetchStudentGradeResults } from "@/lib/api/grades";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { StudentStatsCard } from "@/components/grades/StudentStatsCard";
@@ -13,13 +13,7 @@ export default function StudentGrades() {
   const { data: studentData, isLoading: studentLoading, error: studentError } = useQuery({
     queryKey: ["student-profile", profile?.id],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("students")
-        .select("id")
-        .eq("profile_id", profile?.id)
-        .maybeSingle();
-
-      if (error) throw error;
+      const data = await fetchStudentByProfileId(profile?.id as string);
       if (!data) {
         throw new Error('Student record not found. This account may not be linked to a student profile.');
       }
@@ -32,36 +26,7 @@ export default function StudentGrades() {
     queryKey: ["student-grades", studentData?.id],
     queryFn: async () => {
       if (!studentData?.id) return [];
-
-      const { data, error } = await supabase
-        .from("grades")
-        .select(`
-          id,
-          score,
-          grade,
-          remarks,
-          submitted_at,
-          assessments (
-            id,
-            name,
-            assessment_type,
-            total_marks,
-            date,
-            status,
-            courses (
-              name,
-              code
-            ),
-            terms (
-              name
-            )
-          )
-        `)
-        .eq("student_id", studentData.id)
-        .order("submitted_at", { ascending: false });
-
-      if (error) throw error;
-      return data || [];
+      return fetchStudentGradeResults(studentData.id);
     },
     enabled: !!studentData?.id,
   });

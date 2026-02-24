@@ -26,6 +26,7 @@ export class MockQueueService {
     this.logger.log(
       `[MOCK] Email job queued: ${data.subject} to ${Array.isArray(data.to) ? data.to.join(', ') : data.to}`,
     );
+    await Promise.resolve();
     return { id: `mock-email-${Date.now()}` };
   }
 
@@ -39,6 +40,7 @@ export class MockQueueService {
     this.logger.log(
       `[MOCK] Report card job queued for student: ${data.studentId}`,
     );
+    await Promise.resolve();
     return { id: `mock-report-${Date.now()}` };
   }
 
@@ -51,6 +53,7 @@ export class MockQueueService {
     this.logger.log(
       `[MOCK] Bulk report cards job queued for class: ${data.classId}`,
     );
+    await Promise.resolve();
     return { id: `mock-bulk-report-${Date.now()}` };
   }
 
@@ -64,6 +67,7 @@ export class MockQueueService {
     this.logger.log(
       `[MOCK] SMS job queued to ${Array.isArray(data.to) ? data.to.length : 1} recipient(s)`,
     );
+    await Promise.resolve();
     return { id: `mock-sms-${Date.now()}` };
   }
 
@@ -74,6 +78,7 @@ export class MockQueueService {
     this.logger.log(
       `[MOCK] Bulk SMS job queued for ${data.recipients.length} recipients`,
     );
+    await Promise.resolve();
     return { id: `mock-bulk-sms-${Date.now()}` };
   }
 
@@ -86,6 +91,7 @@ export class MockQueueService {
     userId: string;
   }): Promise<{ id: string }> {
     this.logger.log(`[MOCK] Import job queued for ${data.entityType}`);
+    await Promise.resolve();
     return { id: `mock-import-${Date.now()}` };
   }
 
@@ -97,6 +103,7 @@ export class MockQueueService {
     completed: number;
     failed: number;
   }> {
+    await Promise.resolve();
     return { waiting: 0, active: 0, completed: 0, failed: 0 };
   }
 
@@ -109,6 +116,7 @@ export class MockQueueService {
       failed: number;
     }>
   > {
+    await Promise.resolve();
     return [
       { queue: 'EMAIL', waiting: 0, active: 0, completed: 0, failed: 0 },
       { queue: 'REPORT', waiting: 0, active: 0, completed: 0, failed: 0 },

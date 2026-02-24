@@ -9,7 +9,6 @@ import CircularProgress from "@mui/material/CircularProgress";
 import SaveIcon from "@mui/icons-material/Save";
 import WarningIcon from "@mui/icons-material/Warning";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -18,17 +17,11 @@ import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { toast } from "sonner";
-
-interface MaintenanceConfig {
-  id: string;
-  enabled: boolean;
-  message: string;
-  scheduled_start?: string;
-  scheduled_end?: string;
-  allowed_ips?: string[];
-  updated_at: string;
-  updated_by?: string;
-}
+import {
+  fetchPlatformMaintenanceMode,
+  updatePlatformMaintenanceMode,
+  type PlatformMaintenanceConfig,
+} from "@/lib/api/platform";
 
 export default function MaintenanceMode() {
   const queryClient = useQueryClient();
@@ -42,68 +35,12 @@ export default function MaintenanceMode() {
 
   const { data: config, isLoading } = useQuery({
     queryKey: ["maintenance-mode"],
-    queryFn: async () => {
-      // Check if maintenance_mode table exists, otherwise use feature flags
-      const { data, error } = await supabase
-        .from("platform_settings")
-        .select("*")
-        .eq("key", "maintenance_mode")
-        .maybeSingle();
-
-      if (error && error.code !== "PGRST116") {
-        // Table doesn't exist, use feature flag approach
-        const { data: flagData } = await supabase
-          .from("platform.feature_flags")
-          .select("value")
-          .eq("key", "maintenance_mode")
-          .maybeSingle();
-
-        if (flagData) {
-          const value = flagData.value as { enabled?: boolean; message?: string } | boolean;
-          return {
-            enabled: typeof value === "boolean" ? value : value?.enabled || false,
-            message: typeof value === "object" ? value.message || "" : "",
-          } as Partial<MaintenanceConfig>;
-        }
-      }
-
-      if (data) {
-        const parsed = typeof data.value === "string" ? JSON.parse(data.value) : data.value;
-        return parsed as MaintenanceConfig;
-      }
-
-      return { enabled: false, message: "" } as Partial<MaintenanceConfig>;
-    },
+    queryFn: () => fetchPlatformMaintenanceMode(),
   });
 
   const updateMutation = useMutation({
-    mutationFn: async (updates: Partial<MaintenanceConfig>) => {
-      // Try to update platform_settings first
-      const { error: settingsError } = await supabase
-        .from("platform_settings")
-        .upsert({
-          key: "maintenance_mode",
-          value: updates,
-          updated_at: new Date().toISOString(),
-        });
-
-      if (settingsError && settingsError.code !== "42P01") {
-        // If table doesn't exist, use feature flags
-        const { error: flagError } = await supabase
-          .from("platform.feature_flags")
-          .upsert({
-            key: "maintenance_mode",
-            value: updates,
-            updated_at: new Date().toISOString(),
-          }, {
-            onConflict: "key",
-          });
-
-        if (flagError) throw flagError;
-      } else if (settingsError) {
-        throw settingsError;
-      }
-    },
+    mutationFn: (updates: Partial<PlatformMaintenanceConfig>) =>
+      updatePlatformMaintenanceMode(updates),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["maintenance-mode"] });
       toast.success(
@@ -117,7 +54,6 @@ export default function MaintenanceMode() {
     },
   });
 
-  // Load existing config
   useEffect(() => {
     if (config) {
       setFormData({
@@ -302,4 +238,3 @@ export default function MaintenanceMode() {
     </div>
   );
 }
-

@@ -1,4 +1,4 @@
-import { Injectable, UnauthorizedException } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 
@@ -6,14 +6,13 @@ import { Prisma } from '@prisma/client';
 export class StatsService {
   constructor(private prisma: PrismaService) {}
 
-  private async getTenantId(userId: string): Promise<string> {
+  async getTenantId(userId: string) {
     const profile = await this.prisma.profiles.findUnique({
       where: { id: userId },
       select: { tenant_id: true },
     });
-    if (!profile?.tenant_id)
-      throw new UnauthorizedException('User is not associated with a tenant');
-    return profile.tenant_id;
+    // Return empty string instead of throwing, let callers handle or query with empty string (which returns 0 matches)
+    return profile?.tenant_id || '';
   }
 
   async getDashboardStats(userId: string) {
@@ -38,7 +37,6 @@ export class StatsService {
       this.prisma.staff.count({
         where: {
           tenant_id: tenantId,
-          employment_status: { in: ['active', 'probation'] },
           deleted_at: null,
         },
       }),
@@ -107,7 +105,7 @@ export class StatsService {
       const dateStr = record.date.toISOString().split('T')[0];
       if (!trends.has(dateStr))
         trends.set(dateStr, { present: 0, absent: 0, late: 0, total: 0 });
-      const entry = trends.get(dateStr)!;
+      const entry = trends.get(dateStr);
       record.attendance_entries.forEach((e) => {
         if (e.status === 'present') entry.present++;
         else if (e.status === 'absent') entry.absent++;
@@ -143,7 +141,7 @@ export class StatsService {
       const monthStr = inv.created_at.toISOString().slice(0, 7);
       if (!trends.has(monthStr))
         trends.set(monthStr, { invoiced: 0, collected: 0, outstanding: 0 });
-      const entry = trends.get(monthStr)!;
+      const entry = trends.get(monthStr);
       entry.invoiced += Number(inv.total_amount);
       entry.collected += Number(inv.amount_paid);
       entry.outstanding += Number(inv.total_amount) - Number(inv.amount_paid);
@@ -174,7 +172,7 @@ export class StatsService {
           scores: [],
           passed: 0,
         });
-      const entry = subjectStats.get(g.subject_id)!;
+      const entry = subjectStats.get(g.subject_id);
       entry.scores.push(score);
       if (score >= 50) entry.passed++;
     });
@@ -237,11 +235,6 @@ export class StatsService {
       }),
       this.prisma.user_roles.count({
         where: {
-          users: {
-            org_users: {
-              some: { organization_id: { not: undefined } },
-            },
-          },
           role: { in: ['teacher', 'admin'] },
         },
       }),

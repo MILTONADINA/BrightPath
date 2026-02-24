@@ -32,7 +32,12 @@ import {
 } from "@/components/ui/dialog";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
-import { supabase } from "@/integrations/supabase/client";
+import {
+  fetchInvoicesForExport,
+  fetchPaymentsForExport,
+  fetchStudentsForStatements,
+  fetchStudentStatement,
+} from "@/lib/api/financial";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import ExcelJS from "exceljs";
 import type {
@@ -61,41 +66,10 @@ const FinanceReports = () => {
     ],
     queryFn: async () => {
       if (!profile?.school_id) return [];
-
-      let query = supabase
-        .from("invoices")
-        .select(
-          `
-          id,
-          invoice_number,
-          total_amount,
-          paid_amount,
-          status,
-          due_date,
-          created_at,
-          students!inner(
-            admission_number,
-            profiles!inner(full_name, email)
-          ),
-          terms(name),
-          payments(id, amount, method, paid_at, status)
-        `
-        )
-        .eq("students.profiles.school_id", profile.school_id);
-
-      if (dateRange.start) {
-        query = query.gte("created_at", dateRange.start);
-      }
-      if (dateRange.end) {
-        query = query.lte("created_at", dateRange.end);
-      }
-
-      const { data, error } = await query.order("created_at", {
-        ascending: false,
+      return fetchInvoicesForExport({
+        fromDate: dateRange.start || undefined,
+        toDate: dateRange.end || undefined,
       });
-
-      if (error) throw error;
-      return data || [];
     },
     enabled: !!profile?.school_id,
   });
@@ -110,42 +84,10 @@ const FinanceReports = () => {
     ],
     queryFn: async () => {
       if (!profile?.school_id) return [];
-
-      let query = supabase
-        .from("payments")
-        .select(
-          `
-          id,
-          amount,
-          method,
-          status,
-          paid_at,
-          payment_reference,
-          invoice_id,
-          invoices!inner(
-            invoice_number,
-            students!inner(
-              admission_number,
-              profiles!inner(full_name, school_id)
-            )
-          )
-        `
-        )
-        .eq("invoices.students.profiles.school_id", profile.school_id);
-
-      if (dateRange.start) {
-        query = query.gte("paid_at", dateRange.start);
-      }
-      if (dateRange.end) {
-        query = query.lte("paid_at", dateRange.end);
-      }
-
-      const { data, error } = await query.order("paid_at", {
-        ascending: false,
+      return fetchPaymentsForExport({
+        fromDate: dateRange.start || undefined,
+        toDate: dateRange.end || undefined,
       });
-
-      if (error) throw error;
-      return data || [];
     },
     enabled: !!profile?.school_id,
   });
@@ -300,24 +242,7 @@ const FinanceReports = () => {
   // Fetch students for statement generation
   const { data: students } = useQuery({
     queryKey: ["students-for-statements", profile?.school_id],
-    queryFn: async () => {
-      if (!profile?.school_id) return [];
-
-      const { data, error } = await supabase
-        .from("students")
-        .select(
-          `
-          id,
-          admission_number,
-          profiles!inner(full_name, email, school_id)
-        `
-        )
-        .eq("profiles.school_id", profile.school_id)
-        .order("admission_number");
-
-      if (error) throw error;
-      return data || [];
-    },
+    queryFn: () => fetchStudentsForStatements(profile!.school_id!),
     enabled: !!profile?.school_id,
   });
 
@@ -325,66 +250,15 @@ const FinanceReports = () => {
   const { data: statementData, isLoading: isLoadingStatement } = useQuery({
     queryKey: ["student-statement", selectedStudent],
     queryFn: async () => {
-      if (!selectedStudent || !profile?.school_id) return null;
-
-      const [invoicesResult, paymentsResult] = await Promise.all([
-        supabase
-          .from("invoices")
-          .select(
-            `
-            id,
-            invoice_number,
-            total_amount,
-            paid_amount,
-            status,
-            due_date,
-            created_at,
-            terms(name),
-            invoice_items(description, amount)
-          `
-          )
-          .eq("student_id", selectedStudent)
-          .order("created_at", { ascending: false }),
-        supabase
-          .from("payments")
-          .select(
-            `
-            id,
-            amount,
-            method,
-            status,
-            paid_at,
-            payment_reference,
-            invoice_id,
-            invoices(invoice_number)
-          `
-          )
-          .eq("student_id", selectedStudent)
-          .order("paid_at", { ascending: false }),
-      ]);
-
-      if (invoicesResult.error) throw invoicesResult.error;
-      if (paymentsResult.error) throw paymentsResult.error;
-
-      const totalInvoiced =
-        invoicesResult.data?.reduce(
-          (sum, inv) => sum + (inv.total_amount || 0),
-          0
-        ) || 0;
-      const totalPaid =
-        invoicesResult.data?.reduce(
-          (sum, inv) => sum + (inv.paid_amount || 0),
-          0
-        ) || 0;
-      const totalOutstanding = totalInvoiced - totalPaid;
-
+      if (!selectedStudent) return null;
+      const result = await fetchStudentStatement(selectedStudent);
       return {
-        invoices: invoicesResult.data || [],
-        payments: paymentsResult.data || [],
+        invoices: result.invoices || [],
+        payments: result.payments || [],
         summary: {
-          totalInvoiced,
-          totalPaid,
-          totalOutstanding,
+          totalInvoiced: result.summary.totalInvoiced,
+          totalPaid: result.summary.totalPaid,
+          totalOutstanding: result.summary.totalOutstanding,
         },
       };
     },

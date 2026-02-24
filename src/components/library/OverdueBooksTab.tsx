@@ -5,64 +5,22 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
-import { format, differenceInDays } from "date-fns";
+import { format } from "date-fns";
 import { toast } from "sonner";
+import { fetchOverdueBooksList, type OverdueBookEntry } from "@/lib/api/library";
 
 export function OverdueBooksTab() {
   const { profile } = useAuth();
 
   const { data: overdueBooks, isLoading } = useQuery({
     queryKey: ["overdue-books", profile?.school_id],
-    queryFn: async () => {
-      if (!profile?.school_id) return [];
-
-      const today = new Date().toISOString();
-
-      const { data: transactions, error } = await supabase
-        .from("library_transactions")
-        .select(`
-          id,
-          due_date,
-          issue_date,
-          library_books(id, title, isbn),
-          students(id, admission_number, profile_id)
-        `)
-        .eq("status", "issued")
-        .lt("due_date", today)
-        .order("due_date", { ascending: true });
-
-      if (error) throw error;
-
-      // Get student profiles
-      const studentIds = transactions?.map((t: unknown) => t.students?.profile_id).filter(Boolean) || [];
-      const { data: profiles } = await supabase
-        .from("profiles")
-        .select("id, full_name, email, phone")
-        .in("id", studentIds);
-
-      const profileMap = new Map(profiles?.map((p: unknown) => [p.id, p]) || []);
-
-      return transactions?.map((t: unknown) => {
-        const studentProfile: unknown = profileMap.get(t.students?.profile_id) || {};
-        const daysOverdue = differenceInDays(new Date(), new Date(t.due_date));
-
-        return {
-          ...t,
-          student_name: studentProfile.full_name || 'N/A',
-          student_email: studentProfile.email,
-          student_phone: studentProfile.phone,
-          days_overdue: daysOverdue
-        };
-      }) || [];
-    },
+    queryFn: () => fetchOverdueBooksList(),
     enabled: !!profile?.school_id
   });
 
-  const handleSendReminder = (transaction: unknown) => {
+  const handleSendReminder = (transaction: OverdueBookEntry) => {
     toast.success(`Reminder sent to ${transaction.student_name}`);
-    // In production, this would trigger an actual email/SMS
   };
 
   const getSeverityBadge = (daysOverdue: number) => {
@@ -94,7 +52,7 @@ export function OverdueBooksTab() {
             </div>
           ) : !overdueBooks || overdueBooks.length === 0 ? (
             <div className="text-center py-8 text-muted-foreground">
-              No overdue books found - Great job! 🎉
+              No overdue books found - Great job!
             </div>
           ) : (
             <div className="rounded-md border">
@@ -112,7 +70,7 @@ export function OverdueBooksTab() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {overdueBooks.map((transaction: unknown) => (
+                  {overdueBooks.map((transaction: OverdueBookEntry) => (
                     <TableRow key={transaction.id}>
                       <TableCell className="font-medium">
                         {transaction.library_books?.title || 'N/A'}
@@ -172,13 +130,13 @@ export function OverdueBooksTab() {
               </div>
               <div>
                 <div className="text-2xl font-bold text-destructive">
-                  {overdueBooks.filter((b: unknown) => b.days_overdue > 14).length}
+                  {overdueBooks.filter((b: OverdueBookEntry) => b.days_overdue > 14).length}
                 </div>
                 <p className="text-xs text-muted-foreground">Critical (14+ days)</p>
               </div>
               <div>
                 <div className="text-2xl font-bold text-warning">
-                  {overdueBooks.filter((b: unknown) => b.days_overdue > 7 && b.days_overdue <= 14).length}
+                  {overdueBooks.filter((b: OverdueBookEntry) => b.days_overdue > 7 && b.days_overdue <= 14).length}
                 </div>
                 <p className="text-xs text-muted-foreground">Urgent (7-14 days)</p>
               </div>

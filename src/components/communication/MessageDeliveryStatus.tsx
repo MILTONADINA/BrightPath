@@ -10,8 +10,10 @@ import CancelIcon from "@mui/icons-material/Cancel";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import ErrorIcon from "@mui/icons-material/Error";
 import RefreshIcon from "@mui/icons-material/Refresh";
-import { supabase } from "@/integrations/supabase/client";
-import { invokeEdgeFunction } from "@/lib/services/edgeFunctionService";
+import {
+  fetchMessageDeliveryRecipients,
+  retryFailedDelivery,
+} from "@/lib/api/communication";
 import {
   Card,
   CardContent,
@@ -64,75 +66,22 @@ export function MessageDeliveryStatus({
     channel === "internal" ? messageId : undefined
   );
 
-  // Fetch all notifications for this message (one per recipient) - for SMS/WhatsApp/Email(Legacy)
+  // Fetch all delivery recipients via API - for SMS/WhatsApp/Email
   const { data: legacyRecipients, isLoading: isLegacyLoading } = useQuery({
     queryKey: ["message-delivery", messageId],
     queryFn: async () => {
-      // Get the original message/broadcast
-      const { data: broadcast } = await supabase
-        .from("broadcast_logs")
-        .select("message_preview, recipient_count")
-        .eq("id", messageId)
-        .maybeSingle();
-
-      // Get all notifications linked to this broadcast
-      const { data: notifications, error } = await supabase
-        .from("notifications")
-        .select(
-          `
-          id,
-          user_id,
-          data,
-          read_at,
-          profiles!notifications_user_id_fkey (
-            id,
-            full_name,
-            phone
-          )
-        `
-        )
-        .eq("type", channel)
-        .eq("data->>broadcast_id", messageId)
-        .order("created_at", { ascending: false });
-
-      if (error) throw error;
-
-      // Map to recipient status
-      const recipientStatuses: RecipientStatus[] = (notifications || []).map(
-        (notif) => {
-          const profile = notif.profiles as unknown as {
-            full_name: string;
-            phone?: string;
-          } | null;
-          const data = (notif.data as Record<string, unknown>) || {};
-
-          return {
-            id: notif.id,
-            recipient_id: notif.user_id,
-            recipient_name: profile?.full_name || "Unknown",
-            recipient_phone: profile?.phone || undefined,
-            status: (data.status as RecipientStatus["status"]) || "pending",
-            sent_at: (data.sent_at as string) || null,
-            delivered_at: data.delivered_at ? String(data.delivered_at) : null,
-            read_at:
-              notif.read_at || (data.read_at ? String(data.read_at) : null),
-            error_message: data.error ? String(data.error) : null,
-            metadata: data,
-          };
-        }
-      );
-
-      return recipientStatuses;
+      const data = await fetchMessageDeliveryRecipients(messageId, channel);
+      return data as RecipientStatus[];
     },
-    enabled: !!messageId && channel !== "internal", // Disable for internal
+    enabled: !!messageId && channel !== "internal",
     refetchInterval: 10000,
   });
 
   // Combine or select data
   const recipients = channel === "internal"
     ? (internalMessage?.message_recipients || []).map(r => ({
-      id: r.users?.email || r.status, // Fallback ID
-      recipient_id: "unknown", // Not critical for display
+      id: r.users?.email || r.status,
+      recipient_id: "unknown",
       recipient_name: r.users ? `${r.users.first_name || ''} ${r.users.last_name || ''}`.trim() : "Unknown",
       recipient_phone: r.users?.phone || undefined,
       status: (r.status as RecipientStatus['status']) || 'sent',
@@ -149,54 +98,7 @@ export function MessageDeliveryStatus({
 
   const retryFailed = useMutation({
     mutationFn: async (notificationId: string) => {
-      const { data: notification } = await supabase
-        .from("notifications")
-        .select("type, message, user_id, tenant_id")
-        .eq("id", notificationId)
-        .single();
-
-      if (!notification) throw new Error("Notification not found");
-
-      // Retry sending based on type
-      if (notification.type === "sms") {
-        const { data: profile } = await supabase
-          .from("profiles")
-          .select("phone")
-          .eq("id", notification.user_id)
-          .single();
-
-        if (!profile?.phone)
-          throw new Error("Recipient phone number not found");
-
-        await invokeEdgeFunction("send-sms", {
-          tenant_id: notification.tenant_id,
-          to: [profile.phone],
-          message: notification.message,
-          notification_id: notificationId,
-        });
-      } else if (notification.type === "whatsapp") {
-        const { data: profile } = await supabase
-          .from("profiles")
-          .select("phone")
-          .eq("id", notification.user_id)
-          .single();
-
-        if (!profile?.phone)
-          throw new Error("Recipient phone number not found");
-
-        await invokeEdgeFunction("send-whatsapp", {
-          tenant_id: notification.tenant_id,
-          to: [profile.phone],
-          message: notification.message,
-          notification_id: notificationId,
-        });
-      }
-
-      // Update status to pending
-      await supabase
-        .from("notifications")
-        .update({ data: { status: "pending", error: null } })
-        .eq("id", notificationId);
+      await retryFailedDelivery(notificationId);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({

@@ -279,11 +279,12 @@ export class GradesService {
   }
 
   async upsert(dto: CreateGradeDto, userId: string) {
-    // Find existing by student, assessment
+    // Find existing by student, assessment within tenant
     const existing = await this.prisma.grades.findFirst({
       where: {
         student_id: dto.student_id,
         assessment_id: dto.assessment_id,
+        tenant_id: dto.tenant_id,
       },
     });
 
@@ -304,7 +305,7 @@ export class GradesService {
   }
 
   async bulkUpsert(dtos: CreateGradeDto[], userId: string) {
-    const results = [];
+    const results: Awaited<ReturnType<typeof this.upsert>>[] = [];
     for (const dto of dtos) {
       results.push(await this.upsert(dto, userId));
     }
@@ -578,10 +579,10 @@ export class GradesService {
           {
             tenant_id: tenantId,
             student_id: g.student_id,
-            subject_id: assessment.subject_id!,
+            subject_id: assessment.subject_id,
             assessment_id: assessment.id,
-            class_id: assessment.class_section_id!,
-            term_id: assessment.term_id!,
+            class_id: assessment.class_section_id,
+            term_id: assessment.term_id,
             marks_obtained: g.score,
             max_marks: Number(assessment.max_marks),
             letter_grade: this.calculateLetterGrade(
@@ -613,9 +614,9 @@ export class GradesService {
     termId: string,
     tenantId: string,
   ) {
-    // 1. Fetch Student Details
-    const student = await this.prisma.students.findUnique({
-      where: { id: studentId },
+    // 1. Fetch Student Details (tenant-scoped)
+    const student = await this.prisma.students.findFirst({
+      where: { id: studentId, tenant_id: tenantId },
       select: {
         id: true,
         first_name: true,
@@ -631,9 +632,9 @@ export class GradesService {
 
     if (!student) throw new NotFoundException('Student not found');
 
-    // 2. Fetch Term Details
-    const term = await this.prisma.terms.findUnique({
-      where: { id: termId },
+    // 2. Fetch Term Details (tenant-scoped)
+    const term = await this.prisma.terms.findFirst({
+      where: { id: termId, tenant_id: tenantId },
     });
 
     // 3. Fetch Grades for Term
@@ -669,7 +670,7 @@ export class GradesService {
         });
       }
 
-      const entry = subjectResults.get(subjectId)!;
+      const entry = subjectResults.get(subjectId);
       entry.assessments.push({
         assessment: grade.assessments?.name || 'Unknown',
         type: grade.assessments?.type,
@@ -721,8 +722,8 @@ export class GradesService {
   }
 
   async generateTranscript(studentId: string, tenantId: string) {
-    const student = await this.prisma.students.findUnique({
-      where: { id: studentId },
+    const student = await this.prisma.students.findFirst({
+      where: { id: studentId, tenant_id: tenantId },
       include: {
         student_enrollments: {
           include: { class_sections: true },
@@ -773,7 +774,7 @@ export class GradesService {
         });
       }
 
-      const termEntry = transcript.get(grade.term_id)!;
+      const termEntry = transcript.get(grade.term_id);
 
       if (!termEntry.subjects.has(grade.subject_id)) {
         termEntry.subjects.set(grade.subject_id, {
@@ -784,7 +785,7 @@ export class GradesService {
         });
       }
 
-      const subjEntry = termEntry.subjects.get(grade.subject_id)!;
+      const subjEntry = termEntry.subjects.get(grade.subject_id);
       subjEntry.totalPoints += Number(grade.marks_obtained);
       subjEntry.totalMax += Number(grade.max_marks);
     }

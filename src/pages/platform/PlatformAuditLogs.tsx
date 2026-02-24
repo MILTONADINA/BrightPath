@@ -11,7 +11,6 @@ import DownloadIcon from "@mui/icons-material/Download";
 import FilterListIcon from "@mui/icons-material/FilterList";
 import SearchIcon from "@mui/icons-material/Search";
 import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
 import {
   Card,
   CardContent,
@@ -48,21 +47,12 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { downloadBlob } from "@/lib/utils/download";
-
-interface AuditLogEntry {
-  id: string;
-  tenant_id: string;
-  user_id: string | null;
-  action: string;
-  entity_type: string | null;
-  entity_id: string | null;
-  old_values: Record<string, unknown> | null;
-  new_values: Record<string, unknown> | null;
-  metadata: Record<string, unknown> | null;
-  ip_address: string | null;
-  user_agent: string | null;
-  created_at: string;
-}
+import {
+  fetchPlatformAuditLogsFiltered,
+  fetchAuditLogUniqueActions,
+  fetchAuditLogUniqueEntityTypes,
+  type PlatformAuditLogEntry,
+} from "@/lib/api/platform";
 
 export default function PlatformAuditLogs() {
   const [filters, setFilters] = useState({
@@ -74,92 +64,22 @@ export default function PlatformAuditLogs() {
     dateTo: "",
     search: "",
   });
-  const [selectedLog, setSelectedLog] = useState<AuditLogEntry | null>(null);
+  const [selectedLog, setSelectedLog] = useState<PlatformAuditLogEntry | null>(null);
   const [showFilters, setShowFilters] = useState(false);
 
   const { data: logs, isLoading } = useQuery({
     queryKey: ["platform-audit-logs", filters],
-    queryFn: async () => {
-      let query = supabase
-        .from("audit_logs")
-        .select(
-          `
-          id,
-          tenant_id,
-          user_id,
-          action,
-          entity_type,
-          entity_id,
-          old_values,
-          new_values,
-          metadata,
-          ip_address,
-          user_agent,
-          created_at,
-          tenants:tenant_id(name)
-        `
-        )
-        .order("created_at", { ascending: false })
-        .limit(500);
-
-      if (filters.action) {
-        query = query.eq("action", filters.action);
-      }
-      if (filters.entity_type) {
-        query = query.eq("entity_type", filters.entity_type);
-      }
-      if (filters.tenant_id) {
-        query = query.eq("tenant_id", filters.tenant_id);
-      }
-      if (filters.user_id) {
-        query = query.eq("user_id", filters.user_id);
-      }
-      if (filters.dateFrom) {
-        query = query.gte("created_at", filters.dateFrom);
-      }
-      if (filters.dateTo) {
-        query = query.lte("created_at", filters.dateTo);
-      }
-      if (filters.search) {
-        query = query.or(
-          `action.ilike.%${filters.search}%,entity_type.ilike.%${filters.search}%`
-        );
-      }
-
-      const { data, error } = await query;
-
-      if (error) throw error;
-      return (data || []) as AuditLogEntry[];
-    },
+    queryFn: () => fetchPlatformAuditLogsFiltered(filters),
   });
 
-  // Get unique values for filter dropdowns
   const { data: uniqueActions } = useQuery({
     queryKey: ["audit-log-actions"],
-    queryFn: async () => {
-      const { data } = await supabase
-        .from("audit_logs")
-        .select("action")
-        .order("action");
-
-      const actions = new Set(data?.map((log) => log.action) || []);
-      return Array.from(actions).sort();
-    },
+    queryFn: () => fetchAuditLogUniqueActions(),
   });
 
   const { data: uniqueEntityTypes } = useQuery({
     queryKey: ["audit-log-entity-types"],
-    queryFn: async () => {
-      const { data } = await supabase
-        .from("audit_logs")
-        .select("entity_type")
-        .not("entity_type", "is", null);
-
-      const types = new Set(
-        data?.map((log) => log.entity_type).filter(Boolean) || []
-      );
-      return Array.from(types).sort();
-    },
+    queryFn: () => fetchAuditLogUniqueEntityTypes(),
   });
 
   const handleExport = async () => {

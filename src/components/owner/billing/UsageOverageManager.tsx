@@ -3,9 +3,9 @@ import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
 import ErrorIcon from "@mui/icons-material/Error";
 import PeopleIcon from "@mui/icons-material/People";
 import TrendingUpIcon from "@mui/icons-material/TrendingUp";
-import { supabase } from "@/integrations/supabase/client";
-import { invokeEdgeFunction } from "@/lib/services/edgeFunctionService";
 import { useAuth } from "@/contexts/AuthContext";
+import { fetchLatestUsageSnapshot, generateOverageInvoice } from "@/lib/api/owner";
+import { fetchActivePlanInstance as fetchPlanFromSettings } from "@/lib/api/settings";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -19,19 +19,7 @@ export function UsageOverageManager() {
   const { data: usageSnapshot } = useQuery({
     queryKey: ["usage-snapshot", profile?.tenant_id],
     queryFn: async () => {
-      // Fetch latest usage from table directly instead of edge function for consistency
-      const { data } = await supabase
-        .from("usage_snapshots_daily")
-        .select("active_students, storage_used_mb")
-        .eq("tenant_id", profile?.tenant_id)
-        .order("snapshot_date", { ascending: false })
-        .limit(1)
-        .maybeSingle();
-      
-      return {
-        student_count: data?.active_students || 0,
-        storage_gb: (data?.storage_used_mb || 0) / 1024
-      };
+      return await fetchLatestUsageSnapshot();
     },
     enabled: !!profile?.tenant_id,
   });
@@ -42,53 +30,31 @@ export function UsageOverageManager() {
   const { data: planInstance } = useQuery({
     queryKey: ["plan-instance", profile?.tenant_id],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("plan_instances")
-        .select("*, plan_templates!template_id(*)")
-      .eq("tenant_id", profile?.tenant_id || "")
-      .maybeSingle();
-
-      if (error) throw error;
+      const data = await fetchPlanFromSettings();
       if (!data) {
         throw new Error('No active plan found for this tenant. Please contact support.');
       }
-      return data as PlanInstance;
+      return data as unknown as PlanInstance;
     },
     enabled: !!profile?.tenant_id,
   });
 
-  const generateOverageInvoice = useMutation({
+  const generateOverageInvoiceMutation = useMutation({
     mutationFn: async () => {
       if (!profile?.tenant_id) throw new Error("No tenant ID");
       
-      // Get plan limits
-      const { data: planInstance, error: planError } = await supabase
-        .from("plan_instances")
-        .select("template_snapshot, tenant_id")
-        .eq("tenant_id", profile.tenant_id)
-        .maybeSingle();
+      const planData = await fetchPlanFromSettings();
+      if (!planData) throw new Error("No active plan found for overage calculation");
 
-      if (planError) throw planError;
-      if (!planInstance) throw new Error("No active plan found for overage calculation");
-
-      // Parse template snapshot
       interface TemplateSnapshot { parameters?: Record<string, number> }
-      const templateSnapshot = planInstance.template_snapshot as TemplateSnapshot | undefined;
+      const templateSnapshot = planData.template_snapshot as TemplateSnapshot | undefined;
       const parameters = templateSnapshot?.parameters || {};
       const studentLimit = parameters.max_students || 0;
       const storageLimit = parameters.max_storage_gb || 0;
 
-      // Get current usage from database
-      const { data: currentUsage } = await supabase
-        .from("usage_snapshots_daily")
-        .select("active_students, storage_used_mb")
-        .eq("tenant_id", profile.tenant_id)
-        .order("snapshot_date", { ascending: false })
-        .limit(1)
-        .maybeSingle();
-
-      const currentStudentCount = currentUsage?.active_students || 0;
-      const currentStorageGb = (currentUsage?.storage_used_mb || 0) / 1024;
+      const currentUsage = await fetchLatestUsageSnapshot();
+      const currentStudentCount = currentUsage.student_count;
+      const currentStorageGb = currentUsage.storage_gb;
 
       const studentOverage = Math.max(0, currentStudentCount - studentLimit);
       const storageOverage = Math.max(0, currentStorageGb - storageLimit);
@@ -97,30 +63,23 @@ export function UsageOverageManager() {
         throw new Error("No overages detected. Usage within plan limits.");
       }
 
-      // Generate invoice via edge function
-      const data = await invokeEdgeFunction(
-        "generate-subscription-invoice",
-        {
-          tenantId: profile.tenant_id,
-          dueDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
-          items: [
-            ...(studentOverage > 0 ? [{
-              description: `Student Overage (${studentOverage} students over ${studentLimit} limit)`,
-              quantity: studentOverage,
-              unit_price: 5.00,
-              amount: studentOverage * 5.00
-            }] : []),
-            ...(storageOverage > 0 ? [{
-              description: `Storage Overage (${storageOverage.toFixed(2)} GB over ${storageLimit} GB limit)`,
-              quantity: storageOverage,
-              unit_price: 2.00,
-              amount: storageOverage * 2.00
-            }] : [])
-          ]
-        }
-      );
-
-      return data;
+      return await generateOverageInvoice({
+        tenantId: profile.tenant_id,
+        items: [
+          ...(studentOverage > 0 ? [{
+            description: `Student Overage (${studentOverage} students over ${studentLimit} limit)`,
+            quantity: studentOverage,
+            unit_price: 5.00,
+            amount: studentOverage * 5.00
+          }] : []),
+          ...(storageOverage > 0 ? [{
+            description: `Storage Overage (${storageOverage.toFixed(2)} GB over ${storageLimit} GB limit)`,
+            quantity: storageOverage,
+            unit_price: 2.00,
+            amount: storageOverage * 2.00
+          }] : [])
+        ]
+      });
     },
     onSuccess: () => {
       toast.success("Overage invoice generated successfully");
@@ -239,8 +198,8 @@ export function UsageOverageManager() {
             </div>
 
             <Button
-              onClick={() => generateOverageInvoice.mutate()}
-              disabled={generateOverageInvoice.isPending}
+              onClick={() => generateOverageInvoiceMutation.mutate()}
+              disabled={generateOverageInvoiceMutation.isPending}
               className="w-full"
             >
               <AttachMoneyIcon className="mr-2 h-4 w-4" />

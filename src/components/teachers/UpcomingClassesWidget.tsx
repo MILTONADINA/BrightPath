@@ -3,49 +3,15 @@ import AccessTimeIcon from "@mui/icons-material/AccessTime";
 import PlaceIcon from "@mui/icons-material/Place";
 import { Badge } from "@/components/ui/badge";
 import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { fetchUpcomingClassesToday, type UpcomingClass } from "@/lib/api/teacher";
 import { useAuth } from "@/contexts/AuthContext";
-
-interface TimetableSession {
-  id: string;
-  start_time: string;
-  end_time: string;
-  day_of_week: string;
-  room: string;
-  subject: { name: string };
-  class: { name: string };
-}
 
 export function UpcomingClassesWidget() {
   const { user } = useAuth();
   
   const { data: upcomingClasses = [], isLoading } = useQuery({
     queryKey: ["teacher-upcoming-classes", user?.id],
-    queryFn: async () => {
-      // Get current day of week (Monday = 1, Sunday = 7)
-      const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-      const currentDay = days[new Date().getDay()];
-      
-      const { data, error } = await supabase
-        .from("timetable_sessions")
-        .select(`
-          id,
-          start_time,
-          end_time,
-          day_of_week,
-          room,
-          subject:subjects(name),
-          class:classes(name)
-        `)
-        // In a real app we'd filter by teacher_id, but assuming RLS handles or strict filter
-        .eq("day_of_week", currentDay) 
-        .gte("end_time", new Date().toLocaleTimeString()) 
-        .order("start_time", { ascending: true })
-        .limit(3);
-
-      if (error) throw error;
-      return (data ?? []) as TimetableSession[];
-    },
+    queryFn: () => fetchUpcomingClassesToday(),
     enabled: !!user?.id
   });
 

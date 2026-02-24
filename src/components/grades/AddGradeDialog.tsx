@@ -35,6 +35,9 @@ const gradeSchema = z.object({
     grade_letter: z.string().optional(),
     remarks: z.string().optional(),
     date_assessed: z.string().optional(),
+}).refine((data) => data.score <= data.max_score, {
+    message: 'Score cannot exceed the maximum score',
+    path: ['score'],
 });
 
 type GradeFormData = z.infer<typeof gradeSchema>;

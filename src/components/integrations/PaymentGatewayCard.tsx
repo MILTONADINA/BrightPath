@@ -12,13 +12,8 @@ import { Switch } from "@/components/ui/switch";
 import { toast } from "sonner";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useAuth } from "@/contexts/AuthContext";
-import { supabase } from "@/integrations/supabase/client";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { Database } from "@/integrations/supabase/types";
-
-type PaymentGatewayRow = Database["public"]["Tables"]["payment_gateways"]["Row"];
-type PaymentGatewayInsert = Database["public"]["Tables"]["payment_gateways"]["Insert"];
-type PaymentGatewayUpdate = Database["public"]["Tables"]["payment_gateways"]["Update"];
+import { fetchPaymentGateway, upsertPaymentGateway, type PaymentGatewayConfig } from "@/lib/api/settings";
 
 interface PaymentGateway {
   key: string;
@@ -42,20 +37,11 @@ export function PaymentGatewayCard({ gateway, countryCode: _countryCode }: Payme
   const [isConfiguring, setIsConfiguring] = useState(false);
 
   // Fetch existing settings
-  const { data: settings } = useQuery<PaymentGatewayRow | null>({
+  const { data: settings } = useQuery<PaymentGatewayConfig | null>({
     queryKey: ["payment-gateway", profile?.tenant_id, gateway.key],
     queryFn: async () => {
       if (!profile?.tenant_id) return null;
-
-      const { data, error } = await supabase
-        .from("payment_gateways")
-        .select("id, tenant_id, provider, config, is_active, is_test_mode, created_at, updated_at")
-        .eq("tenant_id", profile.tenant_id)
-        .eq("provider", gateway.key)
-        .maybeSingle();
-
-      if (error && error.code !== "PGRST116") throw error;
-      return data;
+      return await fetchPaymentGateway(gateway.key);
     },
     enabled: !!profile?.tenant_id,
   });
@@ -70,32 +56,14 @@ export function PaymentGatewayCard({ gateway, countryCode: _countryCode }: Payme
     mutationFn: async (data: { config: Record<string, unknown>; is_enabled: boolean }) => {
       if (!profile?.tenant_id) throw new Error("No tenant ID");
 
-      if (settings?.id) {
-        const updatePayload: PaymentGatewayUpdate = {
-          config: data.config as Database["public"]["Tables"]["payment_gateways"]["Row"]["config"],
-          is_active: data.is_enabled,
-          is_test_mode: (data.config.is_sandbox as boolean) ?? true,
-        };
-
-        const { error } = await supabase
-          .from("payment_gateways")
-          .update(updatePayload)
-          .eq("id", settings.id);
-        if (error) throw error;
-      } else {
-        const insertPayload: PaymentGatewayInsert = {
-          tenant_id: profile.tenant_id,
-          provider: gateway.key,
-          config: data.config as Database["public"]["Tables"]["payment_gateways"]["Row"]["config"],
-          is_active: data.is_enabled,
-          is_test_mode: (data.config.is_sandbox as boolean) ?? true,
-        };
-
-        const { error } = await supabase
-          .from("payment_gateways")
-          .insert(insertPayload);
-        if (error) throw error;
-      }
+      await upsertPaymentGateway({
+        id: settings?.id,
+        tenant_id: profile.tenant_id,
+        provider: gateway.key,
+        config: data.config,
+        is_active: data.is_enabled,
+        is_test_mode: (data.config.is_sandbox as boolean) ?? true,
+      });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["payment-gateway"] });

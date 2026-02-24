@@ -94,15 +94,16 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
       });
 
       // Attempt initial connection
-      this.client.connect().catch((err) => {
+      this.client.connect().catch((err: Error) => {
         this.logger.warn(
           `Redis connection failed: ${err.message}. Operating without Redis.`,
         );
         this.isEnabled = false;
       });
     } catch (error) {
+      const err = error as Error;
       this.logger.warn(
-        `Failed to initialize Redis: ${error.message}. Operating without Redis.`,
+        `Failed to initialize Redis: ${err.message}. Operating without Redis.`,
       );
       this.isEnabled = false;
     }

@@ -6,19 +6,23 @@ import { getStudentStats } from '@/lib/api/students';
 import { CreateStudentInput, UpdateStudentInput } from '@/lib/api/students';
 import type { Student } from '@/types/models';
 
-export const useStudents = (organizationId?: string) => {
+import { fetchStudents, StudentsListParams } from '@/lib/api/students';
+
+export const useStudents = (params: StudentsListParams = {}) => {
   return useQuery({
-    queryKey: ['students', organizationId],
+    queryKey: ['students', params],
     queryFn: async () => {
-      // Logic from studentsApi.ts: "students?organization_id=eq.${organizationId}"
-      if (!organizationId) return [];
-      
-      // Use api.students.find to filter
-      const { data, error } = await api.students.find({ tenantId: organizationId });
-      if (error) throw error;
-      return data || [];
+      const result = await fetchStudents(params);
+      // Map response to match what Students.tsx expects ({ data: [], meta: {} })
+      return {
+        data: result.students,
+        meta: {
+          total: result.total
+        }
+      };
     },
-    enabled: !!organizationId,
+    // Remove enabled check or verify if organizationId/tenantId is required. 
+    // fetchStudents handles empty params safely.
   });
 };
 

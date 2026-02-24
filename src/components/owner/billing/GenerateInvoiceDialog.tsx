@@ -6,7 +6,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useState } from "react";
 import { useSubscriptionBilling } from "@/hooks/useSubscriptionBilling";
 import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { fetchActivePlanInstances } from "@/lib/api/owner";
 
 export function GenerateInvoiceDialog({
   open,
@@ -30,14 +30,8 @@ export function GenerateInvoiceDialog({
   const { data: planInstances } = useQuery({
     queryKey: ["active-plan-instances"],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("plan_instances")
-        .select("*, tenants (name), organizations (name)")
-        .eq("status", "active")
-        .limit(500);
-
-      if (error) throw error;
-      return data as PlanInstance[];
+      const data = await fetchActivePlanInstances();
+      return data as unknown as PlanInstance[];
     },
   });
 

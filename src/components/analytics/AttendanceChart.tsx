@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { fetchAttendanceChartData } from "@/lib/api/analytics";
 import { PieChart, Pie, Cell, ResponsiveContainer, Legend, Tooltip } from "recharts";
 
 const COLORS = ["hsl(var(--primary))", "hsl(var(--destructive))", "hsl(var(--warning))"];
@@ -8,20 +8,8 @@ export default function AttendanceChart() {
   const { data: attendanceData } = useQuery({
     queryKey: ["attendance-chart"],
     queryFn: async () => {
-      const { data: records } = await supabase
-        .from("attendance_records")
-        .select("status")
-        .limit(1000);
-
-      const statusCounts: Record<string, number> = {};
-      records?.forEach((record) => {
-        statusCounts[record.status] = (statusCounts[record.status] || 0) + 1;
-      });
-
-      return Object.entries(statusCounts).map(([name, value]) => ({
-        name: name.charAt(0).toUpperCase() + name.slice(1),
-        value,
-      }));
+      const data = await fetchAttendanceChartData();
+      return data as Array<{ name: string; value: number }>;
     },
   });
 

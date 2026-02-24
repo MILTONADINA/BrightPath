@@ -12,13 +12,11 @@ import BusinessIcon from "@mui/icons-material/Business";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import DescriptionIcon from "@mui/icons-material/Description";
 import ErrorIcon from "@mui/icons-material/Error";
-import InventoryIcon from "@mui/icons-material/Inventory";
 import ManageAccountsIcon from "@mui/icons-material/ManageAccounts";
 import PeopleIcon from "@mui/icons-material/People";
 import SearchIcon from "@mui/icons-material/Search";
 import SettingsIcon from "@mui/icons-material/Settings";
 import TimelineIcon from "@mui/icons-material/Timeline";
-import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import VisibilityIcon from "@mui/icons-material/Visibility";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
@@ -30,9 +28,14 @@ import { PageHeader } from "@/components/shared/PageHeader";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { ErrorState } from "@/components/shared/ErrorState";
 import { Input } from "@/components/ui/input";
-import { supabase } from "@/integrations/supabase/client";
 import { formatCurrency } from "@/lib/utils";
 import { format } from "date-fns";
+import {
+  fetchPlatformDashboardMetrics,
+  fetchPlatformDashboardTenants,
+  fetchPlatformPaymentIssues,
+  type PlatformDashboardTenant,
+} from "@/lib/api/platform";
 
 interface TenantRow {
   id: string;
@@ -48,152 +51,40 @@ export default function PlatformDashboard() {
   const navigate = useNavigate();
   const [searchQuery, setSearchQuery] = useState("");
 
-  // Get platform-wide metrics
   const { data: platformMetrics, isLoading: metricsLoading, error: metricsError } = useQuery({
     queryKey: ["platform-metrics"],
-    queryFn: async () => {
-      // Get total tenants
-      const { count: totalTenants } = await supabase
-        .from("tenants")
-        .select("*", { count: "exact", head: true });
-
-      // Get total active users
-      const { count: totalUsers } = await supabase
-        .from("profiles")
-        .select("*", { count: "exact", head: true });
-
-      // Get total students
-      const { count: totalStudents } = await supabase
-        .from("students")
-        .select("*", { count: "exact", head: true })
-        .eq("status", "active");
-
-      // Get revenue this month
-      const thisMonthStart = new Date();
-      thisMonthStart.setDate(1);
-      thisMonthStart.setHours(0, 0, 0, 0);
-
-      const { data: subscriptions } = await supabase
-        .from("tenant_subscription")
-        .select(`
-          plan_id,
-          plan_catalog!inner(monthly_price, annual_price)
-        `)
-        .eq("status", "active");
-
-      type SubscriptionWithPlan = {
-        plan_catalog?: { monthly_price?: number | string | null } | null;
-      };
-      const monthlyRevenue = (subscriptions as SubscriptionWithPlan[] | undefined)?.reduce((sum, sub) => {
-        const price = sub.plan_catalog?.monthly_price || 0;
-        return sum + (Number(price) || 0);
-      }, 0) || 0;
-
-      return {
-        totalTenants: totalTenants || 0,
-        totalActiveUsers: totalUsers || 0,
-        totalStudentsManaged: totalStudents || 0,
-        revenueThisMonth: monthlyRevenue,
-      };
-    },
+    queryFn: () => fetchPlatformDashboardMetrics(),
   });
 
-  // Get tenant list with stats
   const { data: tenantsList, isLoading: tenantsLoading, error: tenantsError } = useQuery({
     queryKey: ["platform-tenants-list", searchQuery],
     queryFn: async (): Promise<TenantRow[]> => {
-      let query = supabase
-        .from("tenants")
-        .select(`
-          id,
-          name,
-          institution_level,
-          created_at,
-          active,
-          tenant_subscription(
-            plan_id,
-            status,
-            plan_catalog!inner(display_name)
-          )
-        `)
-        .order("created_at", { ascending: false });
-
-      if (searchQuery) {
-        query = query.ilike("name", `%${searchQuery}%`);
-      }
-
-      const { data: tenants } = await query;
-
-      if (!tenants) return [];
-
-      // Get stats for each tenant
-      const tenantsWithStats = await Promise.all(
-        tenants.map(async (tenant) => {
-          // Get student count
-          const { count: studentCount } = await supabase
-            .from("students")
-            .select("*", { count: "exact", head: true })
-            .eq("tenant_id", tenant.id)
-            .eq("status", "active");
-
-          type TenantSubscription = Array<{
-            plan_catalog?: { display_name?: string | null } | null;
-          }> | null;
-          const subscription = tenant.tenant_subscription as TenantSubscription;
-          const planName = subscription?.[0]?.plan_catalog?.display_name || "Free";
-
-          return {
-            id: tenant.id,
-            name: tenant.name,
-            type: tenant.institution_level === "group" ? "Group" : "Standalone",
-            subscription_plan: planName,
-            student_count: studentCount || 0,
-            status: tenant.active === false ? "Suspended" : subscription?.[0]?.status === "active" ? "Active" : "Trial",
-            created_date: tenant.created_at,
-          };
-        })
-      );
-
-      return tenantsWithStats;
+      const tenants = await fetchPlatformDashboardTenants(searchQuery || undefined);
+      return tenants.map((t: PlatformDashboardTenant) => ({
+        id: t.id,
+        name: t.name,
+        type: t.type,
+        subscription_plan: t.subscription_plan,
+        student_count: t.student_count,
+        status: t.status,
+        created_date: t.created_date,
+      }));
     },
   });
 
-  // Get payment issues (failed payments, overdue invoices)
-  const { data: paymentIssues, error: paymentIssuesError } = useQuery({
+  const { data: paymentIssues } = useQuery({
     queryKey: ["platform-payment-issues"],
-    queryFn: async () => {
-      // Get tenants with failed payments or overdue subscriptions
-      const { data: overdueSubscriptions } = await supabase
-        .from("tenant_subscription")
-        .select(`
-          tenant_id,
-          status,
-          current_period_end,
-          tenants!inner(name)
-        `)
-        .in("status", ["lapsed", "grace"])
-        .lt("current_period_end", new Date().toISOString());
-
-      return {
-        count: overdueSubscriptions?.length || 0,
-        tenants: overdueSubscriptions || [],
-      };
-    },
+    queryFn: () => fetchPlatformPaymentIssues(),
   });
 
-  // Get quota breaches (tenants approaching limits)
-  const { data: quotaBreaches, error: quotaBreachesError } = useQuery({
+  const { data: quotaBreaches } = useQuery({
     queryKey: ["platform-quota-breaches"],
     queryFn: async () => {
-      // This would require checking each tenant's usage against their plan limits
-      // For now, return empty array - can be enhanced with actual quota checking
       return [];
     },
   });
 
   const isLoading = metricsLoading || tenantsLoading;
-
-  // Critical errors
   const criticalError = metricsError || tenantsError;
 
   if (isLoading) {
@@ -215,7 +106,6 @@ export default function PlatformDashboard() {
     );
   }
 
-  // Define tenant table columns
   const tenantColumns = [
     {
       accessorKey: "name",
@@ -467,7 +357,7 @@ export default function PlatformDashboard() {
                   <Badge variant="destructive">{paymentIssues.count}</Badge>
                 </div>
                 <div className="space-y-1">
-                  {paymentIssues.tenants.slice(0, 3).map((tenant: { tenant_id: string; tenants?: { name?: string | null } | null }) => (
+                  {paymentIssues.tenants.slice(0, 3).map((tenant) => (
                     <div key={tenant.tenant_id} className="flex items-center justify-between text-sm p-2 border rounded">
                       <span>{tenant.tenants?.name || "Unknown"}</span>
                       <Button

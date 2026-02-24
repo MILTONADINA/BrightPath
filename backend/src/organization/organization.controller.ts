@@ -1,4 +1,12 @@
-import { Controller, Get, Patch, Post, Body, UseGuards } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Patch,
+  Post,
+  Body,
+  UseGuards,
+  Logger,
+} from '@nestjs/common';
 import { OrganizationService } from './organization.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -7,6 +15,7 @@ import { CurrentUser } from '../auth/current-user.decorator';
 import { UpdateOnboardingStateDto } from './dto/update-onboarding-state.dto';
 import { InitializeOrgDto } from './dto/initialize-org.dto';
 import { SkipRoles } from '../auth/skip-roles.decorator';
+import { Public } from '../auth/public.decorator';
 
 interface AuthenticatedUser {
   sub: string;
@@ -16,6 +25,8 @@ interface AuthenticatedUser {
 @Controller('organization')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class OrganizationController {
+  private readonly logger = new Logger(OrganizationController.name);
+
   constructor(private readonly organizationService: OrganizationService) {}
 
   @Get('metrics')
@@ -71,9 +82,9 @@ export class OrganizationController {
     @Body() dto: InitializeOrgDto,
   ) {
     // DEBUG: Log received DTO for troubleshooting 400 errors
-    console.log('[OrganizationController] initializeOrganization called');
-    console.log('[OrganizationController] User:', user);
-    console.log('[OrganizationController] DTO:', JSON.stringify(dto, null, 2));
+    this.logger.log('initializeOrganization called');
+    this.logger.log(`User: ${JSON.stringify(user)}`);
+    this.logger.log(`DTO: ${JSON.stringify(dto, null, 2)}`);
     // Get full name and email from user meta is tricky here if decorator doesn't provide it
     // But we can fetch it? Or pass it from DTO?
     // AuthenticatedUser interface has sub, tenant_id.
@@ -117,5 +128,148 @@ export class OrganizationController {
       dto.email || 'unknown@example.com',
       dto.principalName || 'Admin',
     );
+  }
+
+  /**
+   * Get supported locales for the organization
+   */
+  @SkipRoles()
+  @Public()
+  @Get('locales')
+  getLocales() {
+    // Return default supported locales matching SupportedLocale interface
+    return [
+      {
+        id: '1',
+        tenant_id: '',
+        locale_code: 'en',
+        locale_name: 'English',
+        is_default: true,
+        is_active: true,
+        created_at: new Date().toISOString(),
+      },
+      {
+        id: '2',
+        tenant_id: '',
+        locale_code: 'sw',
+        locale_name: 'Swahili',
+        is_default: false,
+        is_active: true,
+        created_at: new Date().toISOString(),
+      },
+      {
+        id: '3',
+        tenant_id: '',
+        locale_code: 'fr',
+        locale_name: 'French',
+        is_default: false,
+        is_active: true,
+        created_at: new Date().toISOString(),
+      },
+    ];
+  }
+
+  /**
+   * Get country presets for organization configuration
+   */
+  @SkipRoles()
+  @Public()
+  @Get('country-presets')
+  getCountryPresets() {
+    // Return country presets for East African markets + common markets
+    return [
+      {
+        id: 'ke',
+        country_code: 'KE',
+        country_name: 'Kenya',
+        currency: 'KES',
+        language: 'en',
+        timezone: 'Africa/Nairobi',
+        date_format: 'DD/MM/YYYY',
+        grading_system: 'CBC',
+      },
+      {
+        id: 'ug',
+        country_code: 'UG',
+        country_name: 'Uganda',
+        currency: 'UGX',
+        language: 'en',
+        timezone: 'Africa/Kampala',
+        date_format: 'DD/MM/YYYY',
+        grading_system: 'O-Level',
+      },
+      {
+        id: 'tz',
+        country_code: 'TZ',
+        country_name: 'Tanzania',
+        currency: 'TZS',
+        language: 'sw',
+        timezone: 'Africa/Dar_es_Salaam',
+        date_format: 'DD/MM/YYYY',
+        grading_system: 'O-Level',
+      },
+      {
+        id: 'rw',
+        country_code: 'RW',
+        country_name: 'Rwanda',
+        currency: 'RWF',
+        language: 'en',
+        timezone: 'Africa/Kigali',
+        date_format: 'DD/MM/YYYY',
+        grading_system: 'S1-S6',
+      },
+      {
+        id: 'et',
+        country_code: 'ET',
+        country_name: 'Ethiopia',
+        currency: 'ETB',
+        language: 'en',
+        timezone: 'Africa/Addis_Ababa',
+        date_format: 'DD/MM/YYYY',
+        grading_system: 'Ethiopian',
+      },
+      {
+        id: 'ng',
+        country_code: 'NG',
+        country_name: 'Nigeria',
+        currency: 'NGN',
+        language: 'en',
+        timezone: 'Africa/Lagos',
+        date_format: 'DD/MM/YYYY',
+        grading_system: 'WAEC',
+      },
+      {
+        id: 'gh',
+        country_code: 'GH',
+        country_name: 'Ghana',
+        currency: 'GHS',
+        language: 'en',
+        timezone: 'Africa/Accra',
+        date_format: 'DD/MM/YYYY',
+        grading_system: 'WAEC',
+      },
+      {
+        id: 'za',
+        country_code: 'ZA',
+        country_name: 'South Africa',
+        currency: 'ZAR',
+        language: 'en',
+        timezone: 'Africa/Johannesburg',
+        date_format: 'DD/MM/YYYY',
+        grading_system: 'CAPS',
+      },
+    ];
+  }
+
+  /**
+   * Get current organization details
+   */
+  @SkipRoles()
+  @Get('current')
+  getCurrentOrganization(@CurrentUser() user: AuthenticatedUser) {
+    if (!user.tenant_id) {
+      return null;
+    }
+    return this.organizationService.getOrganizationById(user.tenant_id);
   }
 }

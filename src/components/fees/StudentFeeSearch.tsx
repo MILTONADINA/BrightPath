@@ -16,7 +16,11 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { supabase } from "@/integrations/supabase/client";
+import {
+  searchStudentsForFees,
+  fetchStudentFeeInvoices,
+  fetchPaymentsByInvoiceIds,
+} from "@/lib/api/financial";
 import { useQuery } from "@tanstack/react-query";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -38,28 +42,7 @@ export function StudentFeeSearch() {
 
   const { data: students, isLoading: studentsLoading } = useQuery({
     queryKey: ["student-fee-search", activeSearch],
-    queryFn: async () => {
-      if (!activeSearch) return [];
-
-      const { data, error } = await supabase
-        .from("students")
-        .select(`
-          id,
-          admission_number,
-          status,
-          profiles!inner(
-            id,
-            full_name,
-            email,
-            phone
-          )
-        `)
-        .or(`admission_number.ilike.%${activeSearch}%,profiles.full_name.ilike.%${activeSearch}%`)
-        .limit(10);
-
-      if (error) throw error;
-      return data;
-    },
+    queryFn: () => searchStudentsForFees(activeSearch),
     enabled: activeSearch.length >= 2,
   });
 
@@ -70,43 +53,31 @@ export function StudentFeeSearch() {
 
       const studentId = students[0].id;
 
-      // Fetch invoices
-      const { data: invoices, error: invoicesError } = await supabase
-        .from("invoices")
-        .select(`
-          id,
-          invoice_number,
-          total_amount,
-          paid_amount,
-          status,
-          due_date,
-          created_at,
-          terms(name)
-        `)
-        .eq("student_id", studentId)
-        .order("created_at", { ascending: false });
+      // Fetch invoices via API
+      const invoices = await fetchStudentFeeInvoices(studentId) as Array<{
+        id: string;
+        invoice_number: string;
+        total_amount: number;
+        paid_amount: number;
+        status: string;
+        due_date: string;
+        created_at: string;
+        terms?: { name: string } | null;
+      }>;
 
-      if (invoicesError) throw invoicesError;
-
-      // Fetch payments
+      // Fetch payments via API
       const invoiceIds = (invoices || []).map(i => i.id);
-      const { data: payments, error: paymentsError } = invoiceIds.length > 0
-        ? await supabase
-            .from("payments")
-            .select(`
-              id,
-              amount,
-              method,
-              status,
-              payment_reference,
-              paid_at,
-              created_at
-            `)
-            .in("invoice_id", invoiceIds)
-            .order("created_at", { ascending: false })
-        : { data: [], error: null };
-
-      if (paymentsError) throw paymentsError;
+      const payments = invoiceIds.length > 0
+        ? await fetchPaymentsByInvoiceIds(invoiceIds) as Array<{
+            id: string;
+            amount: number;
+            method: string;
+            status: string;
+            payment_reference: string;
+            paid_at: string;
+            created_at: string;
+          }>
+        : [];
 
       // Calculate totals
       const totalInvoiced = invoices?.reduce((sum, inv) => sum + Number(inv.total_amount), 0) || 0;

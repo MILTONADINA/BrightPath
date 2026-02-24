@@ -10,7 +10,6 @@ import SearchIcon from "@mui/icons-material/Search";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
-import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -21,21 +20,15 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { toast } from "sonner";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { DataTable } from "@/components/shared/DataTable";
-
-interface SchoolWithPrincipal {
-  id: string;
-  name: string;
-  principal_id: string | null;
-  principal_name: string | null;
-  principal_email: string | null;
-}
-
-interface UserOption {
-  id: string;
-  full_name: string;
-  email: string;
-  phone: string | null;
-}
+import {
+  fetchOwnerContext,
+  fetchSchoolsWithPrincipals,
+  fetchAvailablePrincipals,
+  assignPrincipal,
+  invitePrincipal,
+  type SchoolWithPrincipal,
+  type AvailablePrincipal,
+} from "@/lib/api/owner";
 
 const AssignPrincipals = () => {
   const navigate = useNavigate();
@@ -49,63 +42,33 @@ const AssignPrincipals = () => {
   const [inviteEmail, setInviteEmail] = useState("");
   const [inviteName, setInviteName] = useState("");
 
-  // Get organization ID for owner
-  const { data: organizationData } = useQuery({
+  // Get organization context for owner
+  const { data: ownerContext } = useQuery({
     queryKey: ["owner-organization", user?.id],
     queryFn: async () => {
-      if (!user?.id) return null;
-      const { data: orgUser } = await supabase
-        .from("org_users")
-        .select("organization_id, organizations(name)")
-        .eq("user_id", user.id)
-        .eq("role", "owner")
-        .maybeSingle();
-      return orgUser;
+      try {
+        return await fetchOwnerContext();
+      } catch (error) {
+        toast.error("Failed to load organization context");
+        return null;
+      }
     },
     enabled: !!user?.id,
   });
 
-  const organizationId = organizationData?.organization_id;
+  const organizationId = ownerContext?.organization_id;
   const schoolIdFromQuery = searchParams.get("school");
 
-  // Get schools in organization
+  // Get schools with principal info
   const { data: schoolsList, isLoading: schoolsLoading } = useQuery({
     queryKey: ["owner-schools-for-principals", organizationId],
     queryFn: async (): Promise<SchoolWithPrincipal[]> => {
-      if (!organizationId) return [];
-
-      const { data: schools } = await supabase
-        .from("schools")
-        .select(`
-          id,
-          name
-        `)
-        .eq("organization_id", organizationId)
-        .order("name");
-
-      if (!schools) return [];
-
-      // Get principal info for each school
-      const schoolsWithPrincipals = await Promise.all(
-        schools.map(async (school) => {
-          const { data: principal } = await supabase
-            .from("user_roles")
-            .select("user_id, profiles!inner(full_name, email)")
-            .eq("role", "principal")
-            .eq("school_id", school.id)
-            .maybeSingle();
-
-          return {
-            id: school.id,
-            name: school.name,
-            principal_id: principal?.user_id || null,
-            principal_name: principal?.profiles?.full_name || null,
-            principal_email: principal?.profiles?.email || null,
-          };
-        })
-      );
-
-      return schoolsWithPrincipals;
+      try {
+        return await fetchSchoolsWithPrincipals();
+      } catch (error) {
+        toast.error("Failed to load schools");
+        return [];
+      }
     },
     enabled: !!organizationId,
   });
@@ -113,37 +76,14 @@ const AssignPrincipals = () => {
   // Get available users (staff who could be principals)
   const { data: availableUsers, isLoading: usersLoading } = useQuery({
     queryKey: ["available-principals", organizationId],
-    queryFn: async (): Promise<UserOption[]> => {
+    queryFn: async (): Promise<AvailablePrincipal[]> => {
       if (!organizationId) return [];
-
-      // Get all staff in organization schools
-      const { data: schools } = await supabase
-        .from("schools")
-        .select("id")
-        .eq("organization_id", organizationId);
-
-      if (!schools || schools.length === 0) return [];
-
-      const schoolIds = schools.map(s => s.id);
-
-      // Get staff profiles
-      const { data: staff } = await supabase
-        .from("staff")
-        .select(`
-          profile_id,
-          profiles!inner(id, full_name, email, phone)
-        `)
-        .in("school_id", schoolIds)
-        .eq("status", "active");
-
-      if (!staff) return [];
-
-      return staff.map(s => ({
-        id: s.profiles.id,
-        full_name: s.profiles.full_name,
-        email: s.profiles.email,
-        phone: s.profiles.phone,
-      }));
+      try {
+        return await fetchAvailablePrincipals(organizationId);
+      } catch (error) {
+        toast.error("Failed to load available staff");
+        return [];
+      }
     },
     enabled: !!organizationId,
   });
@@ -151,33 +91,7 @@ const AssignPrincipals = () => {
   // Assign principal mutation
   const assignPrincipalMutation = useMutation({
     mutationFn: async ({ schoolId, userId }: { schoolId: string; userId: string }) => {
-      // Get tenant_id and school_id for the school
-      const { data: school } = await supabase
-        .from("schools")
-        .select("tenant_id")
-        .eq("id", schoolId)
-        .single();
-
-      if (!school) throw new Error("School not found");
-
-      // Remove existing principal role for this school
-      await supabase
-        .from("user_roles")
-        .delete()
-        .eq("school_id", schoolId)
-        .eq("role", "principal");
-
-      // Add new principal role
-      const { error } = await supabase
-        .from("user_roles")
-        .insert({
-          user_id: userId,
-          role: "principal",
-          tenant_id: school.tenant_id,
-          school_id: schoolId,
-        });
-
-      if (error) throw error;
+      await assignPrincipal(schoolId, userId);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["owner-schools-for-principals"] });
@@ -195,44 +109,7 @@ const AssignPrincipals = () => {
   // Invite principal mutation
   const invitePrincipalMutation = useMutation({
     mutationFn: async ({ schoolId, email, name }: { schoolId: string; email: string; name: string }) => {
-      // Get tenant_id for the school
-      const { data: school } = await supabase
-        .from("schools")
-        .select("tenant_id")
-        .eq("id", schoolId)
-        .single();
-
-      if (!school) throw new Error("School not found");
-
-      // Create invitation
-      const { error } = await supabase
-        .from("user_invitations")
-        .insert({
-          email: email.toLowerCase().trim(),
-          full_name: name,
-          role: "principal",
-          tenant_id: school.tenant_id,
-          school_id: schoolId,
-          invited_by: user?.id || null,
-        });
-
-      if (error) throw error;
-
-      // Send invitation email via edge function
-      try {
-        await supabase.functions.invoke("send-invitation-email", {
-          body: {
-            email: email.toLowerCase().trim(),
-            role: "principal",
-            schoolId,
-          },
-        });
-      } catch (emailError) {
-        // Log but don't fail - invitation is created
-        import("@/lib/production-logger").then(({ prodConsole }) => {
-          prodConsole.error("Failed to send invitation email:", emailError);
-        });
-      }
+      await invitePrincipal(schoolId, email, name);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["user-invitations"] });

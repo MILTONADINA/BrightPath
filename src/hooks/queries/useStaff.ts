@@ -47,7 +47,15 @@ export const staffKeys = {
 export function useStaff(params: StaffListParams = {}) {
     return useQuery({
         queryKey: staffKeys.list(params),
-        queryFn: () => fetchStaff(params),
+        queryFn: async () => {
+            const response = await fetchStaff(params);
+            // If response has data property (standard API response), return it.
+            // Otherwise assume response itself is the data (fallback)
+            // If response has data property (standard API response), return it.
+            // Otherwise assume response itself is the data (fallback)
+            const typedResponse = response as { data?: unknown };
+            return typedResponse.data || response;
+        },
     });
 }
 

@@ -90,7 +90,7 @@ export class OnboardingService {
     const invitationUrl = `${frontendUrl}/accept-invitation?token=${token}`;
 
     let notificationSent = false;
-    let notificationError = null;
+    let notificationError: string | null = null;
 
     if (channel === 'email') {
       const emailResult = await this.sendInvitationEmail(

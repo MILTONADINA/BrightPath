@@ -11,7 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { format } from 'date-fns';
 import { Calendar } from '@/components/ui/calendar';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { createPaymentPlanWithInstallments } from '@/lib/services/rpcService';
+import { createPaymentPlan } from '@/lib/api/financial';
 import { useToast } from '@/hooks/useToast';
 import { cn } from '@/lib/utils';
 
@@ -55,13 +55,14 @@ export function PaymentPlans({ studentId }: PaymentPlansProps) {
     const onSubmit = async (data: PaymentPlanForm) => {
         setIsCreating(true);
         try {
-            await createPaymentPlanWithInstallments({
-                studentId: data.student_id,
-                totalAmount: data.total_amount,
-                installmentsCount: data.installments_count,
+            await createPaymentPlan({
+                student_id: data.student_id,
+                total_amount: data.total_amount,
+                installment_count: data.installments_count,
                 frequency: data.frequency,
-                startDate: format(data.start_date, 'yyyy-MM-dd'),
+                start_date: format(data.start_date, 'yyyy-MM-dd'),
                 currency: data.currency,
+                status: 'active',
             });
 
             toast({

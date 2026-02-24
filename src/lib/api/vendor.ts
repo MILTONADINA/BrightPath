@@ -1,4 +1,4 @@
-import { supabase } from '@/integrations/supabase/client';
+import { backendApi } from './backendApi';
 
 export interface SubscriptionMetrics {
   totalTenants: number;
@@ -12,10 +12,12 @@ export interface SubscriptionMetrics {
 }
 
 export const vendorService = {
+  /**
+   * Fetch vendor/platform metrics via backend API
+   * Migrated from direct supabase.rpc('get_vendor_metrics')
+   */
   async fetchVendorMetrics(): Promise<SubscriptionMetrics> {
-    const { data, error } = await supabase.rpc('get_vendor_metrics');
-
-    if (error) throw error;
-    return data as unknown as SubscriptionMetrics;
+    const { data } = await backendApi.get<SubscriptionMetrics>('/platform/metrics');
+    return data;
   }
 };

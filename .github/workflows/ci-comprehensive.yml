@@ -31,7 +31,7 @@ jobs:
           cache: 'pnpm'
 
       - name: Install dependencies
-        run: pnpm install --no-frozen-lockfile
+        run: pnpm install
         continue-on-error: false
 
       - name: Cache node_modules
@@ -54,7 +54,7 @@ jobs:
         with:
           node-version: '20'
           cache: 'pnpm'
-      - run: pnpm install --no-frozen-lockfile
+      - run: pnpm install
       - name: Run TypeScript type check
         run: pnpm run typecheck
 
@@ -71,7 +71,7 @@ jobs:
         with:
           node-version: '20'
           cache: 'pnpm'
-      - run: pnpm install --no-frozen-lockfile
+      - run: pnpm install
       - name: Run ESLint (allowing intentional warnings)
         run: npx eslint . --max-warnings=200
 
@@ -88,7 +88,7 @@ jobs:
         with:
           node-version: '20'
           cache: 'pnpm'
-      - run: pnpm install --no-frozen-lockfile
+      - run: pnpm install
       - name: Run tests
         run: pnpm run test
         env:
@@ -121,7 +121,7 @@ jobs:
         with:
           node-version: '20'
           cache: 'pnpm'
-      - run: pnpm install --no-frozen-lockfile
+      - run: pnpm install
       - name: Run tests with coverage
         run: pnpm run test:coverage
         env:
@@ -152,7 +152,7 @@ jobs:
         with:
           node-version: '20'
           cache: 'pnpm'
-      - run: pnpm install --no-frozen-lockfile
+      - run: pnpm install
       - name: Build production
         run: |
           echo "Starting build with full environment..."
@@ -212,7 +212,7 @@ jobs:
         with:
           node-version: '20'
           cache: 'pnpm'
-      - run: pnpm install --no-frozen-lockfile
+      - run: pnpm install
       - name: Run accessibility tests
         run: pnpm run test:a11y
       - name: Upload a11y report
@@ -238,7 +238,7 @@ jobs:
         with:
           node-version: '20'
           cache: 'pnpm'
-      - run: pnpm install --no-frozen-lockfile
+      - run: pnpm install
       - name: Install Playwright browsers
         run: npx playwright install --with-deps chromium
       - name: Run E2E tests

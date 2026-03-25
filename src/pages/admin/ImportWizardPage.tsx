@@ -17,6 +17,7 @@ import { useState } from "react";
 
 import { ErrorState } from "@/components/shared/ErrorState";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 export default function ImportWizardPage() {
   const { t } = useTranslation('pages');
   const { importStudents, importGrades, isImporting } = useImport();
@@ -32,45 +33,45 @@ export default function ImportWizardPage() {
   };
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader title="Import Wizard" description="Import data from CSV files" />
 
-      <div className="grid gap-4 md:grid-cols-2">
+      <Box sx={{ gridTemplateColumns: { md: 'repeat(2, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Status</CardTitle>
-            <CloudUploadIcon className="h-4 w-4 text-blue-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Status</CardTitle>
+            <CloudUploadIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
           </CardHeader>
-          <CardContent><div className="text-xl font-bold">{isImporting ? "Importing..." : "Ready"}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.25rem', fontWeight: 700 }}>{isImporting ? "Importing..." : "Ready"}</Box></CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Files Selected</CardTitle>
-            <CloudUploadIcon className="h-4 w-4 text-green-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Files Selected</CardTitle>
+            <CloudUploadIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
           </CardHeader>
-          <CardContent><div className="text-xl font-bold text-green-600">{(studentFile ? 1 : 0) + (gradeFile ? 1 : 0)}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.25rem', fontWeight: 700, color: 'green.600' }}>{(studentFile ? 1 : 0) + (gradeFile ? 1 : 0)}</Box></CardContent>
         </Card>
-      </div>
+      </Box>
 
-      <div className="grid gap-6 md:grid-cols-2">
+      <Box sx={{ gridTemplateColumns: { md: 'repeat(2, 1fr)' } ,  display: 'grid', gap: 3 }}>
         <Card>
           <CardHeader>
-            <div className="flex items-center gap-2">
-              <PersonIcon className="h-5 w-5 text-blue-500" />
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <PersonIcon sx={{ height: 20, width: 20, color: 'primary.main' }} />
               <CardTitle>Import Students</CardTitle>
-            </div>
+            </Box>
             <CardDescription>CSV with: full_name, admission_number, date_of_birth, email, phone, gender</CardDescription>
           </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="grid gap-2">
+          <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <Box sx={{ display: 'grid', gap: 1 }}>
               <Label htmlFor="students">Select CSV File</Label>
               <Input id="students" type="file" accept=".csv" onChange={(e) => setStudentFile(e.target.files?.[0] || null)} />
-            </div>
+            </Box>
             {studentFile && (
-              <div className="text-sm text-muted-foreground">Selected: {studentFile.name}</div>
+              <Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Selected: {studentFile.name}</Box>
             )}
-            <Button onClick={handleStudentImport} disabled={!studentFile || isImporting} className="w-full">
-              {isImporting ? <CircularProgress className="h-4 w-4 mr-2" /> : <CloudUploadIcon className="h-4 w-4 mr-2" />}
+            <Button onClick={handleStudentImport} disabled={!studentFile || isImporting} sx={{ width: '100%' }}>
+              {isImporting ? <CircularProgress sx={{ height: 16, width: 16, mr: 1 }} /> : <CloudUploadIcon sx={{ height: 16, width: 16, mr: 1 }} />}
               Import Students
             </Button>
           </CardContent>
@@ -78,31 +79,31 @@ export default function ImportWizardPage() {
 
         <Card>
           <CardHeader>
-            <div className="flex items-center gap-2">
-              <GradeIcon className="h-5 w-5 text-purple-500" />
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <GradeIcon sx={{ height: 20, width: 20, color: 'secondary.main' }} />
               <CardTitle>Import Grades</CardTitle>
-            </div>
+            </Box>
             <CardDescription>CSV with: assessment_id, student_id, score, grade, remarks</CardDescription>
           </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="grid gap-2">
+          <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <Box sx={{ display: 'grid', gap: 1 }}>
               <Label htmlFor="grades">Select CSV File</Label>
               <Input id="grades" type="file" accept=".csv" onChange={(e) => setGradeFile(e.target.files?.[0] || null)} />
-            </div>
+            </Box>
             {gradeFile && (
-              <div className="text-sm text-muted-foreground">Selected: {gradeFile.name}</div>
+              <Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Selected: {gradeFile.name}</Box>
             )}
-            <Button onClick={handleGradeImport} disabled={!gradeFile || isImporting} className="w-full">
-              {isImporting ? <CircularProgress className="h-4 w-4 mr-2" /> : <CloudUploadIcon className="h-4 w-4 mr-2" />}
+            <Button onClick={handleGradeImport} disabled={!gradeFile || isImporting} sx={{ width: '100%' }}>
+              {isImporting ? <CircularProgress sx={{ height: 16, width: 16, mr: 1 }} /> : <CloudUploadIcon sx={{ height: 16, width: 16, mr: 1 }} />}
               Import Grades
             </Button>
           </CardContent>
         </Card>
-      </div>
+      </Box>
 
       <Card>
         <CardHeader><CardTitle>Instructions</CardTitle></CardHeader>
-        <CardContent className="space-y-2 text-sm text-muted-foreground">
+        <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 1, fontSize: '0.875rem', color: 'text.secondary' }}>
           <p>1. Download the CSV template for the type of data you want to import</p>
           <p>2. Fill in the data following the column headers exactly</p>
           <p>3. Save as CSV (UTF-8 encoded)</p>
@@ -110,6 +111,6 @@ export default function ImportWizardPage() {
           <p>5. Review the results and address any errors</p>
         </CardContent>
       </Card>
-    </div>
+    </Box>
   );
 }

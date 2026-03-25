@@ -3,7 +3,7 @@
  * Validates that required onboarding steps are completed before allowing access
  */
 
-import { supabase } from "@/integrations/supabase/client";
+import { backendApi } from "@/lib/api/backendApi";
 
 /**
  * Required onboarding steps per spec Section 5.2
@@ -45,95 +45,22 @@ export async function validateOnboardingCompletion(
   tenantId?: string
 ): Promise<OnboardingValidationResult> {
   try {
-    // Get onboarding state
-    const { data: onboardingState, error } = await supabase
-      .from("onboarding_state")
-      .select("completed_steps, skipped_steps, persona")
-      .eq("user_id", userId)
-      .order("started_at", { ascending: false })
-      .limit(1)
-      .maybeSingle();
+    // TODO: Create backend endpoint GET /onboarding/validation?userId=...&tenantId=...
+    const { data } = await backendApi.get<OnboardingValidationResult>("/onboarding/validation", {
+      params: { userId, tenantId },
+    });
 
-    if (error && error.code !== 'PGRST116') {
-      throw error;
+    if (data) {
+      return data;
     }
 
-    // If no onboarding state exists, check if tenant has basic setup
-    if (!onboardingState) {
-      if (!tenantId) {
-        return {
-          isValid: false,
-          missingRequiredSteps: ["org_basics"],
-          missingRecommendedSteps: [],
-          canProceed: false,
-          warnings: ["Onboarding not started. Please complete setup."],
-        };
-      }
-
-      // Check if tenant has basic data (school, academic year, etc.)
-      const { data: school } = await supabase
-        .from("schools")
-        .select("id")
-        .eq("tenant_id", tenantId)
-        .limit(1)
-        .maybeSingle();
-
-      const { data: academicYear } = await supabase
-        .from("academic_years")
-        .select("id")
-        .eq("tenant_id", tenantId)
-        .limit(1)
-        .maybeSingle();
-
-      if (!school || !academicYear) {
-        return {
-          isValid: false,
-          missingRequiredSteps: ["org_basics", "academic_setup"],
-          missingRecommendedSteps: [],
-          canProceed: false,
-          warnings: ["Basic setup incomplete. Please complete organization and academic setup."],
-        };
-      }
-
-      // If tenant has basic data, allow proceed but warn
-      return {
-        isValid: true,
-        missingRequiredSteps: [],
-        missingRecommendedSteps: [],
-        canProceed: true,
-        warnings: ["Onboarding not tracked. Consider completing setup wizard."],
-      };
-    }
-
-    const completedSteps = onboardingState.completed_steps || [];
-    const skippedSteps = (onboardingState.skipped_steps as string[]) || [];
-
-    // Check required steps
-    const missingRequired = REQUIRED_ONBOARDING_STEPS.filter(
-      step => !completedSteps.includes(step) && !skippedSteps.includes(step)
-    );
-
-    // Check recommended steps
-    const missingRecommended = RECOMMENDED_ONBOARDING_STEPS.filter(
-      step => !completedSteps.includes(step) && !skippedSteps.includes(step)
-    );
-
-    // Can proceed if all required steps are completed
-    const canProceed = missingRequired.length === 0;
-
-    const warnings: string[] = [];
-    if (missingRecommended.length > 0) {
-      warnings.push(
-        `Recommended steps not completed: ${missingRecommended.join(", ")}. Consider completing these for full functionality.`
-      );
-    }
-
+    // If no data returned, treat as incomplete
     return {
-      isValid: canProceed,
-      missingRequiredSteps: missingRequired,
-      missingRecommendedSteps: missingRecommended,
-      canProceed,
-      warnings,
+      isValid: false,
+      missingRequiredSteps: ["org_basics"],
+      missingRecommendedSteps: [],
+      canProceed: false,
+      warnings: ["Onboarding not started. Please complete setup."],
     };
   } catch (error) {
     const { prodConsole } = await import("@/lib/production-logger");
@@ -163,4 +90,3 @@ export function isStepRequired(stepId: string): boolean {
 export function isStepRecommended(stepId: string): boolean {
   return RECOMMENDED_ONBOARDING_STEPS.includes(stepId as typeof RECOMMENDED_ONBOARDING_STEPS[number]);
 }
-

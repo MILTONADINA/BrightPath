@@ -14,6 +14,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useCommunicationTemplates } from "@/hooks/useCommunicationTemplates";
 import { formatDistanceToNow } from "date-fns";
 import { toast } from "sonner";
+import { Box } from "@mui/material";
 
 export function ApprovalQueue() {
   const { pendingApprovals, reviewApproval, isReviewing } = useCommunicationTemplates();
@@ -44,51 +45,51 @@ export function ApprovalQueue() {
   if (pendingApprovals.length === 0) {
     return (
       <Card>
-        <CardContent className="text-center py-12">
-          <AccessTimeIcon className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-          <h3 className="text-lg font-semibold mb-2">No pending approvals</h3>
-          <p className="text-muted-foreground">
+        <CardContent sx={{ textAlign: 'center', py: 6 }}>
+          <AccessTimeIcon sx={{ height: 48, width: 48, color: 'text.secondary', mx: 'auto', mb: 2 }} />
+          <Box component="h3" sx={{ fontSize: '1.125rem', fontWeight: 600, mb: 1 }}>No pending approvals</Box>
+          <Box component="p" sx={{ color: 'text.secondary' }}>
             All messages have been reviewed
-          </p>
+          </Box>
         </CardContent>
       </Card>
     );
   }
 
   return (
-    <div className="space-y-4">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
       {pendingApprovals.map((approval) => (
         <Card key={approval.id}>
           <CardHeader>
-            <div className="flex items-start justify-between">
+            <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between' }}>
               <div>
-                <CardTitle className="text-lg">Message Approval Request</CardTitle>
-                <CardDescription className="mt-1">
+                <CardTitle sx={{ fontSize: '1.125rem' }}>Message Approval Request</CardTitle>
+                <CardDescription sx={{ mt: 0.5 }}>
                   Submitted {formatDistanceToNow(new Date(approval.created_at), { addSuffix: true })}
                 </CardDescription>
               </div>
               <Badge variant="outline">
                 {approval.reviewer_role}
               </Badge>
-            </div>
+            </Box>
           </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="rounded-lg border p-4 bg-muted/50">
-              <p className="text-sm font-medium mb-2">Message ID:</p>
-              <p className="text-sm text-muted-foreground font-mono">
+          <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <Box sx={{ borderRadius: 2, border: 1, borderColor: 'divider', p: 2, bgcolor: 'action.selected' }}>
+              <Box component="p" sx={{ fontSize: '0.875rem', fontWeight: 500, mb: 1 }}>Message ID:</Box>
+              <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', fontFamily: 'monospace' }}>
                 {approval.message_id}
-              </p>
-            </div>
+              </Box>
+            </Box>
 
             {selectedId === approval.id ? (
-              <div className="space-y-2">
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Textarea
                   value={rejectionReason}
                   onChange={(e) => setRejectionReason(e.target.value)}
                   placeholder="Provide a reason for rejection..."
                   rows={3}
                 />
-                <div className="flex gap-2">
+                <Box sx={{ display: 'flex', gap: 1 }}>
                   <Button
                     variant="destructive"
                     size="sm"
@@ -107,17 +108,17 @@ export function ApprovalQueue() {
                   >
                     Cancel
                   </Button>
-                </div>
-              </div>
+                </Box>
+              </Box>
             ) : (
-              <div className="flex gap-2">
+              <Box sx={{ display: 'flex', gap: 1 }}>
                 <Button
                   variant="default"
                   size="sm"
                   onClick={() => handleApprove(approval.id)}
                   disabled={isReviewing}
                 >
-                  <CheckCircleIcon className="h-4 w-4 mr-1" />
+                  <CheckCircleIcon sx={{ height: 16, width: 16, mr: 0.5 }} />
                   Approve
                 </Button>
                 <Button
@@ -126,14 +127,14 @@ export function ApprovalQueue() {
                   onClick={() => setSelectedId(approval.id)}
                   disabled={isReviewing}
                 >
-                  <CancelIcon className="h-4 w-4 mr-1" />
+                  <CancelIcon sx={{ height: 16, width: 16, mr: 0.5 }} />
                   Reject
                 </Button>
-              </div>
+              </Box>
             )}
           </CardContent>
         </Card>
       ))}
-    </div>
+    </Box>
   );
 }

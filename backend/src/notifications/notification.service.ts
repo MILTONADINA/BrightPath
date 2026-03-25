@@ -1,8 +1,10 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { QueueService } from '../queues/queue.service';
 import { RedisService } from '../redis/redis.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
+import * as admin from 'firebase-admin';
 
 export interface Notification {
   id: string;
@@ -22,14 +24,50 @@ export interface Notification {
  * Handles multi-channel notifications (Push, Email, SMS)
  */
 @Injectable()
-export class NotificationService {
+export class NotificationService implements OnModuleInit {
   private readonly logger = new Logger(NotificationService.name);
+  private fcmEnabled = false;
 
   constructor(
     private readonly queueService: QueueService,
     private readonly redisService: RedisService,
     private readonly prisma: PrismaService,
+    private readonly configService: ConfigService,
   ) {}
+
+  onModuleInit() {
+    this.initializeFirebase();
+  }
+
+  private initializeFirebase() {
+    const projectId = this.configService.get<string>('FIREBASE_PROJECT_ID');
+    const clientEmail = this.configService.get<string>('FIREBASE_CLIENT_EMAIL');
+    const privateKey = this.configService.get<string>('FIREBASE_PRIVATE_KEY');
+
+    if (projectId && clientEmail && privateKey) {
+      try {
+        if (!admin.apps.length) {
+          admin.initializeApp({
+            credential: admin.credential.cert({
+              projectId,
+              clientEmail,
+              privateKey: privateKey.replace(/\\n/g, '\n'),
+            }),
+          });
+        }
+        this.fcmEnabled = true;
+        this.logger.log('Firebase Admin SDK initialized — FCM push enabled');
+      } catch (error) {
+        this.logger.warn(
+          `Firebase initialization failed: ${error instanceof Error ? error.message : String(error)}`,
+        );
+      }
+    } else {
+      this.logger.log(
+        'Firebase credentials not configured — FCM push disabled, using Redis pub/sub only',
+      );
+    }
+  }
 
   /**
    * Send notification across multiple channels
@@ -85,17 +123,206 @@ export class NotificationService {
   }
 
   /**
-   * Send push notification (Web Push API)
+   * Send push notification via FCM (mobile) and Redis pub/sub (connected web clients)
    */
   private async sendPushNotification(
     notification: Notification,
   ): Promise<void> {
-    // Publish to Redis pub/sub for real-time delivery
+    // Always publish to Redis pub/sub for real-time web delivery
     await this.redisService.publish(`notifications:${notification.userId}`, {
       type: 'notification',
       data: notification,
     });
+
+    // Send via FCM if enabled
+    if (this.fcmEnabled) {
+      await this.sendFcmNotification(notification);
+    }
+
     this.logger.log(`Push notification sent to user ${notification.userId}`);
+  }
+
+  /**
+   * Send notification via Firebase Cloud Messaging to all registered device tokens
+   */
+  private async sendFcmNotification(
+    notification: Notification,
+  ): Promise<void> {
+    const tokens = await this.getDeviceTokens(notification.userId);
+
+    if (tokens.length === 0) {
+      this.logger.debug(`No FCM device tokens for user ${notification.userId}`);
+      return;
+    }
+
+    const message: admin.messaging.MulticastMessage = {
+      tokens,
+      notification: {
+        title: notification.title,
+        body: notification.message,
+      },
+      data: {
+        notificationId: notification.id,
+        type: notification.type,
+        tenantId: notification.tenantId,
+        ...(notification.data
+          ? Object.fromEntries(
+              Object.entries(notification.data).map(([k, v]) => [k, String(v)]),
+            )
+          : {}),
+      },
+      android: {
+        priority: 'high',
+        notification: { channelId: 'brightpath_notifications' },
+      },
+      apns: {
+        payload: { aps: { sound: 'default', badge: 1 } },
+      },
+    };
+
+    try {
+      const response = await admin.messaging().sendEachForMulticast(message);
+      this.logger.log(
+        `FCM: ${response.successCount} sent, ${response.failureCount} failed for user ${notification.userId}`,
+      );
+
+      // Remove invalid tokens
+      if (response.failureCount > 0) {
+        const invalidTokens: string[] = [];
+        response.responses.forEach((resp, idx) => {
+          if (
+            resp.error &&
+            (resp.error.code === 'messaging/invalid-registration-token' ||
+              resp.error.code === 'messaging/registration-token-not-registered')
+          ) {
+            invalidTokens.push(tokens[idx]);
+          }
+        });
+        if (invalidTokens.length > 0) {
+          await this.removeDeviceTokens(notification.userId, invalidTokens);
+        }
+      }
+    } catch (error) {
+      this.logger.error(
+        `FCM send failed for user ${notification.userId}: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    }
+  }
+
+  /**
+   * Register a device token for push notifications
+   */
+  async registerDeviceToken(
+    userId: string,
+    token: string,
+    platform: 'android' | 'ios' | 'web',
+  ): Promise<void> {
+    const settingCategory = `device_tokens_${userId}`;
+
+    const existing = await this.prisma.tenant_settings.findFirst({
+      where: { setting_category: settingCategory },
+    });
+
+    const existingTokens = existing
+      ? ((existing.settings as Record<string, unknown>)?.tokens as Array<{
+          token: string;
+          platform: string;
+          registered_at: string;
+        }>) ?? []
+      : [];
+
+    // Avoid duplicates
+    const filtered = existingTokens.filter((t) => t.token !== token);
+    filtered.push({
+      token,
+      platform,
+      registered_at: new Date().toISOString(),
+    });
+
+    // Cap at 10 tokens per user (oldest removed first)
+    const cappedTokens = filtered.slice(-10);
+
+    if (existing) {
+      await this.prisma.tenant_settings.update({
+        where: { id: existing.id },
+        data: {
+          settings: { tokens: cappedTokens },
+          updated_at: new Date(),
+        },
+      });
+    } else {
+      // Use a placeholder tenant_id for cross-tenant token storage
+      const profile = await this.prisma.profiles.findUnique({
+        where: { id: userId },
+        select: { tenant_id: true },
+      });
+      await this.prisma.tenant_settings.create({
+        data: {
+          tenant_id: profile?.tenant_id ?? '00000000-0000-0000-0000-000000000000',
+          setting_category: settingCategory,
+          settings: { tokens: cappedTokens },
+        },
+      });
+    }
+
+    this.logger.log(`Device token registered for user ${userId} (${platform})`);
+  }
+
+  /**
+   * Unregister a device token
+   */
+  async unregisterDeviceToken(userId: string, token: string): Promise<void> {
+    await this.removeDeviceTokens(userId, [token]);
+    this.logger.log(`Device token unregistered for user ${userId}`);
+  }
+
+  /**
+   * Get all device tokens for a user
+   */
+  private async getDeviceTokens(userId: string): Promise<string[]> {
+    const record = await this.prisma.tenant_settings.findFirst({
+      where: { setting_category: `device_tokens_${userId}` },
+    });
+
+    if (!record) return [];
+
+    const tokens =
+      ((record.settings as Record<string, unknown>)?.tokens as Array<{
+        token: string;
+      }>) ?? [];
+    return tokens.map((t) => t.token);
+  }
+
+  /**
+   * Remove specific device tokens for a user
+   */
+  private async removeDeviceTokens(
+    userId: string,
+    tokensToRemove: string[],
+  ): Promise<void> {
+    const record = await this.prisma.tenant_settings.findFirst({
+      where: { setting_category: `device_tokens_${userId}` },
+    });
+
+    if (!record) return;
+
+    const removeSet = new Set(tokensToRemove);
+    const existingTokens =
+      ((record.settings as Record<string, unknown>)?.tokens as Array<{
+        token: string;
+        platform: string;
+        registered_at: string;
+      }>) ?? [];
+
+    const filtered = existingTokens.filter((t) => !removeSet.has(t.token));
+
+    await this.prisma.tenant_settings.update({
+      where: { id: record.id },
+      data: {
+        settings: { tokens: filtered },
+        updated_at: new Date(),
+      },
+    });
   }
 
   /**
@@ -157,10 +384,12 @@ export class NotificationService {
    */
   async getUserNotifications(
     userId: string,
+    tenantId: string,
     options: { limit?: number; unreadOnly?: boolean } = {},
   ): Promise<Notification[]> {
     const whereClause: Prisma.notificationsWhereInput = {
       recipient_id: userId,
+      tenant_id: tenantId,
     };
 
     if (options.unreadOnly) {
@@ -192,7 +421,17 @@ export class NotificationService {
   /**
    * Mark notification as read
    */
-  async markAsRead(notificationId: string, userId: string): Promise<void> {
+  async markAsRead(notificationId: string, userId: string, tenantId: string): Promise<void> {
+    // Verify notification belongs to this user and tenant
+    const existing = await this.prisma.notifications.findFirst({
+      where: { id: notificationId, recipient_id: userId, tenant_id: tenantId },
+    });
+    if (!existing) {
+      this.logger.warn(
+        `Notification ${notificationId} not found for user ${userId} in tenant ${tenantId}`,
+      );
+      return;
+    }
     await this.prisma.notifications.update({
       where: { id: notificationId },
       data: { status: 'read' },
@@ -205,12 +444,26 @@ export class NotificationService {
   /**
    * Mark all notifications as read for a user
    */
-  async markAllAsRead(userId: string): Promise<void> {
+  async markAllAsRead(userId: string, tenantId: string): Promise<void> {
     await this.prisma.notifications.updateMany({
-      where: { recipient_id: userId, status: { not: 'read' } },
+      where: { recipient_id: userId, tenant_id: tenantId, status: { not: 'read' } },
       data: { status: 'read' },
     });
     this.logger.log(`All notifications marked as read for user ${userId}`);
+  }
+
+  /**
+   * Get count of unread notifications for a user.
+   * Uses count() for efficiency instead of fetching full records.
+   */
+  async getUnreadCount(userId: string, tenantId: string): Promise<number> {
+    return this.prisma.notifications.count({
+      where: {
+        recipient_id: userId,
+        tenant_id: tenantId,
+        status: { not: 'read' },
+      },
+    });
   }
 
   /**
@@ -219,7 +472,18 @@ export class NotificationService {
   async deleteNotification(
     notificationId: string,
     userId: string,
+    tenantId: string,
   ): Promise<void> {
+    // Verify notification belongs to this user and tenant
+    const existing = await this.prisma.notifications.findFirst({
+      where: { id: notificationId, recipient_id: userId, tenant_id: tenantId },
+    });
+    if (!existing) {
+      this.logger.warn(
+        `Notification ${notificationId} not found for user ${userId} in tenant ${tenantId}`,
+      );
+      return;
+    }
     await this.prisma.notifications.delete({
       where: { id: notificationId },
     });
@@ -227,6 +491,71 @@ export class NotificationService {
   }
 
   // ========== Convenience Methods for Common Notifications ==========
+
+  /**
+   * Send bulk notifications
+   */
+  async createBulkNotifications(
+    notifications: Array<{
+      tenant_id: string;
+      user_id: string;
+      title: string;
+      message: string;
+      type?: 'info' | 'warning' | 'error' | 'success';
+      metadata?: Record<string, unknown>;
+    }>,
+  ): Promise<void> {
+    const promises = notifications.map((n) =>
+      this.sendNotification({
+        tenantId: n.tenant_id,
+        userId: n.user_id,
+        title: n.title,
+        message: n.message,
+        type: n.type || 'info',
+        channels: ['push'],
+        data: n.metadata,
+      }),
+    );
+    await Promise.allSettled(promises);
+  }
+
+  /**
+   * Fan-out grade release notifications to all students in an assessment
+   */
+  async fanOutGradeRelease(
+    tenantId: string,
+    assessmentId: string,
+    assessmentName: string,
+    courseName: string,
+    className: string,
+  ): Promise<number> {
+    const grades = await this.prisma.grades.findMany({
+      where: { assessment_id: assessmentId, tenant_id: tenantId },
+      select: { student_id: true },
+    });
+
+    if (!grades.length) return 0;
+
+    const notifications = grades.map((g) => ({
+      tenantId,
+      userId: g.student_id,
+      title: 'Grades Released',
+      message: `Grades for ${assessmentName} (${courseName || ''} - ${className || ''}) have been released. View your results now.`,
+      type: 'info' as const,
+      channels: ['push' as const],
+      data: {
+        assessment_id: assessmentId,
+        assessment_name: assessmentName,
+        course_name: courseName,
+        class_name: className,
+        type: 'grade_release',
+      },
+    }));
+
+    const promises = notifications.map((n) => this.sendNotification(n));
+    await Promise.allSettled(promises);
+    return grades.length;
+  }
 
   /**
    * Send grade posted notification

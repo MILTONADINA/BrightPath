@@ -1,6 +1,7 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException, ForbiddenException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
+import { createHash } from 'crypto';
 
 @Injectable()
 export class SecurityService {
@@ -14,10 +15,20 @@ export class SecurityService {
     return this.prisma.user_sessions.findMany({
       where: { user_id: userId, is_active: true },
       orderBy: { last_active_at: 'desc' },
+      take: 100,
     });
   }
 
-  async executeTerminateSession(sessionId: string) {
+  async executeTerminateSession(sessionId: string, userId?: string) {
+    // If userId is provided, verify the session belongs to the user
+    if (userId) {
+      const session = await this.prisma.user_sessions.findFirst({
+        where: { id: sessionId, user_id: userId },
+      });
+      if (!session) {
+        throw new NotFoundException('Session not found or does not belong to user');
+      }
+    }
     return this.prisma.user_sessions.update({
       where: { id: sessionId },
       data: { is_active: false, ended_at: new Date() },
@@ -87,6 +98,14 @@ export class SecurityService {
     };
   }
 
+  async getMFASecret(userId: string): Promise<string | null> {
+    const userMfa = await this.prisma.user_mfa.findFirst({
+      where: { user_id: userId, is_enabled: true },
+      select: { secret_encrypted: true },
+    });
+    return userMfa?.secret_encrypted ?? null;
+  }
+
   async enableMFA(userId: string, method: string, secret: string) {
     // Check if exists
     const existing = await this.prisma.user_mfa.findFirst({
@@ -128,6 +147,7 @@ export class SecurityService {
     return this.prisma.trusted_devices.findMany({
       where: { user_id: userId },
       orderBy: { last_used_at: 'desc' },
+      take: 100,
     });
   }
 
@@ -140,7 +160,16 @@ export class SecurityService {
     });
   }
 
-  async removeTrustedDevice(deviceId: string) {
+  async removeTrustedDevice(deviceId: string, userId?: string) {
+    // If userId is provided, verify the device belongs to the user
+    if (userId) {
+      const device = await this.prisma.trusted_devices.findFirst({
+        where: { id: deviceId, user_id: userId },
+      });
+      if (!device) {
+        throw new NotFoundException('Device not found or does not belong to user');
+      }
+    }
     return this.prisma.trusted_devices.delete({
       where: { id: deviceId },
     });
@@ -165,24 +194,46 @@ export class SecurityService {
   // ============================================
   // Backup Codes
   // ============================================
+  private hashBackupCode(code: string): string {
+    return createHash('sha256').update(code).digest('hex');
+  }
+
   async generateBackupCodes(userId: string, codes: string[]) {
     // Invalidate old codes
     await this.prisma.backup_codes.updateMany({
       where: { user_id: userId, is_used: false },
-      data: { is_used: true }, // Or delete?
+      data: { is_used: true },
     });
 
-    // Create new ones
+    // Create new ones with hashed codes
     const codePromises = codes.map((code) =>
       this.prisma.backup_codes.create({
         data: {
           user_id: userId,
-          code_hash: code, // Ideally hashed
+          code_hash: this.hashBackupCode(code),
           is_used: false,
         },
       }),
     );
     await Promise.all(codePromises);
+    // Return plaintext codes to user — they will not be retrievable again
     return codes;
+  }
+
+  async verifyBackupCode(userId: string, code: string): Promise<boolean> {
+    const hashedCode = this.hashBackupCode(code);
+    const backupCode = await this.prisma.backup_codes.findFirst({
+      where: { user_id: userId, code_hash: hashedCode, is_used: false },
+    });
+
+    if (!backupCode) return false;
+
+    // Mark as used
+    await this.prisma.backup_codes.update({
+      where: { id: backupCode.id },
+      data: { is_used: true },
+    });
+
+    return true;
   }
 }

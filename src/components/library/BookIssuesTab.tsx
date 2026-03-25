@@ -8,6 +8,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { format } from "date-fns";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { fetchLibraryTransactions, type LibraryTransactionWithDetails } from "@/lib/api/library";
+import { Box } from "@mui/material";
 
 export function BookIssuesTab() {
   const { profile } = useAuth();
@@ -34,9 +35,9 @@ export function BookIssuesTab() {
   if (isError) {
     return (
       <Card>
-        <CardContent className="pt-6">
+        <CardContent sx={{ pt: 3 }}>
           <Alert variant="destructive">
-            <ErrorIcon className="h-4 w-4" />
+            <ErrorIcon sx={{ height: 16, width: 16 }} />
             <AlertTitle>Error</AlertTitle>
             <AlertDescription>
               {error instanceof Error ? error.message : "Failed to load library transactions."}
@@ -50,8 +51,8 @@ export function BookIssuesTab() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <MenuBookIcon className="h-5 w-5" />
+        <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+          <MenuBookIcon sx={{ height: 20, width: 20 }} />
           Book Issues & Returns
         </CardTitle>
         <CardDescription>
@@ -60,15 +61,15 @@ export function BookIssuesTab() {
       </CardHeader>
       <CardContent>
         {isLoading ? (
-          <div className="text-center py-8 text-muted-foreground">
+          <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
             Loading transactions...
-          </div>
+          </Box>
         ) : !transactions || transactions.length === 0 ? (
-          <div className="text-center py-8 text-muted-foreground">
+          <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
             No book transactions found
-          </div>
+          </Box>
         ) : (
-          <div className="rounded-md border">
+          <Box sx={{ borderRadius: 1, border: 1, borderColor: 'divider' }}>
             <Table>
               <TableHeader>
                 <TableRow>
@@ -85,7 +86,7 @@ export function BookIssuesTab() {
               <TableBody>
                 {transactions.map((transaction: LibraryTransactionWithDetails) => (
                   <TableRow key={transaction.id}>
-                    <TableCell className="font-medium">
+                    <TableCell sx={{ fontWeight: 500 }}>
                       {transaction.library_books?.title || 'N/A'}
                     </TableCell>
                     <TableCell>{transaction.student_name}</TableCell>
@@ -106,12 +107,12 @@ export function BookIssuesTab() {
                         : '-'}
                     </TableCell>
                     <TableCell>{getStatusBadge(transaction.status)}</TableCell>
-                    <TableCell className="capitalize">{transaction.transaction_type}</TableCell>
+                    <TableCell sx={{ textTransform: 'capitalize' }}>{transaction.transaction_type}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>
             </Table>
-          </div>
+          </Box>
         )}
       </CardContent>
     </Card>

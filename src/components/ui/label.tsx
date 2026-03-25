@@ -1,27 +1,41 @@
 /**
  * Label Component
- * Migrated from Radix UI to MUI
+ * MUI-based implementation — replaces Radix UI label
  * Blueprint Compliance: MUI (Material UI)
  */
 
 import * as React from "react";
-import { cn } from "@/lib/utils";
+import FormLabel from "@mui/material/FormLabel";
 
-export const Label = React.forwardRef<HTMLLabelElement, React.LabelHTMLAttributes<HTMLLabelElement>>(
-  ({ className, children, ...props }, ref) => {
-    return (
-      <label
-        ref={ref}
-        className={cn(
-          "text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70",
-          className
-        )}
-        {...props}
-      >
-        {children}
-      </label>
-    );
-  }
+export type LabelProps = React.ComponentPropsWithoutRef<typeof FormLabel> & {
+  /** Native htmlFor — wired through MUI FormLabel's htmlFor */
+  htmlFor?: string;
+  className?: string;
+  children?: React.ReactNode;
+};
+
+export const Label = React.forwardRef<HTMLLabelElement, LabelProps>(
+  ({ className, sx, htmlFor, children, ...props }, ref) => (
+    <FormLabel
+      ref={ref}
+      htmlFor={htmlFor}
+      className={className}
+      sx={{
+        fontSize: "0.875rem",
+        fontWeight: 500,
+        lineHeight: 1,
+        color: "text.primary",
+        "&.Mui-disabled": {
+          cursor: "not-allowed",
+          opacity: 0.7,
+        },
+        ...sx,
+      }}
+      {...props}
+    >
+      {children}
+    </FormLabel>
+  ),
 );
 
 Label.displayName = "Label";

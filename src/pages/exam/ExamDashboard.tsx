@@ -17,6 +17,7 @@ import { format, isFuture, parseISO } from "date-fns";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Link } from "react-router-dom";
+import Box from "@mui/material/Box";
 
 export default function ExamDashboard() {
   const { data: assessments, isLoading, error } = useAssessments();
@@ -87,55 +88,55 @@ export default function ExamDashboard() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center min-h-[400px]">
-        <CircularProgress className="h-8 w-8 animate-spin text-primary" />
-      </div>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}>
+        <CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} />
+      </Box>
     );
   }
 
   if (error) {
     return (
-      <div className="space-y-6">
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
         <PageHeader
           title="Exam Officer Dashboard"
           description="Manage school-wide assessments and verification"
         />
         <Card className="border-destructive">
-          <CardContent className="pt-6">
-            <p className="text-destructive">Failed to load assessment data. Please try again.</p>
+          <CardContent sx={{ pt: 3 }}>
+            <Box component="p" sx={{ color: 'error.main' }}>Failed to load assessment data. Please try again.</Box>
           </CardContent>
         </Card>
-      </div>
+      </Box>
     );
   }
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader
         title="Exam Officer Dashboard"
         description="Manage school-wide assessments and verification"
       />
 
       {/* Stats Grid */}
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+      <Box sx={{ gridTemplateColumns: { lg: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
         {statCards.map((stat, index) => (
           <Card key={index}>
-            <CardHeader className="flex flex-row items-center justify-between pb-2">
-              <CardTitle className="text-sm font-medium text-muted-foreground">
+            <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', pb: 1 }}>
+              <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>
                 {stat.label}
               </CardTitle>
               <stat.icon className={`h-5 w-5 ${stat.color}`} />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{stat.value}</div>
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{stat.value}</Box>
             </CardContent>
           </Card>
         ))}
-      </div>
+      </Box>
 
       {/* Recent Assessments */}
       <Card>
-        <CardHeader className="flex flex-row items-center justify-between">
+        <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
           <CardTitle>Recent Assessments</CardTitle>
           <Button asChild variant="outline" size="sm">
             <Link to="/exam/assessments">View All</Link>
@@ -143,22 +144,20 @@ export default function ExamDashboard() {
         </CardHeader>
         <CardContent>
           {recentAssessments.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No assessments created yet.</p>
+            <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>No assessments created yet.</Box>
           ) : (
-            <div className="space-y-3">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
               {recentAssessments.map((assessment) => (
-                <div 
-                  key={assessment.id} 
-                  className="flex items-center justify-between p-3 border rounded-lg"
-                >
+                <Box 
+                  key={assessment.id} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 1.5, border: 1, borderColor: 'divider', borderRadius: '8px' }}>
                   <div>
-                    <p className="font-medium">{assessment.name}</p>
-                    <p className="text-sm text-muted-foreground">
+                    <Box component="p" sx={{ fontWeight: 500 }}>{assessment.name}</Box>
+                    <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                       {assessment.courses?.name || 'Unknown Course'} • 
                       {assessment.class_sections?.name || 'Unknown Class'}
-                    </p>
+                    </Box>
                   </div>
-                  <div className="flex items-center gap-2">
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                     <Badge 
                       variant={
                         assessment.status === 'verified' || assessment.status === 'published' 
@@ -170,13 +169,13 @@ export default function ExamDashboard() {
                     >
                       {assessment.status || 'draft'}
                     </Badge>
-                    <span className="text-sm text-muted-foreground">
+                    <Box component="span" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                       {assessment.date ? format(parseISO(assessment.date), 'MMM d, yyyy') : 'No date'}
-                    </span>
-                  </div>
-                </div>
+                    </Box>
+                  </Box>
+                </Box>
               ))}
-            </div>
+            </Box>
           )}
         </CardContent>
       </Card>
@@ -187,11 +186,11 @@ export default function ExamDashboard() {
           <CardTitle>Assessment Coverage</CardTitle>
         </CardHeader>
         <CardContent>
-          <p className="text-sm text-muted-foreground mb-4">
+          <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', mb: 2 }}>
             Assessment coverage by subject and class
-          </p>
+          </Box>
           {assessments && assessments.length > 0 ? (
-            <div className="grid gap-2 md:grid-cols-3">
+            <Box sx={{ gridTemplateColumns: { md: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 1 }}>
               {/* Group by course */}
               {Object.entries(
                 assessments.reduce((acc: Record<string, number>, a) => {
@@ -200,19 +199,19 @@ export default function ExamDashboard() {
                   return acc;
                 }, {})
               ).slice(0, 6).map(([course, count]) => (
-                <div key={course} className="flex items-center justify-between p-2 border rounded">
-                  <span className="text-sm font-medium">{course}</span>
+                <Box key={course} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 1, border: 1, borderColor: 'divider', borderRadius: 1 }}>
+                  <Box component="span" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>{course}</Box>
                   <Badge variant="outline">{count as number}</Badge>
-                </div>
+                </Box>
               ))}
-            </div>
+            </Box>
           ) : (
-            <p className="text-sm text-muted-foreground">
+            <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
               No assessments available to show coverage.
-            </p>
+            </Box>
           )}
         </CardContent>
       </Card>
-    </div>
+    </Box>
   );
 }

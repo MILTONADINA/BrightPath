@@ -6,6 +6,7 @@ import WarningIcon from "@mui/icons-material/Warning";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
 import { PlanInstance } from "@/types/common";
+import { Box } from "@mui/material";
 
 interface UsageTrackingCardProps {
   planInstance?: PlanInstance;
@@ -67,70 +68,70 @@ export function UsageTrackingCard({ planInstance: _planInstance }: UsageTracking
           Monitor resource consumption and overages
         </CardDescription>
       </CardHeader>
-      <CardContent className="space-y-6">
+      <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
         {usageMetrics.map((metric) => {
           const percentage = getUsagePercentage(metric.current, metric.limit);
           const status = getUsageStatus(metric.current, metric.limit);
           const Icon = metric.icon;
 
           return (
-            <div key={metric.name} className="space-y-2">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <Icon className="h-4 w-4 text-muted-foreground" />
-                  <span className="font-medium">{metric.name}</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <span className="text-sm text-muted-foreground">
+            <Box key={metric.name} sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                  <Icon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
+                  <Box component="span" sx={{ fontWeight: 500 }}>{metric.name}</Box>
+                </Box>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                  <Box component="span" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                     {metric.current.toLocaleString()} / {metric.limit.toLocaleString()} {metric.unit}
-                  </span>
-                  <Badge variant={status.color} className="text-xs">
+                  </Box>
+                  <Badge variant={status.color} sx={{ fontSize: '0.75rem' }}>
                     {status.label}
                   </Badge>
-                </div>
-              </div>
-              <Progress value={percentage} className="h-2" />
+                </Box>
+              </Box>
+              <Progress value={percentage} sx={{ height: 8 }} />
               {percentage >= 100 && (
-                <div className="flex items-center gap-2 text-sm text-destructive">
-                  <WarningIcon className="h-4 w-4" />
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, fontSize: '0.875rem', color: 'error.main' }}>
+                  <WarningIcon sx={{ height: 16, width: 16 }} />
                   <span>
                     Overage charges may apply. Consider upgrading your plan.
                   </span>
-                </div>
+                </Box>
               )}
-            </div>
+            </Box>
           );
         })}
 
         {/* Summary */}
-        <div className="border-t pt-4 space-y-2">
-          <h4 className="text-sm font-medium">Usage Summary</h4>
-          <div className="grid grid-cols-2 gap-4 text-sm">
+        <Box sx={{ borderTop: 1, borderColor: 'divider', pt: 2, display: 'flex', flexDirection: 'column', gap: 1 }}>
+          <Box component="h4" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Usage Summary</Box>
+          <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 2, fontSize: '0.875rem' }}>
             <div>
-              <p className="text-muted-foreground">Billing Cycle</p>
-              <p className="font-medium">Dec 1 - Dec 31, 2024</p>
+              <Box component="p" sx={{ color: 'text.secondary' }}>Billing Cycle</Box>
+              <Box component="p" sx={{ fontWeight: 500 }}>Dec 1 - Dec 31, 2024</Box>
             </div>
             <div>
-              <p className="text-muted-foreground">Projected Overage</p>
-              <p className="font-medium text-green-600">
+              <Box component="p" sx={{ color: 'text.secondary' }}>Projected Overage</Box>
+              <Box component="p" sx={{ fontWeight: 500, color: 'success.main' }}>
                 {new Intl.NumberFormat("en-KE", {
                   style: "currency",
                   currency: "KES",
                 }).format(0)}
-              </p>
+              </Box>
             </div>
-          </div>
-        </div>
+          </Box>
+        </Box>
 
         {/* Overage Pricing */}
-        <div className="bg-muted p-4 rounded-lg space-y-2">
-          <h4 className="text-sm font-medium">Overage Pricing</h4>
-          <ul className="text-sm text-muted-foreground space-y-1">
+        <Box sx={{ bgcolor: 'grey.100', p: 2, borderRadius: 2, display: 'flex', flexDirection: 'column', gap: 1 }}>
+          <Box component="h4" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Overage Pricing</Box>
+          <Box component="ul" sx={{ fontSize: '0.875rem', color: 'text.secondary', display: 'flex', flexDirection: 'column', gap: 0.5 }}>
             <li>• Additional users: KES 100 per user/month</li>
             <li>• Extra storage: KES 50 per GB/month</li>
             <li>• API calls: KES 5 per 1,000 calls</li>
-          </ul>
-        </div>
+          </Box>
+        </Box>
       </CardContent>
     </Card>
   );

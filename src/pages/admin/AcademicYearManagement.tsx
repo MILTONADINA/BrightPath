@@ -42,6 +42,7 @@ import {
 import { format } from "date-fns";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 export default function AcademicYearManagement() {
   const { t } = useTranslation('pages');
@@ -73,9 +74,9 @@ export default function AcademicYearManagement() {
 
   if (yearsLoading || termsLoading) {
     return (
-      <div className="flex items-center justify-center min-h-[400px]">
-        <CircularProgress className="h-8 w-8 animate-spin text-primary" />
-      </div>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}>
+        <CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} />
+      </Box>
     );
   }
 
@@ -83,61 +84,61 @@ export default function AcademicYearManagement() {
   const currentTerm = terms.find((t: Term) => t.is_current);
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <PageHeader
           title="Academic Year Management"
           description="Configure academic years and terms"
         />
         <Button onClick={() => setShowCreateDialog(true)} aria-label="Add new academic year">
-          <AddIcon className="h-4 w-4 mr-2" />
+          <AddIcon sx={{ height: 16, width: 16, mr: 1 }} />
           Add Year
         </Button>
-      </div>
+      </Box>
 
       {/* Stats */}
-      <div className="grid gap-4 md:grid-cols-4">
+      <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Years</CardTitle>
-            <CalendarTodayIcon className="h-4 w-4 text-blue-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Years</CardTitle>
+            <CalendarTodayIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{academicYears.length}</div>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{academicYears.length}</Box>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Current Year</CardTitle>
-            <SchoolIcon className="h-4 w-4 text-green-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Current Year</CardTitle>
+            <SchoolIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-green-600">
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>
               {currentYear?.name || "Not Set"}
-            </div>
+            </Box>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Terms</CardTitle>
-            <CalendarTodayIcon className="h-4 w-4 text-purple-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Terms</CardTitle>
+            <CalendarTodayIcon sx={{ height: 16, width: 16, color: 'secondary.main' }} />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{terms.length}</div>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{terms.length}</Box>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Current Term</CardTitle>
-            <CalendarTodayIcon className="h-4 w-4 text-orange-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Current Term</CardTitle>
+            <CalendarTodayIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-orange-600">
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'orange.600' }}>
               {currentTerm?.name || "Not Set"}
-            </div>
+            </Box>
           </CardContent>
         </Card>
-      </div>
+      </Box>
 
       {/* Academic Years Table */}
       <Card>
@@ -153,26 +154,26 @@ export default function AcademicYearManagement() {
                   <TableHead>Year Name</TableHead>
                   <TableHead>Start Date</TableHead>
                   <TableHead>End Date</TableHead>
-                  <TableHead className="text-center">Terms</TableHead>
-                  <TableHead className="text-center">Status</TableHead>
+                  <TableHead sx={{ textAlign: 'center' }}>Terms</TableHead>
+                  <TableHead sx={{ textAlign: 'center' }}>Status</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {academicYears.map((year: AcademicYear) => (
                   <TableRow key={year.id}>
-                    <TableCell className="font-medium">{year.name}</TableCell>
+                    <TableCell sx={{ fontWeight: 500 }}>{year.name}</TableCell>
                     <TableCell>
                       {format(new Date(year.start_date), "MMM d, yyyy")}
                     </TableCell>
                     <TableCell>
                       {format(new Date(year.end_date), "MMM d, yyyy")}
                     </TableCell>
-                    <TableCell className="text-center">
+                    <TableCell sx={{ textAlign: 'center' }}>
                       {terms.filter((t: Term) => t.academic_year_id === year.id).length}
                     </TableCell>
-                    <TableCell className="text-center">
+                    <TableCell sx={{ textAlign: 'center' }}>
                       {year.is_current ? (
-                        <Badge className="bg-green-100 text-green-800">Current</Badge>
+                        <Badge sx={{ bgcolor: 'success.light', color: 'success.main' }}>Current</Badge>
                       ) : (
                         <Badge variant="outline">Inactive</Badge>
                       )}
@@ -199,8 +200,8 @@ export default function AcademicYearManagement() {
           <DialogHeader>
             <DialogTitle>Add Academic Year</DialogTitle>
           </DialogHeader>
-          <div className="space-y-4">
-            <div className="space-y-2">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="name">Year Name</Label>
               <Input
                 id="name"
@@ -208,9 +209,9 @@ export default function AcademicYearManagement() {
                 onChange={(e) => setNewYear({ ...newYear, name: e.target.value })}
                 placeholder="e.g., 2024-2025"
               />
-            </div>
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
+            </Box>
+            <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="start_date">Start Date</Label>
                 <Input
                   id="start_date"
@@ -218,8 +219,8 @@ export default function AcademicYearManagement() {
                   value={newYear.start_date}
                   onChange={(e) => setNewYear({ ...newYear, start_date: e.target.value })}
                 />
-              </div>
-              <div className="space-y-2">
+              </Box>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="end_date">End Date</Label>
                 <Input
                   id="end_date"
@@ -227,9 +228,9 @@ export default function AcademicYearManagement() {
                   value={newYear.end_date}
                   onChange={(e) => setNewYear({ ...newYear, end_date: e.target.value })}
                 />
-              </div>
-            </div>
-            <div className="flex items-center space-x-2">
+              </Box>
+            </Box>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
               <Checkbox
                 id="is_current"
                 checked={newYear.is_current}
@@ -238,8 +239,8 @@ export default function AcademicYearManagement() {
                 }
               />
               <Label htmlFor="is_current">Set as current academic year</Label>
-            </div>
-          </div>
+            </Box>
+          </Box>
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowCreateDialog(false)} aria-label="Cancel addition">
               Cancel
@@ -256,6 +257,6 @@ export default function AcademicYearManagement() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </Box>
   );
 }

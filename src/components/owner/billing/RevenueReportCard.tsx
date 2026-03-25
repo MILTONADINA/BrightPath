@@ -6,6 +6,7 @@ import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from "recharts";
 import { BillingInvoice } from "@/types/common";
+import { Box } from "@mui/material";
 
 export function RevenueReportCard({ invoices }: { invoices: BillingInvoice[] }) {
   // Monthly Revenue Trend (last 12 months)
@@ -58,68 +59,68 @@ export function RevenueReportCard({ invoices }: { invoices: BillingInvoice[] }) 
         <CardDescription>Detailed revenue metrics and trends</CardDescription>
       </CardHeader>
 
-      <CardContent className="space-y-6">
+      <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
         {/* Key Metrics */}
-        <div className="grid gap-4 md:grid-cols-4">
+        <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { md: 'repeat(4, 1fr)' } }}>
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">MRR</CardTitle>
-              <AttachMoneyIcon className="h-4 w-4 text-muted-foreground" />
+            <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+              <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>MRR</CardTitle>
+              <AttachMoneyIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">KES {currentMonthRevenue.toLocaleString()}</div>
-              <p className={`text-xs ${mrrGrowth >= 0 ? "text-green-600" : "text-red-600"}`}>
-                <TrendingUpIcon className="inline h-3 w-3" />{" "}
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>KES {currentMonthRevenue.toLocaleString()}</Box>
+              <Box component="p" sx={{ fontSize: '0.75rem', color: mrrGrowth >= 0 ? 'success.main' : 'error.main' }}>
+                <TrendingUpIcon sx={{ display: 'inline', height: 12, width: 12 }} />{" "}
                 {mrrGrowth >= 0 ? "+" : ""}
                 {mrrGrowth.toFixed(1)}% from last month
-              </p>
+              </Box>
             </CardContent>
           </Card>
 
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Total Revenue</CardTitle>
-              <AttachMoneyIcon className="h-4 w-4 text-muted-foreground" />
+            <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+              <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Revenue</CardTitle>
+              <AttachMoneyIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">KES {totalCollected.toLocaleString()}</div>
-              <p className="text-xs text-muted-foreground">All time collected</p>
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>KES {totalCollected.toLocaleString()}</Box>
+              <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>All time collected</Box>
             </CardContent>
           </Card>
 
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Collection Rate</CardTitle>
-              <GpsFixedIcon className="h-4 w-4 text-muted-foreground" />
+            <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+              <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Collection Rate</CardTitle>
+              <GpsFixedIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{collectionRate.toFixed(1)}%</div>
-              <p className="text-xs text-muted-foreground">
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{collectionRate.toFixed(1)}%</Box>
+              <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                 KES {totalCollected.toLocaleString()} / KES {totalInvoiced.toLocaleString()}
-              </p>
+              </Box>
             </CardContent>
           </Card>
 
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Avg Collection Time</CardTitle>
-              <AccessTimeIcon className="h-4 w-4 text-muted-foreground" />
+            <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+              <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Avg Collection Time</CardTitle>
+              <AccessTimeIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{avgCollectionTime.toFixed(0)} days</div>
-              <p className="text-xs text-muted-foreground">From invoice to payment</p>
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{avgCollectionTime.toFixed(0)} days</Box>
+              <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>From invoice to payment</Box>
             </CardContent>
           </Card>
-        </div>
+        </Box>
 
         {/* Charts */}
-        <Tabs defaultValue="trend" className="w-full">
+        <Tabs defaultValue="trend" sx={{ width: '100%' }}>
           <TabsList>
             <TabsTrigger value="trend">Revenue Trend</TabsTrigger>
             <TabsTrigger value="volume">Invoice Volume</TabsTrigger>
           </TabsList>
 
-          <TabsContent value="trend" className="space-y-4">
+          <TabsContent value="trend" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             <ResponsiveContainer width="100%" height={300}>
               <LineChart data={monthlyRevenue}>
                 <CartesianGrid strokeDasharray="3 3" />
@@ -138,7 +139,7 @@ export function RevenueReportCard({ invoices }: { invoices: BillingInvoice[] }) 
             </ResponsiveContainer>
           </TabsContent>
 
-          <TabsContent value="volume" className="space-y-4">
+          <TabsContent value="volume" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             <ResponsiveContainer width="100%" height={300}>
               <BarChart data={monthlyRevenue}>
                 <CartesianGrid strokeDasharray="3 3" />

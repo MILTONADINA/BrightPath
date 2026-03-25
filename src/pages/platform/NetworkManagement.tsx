@@ -14,6 +14,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { useNavigate } from "react-router-dom";
 import { Badge } from "@/components/ui/badge";
 import { fetchNetworks } from "@/lib/api/platform";
+import Box from "@mui/material/Box";
 
 export default function NetworkManagement() {
   const navigate = useNavigate();
@@ -24,49 +25,49 @@ export default function NetworkManagement() {
   });
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <div>
-          <h1 className="text-3xl font-bold">Network Management</h1>
-          <p className="text-muted-foreground">Manage group networks and institutions</p>
+          <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Network Management</Box>
+          <Box component="p" sx={{ color: 'text.secondary' }}>Manage group networks and institutions</Box>
         </div>
         <Button onClick={() => navigate("/platform/networks/create")}>
-          <AddIcon className="mr-2 h-4 w-4" />
+          <AddIcon sx={{ mr: 1, height: 16, width: 16 }} />
           Create Network
         </Button>
-      </div>
+      </Box>
 
       {/* Networks Grid */}
-      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+      <Box sx={{ gridTemplateColumns: { lg: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 3 }}>
         {networks?.map((network) => (
-          <Card key={network.id} className="cursor-pointer hover:border-primary transition-colors">
+          <Card key={network.id} className="hover:border-primary" sx={{ cursor: 'pointer', transition: 'color 150ms, background-color 150ms' }}>
             <CardHeader>
-              <div className="flex items-center justify-between">
-                <BusinessIcon className="h-8 w-8 text-primary" />
+              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                <BusinessIcon sx={{ height: 32, width: 32, color: 'primary.main' }} />
                 <Badge variant="outline">Active</Badge>
-              </div>
-              <CardTitle className="mt-4">{network.name}</CardTitle>
+              </Box>
+              <CardTitle sx={{ mt: 2 }}>{network.name}</CardTitle>
               <CardDescription>Network ID: {network.id}</CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="space-y-2">
-                <div className="flex items-center justify-between text-sm">
-                  <span className="text-muted-foreground flex items-center">
-                    <PeopleIcon className="mr-2 h-4 w-4" />
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '0.875rem' }}>
+                  <Box component="span" sx={{ color: 'text.secondary', display: 'flex', alignItems: 'center' }}>
+                    <PeopleIcon sx={{ mr: 1, height: 16, width: 16 }} />
                     Institutions
-                  </span>
-                  <span className="font-medium">0</span>
-                </div>
-                <div className="flex items-center justify-between text-sm">
-                  <span className="text-muted-foreground flex items-center">
-                    <AttachMoneyIcon className="mr-2 h-4 w-4" />
+                  </Box>
+                  <Box component="span" sx={{ fontWeight: 500 }}>0</Box>
+                </Box>
+                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '0.875rem' }}>
+                  <Box component="span" sx={{ color: 'text.secondary', display: 'flex', alignItems: 'center' }}>
+                    <AttachMoneyIcon sx={{ mr: 1, height: 16, width: 16 }} />
                     Total Revenue
-                  </span>
-                  <span className="font-medium">$0</span>
-                </div>
-              </div>
+                  </Box>
+                  <Box component="span" sx={{ fontWeight: 500 }}>$0</Box>
+                </Box>
+              </Box>
               <Button
-                className="w-full mt-4"
+                sx={{ width: '100%', mt: 2 }}
                 variant="outline"
                 onClick={() => navigate(`/platform/networks/${network.id}`)}
               >
@@ -75,22 +76,22 @@ export default function NetworkManagement() {
             </CardContent>
           </Card>
         ))}
-      </div>
+      </Box>
 
       {/* Empty State */}
       {!isLoading && networks?.length === 0 && (
         <Card>
-          <CardContent className="flex flex-col items-center justify-center py-12">
-            <BusinessIcon className="h-12 w-12 text-muted-foreground mb-4" />
-            <h3 className="text-lg font-semibold mb-2">No networks yet</h3>
-            <p className="text-muted-foreground mb-4">Create your first network to get started</p>
+          <CardContent sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', py: 6 }}>
+            <BusinessIcon sx={{ height: 48, width: 48, color: 'text.secondary', mb: 2 }} />
+            <Box component="h3" sx={{ fontSize: '1.125rem', fontWeight: 600, mb: 1 }}>No networks yet</Box>
+            <Box component="p" sx={{ color: 'text.secondary', mb: 2 }}>Create your first network to get started</Box>
             <Button onClick={() => navigate("/platform/networks/create")}>
-              <AddIcon className="mr-2 h-4 w-4" />
+              <AddIcon sx={{ mr: 1, height: 16, width: 16 }} />
               Create Network
             </Button>
           </CardContent>
         </Card>
       )}
-    </div>
+    </Box>
   );
 }

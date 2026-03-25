@@ -8,32 +8,33 @@ import { Input } from "@/components/ui/input";
 import MessagesTable from "@/components/communication/MessagesTable";
 import ComposeMessageDialog from "@/components/communication/ComposeMessageDialog";
 import MessageStats from "@/components/communication/MessageStats";
+import Box from "@mui/material/Box";
 
 export default function MessagingCenter() {
   const [searchQuery, setSearchQuery] = useState("");
 
   return (
-    <div className="container mx-auto p-6 space-y-6">
-      <div className="flex items-center justify-between">
+    <Box sx={{ maxWidth: 'lg', mx: 'auto', px: 2, p: 3, display: 'flex', flexDirection: 'column', gap: 3 }}>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <div>
-          <h1 className="text-3xl font-bold">Messaging & Communication</h1>
-          <p className="text-muted-foreground">
+          <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Messaging & Communication</Box>
+          <Box component="p" sx={{ color: 'text.secondary' }}>
             Send messages, announcements, and communicate with students and staff
-          </p>
+          </Box>
         </div>
         <ComposeMessageDialog />
-      </div>
+      </Box>
 
       <MessageStats />
 
-      <Tabs defaultValue="inbox" className="space-y-4">
+      <Tabs defaultValue="inbox" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
         <TabsList>
-          <TabsTrigger value="inbox" className="gap-2">
-            <Inbox className="h-4 w-4" />
+          <TabsTrigger value="inbox" sx={{ gap: 1 }}>
+            <Inbox sx={{ height: 16, width: 16 }} />
             Inbox
           </TabsTrigger>
-          <TabsTrigger value="sent" className="gap-2">
-            <SendIcon className="h-4 w-4" />
+          <TabsTrigger value="sent" sx={{ gap: 1 }}>
+            <SendIcon sx={{ height: 16, width: 16 }} />
             Sent
           </TabsTrigger>
         </TabsList>
@@ -41,26 +42,26 @@ export default function MessagingCenter() {
         <Card>
           <CardHeader>
             <CardTitle>Search Messages</CardTitle>
-            <div className="relative">
-              <SearchIcon className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <Box sx={{ position: 'relative' }}>
+              <SearchIcon className="top-1/2 transform -translate-y-1/2" sx={{ position: 'absolute', left: 12, height: 16, width: 16, color: 'text.secondary' }} />
               <Input
                 placeholder="Search by subject, sender, or recipient..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-10"
+                sx={{ pl: 5 }}
               />
-            </div>
+            </Box>
           </CardHeader>
           <CardContent>
-            <TabsContent value="inbox" className="mt-0">
+            <TabsContent value="inbox" sx={{ mt: 0 }}>
               <MessagesTable searchQuery={searchQuery} messageType="inbox" />
             </TabsContent>
-            <TabsContent value="sent" className="mt-0">
+            <TabsContent value="sent" sx={{ mt: 0 }}>
               <MessagesTable searchQuery={searchQuery} messageType="sent" />
             </TabsContent>
           </CardContent>
         </Card>
       </Tabs>
-    </div>
+    </Box>
   );
 }

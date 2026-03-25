@@ -6,6 +6,7 @@ import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { format } from "date-fns";
+import { Box } from "@mui/material";
 
 type PlanInstance = {
   id: string;
@@ -44,89 +45,89 @@ export function SubscriptionPlanCard({ plan }: { plan: PlanInstance }) {
   return (
     <Card>
       <CardHeader>
-        <div className="flex items-start justify-between">
+        <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between' }}>
           <div>
             <CardTitle>{plan.template_snapshot.name}</CardTitle>
             <CardDescription>Current subscription plan</CardDescription>
           </div>
           <Badge variant={getStatusColor(plan.status)}>{plan.status}</Badge>
-        </div>
+        </Box>
       </CardHeader>
 
-      <CardContent className="space-y-6">
+      <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
         {/* Pricing */}
-        <div className="flex items-baseline gap-2">
-          <div className="text-3xl font-bold">
+        <Box sx={{ display: 'flex', alignItems: 'baseline', gap: 1 }}>
+          <Box sx={{ fontSize: '1.875rem', fontWeight: 700 }}>
             KES {plan.cadence === "monthly" ? plan.monthly_price.toLocaleString() : plan.annual_price.toLocaleString()}
-          </div>
-          <div className="text-muted-foreground">/ {plan.cadence}</div>
-        </div>
+          </Box>
+          <Box sx={{ color: 'text.secondary' }}>/ {plan.cadence}</Box>
+        </Box>
 
         {/* Billing Info */}
-        <div className="space-y-2">
-          <div className="flex items-center gap-2 text-sm">
-            <CalendarTodayIcon className="h-4 w-4 text-muted-foreground" />
-            <span className="text-muted-foreground">Started:</span>
-            <span className="font-medium">{format(new Date(plan.effective_date), "MMM dd, yyyy")}</span>
-          </div>
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, fontSize: '0.875rem' }}>
+            <CalendarTodayIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
+            <Box component="span" sx={{ color: 'text.secondary' }}>Started:</Box>
+            <Box component="span" sx={{ fontWeight: 500 }}>{format(new Date(plan.effective_date), "MMM dd, yyyy")}</Box>
+          </Box>
           {plan.end_date && (
-            <div className="flex items-center gap-2 text-sm">
-              <CalendarTodayIcon className="h-4 w-4 text-muted-foreground" />
-              <span className="text-muted-foreground">Ends:</span>
-              <span className="font-medium">{format(new Date(plan.end_date), "MMM dd, yyyy")}</span>
-            </div>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, fontSize: '0.875rem' }}>
+              <CalendarTodayIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
+              <Box component="span" sx={{ color: 'text.secondary' }}>Ends:</Box>
+              <Box component="span" sx={{ fontWeight: 500 }}>{format(new Date(plan.end_date), "MMM dd, yyyy")}</Box>
+            </Box>
           )}
-          <div className="flex items-center gap-2 text-sm">
-            <CreditCardIcon className="h-4 w-4 text-muted-foreground" />
-            <span className="text-muted-foreground">Billing:</span>
-            <span className="font-medium capitalize">{plan.cadence}</span>
-          </div>
-        </div>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, fontSize: '0.875rem' }}>
+            <CreditCardIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
+            <Box component="span" sx={{ color: 'text.secondary' }}>Billing:</Box>
+            <Box component="span" sx={{ fontWeight: 500, textTransform: 'capitalize' }}>{plan.cadence}</Box>
+          </Box>
+        </Box>
 
         {/* Features */}
         <div>
-          <h4 className="font-medium mb-3">Plan Features</h4>
-          <div className="space-y-2">
+          <Box component="h4" sx={{ fontWeight: 500, mb: 1.5 }}>Plan Features</Box>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             {Object.entries(features).map(([key, value]) => (
-              <div key={key} className="flex items-center gap-2 text-sm">
-                <CheckCircleIcon className="h-4 w-4 text-green-600" />
+              <Box key={key} sx={{ display: 'flex', alignItems: 'center', gap: 1, fontSize: '0.875rem' }}>
+                <CheckCircleIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
                 <span>{key.replace(/_/g, " ")}</span>
                 {typeof value === "boolean" && value ? (
-                  <Badge variant="outline" className="ml-auto">Enabled</Badge>
+                  <Badge variant="outline" sx={{ ml: 'auto' }}>Enabled</Badge>
                 ) : typeof value === "number" || typeof value === "string" ? (
-                  <Badge variant="outline" className="ml-auto">{value}</Badge>
+                  <Badge variant="outline" sx={{ ml: 'auto' }}>{value}</Badge>
                 ) : null}
-              </div>
+              </Box>
             ))}
-          </div>
+          </Box>
         </div>
 
         {/* Parameters */}
         {Object.keys(parameters).length > 0 && (
           <div>
-            <h4 className="font-medium mb-3">Usage Limits</h4>
-            <div className="space-y-2">
+            <Box component="h4" sx={{ fontWeight: 500, mb: 1.5 }}>Usage Limits</Box>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               {Object.entries(parameters).map(([key, value]) => (
-                <div key={key} className="flex items-center gap-2 text-sm">
-                  <TrendingUpIcon className="h-4 w-4 text-muted-foreground" />
+                <Box key={key} sx={{ display: 'flex', alignItems: 'center', gap: 1, fontSize: '0.875rem' }}>
+                  <TrendingUpIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
                   <span>{key.replace(/_/g, " ")}</span>
-                  <Badge variant="secondary" className="ml-auto">
+                  <Badge variant="secondary" sx={{ ml: 'auto' }}>
                     {typeof value === "object" && value !== null && 'limit' in value 
                       ? value.limit || "Unlimited" 
                       : String(value)}
                   </Badge>
-                </div>
+                </Box>
               ))}
-            </div>
+            </Box>
           </div>
         )}
 
         {/* Actions */}
-        <div className="pt-4 border-t">
-          <Button variant="outline" className="w-full">
+        <Box sx={{ pt: 2, borderTop: 1, borderColor: 'divider' }}>
+          <Button variant="outline" sx={{ width: '100%' }}>
             View Plan Details
           </Button>
-        </div>
+        </Box>
       </CardContent>
     </Card>
   );

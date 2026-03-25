@@ -9,14 +9,31 @@ import {
   Query,
   UseGuards,
   Req,
+  ParseUUIDPipe,
 } from '@nestjs/common';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiResponse,
+  ApiParam,
+  ApiBearerAuth,
+} from '@nestjs/swagger';
 import { Request } from 'express';
 import { LabService } from './lab.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
-import { Prisma } from '@prisma/client';
+import {
+  CreateEquipmentDto,
+  UpdateEquipmentDto,
+  UpdateEquipmentStatusDto,
+  CreateMaintenanceDto,
+  CreateChemicalDto,
+  UpdateChemicalDto,
+} from './dto/lab.dto';
 
+@ApiTags('Lab')
+@ApiBearerAuth('supabase-jwt')
 @Controller('lab')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class LabController {
@@ -26,8 +43,10 @@ export class LabController {
 
   @Post('equipment')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  @ApiOperation({ summary: 'Create lab equipment' })
+  @ApiResponse({ status: 201, description: 'Equipment created' })
   createEquipment(
-    @Body() data: Prisma.lab_equipmentUncheckedCreateInput,
+    @Body() data: CreateEquipmentDto,
     @Req() req: Request,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
@@ -39,6 +58,8 @@ export class LabController {
 
   @Get('equipment')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
+  @ApiOperation({ summary: 'List lab equipment' })
+  @ApiResponse({ status: 200, description: 'List of equipment' })
   findAllEquipment(
     @Req() req: Request,
     @Query('search') search?: string,
@@ -57,16 +78,22 @@ export class LabController {
 
   @Get('equipment/:id')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
-  findEquipment(@Param('id') id: string, @Req() req: Request) {
+  @ApiOperation({ summary: 'Get equipment by ID' })
+  @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
+  @ApiResponse({ status: 200, description: 'Equipment details' })
+  findEquipment(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.labService.findEquipmentById(id, tenantId);
   }
 
   @Patch('equipment/:id')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  @ApiOperation({ summary: 'Update lab equipment' })
+  @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
+  @ApiResponse({ status: 200, description: 'Equipment updated' })
   updateEquipment(
-    @Param('id') id: string,
-    @Body() data: Prisma.lab_equipmentUncheckedUpdateInput,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() data: UpdateEquipmentDto,
     @Req() req: Request,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
@@ -75,18 +102,24 @@ export class LabController {
 
   @Patch('equipment/:id/status')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
+  @ApiOperation({ summary: 'Update equipment status' })
+  @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
+  @ApiResponse({ status: 200, description: 'Equipment status updated' })
   updateEquipmentStatus(
-    @Param('id') id: string,
-    @Body('status') status: string,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() data: UpdateEquipmentStatusDto,
     @Req() req: Request,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.labService.updateEquipmentStatus(id, tenantId, status);
+    return this.labService.updateEquipmentStatus(id, tenantId, data.status);
   }
 
   @Delete('equipment/:id')
   @Roles(UserRole.ADMIN)
-  deleteEquipment(@Param('id') id: string, @Req() req: Request) {
+  @ApiOperation({ summary: 'Delete lab equipment' })
+  @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
+  @ApiResponse({ status: 200, description: 'Equipment deleted' })
+  deleteEquipment(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.labService.deleteEquipment(id, tenantId);
   }
@@ -95,8 +128,10 @@ export class LabController {
 
   @Post('maintenance')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
+  @ApiOperation({ summary: 'Create a maintenance record' })
+  @ApiResponse({ status: 201, description: 'Maintenance record created' })
   createMaintenance(
-    @Body() data: Prisma.lab_maintenanceUncheckedCreateInput,
+    @Body() data: CreateMaintenanceDto,
     @Req() req: Request,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
@@ -108,6 +143,8 @@ export class LabController {
 
   @Get('maintenance')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
+  @ApiOperation({ summary: 'List maintenance records' })
+  @ApiResponse({ status: 200, description: 'List of maintenance records' })
   findAllMaintenance(
     @Req() req: Request,
     @Query('equipmentId') equipmentId?: string,
@@ -124,7 +161,10 @@ export class LabController {
 
   @Post('maintenance/:id/complete')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
-  completeMaintenance(@Param('id') id: string, @Req() req: Request) {
+  @ApiOperation({ summary: 'Complete a maintenance record' })
+  @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
+  @ApiResponse({ status: 200, description: 'Maintenance completed' })
+  completeMaintenance(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.labService.completeMaintenance(id, tenantId);
   }
@@ -133,8 +173,10 @@ export class LabController {
 
   @Post('chemicals')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  @ApiOperation({ summary: 'Add a chemical to inventory' })
+  @ApiResponse({ status: 201, description: 'Chemical added' })
   createChemical(
-    @Body() data: Prisma.lab_chemicalsUncheckedCreateInput,
+    @Body() data: CreateChemicalDto,
     @Req() req: Request,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
@@ -146,6 +188,8 @@ export class LabController {
 
   @Get('chemicals')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
+  @ApiOperation({ summary: 'List chemicals in inventory' })
+  @ApiResponse({ status: 200, description: 'List of chemicals' })
   findAllChemicals(
     @Req() req: Request,
     @Query('category') category?: string,
@@ -160,9 +204,12 @@ export class LabController {
 
   @Patch('chemicals/:id')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  @ApiOperation({ summary: 'Update a chemical record' })
+  @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
+  @ApiResponse({ status: 200, description: 'Chemical updated' })
   updateChemical(
-    @Param('id') id: string,
-    @Body() data: Prisma.lab_chemicalsUncheckedUpdateInput,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() data: UpdateChemicalDto,
     @Req() req: Request,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
@@ -173,6 +220,8 @@ export class LabController {
 
   @Get('stats')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
+  @ApiOperation({ summary: 'Get lab statistics' })
+  @ApiResponse({ status: 200, description: 'Lab statistics' })
   getStats(@Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.labService.getStats(tenantId);

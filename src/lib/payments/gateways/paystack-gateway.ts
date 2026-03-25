@@ -5,12 +5,12 @@
  */
 
 import { prodConsole } from "@/lib/production-logger";
-import { supabase } from "@/integrations/supabase/client";
+import { backendApi } from "@/lib/api/backendApi";
 import type {
   PaymentGateway,
   PaymentRequest,
   PaymentStatusResponse,
-} from "./payment-gateway";
+} from "../payment-gateway";
 
 export class PaystackGateway implements PaymentGateway {
   readonly name = "paystack";
@@ -30,38 +30,34 @@ export class PaystackGateway implements PaymentGateway {
       // Generate unique reference
       const reference = `PS-${Date.now()}-${crypto.randomUUID().slice(0, 8)}`;
 
-      // Call Supabase Edge Function for Paystack payment
-      const { data, error } = await supabase.functions.invoke("initiate-paystack-payment", {
-        body: {
-          email: request.email,
-          amount: Math.round(request.amount * 100), // Paystack uses kobo/pesewas
-          currency: request.currency || "NGN",
-          reference,
-          callback_url: metadata.callbackUrl || `${window.location.origin}/payments/callback`,
-          metadata: {
-            invoice_id: request.reference,
-            tenant_id: metadata.tenantId,
-            custom_fields: [
-              {
-                display_name: "Invoice",
-                variable_name: "invoice_id",
-                value: request.reference,
-              },
-            ],
-            ...metadata,
-          },
-          channels: metadata.channels || ["card", "bank", "ussd", "mobile_money"],
-        },
-      });
-
-      if (error) {
-        prodConsole.error("[Paystack] Initiation error:", error);
-        return {
-          status: "failed",
-          transactionId: reference,
-          error: error.message || "Failed to initiate Paystack payment",
+      const { data } = await backendApi.post<{
+        status?: boolean;
+        message?: string;
+        data?: {
+          reference?: string;
+          authorization_url?: string;
+          access_code?: string;
         };
-      }
+      }>('/payments/paystack/initiate', {
+        email: request.email,
+        amount: Math.round(request.amount * 100), // Paystack uses kobo/pesewas
+        currency: request.currency || "NGN",
+        reference,
+        callback_url: metadata.callbackUrl || `${window.location.origin}/payments/callback`,
+        metadata: {
+          invoice_id: request.reference,
+          tenant_id: metadata.tenantId,
+          custom_fields: [
+            {
+              display_name: "Invoice",
+              variable_name: "invoice_id",
+              value: request.reference,
+            },
+          ],
+          ...metadata,
+        },
+        channels: metadata.channels || ["card", "bank", "ussd", "mobile_money"],
+      });
 
       if (!data?.status || data?.status === false) {
         return {
@@ -89,36 +85,48 @@ export class PaystackGateway implements PaymentGateway {
 
   async getPaymentStatus(transactionId: string): Promise<PaymentStatusResponse> {
     try {
-      // Query payment status from database first
-      const { data: payment, error } = await supabase
-        .from("payments")
-        .select("status, amount, paid_at, metadata")
-        .or(`transaction_id.eq.${transactionId},metadata->>reference.eq.${transactionId}`)
-        .maybeSingle();
+      // Query payment status via backend API
+      const { data: payment } = await backendApi.get<{
+        status: string;
+        amount?: number;
+        paid_at?: string;
+        metadata?: Record<string, unknown>;
+      } | null>(`/payments/status/${transactionId}`);
 
-      if (error || !payment) {
-        // Fall back to Paystack API verification
-        const { data: verifyData, error: verifyError } = await supabase.functions.invoke(
-          "verify-paystack-payment",
-          {
-            body: { reference: transactionId },
+      if (!payment) {
+        // Fall back to Paystack API verification via backend
+        try {
+          const { data: verifyData } = await backendApi.post<{
+            status?: boolean;
+            data?: {
+              status?: string;
+              amount?: number;
+            };
+          }>('/payments/paystack/verify', {
+            reference: transactionId,
+          });
+
+          if (!verifyData?.status) {
+            return {
+              status: "failed",
+              transactionId,
+              error: "Payment verification failed",
+            };
           }
-        );
 
-        if (verifyError || !verifyData?.status) {
+          const paystackStatus = verifyData.data?.status;
+          return {
+            status: paystackStatus === "success" ? "success" : "pending",
+            transactionId,
+            amount: (verifyData.data?.amount || 0) / 100, // Convert from kobo
+          };
+        } catch {
           return {
             status: "failed",
             transactionId,
             error: "Payment verification failed",
           };
         }
-
-        const paystackStatus = verifyData.data?.status;
-        return {
-          status: paystackStatus === "success" ? "success" : "pending",
-          transactionId,
-          amount: (verifyData.data?.amount || 0) / 100, // Convert from kobo
-        };
       }
 
       const statusMap: Record<string, PaymentStatusResponse["status"]> = {
@@ -188,7 +196,7 @@ export class PaystackGateway implements PaymentGateway {
    * Verify webhook signature (HMAC-SHA512)
    */
   verifyWebhookSignature(payload: string, signature: string): boolean {
-    // Note: This should be done server-side in Edge Function
+    // Note: This should be done server-side in the backend
     // using crypto.createHmac('sha512', secretKey).update(payload).digest('hex')
     prodConsole.warn("[Paystack] Webhook signature verification should be done server-side");
     return !!signature && !!payload;

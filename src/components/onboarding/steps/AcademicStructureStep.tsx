@@ -19,6 +19,7 @@ import { ProgramsTab } from "@/components/academic/ProgramsTab";
 import { ClassSectionsTab } from "@/components/academic/ClassSectionsTab";
 import { CoursesTab } from "@/components/academic/CoursesTab";
 import type { OnboardingStepProps } from "@/types/onboarding";
+import { Box } from "@mui/material";
 
 export function AcademicStructureStep({ onNext, onSkip, stepNumber, totalSteps }: OnboardingStepProps) {
   const navigate = useNavigate();
@@ -41,114 +42,109 @@ export function AcademicStructureStep({ onNext, onSkip, stepNumber, totalSteps }
   };
 
   return (
-    <div className="space-y-6 sm:space-y-4 max-w-6xl mx-auto">
+    <Box sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 2 }, maxWidth: '6xl', mx: 'auto' }}>
       <Card>
         <CardHeader>
-          <div className="flex items-center gap-3 mb-2">
-            <SchoolIcon className="h-8 w-8 sm:h-6 sm:w-6 text-primary" />
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mb: 1 }}>
+            <SchoolIcon sx={{ height: { sm: 24 }, width: { sm: 24 }, color: 'primary.main' }} />
             <div>
-              <CardTitle className="text-3xl sm:text-2xl">Academic Structure Setup</CardTitle>
-              <CardDescription className="text-lg sm:text-base mt-1">
+              <CardTitle sx={{ fontSize: { sm: '1.5rem' } }}>Academic Structure Setup</CardTitle>
+              <CardDescription sx={{ fontSize: { sm: '1rem' }, mt: 0.5 }}>
                 Step {stepNumber + 1} of {totalSteps}
               </CardDescription>
             </div>
-          </div>
+          </Box>
         </CardHeader>
-        <CardContent className="space-y-6 sm:space-y-4">
+        <CardContent sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 2 } }}>
           <Alert>
-            <InfoIcon className="h-5 w-5" />
-            <AlertDescription className="text-base sm:text-sm">
+            <InfoIcon sx={{ height: 20, width: 20 }} />
+            <AlertDescription sx={{ fontSize: { sm: '0.875rem' } }}>
               Setting up your academic structure now will help you get started quickly. You can always configure this later from Settings → Academic Setup.
             </AlertDescription>
           </Alert>
 
-          <div className="space-y-4">
-            <p className="text-lg sm:text-base text-muted-foreground">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <Box component="p" sx={{ fontSize: { sm: '1rem' }, color: 'text.secondary' }}>
               Define your academic structure to enable features like:
-            </p>
-            <ul className="list-disc list-inside space-y-2 text-base sm:text-sm text-muted-foreground ml-4">
+            </Box>
+            <Box component="ul" sx={{ listStyleType: 'disc', listStylePosition: 'inside', display: 'flex', flexDirection: 'column', gap: 1, fontSize: { sm: '0.875rem' }, color: 'text.secondary', ml: 2 }}>
               <li>Academic years and terms for organizing the school calendar</li>
               <li>Programs (e.g., Primary, Secondary, TVET) offered at your school</li>
               <li>Class sections (e.g., Form 1A, Form 2B) for student enrollment</li>
               <li>Courses/subjects taught in each program</li>
-            </ul>
-          </div>
+            </Box>
+          </Box>
 
-          <Tabs defaultValue="years" className="space-y-4">
-            <TabsList className="grid w-full grid-cols-5 h-auto">
-              <TabsTrigger value="years" className="data-[state=active]:bg-background">
-                <span className="hidden lg:inline">Academic Years</span>
-                <span className="lg:hidden">Years</span>
+          <Tabs defaultValue="years" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <TabsList sx={{ display: 'grid', width: '100%', gridTemplateColumns: 'repeat(5, 1fr)', height: 'auto' }}>
+              {/* TODO: data-[state=active]:bg-background requires CSS data-attribute selector — use a custom TabsTrigger styled with MUI or CSS-in-JS */}
+              <TabsTrigger value="years">
+                <Box component="span" sx={{ display: { lg: 'inline' } }}>Academic Years</Box>
+                <Box component="span" sx={{ display: { lg: 'none' } }}>Years</Box>
               </TabsTrigger>
-              <TabsTrigger value="terms" className="data-[state=active]:bg-background">
-                Terms
+              <TabsTrigger value="terms">Terms</TabsTrigger>
+              <TabsTrigger value="programs">
+                <Box component="span" sx={{ display: { lg: 'inline' } }}>Programs</Box>
+                <Box component="span" sx={{ display: { lg: 'none' } }}>Prog</Box>
               </TabsTrigger>
-              <TabsTrigger value="programs" className="data-[state=active]:bg-background">
-                <span className="hidden lg:inline">Programs</span>
-                <span className="lg:hidden">Prog</span>
-              </TabsTrigger>
-              <TabsTrigger value="classes" className="data-[state=active]:bg-background">
-                Classes
-              </TabsTrigger>
-              <TabsTrigger value="courses" className="data-[state=active]:bg-background">
-                Courses
-              </TabsTrigger>
+              <TabsTrigger value="classes">Classes</TabsTrigger>
+              <TabsTrigger value="courses">Courses</TabsTrigger>
             </TabsList>
 
-            <TabsContent value="years" className="space-y-4">
+            <TabsContent value="years" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
               <AcademicYearsTab />
             </TabsContent>
 
-            <TabsContent value="terms" className="space-y-4">
+            <TabsContent value="terms" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
               <TermsTab />
             </TabsContent>
 
-            <TabsContent value="programs" className="space-y-4">
+            <TabsContent value="programs" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
               <ProgramsTab />
             </TabsContent>
 
-            <TabsContent value="classes" className="space-y-4">
+            <TabsContent value="classes" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
               <ClassSectionsTab />
             </TabsContent>
 
-            <TabsContent value="courses" className="space-y-4">
+            <TabsContent value="courses" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
               <CoursesTab />
             </TabsContent>
           </Tabs>
 
-          <div className="flex flex-col sm:flex-row gap-4 pt-4 border-t">
+          <Box sx={{ display: 'flex', flexDirection: { sm: 'row' }, gap: 2, pt: 2, borderTop: 1, borderColor: 'divider' }}>
             <Button
               onClick={handleNext}
-              className="flex-1 min-h-[56px] sm:touch-target-sm"
+              sx={{ flex: 1, minHeight: '56px' }}
               size="lg"
             >
               Continue
-              <ArrowForwardIcon className="ml-2 h-5 w-5" />
+              <ArrowForwardIcon sx={{ ml: 1, height: 20, width: 20 }} />
             </Button>
             {onSkip && (
               <Button
                 variant="outline"
                 onClick={handleSkip}
-                className="min-h-[56px] sm:touch-target-sm"
+                sx={{ minHeight: '56px' }}
                 size="lg"
               >
                 Skip for Now
               </Button>
             )}
-          </div>
+          </Box>
 
-          <div className="text-center">
+          <Box sx={{ textAlign: 'center' }}>
             <Button
               variant="ghost"
               onClick={handleSetupLater}
-              className="text-sm text-muted-foreground hover:text-foreground"
+              sx={{ fontSize: '0.875rem', color: 'text.secondary', '&:hover': { color: 'text.primary' } }}
             >
               I'll set this up later from Settings
             </Button>
-          </div>
+          </Box>
         </CardContent>
       </Card>
-    </div>
+    </Box>
   );
 }
 

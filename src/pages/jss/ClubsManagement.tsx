@@ -27,6 +27,7 @@ import {
 } from '@/lib/api/institution';
 import { useStudentClubs } from "@/hooks/jss/useStudentClubs";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 const ClubsManagement: React.FC = () => {
   const { profile } = useAuth();
@@ -110,29 +111,29 @@ const ClubsManagement: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between">
+      <Box sx={{ display: 'flex', flexDirection: { xs: 'column', md: 'row' }, alignItems: { md: 'center' }, justifyContent: { md: 'space-between' } }}>
         <div>
-          <h1 className="text-3xl font-bold tracking-tight flex items-center gap-2">
-            <PeopleIcon className="h-8 w-8 text-purple-500" />
+          <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 1 }}>
+            <PeopleIcon sx={{ height: 32, width: 32, color: 'secondary.main' }} />
             Clubs & Societies
-          </h1>
-          <p className="text-muted-foreground">
+          </Box>
+          <Box component="p" sx={{ color: 'text.secondary' }}>
             Manage student clubs, societies, and extracurricular activities
-          </p>
+          </Box>
         </div>
         <Button onClick={() => setIsCreateDialogOpen(true)}>
-          <AddIcon className="mr-2 h-4 w-4" />
+          <AddIcon sx={{ mr: 1, height: 16, width: 16 }} />
           Create Club
         </Button>
-      </div>
+      </Box>
 
       {/* Loading State */}
       {isLoading && (
-        <div className="flex items-center justify-center py-12">
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', py: 6 }}>
           <LoadingSpinner />
-        </div>
+        </Box>
       )}
 
       {/* Error State */}
@@ -149,68 +150,68 @@ const ClubsManagement: React.FC = () => {
       {!isLoading && !error && (
         <>
           {/* Stats */}
-          <div className="grid gap-4 md:grid-cols-4">
+          <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { md: 'repeat(4, 1fr)' } }}>
             <Card>
-              <CardHeader className="pb-2">
-                <CardTitle className="text-sm font-medium">Total Clubs</CardTitle>
+              <CardHeader sx={{ pb: 1 }}>
+                <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Clubs</CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold">{clubs?.length || 0}</div>
+                <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{clubs?.length || 0}</Box>
               </CardContent>
             </Card>
             <Card>
-              <CardHeader className="pb-2">
-                <CardTitle className="text-sm font-medium">Academic</CardTitle>
+              <CardHeader sx={{ pb: 1 }}>
+                <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Academic</CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold text-blue-600">
+                <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'blue.600' }}>
                   {clubs?.filter(c => c.category === 'academic').length || 0}
-                </div>
+                </Box>
               </CardContent>
             </Card>
             <Card>
-              <CardHeader className="pb-2">
-                <CardTitle className="text-sm font-medium">Sports</CardTitle>
+              <CardHeader sx={{ pb: 1 }}>
+                <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Sports</CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold text-green-600">
+                <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>
                   {clubs?.filter(c => c.category === 'sports').length || 0}
-                </div>
+                </Box>
               </CardContent>
             </Card>
             <Card>
-              <CardHeader className="pb-2">
-                <CardTitle className="text-sm font-medium">Arts & Service</CardTitle>
+              <CardHeader sx={{ pb: 1 }}>
+                <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Arts & Service</CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold text-purple-600">
+                <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'purple.600' }}>
                   {clubs?.filter(c => c.category === 'arts' || c.category === 'service').length || 0}
-                </div>
+                </Box>
               </CardContent>
             </Card>
-          </div>
+          </Box>
 
           {/* Category Tabs and Search */}
           <Tabs value={selectedCategory} onValueChange={setSelectedCategory}>
-            <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+            <Box sx={{ display: 'flex', flexDirection: { xs: 'column', md: 'row' }, alignItems: { md: 'center' }, justifyContent: { md: 'space-between' }, gap: 2 }}>
               <TabsList>
                 {categories.map(cat => (
                   <TabsTrigger key={cat.value} value={cat.value}>
-                    <cat.icon className="h-4 w-4 mr-1" />
-                    <span className="hidden sm:inline">{cat.label}</span>
+                    <cat.icon sx={{ height: 16, width: 16, mr: 0.5 }} />
+                    <Box component="span" sx={{ display: { sm: 'inline' } }}>{cat.label}</Box>
                   </TabsTrigger>
                 ))}
               </TabsList>
-              <div className="relative w-full md:w-64">
-                <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <Box sx={{ position: 'relative', width: { xs: '100%', md: 256 } }}>
+                <SearchIcon sx={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', height: 16, width: 16, color: 'text.secondary' }} />
                 <Input
                   placeholder="Search clubs..."
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  className="pl-10"
+                  sx={{ pl: 5 }}
                 />
-              </div>
-            </div>
+              </Box>
+            </Box>
           </Tabs>
 
           {/* Clubs Grid */}
@@ -231,40 +232,40 @@ const ClubsManagement: React.FC = () => {
                   }
                 />
               ) : (
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(1, minmax(0, 1fr))', lg: 'repeat(3, 1fr)' }, gap: 2 }}>
                   {filteredClubs.map((club) => {
                     const CategoryIcon = getCategoryIcon(club.category);
                     return (
-                      <div key={club.id} className="border rounded-lg overflow-hidden hover:shadow-md transition-shadow">
+                      <Box key={club.id} sx={{ border: 1, borderColor: 'divider', borderRadius: '8px', overflow: 'hidden', transition: 'box-shadow 150ms', '&:hover': { boxShadow: 3 } }}>
                         <div className={`h-2 ${getCategoryColor(club.category)}`} />
-                        <div className="p-4">
-                          <div className="flex items-start gap-3">
+                        <Box sx={{ p: 2 }}>
+                          <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1.5 }}>
                             <div className={`p-2 rounded-lg ${getCategoryColor(club.category)} bg-opacity-10`}>
-                              <CategoryIcon className="h-5 w-5 text-primary" />
+                              <CategoryIcon sx={{ height: 20, width: 20, color: 'primary.main' }} />
                             </div>
-                            <div className="flex-1 min-w-0">
-                              <h3 className="font-bold truncate">{club.name}</h3>
-                              <p className="text-sm text-muted-foreground line-clamp-2">
+                            <Box sx={{ flex: 1, minWidth: 0 }}>
+                              <Box component="h3" sx={{ fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{club.name}</Box>
+                              <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
                                 {club.description || 'No description provided'}
-                              </p>
-                              <div className="flex items-center gap-2 mt-2">
+                              </Box>
+                              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mt: 1 }}>
                                 <Badge variant="secondary">{club.category}</Badge>
                                 {club.meeting_schedule && (
-                                  <span className="text-xs text-muted-foreground">
+                                  <Box component="span" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                                     {club.meeting_schedule}
-                                  </span>
+                                  </Box>
                                 )}
-                              </div>
-                            </div>
-                          </div>
-                          <div className="flex justify-end mt-3 pt-3 border-t">
+                              </Box>
+                            </Box>
+                          </Box>
+                          <Box sx={{ display: 'flex', justifyContent: 'flex-end', mt: 1.5, pt: 1.5, borderTop: 1, borderColor: 'divider' }}>
                             <Button variant="outline" size="sm">View Members</Button>
-                          </div>
-                        </div>
-                      </div>
+                          </Box>
+                        </Box>
+                      </Box>
                     );
                   })}
-                </div>
+                </Box>
               )}
             </CardContent>
           </Card>
@@ -273,14 +274,14 @@ const ClubsManagement: React.FC = () => {
 
       {/* Create Club Dialog */}
       <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
-        <DialogContent className="max-w-lg">
+        <DialogContent sx={{ maxWidth: 'lg' }}>
           <DialogHeader>
             <DialogTitle>Create New Club</DialogTitle>
             <DialogDescription>
               Set up a new student club or society
             </DialogDescription>
           </DialogHeader>
-          <div className="space-y-4">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             <div>
               <Label>Club Name *</Label>
               <Input 
@@ -324,7 +325,7 @@ const ClubsManagement: React.FC = () => {
                 onChange={(e) => setFormData(prev => ({ ...prev, meetingSchedule: e.target.value }))}
               />
             </div>
-          </div>
+          </Box>
           <DialogFooter>
             <Button variant="outline" onClick={() => setIsCreateDialogOpen(false)}>
               Cancel
@@ -338,7 +339,7 @@ const ClubsManagement: React.FC = () => {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </Box>
   );
 };
 

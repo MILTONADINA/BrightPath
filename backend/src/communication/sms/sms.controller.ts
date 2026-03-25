@@ -1,4 +1,5 @@
 import { Controller, Post, Body, UseGuards, Req } from '@nestjs/common';
+import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { Request } from 'express';
 import { SmsService } from './sms.service';
 import { SupabaseGuard } from '../../auth/supabase.guard';
@@ -6,6 +7,8 @@ import { RolesGuard } from '../../auth/roles.guard';
 import { Roles, UserRole } from '../../auth/roles.decorator';
 import { SendSmsDto, SendBulkSmsDto } from './dto/send-sms.dto';
 
+@ApiTags('SMS')
+@ApiBearerAuth('supabase-jwt')
 @Controller('sms')
 @UseGuards(SupabaseGuard, RolesGuard)
 @Roles(
@@ -19,6 +22,7 @@ export class SmsController {
   constructor(private readonly smsService: SmsService) {}
 
   @Post('send')
+  @ApiOperation({ summary: 'Send an SMS message' })
   async sendSms(@Body() dto: SendSmsDto, @Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.smsService.sendSms(
@@ -30,6 +34,7 @@ export class SmsController {
   }
 
   @Post('send-bulk')
+  @ApiOperation({ summary: 'Send bulk SMS messages' })
   async sendBulkSms(@Body() dto: SendBulkSmsDto, @Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.smsService.sendBulkSms(

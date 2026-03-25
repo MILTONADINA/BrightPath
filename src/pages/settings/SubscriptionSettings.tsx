@@ -17,6 +17,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { format } from "date-fns";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import Box from "@mui/material/Box";
 
 export default function SubscriptionSettings() {
   const { subscription, entitlements, isLoading } = useEntitlements();
@@ -28,9 +29,9 @@ export default function SubscriptionSettings() {
 
   const getStatusBadge = (status: string) => {
     const badges = {
-      trial: <Badge className="bg-blue-500">Trial</Badge>,
-      active: <Badge className="bg-green-500">Active</Badge>,
-      grace: <Badge className="bg-yellow-500">Grace Period</Badge>,
+      trial: <Badge sx={{ bgcolor: 'primary.main' }}>Trial</Badge>,
+      active: <Badge sx={{ bgcolor: 'success.main' }}>Active</Badge>,
+      grace: <Badge sx={{ bgcolor: 'warning.main' }}>Grace Period</Badge>,
       lapsed: <Badge variant="destructive">Lapsed</Badge>,
       cancelled: <Badge variant="outline">Cancelled</Badge>,
     };
@@ -38,17 +39,17 @@ export default function SubscriptionSettings() {
   };
 
   return (
-    <div className="container mx-auto py-6 space-y-6">
+    <Box sx={{ maxWidth: 'lg', mx: 'auto', px: 2, py: 3, display: 'flex', flexDirection: 'column', gap: 3 }}>
       <div>
-        <h1 className="text-3xl font-bold">Subscription & Billing</h1>
-        <p className="text-muted-foreground">
+        <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Subscription & Billing</Box>
+        <Box component="p" sx={{ color: 'text.secondary' }}>
           Manage your subscription plan and view usage
-        </p>
+        </Box>
       </div>
 
       {subscription?.status === "trial" && subscription.trial_ends_at && (
         <Alert>
-          <ErrorIcon className="h-4 w-4" />
+          <ErrorIcon sx={{ height: 16, width: 16 }} />
           <AlertTitle>Trial Period</AlertTitle>
           <AlertDescription>
             Your trial ends on {format(new Date(subscription.trial_ends_at), "PPP")}. 
@@ -57,37 +58,37 @@ export default function SubscriptionSettings() {
         </Alert>
       )}
 
-      <div className="grid gap-6 md:grid-cols-2">
+      <Box sx={{ gridTemplateColumns: { md: 'repeat(2, 1fr)' } ,  display: 'grid', gap: 3 }}>
         {/* Current Plan */}
         <Card>
           <CardHeader>
-            <div className="flex items-center justify-between">
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
               <CardTitle>Current Plan</CardTitle>
               {subscription && getStatusBadge(subscription.status)}
-            </div>
+            </Box>
             <CardDescription>
               Your subscription details and status
             </CardDescription>
           </CardHeader>
-          <CardContent className="space-y-4">
+          <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             {subscription ? (
               <>
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <CalendarTodayIcon className="h-4 w-4 text-muted-foreground" />
-                      <span className="text-sm">Current Period</span>
-                    </div>
-                  </div>
-                  <p className="text-sm text-muted-foreground">
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                  <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                      <CalendarTodayIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
+                      <Box component="span" sx={{ fontSize: '0.875rem' }}>Current Period</Box>
+                    </Box>
+                  </Box>
+                  <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                     {format(new Date(subscription.current_period_start), "PP")} - 
                     {format(new Date(subscription.current_period_end), "PP")}
-                  </p>
-                </div>
+                  </Box>
+                </Box>
 
                 {subscription.cancel_at_period_end && (
                   <Alert variant="destructive">
-                    <ErrorIcon className="h-4 w-4" />
+                    <ErrorIcon sx={{ height: 16, width: 16 }} />
                     <AlertTitle>Cancellation Scheduled</AlertTitle>
                     <AlertDescription>
                       Your subscription will end on {format(new Date(subscription.current_period_end), "PPP")}
@@ -95,29 +96,29 @@ export default function SubscriptionSettings() {
                   </Alert>
                 )}
 
-                <div className="flex gap-2 pt-4 border-t">
-                  <Button className="flex-1">
-                    <TrendingUpIcon className="h-4 w-4 mr-2" />
+                <Box sx={{ display: 'flex', gap: 1, pt: 2, borderTop: 1, borderColor: 'divider' }}>
+                  <Button sx={{ flex: 1 }}>
+                    <TrendingUpIcon sx={{ height: 16, width: 16, mr: 1 }} />
                     Upgrade Plan
                   </Button>
                   <Button variant="outline">
-                    <CreditCardIcon className="h-4 w-4 mr-2" />
+                    <CreditCardIcon sx={{ height: 16, width: 16, mr: 1 }} />
                     Billing
                   </Button>
-                </div>
+                </Box>
               </>
             ) : (
-              <div className="text-center py-8">
-                <InventoryIcon className="h-12 w-12 mx-auto mb-4 text-muted-foreground" />
-                <h3 className="font-semibold mb-2">No Active Subscription</h3>
-                <p className="text-sm text-muted-foreground mb-4">
+              <Box sx={{ textAlign: 'center', py: 4 }}>
+                <InventoryIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, color: 'text.secondary' }} />
+                <Box component="h3" sx={{ fontWeight: 600, mb: 1 }}>No Active Subscription</Box>
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', mb: 2 }}>
                   Choose a plan to get started
-                </p>
+                </Box>
                 <Button>
-                  <TrendingUpIcon className="h-4 w-4 mr-2" />
+                  <TrendingUpIcon sx={{ height: 16, width: 16, mr: 1 }} />
                   View Plans
                 </Button>
-              </div>
+              </Box>
             )}
           </CardContent>
         </Card>
@@ -132,28 +133,28 @@ export default function SubscriptionSettings() {
           </CardHeader>
           <CardContent>
             {entitlements.length > 0 ? (
-              <div className="space-y-3">
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
                 {entitlements.map((entitlement: unknown) => (
-                  <div key={entitlement.feature_key} className="flex items-center justify-between">
-                    <span className="text-sm">{entitlement.feature_key.replace(/_/g, " ")}</span>
-                    <div className="flex items-center gap-2">
+                  <Box key={entitlement.feature_key} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                    <Box component="span" sx={{ fontSize: '0.875rem' }}>{entitlement.feature_key.replace(/_/g, " ")}</Box>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                       {entitlement.limit_value ? (
                         <Badge variant="outline">{entitlement.limit_value}</Badge>
                       ) : (
                         <Badge variant="secondary">Unlimited</Badge>
                       )}
-                    </div>
-                  </div>
+                    </Box>
+                  </Box>
                 ))}
-              </div>
+              </Box>
             ) : (
-              <p className="text-sm text-muted-foreground text-center py-8">
+              <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', textAlign: 'center', py: 4 }}>
                 No features available. Subscribe to a plan to access features.
-              </p>
+              </Box>
             )}
           </CardContent>
         </Card>
-      </div>
+      </Box>
 
       {/* Usage Overview */}
       <Card>
@@ -164,27 +165,27 @@ export default function SubscriptionSettings() {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="space-y-4">
-            <div className="space-y-2">
-              <div className="flex items-center justify-between text-sm">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '0.875rem' }}>
                 <span>Messages Sent</span>
-                <span className="text-muted-foreground">0 / Unlimited</span>
-              </div>
+                <Box component="span" sx={{ color: 'text.secondary' }}>0 / Unlimited</Box>
+              </Box>
               <Progress value={0} />
-            </div>
-            <div className="space-y-2">
-              <div className="flex items-center justify-between text-sm">
+            </Box>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '0.875rem' }}>
                 <span>Storage Used</span>
-                <span className="text-muted-foreground">0 GB / Unlimited</span>
-              </div>
+                <Box component="span" sx={{ color: 'text.secondary' }}>0 GB / Unlimited</Box>
+              </Box>
               <Progress value={0} />
-            </div>
-            <p className="text-xs text-muted-foreground">
+            </Box>
+            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
               Usage resets monthly on your billing date
-            </p>
-          </div>
+            </Box>
+          </Box>
         </CardContent>
       </Card>
-    </div>
+    </Box>
   );
 }

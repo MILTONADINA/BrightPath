@@ -1,6 +1,6 @@
 import { ReactNode } from "react";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
-import { cn } from "@/lib/utils";
+import { Box } from "@mui/material";
 
 interface ResponsiveCardProps {
   title: string;
@@ -16,35 +16,35 @@ interface ResponsiveCardProps {
  * - Ensures proper spacing across screen sizes
  * - Stacks actions vertically on mobile
  */
-export function ResponsiveCard({ 
-  title, 
-  description, 
-  children, 
+export function ResponsiveCard({
+  title,
+  description,
+  children,
   headerAction,
-  className 
+  className
 }: ResponsiveCardProps) {
   return (
-    <Card className={cn("w-full", className)}>
-      <CardHeader className="space-y-2 sm:space-y-1">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-2">
-          <div className="space-y-1 flex-1 min-w-0">
-            <CardTitle className="text-lg sm:text-xl md:text-2xl truncate">
+    <Card className={className} sx={{ width: "100%" }}>
+      <CardHeader sx={{ display: { sm: "flex" }, flexDirection: { sm: "column" }, gap: { sm: 0.5 } }}>
+        <Box sx={{ display: "flex", flexDirection: { xs: "column", sm: "row" }, alignItems: { sm: "center" }, justifyContent: { sm: "space-between" }, gap: { sm: 1 } }}>
+          <Box sx={{ display: "flex", flexDirection: "column", gap: 0.5, flex: 1, minWidth: 0 }}>
+            <CardTitle sx={{ fontSize: { md: "1.5rem" }, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
               {title}
             </CardTitle>
             {description && (
-              <CardDescription className="text-xs sm:text-sm">
+              <CardDescription sx={{ fontSize: { sm: "0.875rem" } }}>
                 {description}
               </CardDescription>
             )}
-          </div>
+          </Box>
           {headerAction && (
-            <div className="flex flex-wrap gap-2 sm:flex-nowrap sm:shrink-0">
+            <Box sx={{ display: "flex", flexWrap: { sm: "nowrap" }, gap: 1, flexShrink: { sm: 0 } }}>
               {headerAction}
-            </div>
+            </Box>
           )}
-        </div>
+        </Box>
       </CardHeader>
-      <CardContent className="space-y-4">
+      <CardContent sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
         {children}
       </CardContent>
     </Card>

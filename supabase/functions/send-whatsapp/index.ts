@@ -6,13 +6,27 @@
  * Supports both individual and bulk messaging.
  */
 
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers":
-    "authorization, x-client-info, apikey, content-type",
+const ALLOWED_ORIGINS = [
+  "https://app.brightpath.school",
+  "https://brightpath.school",
+  "http://localhost:8080",
+  "http://localhost:3000",
+];
+
+const corsHeaders = (origin?: string | null) => {
+  const allowed =
+    origin && ALLOWED_ORIGINS.some((o) => origin.startsWith(o))
+      ? origin
+      : ALLOWED_ORIGINS[0];
+  return {
+    "Access-Control-Allow-Origin": allowed,
+    "Access-Control-Allow-Headers":
+      "authorization, x-client-info, apikey, content-type, x-idempotency-key",
+    "Access-Control-Allow-Methods": "POST, GET, OPTIONS, PUT, DELETE, PATCH",
+  };
 };
 
 interface SendWhatsAppRequest {
@@ -34,7 +48,7 @@ interface WhatsAppResponse {
 serve(async (req) => {
   // Handle CORS preflight
   if (req.method === "OPTIONS") {
-    return new Response(null, { headers: corsHeaders });
+    return new Response(null, { headers: corsHeaders(req.headers.get("origin")) });
   }
 
   try {
@@ -45,7 +59,7 @@ serve(async (req) => {
         JSON.stringify({ success: false, error: "Authorization required" }),
         {
           status: 401,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
+          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
         }
       );
     }
@@ -66,7 +80,7 @@ serve(async (req) => {
         JSON.stringify({ success: false, error: "Invalid token" }),
         {
           status: 401,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
+          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
         }
       );
     }
@@ -92,7 +106,7 @@ serve(async (req) => {
         }),
         {
           status: 400,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
+          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
         }
       );
     }
@@ -109,7 +123,7 @@ serve(async (req) => {
         JSON.stringify({ success: false, error: "Tenant not found" }),
         {
           status: 404,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
+          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
         }
       );
     }
@@ -249,7 +263,7 @@ serve(async (req) => {
 
     return new Response(JSON.stringify(response), {
       status: errors.length === 0 ? 200 : 207,
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
+      headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
     });
   } catch (error) {
     console.error("Error in send-whatsapp function:", error);
@@ -257,7 +271,7 @@ serve(async (req) => {
       JSON.stringify({ success: false, error: error.message }),
       {
         status: 500,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
+        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
       }
     );
   }

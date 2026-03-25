@@ -1,0 +1,18 @@
+import { Module } from '@nestjs/common';
+import { FilesController } from './files.controller';
+import { FilesService } from './files.service';
+
+/**
+ * Files Module
+ *
+ * Handles file uploads via presigned URLs (Supabase Storage),
+ * upload confirmation, metadata retrieval, and soft-deletion.
+ *
+ * Depends on SupabaseModule (global) for storage access.
+ */
+@Module({
+  controllers: [FilesController],
+  providers: [FilesService],
+  exports: [FilesService],
+})
+export class FilesModule {}

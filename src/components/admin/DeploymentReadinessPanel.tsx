@@ -19,6 +19,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { validator, ValidationResult } from "@/lib/productionValidation";
 import { toast } from "sonner";
 import { downloadBlob } from "@/lib/utils/download";
+import { Box } from "@mui/material";
 
 export function DeploymentReadinessPanel() {
   const [isRunning, setIsRunning] = useState(false);
@@ -64,11 +65,11 @@ export function DeploymentReadinessPanel() {
   const getStatusIcon = (status: string) => {
     switch (status) {
       case "pass":
-        return <CheckCircleIcon className="h-5 w-5 text-green-500" />;
+        return <CheckCircleIcon sx={{ height: 20, width: 20, color: 'success.main' }} />;
       case "warning":
-        return <WarningIcon className="h-5 w-5 text-yellow-500" />;
+        return <WarningIcon sx={{ height: 20, width: 20, color: 'warning.main' }} />;
       case "fail":
-        return <CancelIcon className="h-5 w-5 text-red-500" />;
+        return <CancelIcon sx={{ height: 20, width: 20, color: 'error.main' }} />;
       default:
         return null;
     }
@@ -96,7 +97,7 @@ export function DeploymentReadinessPanel() {
   const failedCount = results.filter((r) => r.status === "fail").length;
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <Card>
         <CardHeader>
           <CardTitle>Deployment Readiness Testing</CardTitle>
@@ -105,21 +106,21 @@ export function DeploymentReadinessPanel() {
             production deployment
           </CardDescription>
         </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="flex flex-col sm:flex-row gap-3 sm:gap-4">
+        <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <Box sx={{ display: 'flex', flexDirection: { sm: 'row' }, gap: { sm: 2 } }}>
             <Button
               onClick={runTests}
               disabled={isRunning}
-              className="w-full sm:w-auto min-h-[48px] sm:min-h-[44px] text-base sm:text-sm touch-manipulation"
+              sx={{ width: { sm: 'auto' }, minHeight: { sm: '44px' }, fontSize: { sm: '0.875rem' } }}
             >
               {isRunning ? (
                 <>
-                  <CircularProgress className="mr-2.5 sm:mr-2 h-5 w-5 sm:h-4 sm:w-4 animate-spin" />
+                  <CircularProgress sx={{ mr: { sm: 1 }, height: { sm: 16 }, width: { sm: 16 }, animation: 'spin 1s linear infinite' }} />
                   Running Tests...
                 </>
               ) : (
                 <>
-                  <PlayArrowIcon className="mr-2.5 sm:mr-2 h-5 w-5 sm:h-4 sm:w-4" />
+                  <PlayArrowIcon sx={{ mr: { sm: 1 }, height: { sm: 16 }, width: { sm: 16 } }} />
                   Run Deployment Tests
                 </>
               )}
@@ -129,58 +130,58 @@ export function DeploymentReadinessPanel() {
               <Button
                 onClick={downloadReport}
                 variant="outline"
-                className="w-full sm:w-auto min-h-[48px] sm:min-h-[44px] text-base sm:text-sm touch-manipulation"
+                sx={{ width: { sm: 'auto' }, minHeight: { sm: '44px' }, fontSize: { sm: '0.875rem' } }}
               >
-                <DownloadIcon className="mr-2.5 sm:mr-2 h-5 w-5 sm:h-4 sm:w-4" />
+                <DownloadIcon sx={{ mr: { sm: 1 }, height: { sm: 16 }, width: { sm: 16 } }} />
                 Download Report
               </Button>
             )}
-          </div>
+          </Box>
 
           {score !== null && (
-            <div className="space-y-3 sm:space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="text-base sm:text-sm font-medium">
+            <Box sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 1 } }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                <Box component="span" sx={{ fontSize: { sm: '0.875rem' }, fontWeight: 500 }}>
                   Deployment Readiness Score
-                </span>
-                <span className="text-2xl sm:text-xl md:text-2xl font-bold">
+                </Box>
+                <Box component="span" sx={{ fontSize: { md: '1.5rem' }, fontWeight: 700 }}>
                   {score}%
-                </span>
-              </div>
-              <Progress value={score} className="h-3 sm:h-2" />
+                </Box>
+              </Box>
+              <Progress value={score} sx={{ height: { sm: 8 } }} />
 
-              <div className="grid grid-cols-3 gap-4 sm:gap-3 pt-3 sm:pt-2">
-                <div className="text-center">
-                  <div className="text-2xl sm:text-xl md:text-2xl font-bold text-green-600">
+              <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: { sm: 1.5 }, pt: { sm: 1 } }}>
+                <Box sx={{ textAlign: 'center' }}>
+                  <Box sx={{ fontSize: { md: '1.5rem' }, fontWeight: 700, color: 'success.main' }}>
                     {passedCount}
-                  </div>
-                  <div className="text-sm sm:text-xs text-muted-foreground">
+                  </Box>
+                  <Box sx={{ fontSize: { sm: '0.75rem' }, color: 'text.secondary' }}>
                     Passed
-                  </div>
-                </div>
-                <div className="text-center">
-                  <div className="text-2xl sm:text-xl md:text-2xl font-bold text-yellow-600">
+                  </Box>
+                </Box>
+                <Box sx={{ textAlign: 'center' }}>
+                  <Box sx={{ fontSize: { md: '1.5rem' }, fontWeight: 700, color: 'warning.main' }}>
                     {warningCount}
-                  </div>
-                  <div className="text-sm sm:text-xs text-muted-foreground">
+                  </Box>
+                  <Box sx={{ fontSize: { sm: '0.75rem' }, color: 'text.secondary' }}>
                     Warnings
-                  </div>
-                </div>
-                <div className="text-center">
-                  <div className="text-2xl sm:text-xl md:text-2xl font-bold text-red-600">
+                  </Box>
+                </Box>
+                <Box sx={{ textAlign: 'center' }}>
+                  <Box sx={{ fontSize: { md: '1.5rem' }, fontWeight: 700, color: 'error.main' }}>
                     {failedCount}
-                  </div>
-                  <div className="text-sm sm:text-xs text-muted-foreground">
+                  </Box>
+                  <Box sx={{ fontSize: { sm: '0.75rem' }, color: 'text.secondary' }}>
                     Failed
-                  </div>
-                </div>
-              </div>
-            </div>
+                  </Box>
+                </Box>
+              </Box>
+            </Box>
           )}
 
           {failedCount === 0 && results.length > 0 && (
             <Alert>
-              <CheckCircleIcon className="h-4 w-4" />
+              <CheckCircleIcon sx={{ height: 16, width: 16 }} />
               <AlertDescription>
                 {warningCount === 0
                   ? "✅ Your application is ready for production deployment!"
@@ -191,7 +192,7 @@ export function DeploymentReadinessPanel() {
 
           {failedCount > 0 && (
             <Alert variant="destructive">
-              <CancelIcon className="h-4 w-4" />
+              <CancelIcon sx={{ height: 16, width: 16 }} />
               <AlertDescription>
                 ❌ {failedCount} critical issue(s) must be resolved before
                 deployment
@@ -202,33 +203,33 @@ export function DeploymentReadinessPanel() {
       </Card>
 
       {results.length > 0 && (
-        <div className="space-y-4">
-          <h3 className="text-lg font-semibold">Test Results</h3>
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <Box component="h3" sx={{ fontSize: '1.125rem', fontWeight: 600 }}>Test Results</Box>
 
           {results.map((result) => (
             <Card key={result.category}>
-              <CardHeader className="pb-3">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-3">
+              <CardHeader sx={{ pb: 1.5 }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
                     {getStatusIcon(result.status)}
-                    <CardTitle className="text-base">
+                    <CardTitle sx={{ fontSize: '1rem' }}>
                       {result.category}
                     </CardTitle>
-                  </div>
+                  </Box>
                   {getStatusBadge(result.status)}
-                </div>
+                </Box>
               </CardHeader>
-              <CardContent className="space-y-2">
-                <p className="text-sm text-muted-foreground">
+              <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                   {result.message}
-                </p>
+                </Box>
 
                 {!!result.details && (
-                  <details className="text-xs">
-                    <summary className="cursor-pointer text-muted-foreground hover:text-foreground">
+                  <details sx={{ fontSize: '0.75rem' }}>
+                    <summary sx={{ cursor: 'pointer', color: 'text.secondary' }}>
                       View details
                     </summary>
-                    <pre className="mt-2 rounded bg-muted p-2 overflow-x-auto">
+                    <Box component="pre" sx={{ mt: 1, borderRadius: 1, bgcolor: 'grey.100', p: 1, overflowX: 'auto' }}>
                       {
                         (() => {
                           try {
@@ -242,13 +243,13 @@ export function DeploymentReadinessPanel() {
                           }
                         })() as string
                       }
-                    </pre>
+                    </Box>
                   </details>
                 )}
               </CardContent>
             </Card>
           ))}
-        </div>
+        </Box>
       )}
 
       <Card>
@@ -258,22 +259,22 @@ export function DeploymentReadinessPanel() {
             This application can be deployed to various platforms
           </CardDescription>
         </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="space-y-3">
+        <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
             <div>
-              <h4 className="font-medium mb-1">
+              <Box component="h4" sx={{ fontWeight: 500, mb: 0.5 }}>
                 Current Platform (Recommended)
-              </h4>
-              <p className="text-sm text-muted-foreground">
+              </Box>
+              <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                 Deployed with Supabase backend - Fully configured and ready
-              </p>
+              </Box>
             </div>
 
             <div>
-              <h4 className="font-medium mb-1">
+              <Box component="h4" sx={{ fontWeight: 500, mb: 0.5 }}>
                 Alternative Deployment Options
-              </h4>
-              <ul className="text-sm text-muted-foreground space-y-1 list-disc list-inside">
+              </Box>
+              <Box component="ul" sx={{ fontSize: '0.875rem', color: 'text.secondary', display: 'flex', flexDirection: 'column', gap: 0.5, listStyleType: 'disc', listStylePosition: 'inside' }}>
                 <li>Vercel - Connect GitHub repo and deploy</li>
                 <li>Netlify - Connect GitHub repo and deploy</li>
                 <li>AWS Amplify - Connect GitHub repo and deploy</li>
@@ -281,11 +282,11 @@ export function DeploymentReadinessPanel() {
                   Self-hosted - Clone repo, build, and host on your own
                   infrastructure
                 </li>
-              </ul>
+              </Box>
             </div>
 
             <Alert>
-              <AlertDescription className="text-xs">
+              <AlertDescription sx={{ fontSize: '0.75rem' }}>
                 <strong>Note:</strong> This app uses Supabase for backend
                 services. To deploy elsewhere, you'll need to either:
                 <br />• Keep using the same Supabase project (recommended)
@@ -294,9 +295,9 @@ export function DeploymentReadinessPanel() {
                 significant code changes)
               </AlertDescription>
             </Alert>
-          </div>
+          </Box>
         </CardContent>
       </Card>
-    </div>
+    </Box>
   );
 }

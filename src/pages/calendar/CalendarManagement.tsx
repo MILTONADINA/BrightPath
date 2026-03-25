@@ -1,31 +1,32 @@
 import { useState } from "react";
 import AddIcon from "@mui/icons-material/Add";
-import { Calendar as CalendarIcon } from "lucide-react";
+import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import EventCalendar from "@/components/calendar/EventCalendar";
 import EventsList from "@/components/calendar/EventsList";
 import CreateEventDialog from "@/components/calendar/CreateEventDialog";
+import Box from "@mui/material/Box";
 
 export default function CalendarManagement() {
   const [selectedDate, setSelectedDate] = useState<Date | undefined>(new Date());
   const [view, setView] = useState<"calendar" | "list">("calendar");
 
   return (
-    <div className="container mx-auto p-6 space-y-6">
-      <div className="flex items-center justify-between">
+    <Box sx={{ maxWidth: 'lg', mx: 'auto', px: 2, p: 3, display: 'flex', flexDirection: 'column', gap: 3 }}>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <div>
-          <h1 className="text-3xl font-bold">Calendar & Events</h1>
-          <p className="text-muted-foreground">
+          <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Calendar & Events</Box>
+          <Box component="p" sx={{ color: 'text.secondary' }}>
             Manage school events, holidays, and important dates
-          </p>
+          </Box>
         </div>
-        <div className="flex gap-2">
+        <Box sx={{ display: 'flex', gap: 1 }}>
           <Button
             variant={view === "calendar" ? "default" : "outline"}
             onClick={() => setView("calendar")}
           >
-            <CalendarIcon className="mr-2 h-4 w-4" />
+            <CalendarTodayIcon sx={{ mr: 1, height: 16, width: 16 }} />
             Calendar
           </Button>
           <Button
@@ -35,11 +36,11 @@ export default function CalendarManagement() {
             List View
           </Button>
           <CreateEventDialog />
-        </div>
-      </div>
+        </Box>
+      </Box>
 
       <Card>
-        <CardContent className="p-6">
+        <CardContent sx={{ p: 3 }}>
           {view === "calendar" ? (
             <EventCalendar 
               selectedDate={selectedDate} 
@@ -50,6 +51,6 @@ export default function CalendarManagement() {
           )}
         </CardContent>
       </Card>
-    </div>
+    </Box>
   );
 }

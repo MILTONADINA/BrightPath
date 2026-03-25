@@ -35,6 +35,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { useErrorLogs } from "@/hooks/useErrorLogs";
 import { format, formatDistanceToNow } from "date-fns";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 const severityIcons: Record<string, React.ElementType> = {
   low: InfoIcon,
@@ -76,9 +77,9 @@ export default function ErrorLogs() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center min-h-[400px]">
-        <CircularProgress className="h-8 w-8 animate-spin text-primary" />
-      </div>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}>
+        <CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} />
+      </Box>
     );
   }
 
@@ -94,47 +95,47 @@ export default function ErrorLogs() {
     );
   }
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader
         title="Error Logs"
         description="Monitor and manage system error logs"
       />
 
       {/* Summary Stats */}
-      <div className="grid gap-4 md:grid-cols-4">
+      <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium">Total Errors</CardTitle>
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Errors</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{stats.total}</div>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{stats.total}</Box>
           </CardContent>
         </Card>
-        <Card className="border-l-4 border-l-red-500">
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-red-600">Critical</CardTitle>
+        <Card sx={{ borderLeft: '4px solid', borderLeftColor: 'error.main' }}>
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'error.main' }}>Critical</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-red-600">{stats.critical}</div>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'red.600' }}>{stats.critical}</Box>
           </CardContent>
         </Card>
-        <Card className="border-l-4 border-l-orange-500">
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-orange-600">High</CardTitle>
+        <Card sx={{ borderLeft: '4px solid', borderLeftColor: 'warning.main' }}>
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'warning.main' }}>High</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-orange-600">{stats.high}</div>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'orange.600' }}>{stats.high}</Box>
           </CardContent>
         </Card>
-        <Card className="border-l-4 border-l-yellow-500">
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-yellow-600">Unresolved</CardTitle>
+        <Card sx={{ borderLeft: '4px solid', borderLeftColor: 'warning.light' }}>
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'warning.main' }}>Unresolved</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-yellow-600">{stats.unresolved}</div>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'yellow.600' }}>{stats.unresolved}</Box>
           </CardContent>
         </Card>
-      </div>
+      </Box>
 
       {/* Tabs */}
       <Tabs value={activeTab} onValueChange={setActiveTab}>
@@ -143,7 +144,7 @@ export default function ErrorLogs() {
           <TabsTrigger value="unresolved">
             Unresolved
             {stats.unresolved > 0 && (
-              <Badge variant="destructive" className="ml-2">
+              <Badge variant="destructive" sx={{ ml: 1 }}>
                 {stats.unresolved}
               </Badge>
             )}
@@ -151,7 +152,7 @@ export default function ErrorLogs() {
           <TabsTrigger value="resolved">Resolved</TabsTrigger>
         </TabsList>
 
-        <TabsContent value={activeTab} className="mt-4">
+        <TabsContent value={activeTab} sx={{ mt: 2 }}>
           <Card>
             <CardHeader>
               <CardTitle>Error Logs</CardTitle>
@@ -166,8 +167,8 @@ export default function ErrorLogs() {
                       <TableHead>Error Type</TableHead>
                       <TableHead>Message</TableHead>
                       <TableHead>Time</TableHead>
-                      <TableHead className="text-center">Status</TableHead>
-                      <TableHead className="text-right">Actions</TableHead>
+                      <TableHead sx={{ textAlign: 'center' }}>Status</TableHead>
+                      <TableHead sx={{ textAlign: 'right' }}>Actions</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -176,25 +177,17 @@ export default function ErrorLogs() {
                       return (
                         <TableRow key={error.id}>
                           <TableCell>
-                            <div className="flex items-center gap-2">
+                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                               <SeverityIcon
-                                className={`h-4 w-4 ${
-                                  error.severity === "critical"
-                                    ? "text-red-500"
-                                    : error.severity === "high"
-                                    ? "text-orange-500"
-                                    : error.severity === "medium"
-                                    ? "text-yellow-500"
-                                    : "text-blue-500"
-                                }`}
+                                sx={{ height: 16, width: 16, color: error.severity === "critical" ? 'error.main' : error.severity === "high" ? 'warning.main' : error.severity === "medium" ? 'warning.light' : 'info.main' }}
                               />
                               <Badge className={severityColors[error.severity]}>
                                 {error.severity}
                               </Badge>
-                            </div>
+                            </Box>
                           </TableCell>
-                          <TableCell className="font-medium">{error.error_type}</TableCell>
-                          <TableCell className="max-w-[300px] truncate">
+                          <TableCell sx={{ fontWeight: 500 }}>{error.error_type}</TableCell>
+                          <TableCell sx={{ maxWidth: '300px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                             {error.message}
                           </TableCell>
                           <TableCell>
@@ -202,17 +195,17 @@ export default function ErrorLogs() {
                               {formatDistanceToNow(new Date(error.created_at), { addSuffix: true })}
                             </span>
                           </TableCell>
-                          <TableCell className="text-center">
+                          <TableCell sx={{ textAlign: 'center' }}>
                             {error.resolved ? (
-                              <Badge variant="outline" className="text-green-600">
-                                <CheckCircleIcon className="h-3 w-3 mr-1" />
+                              <Badge variant="outline" sx={{ color: 'success.main' }}>
+                                <CheckCircleIcon sx={{ height: 12, width: 12, mr: 0.5 }} />
                                 Resolved
                               </Badge>
                             ) : (
                               <Badge variant="destructive">Open</Badge>
                             )}
                           </TableCell>
-                          <TableCell className="text-right space-x-2">
+                          <TableCell sx={{ textAlign: 'right', display: 'flex', flexDirection: 'row', gap: 1 }}>
                             <Button
                               variant="ghost"
                               size="sm"
@@ -238,10 +231,10 @@ export default function ErrorLogs() {
                   </TableBody>
                 </Table>
               ) : (
-                <div className="text-center py-12 text-muted-foreground">
-                  <BugReportIcon className="h-12 w-12 mx-auto mb-4 opacity-20" />
+                <Box sx={{ textAlign: 'center', py: 6, color: 'text.secondary' }}>
+                  <BugReportIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.2 }} />
                   <p>No error logs found</p>
-                </div>
+                </Box>
               )}
             </CardContent>
           </Card>
@@ -250,7 +243,7 @@ export default function ErrorLogs() {
 
       {/* Error Details Dialog */}
       <Dialog open={!!selectedError} onOpenChange={() => setSelectedError(null)}>
-        <DialogContent className="sm:max-w-[700px]">
+        <DialogContent sx={{ maxWidth: { sm: '700px' } }}>
           <DialogHeader>
             <DialogTitle>Error Details</DialogTitle>
             <DialogDescription>
@@ -258,46 +251,46 @@ export default function ErrorLogs() {
             </DialogDescription>
           </DialogHeader>
           {selectedError && (
-            <div className="space-y-4">
-              <div className="flex gap-4">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+              <Box sx={{ display: 'flex', gap: 2 }}>
                 <Badge className={severityColors[selectedError.severity]}>
                   {selectedError.severity}
                 </Badge>
                 {selectedError.resolved ? (
-                  <Badge variant="outline" className="text-green-600">Resolved</Badge>
+                  <Badge variant="outline" sx={{ color: 'success.main' }}>Resolved</Badge>
                 ) : (
                   <Badge variant="destructive">Open</Badge>
                 )}
-              </div>
+              </Box>
 
               <div>
-                <h4 className="font-medium mb-1">Message</h4>
-                <p className="text-sm text-muted-foreground">{selectedError.message}</p>
+                <Box component="h4" sx={{ fontWeight: 500, mb: 0.5 }}>Message</Box>
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{selectedError.message}</Box>
               </div>
 
               {selectedError.stack_trace && (
                 <div>
-                  <h4 className="font-medium mb-1">Stack Trace</h4>
-                  <ScrollArea className="h-[200px] w-full">
-                    <pre className="text-xs bg-muted p-3 rounded overflow-x-auto">
+                  <Box component="h4" sx={{ fontWeight: 500, mb: 0.5 }}>Stack Trace</Box>
+                  <ScrollArea sx={{ height: '200px', width: '100%' }}>
+                    <Box component="pre" sx={{ fontSize: '0.75rem', bgcolor: 'grey.100', p: 1.5, borderRadius: 1, overflowX: 'auto' }}>
                       {selectedError.stack_trace}
-                    </pre>
+                    </Box>
                   </ScrollArea>
                 </div>
               )}
 
               {selectedError.context && (
                 <div>
-                  <h4 className="font-medium mb-1">Context</h4>
-                  <pre className="text-xs bg-muted p-3 rounded overflow-x-auto">
+                  <Box component="h4" sx={{ fontWeight: 500, mb: 0.5 }}>Context</Box>
+                  <Box component="pre" sx={{ fontSize: '0.75rem', bgcolor: 'grey.100', p: 1.5, borderRadius: 1, overflowX: 'auto' }}>
                     {JSON.stringify(selectedError.context, null, 2)}
-                  </pre>
+                  </Box>
                 </div>
               )}
-            </div>
+            </Box>
           )}
         </DialogContent>
       </Dialog>
-    </div>
+    </Box>
   );
 }

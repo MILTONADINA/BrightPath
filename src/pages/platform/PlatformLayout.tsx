@@ -9,6 +9,7 @@ import CircularProgress from "@mui/material/CircularProgress";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/contexts/AuthContext";
 import { checkPlatformAdminRole } from "@/lib/api/platform";
+import Box from "@mui/material/Box";
 
 export default function PlatformLayout() {
   const { user } = useAuth();
@@ -21,9 +22,9 @@ export default function PlatformLayout() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center min-h-screen">
-        <CircularProgress className="h-8 w-8 animate-spin" />
-      </div>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100vh' }}>
+        <CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite' }} />
+      </Box>
     );
   }
 
@@ -32,10 +33,10 @@ export default function PlatformLayout() {
   }
 
   return (
-    <div className="min-h-screen bg-background">
-      <div className="container mx-auto p-6">
+    <Box sx={{ minHeight: '100vh', bgcolor: 'background.default' }}>
+      <Box sx={{ maxWidth: 'lg', mx: 'auto', px: 2, p: 3 }}>
         <Outlet />
-      </div>
-    </div>
+      </Box>
+    </Box>
   );
 }

@@ -6,7 +6,7 @@ import MenuBookIcon from "@mui/icons-material/MenuBook";
 import PeopleIcon from "@mui/icons-material/People";
 import TrendingDownIcon from "@mui/icons-material/TrendingDown";
 import TrendingUpIcon from "@mui/icons-material/TrendingUp";
-import { Medal } from "lucide-react";
+import MilitaryTechIcon from "@mui/icons-material/MilitaryTech";
 import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '@/contexts/AuthContext';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -20,6 +20,7 @@ import { ErrorState } from '@/components/shared/ErrorState';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { backendApi } from '@/lib/backend-api';
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 // Hook to fetch KCSE analytics data
 function useKCSEAnalytics(year: string) {
@@ -92,20 +93,20 @@ const KCSEAnalytics: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between">
+      <Box sx={{ flexDirection: { md: 'row' }, alignItems: { md: 'center' }, justifyContent: { md: 'space-between' } ,  display: 'flex', flexDirection: 'column' }}>
         <div>
-          <h1 className="text-3xl font-bold tracking-tight flex items-center gap-2">
-            <BarChartIcon className="h-8 w-8 text-green-500" />
+          <Box component="h1" className="tracking-tight" sx={{ fontSize: '1.875rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 1 }}>
+            <BarChartIcon sx={{ height: 32, width: 32, color: 'success.main' }} />
             KCSE Analytics
-          </h1>
-          <p className="text-muted-foreground">
+          </Box>
+          <Box component="p" sx={{ color: 'text.secondary' }}>
             Kenya Certificate of Secondary Education performance analysis
-          </p>
+          </Box>
         </div>
         <Select value={selectedYear} onValueChange={setSelectedYear}>
-          <SelectTrigger className="w-[150px]">
+          <SelectTrigger sx={{ width: '150px' }}>
             <SelectValue placeholder="Select year" />
           </SelectTrigger>
           <SelectContent>
@@ -115,13 +116,13 @@ const KCSEAnalytics: React.FC = () => {
             <SelectItem value="2022">2022</SelectItem>
           </SelectContent>
       </Select>
-      </div>
+      </Box>
 
       {/* Loading State */}
       {isLoading && (
-        <div className="flex items-center justify-center py-12">
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', py: 6 }}>
           <LoadingSpinner />
-        </div>
+        </Box>
       )}
 
       {/* Error State */}
@@ -146,49 +147,49 @@ const KCSEAnalytics: React.FC = () => {
       {!isLoading && !error && kcseData && (
         <>
       {/* Key Metrics */}
-      <div className="grid gap-4 md:grid-cols-4">
+      <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium">Total Candidates</CardTitle>
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Candidates</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{kcseStats.totalCandidates}</div>
-            <p className="text-xs text-muted-foreground">Form 4 graduates</p>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{kcseStats.totalCandidates}</Box>
+            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Form 4 graduates</Box>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium">Mean Grade</CardTitle>
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Mean Grade</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-green-600">{kcseStats.meanGrade}</div>
-            <div className="flex items-center gap-1 text-xs text-green-600">
-              <TrendingUpIcon className="h-3 w-3" />
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>{kcseStats.meanGrade}</Box>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, fontSize: '0.75rem', color: 'green.600' }}>
+              <TrendingUpIcon sx={{ height: 12, width: 12 }} />
               {kcseStats.improvement} from last year
-            </div>
+            </Box>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium">University Qualified</CardTitle>
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>University Qualified</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-blue-600">{kcseStats.universityQualified}</div>
-            <p className="text-xs text-muted-foreground">C+ and above ({Math.round((kcseStats.universityQualified / kcseStats.totalCandidates) * 100)}%)</p>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'blue.600' }}>{kcseStats.universityQualified}</Box>
+            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>C+ and above ({Math.round((kcseStats.universityQualified / kcseStats.totalCandidates) * 100)}%)</Box>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium">Top Score</CardTitle>
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Top Score</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-yellow-600 flex items-center gap-2">
-              <Medal className="h-5 w-5" />
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'yellow.600', display: 'flex', alignItems: 'center', gap: 1 }}>
+              <MilitaryTechIcon sx={{ height: 20, width: 20 }} />
               {kcseStats.topScore}
-            </div>
+            </Box>
           </CardContent>
         </Card>
-      </div>
+      </Box>
 
       <Tabs defaultValue="overview">
         <TabsList>
@@ -198,26 +199,26 @@ const KCSEAnalytics: React.FC = () => {
           <TabsTrigger value="trends">Trends</TabsTrigger>
         </TabsList>
 
-        <TabsContent value="overview" className="space-y-4">
+        <TabsContent value="overview" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           {/* Grade Distribution */}
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <EmojiEventsIcon className="h-5 w-5" />
+              <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <EmojiEventsIcon sx={{ height: 20, width: 20 }} />
                 Grade Distribution
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="space-y-3">
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
                 {kcseStats.gradeDistribution.map((item) => (
-                  <div key={item.grade} className="flex items-center gap-4">
-                    <div className="w-12 font-bold text-center">
+                  <Box key={item.grade} sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+                    <Box sx={{ width: '48px', fontWeight: 700, textAlign: 'center' }}>
                       <Badge variant={item.plain >= 0 ? 'default' : 'secondary'}>
                         {item.grade}
                       </Badge>
-                    </div>
-                    <div className="flex-1">
-                      <div className="h-6 bg-muted rounded-full overflow-hidden">
+                    </Box>
+                    <Box sx={{ flex: 1 }}>
+                      <Box sx={{ height: '24px', bgcolor: 'action.hover', borderRadius: '9999px', overflow: 'hidden' }}>
                         <div 
                           className={`h-full transition-all ${
                             item.grade.startsWith('A') ? 'bg-yellow-500' :
@@ -226,130 +227,130 @@ const KCSEAnalytics: React.FC = () => {
                           }`}
                           style={{ width: `${(item.count / kcseStats.totalCandidates) * 100 * 3}%` }}
                         />
-                      </div>
-                    </div>
-                    <div className="w-16 text-right font-medium">{item.count}</div>
-                  </div>
+                      </Box>
+                    </Box>
+                    <Box sx={{ width: '64px', textAlign: 'right', fontWeight: 500 }}>{item.count}</Box>
+                  </Box>
                 ))}
-              </div>
+              </Box>
             </CardContent>
           </Card>
         </TabsContent>
 
-        <TabsContent value="subjects" className="space-y-4">
+        <TabsContent value="subjects" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <MenuBookIcon className="h-5 w-5" />
+              <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <MenuBookIcon sx={{ height: 20, width: 20 }} />
                 Subject Performance Analysis
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <Box sx={{ gridTemplateColumns: { md: 'repeat(2, 1fr)' } ,  display: 'grid', gridTemplateColumns: 'repeat(1, minmax(0, 1fr))', gap: 2 }}>
                 {kcseStats.subjectAnalysis.map((subject) => (
-                  <div key={subject.subject} className="p-4 border rounded-lg">
-                    <div className="flex items-center justify-between mb-2">
-                      <h3 className="font-bold">{subject.subject}</h3>
+                  <Box key={subject.subject} sx={{ p: 2, border: 1, borderColor: 'divider', borderRadius: '8px' }}>
+                    <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1 }}>
+                      <Box component="h3" sx={{ fontWeight: 700 }}>{subject.subject}</Box>
                       <Badge>{subject.grade}</Badge>
-                    </div>
-                    <div className="flex items-center justify-between">
-                      <span className="text-2xl font-bold">{subject.mean}%</span>
+                    </Box>
+                    <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                      <Box component="span" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{subject.mean}%</Box>
                       <span className={`flex items-center gap-1 text-sm ${
                         subject.improvement.startsWith('+') ? 'text-green-600' : 'text-red-600'
                       }`}>
                         {subject.improvement.startsWith('+') ? (
-                          <TrendingUpIcon className="h-4 w-4" />
+                          <TrendingUpIcon sx={{ height: 16, width: 16 }} />
                         ) : (
-                          <TrendingDownIcon className="h-4 w-4" />
+                          <TrendingDownIcon sx={{ height: 16, width: 16 }} />
                         )}
                         {subject.improvement}
                       </span>
-                    </div>
-                    <div className="mt-2 h-2 bg-muted rounded-full">
-                      <div 
-                        className="h-2 bg-primary rounded-full transition-all"
+                    </Box>
+                    <Box sx={{ mt: 1, height: '8px', bgcolor: 'action.hover', borderRadius: '9999px' }}>
+                      <Box
+                        sx={{ height: 8, bgcolor: 'primary.main', borderRadius: '50%', transition: 'all 150ms' }}
                         style={{ width: `${subject.mean}%` }}
                       />
-                    </div>
-                  </div>
+                    </Box>
+                  </Box>
                 ))}
-              </div>
+              </Box>
             </CardContent>
           </Card>
         </TabsContent>
 
-        <TabsContent value="streams" className="space-y-4">
+        <TabsContent value="streams" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <PeopleIcon className="h-5 w-5" />
+              <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <PeopleIcon sx={{ height: 20, width: 20 }} />
                 Performance by Stream
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="space-y-4">
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                 {kcseStats.streamPerformance.map((stream) => (
-                  <div key={stream.stream} className="p-4 bg-muted rounded-lg">
-                    <div className="flex items-center justify-between mb-2">
+                  <Box key={stream.stream} sx={{ p: 2, bgcolor: 'action.hover', borderRadius: '8px' }}>
+                    <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1 }}>
                       <div>
-                        <h3 className="font-bold">{stream.stream}</h3>
-                        <p className="text-sm text-muted-foreground">{stream.candidates} candidates</p>
+                        <Box component="h3" sx={{ fontWeight: 700 }}>{stream.stream}</Box>
+                        <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{stream.candidates} candidates</Box>
                       </div>
-                      <div className="text-right">
-                        <div className="text-2xl font-bold">{stream.mean}%</div>
+                      <Box sx={{ textAlign: 'right' }}>
+                        <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{stream.mean}%</Box>
                         <Badge variant="outline">Top: {stream.topGrade}</Badge>
-                      </div>
-                    </div>
-                    <div className="h-3 bg-background rounded-full">
-                      <div 
-                        className="h-3 bg-primary rounded-full transition-all"
+                      </Box>
+                    </Box>
+                    <Box sx={{ height: '12px', bgcolor: 'background.default', borderRadius: '9999px' }}>
+                      <Box
+                        sx={{ height: 12, bgcolor: 'primary.main', borderRadius: '50%', transition: 'all 150ms' }}
                         style={{ width: `${stream.mean}%` }}
                       />
-                    </div>
-                  </div>
+                    </Box>
+                  </Box>
                 ))}
-              </div>
+              </Box>
             </CardContent>
           </Card>
         </TabsContent>
 
-        <TabsContent value="trends" className="space-y-4">
+        <TabsContent value="trends" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <TrendingUpIcon className="h-5 w-5" />
+              <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <TrendingUpIcon sx={{ height: 20, width: 20 }} />
                 5-Year Performance Trend
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="flex items-end gap-4 h-64">
+              <Box sx={{ display: 'flex', alignItems: 'flex-end', gap: 2, height: '256px' }}>
                 {kcseStats.yearlyTrend.map((year) => (
-                  <div key={year.year} className="flex-1 flex flex-col items-center">
-                    <div 
-                      className="w-full bg-primary rounded-t transition-all flex items-end justify-center"
+                  <Box key={year.year} sx={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+                    <Box 
+                      className="rounded-t" sx={{ width: '100%', bgcolor: 'primary.main', transition: 'all 150ms', display: 'flex', alignItems: 'flex-end', justifyContent: 'center' }}
                       style={{ height: `${year.mean * 3}px` }}
                     >
-                      <span className="text-white text-sm font-bold mb-2">{year.mean}%</span>
-                    </div>
-                    <div className="mt-2 font-medium">{year.year}</div>
-                  </div>
+                      <Box component="span" sx={{ color: 'common.white', fontSize: '0.875rem', fontWeight: 700, mb: 1 }}>{year.mean}%</Box>
+                    </Box>
+                    <Box sx={{ mt: 1, fontWeight: 500 }}>{year.year}</Box>
+                  </Box>
                 ))}
-              </div>
-              <div className="mt-6 p-4 bg-green-50 rounded-lg">
-                <div className="flex items-center gap-2 text-green-700">
-                  <TrendingUpIcon className="h-5 w-5" />
-                  <span className="font-medium">
+              </Box>
+              <Box sx={{ mt: 3, p: 2, bgcolor: 'green.50', borderRadius: '8px' }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, color: 'green.700' }}>
+                  <TrendingUpIcon sx={{ height: 20, width: 20 }} />
+                  <Box component="span" sx={{ fontWeight: 500 }}>
                     Consistent improvement over 5 years: +8.3 points from 2021 to 2025
-                  </span>
-                </div>
-              </div>
+                  </Box>
+                </Box>
+              </Box>
             </CardContent>
           </Card>
         </TabsContent>
       </Tabs>
         </>
       )}
-    </div>
+    </Box>
   );
 };
 

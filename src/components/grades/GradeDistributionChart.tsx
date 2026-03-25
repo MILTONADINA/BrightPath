@@ -18,12 +18,12 @@ export function GradeDistributionChart({ data }: GradeDistributionChartProps) {
       <CardContent>
         <ResponsiveContainer width="100%" height={300}>
           <BarChart data={data}>
-            <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
+            <CartesianGrid strokeDasharray="3 3" stroke="var(--mui-palette-divider, #e0e0e0)" />
             <XAxis 
               dataKey="range" 
-              className="text-xs"
+              sx={{ fontSize: '0.75rem' }}
             />
-            <YAxis className="text-xs" />
+            <YAxis sx={{ fontSize: '0.75rem' }} />
             <Tooltip 
               contentStyle={{ 
                 backgroundColor: "hsl(var(--background))",

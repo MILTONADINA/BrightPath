@@ -17,6 +17,7 @@ import { useStudentEnrollments } from "@/hooks/useEnrollments";
 import { useAuth } from "@/contexts/AuthContext";
 import { format } from "date-fns";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 interface Enrollment { id: string; student_id: string; status?: string; enrollment_date?: string; class_sections?: { name: string; programs?: { name: string } }; academic_years?: { name: string }; students?: { admission_number?: string; profiles?: { full_name: string } } }
 
@@ -26,7 +27,7 @@ export default function EnrollmentsDashboard() {
   const { data: enrollments, isLoading, error: enrollmentsError } = useStudentEnrollments(profile?.id || "");
 
   if (isLoading) {
-    return <div className="flex items-center justify-center min-h-[400px]"><CircularProgress className="h-8 w-8 animate-spin text-primary" /></div>;
+    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;
   }
 
 
@@ -48,61 +49,61 @@ export default function EnrollmentsDashboard() {
   const statusColors: Record<string, string> = { active: "bg-green-100 text-green-800", pending: "bg-yellow-100 text-yellow-800", completed: "bg-blue-100 text-blue-800", withdrawn: "bg-red-100 text-red-800", transferred: "bg-purple-100 text-purple-800" };
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader title="Enrollments Dashboard" description="View and manage student enrollments" />
 
-      <div className="grid gap-4 md:grid-cols-4">
+      <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Enrollments</CardTitle>
-            <SchoolIcon className="h-4 w-4 text-blue-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Enrollments</CardTitle>
+            <SchoolIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold">{typedEnrollments.length}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{typedEnrollments.length}</Box></CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Active</CardTitle>
-            <PersonAddIcon className="h-4 w-4 text-green-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Active</CardTitle>
+            <PersonAddIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold text-green-600">{active.length}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>{active.length}</Box></CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Completed</CardTitle>
-            <TransferWithinAStationIcon className="h-4 w-4 text-blue-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Completed</CardTitle>
+            <TransferWithinAStationIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold text-blue-600">{completed.length}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'blue.600' }}>{completed.length}</Box></CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Withdrawn</CardTitle>
-            <PersonRemoveIcon className="h-4 w-4 text-red-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Withdrawn</CardTitle>
+            <PersonRemoveIcon sx={{ height: 16, width: 16, color: 'error.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold text-red-600">{withdrawn.length}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'red.600' }}>{withdrawn.length}</Box></CardContent>
         </Card>
-      </div>
+      </Box>
 
       <Card>
         <CardHeader><CardTitle>Enrollments</CardTitle><CardDescription>{typedEnrollments.length} enrollments</CardDescription></CardHeader>
         <CardContent>
           {typedEnrollments.length > 0 ? (
             <Table>
-              <TableHeader><TableRow><TableHead>Date</TableHead><TableHead>Student</TableHead><TableHead>Class</TableHead><TableHead>Year</TableHead><TableHead className="text-center">Status</TableHead></TableRow></TableHeader>
+              <TableHeader><TableRow><TableHead>Date</TableHead><TableHead>Student</TableHead><TableHead>Class</TableHead><TableHead>Year</TableHead><TableHead sx={{ textAlign: 'center' }}>Status</TableHead></TableRow></TableHeader>
               <TableBody>
                 {typedEnrollments.slice(0, 20).map((e) => (
                   <TableRow key={e.id}>
                     <TableCell>{e.enrollment_date ? format(new Date(e.enrollment_date), "MMM d, yyyy") : "-"}</TableCell>
-                    <TableCell className="font-medium">{e.students?.profiles?.full_name || e.students?.admission_number || e.student_id}</TableCell>
+                    <TableCell sx={{ fontWeight: 500 }}>{e.students?.profiles?.full_name || e.students?.admission_number || e.student_id}</TableCell>
                     <TableCell>{e.class_sections?.name || "-"}</TableCell>
                     <TableCell>{e.academic_years?.name || "-"}</TableCell>
-                    <TableCell className="text-center"><Badge className={statusColors[e.status || ""] || ""}>{e.status || "active"}</Badge></TableCell>
+                    <TableCell sx={{ textAlign: 'center' }}><Badge className={statusColors[e.status || ""] || ""}>{e.status || "active"}</Badge></TableCell>
                   </TableRow>
                 ))}
               </TableBody>
             </Table>
-          ) : (<div className="text-center py-12 text-muted-foreground"><SchoolIcon className="h-12 w-12 mx-auto mb-4 opacity-20" /><p>No enrollments</p></div>)}
+          ) : (<Box sx={{ textAlign: 'center', py: 6, color: 'text.secondary' }}><SchoolIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.2 }} /><p>No enrollments</p></Box>)}
         </CardContent>
       </Card>
-    </div>
+    </Box>
   );
 }

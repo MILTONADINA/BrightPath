@@ -1,49 +1,51 @@
 import { Controller, Post, Body, UseGuards, Req, Param } from '@nestjs/common';
+import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { IntegrationsService } from './integrations.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
 import { UserRole } from '../auth/roles.decorator';
 import type { AuthenticatedRequest } from '../types/express';
+import { SaveCredentialsDto } from './dto/save-credentials.dto';
+import { TestConnectionDto } from './dto/test-connection.dto';
 
+@ApiTags('Integrations')
+@ApiBearerAuth('supabase-jwt')
 @Controller('integrations')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class IntegrationsController {
   constructor(private readonly integrationsService: IntegrationsService) {}
 
   @Post('credentials')
+  @ApiOperation({ summary: 'Save integration credentials' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.PLATFORM_ADMIN)
   async saveCredentials(
     @Req() req: AuthenticatedRequest,
-    @Body()
-    body: {
-      type: string;
-      provider: string;
-      credentials: Record<string, unknown>;
-    },
+    @Body() dto: SaveCredentialsDto,
   ) {
-    const tenantId = req.user.tenant_id || ''; // Fallback should be handled by guard/user object ideally
+    const tenantId = req.user.tenant_id || '';
     return this.integrationsService.saveCredentials(
       tenantId,
-      body.type,
-      body.provider,
-      body.credentials,
+      dto.type,
+      dto.provider,
+      dto.credentials,
     );
   }
 
   @Post('test/:type')
+  @ApiOperation({ summary: 'Test an integration connection' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.PLATFORM_ADMIN)
   async testConnection(
     @Req() req: AuthenticatedRequest,
     @Param('type') type: string,
-    @Body() body: { provider: string; credentials?: Record<string, unknown> },
+    @Body() dto: TestConnectionDto,
   ) {
     const tenantId = req.user.tenant_id || '';
     return this.integrationsService.testConnection(
       tenantId,
       type,
-      body.provider,
-      body.credentials,
+      dto.provider,
+      dto.credentials,
     );
   }
 

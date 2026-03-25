@@ -8,6 +8,7 @@ import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/useToast";
+import Box from "@mui/material/Box";
 import {
   useTenantsList,
   useContractOverridesByTenant,
@@ -79,12 +80,12 @@ export default function ContractOverrides() {
   };
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <div>
-        <h1 className="text-3xl font-bold">Contract Overrides</h1>
-        <p className="text-muted-foreground">
+        <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Contract Overrides</Box>
+        <Box component="p" sx={{ color: 'text.secondary' }}>
           Configure custom feature overrides for specific tenants
-        </p>
+        </Box>
       </div>
 
       <Card>
@@ -113,7 +114,7 @@ export default function ContractOverrides() {
             <CardHeader>
               <CardTitle>Create Override</CardTitle>
             </CardHeader>
-            <CardContent className="space-y-4">
+            <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
               <div>
                 <Label htmlFor="featureKey">Feature Key</Label>
                 <Input
@@ -126,7 +127,7 @@ export default function ContractOverrides() {
                 />
               </div>
 
-              <div className="flex items-center space-x-2">
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                 <Switch
                   id="isEnabled"
                   checked={formData.isEnabled}
@@ -135,7 +136,7 @@ export default function ContractOverrides() {
                   }
                 />
                 <Label htmlFor="isEnabled">Enabled</Label>
-              </div>
+              </Box>
 
               <div>
                 <Label htmlFor="overrideValue">Override Value (Optional)</Label>
@@ -178,7 +179,7 @@ export default function ContractOverrides() {
                 onClick={handleCreateOverride}
                 disabled={createOverrideMutation.isPending || !formData.featureKey}
               >
-                <AddIcon className="mr-2 h-4 w-4" />
+                <AddIcon sx={{ mr: 1, height: 16, width: 16 }} />
                 Create Override
               </Button>
             </CardContent>
@@ -189,38 +190,36 @@ export default function ContractOverrides() {
               <CardTitle>Active Overrides</CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="space-y-2">
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 {overrides?.map((override) => (
-                  <div
-                    key={override.id}
-                    className="p-4 border rounded-lg space-y-2"
-                  >
-                    <div className="flex items-center justify-between">
-                      <span className="font-medium">{override.feature_key}</span>
+                  <Box
+                    key={override.id} sx={{ p: 2, border: 1, borderColor: 'divider', borderRadius: '8px', display: 'flex', flexDirection: 'column', gap: 1 }}>
+                    <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                      <Box component="span" sx={{ fontWeight: 500 }}>{override.feature_key}</Box>
                       <Switch checked={override.is_enabled || false} disabled />
-                    </div>
+                    </Box>
                     {override.override_value && (
-                      <div className="text-sm text-muted-foreground">
+                      <Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                         Value: {override.override_value}
-                      </div>
+                      </Box>
                     )}
                     {override.reason && (
-                      <div className="text-sm text-muted-foreground">
+                      <Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                         Reason: {override.reason}
-                      </div>
+                      </Box>
                     )}
-                  </div>
+                  </Box>
                 ))}
                 {overrides?.length === 0 && (
-                  <p className="text-muted-foreground text-center py-8">
+                  <Box component="p" sx={{ color: 'text.secondary', textAlign: 'center', py: 4 }}>
                     No overrides configured
-                  </p>
+                  </Box>
                 )}
-              </div>
+              </Box>
             </CardContent>
           </Card>
         </>
       )}
-    </div>
+    </Box>
   );
 }

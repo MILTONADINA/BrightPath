@@ -6,7 +6,7 @@
 
 import { useEffect, useState } from "react";
 import { BottomNavigation } from "./BottomNavigation";
-import { cn } from "@/lib/utils";
+import { Box } from "@mui/material";
 
 interface MobileLayoutProps {
   children: React.ReactNode;
@@ -27,12 +27,15 @@ export function MobileLayout({ children, showBottomNav = true }: MobileLayoutPro
   }, []);
 
   return (
-    <div className="relative min-h-screen">
-      <main className={cn("pb-16", showBottomNav && isMobile && "pb-20")}>
+    <Box sx={{ position: 'relative', minHeight: '100vh' }}>
+      <Box
+        component="main"
+        sx={{ pb: showBottomNav && isMobile ? 10 : 8 }}
+      >
         {children}
-      </main>
+      </Box>
       {showBottomNav && isMobile && <BottomNavigation />}
-    </div>
+    </Box>
   );
 }
 

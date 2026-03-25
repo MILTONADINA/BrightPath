@@ -1,4 +1,5 @@
 import { useState } from "react";
+import Box from "@mui/material/Box";
 import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
 import DeleteIcon from "@mui/icons-material/Delete";
 import VisibilityIcon from "@mui/icons-material/Visibility";
@@ -72,10 +73,10 @@ export function AttendanceSessionsTab() {
     <>
       <Card>
         <CardHeader>
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 sm:gap-2">
-            <CardTitle className="text-2xl sm:text-xl md:text-lg">Attendance Sessions</CardTitle>
+          <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, alignItems: { xs: 'flex-start', sm: 'center' }, justifyContent: 'space-between', gap: { xs: 2, sm: 1 } }}>
+            <CardTitle sx={{ fontSize: { md: '1.125rem' } }}>Attendance Sessions</CardTitle>
             <Select value={classFilter} onValueChange={setClassFilter}>
-              <SelectTrigger className="w-full sm:w-[200px] h-12 sm:h-10">
+              <SelectTrigger sx={{ width: { sm: '200px' }, height: { sm: 40 } }}>
                 <SelectValue placeholder="All Classes" />
               </SelectTrigger>
               <SelectContent>
@@ -87,19 +88,19 @@ export function AttendanceSessionsTab() {
                 ))}
               </SelectContent>
             </Select>
-          </div>
+          </Box>
         </CardHeader>
         <CardContent>
           {isLoading ? (
-            <div>Loading...</div>
+            <Box>Loading...</Box>
           ) : !attendanceRecords || attendanceRecords.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-16 sm:py-12 text-center px-4">
-              <CalendarTodayIcon className="h-16 w-16 sm:h-12 sm:w-12 text-muted-foreground mb-6 sm:mb-4" />
-              <h3 className="text-2xl sm:text-lg font-semibold mb-3 sm:mb-2">No Attendance Sessions</h3>
-              <p className="text-base sm:text-sm text-muted-foreground">
+            <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', py: { xs: 8, sm: 6 }, textAlign: 'center', px: 2 }}>
+              <CalendarTodayIcon sx={{ height: { sm: 48 }, width: { sm: 48 }, color: 'text.secondary', mb: { sm: 2 } }} />
+              <Box component="h3" sx={{ fontSize: { xs: '1.5rem', sm: '1.125rem' }, fontWeight: 600, mb: { xs: 1.5, sm: 1 } }}>No Attendance Sessions</Box>
+              <Box component="p" sx={{ fontSize: { xs: '1rem', sm: '0.875rem' }, color: 'text.secondary' }}>
                 Mark attendance to create sessions
-              </p>
-            </div>
+              </Box>
+            </Box>
           ) : (
             <Table>
               <TableHeader>
@@ -111,7 +112,7 @@ export function AttendanceSessionsTab() {
                   <TableHead>Absent</TableHead>
                   <TableHead>Late</TableHead>
                   <TableHead>Rate</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
+                  <TableHead sx={{ textAlign: 'right' }}>Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -126,7 +127,7 @@ export function AttendanceSessionsTab() {
 
                   return (
                     <TableRow key={session.id}>
-                      <TableCell className="font-medium">
+                      <TableCell sx={{ fontWeight: 500 }}>
                         {format(new Date(session.date), "MMM d, yyyy")}
                       </TableCell>
                       <TableCell>{session.classes?.name || "N/A"}</TableCell>
@@ -135,18 +136,18 @@ export function AttendanceSessionsTab() {
                           {sessionType}
                         </Badge>
                       </TableCell>
-                      <TableCell className="text-success">
+                      <TableCell sx={{ color: 'success.main' }}>
                         {present}
                       </TableCell>
-                      <TableCell className="text-destructive">
+                      <TableCell sx={{ color: 'error.main' }}>
                         {absent}
                       </TableCell>
-                      <TableCell className="text-warning">
+                      <TableCell sx={{ color: 'warning.main' }}>
                         {late}
                       </TableCell>
                       <TableCell>{rate.toFixed(1)}%</TableCell>
-                      <TableCell className="text-right">
-                        <div className="flex justify-end gap-2 sm:gap-1">
+                      <TableCell sx={{ textAlign: 'right' }}>
+                        <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: { xs: 1, sm: 0.5 } }}>
                           <Button
                             variant="ghost"
                             size="icon"
@@ -157,21 +158,21 @@ export function AttendanceSessionsTab() {
                                 );
                               }
                             }}
-                            className="h-11 w-11 sm:h-10 sm:w-10 md:h-9 md:w-9 touch-manipulation"
+                            sx={{ height: { md: 36 }, width: { md: 36 } }}
                             aria-label="View attendance session"
                           >
-                            <VisibilityIcon className="h-5 w-5 sm:h-4 sm:w-4" />
+                            <VisibilityIcon sx={{ height: { sm: 16 }, width: { sm: 16 } }} />
                           </Button>
                           <Button
                             variant="ghost"
                             size="icon"
                             onClick={() => handleDelete(session.id)}
-                            className="h-11 w-11 sm:h-10 sm:w-10 md:h-9 md:w-9 touch-manipulation"
+                            sx={{ height: { md: 36 }, width: { md: 36 } }}
                             aria-label="Delete attendance session"
                           >
-                            <DeleteIcon className="h-5 w-5 sm:h-4 sm:w-4" />
+                            <DeleteIcon sx={{ height: { sm: 16 }, width: { sm: 16 } }} />
                           </Button>
-                        </div>
+                        </Box>
                       </TableCell>
                     </TableRow>
                   );

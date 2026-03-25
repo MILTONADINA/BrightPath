@@ -35,6 +35,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { downloadBlob } from "@/lib/utils/download";
 
 import { safeLogger } from "@/lib/pii-safe-logger";
+import { Box } from "@mui/material";
 
 type EntityType = "students" | "staff" | "courses" | "fees";
 
@@ -230,13 +231,13 @@ export function CSVImportWizard() {
 
   return (
     <Card>
-      <CardHeader className="pb-3">
-        <CardTitle className="text-lg">CSV Import</CardTitle>
-        <CardDescription className="text-sm">
+      <CardHeader sx={{ pb: 1.5 }}>
+        <CardTitle sx={{ fontSize: '1.125rem' }}>CSV Import</CardTitle>
+        <CardDescription sx={{ fontSize: '0.875rem' }}>
           Bulk import from CSV with validation
         </CardDescription>
       </CardHeader>
-      <CardContent className="space-y-3">
+      <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
         <div>
           <Label htmlFor="entity-type">Entity Type</Label>
           <Select
@@ -265,92 +266,92 @@ export function CSVImportWizard() {
             disabled={importing}
           />
           {file && (
-            <p className="text-sm text-muted-foreground mt-1">
+            <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', mt: 0.5 }}>
               Selected: {file.name} ({(file.size / 1024).toFixed(2)} KB)
-            </p>
+            </Box>
           )}
         </div>
 
         {importing && (
-          <div className="space-y-1">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
             <Progress value={progress} />
-            <p className="text-xs text-muted-foreground">
+            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
               {progress}% complete
-            </p>
-          </div>
+            </Box>
+          </Box>
         )}
 
         {result && (
-          <Alert className="py-2">
+          <Alert sx={{ py: 1 }}>
             <AlertDescription>
-              <div className="space-y-1.5">
-                <div className="flex items-center gap-2">
-                  <CheckCircleIcon className="h-3.5 w-3.5 text-success" />
-                  <span className="text-sm font-medium">
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.75 }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                  <CheckCircleIcon className="h-3.5 w-3.5" sx={{ color: 'success.main' }} />
+                  <Box component="span" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>
                     {result.success} imported
-                  </span>
-                </div>
+                  </Box>
+                </Box>
                 {result.failed > 0 && (
                   <>
-                    <div className="flex items-center gap-2">
-                      <CancelIcon className="h-3.5 w-3.5 text-destructive" />
-                      <span className="text-sm font-medium">
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                      <CancelIcon className="h-3.5 w-3.5" sx={{ color: 'error.main' }} />
+                      <Box component="span" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>
                         {result.failed} failed
-                      </span>
-                    </div>
-                    <ScrollArea className="h-24 w-full rounded border p-1.5 mt-1">
-                      <div className="space-y-0.5">
+                      </Box>
+                    </Box>
+                    <ScrollArea sx={{ height: 96, width: '100%', borderRadius: 1, border: 1, borderColor: 'divider', p: 0.75, mt: 0.5 }}>
+                      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25 }}>
                         {result.errors.map((error, i) => (
-                          <p
+                          <Box component="p"
                             key={`${i}-${error.substring(0, 10)}`}
-                            className="text-xs text-muted-foreground font-mono leading-tight"
+                            className="leading-tight" sx={{ fontSize: '0.75rem', color: 'text.secondary', fontFamily: 'monospace' }}
                           >
                             {error}
-                          </p>
+                          </Box>
                         ))}
-                      </div>
+                      </Box>
                     </ScrollArea>
                   </>
                 )}
                 {Array.isArray(result.credentials) &&
                   result.credentials.length > 0 && (
-                    <div className="mt-2">
-                      <p className="text-xs font-medium">
+                    <Box sx={{ mt: 1 }}>
+                      <Box component="p" sx={{ fontSize: '0.75rem', fontWeight: 500 }}>
                         Temporary credentials
-                      </p>
-                      <ScrollArea className="h-20 w-full rounded border p-1 mt-1">
-                        <div className="space-y-0.5">
+                      </Box>
+                      <ScrollArea sx={{ height: 80, width: '100%', borderRadius: 1, border: 1, borderColor: 'divider', p: 0.5, mt: 0.5 }}>
+                        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25 }}>
                           {result.credentials.map((c) => (
-                            <p
+                            <Box component="p"
                               key={c.email}
-                              className="text-xs text-muted-foreground font-mono leading-tight"
+                              className="leading-tight" sx={{ fontSize: '0.75rem', color: 'text.secondary', fontFamily: 'monospace' }}
                             >
                               {c.name} — {c.email}: {c.temporaryPassword}
-                            </p>
+                            </Box>
                           ))}
-                        </div>
+                        </Box>
                       </ScrollArea>
-                    </div>
+                    </Box>
                   )}
-              </div>
+              </Box>
             </AlertDescription>
           </Alert>
         )}
 
-        <div className="flex gap-2">
+        <Box sx={{ display: 'flex', gap: 1 }}>
           <Button
             onClick={handleImport}
             disabled={!file || importing}
             size="sm"
           >
-            <UploadIcon className="mr-2 h-4 w-4" />
+            <UploadIcon sx={{ mr: 1, height: 16, width: 16 }} />
             Import
           </Button>
           <Button variant="outline" onClick={downloadTemplate} size="sm">
-            <DownloadIcon className="mr-2 h-4 w-4" />
+            <DownloadIcon sx={{ mr: 1, height: 16, width: 16 }} />
             Template
           </Button>
-        </div>
+        </Box>
       </CardContent>
     </Card>
   );

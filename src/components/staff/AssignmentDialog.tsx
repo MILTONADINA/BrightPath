@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import Box from "@mui/material/Box";
 import CircularProgress from "@mui/material/CircularProgress";
 import { Button } from "@/components/ui/button";
 import {
@@ -92,8 +93,8 @@ export function CreateAssignmentDialog({
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit}>
-          <div className="space-y-4 py-4">
-            <div className="space-y-2">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, py: 2 }}>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="staff_id">Teacher *</Label>
               <Select
                 value={formData.staff_id}
@@ -111,9 +112,9 @@ export function CreateAssignmentDialog({
                   ))}
                 </SelectContent>
               </Select>
-            </div>
+            </Box>
 
-            <div className="space-y-2">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="course_id">Course *</Label>
               <Select
                 value={formData.course_id}
@@ -131,9 +132,9 @@ export function CreateAssignmentDialog({
                   ))}
                 </SelectContent>
               </Select>
-            </div>
+            </Box>
 
-            <div className="space-y-2">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="class_section_id">Class Section *</Label>
               <Select
                 value={formData.class_section_id}
@@ -151,9 +152,9 @@ export function CreateAssignmentDialog({
                   ))}
                 </SelectContent>
               </Select>
-            </div>
+            </Box>
 
-            <div className="flex items-center space-x-2">
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
               <Checkbox
                 id="is_primary"
                 checked={formData.is_primary}
@@ -161,11 +162,11 @@ export function CreateAssignmentDialog({
                   setFormData({ ...formData, is_primary: checked as boolean })
                 }
               />
-              <Label htmlFor="is_primary" className="text-sm font-normal">
+              <Label htmlFor="is_primary" sx={{ fontSize: '0.875rem', fontWeight: 400 }}>
                 Primary Teacher (Main instructor for this course)
               </Label>
-            </div>
-          </div>
+            </Box>
+          </Box>
           <DialogFooter>
             <Button
               type="button"
@@ -176,7 +177,7 @@ export function CreateAssignmentDialog({
             </Button>
             <Button type="submit" disabled={createMutation.isPending}>
               {createMutation.isPending && (
-                <CircularProgress className="mr-2 h-4 w-4 animate-spin" />
+                <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />
               )}
               {assignment ? "Update" : "Create"}
             </Button>

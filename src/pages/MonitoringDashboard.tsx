@@ -9,40 +9,41 @@ import { ErrorLogsTable } from "@/components/monitoring/ErrorLogsTable";
 import { FeatureFlagsManager } from "@/components/monitoring/FeatureFlagsManager";
 import { SystemNotificationsList } from "@/components/monitoring/SystemNotificationsList";
 import { CostMonitoringDashboard } from "@/components/admin/CostMonitoringDashboard";
+import Box from "@mui/material/Box";
 
 export default function MonitoringDashboard() {
   return (
-    <div data-testid="monitoring-dashboard-root" className="container mx-auto px-6 sm:px-4 py-10 sm:py-8 max-w-7xl">
-      <div className="mb-8 sm:mb-6">
-        <h1 className="text-5xl sm:text-3xl font-bold flex items-center gap-4 sm:gap-2">
-          <TimelineIcon className="h-12 w-12 sm:h-8 sm:w-8" />
+    <Box data-testid="monitoring-dashboard-root" sx={{ px: { sm: 2 }, py: { sm: 4 } ,  maxWidth: '80rem', mx: 'auto', px: 3, py: 5 }}>
+      <Box sx={{ mb: { sm: 3 } ,  mb: 4 }}>
+        <Box component="h1" sx={{ fontSize: { sm: '1.875rem' }, fontWeight: 700, display: 'flex', alignItems: 'center', gap: { sm: 1 } }}>
+          <TimelineIcon sx={{ height: { sm: 32 }, width: { sm: 32 } }} />
           System Monitoring
-        </h1>
-        <p className="text-xl sm:text-base text-muted-foreground mt-3 sm:mt-2">
+        </Box>
+        <Box component="p" sx={{ fontSize: { sm: '1rem' }, color: 'text.secondary', mt: { sm: 1 } }}>
           Monitor system health, errors, feature flags, notifications, and costs
-        </p>
-      </div>
+        </Box>
+      </Box>
 
-      <Tabs defaultValue="health" className="space-y-8 sm:space-y-6">
-        <TabsList className="grid w-full grid-cols-2 sm:grid-cols-5 gap-2 sm:gap-0 h-auto sm:h-10">
-          <TabsTrigger value="health" className="touch-manipulation min-h-[56px] sm:min-h-[36px] text-base sm:text-sm flex-col sm:flex-row gap-2 sm:gap-0">
-            <TimelineIcon className="h-6 w-6 sm:h-4 sm:w-4 sm:mr-2" />
+      <Tabs defaultValue="health" sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 3 } }}>
+        <TabsList sx={{ display: 'grid', width: '100%', gridTemplateColumns: { sm: 'repeat(5, 1fr)' }, gap: { sm: 0 }, height: { sm: 40 } }}>
+          <TabsTrigger value="health" sx={{ minHeight: { sm: '36px' }, fontSize: { sm: '0.875rem' }, flexDirection: { sm: 'row' }, gap: { sm: 0 } }}>
+            <TimelineIcon sx={{ height: { sm: 16 }, width: { sm: 16 }, mr: { sm: 1 } }} />
             <span>Health</span>
           </TabsTrigger>
-          <TabsTrigger value="errors" className="touch-manipulation min-h-[56px] sm:min-h-[36px] text-base sm:text-sm flex-col sm:flex-row gap-2 sm:gap-0">
-            <ErrorIcon className="h-6 w-6 sm:h-4 sm:w-4 sm:mr-2" />
+          <TabsTrigger value="errors" sx={{ minHeight: { sm: '36px' }, fontSize: { sm: '0.875rem' }, flexDirection: { sm: 'row' }, gap: { sm: 0 } }}>
+            <ErrorIcon sx={{ height: { sm: 16 }, width: { sm: 16 }, mr: { sm: 1 } }} />
             <span>Errors</span>
           </TabsTrigger>
-          <TabsTrigger value="flags" className="touch-manipulation min-h-[56px] sm:min-h-[36px] text-base sm:text-sm flex-col sm:flex-row gap-2 sm:gap-0">
-            <FlagIcon className="h-6 w-6 sm:h-4 sm:w-4 sm:mr-2" />
+          <TabsTrigger value="flags" sx={{ minHeight: { sm: '36px' }, fontSize: { sm: '0.875rem' }, flexDirection: { sm: 'row' }, gap: { sm: 0 } }}>
+            <FlagIcon sx={{ height: { sm: 16 }, width: { sm: 16 }, mr: { sm: 1 } }} />
             <span>Feature Flags</span>
           </TabsTrigger>
-          <TabsTrigger value="notifications" className="touch-manipulation min-h-[56px] sm:min-h-[36px] text-base sm:text-sm flex-col sm:flex-row gap-2 sm:gap-0">
-            <NotificationsIcon className="h-6 w-6 sm:h-4 sm:w-4 sm:mr-2" />
+          <TabsTrigger value="notifications" sx={{ minHeight: { sm: '36px' }, fontSize: { sm: '0.875rem' }, flexDirection: { sm: 'row' }, gap: { sm: 0 } }}>
+            <NotificationsIcon sx={{ height: { sm: 16 }, width: { sm: 16 }, mr: { sm: 1 } }} />
             <span>Notifications</span>
           </TabsTrigger>
-          <TabsTrigger value="cost" className="touch-manipulation min-h-[56px] sm:min-h-[36px] text-base sm:text-sm flex-col sm:flex-row gap-2 sm:gap-0">
-            <AttachMoneyIcon className="h-6 w-6 sm:h-4 sm:w-4 sm:mr-2" />
+          <TabsTrigger value="cost" sx={{ minHeight: { sm: '36px' }, fontSize: { sm: '0.875rem' }, flexDirection: { sm: 'row' }, gap: { sm: 0 } }}>
+            <AttachMoneyIcon sx={{ height: { sm: 16 }, width: { sm: 16 }, mr: { sm: 1 } }} />
             <span>Cost</span>
           </TabsTrigger>
         </TabsList>
@@ -67,6 +68,6 @@ export default function MonitoringDashboard() {
           <CostMonitoringDashboard />
         </TabsContent>
       </Tabs>
-    </div>
+    </Box>
   );
 }

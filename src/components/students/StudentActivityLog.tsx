@@ -1,9 +1,16 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Activity, CreditCard, GraduationCap, CalendarCheck, FileText, CheckCircle2, Clock } from "lucide-react";
+import TimelineIcon from "@mui/icons-material/Timeline";
+import CreditCardIcon from "@mui/icons-material/CreditCard";
+import SchoolIcon from "@mui/icons-material/School";
+import EventAvailableIcon from "@mui/icons-material/EventAvailable";
+import DescriptionIcon from "@mui/icons-material/Description";
+import CheckCircleOutlineIcon from "@mui/icons-material/CheckCircleOutline";
+import AccessTimeIcon from "@mui/icons-material/AccessTime";
 import { formatDistanceToNow } from "date-fns";
 import { useStudentActivities } from "@/hooks/useStudents";
 import type { ActivityItem } from "@/hooks/useStudents";
+import { Box } from "@mui/material";
 
 interface StudentActivityLogProps {
   studentId: string;
@@ -17,12 +24,13 @@ export function StudentActivityLog({ studentId }: StudentActivityLogProps) {
     return (
       <Card>
         <CardHeader>
-          <CardTitle className="text-lg font-medium">Activity Log</CardTitle>
+          <CardTitle sx={{ fontSize: '1.125rem', fontWeight: 500 }}>Activity Log</CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="flex justify-center p-4">
-            <span className="loading loading-spinner loading-md"></span>
-          </div>
+          <Box sx={{ display: 'flex', justifyContent: 'center', p: 2 }}>
+            {/* TODO: loading loading-spinner loading-md - DaisyUI/Tailwind spinner class, use MUI CircularProgress */}
+            <Box component="span" sx={{ display: 'inline-block', width: 24, height: 24, border: '3px solid', borderColor: 'primary.light', borderTopColor: 'primary.main', borderRadius: '50%', animation: 'spin 1s linear infinite' }} />
+          </Box>
         </CardContent>
       </Card>
     );
@@ -32,58 +40,58 @@ export function StudentActivityLog({ studentId }: StudentActivityLogProps) {
   const getActivityIcon = (type: string) => {
     switch (type) {
       case 'grade':
-        return <GraduationCap className="h-4 w-4 text-primary" />;
+        return <SchoolIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />;
       case 'payment':
-        return <CreditCard className="h-4 w-4 text-green-500" />;
+        return <CreditCardIcon sx={{ height: 16, width: 16, color: 'success.main' }} />;
       case 'attendance':
-        return <CalendarCheck className="h-4 w-4 text-blue-500" />;
+        return <EventAvailableIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />;
       case 'assignment':
-        return <FileText className="h-4 w-4 text-orange-500" />;
+        return <DescriptionIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />;
       case 'status_change':
-        return <CheckCircle2 className="h-4 w-4 text-purple-500" />;
+        return <CheckCircleOutlineIcon sx={{ height: 16, width: 16, color: 'secondary.main' }} />;
       default:
-        return <Activity className="h-4 w-4 text-gray-500" />;
+        return <TimelineIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />;
     }
   };
 
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-lg font-medium flex items-center gap-2">
-          <Activity className="h-5 w-5" />
+        <CardTitle sx={{ fontSize: '1.125rem', fontWeight: 500, display: 'flex', alignItems: 'center', gap: 1 }}>
+          <TimelineIcon sx={{ height: 20, width: 20 }} />
           Recent Activity
         </CardTitle>
       </CardHeader>
       <CardContent>
-        <ScrollArea className="h-[400px] w-full pr-4">
-          <div className="space-y-4">
+        <ScrollArea sx={{ height: '400px', width: '100%', pr: 2 }}>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             {activities?.length === 0 ? (
-              <p className="text-center text-muted-foreground py-4">No recent activity found.</p>
+              <Box component="p" sx={{ textAlign: 'center', color: 'text.secondary', py: 2 }}>No recent activity found.</Box>
             ) : (
               activities?.map((activity: ActivityItem) => (
-                <div key={activity.id} className="flex items-start gap-3 pb-3 border-b last:border-0 last:pb-0">
-                  <div className="mt-1 bg-muted p-2 rounded-full">
+                <Box key={activity.id} sx={{ display: 'flex', alignItems: 'flex-start', gap: 1.5, pb: 1.5, borderBottom: 1, borderColor: 'divider', '&:last-child': { borderBottom: 0, pb: 0 } }}>
+                  <Box sx={{ mt: 0.5, bgcolor: 'action.hover', p: 1, borderRadius: '50%' }}>
                     {getActivityIcon(activity.type)}
-                  </div>
-                  <div className="flex-1 space-y-1">
-                    <p className="text-sm font-medium leading-none">
+                  </Box>
+                  <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 0.5 }}>
+                    <Box component="p" sx={{ fontSize: '0.875rem', fontWeight: 500, lineHeight: 1 }}>
                       {activity.description}
-                    </p>
-                    <div className="flex items-center text-xs text-muted-foreground gap-2">
-                       <Clock className="h-3 w-3" />
+                    </Box>
+                    <Box sx={{ display: 'flex', alignItems: 'center', fontSize: '0.75rem', color: 'text.secondary', gap: 1 }}>
+                       <AccessTimeIcon sx={{ height: 12, width: 12 }} />
                        {formatDistanceToNow(new Date(activity.timestamp), { addSuffix: true })}
-                    </div>
+                    </Box>
                     {activity.score && (
-                       <p className="text-xs font-medium text-primary">Score: {activity.score}</p>
+                       <Box component="p" sx={{ fontSize: '0.75rem', fontWeight: 500, color: 'primary.main' }}>Score: {activity.score}</Box>
                     )}
                     {activity.amount && (
-                       <p className="text-xs font-medium text-green-600">Amount: {activity.amount}</p>
+                       <Box component="p" sx={{ fontSize: '0.75rem', fontWeight: 500, color: 'success.main' }}>Amount: {activity.amount}</Box>
                     )}
-                  </div>
-                </div>
+                  </Box>
+                </Box>
               ))
             )}
-          </div>
+          </Box>
         </ScrollArea>
       </CardContent>
     </Card>

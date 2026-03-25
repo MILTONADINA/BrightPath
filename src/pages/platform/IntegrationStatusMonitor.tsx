@@ -24,6 +24,7 @@ import {
   useSavePlatformSettingsValue,
 } from "@/hooks/usePlatformSettings";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 interface Integration {
   id: string;
@@ -101,9 +102,9 @@ export default function IntegrationStatusMonitor() {
 
   const getStatusIcon = (status: string) => {
     switch (status) {
-      case "operational": return <CheckCircleIcon className="h-5 w-5 text-green-600" />;
-      case "degraded": return <WarningIcon className="h-5 w-5 text-yellow-600" />;
-      case "down": return <ErrorIcon className="h-5 w-5 text-red-600" />;
+      case "operational": return <CheckCircleIcon sx={{ height: 20, width: 20, color: 'success.main' }} />;
+      case "degraded": return <WarningIcon sx={{ height: 20, width: 20, color: 'warning.main' }} />;
+      case "down": return <ErrorIcon sx={{ height: 20, width: 20, color: 'error.main' }} />;
       default: return null;
     }
   };
@@ -138,68 +139,68 @@ export default function IntegrationStatusMonitor() {
   if (isLoading) {
     return (
       <DashboardLayout>
-        <div className="flex items-center justify-center min-h-[400px]">
-          <CircularProgress className="h-8 w-8 animate-spin" />
-        </div>
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}>
+          <CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite' }} />
+        </Box>
       </DashboardLayout>
     );
   }
 
   return (
     <DashboardLayout>
-      <div className="space-y-6">
-        <div className="flex items-center justify-between">
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <div>
-            <h1 className="text-3xl font-bold">Integration Status</h1>
-            <p className="text-muted-foreground">
+            <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Integration Status</Box>
+            <Box component="p" sx={{ color: 'text.secondary' }}>
               Monitor third-party API health and uptime
-            </p>
+            </Box>
           </div>
           <Button onClick={checkAllIntegrations} disabled={checking !== null}>
-            {checking === "all" ? <CircularProgress className="h-4 w-4 mr-2" /> : <RefreshIcon className="h-4 w-4 mr-2" />}
+            {checking === "all" ? <CircularProgress sx={{ height: 16, width: 16, mr: 1 }} /> : <RefreshIcon sx={{ height: 16, width: 16, mr: 1 }} />}
             Check All
           </Button>
-        </div>
+        </Box>
 
         {/* Overall Status */}
-        <div className="grid gap-4 md:grid-cols-4">
+        <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Operational</CardTitle>
-              <CheckCircleIcon className="h-4 w-4 text-green-600" />
+            <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+              <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Operational</CardTitle>
+              <CheckCircleIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold text-green-600">{operationalCount}</div>
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>{operationalCount}</Box>
             </CardContent>
           </Card>
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Degraded</CardTitle>
-              <WarningIcon className="h-4 w-4 text-yellow-600" />
+            <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+              <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Degraded</CardTitle>
+              <WarningIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold text-yellow-600">{degradedCount}</div>
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'yellow.600' }}>{degradedCount}</Box>
             </CardContent>
           </Card>
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Down</CardTitle>
-              <ErrorIcon className="h-4 w-4 text-red-600" />
+            <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+              <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Down</CardTitle>
+              <ErrorIcon sx={{ height: 16, width: 16, color: 'error.main' }} />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold text-red-600">{downCount}</div>
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'red.600' }}>{downCount}</Box>
             </CardContent>
           </Card>
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Avg Uptime</CardTitle>
-              <ApiIcon className="h-4 w-4 text-muted-foreground" />
+            <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+              <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Avg Uptime</CardTitle>
+              <ApiIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{avgUptime}%</div>
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{avgUptime}%</Box>
             </CardContent>
           </Card>
-        </div>
+        </Box>
 
         {/* Integration Table */}
         <Card>
@@ -217,7 +218,7 @@ export default function IntegrationStatusMonitor() {
                   <TableHead>Uptime</TableHead>
                   <TableHead>Response Time</TableHead>
                   <TableHead>Last Checked</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
+                  <TableHead sx={{ textAlign: 'right' }}>Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -225,13 +226,13 @@ export default function IntegrationStatusMonitor() {
                   <TableRow key={integration.id}>
                     <TableCell>
                       <div>
-                        <div className="font-medium flex items-center gap-2">
+                        <Box sx={{ fontWeight: 500, display: 'flex', alignItems: 'center', gap: 1 }}>
                           {getStatusIcon(integration.status)}
                           {integration.name}
-                        </div>
-                        <div className="text-xs text-muted-foreground">{integration.description}</div>
+                        </Box>
+                        <Box sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>{integration.description}</Box>
                         {integration.last_error && (
-                          <div className="text-xs text-red-600 mt-1">{integration.last_error}</div>
+                          <Box sx={{ fontSize: '0.75rem', color: 'red.600', mt: 0.5 }}>{integration.last_error}</Box>
                         )}
                       </div>
                     </TableCell>
@@ -246,10 +247,10 @@ export default function IntegrationStatusMonitor() {
                       </Badge>
                     </TableCell>
                     <TableCell>
-                      <div className="flex items-center gap-2">
-                        <Progress value={integration.uptime_percent} className="w-16 h-2" />
-                        <span className="text-sm">{integration.uptime_percent}%</span>
-                      </div>
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                        <Progress value={integration.uptime_percent} sx={{ width: 64, height: 8 }} />
+                        <Box component="span" sx={{ fontSize: '0.875rem' }}>{integration.uptime_percent}%</Box>
+                      </Box>
                     </TableCell>
                     <TableCell>
                       {integration.response_time_ms ? (
@@ -257,13 +258,13 @@ export default function IntegrationStatusMonitor() {
                           {integration.response_time_ms}ms
                         </span>
                       ) : (
-                        <span className="text-muted-foreground">N/A</span>
+                        <Box component="span" sx={{ color: 'text.secondary' }}>N/A</Box>
                       )}
                     </TableCell>
-                    <TableCell className="text-sm text-muted-foreground">
+                    <TableCell sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                       {formatDistanceToNow(new Date(integration.last_checked_at), { addSuffix: true })}
                     </TableCell>
-                    <TableCell className="text-right">
+                    <TableCell sx={{ textAlign: 'right' }}>
                       <Tooltip title="Check Status">
                         <span>
                           <IconButton
@@ -286,7 +287,7 @@ export default function IntegrationStatusMonitor() {
             </Table>
           </CardContent>
         </Card>
-      </div>
+      </Box>
     </DashboardLayout>
   );
 }

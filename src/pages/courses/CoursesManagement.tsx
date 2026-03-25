@@ -11,6 +11,7 @@ import { CreateCourseDialog } from "@/components/courses/CreateCourseDialog";
 import { UploadMaterialDialog } from "@/components/courses/UploadMaterialDialog";
 import { useAuth } from "@/contexts/AuthContext";
 import { ErrorBoundary } from "@/components/shared/ErrorBoundary";
+import Box from "@mui/material/Box";
 
 const CoursesManagement = () => {
   const { hasRole } = useAuth();
@@ -24,62 +25,62 @@ const CoursesManagement = () => {
   return (
     <ErrorBoundary>
       <DashboardLayout>
-        <div className="space-y-6">
-          <div className="flex items-center justify-between">
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
             <div>
-              <h1 className="text-3xl font-bold">Courses Management</h1>
-              <p className="text-muted-foreground">
+              <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Courses Management</Box>
+              <Box component="p" sx={{ color: 'text.secondary' }}>
                 Manage courses, materials, and curriculum
-              </p>
+              </Box>
             </div>
-          </div>
+          </Box>
 
-        <Tabs defaultValue="courses" className="space-y-4">
+        <Tabs defaultValue="courses" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           <TabsList>
             <TabsTrigger value="courses">Courses</TabsTrigger>
             <TabsTrigger value="materials">Course Materials</TabsTrigger>
           </TabsList>
 
-          <TabsContent value="courses" className="space-y-4">
-            <div className="flex items-center justify-between gap-4">
-              <div className="relative flex-1 max-w-sm">
-                <SearchIcon className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+          <TabsContent value="courses" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2 }}>
+              <Box sx={{ position: 'relative', flex: 1, maxWidth: '24rem' }}>
+                <SearchIcon className="top-1/2 -translate-y-1/2" sx={{ position: 'absolute', left: 12, height: 16, width: 16, color: 'text.secondary' }} />
                 <Input
                   placeholder="Search courses..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="pl-9"
+                  sx={{ pl: 4.5 }}
                 />
-              </div>
+              </Box>
               {canManageCourses && (
                 <Button onClick={() => setIsCreateDialogOpen(true)}>
-                  <AddIcon className="mr-2 h-4 w-4" />
+                  <AddIcon sx={{ mr: 1, height: 16, width: 16 }} />
                   Add Course
                 </Button>
               )}
-            </div>
+            </Box>
 
             <CoursesTable searchQuery={searchQuery} />
           </TabsContent>
 
-          <TabsContent value="materials" className="space-y-4">
-            <div className="flex items-center justify-between gap-4">
-              <div className="relative flex-1 max-w-sm">
-                <SearchIcon className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+          <TabsContent value="materials" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2 }}>
+              <Box sx={{ position: 'relative', flex: 1, maxWidth: '24rem' }}>
+                <SearchIcon className="top-1/2 -translate-y-1/2" sx={{ position: 'absolute', left: 12, height: 16, width: 16, color: 'text.secondary' }} />
                 <Input
                   placeholder="Search materials..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="pl-9"
+                  sx={{ pl: 4.5 }}
                 />
-              </div>
+              </Box>
               {canUploadMaterials && (
                 <Button onClick={() => setIsUploadDialogOpen(true)}>
-                  <AddIcon className="mr-2 h-4 w-4" />
+                  <AddIcon sx={{ mr: 1, height: 16, width: 16 }} />
                   Upload Material
                 </Button>
               )}
-            </div>
+            </Box>
 
             <CourseMaterialsTable searchQuery={searchQuery} />
           </TabsContent>
@@ -94,7 +95,7 @@ const CoursesManagement = () => {
           open={isUploadDialogOpen}
           onOpenChange={setIsUploadDialogOpen}
         />
-        </div>
+        </Box>
       </DashboardLayout>
     </ErrorBoundary>
   );

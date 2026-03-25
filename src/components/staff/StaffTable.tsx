@@ -2,7 +2,6 @@ import { useQuery } from "@tanstack/react-query";
 import EditIcon from "@mui/icons-material/Edit";
 import SecurityIcon from "@mui/icons-material/Security";
 import VisibilityIcon from "@mui/icons-material/Visibility";
-import { supabase } from "@/integrations/supabase/client";
 import {
   Table,
   TableBody,
@@ -21,6 +20,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useIsMobile } from "@/hooks/useMobile";
 import { useStaff } from "@/hooks/queries/useStaff";
 import { StaffCard } from "./StaffCard";
+import { Box } from "@mui/material";
 
 interface StaffTableProps {
   searchQuery: string;
@@ -76,19 +76,19 @@ export function StaffTable({ searchQuery, roleFilter }: StaffTableProps) {
 
   if (isLoading) {
     return (
-      <div className="space-y-3">
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
         {[...Array(5)].map((_, i) => (
-          <Skeleton key={`skeleton-${i}`} className="h-16 w-full" />
+          <Skeleton key={`skeleton-${i}`} sx={{ height: 64, width: '100%' }} />
         ))}
-      </div>
+      </Box>
     );
   }
 
   if (!staff || staff.length === 0) {
     return (
-      <div className="text-center py-12 border rounded-lg">
-        <p className="text-muted-foreground">No staff members found</p>
-      </div>
+      <Box sx={{ textAlign: 'center', py: 6, border: 1, borderColor: 'divider', borderRadius: 2 }}>
+        <Box component="p" sx={{ color: 'text.secondary' }}>No staff members found</Box>
+      </Box>
     );
   }
 
@@ -96,7 +96,7 @@ export function StaffTable({ searchQuery, roleFilter }: StaffTableProps) {
   if (isMobile) {
     return (
       <>
-        <div className="space-y-3">
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
           {staff.map((member) => (
             <StaffCard
               key={member.id}
@@ -104,7 +104,7 @@ export function StaffTable({ searchQuery, roleFilter }: StaffTableProps) {
               onManageRoles={handleManageRoles}
             />
           ))}
-        </div>
+        </Box>
       </>
     );
   }
@@ -112,8 +112,8 @@ export function StaffTable({ searchQuery, roleFilter }: StaffTableProps) {
   // Desktop table view
   return (
     <>
-      <div className="border rounded-lg overflow-hidden">
-        <div className="overflow-x-auto">
+      <Box sx={{ border: 1, borderColor: 'divider', borderRadius: 2, overflow: 'hidden' }}>
+        <Box sx={{ overflowX: 'auto' }}>
           <Table role="table" aria-label="Staff list">
             <TableHeader>
               <TableRow>
@@ -123,98 +123,98 @@ export function StaffTable({ searchQuery, roleFilter }: StaffTableProps) {
                 <TableHead scope="col">Phone</TableHead>
                 <TableHead scope="col">Roles</TableHead>
                 <TableHead scope="col">Password</TableHead>
-                <TableHead scope="col" className="text-right">Actions</TableHead>
+                <TableHead scope="col" sx={{ textAlign: 'right' }}>Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {staff.map((member) => (
                 <TableRow key={member.id}>
-                  <TableCell className="font-medium">
-                    <div className="flex items-center gap-2">
+                  <TableCell sx={{ fontWeight: 500 }}>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                       <span>{member.full_name}</span>
                       {member.isPending && (
-                        <Badge variant="outline" className="bg-yellow-50 text-yellow-700 border-yellow-200">
+                        <Badge variant="outline" sx={{ bgcolor: 'warning.light', color: 'warning.main', borderColor: 'warning.light' }}>
                           Pending Invite
                         </Badge>
                       )}
-                    </div>
+                    </Box>
                   </TableCell>
-                  <TableCell className="font-mono text-sm">
+                  <TableCell sx={{ fontFamily: 'monospace', fontSize: '0.875rem' }}>
                     {member.username || "—"}
                   </TableCell>
                   <TableCell>{member.email}</TableCell>
                   <TableCell>{member.phone || "—"}</TableCell>
                   <TableCell>
-                    <div className="flex gap-1 flex-wrap">
+                    <Box sx={{ display: 'flex', gap: 0.5, flexWrap: 'wrap' }}>
                       {(member.roles as string[]).map((role: string) => (
                         <Badge key={role} variant="secondary">
                           {role.replace("_", " ")}
                         </Badge>
                       ))}
-                    </div>
+                    </Box>
                   </TableCell>
                   <TableCell>
                     {member.isPending && member.temp_password ? (
-                      <div className="flex items-center gap-2">
-                        <code className="text-xs bg-muted px-2 py-1 rounded">
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                        <code sx={{ fontSize: '0.75rem', bgcolor: 'grey.100', px: 1, py: 0.5, borderRadius: 1 }}>
                           {member.temp_password}
                         </code>
                         <Button
                           size="sm"
                           variant="ghost"
-                          className="h-6 w-6 p-0"
+                          sx={{ height: 24, width: 24, p: 0 }}
                           onClick={() => {
                             navigator.clipboard.writeText(member.temp_password as string);
                           }}
                         >
-                          <span className="sr-only">Copy password</span>
+                          <Box component="span" sx={{ position: 'absolute', width: '1px', height: '1px', p: 0, m: '-1px', overflow: 'hidden', clip: 'rect(0,0,0,0)', whiteSpace: 'nowrap', borderWidth: 0 }}>Copy password</Box>
                           📋
                         </Button>
-                      </div>
+                      </Box>
                     ) : (
-                      <span className="text-muted-foreground text-sm">—</span>
+                      <Box component="span" sx={{ color: 'text.secondary', fontSize: '0.875rem' }}>—</Box>
                     )}
                   </TableCell>
-                  <TableCell className="text-right">
-                    <div className="flex justify-end gap-2">
+                  <TableCell sx={{ textAlign: 'right' }}>
+                    <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1 }}>
                       <Button
                         size="sm"
                         variant="ghost"
                         onClick={() => handleManageRoles(member.id)}
                         disabled={member.isPending}
-                        className={member.isPending ? "opacity-50 pointer-events-none" : ""}
+                        sx={member.isPending ? { opacity: 0.5, pointerEvents: 'none' } : {}}
                         aria-label={`Manage roles for ${member.full_name}`}
                       >
-                        <SecurityIcon className="h-4 w-4" aria-hidden="true" />
+                        <SecurityIcon sx={{ height: 16, width: 16 }} aria-hidden="true" />
                       </Button>
                       <Button
                         size="sm"
                         variant="ghost"
                         onClick={() => navigate(`/staff/${member.id}`)}
                         disabled={member.isPending}
-                        className={member.isPending ? "opacity-50 pointer-events-none" : ""}
+                        sx={member.isPending ? { opacity: 0.5, pointerEvents: 'none' } : {}}
                         aria-label={`View ${member.full_name}`}
                       >
-                        <VisibilityIcon className="h-4 w-4" aria-hidden="true" />
+                        <VisibilityIcon sx={{ height: 16, width: 16 }} aria-hidden="true" />
                       </Button>
                       <Button
                         size="sm"
                         variant="ghost"
                         onClick={() => navigate(`/staff/${member.id}/edit`)}
                         disabled={member.isPending}
-                        className={member.isPending ? "opacity-50 pointer-events-none" : ""}
+                        sx={member.isPending ? { opacity: 0.5, pointerEvents: 'none' } : {}}
                         aria-label={`Edit ${member.full_name}`}
                       >
-                        <EditIcon className="h-4 w-4" aria-hidden="true" />
+                        <EditIcon sx={{ height: 16, width: 16 }} aria-hidden="true" />
                       </Button>
-                    </div>
+                    </Box>
                   </TableCell>
                 </TableRow>
               ))}
             </TableBody>
           </Table>
-        </div>
-      </div>
+        </Box>
+      </Box>
 
       {selectedStaffId && (
         <ManageRolesDialog

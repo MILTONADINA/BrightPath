@@ -8,6 +8,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { MenuBook as MenuBookIcon } from "@mui/icons-material";
 import { BookWithDetails } from "./types";
+import { Box } from "@mui/material";
 
 interface BookCardProps {
   book: BookWithDetails;
@@ -17,39 +18,39 @@ interface BookCardProps {
 export function BookCard({ book, onClick }: BookCardProps) {
   return (
     <Card
-      className="cursor-pointer hover:shadow-md transition-shadow"
+      className="hover:shadow-md transition-shadow" sx={{ cursor: 'pointer' }}
       onClick={() => onClick(book)}
     >
-      <CardHeader className="pb-2">
+      <CardHeader sx={{ pb: 1 }}>
         {book.cover_url ? (
-          <div className="aspect-[3/4] w-full bg-muted rounded-md overflow-hidden mb-3">
+          <Box className="aspect-[3/4]" sx={{ width: '100%', bgcolor: 'grey.100', borderRadius: 1, overflow: 'hidden', mb: 1.5 }}>
             <img
               src={book.cover_url}
               alt={book.title}
-              className="w-full h-full object-cover"
+              sx={{ width: '100%', height: '100%', objectFit: 'cover' }}
             />
-          </div>
+          </Box>
         ) : (
-          <div className="aspect-[3/4] w-full bg-gradient-to-br from-primary/20 to-primary/5 rounded-md flex items-center justify-center mb-3">
-            <MenuBookIcon className="h-12 w-12 text-primary/40" />
-          </div>
+          <Box className="aspect-[3/4] bg-gradient-to-br from-primary/20 to-primary/5" sx={{ width: '100%', borderRadius: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', mb: 1.5 }}>
+            <MenuBookIcon className="text-primary/40" sx={{ height: 48, width: 48 }} />
+          </Box>
         )}
-        <CardTitle className="text-base line-clamp-2">{book.title}</CardTitle>
+        <CardTitle className="line-clamp-2" sx={{ fontSize: '1rem' }}>{book.title}</CardTitle>
         <CardDescription className="line-clamp-1">
           {book.author || book.authors?.join(", ") || "Unknown Author"}
         </CardDescription>
       </CardHeader>
-      <CardFooter className="pt-0">
-        <div className="flex items-center justify-between w-full">
+      <CardFooter sx={{ pt: 0 }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
           {book.category && (
-            <Badge variant="outline" className="text-xs">
+            <Badge variant="outline" sx={{ fontSize: '0.75rem' }}>
               {book.category}
             </Badge>
           )}
           <Badge variant={book.is_available ? "default" : "secondary"}>
             {book.is_available ? "Available" : "Unavailable"}
           </Badge>
-        </div>
+        </Box>
       </CardFooter>
     </Card>
   );

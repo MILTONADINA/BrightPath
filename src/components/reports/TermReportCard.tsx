@@ -7,6 +7,7 @@ import { useStudentReport } from "@/hooks/useStudentReport";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SubjectPerformance } from "@/types/common";
 import { GRADE_RANGES } from "@/lib/constants/grades";
+import { Box } from "@mui/material";
 
 interface TermReportCardProps {
   studentId: string;
@@ -46,14 +47,14 @@ export function TermReportCard({ studentId, termId }: TermReportCardProps) {
     return (
       <Card>
         <CardHeader>
-          <Skeleton className="h-8 w-1/3" />
+          <Skeleton sx={{ height: 32, width: '33%' }} />
         </CardHeader>
         <CardContent>
-          <div className="space-y-4">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             {['s1', 's2', 's3', 's4'].map((id) => (
-              <Skeleton key={id} className="h-20 w-full" />
+              <Skeleton key={id} sx={{ height: 80, width: '100%' }} />
             ))}
-          </div>
+          </Box>
         </CardContent>
       </Card>
     );
@@ -66,67 +67,69 @@ export function TermReportCard({ studentId, termId }: TermReportCardProps) {
           <CardTitle>No Report Available</CardTitle>
         </CardHeader>
         <CardContent>
-          <p className="text-muted-foreground">
+          <Box component="p" sx={{ color: 'text.secondary' }}>
             Unable to generate report for this student.
-          </p>
+          </Box>
         </CardContent>
       </Card>
     );
   }
 
   return (
-    <Card className="print:shadow-none">
-      <CardHeader className="flex flex-col sm:flex-row items-start sm:items-center justify-between print:border-b gap-4 sm:gap-2 p-6 sm:p-5 md:p-6">
-        <div className="flex-1 min-w-0">
-          <CardTitle className="text-3xl sm:text-2xl md:text-2xl truncate">
+    // TODO: print:shadow-none and print:border-b require @media print CSS — use a global print stylesheet instead
+    <Card>
+      <CardHeader sx={{ display: 'flex', flexDirection: { sm: 'row' }, alignItems: { sm: 'center' }, justifyContent: 'space-between', gap: { sm: 1 }, p: { md: 3 } }}>
+        <Box sx={{ flex: 1, minWidth: 0 }}>
+          <CardTitle sx={{ fontSize: { md: '1.5rem' }, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
             {report.student.name}
           </CardTitle>
-          <p className="text-base sm:text-sm md:text-sm text-muted-foreground mt-2 sm:mt-1 truncate">
+          <Box component="p" sx={{ fontSize: { md: '0.875rem' }, color: 'text.secondary', mt: { sm: 0.5 }, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
             {report.student.class} • {report.student.admissionNumber}
-          </p>
-        </div>
-        <div className="flex gap-3 sm:gap-2 print:hidden w-full sm:w-auto">
+          </Box>
+        </Box>
+        {/* TODO: print:hidden requires @media print CSS — use a global print stylesheet instead */}
+        <Box sx={{ display: 'flex', gap: { sm: 1 }, width: { sm: 'auto' } }}>
           <Button
             variant="outline"
             size="sm"
             onClick={handlePrint}
-            className="flex-1 sm:flex-initial min-h-[44px] sm:min-h-[36px] touch-manipulation"
+            sx={{ flex: { xs: 1, sm: 'initial' }, minHeight: { sm: '36px' } }}
           >
-            <PrintIcon className="h-5 w-5 sm:h-4 sm:w-4 mr-2" />
-            <span className="text-base sm:text-sm">Print</span>
+            <PrintIcon sx={{ height: { sm: 16 }, width: { sm: 16 }, mr: 1 }} />
+            <Box component="span" sx={{ fontSize: { sm: '0.875rem' } }}>Print</Box>
           </Button>
           <Button
             variant="outline"
             size="sm"
             onClick={handleDownload}
-            className="flex-1 sm:flex-initial min-h-[44px] sm:min-h-[36px] touch-manipulation"
+            sx={{ flex: { xs: 1, sm: 'initial' }, minHeight: { sm: '36px' } }}
           >
-            <DownloadIcon className="h-5 w-5 sm:h-4 sm:w-4 mr-2" />
-            <span className="text-base sm:text-sm">Download</span>
+            <DownloadIcon sx={{ height: { sm: 16 }, width: { sm: 16 }, mr: 1 }} />
+            <Box component="span" sx={{ fontSize: { sm: '0.875rem' } }}>Download</Box>
           </Button>
-        </div>
+        </Box>
       </CardHeader>
 
-      <CardContent className="space-y-6 pt-6">
+      <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 3, pt: 3 }}>
         {/* Attendance Section */}
-        <div className="space-y-2">
-          <h3 className="font-semibold text-lg">Attendance</h3>
-          <div className="grid grid-cols-3 gap-4">
-            <div>
-              <p className="text-sm text-muted-foreground">Total Sessions</p>
-              <p className="text-2xl font-bold">{report.attendance.total}</p>
-            </div>
-            <div>
-              <p className="text-sm text-muted-foreground">Present</p>
-              <p className="text-2xl font-bold text-success">
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+          <Box component="h3" sx={{ fontWeight: 600, fontSize: '1.125rem' }}>Attendance</Box>
+          <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 2 }}>
+            <Box>
+              <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Total Sessions</Box>
+              <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{report.attendance.total}</Box>
+            </Box>
+            <Box>
+              <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Present</Box>
+              <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'success.main' }}>
                 {report.attendance.present}
-              </p>
-            </div>
-            <div>
-              <p className="text-sm text-muted-foreground">Attendance Rate</p>
-              <p className="text-2xl font-bold">{report.attendance.rate}%</p>
-            </div>
-          </div>
+              </Box>
+            </Box>
+            <Box>
+              <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Attendance Rate</Box>
+              <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{report.attendance.rate}%</Box>
+            </Box>
+          </Box>
           <Badge
             variant={
               parseFloat(report.attendance.rate) >= 90
@@ -142,33 +145,33 @@ export function TermReportCard({ studentId, termId }: TermReportCardProps) {
               ? "Good"
               : "Needs Improvement"}
           </Badge>
-        </div>
+        </Box>
 
         {/* Academic Performance */}
-        <div className="space-y-2">
-          <h3 className="font-semibold text-lg">Academic Performance</h3>
-          <div className="mb-4">
-            <p className="text-sm text-muted-foreground">Overall Average</p>
-            <p className="text-3xl font-bold text-primary">
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+          <Box component="h3" sx={{ fontWeight: 600, fontSize: '1.125rem' }}>Academic Performance</Box>
+          <Box sx={{ mb: 2 }}>
+            <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Overall Average</Box>
+            <Box component="p" sx={{ fontSize: '1.875rem', fontWeight: 700, color: 'primary.main' }}>
               {report.academics.overallAverage}%
-            </p>
-          </div>
+            </Box>
+          </Box>
 
-          <div className="space-y-3">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
             {report.academics.subjectPerformance.map(
               (subject: SubjectPerformance) => (
-                <div
+                <Box
                   key={subject.subject}
-                  className="flex items-center justify-between p-3 border rounded-lg"
+                  sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 1.5, border: 1, borderColor: 'divider', borderRadius: 2 }}
                 >
-                  <div className="flex-1">
-                    <p className="font-medium">{subject.subject}</p>
-                    <p className="text-sm text-muted-foreground">
+                  <Box sx={{ flex: 1 }}>
+                    <Box component="p" sx={{ fontWeight: 500 }}>{subject.subject}</Box>
+                    <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                       {subject.total} assessments
-                    </p>
-                  </div>
-                  <div className="text-right">
-                    <p className="text-xl font-bold">{subject.average}%</p>
+                    </Box>
+                  </Box>
+                  <Box sx={{ textAlign: 'right' }}>
+                    <Box component="p" sx={{ fontSize: '1.25rem', fontWeight: 700 }}>{subject.average}%</Box>
                     <Badge
                       variant={
                         parseFloat(String(subject.average)) >= 70
@@ -184,20 +187,20 @@ export function TermReportCard({ studentId, termId }: TermReportCardProps) {
                         ? "Pass"
                         : "Fail"}
                     </Badge>
-                  </div>
-                </div>
+                  </Box>
+                </Box>
               )
             )}
-          </div>
-        </div>
+          </Box>
+        </Box>
 
         {/* Report Footer */}
-        <div className="pt-4 border-t text-sm text-muted-foreground">
+        <Box sx={{ pt: 2, borderTop: 1, borderColor: 'divider', fontSize: '0.875rem', color: 'text.secondary' }}>
           <p>Generated: {new Date(report.generatedAt).toLocaleString()}</p>
-          <p className="mt-2">
+          <Box component="p" sx={{ mt: 1 }}>
             Total Assessments: {report.academics.totalAssessments}
-          </p>
-        </div>
+          </Box>
+        </Box>
       </CardContent>
     </Card>
   );

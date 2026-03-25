@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/useToast";
+import Box from "@mui/material/Box";
 
 export default function GoogleSSOSetup() {
   const { toast } = useToast();
@@ -34,16 +35,16 @@ export default function GoogleSSOSetup() {
   };
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <div>
-        <h1 className="text-3xl font-bold">Google SSO Integration</h1>
-        <p className="text-muted-foreground">
+        <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Google SSO Integration</Box>
+        <Box component="p" sx={{ color: 'text.secondary' }}>
           Configure Google Sign-In for your application
-        </p>
+        </Box>
       </div>
 
       <Alert>
-        <ErrorIcon className="h-4 w-4" />
+        <ErrorIcon sx={{ height: 16, width: 16 }} />
         <AlertDescription>
           To enable Google SSO, you need to configure OAuth credentials in your Supabase dashboard.
         </AlertDescription>
@@ -54,61 +55,61 @@ export default function GoogleSSOSetup() {
           <CardTitle>Setup Instructions</CardTitle>
           <CardDescription>Follow these steps to enable Google authentication</CardDescription>
         </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="space-y-3">
-            <div className="flex items-start gap-3">
-              <CheckCircleIcon className="h-5 w-5 text-primary mt-0.5" />
+        <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+            <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1.5 }}>
+              <CheckCircleIcon sx={{ height: 20, width: 20, color: 'primary.main', mt: 0.25 }} />
               <div>
-                <p className="font-medium">1. Access Supabase Dashboard</p>
-                <p className="text-sm text-muted-foreground">
+                <Box component="p" sx={{ fontWeight: 500 }}>1. Access Supabase Dashboard</Box>
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                   Navigate to Authentication → Providers → Google
-                </p>
+                </Box>
               </div>
-            </div>
+            </Box>
 
-            <div className="flex items-start gap-3">
-              <CheckCircleIcon className="h-5 w-5 text-primary mt-0.5" />
+            <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1.5 }}>
+              <CheckCircleIcon sx={{ height: 20, width: 20, color: 'primary.main', mt: 0.25 }} />
               <div>
-                <p className="font-medium">2. Create Google OAuth Credentials</p>
-                <p className="text-sm text-muted-foreground">
+                <Box component="p" sx={{ fontWeight: 500 }}>2. Create Google OAuth Credentials</Box>
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                   Go to Google Cloud Console and create OAuth 2.0 credentials
-                </p>
+                </Box>
               </div>
-            </div>
+            </Box>
 
-            <div className="flex items-start gap-3">
-              <CheckCircleIcon className="h-5 w-5 text-primary mt-0.5" />
+            <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1.5 }}>
+              <CheckCircleIcon sx={{ height: 20, width: 20, color: 'primary.main', mt: 0.25 }} />
               <div>
-                <p className="font-medium">3. Configure Authorized URLs</p>
-                <p className="text-sm text-muted-foreground">
+                <Box component="p" sx={{ fontWeight: 500 }}>3. Configure Authorized URLs</Box>
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                   Add your site URL and callback URL to Google OAuth settings
-                </p>
+                </Box>
               </div>
-            </div>
+            </Box>
 
-            <div className="flex items-start gap-3">
-              <CheckCircleIcon className="h-5 w-5 text-primary mt-0.5" />
+            <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1.5 }}>
+              <CheckCircleIcon sx={{ height: 20, width: 20, color: 'primary.main', mt: 0.25 }} />
               <div>
-                <p className="font-medium">4. Enter Credentials in Supabase</p>
-                <p className="text-sm text-muted-foreground">
+                <Box component="p" sx={{ fontWeight: 500 }}>4. Enter Credentials in Supabase</Box>
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                   Add Client ID and Client Secret to your Supabase Authentication settings
-                </p>
+                </Box>
               </div>
-            </div>
-          </div>
+            </Box>
+          </Box>
 
-          <div className="flex gap-3 pt-4">
+          <Box sx={{ display: 'flex', gap: 1.5, pt: 2 }}>
             <Button variant="outline" asChild>
               <a
                 href="https://console.cloud.google.com/apis/credentials"
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                <OpenInNewIcon className="mr-2 h-4 w-4" />
+                <OpenInNewIcon sx={{ mr: 1, height: 16, width: 16 }} />
                 Google Cloud Console
               </a>
             </Button>
-          </div>
+          </Box>
         </CardContent>
       </Card>
 
@@ -120,11 +121,11 @@ export default function GoogleSSOSetup() {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <Button onClick={handleGoogleSignIn} className="w-full">
+          <Button onClick={handleGoogleSignIn} sx={{ width: '100%' }}>
             Sign in with Google
           </Button>
         </CardContent>
       </Card>
-    </div>
+    </Box>
   );
 }

@@ -17,6 +17,7 @@ import { Progress } from "@/components/ui/progress";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useStudentsAtRisk, useStudentEngagement, useClassComparison } from "@/hooks/useAdvancedAnalytics";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 interface StudentAtRisk { id: string; name: string; className: string; riskScore: number; reasons: string[]; }
 interface Engagement { id: string; name: string; engagementScore: number; attendanceRate: number; }
@@ -31,7 +32,7 @@ export default function AdvancedAnalyticsDashboard() {
   const isLoading = riskLoading || engagementLoading || classLoading;
 
   if (isLoading) {
-    return <div className="flex items-center justify-center min-h-[400px]"><CircularProgress className="h-8 w-8 animate-spin text-primary" /></div>;
+    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;
   }
 
 
@@ -53,41 +54,41 @@ export default function AdvancedAnalyticsDashboard() {
   const avgClassScore = typedClasses.length > 0 ? (typedClasses.reduce((s, c) => s + c.averageScore, 0) / typedClasses.length).toFixed(1) : "0";
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader title="Advanced Analytics" description="View comprehensive school analytics and insights" />
 
-      <div className="grid gap-4 md:grid-cols-4">
+      <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">At-Risk Students</CardTitle>
-            <WarningIcon className="h-4 w-4 text-red-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>At-Risk Students</CardTitle>
+            <WarningIcon sx={{ height: 16, width: 16, color: 'error.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold text-red-600">{typedAtRisk.length}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'red.600' }}>{typedAtRisk.length}</Box></CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Avg Engagement</CardTitle>
-            <TrendingUpIcon className="h-4 w-4 text-green-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Avg Engagement</CardTitle>
+            <TrendingUpIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold text-green-600">{avgEngagement}%</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>{avgEngagement}%</Box></CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Class Avg Score</CardTitle>
-            <SchoolIcon className="h-4 w-4 text-purple-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Class Avg Score</CardTitle>
+            <SchoolIcon sx={{ height: 16, width: 16, color: 'secondary.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold text-purple-600">{avgClassScore}%</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'purple.600' }}>{avgClassScore}%</Box></CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Classes Tracked</CardTitle>
-            <AnalyticsIcon className="h-4 w-4 text-blue-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Classes Tracked</CardTitle>
+            <AnalyticsIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold text-blue-600">{typedClasses.length}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'blue.600' }}>{typedClasses.length}</Box></CardContent>
         </Card>
-      </div>
+      </Box>
 
-      <Tabs defaultValue="risk" className="space-y-4">
+      <Tabs defaultValue="risk" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
         <TabsList><TabsTrigger value="risk">At-Risk</TabsTrigger><TabsTrigger value="engagement">Engagement</TabsTrigger><TabsTrigger value="classes">Classes</TabsTrigger></TabsList>
 
         <TabsContent value="risk">
@@ -100,7 +101,7 @@ export default function AdvancedAnalyticsDashboard() {
                   <TableBody>
                     {typedAtRisk.slice(0, 15).map((s) => (
                       <TableRow key={s.id}>
-                        <TableCell className="font-medium">{s.name}</TableCell>
+                        <TableCell sx={{ fontWeight: 500 }}>{s.name}</TableCell>
                         <TableCell>{s.className}</TableCell>
                         <TableCell><Badge className={s.riskScore > 70 ? "bg-red-100 text-red-800" : "bg-yellow-100 text-yellow-800"}>{s.riskScore}%</Badge></TableCell>
                         <TableCell>{s.reasons?.join(", ") || "-"}</TableCell>
@@ -108,7 +109,7 @@ export default function AdvancedAnalyticsDashboard() {
                     ))}
                   </TableBody>
                 </Table>
-              ) : (<div className="text-center py-8 text-green-600">✓ No students at risk</div>)}
+              ) : (<Box sx={{ textAlign: 'center', py: 4, color: 'green.600' }}>✓ No students at risk</Box>)}
             </CardContent>
           </Card>
         </TabsContent>
@@ -118,16 +119,16 @@ export default function AdvancedAnalyticsDashboard() {
             <CardHeader><CardTitle>Student Engagement</CardTitle><CardDescription>{typedEngagement.length} students</CardDescription></CardHeader>
             <CardContent>
               {typedEngagement.length > 0 ? (
-                <div className="space-y-4">
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                   {typedEngagement.slice(0, 10).map((e) => (
-                    <div key={e.id} className="flex items-center gap-4">
-                      <div className="w-32 font-medium truncate">{e.name}</div>
-                      <div className="flex-1"><Progress value={e.engagementScore} className="h-2" /></div>
-                      <div className="w-16 text-right">{e.engagementScore}%</div>
-                    </div>
+                    <Box key={e.id} sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+                      <Box sx={{ width: '128px', fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{e.name}</Box>
+                      <Box sx={{ flex: 1 }}><Progress value={e.engagementScore} sx={{ height: 8 }} /></Box>
+                      <Box sx={{ width: '64px', textAlign: 'right' }}>{e.engagementScore}%</Box>
+                    </Box>
                   ))}
-                </div>
-              ) : (<div className="text-center py-8 text-muted-foreground">No engagement data</div>)}
+                </Box>
+              ) : (<Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>No engagement data</Box>)}
             </CardContent>
           </Card>
         </TabsContent>
@@ -138,22 +139,22 @@ export default function AdvancedAnalyticsDashboard() {
             <CardContent>
               {typedClasses.length > 0 ? (
                 <Table>
-                  <TableHeader><TableRow><TableHead>Class</TableHead><TableHead className="text-center">Students</TableHead><TableHead className="text-center">Avg Score</TableHead></TableRow></TableHeader>
+                  <TableHeader><TableRow><TableHead>Class</TableHead><TableHead sx={{ textAlign: 'center' }}>Students</TableHead><TableHead sx={{ textAlign: 'center' }}>Avg Score</TableHead></TableRow></TableHeader>
                   <TableBody>
                     {typedClasses.slice(0, 15).map((c) => (
                       <TableRow key={c.id}>
-                        <TableCell className="font-medium">{c.name}</TableCell>
-                        <TableCell className="text-center">{c.studentCount}</TableCell>
-                        <TableCell className="text-center"><Badge className={c.averageScore >= 70 ? "bg-green-100 text-green-800" : "bg-yellow-100 text-yellow-800"}>{c.averageScore}%</Badge></TableCell>
+                        <TableCell sx={{ fontWeight: 500 }}>{c.name}</TableCell>
+                        <TableCell sx={{ textAlign: 'center' }}>{c.studentCount}</TableCell>
+                        <TableCell sx={{ textAlign: 'center' }}><Badge className={c.averageScore >= 70 ? "bg-green-100 text-green-800" : "bg-yellow-100 text-yellow-800"}>{c.averageScore}%</Badge></TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
                 </Table>
-              ) : (<div className="text-center py-8 text-muted-foreground">No class data</div>)}
+              ) : (<Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>No class data</Box>)}
             </CardContent>
           </Card>
         </TabsContent>
       </Tabs>
-    </div>
+    </Box>
   );
 }

@@ -11,6 +11,7 @@ import { Separator } from "@/components/ui/separator";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 import { updateSchool } from "@/lib/api/settings";
+import { Box } from "@mui/material";
 
 export function SchoolSettings() {
   const { profile } = useAuth();
@@ -67,245 +68,246 @@ export function SchoolSettings() {
   };
 
   return (
-    <div className="space-y-4 sm:space-y-3 md:space-y-6">
+    <Box sx={{ display: { md: 'flex' }, flexDirection: { md: 'column' }, gap: { md: 3 } }}>
       {/* School Information */}
       <Card>
-        <CardHeader className="p-4 sm:p-5 md:p-6">
-          <CardTitle className="flex items-center gap-2 sm:gap-1.5 text-lg sm:text-base md:text-xl">
-            <BusinessIcon className="h-4 w-4 sm:h-3 sm:w-3 md:h-5 md:w-5" />
+        <CardHeader sx={{ p: { md: 3 } }}>
+          <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: { sm: 0.75 }, fontSize: { md: '1.25rem' } }}>
+            <BusinessIcon sx={{ height: { md: 20 }, width: { md: 20 } }} />
             School Information
           </CardTitle>
         </CardHeader>
-        <CardContent className="space-y-4 sm:space-y-3 p-4 sm:p-5 md:p-6">
-          <div className="grid gap-4 sm:gap-3 sm:grid-cols-2">
-            <div className="space-y-2 sm:space-y-1.5">
-              <Label htmlFor="schoolName" className="text-sm sm:text-xs md:text-sm">School Name</Label>
+        <CardContent sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 1.5 }, p: { md: 3 } }}>
+          <Box sx={{ display: 'grid', gap: { sm: 1.5 }, gridTemplateColumns: { sm: 'repeat(2, 1fr)' } }}>
+            <Box sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 0.75 } }}>
+              <Label htmlFor="schoolName" sx={{ fontSize: { md: '0.875rem' } }}>School Name</Label>
               <Input
                 id="schoolName"
                 value={settings.schoolName}
                 onChange={(e) => setSettings({ ...settings, schoolName: e.target.value })}
-                className="min-h-[48px] sm:min-h-[44px] md:min-h-[40px]"
+                sx={{ minHeight: { md: '40px' } }}
               />
-            </div>
-            <div className="space-y-2 sm:space-y-1.5">
-              <Label htmlFor="schoolType" className="text-sm sm:text-xs md:text-sm">School Type</Label>
+            </Box>
+            <Box sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 0.75 } }}>
+              <Label htmlFor="schoolType" sx={{ fontSize: { md: '0.875rem' } }}>School Type</Label>
               <Input
                 id="schoolType"
                 value={settings.schoolType}
                 onChange={(e) => setSettings({ ...settings, schoolType: e.target.value })}
-                className="min-h-[48px] sm:min-h-[44px] md:min-h-[40px]"
+                sx={{ minHeight: { md: '40px' } }}
               />
-            </div>
-          </div>
+            </Box>
+          </Box>
           
-          <div className="space-y-2 sm:space-y-1.5">
-            <Label htmlFor="address" className="text-sm sm:text-xs md:text-sm">Address</Label>
+          <Box sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 0.75 } }}>
+            <Label htmlFor="address" sx={{ fontSize: { md: '0.875rem' } }}>Address</Label>
             <Textarea
               id="address"
               value={settings.address}
               onChange={(e) => setSettings({ ...settings, address: e.target.value })}
-              className="min-h-[80px] sm:min-h-[72px]"
+              sx={{ minHeight: { sm: '72px' } }}
             />
-          </div>
+          </Box>
           
-          <div className="grid gap-4 sm:gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            <div className="space-y-2 sm:space-y-1.5">
-              <Label htmlFor="phone" className="text-sm sm:text-xs md:text-sm">Phone</Label>
+          <Box sx={{ display: 'grid', gap: { sm: 1.5 }, gridTemplateColumns: { lg: 'repeat(3, 1fr)' } }}>
+            <Box sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 0.75 } }}>
+              <Label htmlFor="phone" sx={{ fontSize: { md: '0.875rem' } }}>Phone</Label>
               <Input
                 id="phone"
                 value={settings.phone}
                 onChange={(e) => setSettings({ ...settings, phone: e.target.value })}
-                className="h-10 sm:h-9 md:h-11 min-h-[48px] sm:min-h-[44px] md:min-h-[40px]"
+                sx={{ height: { md: 44 }, minHeight: { md: '40px' } }}
               />
-            </div>
-            <div className="space-y-2 sm:space-y-1.5">
-              <Label htmlFor="email" className="text-sm sm:text-xs md:text-sm">Email</Label>
+            </Box>
+            <Box sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 0.75 } }}>
+              <Label htmlFor="email" sx={{ fontSize: { md: '0.875rem' } }}>Email</Label>
               <Input
                 id="email"
                 type="email"
                 value={settings.email}
                 onChange={(e) => setSettings({ ...settings, email: e.target.value })}
-                className="h-10 sm:h-9 md:h-11 min-h-[48px] sm:min-h-[44px] md:min-h-[40px]"
+                sx={{ height: { md: 44 }, minHeight: { md: '40px' } }}
               />
-            </div>
-            <div className="space-y-2 sm:space-y-1.5 sm:col-span-2 lg:col-span-1">
-              <Label htmlFor="website" className="text-sm sm:text-xs md:text-sm">Website</Label>
+            </Box>
+            <Box sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 0.75 }, gridColumn: { lg: 'span 1' } }}>
+              <Label htmlFor="website" sx={{ fontSize: { md: '0.875rem' } }}>Website</Label>
               <Input
                 id="website"
                 value={settings.website}
                 onChange={(e) => setSettings({ ...settings, website: e.target.value })}
-                className="h-10 sm:h-9 md:h-11 min-h-[48px] sm:min-h-[44px] md:min-h-[40px]"
+                sx={{ height: { md: 44 }, minHeight: { md: '40px' } }}
               />
-            </div>
-          </div>
+            </Box>
+          </Box>
         </CardContent>
       </Card>
 
       {/* Academic Settings */}
       <Card>
-        <CardHeader className="p-4 sm:p-5 md:p-6">
-          <CardTitle className="text-lg sm:text-base md:text-xl">Academic Settings</CardTitle>
+        <CardHeader sx={{ p: { md: 3 } }}>
+          <CardTitle sx={{ fontSize: { md: '1.25rem' } }}>Academic Settings</CardTitle>
         </CardHeader>
-        <CardContent className="space-y-4 sm:space-y-3 p-4 sm:p-5 md:p-6">
-          <div className="grid gap-4 sm:gap-3 sm:grid-cols-2">
-            <div className="space-y-2 sm:space-y-1.5">
-              <Label htmlFor="academicYear" className="text-sm sm:text-xs md:text-sm">Current Academic Year</Label>
+        <CardContent sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 1.5 }, p: { md: 3 } }}>
+          <Box sx={{ display: 'grid', gap: { sm: 1.5 }, gridTemplateColumns: { sm: 'repeat(2, 1fr)' } }}>
+            <Box sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 0.75 } }}>
+              <Label htmlFor="academicYear" sx={{ fontSize: { md: '0.875rem' } }}>Current Academic Year</Label>
               <Input
                 id="academicYear"
                 value={settings.academicYear}
                 onChange={(e) => setSettings({ ...settings, academicYear: e.target.value })}
-                className="min-h-[48px] sm:min-h-[44px] md:min-h-[40px]"
+                sx={{ minHeight: { md: '40px' } }}
               />
-            </div>
-            <div className="space-y-2 sm:space-y-1.5">
-              <Label htmlFor="termsPerYear" className="text-sm sm:text-xs md:text-sm">Terms per Year</Label>
+            </Box>
+            <Box sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 0.75 } }}>
+              <Label htmlFor="termsPerYear" sx={{ fontSize: { md: '0.875rem' } }}>Terms per Year</Label>
               <Input
                 id="termsPerYear"
                 type="number"
                 value={settings.termsPerYear}
                 onChange={(e) => setSettings({ ...settings, termsPerYear: parseInt(e.target.value) })}
-                className="min-h-[48px] sm:min-h-[44px] md:min-h-[40px]"
+                sx={{ minHeight: { md: '40px' } }}
               />
-            </div>
-          </div>
+            </Box>
+          </Box>
         </CardContent>
       </Card>
 
       {/* System Settings */}
       <Card>
-        <CardHeader className="p-4 sm:p-5 md:p-6">
-          <CardTitle className="text-lg sm:text-base md:text-xl">System Settings</CardTitle>
+        <CardHeader sx={{ p: { md: 3 } }}>
+          <CardTitle sx={{ fontSize: { md: '1.25rem' } }}>System Settings</CardTitle>
         </CardHeader>
-        <CardContent className="space-y-4 sm:space-y-3 p-4 sm:p-5 md:p-6">
-          <div className="space-y-4 sm:space-y-3">
-            <div className="flex items-start md:items-center justify-between gap-4 sm:gap-3">
-              <div className="space-y-0.5 flex-1">
-                <Label className="text-sm sm:text-xs md:text-base">Allow Online Payments</Label>
-                <p className="text-xs sm:text-[10px] md:text-sm text-muted-foreground">
+        <CardContent sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 1.5 }, p: { md: 3 } }}>
+          <Box sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 1.5 } }}>
+            <Box sx={{ display: 'flex', alignItems: { md: 'center' }, justifyContent: 'space-between', gap: { sm: 1.5 } }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25, flex: 1 }}>
+                <Label sx={{ fontSize: { md: '1rem' } }}>Allow Online Payments</Label>
+                <Box component="p" sx={{ fontSize: { xs: '0.625rem', md: '0.875rem' }, color: 'text.secondary' }}>
                   Enable M-Pesa and other online payment methods
-                </p>
-              </div>
+                </Box>
+              </Box>
               <Switch
                 checked={settings.allowOnlinePayments}
                 onCheckedChange={(checked) => setSettings({ ...settings, allowOnlinePayments: checked })}
-                className="mt-1 touch-manipulation"
+                sx={{ mt: 0.5, touchAction: 'manipulation' }}
               />
-            </div>
+            </Box>
             
             <Separator />
             
-            <div className="flex items-start md:items-center justify-between gap-4 sm:gap-3">
-              <div className="space-y-0.5 flex-1">
-                <Label className="text-sm sm:text-xs md:text-base">Enable Parent Portal</Label>
-                <p className="text-xs sm:text-[10px] md:text-sm text-muted-foreground">
+            <Box sx={{ display: 'flex', alignItems: { md: 'center' }, justifyContent: 'space-between', gap: { sm: 1.5 } }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25, flex: 1 }}>
+                <Label sx={{ fontSize: { md: '1rem' } }}>Enable Parent Portal</Label>
+                <Box component="p" sx={{ fontSize: { xs: '0.625rem', md: '0.875rem' }, color: 'text.secondary' }}>
                   Allow parents to access student information
-                </p>
-              </div>
+                </Box>
+              </Box>
               <Switch
                 checked={settings.allowParentPortal}
                 onCheckedChange={(checked) => setSettings({ ...settings, allowParentPortal: checked })}
-                className="touch-manipulation"
+                sx={{ touchAction: 'manipulation' }}
               />
-            </div>
+            </Box>
             
             <Separator />
             
-            <div className="flex items-start md:items-center justify-between gap-4 sm:gap-3">
-              <div className="space-y-0.5 flex-1">
-                <Label className="text-sm sm:text-xs md:text-base">Allow Student Self-Registration</Label>
-                <p className="text-xs sm:text-[10px] md:text-sm text-muted-foreground">
+            <Box sx={{ display: 'flex', alignItems: { md: 'center' }, justifyContent: 'space-between', gap: { sm: 1.5 } }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25, flex: 1 }}>
+                <Label sx={{ fontSize: { md: '1rem' } }}>Allow Student Self-Registration</Label>
+                <Box component="p" sx={{ fontSize: { xs: '0.625rem', md: '0.875rem' }, color: 'text.secondary' }}>
                   Let students register themselves
-                </p>
-              </div>
+                </Box>
+              </Box>
               <Switch
                 checked={settings.allowStudentSelfRegistration}
                 onCheckedChange={(checked) => setSettings({ ...settings, allowStudentSelfRegistration: checked })}
-                className="touch-manipulation"
+                sx={{ touchAction: 'manipulation' }}
               />
-            </div>
+            </Box>
             
             <Separator />
             
-            <div className="flex items-start md:items-center justify-between gap-4 sm:gap-3">
-              <div className="space-y-0.5 flex-1">
-                <Label className="text-sm sm:text-xs md:text-base">Require Email Verification</Label>
-                <p className="text-xs sm:text-[10px] md:text-sm text-muted-foreground">
+            <Box sx={{ display: 'flex', alignItems: { md: 'center' }, justifyContent: 'space-between', gap: { sm: 1.5 } }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25, flex: 1 }}>
+                <Label sx={{ fontSize: { md: '1rem' } }}>Require Email Verification</Label>
+                <Box component="p" sx={{ fontSize: { xs: '0.625rem', md: '0.875rem' }, color: 'text.secondary' }}>
                   Users must verify their email addresses
-                </p>
-              </div>
+                </Box>
+              </Box>
               <Switch
                 checked={settings.requireEmailVerification}
                 onCheckedChange={(checked) => setSettings({ ...settings, requireEmailVerification: checked })}
-                className="touch-manipulation"
+                sx={{ touchAction: 'manipulation' }}
               />
-            </div>
-          </div>
+            </Box>
+          </Box>
         </CardContent>
       </Card>
 
       {/* Communication Settings */}
       <Card>
-        <CardHeader className="p-4 sm:p-5 md:p-6">
-          <CardTitle className="text-lg sm:text-base md:text-xl">Communication Settings</CardTitle>
+        <CardHeader sx={{ p: { md: 3 } }}>
+          <CardTitle sx={{ fontSize: { md: '1.25rem' } }}>Communication Settings</CardTitle>
         </CardHeader>
-        <CardContent className="space-y-4 sm:space-y-3 p-4 sm:p-5 md:p-6">
-          <div className="space-y-4 sm:space-y-3">
-            <div className="flex items-start md:items-center justify-between gap-4 sm:gap-3">
-              <div className="space-y-0.5 flex-1">
-                <Label className="text-sm sm:text-xs md:text-base">Enable SMS Notifications</Label>
-                <p className="text-xs sm:text-[10px] md:text-sm text-muted-foreground">
+        <CardContent sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 1.5 }, p: { md: 3 } }}>
+          <Box sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 1.5 } }}>
+            <Box sx={{ display: 'flex', alignItems: { md: 'center' }, justifyContent: 'space-between', gap: { sm: 1.5 } }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25, flex: 1 }}>
+                <Label sx={{ fontSize: { md: '1rem' } }}>Enable SMS Notifications</Label>
+                <Box component="p" sx={{ fontSize: { xs: '0.625rem', md: '0.875rem' }, color: 'text.secondary' }}>
                   Send SMS messages to parents and students
-                </p>
-              </div>
+                </Box>
+              </Box>
               <Switch
                 checked={settings.enableSMS}
                 onCheckedChange={(checked) => setSettings({ ...settings, enableSMS: checked })}
-                className="touch-manipulation"
+                sx={{ touchAction: 'manipulation' }}
               />
-            </div>
+            </Box>
             
             <Separator />
             
-            <div className="flex items-start md:items-center justify-between gap-4 sm:gap-3">
-              <div className="space-y-0.5 flex-1">
-                <Label className="text-sm sm:text-xs md:text-base">Enable Email Notifications</Label>
-                <p className="text-xs sm:text-[10px] md:text-sm text-muted-foreground">
+            <Box sx={{ display: 'flex', alignItems: { md: 'center' }, justifyContent: 'space-between', gap: { sm: 1.5 } }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25, flex: 1 }}>
+                <Label sx={{ fontSize: { md: '1rem' } }}>Enable Email Notifications</Label>
+                <Box component="p" sx={{ fontSize: { xs: '0.625rem', md: '0.875rem' }, color: 'text.secondary' }}>
                   Send email notifications
-                </p>
-              </div>
+                </Box>
+              </Box>
               <Switch
                 checked={settings.enableEmail}
                 onCheckedChange={(checked) => setSettings({ ...settings, enableEmail: checked })}
-                className="touch-manipulation"
+                sx={{ touchAction: 'manipulation' }}
               />
-            </div>
+            </Box>
             
             <Separator />
             
-            <div className="flex items-start md:items-center justify-between gap-4 sm:gap-3">
-              <div className="space-y-0.5 flex-1">
-                <Label className="text-sm sm:text-xs md:text-base">Enable WhatsApp Notifications</Label>
-                <p className="text-xs sm:text-[10px] md:text-sm text-muted-foreground">
+            <Box sx={{ display: 'flex', alignItems: { md: 'center' }, justifyContent: 'space-between', gap: { sm: 1.5 } }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25, flex: 1 }}>
+                <Label sx={{ fontSize: { md: '1rem' } }}>Enable WhatsApp Notifications</Label>
+                <Box component="p" sx={{ fontSize: { xs: '0.625rem', md: '0.875rem' }, color: 'text.secondary' }}>
                   Send WhatsApp messages
-                </p>
-              </div>
+                </Box>
+              </Box>
               <Switch
                 checked={settings.enableWhatsApp}
                 onCheckedChange={(checked) => setSettings({ ...settings, enableWhatsApp: checked })}
-                className="touch-manipulation"
+                sx={{ touchAction: 'manipulation' }}
               />
-            </div>
-          </div>
+            </Box>
+          </Box>
         </CardContent>
       </Card>
 
       {/* Save Button */}
-      <div className="flex justify-end sticky bottom-0 py-4 sm:py-3 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-        <Button onClick={handleSave} className="w-full sm:w-auto h-11 sm:h-10 md:h-10 min-h-[52px] sm:touch-target-sm">
-          <SaveIcon className="h-4 w-4 sm:h-3 sm:w-3 mr-2" />
+      {/* TODO: bg-background/95 backdrop-blur - complex Tailwind glass effect, use bgcolor approximation */}
+      <Box sx={{ display: 'flex', justifyContent: 'flex-end', position: 'sticky', bottom: 0, py: { sm: 1.5 }, bgcolor: 'background.paper' }}>
+        <Button onClick={handleSave} sx={{ width: { sm: 'auto' }, height: { md: 40 }, minHeight: '52px', touchAction: 'manipulation' }}>
+          <SaveIcon sx={{ height: { sm: 12 }, width: { sm: 12 }, mr: 1 }} />
           Save Settings
         </Button>
-      </div>
-    </div>
+      </Box>
+    </Box>
   );
 }

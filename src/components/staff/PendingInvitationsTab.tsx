@@ -23,6 +23,7 @@ import {
 } from "@/components/ui/table";
 import { formatDistanceToNow } from "date-fns";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
+import { Box } from "@mui/material";
 
 export function PendingInvitationsTab() {
   const { toast } = useToast();
@@ -113,19 +114,19 @@ export function PendingInvitationsTab() {
     <>
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <MailIcon className="h-5 w-5" />
+          <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <MailIcon sx={{ height: 20, width: 20 }} />
             Pending Invitations
           </CardTitle>
         </CardHeader>
         <CardContent>
           {isLoading ? (
-            <div className="text-center py-8 text-muted-foreground">Loading invitations...</div>
+            <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>Loading invitations...</Box>
           ) : !invitations || invitations.length === 0 ? (
-            <div className="text-center py-12 border-2 border-dashed rounded-lg">
-              <MailIcon className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-              <p className="text-muted-foreground">No pending invitations</p>
-            </div>
+            <Box sx={{ textAlign: 'center', py: 6, borderRadius: 2, border: 2, borderStyle: 'dashed', borderColor: 'divider' }}>
+              <MailIcon sx={{ height: 48, width: 48, color: 'text.secondary', mx: 'auto', mb: 2 }} />
+              <Box component="p" sx={{ color: 'text.secondary' }}>No pending invitations</Box>
+            </Box>
           ) : (
             <Table>
               <TableHeader>
@@ -137,7 +138,7 @@ export function PendingInvitationsTab() {
                   <TableHead>Contact</TableHead>
                   <TableHead>Expires</TableHead>
                   <TableHead>Created</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
+                  <TableHead sx={{ textAlign: 'right' }}>Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -147,32 +148,32 @@ export function PendingInvitationsTab() {
 
                   return (
                     <TableRow key={invite.id}>
-                      <TableCell className="font-medium">{invite.display_name}</TableCell>
-                      <TableCell className="font-mono text-sm">{invite.username}</TableCell>
+                      <TableCell sx={{ fontWeight: 500 }}>{invite.display_name}</TableCell>
+                      <TableCell sx={{ fontFamily: 'monospace', fontSize: '0.875rem' }}>{invite.username}</TableCell>
                       <TableCell>
                         {user?.id === invite.invited_by ? (
-                          <div className="flex items-center gap-2">
-                            <code className="text-xs bg-muted px-2 py-1 rounded font-mono">
+                          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                            <code sx={{ fontSize: '0.75rem', bgcolor: 'grey.100', px: 1, py: 0.5, borderRadius: 1, fontFamily: 'monospace' }}>
                               {invite.temp_password || 'N/A'}
                             </code>
                             {invite.temp_password && (
                               <Button
                                 variant="ghost"
                                 size="sm"
-                                className="h-6 w-6 p-0"
+                                sx={{ height: 24, width: 24, p: 0 }}
                                 onClick={() => copyToClipboard(invite.temp_password!, invite.id)}
                                 aria-label="Copy temporary password"
                               >
                                 {copiedId === invite.id ? (
-                                  <CheckIcon className="h-3 w-3 text-green-600" />
+                                  <CheckIcon sx={{ height: 12, width: 12, color: 'success.main' }} />
                                 ) : (
-                                  <ContentCopyIcon className="h-3 w-3" />
+                                  <ContentCopyIcon sx={{ height: 12, width: 12 }} />
                                 )}
                               </Button>
                             )}
-                          </div>
+                          </Box>
                         ) : (
-                          <span className="text-muted-foreground text-sm">Hidden</span>
+                          <Box component="span" sx={{ color: 'text.secondary', fontSize: '0.875rem' }}>Hidden</Box>
                         )}
                       </TableCell>
                       <TableCell>
@@ -181,26 +182,26 @@ export function PendingInvitationsTab() {
                         </Badge>
                       </TableCell>
                       <TableCell>
-                        <div className="text-sm space-y-1">
+                        <Box sx={{ fontSize: '0.875rem', display: 'flex', flexDirection: 'column', gap: 0.5 }}>
                           {invite.email && <div>{invite.email}</div>}
-                          {invite.phone && <div className="text-muted-foreground">{invite.phone}</div>}
-                        </div>
+                          {invite.phone && <Box sx={{ color: 'text.secondary' }}>{invite.phone}</Box>}
+                        </Box>
                       </TableCell>
                       <TableCell>
-                        <div className="flex items-center gap-2">
-                          <AccessTimeIcon className="h-4 w-4 text-muted-foreground" />
-                          <span className={isExpired ? "text-destructive" : "text-muted-foreground"}>
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                          <AccessTimeIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
+                          <Box component="span" sx={{ color: isExpired ? 'error.main' : 'text.secondary' }}>
                             {isExpired
                               ? "Expired"
                               : formatDistanceToNow(expiresAt, { addSuffix: true })}
-                          </span>
-                        </div>
+                          </Box>
+                        </Box>
                       </TableCell>
-                      <TableCell className="text-sm text-muted-foreground">
+                      <TableCell sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                         {formatDistanceToNow(new Date(invite.created_at), { addSuffix: true })}
                       </TableCell>
-                      <TableCell className="text-right">
-                        <div className="flex justify-end gap-2">
+                      <TableCell sx={{ textAlign: 'right' }}>
+                        <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1 }}>
                           <Button
                             variant="ghost"
                             size="sm"
@@ -208,7 +209,7 @@ export function PendingInvitationsTab() {
                             disabled={resendMutation.isPending}
                             aria-label="Resend invitation"
                           >
-                            <RefreshIcon className="h-4 w-4" />
+                            <RefreshIcon sx={{ height: 16, width: 16 }} />
                           </Button>
                           <Button
                             variant="ghost"
@@ -217,9 +218,9 @@ export function PendingInvitationsTab() {
                             disabled={cancelMutation.isPending}
                             aria-label="Cancel invitation"
                           >
-                            <CancelIcon className="h-4 w-4" />
+                            <CancelIcon sx={{ height: 16, width: 16 }} />
                           </Button>
-                        </div>
+                        </Box>
                       </TableCell>
                     </TableRow>
                   );

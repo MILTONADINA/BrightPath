@@ -11,6 +11,7 @@ import { Separator } from "@/components/ui/separator";
 import { saveNotificationPreferences } from "@/lib/api/notifications";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
+import { Box } from "@mui/material";
 
 export function NotificationSettings() {
   const { user, profile } = useAuth();
@@ -81,363 +82,364 @@ export function NotificationSettings() {
   };
 
   return (
-    <div className="space-y-4 md:space-y-6">
+    <Box sx={{ display: { md: 'flex' }, flexDirection: { md: 'column' }, gap: { md: 3 } }}>
       {/* Email Notifications */}
       <Card>
-        <CardHeader className="p-5 sm:p-4 md:p-6">
-          <CardTitle className="flex items-center gap-3 sm:gap-2 text-xl sm:text-lg md:text-xl">
-            <MailIcon className="h-6 w-6 sm:h-5 sm:w-5 md:h-5 md:w-5" />
+        <CardHeader sx={{ p: { md: 3 } }}>
+          <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: { sm: 1 }, fontSize: { md: '1.25rem' } }}>
+            <MailIcon sx={{ height: { md: 20 }, width: { md: 20 } }} />
             Email Notifications
           </CardTitle>
         </CardHeader>
-        <CardContent className="space-y-5 sm:space-y-4 p-5 sm:p-4 md:p-6">
-          <div className="space-y-5 sm:space-y-4">
-            <div className="flex items-start sm:items-center justify-between gap-4 sm:gap-3">
-              <div className="space-y-1 sm:space-y-0.5 flex-1">
-                <Label className="text-base sm:text-sm md:text-base">Grade Updates</Label>
-                <p className="text-sm sm:text-xs md:text-sm text-muted-foreground">
+        <CardContent sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 2 }, p: { md: 3 } }}>
+          <Box sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 2 } }}>
+            <Box sx={{ display: 'flex', alignItems: { sm: 'center' }, justifyContent: 'space-between', gap: { sm: 1.5 } }}>
+              <Box sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 0.25 }, flex: 1 }}>
+                <Label sx={{ fontSize: { md: '1rem' } }}>Grade Updates</Label>
+                <Box component="p" sx={{ fontSize: { md: '0.875rem' }, color: 'text.secondary' }}>
                   Get notified when grades are posted
-                </p>
-              </div>
+                </Box>
+              </Box>
               <Switch
                 checked={settings.emailGrades}
                 onCheckedChange={(checked) => setSettings({ ...settings, emailGrades: checked })}
-                className="mt-1 touch-manipulation"
+                sx={{ mt: 0.5, touchAction: 'manipulation' }}
               />
-            </div>
+            </Box>
             
             <Separator />
             
-            <div className="flex items-start sm:items-center justify-between gap-4 sm:gap-3">
-              <div className="space-y-1 sm:space-y-0.5 flex-1">
-                <Label className="text-base sm:text-sm md:text-base">Attendance Alerts</Label>
-                <p className="text-sm sm:text-xs md:text-sm text-muted-foreground">
+            <Box sx={{ display: 'flex', alignItems: { sm: 'center' }, justifyContent: 'space-between', gap: { sm: 1.5 } }}>
+              <Box sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 0.25 }, flex: 1 }}>
+                <Label sx={{ fontSize: { md: '1rem' } }}>Attendance Alerts</Label>
+                <Box component="p" sx={{ fontSize: { md: '0.875rem' }, color: 'text.secondary' }}>
                   Get notified about attendance issues
-                </p>
-              </div>
+                </Box>
+              </Box>
               <Switch
                 checked={settings.emailAttendance}
                 onCheckedChange={(checked) => setSettings({ ...settings, emailAttendance: checked })}
-                className="touch-manipulation"
+                sx={{ touchAction: 'manipulation' }}
               />
-            </div>
+            </Box>
             
             <Separator />
             
-            <div className="flex items-start sm:items-center justify-between gap-4 sm:gap-3">
-              <div className="space-y-1 sm:space-y-0.5 flex-1">
-                <Label className="text-base sm:text-sm md:text-base">Fee Reminders</Label>
-                <p className="text-sm sm:text-xs md:text-sm text-muted-foreground">
+            <Box sx={{ display: 'flex', alignItems: { sm: 'center' }, justifyContent: 'space-between', gap: { sm: 1.5 } }}>
+              <Box sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 0.25 }, flex: 1 }}>
+                <Label sx={{ fontSize: { md: '1rem' } }}>Fee Reminders</Label>
+                <Box component="p" sx={{ fontSize: { md: '0.875rem' }, color: 'text.secondary' }}>
                   Get notified about fee payments
-                </p>
-              </div>
+                </Box>
+              </Box>
               <Switch
                 checked={settings.emailFees}
                 onCheckedChange={(checked) => setSettings({ ...settings, emailFees: checked })}
-                className="touch-manipulation"
+                sx={{ touchAction: 'manipulation' }}
               />
-            </div>
+            </Box>
             
             <Separator />
             
-            <div className="flex items-start sm:items-center justify-between gap-4 sm:gap-3">
-              <div className="space-y-1 sm:space-y-0.5 flex-1">
-                <Label className="text-base sm:text-sm md:text-base">School Events</Label>
-                <p className="text-sm sm:text-xs md:text-sm text-muted-foreground">
+            <Box sx={{ display: 'flex', alignItems: { sm: 'center' }, justifyContent: 'space-between', gap: { sm: 1.5 } }}>
+              <Box sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 0.25 }, flex: 1 }}>
+                <Label sx={{ fontSize: { md: '1rem' } }}>School Events</Label>
+                <Box component="p" sx={{ fontSize: { md: '0.875rem' }, color: 'text.secondary' }}>
                   Get notified about upcoming events
-                </p>
-              </div>
+                </Box>
+              </Box>
               <Switch
                 checked={settings.emailEvents}
                 onCheckedChange={(checked) => setSettings({ ...settings, emailEvents: checked })}
-                className="touch-manipulation"
+                sx={{ touchAction: 'manipulation' }}
               />
-            </div>
+            </Box>
             
             <Separator />
             
-            <div className="flex items-start sm:items-center justify-between gap-4 sm:gap-3">
-              <div className="space-y-1 sm:space-y-0.5 flex-1">
-                <Label className="text-base sm:text-sm md:text-base">Announcements</Label>
-                <p className="text-sm sm:text-xs md:text-sm text-muted-foreground">
+            <Box sx={{ display: 'flex', alignItems: { sm: 'center' }, justifyContent: 'space-between', gap: { sm: 1.5 } }}>
+              <Box sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 0.25 }, flex: 1 }}>
+                <Label sx={{ fontSize: { md: '1rem' } }}>Announcements</Label>
+                <Box component="p" sx={{ fontSize: { md: '0.875rem' }, color: 'text.secondary' }}>
                   Get notified about school announcements
-                </p>
-              </div>
+                </Box>
+              </Box>
               <Switch
                 checked={settings.emailAnnouncements}
                 onCheckedChange={(checked) => setSettings({ ...settings, emailAnnouncements: checked })}
-                className="touch-manipulation"
+                sx={{ touchAction: 'manipulation' }}
               />
-            </div>
-          </div>
+            </Box>
+          </Box>
         </CardContent>
       </Card>
 
       {/* SMS Notifications */}
       <Card>
-        <CardHeader className="p-5 sm:p-4 md:p-6">
-          <CardTitle className="flex items-center gap-3 sm:gap-2 text-xl sm:text-lg md:text-xl">
-            <ChatIcon className="h-6 w-6 sm:h-5 sm:w-5 md:h-5 md:w-5" />
+        <CardHeader sx={{ p: { md: 3 } }}>
+          <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: { sm: 1 }, fontSize: { md: '1.25rem' } }}>
+            <ChatIcon sx={{ height: { md: 20 }, width: { md: 20 } }} />
             SMS Notifications
           </CardTitle>
         </CardHeader>
-        <CardContent className="space-y-5 sm:space-y-4 p-5 sm:p-4 md:p-6">
-          <div className="space-y-4">
-            <div className="flex items-center justify-between">
-              <div className="space-y-0.5">
+        <CardContent sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 2 }, p: { md: 3 } }}>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25 }}>
                 <Label>Grade Updates</Label>
-                <p className="text-sm text-muted-foreground">
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                   Get SMS when grades are posted
-                </p>
-              </div>
+                </Box>
+              </Box>
               <Switch
                 checked={settings.smsGrades}
                 onCheckedChange={(checked) => setSettings({ ...settings, smsGrades: checked })}
               />
-            </div>
+            </Box>
             
             <Separator />
             
-            <div className="flex items-center justify-between">
-              <div className="space-y-0.5">
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25 }}>
                 <Label>Attendance Alerts</Label>
-                <p className="text-sm text-muted-foreground">
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                   Get SMS about attendance issues
-                </p>
-              </div>
+                </Box>
+              </Box>
               <Switch
                 checked={settings.smsAttendance}
                 onCheckedChange={(checked) => setSettings({ ...settings, smsAttendance: checked })}
               />
-            </div>
+            </Box>
             
             <Separator />
             
-            <div className="flex items-center justify-between">
-              <div className="space-y-0.5">
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25 }}>
                 <Label>Fee Reminders</Label>
-                <p className="text-sm text-muted-foreground">
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                   Get SMS about fee payments
-                </p>
-              </div>
+                </Box>
+              </Box>
               <Switch
                 checked={settings.smsFees}
                 onCheckedChange={(checked) => setSettings({ ...settings, smsFees: checked })}
               />
-            </div>
+            </Box>
             
             <Separator />
             
-            <div className="flex items-center justify-between">
-              <div className="space-y-0.5">
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25 }}>
                 <Label>School Events</Label>
-                <p className="text-sm text-muted-foreground">
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                   Get SMS about upcoming events
-                </p>
-              </div>
+                </Box>
+              </Box>
               <Switch
                 checked={settings.smsEvents}
                 onCheckedChange={(checked) => setSettings({ ...settings, smsEvents: checked })}
               />
-            </div>
+            </Box>
             
             <Separator />
             
-            <div className="flex items-center justify-between">
-              <div className="space-y-0.5">
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25 }}>
                 <Label>Announcements</Label>
-                <p className="text-sm text-muted-foreground">
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                   Get SMS about school announcements
-                </p>
-              </div>
+                </Box>
+              </Box>
               <Switch
                 checked={settings.smsAnnouncements}
                 onCheckedChange={(checked) => setSettings({ ...settings, smsAnnouncements: checked })}
               />
-            </div>
-          </div>
+            </Box>
+          </Box>
         </CardContent>
       </Card>
 
       {/* Push Notifications */}
       <Card>
-        <CardHeader className="p-5 sm:p-4 md:p-6">
-          <CardTitle className="flex items-center gap-3 sm:gap-2 text-xl sm:text-lg md:text-xl">
-            <SmartphoneIcon className="h-6 w-6 sm:h-5 sm:w-5 md:h-5 md:w-5" />
+        <CardHeader sx={{ p: { md: 3 } }}>
+          <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: { sm: 1 }, fontSize: { md: '1.25rem' } }}>
+            <SmartphoneIcon sx={{ height: { md: 20 }, width: { md: 20 } }} />
             Push Notifications
           </CardTitle>
         </CardHeader>
-        <CardContent className="space-y-5 sm:space-y-4 p-5 sm:p-4 md:p-6">
-          <div className="space-y-4">
-            <div className="flex items-center justify-between">
-              <div className="space-y-0.5">
+        <CardContent sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 2 }, p: { md: 3 } }}>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25 }}>
                 <Label>Grade Updates</Label>
-                <p className="text-sm text-muted-foreground">
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                   Get push notifications for grades
-                </p>
-              </div>
+                </Box>
+              </Box>
               <Switch
                 checked={settings.pushGrades}
                 onCheckedChange={(checked) => setSettings({ ...settings, pushGrades: checked })}
               />
-            </div>
+            </Box>
             
             <Separator />
             
-            <div className="flex items-center justify-between">
-              <div className="space-y-0.5">
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25 }}>
                 <Label>Attendance Alerts</Label>
-                <p className="text-sm text-muted-foreground">
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                   Get push notifications for attendance
-                </p>
-              </div>
+                </Box>
+              </Box>
               <Switch
                 checked={settings.pushAttendance}
                 onCheckedChange={(checked) => setSettings({ ...settings, pushAttendance: checked })}
               />
-            </div>
+            </Box>
             
             <Separator />
             
-            <div className="flex items-center justify-between">
-              <div className="space-y-0.5">
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25 }}>
                 <Label>Fee Reminders</Label>
-                <p className="text-sm text-muted-foreground">
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                   Get push notifications for fees
-                </p>
-              </div>
+                </Box>
+              </Box>
               <Switch
                 checked={settings.pushFees}
                 onCheckedChange={(checked) => setSettings({ ...settings, pushFees: checked })}
               />
-            </div>
+            </Box>
             
             <Separator />
             
-            <div className="flex items-center justify-between">
-              <div className="space-y-0.5">
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25 }}>
                 <Label>School Events</Label>
-                <p className="text-sm text-muted-foreground">
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                   Get push notifications for events
-                </p>
-              </div>
+                </Box>
+              </Box>
               <Switch
                 checked={settings.pushEvents}
                 onCheckedChange={(checked) => setSettings({ ...settings, pushEvents: checked })}
               />
-            </div>
+            </Box>
             
             <Separator />
             
-            <div className="flex items-center justify-between">
-              <div className="space-y-0.5">
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25 }}>
                 <Label>Announcements</Label>
-                <p className="text-sm text-muted-foreground">
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                   Get push notifications for announcements
-                </p>
-              </div>
+                </Box>
+              </Box>
               <Switch
                 checked={settings.pushAnnouncements}
                 onCheckedChange={(checked) => setSettings({ ...settings, pushAnnouncements: checked })}
               />
-            </div>
-          </div>
+            </Box>
+          </Box>
         </CardContent>
       </Card>
 
       {/* WhatsApp Notifications */}
       <Card>
-        <CardHeader className="p-5 sm:p-4 md:p-6">
-          <CardTitle className="flex items-center gap-3 sm:gap-2 text-xl sm:text-lg md:text-xl">
-            <ChatIcon className="h-6 w-6 sm:h-5 sm:w-5 md:h-5 md:w-5" />
+        <CardHeader sx={{ p: { md: 3 } }}>
+          <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: { sm: 1 }, fontSize: { md: '1.25rem' } }}>
+            <ChatIcon sx={{ height: { md: 20 }, width: { md: 20 } }} />
             WhatsApp Notifications
           </CardTitle>
         </CardHeader>
-        <CardContent className="space-y-5 sm:space-y-4 p-5 sm:p-4 md:p-6">
-          <div className="space-y-4">
-            <div className="flex items-center justify-between">
-              <div className="space-y-0.5">
+        <CardContent sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 2 }, p: { md: 3 } }}>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25 }}>
                 <Label>Grade Updates</Label>
-                <p className="text-sm text-muted-foreground">
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                   Get WhatsApp messages for grades
-                </p>
-              </div>
+                </Box>
+              </Box>
               <Switch
                 checked={settings.whatsappGrades}
                 onCheckedChange={(checked) => setSettings({ ...settings, whatsappGrades: checked })}
               />
-            </div>
+            </Box>
             
             <Separator />
             
-            <div className="flex items-center justify-between">
-              <div className="space-y-0.5">
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25 }}>
                 <Label>Attendance Alerts</Label>
-                <p className="text-sm text-muted-foreground">
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                   Get WhatsApp messages for attendance
-                </p>
-              </div>
+                </Box>
+              </Box>
               <Switch
                 checked={settings.whatsappAttendance}
                 onCheckedChange={(checked) => setSettings({ ...settings, whatsappAttendance: checked })}
               />
-            </div>
+            </Box>
             
             <Separator />
             
-            <div className="flex items-center justify-between">
-              <div className="space-y-0.5">
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25 }}>
                 <Label>Fee Reminders</Label>
-                <p className="text-sm text-muted-foreground">
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                   Get WhatsApp messages for fees
-                </p>
-              </div>
+                </Box>
+              </Box>
               <Switch
                 checked={settings.whatsappFees}
                 onCheckedChange={(checked) => setSettings({ ...settings, whatsappFees: checked })}
               />
-            </div>
+            </Box>
             
             <Separator />
             
-            <div className="flex items-center justify-between">
-              <div className="space-y-0.5">
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25 }}>
                 <Label>School Events</Label>
-                <p className="text-sm text-muted-foreground">
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                   Get WhatsApp messages for events
-                </p>
-              </div>
+                </Box>
+              </Box>
               <Switch
                 checked={settings.whatsappEvents}
                 onCheckedChange={(checked) => setSettings({ ...settings, whatsappEvents: checked })}
               />
-            </div>
+            </Box>
             
             <Separator />
             
-            <div className="flex items-center justify-between">
-              <div className="space-y-0.5">
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25 }}>
                 <Label>Announcements</Label>
-                <p className="text-sm text-muted-foreground">
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                   Get WhatsApp messages for announcements
-                </p>
-              </div>
+                </Box>
+              </Box>
               <Switch
                 checked={settings.whatsappAnnouncements}
                 onCheckedChange={(checked) => setSettings({ ...settings, whatsappAnnouncements: checked })}
               />
-            </div>
-          </div>
+            </Box>
+          </Box>
         </CardContent>
       </Card>
 
       {/* Save Button */}
-      <div className="flex justify-end sticky bottom-0 py-5 sm:py-4 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-        <Button onClick={handleSave} className="w-full sm:w-auto h-14 sm:h-11 md:h-10 touch-manipulation text-lg sm:text-base">
-          <SaveIcon className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 mr-3 sm:mr-2" />
+      {/* TODO: bg-background/95 backdrop-blur - complex Tailwind glass effect, use bgcolor approximation */}
+      <Box sx={{ display: 'flex', justifyContent: 'flex-end', position: 'sticky', bottom: 0, py: { sm: 2 }, bgcolor: 'background.paper' }}>
+        <Button onClick={handleSave} sx={{ touchAction: 'manipulation', width: { sm: 'auto' }, height: { md: 40 }, fontSize: { sm: '1rem' } }}>
+          <SaveIcon sx={{ height: { md: 16 }, width: { md: 16 }, mr: { sm: 1 } }} />
           Save Notification Settings
         </Button>
-      </div>
-    </div>
+      </Box>
+    </Box>
   );
 }

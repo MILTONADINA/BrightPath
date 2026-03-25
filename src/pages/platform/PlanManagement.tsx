@@ -11,6 +11,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { fetchAllPlans } from "@/lib/api/platform";
+import Box from "@mui/material/Box";
 
 export default function PlanManagement() {
   const { data: plans, isLoading } = useQuery({
@@ -32,47 +33,47 @@ export default function PlanManagement() {
   };
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <div>
-        <h1 className="text-3xl font-bold">Plan Management</h1>
-        <p className="text-muted-foreground">Configure subscription plans and entitlements</p>
+        <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Plan Management</Box>
+        <Box component="p" sx={{ color: 'text.secondary' }}>Configure subscription plans and entitlements</Box>
       </div>
 
-      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+      <Box sx={{ gridTemplateColumns: { lg: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 3 }}>
         {plans?.map((plan) => {
           return (
             <Card key={plan.id}>
               <CardHeader>
-                <div className="flex items-center justify-between">
-                  <AttachMoneyIcon className="h-8 w-8 text-primary" />
+                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                  <AttachMoneyIcon sx={{ height: 32, width: 32, color: 'primary.main' }} />
                   <Badge className={getTierColor(plan.tier)}>{plan.tier}</Badge>
-                </div>
-                <CardTitle className="mt-4">{plan.name}</CardTitle>
+                </Box>
+                <CardTitle sx={{ mt: 2 }}>{plan.name}</CardTitle>
                 <CardDescription>{plan.description}</CardDescription>
               </CardHeader>
               <CardContent>
-                <div className="space-y-4">
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                   <div>
-                    <span className="text-3xl font-bold">${plan.base_price || 0}</span>
-                    <span className="text-muted-foreground">/month</span>
+                    <Box component="span" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>${plan.base_price || 0}</Box>
+                    <Box component="span" sx={{ color: 'text.secondary' }}>/month</Box>
                   </div>
-                  <div className="space-y-2">
-                    <h4 className="font-semibold text-sm">Features:</h4>
-                    <ul className="text-sm text-muted-foreground space-y-1">
+                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                    <Box component="h4" sx={{ fontWeight: 600, fontSize: '0.875rem' }}>Features:</Box>
+                    <Box component="ul" sx={{ fontSize: '0.875rem', color: 'text.secondary', display: 'flex', flexDirection: 'column', gap: 0.5 }}>
                       {plan.features && Object.entries(plan.features).map(([key, enabled]) => (
                         enabled && <li key={key}>• {key.replace(/_/g, " ")}</li>
                       ))}
-                    </ul>
-                  </div>
-                  <Button variant="outline" className="w-full">
+                    </Box>
+                  </Box>
+                  <Button variant="outline" sx={{ width: '100%' }}>
                     Edit Plan
                   </Button>
-                </div>
+                </Box>
               </CardContent>
             </Card>
           );
         })}
-      </div>
-    </div>
+      </Box>
+    </Box>
   );
 }

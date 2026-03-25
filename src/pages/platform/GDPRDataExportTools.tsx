@@ -30,6 +30,7 @@ import {
   useSavePlatformSettingsArrayItem,
 } from "@/hooks/usePlatformSettings";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 interface DataRequest {
   id: string;
@@ -109,8 +110,8 @@ export default function GDPRDataExportTools() {
   const getStatusBadge = (status: string) => {
     switch (status) {
       case "completed": return <Badge variant="default">Completed</Badge>;
-      case "processing": return <Badge className="bg-blue-100 text-blue-800">Processing</Badge>;
-      case "pending": return <Badge className="bg-yellow-100 text-yellow-800">Pending</Badge>;
+      case "processing": return <Badge sx={{ bgcolor: 'primary.light', color: 'primary.main' }}>Processing</Badge>;
+      case "pending": return <Badge sx={{ bgcolor: 'warning.light', color: 'warning.main' }}>Pending</Badge>;
       case "rejected": return <Badge variant="destructive">Rejected</Badge>;
       default: return null;
     }
@@ -131,9 +132,9 @@ export default function GDPRDataExportTools() {
   if (isLoading) {
     return (
       <DashboardLayout>
-        <div className="flex items-center justify-center min-h-[400px]">
-          <CircularProgress className="h-8 w-8 animate-spin" />
-        </div>
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}>
+          <CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite' }} />
+        </Box>
       </DashboardLayout>
     );
   }
@@ -151,61 +152,61 @@ export default function GDPRDataExportTools() {
   }
   return (
     <DashboardLayout>
-      <div className="space-y-6">
-        <div className="flex items-center justify-between">
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <div>
-            <h1 className="text-3xl font-bold">GDPR & Data Privacy</h1>
-            <p className="text-muted-foreground">
+            <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>GDPR & Data Privacy</Box>
+            <Box component="p" sx={{ color: 'text.secondary' }}>
               Manage data export and deletion requests
-            </p>
+            </Box>
           </div>
           <Button onClick={() => setNewRequestOpen(true)}>
-            <DownloadIcon className="h-4 w-4 mr-2" />
+            <DownloadIcon sx={{ height: 16, width: 16, mr: 1 }} />
             New Request
           </Button>
-        </div>
+        </Box>
 
         {/* Stats */}
-        <div className="grid gap-4 md:grid-cols-4">
+        <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Total Requests</CardTitle>
-              <SecurityIcon className="h-4 w-4 text-muted-foreground" />
+            <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+              <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Requests</CardTitle>
+              <SecurityIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{requests?.length || 0}</div>
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{requests?.length || 0}</Box>
             </CardContent>
           </Card>
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Pending</CardTitle>
-              <PendingIcon className="h-4 w-4 text-yellow-600" />
+            <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+              <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Pending</CardTitle>
+              <PendingIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold text-yellow-600">{pendingCount}</div>
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'yellow.600' }}>{pendingCount}</Box>
             </CardContent>
           </Card>
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Completed</CardTitle>
-              <CheckCircleIcon className="h-4 w-4 text-green-600" />
+            <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+              <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Completed</CardTitle>
+              <CheckCircleIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold text-green-600">{completedCount}</div>
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>{completedCount}</Box>
             </CardContent>
           </Card>
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Avg Time</CardTitle>
+            <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+              <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Avg Time</CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">2 days</div>
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>2 days</Box>
             </CardContent>
           </Card>
-        </div>
+        </Box>
 
         <Alert>
-          <SecurityIcon className="h-4 w-4" />
+          <SecurityIcon sx={{ height: 16, width: 16 }} />
           <AlertDescription>
             <strong>GDPR Compliance:</strong> Data export requests must be fulfilled within 30 days.
             Deletion requests are irreversible and require confirmation.
@@ -226,21 +227,21 @@ export default function GDPRDataExportTools() {
                   <TableHead>Requester</TableHead>
                   <TableHead>Status</TableHead>
                   <TableHead>Created</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
+                  <TableHead sx={{ textAlign: 'right' }}>Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {requests?.map((request) => (
                   <TableRow key={request.id}>
                     <TableCell>{getTypeBadge(request.type)}</TableCell>
-                    <TableCell className="font-medium">{request.tenant_name}</TableCell>
+                    <TableCell sx={{ fontWeight: 500 }}>{request.tenant_name}</TableCell>
                     <TableCell>{request.requester_email}</TableCell>
                     <TableCell>{getStatusBadge(request.status)}</TableCell>
-                    <TableCell className="text-sm text-muted-foreground">
+                    <TableCell sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                       {formatDistanceToNow(new Date(request.created_at), { addSuffix: true })}
                     </TableCell>
-                    <TableCell className="text-right">
-                      <div className="flex justify-end gap-2">
+                    <TableCell sx={{ textAlign: 'right' }}>
+                      <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1 }}>
                         {request.status === "pending" && (
                           <>
                             <Button
@@ -272,17 +273,17 @@ export default function GDPRDataExportTools() {
                               }
                             }}
                           >
-                            {request.type === "deletion" ? <DeleteIcon className="h-4 w-4 mr-1" /> : <DownloadIcon className="h-4 w-4 mr-1" />}
+                            {request.type === "deletion" ? <DeleteIcon sx={{ height: 16, width: 16, mr: 0.5 }} /> : <DownloadIcon sx={{ height: 16, width: 16, mr: 0.5 }} />}
                             Complete
                           </Button>
                         )}
                         {request.status === "completed" && request.download_url && (
                           <Button variant="outline" size="sm">
-                            <DownloadIcon className="h-4 w-4 mr-1" />
+                            <DownloadIcon sx={{ height: 16, width: 16, mr: 0.5 }} />
                             Download
                           </Button>
                         )}
-                      </div>
+                      </Box>
                     </TableCell>
                   </TableRow>
                 ))}
@@ -297,8 +298,8 @@ export default function GDPRDataExportTools() {
             <DialogHeader>
               <DialogTitle>New Data Request</DialogTitle>
             </DialogHeader>
-            <div className="space-y-4">
-              <div className="space-y-2">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label>Request Type</Label>
                 <Select value={newRequest.type} onValueChange={(v) => setNewRequest({ ...newRequest, type: v as DataRequest["type"] })}>
                   <SelectTrigger><SelectValue /></SelectTrigger>
@@ -308,16 +309,16 @@ export default function GDPRDataExportTools() {
                     <SelectItem value="access">Access Request</SelectItem>
                   </SelectContent>
                 </Select>
-              </div>
-              <div className="space-y-2">
+              </Box>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label>Tenant Name</Label>
                 <Input value={newRequest.tenant_name} onChange={(e) => setNewRequest({ ...newRequest, tenant_name: e.target.value })} />
-              </div>
-              <div className="space-y-2">
+              </Box>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label>Requester Email</Label>
                 <Input type="email" value={newRequest.requester_email} onChange={(e) => setNewRequest({ ...newRequest, requester_email: e.target.value })} />
-              </div>
-            </div>
+              </Box>
+            </Box>
             <DialogFooter>
               <Button variant="outline" onClick={() => setNewRequestOpen(false)}>Cancel</Button>
               <Button onClick={() => createMutation.mutate()}>Create Request</Button>
@@ -335,7 +336,7 @@ export default function GDPRDataExportTools() {
               </DialogDescription>
             </DialogHeader>
             <Alert>
-              <AlertDescription className="text-red-600">
+              <AlertDescription sx={{ color: 'error.main' }}>
                 ⚠️ This will delete all students, staff, grades, and financial records for this tenant.
               </AlertDescription>
             </Alert>
@@ -345,13 +346,13 @@ export default function GDPRDataExportTools() {
                 variant="destructive"
                 onClick={() => selectedRequest && processMutation.mutate({ id: selectedRequest.id, action: "complete" })}
               >
-                <DeleteIcon className="h-4 w-4 mr-1" />
+                <DeleteIcon sx={{ height: 16, width: 16, mr: 0.5 }} />
                 Delete All Data
               </Button>
             </DialogFooter>
           </DialogContent>
         </Dialog>
-      </div>
+      </Box>
     </DashboardLayout>
   );
 }

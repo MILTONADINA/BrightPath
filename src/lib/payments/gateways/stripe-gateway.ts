@@ -5,44 +5,36 @@ import {
     PaymentStatusResponse,
     RefundResponse,
 } from '../payment-gateway';
-import { supabase } from '@/integrations/supabase/client';
-import { Json } from '@/types/database.types';
+import { backendApi } from '@/lib/api/backendApi';
 
 /**
  * Stripe Payment Gateway Implementation
- * Uses Supabase Edge Functions for server-side Stripe API calls
+ * Uses backend API which proxies to Stripe API calls
  */
 export class StripeGateway implements PaymentGateway {
     /**
      * Initiate a Stripe payment via Payment Intent
-     * Calls the create-stripe-payment-intent Edge Function
+     * Calls the backend endpoint which creates a Stripe Payment Intent
      */
     async initiatePayment(request: PaymentRequest): Promise<PaymentResponse> {
         try {
-            const { data, error } = await supabase.functions.invoke('create-stripe-payment-intent', {
-                body: {
-                    amount: request.amount,
-                    currency: request.currency || 'usd',
-                    invoice_id: request.metadata?.invoiceId ? String(request.metadata.invoiceId) : undefined,
-                    customer_email: request.email,
-                    metadata: {
-                        reference: request.reference,
-                        description: request.description,
-                        studentId: request.metadata?.studentId,
-                    },
+            const { data } = await backendApi.post<{
+                payment_intent_id: string;
+                client_secret: string;
+                simulation?: boolean;
+            }>('/payments/stripe/create-intent', {
+                amount: request.amount,
+                currency: request.currency || 'usd',
+                invoice_id: request.metadata?.invoiceId ? String(request.metadata.invoiceId) : undefined,
+                customer_email: request.email,
+                metadata: {
+                    reference: request.reference,
+                    description: request.description,
+                    studentId: request.metadata?.studentId,
                 },
             });
 
-            if (error) {
-                return {
-                    success: false,
-                    transactionId: '',
-                    status: 'failed',
-                    message: error.message || 'Failed to create payment intent',
-                };
-            }
-
-            // Edge function returns payment_intent_id and client_secret
+            // Backend returns payment_intent_id and client_secret
             return {
                 success: true,
                 transactionId: data.payment_intent_id,
@@ -63,24 +55,28 @@ export class StripeGateway implements PaymentGateway {
     }
 
     /**
-     * Check payment status from database
+     * Check payment status from database via backend API
      */
     async checkStatus(transactionId: string): Promise<PaymentStatusResponse> {
-        const { data: payment, error } = await supabase
-            .from('payments')
-            .select('id, status, amount, payment_reference, updated_at')
-            .eq('id', transactionId)
-            .single();
+        const { data: payment } = await backendApi.get<{
+            id: string;
+            status: string;
+            amount: number;
+            payment_reference: string | null;
+            updated_at: string;
+        } | null>(`/payments/${transactionId}`);
 
-        if (error || !payment) {
+        if (!payment) {
             // Try by payment_reference (Stripe payment intent ID)
-            const { data: paymentByRef, error: refError } = await supabase
-                .from('payments')
-                .select('id, status, amount, payment_reference, updated_at')
-                .eq('payment_reference', transactionId)
-                .single();
+            const { data: paymentByRef } = await backendApi.get<{
+                id: string;
+                status: string;
+                amount: number;
+                payment_reference: string | null;
+                updated_at: string;
+            } | null>(`/payments/by-reference/${transactionId}`);
 
-            if (refError || !paymentByRef) {
+            if (!paymentByRef) {
                 throw new Error('Payment not found');
             }
 
@@ -110,13 +106,15 @@ export class StripeGateway implements PaymentGateway {
      */
     async refund(transactionId: string, amount?: number): Promise<RefundResponse> {
         // Get the original payment
-        const { data: payment, error: fetchError } = await supabase
-            .from('payments')
-            .select('id, amount, payment_reference, metadata, status')
-            .eq('id', transactionId)
-            .single();
+        const { data: payment } = await backendApi.get<{
+            id: string;
+            amount: number;
+            payment_reference: string | null;
+            metadata: Record<string, unknown> | null;
+            status: string;
+        } | null>(`/payments/${transactionId}`);
 
-        if (fetchError || !payment) {
+        if (!payment) {
             return {
                 success: false,
                 refundId: '',
@@ -127,34 +125,18 @@ export class StripeGateway implements PaymentGateway {
 
         const refundAmount = amount || payment.amount;
 
-        // Try to call refund Edge Function if available
+        // Try to call backend refund endpoint
         try {
-            const { data, error } = await supabase.functions.invoke('create-stripe-refund', {
-                body: {
-                    payment_intent_id: payment.payment_reference,
-                    amount: refundAmount,
-                },
+            const { data } = await backendApi.post<{
+                success: boolean;
+                refund_id: string;
+            }>('/payments/stripe/refund', {
+                payment_intent_id: payment.payment_reference,
+                amount: refundAmount,
+                transactionId,
             });
 
-            if (!error && data?.success) {
-                // Update payment status
-                const currentMetadata = (payment.metadata && typeof payment.metadata === 'object') 
-                    ? payment.metadata as Record<string, Json>
-                    : {};
-                    
-                await supabase
-                    .from('payments')
-                    .update({
-                        status: 'refunded',
-                        metadata: {
-                            ...currentMetadata,
-                            refund_id: data.refund_id,
-                            refund_amount: refundAmount,
-                            refunded_at: new Date().toISOString(),
-                        },
-                    })
-                    .eq('id', transactionId);
-
+            if (data?.success) {
                 return {
                     success: true,
                     refundId: data.refund_id,
@@ -163,27 +145,20 @@ export class StripeGateway implements PaymentGateway {
                 };
             }
         } catch {
-            // Edge function doesn't exist, fall back to manual refund request
+            // Refund endpoint not available, fall back to manual refund request
         }
 
         // Fallback: Mark as refund_requested for manual processing
-        const currentMetadata = (payment.metadata && typeof payment.metadata === 'object') 
-            ? payment.metadata as Record<string, Json>
-            : {};
-            
-        const { error: updateError } = await supabase
-            .from('payments')
-            .update({
+        try {
+            await backendApi.patch(`/payments/${transactionId}`, {
                 status: 'refund_requested',
                 metadata: {
-                    ...currentMetadata,
+                    ...(payment.metadata || {}),
                     refund_amount: refundAmount,
                     refund_requested_at: new Date().toISOString(),
                 },
-            })
-            .eq('id', transactionId);
-
-        if (updateError) {
+            });
+        } catch {
             return {
                 success: false,
                 refundId: '',

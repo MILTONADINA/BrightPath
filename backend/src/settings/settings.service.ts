@@ -13,7 +13,7 @@ export class SettingsService {
     };
     if (featureKey) where.feature_key = featureKey;
 
-    return this.prisma.ai_settings.findMany({ where });
+    return this.prisma.ai_settings.findMany({ where, take: 100 });
   }
 
   async upsertAISettings(
@@ -116,6 +116,7 @@ export class SettingsService {
     return this.prisma.tenants.findMany({
       select: { id: true, name: true, slug: true, type: true, status: true },
       orderBy: { name: 'asc' },
+      take: 100,
     });
   }
 
@@ -143,6 +144,7 @@ export class SettingsService {
     return this.prisma.academic_years.findMany({
       where: { tenant_id: tenantId },
       orderBy: { name: 'desc' },
+      take: 100,
     });
   }
 
@@ -297,6 +299,7 @@ export class SettingsService {
   async findAllCountries() {
     return this.prisma.country_presets.findMany({
       orderBy: { name: 'asc' },
+      take: 100,
     });
   }
 }

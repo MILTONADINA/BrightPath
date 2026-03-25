@@ -22,6 +22,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { useCreateFeeProfile, useUpdateFeeProfile } from "@/hooks/useFees";
 import { useClassSections, useTerms } from "@/hooks/useAcademicData";
 import type { FeeProfile, ClassSectionWithProgram } from "@/types/database";
+import { Box } from "@mui/material";
 
 interface CreateFeeProfileDialogProps {
   open: boolean;
@@ -102,8 +103,8 @@ export function CreateFeeProfileDialog({ open, onOpenChange, feeProfile }: Creat
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit}>
-          <div className="space-y-4 py-4">
-            <div className="space-y-2">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, py: 2 }}>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="name">Fee Name *</Label>
               <Input
                 id="name"
@@ -112,9 +113,9 @@ export function CreateFeeProfileDialog({ open, onOpenChange, feeProfile }: Creat
                 onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                 required
               />
-            </div>
+            </Box>
 
-            <div className="space-y-2">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="amount">Amount (KES) *</Label>
               <Input
                 id="amount"
@@ -127,9 +128,9 @@ export function CreateFeeProfileDialog({ open, onOpenChange, feeProfile }: Creat
                 }
                 required
               />
-            </div>
+            </Box>
 
-            <div className="space-y-2">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="description">Description</Label>
               <Textarea
                 id="description"
@@ -139,9 +140,9 @@ export function CreateFeeProfileDialog({ open, onOpenChange, feeProfile }: Creat
                   setFormData({ ...formData, description: e.target.value })
                 }
               />
-            </div>
+            </Box>
 
-            <div className="space-y-2">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="class_section_id">Class Section (Optional)</Label>
               <Select
                 value={formData.class_section_id}
@@ -161,9 +162,9 @@ export function CreateFeeProfileDialog({ open, onOpenChange, feeProfile }: Creat
                   ))}
                 </SelectContent>
               </Select>
-            </div>
+            </Box>
 
-            <div className="space-y-2">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="term_id">Term (Optional)</Label>
               <Select
                 value={formData.term_id}
@@ -183,9 +184,9 @@ export function CreateFeeProfileDialog({ open, onOpenChange, feeProfile }: Creat
                   ))}
                 </SelectContent>
               </Select>
-            </div>
+            </Box>
 
-            <div className="flex items-center space-x-2">
+            <Box sx={{ display: 'flex', alignItems: 'center', flexDirection: 'row', gap: 1 }}>
               <Checkbox
                 id="is_mandatory"
                 checked={formData.is_mandatory}
@@ -193,11 +194,11 @@ export function CreateFeeProfileDialog({ open, onOpenChange, feeProfile }: Creat
                   setFormData({ ...formData, is_mandatory: checked as boolean })
                 }
               />
-              <Label htmlFor="is_mandatory" className="cursor-pointer">
+              <Label htmlFor="is_mandatory" sx={{ cursor: 'pointer' }}>
                 Mandatory fee (required for all students)
               </Label>
-            </div>
-          </div>
+            </Box>
+          </Box>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
               Cancel

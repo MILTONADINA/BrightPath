@@ -19,6 +19,7 @@ import { formatDistanceToNow } from "date-fns";
 import { useTenantCRMData, useSaveTenantCRM } from "@/hooks/usePlatformSettings";
 import type { TenantCRM } from "@/lib/api/platform";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 const AVAILABLE_TAGS = ["high-value", "needs-attention", "upsell-opportunity", "at-risk", "trial", "partner", "vip"];
 
@@ -87,9 +88,9 @@ export default function TenantNotesCRM() {
   if (isLoading) {
     return (
       <DashboardLayout>
-        <div className="flex items-center justify-center min-h-[400px]">
-          <CircularProgress className="h-8 w-8 animate-spin" />
-        </div>
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}>
+          <CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite' }} />
+        </Box>
       </DashboardLayout>
     );
   }
@@ -107,18 +108,18 @@ export default function TenantNotesCRM() {
   }
   return (
     <DashboardLayout>
-      <div className="space-y-6">
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
         <div>
-          <h1 className="text-3xl font-bold">Tenant CRM</h1>
-          <p className="text-muted-foreground">
+          <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Tenant CRM</Box>
+          <Box component="p" sx={{ color: 'text.secondary' }}>
             Track notes, tags, and relationships with tenants
-          </p>
+          </Box>
         </div>
 
         {/* Filters */}
-        <div className="flex gap-4">
+        <Box sx={{ display: 'flex', gap: 2 }}>
           <Select value={filterStatus} onValueChange={setFilterStatus}>
-            <SelectTrigger className="w-40">
+            <SelectTrigger sx={{ width: 160 }}>
               <SelectValue placeholder="Status" />
             </SelectTrigger>
             <SelectContent>
@@ -131,7 +132,7 @@ export default function TenantNotesCRM() {
             </SelectContent>
           </Select>
           <Select value={filterTag} onValueChange={setFilterTag}>
-            <SelectTrigger className="w-40">
+            <SelectTrigger sx={{ width: 160 }}>
               <SelectValue placeholder="Tag" />
             </SelectTrigger>
             <SelectContent>
@@ -141,16 +142,16 @@ export default function TenantNotesCRM() {
               ))}
             </SelectContent>
           </Select>
-        </div>
+        </Box>
 
-        <div className="grid gap-6 md:grid-cols-3">
+        <Box sx={{ gridTemplateColumns: { md: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 3 }}>
           {/* Tenant List */}
-          <Card className="md:col-span-1">
+          <Card sx={{ gridColumn: { md: 'span 1' } }}>
             <CardHeader>
               <CardTitle>Tenants ({filteredData?.length})</CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="space-y-2 max-h-[600px] overflow-y-auto">
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, maxHeight: '600px', overflowY: 'auto' }}>
                 {filteredData?.map((tenant) => (
                   <div
                     key={tenant.tenant_id}
@@ -159,28 +160,28 @@ export default function TenantNotesCRM() {
                     }`}
                     onClick={() => setSelectedTenant(tenant)}
                   >
-                    <div className="font-medium">{tenant.tenant_name}</div>
-                    <div className="flex items-center gap-2 mt-1">
+                    <Box sx={{ fontWeight: 500 }}>{tenant.tenant_name}</Box>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mt: 0.5 }}>
                       <Badge className={getStatusColor(tenant.status)} variant="outline">
                         {tenant.status}
                       </Badge>
                       {tenant.tags.slice(0, 2).map(tag => (
-                        <Badge key={tag} variant="secondary" className="text-xs">{tag}</Badge>
+                        <Badge key={tag} variant="secondary" sx={{ fontSize: '0.75rem' }}>{tag}</Badge>
                       ))}
-                    </div>
+                    </Box>
                     {tenant.notes.length > 0 && (
-                      <div className="text-xs text-muted-foreground mt-1">
+                      <Box sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>
                         {tenant.notes.length} note(s)
-                      </div>
+                      </Box>
                     )}
                   </div>
                 ))}
-              </div>
+              </Box>
             </CardContent>
           </Card>
 
           {/* Tenant Details */}
-          <Card className="md:col-span-2">
+          <Card sx={{ gridColumn: { md: 'span 2' } }}>
             <CardHeader>
               <CardTitle>
                 {selectedTenant ? selectedTenant.tenant_name : "Select a tenant"}
@@ -188,16 +189,16 @@ export default function TenantNotesCRM() {
             </CardHeader>
             <CardContent>
               {selectedTenant ? (
-                <div className="space-y-6">
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
                   {/* Status & Tags */}
-                  <div className="space-y-4">
-                    <div className="flex items-center gap-4">
+                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
                       <Label>Status:</Label>
                       <Select
                         value={selectedTenant.status}
                         onValueChange={(v) => updateStatus(selectedTenant, v as TenantCRM["status"])}
                       >
-                        <SelectTrigger className="w-32">
+                        <SelectTrigger sx={{ width: 128 }}>
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
@@ -208,72 +209,72 @@ export default function TenantNotesCRM() {
                           <SelectItem value="churned">Churned</SelectItem>
                         </SelectContent>
                       </Select>
-                    </div>
+                    </Box>
 
-                    <div className="space-y-2">
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                       <Label>Tags:</Label>
-                      <div className="flex flex-wrap gap-2">
+                      <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
                         {AVAILABLE_TAGS.map(tag => (
                           <Badge
                             key={tag}
                             variant={selectedTenant.tags.includes(tag) ? "default" : "outline"}
-                            className="cursor-pointer"
+                            sx={{ cursor: 'pointer' }}
                             onClick={() => toggleTag(selectedTenant, tag)}
                           >
                             {tag}
                           </Badge>
                         ))}
-                      </div>
-                    </div>
-                  </div>
+                      </Box>
+                    </Box>
+                  </Box>
 
                   {/* Add Note */}
-                  <div className="space-y-2">
+                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                     <Label>Add Note:</Label>
-                    <div className="flex gap-2">
+                    <Box sx={{ display: 'flex', gap: 1 }}>
                       <Textarea
                         value={newNote}
                         onChange={(e) => setNewNote(e.target.value)}
                         placeholder="Add a note..."
                         rows={2}
-                        className="flex-1"
+                        sx={{ flex: 1 }}
                       />
                       <Tooltip title="Add Note">
                         <IconButton onClick={addNote} color="primary" size="small">
                           <AddIcon fontSize="small" />
                         </IconButton>
                       </Tooltip>
-                    </div>
-                  </div>
+                    </Box>
+                  </Box>
 
                   {/* Notes History */}
-                  <div className="space-y-2">
+                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                     <Label>Notes History:</Label>
-                    <div className="space-y-2 max-h-[300px] overflow-y-auto">
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, maxHeight: '300px', overflowY: 'auto' }}>
                       {selectedTenant.notes.length === 0 ? (
-                        <p className="text-sm text-muted-foreground">No notes yet</p>
+                        <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>No notes yet</Box>
                       ) : (
                         selectedTenant.notes.map((note) => (
-                          <div key={note.id} className="p-3 bg-gray-50 rounded-lg">
-                            <p className="text-sm">{note.content}</p>
-                            <div className="text-xs text-muted-foreground mt-1">
+                          <Box key={note.id} sx={{ p: 1.5, bgcolor: 'gray.50', borderRadius: '8px' }}>
+                            <Box component="p" sx={{ fontSize: '0.875rem' }}>{note.content}</Box>
+                            <Box sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>
                               {note.author} • {formatDistanceToNow(new Date(note.created_at), { addSuffix: true })}
-                            </div>
-                          </div>
+                            </Box>
+                          </Box>
                         ))
                       )}
-                    </div>
-                  </div>
-                </div>
+                    </Box>
+                  </Box>
+                </Box>
               ) : (
-                <p className="text-center text-muted-foreground py-8">
+                <Box component="p" sx={{ textAlign: 'center', color: 'text.secondary', py: 4 }}>
                   Select a tenant to view and edit details
-                </p>
+                </Box>
               )}
             </CardContent>
           </Card>
-        </div>
-      </div>
+        </Box>
+      </Box>
     </DashboardLayout>
   );
 }

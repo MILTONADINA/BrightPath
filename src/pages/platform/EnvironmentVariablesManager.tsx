@@ -29,6 +29,7 @@ import {
   useSavePlatformSettingsValue,
 } from "@/hooks/usePlatformSettings";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 interface EnvVariable {
   key: string;
@@ -108,9 +109,9 @@ export default function EnvironmentVariablesManager() {
   if (isLoading) {
     return (
       <DashboardLayout>
-        <div className="flex items-center justify-center min-h-[400px]">
-          <CircularProgress className="h-8 w-8 animate-spin" />
-        </div>
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}>
+          <CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite' }} />
+        </Box>
       </DashboardLayout>
     );
   }
@@ -128,22 +129,22 @@ export default function EnvironmentVariablesManager() {
   }
   return (
     <DashboardLayout>
-      <div className="space-y-6">
-        <div className="flex items-center justify-between">
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <div>
-            <h1 className="text-3xl font-bold">Environment Variables</h1>
-            <p className="text-muted-foreground">
+            <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Environment Variables</Box>
+            <Box component="p" sx={{ color: 'text.secondary' }}>
               Manage runtime configuration without redeploying
-            </p>
+            </Box>
           </div>
           <Button onClick={() => setDialogOpen(true)}>
-            <AddIcon className="h-4 w-4 mr-2" />
+            <AddIcon sx={{ height: 16, width: 16, mr: 1 }} />
             Add Variable
           </Button>
-        </div>
+        </Box>
 
         <Alert>
-          <SettingsIcon className="h-4 w-4" />
+          <SettingsIcon sx={{ height: 16, width: 16 }} />
           <AlertDescription>
             Changes here are stored in the database and override defaults.
             For security, never expose secret values in client-side code.
@@ -151,10 +152,10 @@ export default function EnvironmentVariablesManager() {
         </Alert>
 
         {/* Filter */}
-        <div className="flex items-center gap-4">
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
           <Label>Filter by category:</Label>
           <Select value={filterCategory} onValueChange={setFilterCategory}>
-            <SelectTrigger className="w-40">
+            <SelectTrigger sx={{ width: 160 }}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -167,7 +168,7 @@ export default function EnvironmentVariablesManager() {
               <SelectItem value="storage">Storage</SelectItem>
             </SelectContent>
           </Select>
-        </div>
+        </Box>
 
         {/* Variables Table */}
         <Card>
@@ -182,7 +183,7 @@ export default function EnvironmentVariablesManager() {
                   <TableHead>Value</TableHead>
                   <TableHead>Category</TableHead>
                   <TableHead>Secret</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
+                  <TableHead sx={{ textAlign: 'right' }}>Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -190,19 +191,19 @@ export default function EnvironmentVariablesManager() {
                   <TableRow key={variable.key}>
                     <TableCell>
                       <div>
-                        <div className="font-mono font-medium">{variable.key}</div>
+                        <Box sx={{  fontFamily: 'monospace' ,  fontWeight: 500  }}>{variable.key}</Box>
                         {variable.description && (
-                          <div className="text-xs text-muted-foreground">{variable.description}</div>
+                          <Box sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>{variable.description}</Box>
                         )}
                       </div>
                     </TableCell>
                     <TableCell>
-                      <div className="flex items-center gap-2">
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                         <Input
                           type={variable.is_secret && !showSecrets[variable.key] ? "password" : "text"}
                           value={variable.value}
                           onChange={(e) => handleUpdate(variable.key, e.target.value)}
-                          className="font-mono w-64"
+                          sx={{ fontFamily: 'monospace', width: 256 }}
                         />
                         {variable.is_secret && (
                           <Tooltip title={showSecrets[variable.key] ? "Hide Secret" : "Show Secret"}>
@@ -214,7 +215,7 @@ export default function EnvironmentVariablesManager() {
                             </IconButton>
                           </Tooltip>
                         )}
-                      </div>
+                      </Box>
                     </TableCell>
                     <TableCell>
                       <Badge className={getCategoryColor(variable.category)}>
@@ -224,12 +225,12 @@ export default function EnvironmentVariablesManager() {
                     <TableCell>
                       {variable.is_secret && <Badge variant="destructive">Secret</Badge>}
                     </TableCell>
-                    <TableCell className="text-right">
+                    <TableCell sx={{ textAlign: 'right' }}>
                       <Tooltip title="Delete Variable">
                         <IconButton
                           size="small"
                           onClick={() => handleDelete(variable.key)}
-                          className="text-destructive"
+                          sx={{ color: 'error.main' }}
                         >
                           <DeleteIcon fontSize="small" />
                         </IconButton>
@@ -248,25 +249,25 @@ export default function EnvironmentVariablesManager() {
             <DialogHeader>
               <DialogTitle>Add Environment Variable</DialogTitle>
             </DialogHeader>
-            <div className="space-y-4">
-              <div className="space-y-2">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label>Key</Label>
                 <Input
                   value={newVar.key || ""}
                   onChange={(e) => setNewVar({ ...newVar, key: e.target.value.toUpperCase() })}
                   placeholder="MY_VARIABLE"
-                  className="font-mono"
+                  sx={{ fontFamily: 'monospace' }}
                 />
-              </div>
-              <div className="space-y-2">
+              </Box>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label>Value</Label>
                 <Input
                   value={newVar.value || ""}
                   onChange={(e) => setNewVar({ ...newVar, value: e.target.value })}
                   placeholder="value"
                 />
-              </div>
-              <div className="space-y-2">
+              </Box>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label>Category</Label>
                 <Select
                   value={newVar.category}
@@ -284,30 +285,30 @@ export default function EnvironmentVariablesManager() {
                     <SelectItem value="storage">Storage</SelectItem>
                   </SelectContent>
                 </Select>
-              </div>
-              <div className="space-y-2">
+              </Box>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label>Description (optional)</Label>
                 <Input
                   value={newVar.description || ""}
                   onChange={(e) => setNewVar({ ...newVar, description: e.target.value })}
                   placeholder="What this variable does"
                 />
-              </div>
-              <div className="flex items-center gap-2">
+              </Box>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                 <Switch
                   checked={newVar.is_secret || false}
                   onCheckedChange={(v) => setNewVar({ ...newVar, is_secret: v })}
                 />
                 <Label>Mark as secret</Label>
-              </div>
-            </div>
+              </Box>
+            </Box>
             <DialogFooter>
               <Button variant="outline" onClick={() => setDialogOpen(false)}>Cancel</Button>
               <Button onClick={handleAdd} disabled={!newVar.key || !newVar.value}>Add Variable</Button>
             </DialogFooter>
           </DialogContent>
         </Dialog>
-      </div>
+      </Box>
     </DashboardLayout>
   );
 }

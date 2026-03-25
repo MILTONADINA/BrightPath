@@ -22,6 +22,7 @@ import {
   PRICING_VALIDATION,
 } from "@/lib/pricing/constants";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Box } from "@mui/material";
 
 export function CustomPlanBuilder() {
   const navigate = useNavigate();
@@ -233,64 +234,64 @@ export function CustomPlanBuilder() {
   const priceValidation = getPriceValidation();
 
   return (
-    <div className="mt-4 space-y-6">
+    <Box sx={{ mt: 2, display: 'flex', flexDirection: 'column', gap: 3 }}>
       {/* Plan Type Selection */}
-      <Card className="p-4">
-        <Label className="text-base font-semibold mb-3 block">Plan Type</Label>
+      <Card sx={{ p: 2 }}>
+        <Label sx={{ fontSize: '1rem', fontWeight: 600, mb: 1.5, display: 'block' }}>Plan Type</Label>
         <RadioGroup value={planType} onValueChange={(value) => setPlanType(value as "standalone" | "group")}>
-          <div className="flex items-center space-x-2 mb-2">
+          <Box sx={{ display: 'flex', alignItems: 'center', flexDirection: 'row', gap: 1, mb: 1 }}>
             <RadioGroupItem value="standalone" id="standalone" />
-            <Label htmlFor="standalone" className="cursor-pointer font-normal">
+            <Label htmlFor="standalone" sx={{ cursor: 'pointer', fontWeight: 400 }}>
               Standalone School - For individual schools
             </Label>
-          </div>
-          <div className="flex items-center space-x-2">
+          </Box>
+          <Box sx={{ display: 'flex', alignItems: 'center', flexDirection: 'row', gap: 1 }}>
             <RadioGroupItem value="group" id="group" />
-            <Label htmlFor="group" className="cursor-pointer font-normal">
+            <Label htmlFor="group" sx={{ cursor: 'pointer', fontWeight: 400 }}>
               Group/Network - For school groups and networks
             </Label>
-          </div>
+          </Box>
         </RadioGroup>
       </Card>
 
       {/* Features Selection */}
       <div>
-        <h4 className="text-lg font-semibold mb-4">Select Features</h4>
-        <div className="grid gap-3 md:grid-cols-2">
+        <Box component="h4" sx={{ fontSize: '1.125rem', fontWeight: 600, mb: 2 }}>Select Features</Box>
+        <Box sx={{ display: 'grid', gap: 1.5, gridTemplateColumns: { md: 'repeat(2, 1fr)' } }}>
           {Object.entries(getFeaturePricing()).map(([key, feature]) => (
-            <Card key={key} className="p-4">
-              <div className="flex items-start gap-3">
+            <Card key={key} sx={{ p: 2 }}>
+              <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1.5 }}>
                 <Checkbox
                   id={key}
                   checked={features[key] || false}
                   onCheckedChange={() => handleFeatureToggle(key)}
                 />
-                <div className="flex-1">
-                  <Label htmlFor={key} className="cursor-pointer font-medium">
+                <Box sx={{ flex: 1 }}>
+                  <Label htmlFor={key} sx={{ cursor: 'pointer', fontWeight: 500 }}>
                     {feature.name}
                   </Label>
-                  <p className="text-sm text-muted-foreground mt-1">
+                  <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', mt: 0.5 }}>
                     +{getCurrency()} {feature.price.toLocaleString()}/month
-                  </p>
-                </div>
-              </div>
+                  </Box>
+                </Box>
+              </Box>
             </Card>
           ))}
-        </div>
+        </Box>
       </div>
 
       {/* Capacity Parameters */}
       <div>
-        <h4 className="text-lg font-semibold mb-4">Capacity Limits</h4>
-        <div className="grid gap-4 md:grid-cols-2">
+        <Box component="h4" sx={{ fontSize: '1.125rem', fontWeight: 600, mb: 2 }}>Capacity Limits</Box>
+        <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { md: 'repeat(2, 1fr)' } }}>
           {Object.entries(getPricing())
             .filter(([key]) => key !== "schools" || planType === "group")
             .map(([key, param]) => (
-              <Card key={key} className="p-4">
-                <Label htmlFor={key} className="font-medium">
+              <Card key={key} sx={{ p: 2 }}>
+                <Label htmlFor={key} sx={{ fontWeight: 500 }}>
                   {param.name}
                 </Label>
-                <div className="mt-2 flex items-center gap-2">
+                <Box sx={{ mt: 1, display: 'flex', alignItems: 'center', gap: 1 }}>
                   <Input
                     id={key}
                     type="number"
@@ -299,29 +300,29 @@ export function CustomPlanBuilder() {
                     step={param.step}
                     value={parameters[key as keyof typeof parameters]}
                     onChange={(e) => handleParameterChange(key, e.target.value)}
-                    className="w-32"
+                    sx={{ width: 128 }}
                   />
-                  <span className="text-sm text-muted-foreground">{param.unit}</span>
-                </div>
+                  <Box component="span" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{param.unit}</Box>
+                </Box>
                 {key !== "schools" && (
-                  <p className="text-sm text-muted-foreground mt-2">
+                  <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', mt: 1 }}>
                     Base: {getCurrency()} {param.basePrice.toLocaleString()} + {getCurrency()} {param.pricePerUnit}/{param.step} {param.unit}
-                  </p>
+                  </Box>
                 )}
               </Card>
             ))}
-        </div>
+        </Box>
       </div>
 
       {/* Organization Details */}
-      <Card className="p-4">
-        <Label className="text-lg font-semibold mb-4 block">Organization Details</Label>
-        <div className="grid gap-4 md:grid-cols-2">
+      <Card sx={{ p: 2 }}>
+        <Label sx={{ fontSize: '1.125rem', fontWeight: 600, mb: 2, display: 'block' }}>Organization Details</Label>
+        <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { md: 'repeat(2, 1fr)' } }}>
           <div>
-            <Label htmlFor="country" className="font-medium">Country</Label>
+            <Label htmlFor="country" sx={{ fontWeight: 500 }}>Country</Label>
             <select
               id="country"
-              className="mt-2 w-full border rounded-md p-2 bg-background text-foreground"
+              sx={{ mt: 1, width: '100%', border: 1, borderColor: 'divider', borderRadius: 1, p: 1, bgcolor: 'background.default', color: 'text.primary' }}
               value={orgDetails.country}
               onChange={(e) => {
                 const country = COUNTRIES.find(c => c.code === e.target.value);
@@ -340,10 +341,10 @@ export function CustomPlanBuilder() {
             </select>
           </div>
           <div>
-            <Label htmlFor="level" className="font-medium">School Level</Label>
+            <Label htmlFor="level" sx={{ fontWeight: 500 }}>School Level</Label>
             <select
               id="level"
-              className="mt-2 w-full border rounded-md p-2 bg-background text-foreground"
+              sx={{ mt: 1, width: '100%', border: 1, borderColor: 'divider', borderRadius: 1, p: 1, bgcolor: 'background.default', color: 'text.primary' }}
               value={orgDetails.level}
               onChange={(e) => setOrgDetails((prev) => ({ ...prev, level: e.target.value }))}
             >
@@ -354,95 +355,95 @@ export function CustomPlanBuilder() {
               ))}
             </select>
           </div>
-        </div>
+        </Box>
       </Card>
 
       {/* Price Validation Warnings */}
       {!priceValidation.valid && (
         <Alert variant="destructive">
-          <ErrorIcon className="h-4 w-4" />
+          <ErrorIcon sx={{ height: 16, width: 16 }} />
           <AlertDescription>
-            <p className="font-medium mb-1">Pricing Validation Issues:</p>
-            <ul className="list-disc list-inside text-sm space-y-1">
+            <Box component="p" sx={{ fontWeight: 500, mb: 0.5 }}>Pricing Validation Issues:</Box>
+            <Box component="ul" sx={{ listStyleType: 'disc', listStylePosition: 'inside', fontSize: '0.875rem', display: 'flex', flexDirection: 'column', gap: 0.5 }}>
               {priceValidation.issues.map((issue, idx) => (
                 <li key={idx}>{issue}</li>
               ))}
-            </ul>
+            </Box>
           </AlertDescription>
         </Alert>
       )}
 
       {/* Price Summary */}
-      <Card className="p-6 bg-muted/50">
-        <div className="space-y-4">
-          <div className="flex items-center justify-between pb-4 border-b">
-            <h4 className="text-lg font-semibold">Estimated Monthly Cost</h4>
-            <div className="text-right">
-              <div className="text-3xl font-bold">
+      <Card className="bg-muted/50" sx={{ p: 3 }}>
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', pb: 2, borderBottom: 1, borderColor: 'divider' }}>
+            <Box component="h4" sx={{ fontSize: '1.125rem', fontWeight: 600 }}>Estimated Monthly Cost</Box>
+            <Box sx={{ textAlign: 'right' }}>
+              <Box sx={{ fontSize: '1.875rem', fontWeight: 700 }}>
                 {getCurrency()} {price.monthly.toLocaleString()}
-              </div>
-              <p className="text-sm text-muted-foreground">per month</p>
-            </div>
-          </div>
+              </Box>
+              <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>per month</Box>
+            </Box>
+          </Box>
 
           {/* Annual Pricing */}
-          <div className="pb-4 border-b">
-            <div className="flex items-center justify-between">
+          <Box sx={{ pb: 2, borderBottom: 1, borderColor: 'divider' }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
               <div>
-                <p className="font-medium">Annual Billing (Save 10%)</p>
-                <p className="text-sm text-muted-foreground">Billed annually</p>
+                <Box component="p" sx={{ fontWeight: 500 }}>Annual Billing (Save 10%)</Box>
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Billed annually</Box>
               </div>
-              <div className="text-right">
-                <div className="text-xl font-bold">
+              <Box sx={{ textAlign: 'right' }}>
+                <Box sx={{ fontSize: '1.25rem', fontWeight: 700 }}>
                   {getCurrency()} {price.annual.toLocaleString()}
-                </div>
-                <p className="text-sm text-muted-foreground">
+                </Box>
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                   {getCurrency()} {(price.annual / 12).toLocaleString()}/month
-                </p>
-              </div>
-            </div>
-          </div>
+                </Box>
+              </Box>
+            </Box>
+          </Box>
 
           {/* Price Breakdown */}
-          <div className="space-y-2 text-sm">
-            <p className="font-medium">Price Breakdown:</p>
-            <div className="grid grid-cols-2 gap-2 text-muted-foreground">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, fontSize: '0.875rem' }}>
+            <Box component="p" sx={{ fontWeight: 500 }}>Price Breakdown:</Box>
+            <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 1, color: 'text.secondary' }}>
               <div>Features:</div>
-              <div className="text-right">{getCurrency()} {price.breakdown.featureCost.toLocaleString()}</div>
+              <Box sx={{ textAlign: 'right' }}>{getCurrency()} {price.breakdown.featureCost.toLocaleString()}</Box>
               <div>Capacity:</div>
-              <div className="text-right">{getCurrency()} {price.breakdown.capacityCost.toLocaleString()}</div>
+              <Box sx={{ textAlign: 'right' }}>{getCurrency()} {price.breakdown.capacityCost.toLocaleString()}</Box>
               <div>Subtotal:</div>
-              <div className="text-right">{getCurrency()} {(price.breakdown.featureCost + price.breakdown.capacityCost).toLocaleString()}</div>
+              <Box sx={{ textAlign: 'right' }}>{getCurrency()} {(price.breakdown.featureCost + price.breakdown.capacityCost).toLocaleString()}</Box>
               <div>
                 {orgDetails.level.charAt(0).toUpperCase() + orgDetails.level.slice(1)} Level ({price.breakdown.levelMultiplier}x):
               </div>
-              <div className="text-right">{getCurrency()} {price.monthly.toLocaleString()}</div>
-            </div>
-          </div>
+              <Box sx={{ textAlign: 'right' }}>{getCurrency()} {price.monthly.toLocaleString()}</Box>
+            </Box>
+          </Box>
 
-          <div className="space-y-2">
-            <p className="text-sm font-medium">Selected Features:</p>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+            <Box component="p" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Selected Features:</Box>
             {Object.entries(features).filter(([_, enabled]) => enabled).length > 0 ? (
-              <ul className="space-y-1">
+              <Box component="ul" sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
                 {Object.entries(features)
                   .filter(([_, enabled]) => enabled)
                   .map(([key]) => {
                     const featurePricing = getFeaturePricing();
                     return (
-                      <li key={key} className="flex items-center gap-2 text-sm">
-                        <CheckCircleIcon className="h-3 w-3 text-success" />
+                      <Box component="li" key={key} sx={{ display: 'flex', alignItems: 'center', gap: 1, fontSize: '0.875rem' }}>
+                        <CheckCircleIcon sx={{ height: 12, width: 12, color: 'success.main' }} />
                         {featurePricing[key as keyof typeof featurePricing].name}
-                      </li>
+                      </Box>
                     );
                   })}
-              </ul>
+              </Box>
             ) : (
-              <p className="text-sm text-muted-foreground">No additional features selected</p>
+              <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>No additional features selected</Box>
             )}
-          </div>
+          </Box>
 
           <Button
-            className="w-full mt-3 flex-shrink-0"
+            sx={{ width: '100%', mt: 1.5, flexShrink: 0 }}
             onClick={handleContinue}
             disabled={!priceValidation.valid}
           >
@@ -450,12 +451,12 @@ export function CustomPlanBuilder() {
           </Button>
 
           {!priceValidation.valid && (
-            <p className="text-xs text-muted-foreground text-center mt-2">
+            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', textAlign: 'center', mt: 1 }}>
               Please adjust your plan configuration to meet pricing requirements
-            </p>
+            </Box>
           )}
-        </div>
+        </Box>
       </Card>
-    </div>
+    </Box>
   );
 }

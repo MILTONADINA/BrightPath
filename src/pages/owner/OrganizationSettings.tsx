@@ -4,55 +4,56 @@ import SaveIcon from "@mui/icons-material/Save";
 import SecurityIcon from "@mui/icons-material/Security";
 import SettingsIcon from "@mui/icons-material/Settings";
 import { Button } from "@/components/ui/button";
+import Box from "@mui/material/Box";
 
 const OrganizationSettings = () => {
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <div>
-          <h1 className="text-3xl font-bold">Organization Settings</h1>
-          <p className="text-muted-foreground">
+          <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Organization Settings</Box>
+          <Box component="p" sx={{ color: 'text.secondary' }}>
             Manage branding, contact details, and regulatory info
-          </p>
+          </Box>
         </div>
         <Button>
-          <SaveIcon className="mr-2 h-4 w-4" />
+          <SaveIcon sx={{ mr: 1, height: 16, width: 16 }} />
           Save Changes
         </Button>
-      </div>
+      </Box>
 
-      <div className="grid gap-4">
+      <Box sx={{ display: 'grid', gap: 2 }}>
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <ApartmentIcon className="h-5 w-5" />
+            <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <ApartmentIcon sx={{ height: 20, width: 20 }} />
               Organization Profile
             </CardTitle>
             <CardDescription>Branding and contact information</CardDescription>
           </CardHeader>
           <CardContent>
-            <p className="text-sm text-muted-foreground">
+            <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
               Update organization name, logo, and primary contact details
-            </p>
+            </Box>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <SecurityIcon className="h-5 w-5" />
+            <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <SecurityIcon sx={{ height: 20, width: 20 }} />
               Regulatory Information
             </CardTitle>
             <CardDescription>Compliance and legal details</CardDescription>
           </CardHeader>
           <CardContent>
-            <p className="text-sm text-muted-foreground">
+            <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
               Manage regulatory information and compliance documentation
-            </p>
+            </Box>
           </CardContent>
         </Card>
-      </div>
-    </div>
+      </Box>
+    </Box>
   );
 };
 

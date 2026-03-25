@@ -17,6 +17,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { PasswordInput } from "@/components/auth/PasswordInput";
 import { z } from "zod";
+import Box from "@mui/material/Box";
 
 // Simplified signup schema - just email, first name, last name
 const signupSchema = z.object({
@@ -195,35 +196,35 @@ export default function NewSignupFlow() {
     // Render based on current step
     if (currentStep === "email_verification" && userId) {
         return (
-            <div className="flex min-h-screen items-center justify-center p-4 bg-gradient-to-br from-primary/5 via-background to-secondary/5">
+            <Box sx={{ display: 'flex', minHeight: '100vh', alignItems: 'center', justifyContent: 'center', p: 2, background: 'linear-gradient(to bottom right, hsl(var(--primary) / 0.05), var(--background), hsl(var(--secondary) / 0.05))' }}>
                 <EmailVerificationStep
                     email={formData.email}
                     userId={userId}
                     onVerified={handleEmailVerified}
                     onBack={() => setCurrentStep("initial")}
                 />
-            </div>
+            </Box>
         );
     }
 
     if (currentStep === "password_creation") {
         return (
-            <div className="flex min-h-screen items-center justify-center p-4 bg-gradient-to-br from-primary/5 via-background to-secondary/5">
-                <Card className="max-w-md w-full">
-                    <CardHeader className="text-center space-y-2">
-                        <div className="flex justify-center mb-4">
-                            <div className="p-3 rounded-full bg-primary/10">
-                                <PersonAddIcon className="h-8 w-8 text-primary" />
-                            </div>
-                        </div>
-                        <CardTitle className="text-2xl">Create Your Password</CardTitle>
+            <Box sx={{ display: 'flex', minHeight: '100vh', alignItems: 'center', justifyContent: 'center', p: 2, background: 'linear-gradient(to bottom right, hsl(var(--primary) / 0.05), var(--background), hsl(var(--secondary) / 0.05))' }}>
+                <Card sx={{ maxWidth: 'md', width: '100%' }}>
+                    <CardHeader sx={{ textAlign: 'center', display: 'flex', flexDirection: 'column', gap: 1 }}>
+                        <Box sx={{ display: 'flex', justifyContent: 'center', mb: 2 }}>
+                            <Box sx={{ p: 1.5, borderRadius: '9999px', bgcolor: 'primary.light', opacity: 0.1 }}>
+                                <PersonAddIcon sx={{ height: 32, width: 32, color: 'primary.main' }} />
+                            </Box>
+                        </Box>
+                        <CardTitle sx={{ fontSize: '1.5rem' }}>Create Your Password</CardTitle>
                         <CardDescription>
                             Choose a strong password to secure your account
                         </CardDescription>
                     </CardHeader>
 
                     <CardContent>
-                        <form onSubmit={handlePasswordCreation} className="space-y-4">
+                        <Box component="form" onSubmit={handlePasswordCreation} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                             <PasswordInput
                                 id="password"
                                 label="Password *"
@@ -248,39 +249,39 @@ export default function NewSignupFlow() {
 
                             <Button
                                 type="submit"
-                                className="w-full"
+                                sx={{ width: '100%' }}
                                 disabled={isLoading || !password || !confirmPassword}
                             >
-                                {isLoading && <CircularProgress className="mr-2 h-4 w-4 animate-spin" />}
+                                {isLoading && <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />}
                                 {isLoading ? "Creating..." : "Create Password"}
                             </Button>
-                        </form>
+                        </Box>
                     </CardContent>
                 </Card>
-            </div>
+            </Box>
         );
     }
 
     // Initial signup form (Step 1)
     return (
-        <div className="flex min-h-screen items-center justify-center p-4 bg-gradient-to-br from-primary/5 via-background to-secondary/5">
-            <Card className="max-w-md w-full">
-                <CardHeader className="text-center space-y-2">
-                    <div className="flex justify-center mb-4">
-                        <div className="p-3 rounded-full bg-primary/10">
-                            <PersonAddIcon className="h-8 w-8 text-primary" />
-                        </div>
-                    </div>
-                    <CardTitle className="text-2xl">Create Your Account</CardTitle>
+        <Box sx={{ display: 'flex', minHeight: '100vh', alignItems: 'center', justifyContent: 'center', p: 2, background: 'linear-gradient(to bottom right, hsl(var(--primary) / 0.05), var(--background), hsl(var(--secondary) / 0.05))' }}>
+            <Card sx={{ maxWidth: 'md', width: '100%' }}>
+                <CardHeader sx={{ textAlign: 'center', display: 'flex', flexDirection: 'column', gap: 1 }}>
+                    <Box sx={{ display: 'flex', justifyContent: 'center', mb: 2 }}>
+                        <Box sx={{ p: 1.5, borderRadius: '9999px', bgcolor: 'primary.50' }}>
+                            <PersonAddIcon sx={{ height: 32, width: 32, color: 'primary.main' }} />
+                        </Box>
+                    </Box>
+                    <CardTitle sx={{ fontSize: '1.5rem' }}>Create Your Account</CardTitle>
                     <CardDescription>
                         Get started with BrightPath School Management
                     </CardDescription>
                 </CardHeader>
 
                 <CardContent>
-                    <form onSubmit={handleInitialSignup} className="space-y-4">
-                        <div className="grid grid-cols-2 gap-3">
-                            <div className="space-y-2">
+                    <Box component="form" onSubmit={handleInitialSignup} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                        <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 1.5 }}>
+                            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                                 <Label htmlFor="firstName">First Name *</Label>
                                 <Input
                                     id="firstName"
@@ -290,15 +291,15 @@ export default function NewSignupFlow() {
                                     onChange={(e) =>
                                         setFormData({ ...formData, firstName: e.target.value })
                                     }
-                                    className="h-11"
+                                    sx={{ height: 44 }}
                                     required
                                 />
                                 {errors.firstName && (
-                                    <p className="text-sm text-destructive">{errors.firstName}</p>
+                                    <Box component="p" sx={{ fontSize: '0.875rem', color: 'error.main' }}>{errors.firstName}</Box>
                                 )}
-                            </div>
+                            </Box>
 
-                            <div className="space-y-2">
+                            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                                 <Label htmlFor="lastName">Last Name *</Label>
                                 <Input
                                     id="lastName"
@@ -308,16 +309,16 @@ export default function NewSignupFlow() {
                                     onChange={(e) =>
                                         setFormData({ ...formData, lastName: e.target.value })
                                     }
-                                    className="h-11"
+                                    sx={{ height: 44 }}
                                     required
                                 />
                                 {errors.lastName && (
-                                    <p className="text-sm text-destructive">{errors.lastName}</p>
+                                    <Box component="p" sx={{ fontSize: '0.875rem', color: 'error.main' }}>{errors.lastName}</Box>
                                 )}
-                            </div>
-                        </div>
+                            </Box>
+                        </Box>
 
-                        <div className="space-y-2">
+                        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                             <Label htmlFor="email">Email Address *</Label>
                             <Input
                                 id="email"
@@ -327,32 +328,32 @@ export default function NewSignupFlow() {
                                 onChange={(e) =>
                                     setFormData({ ...formData, email: e.target.value })
                                 }
-                                className="h-11"
+                                sx={{ height: 44 }}
                                 required
                             />
                             {errors.email && (
-                                <p className="text-sm text-destructive">{errors.email}</p>
+                                <Box component="p" sx={{ fontSize: '0.875rem', color: 'error.main' }}>{errors.email}</Box>
                             )}
-                        </div>
+                        </Box>
 
-                        <Button type="submit" className="w-full" disabled={isLoading}>
-                            {isLoading && <CircularProgress className="mr-2 h-4 w-4 animate-spin" />}
+                        <Button type="submit" sx={{ width: '100%' }} disabled={isLoading}>
+                            {isLoading && <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />}
                             {isLoading ? "Creating Account..." : "Continue"}
                         </Button>
 
-                        <div className="text-center">
+                        <Box sx={{ textAlign: 'center' }}>
                             <Button
                                 type="button"
                                 variant="link"
                                 onClick={() => navigate("/auth")}
-                                className="text-sm"
+                                sx={{ fontSize: '0.875rem' }}
                             >
                                 Already have an account? Sign in
                             </Button>
-                        </div>
-                    </form>
+                        </Box>
+                    </Box>
                 </CardContent>
             </Card>
-        </div>
+        </Box>
     );
 }

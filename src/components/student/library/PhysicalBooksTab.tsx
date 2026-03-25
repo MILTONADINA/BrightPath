@@ -3,6 +3,7 @@ import { MenuBook as MenuBookIcon } from "@mui/icons-material";
 import { LibraryFilters } from "./LibraryFilters";
 import { BookCard } from "./BookCard";
 import { BookWithDetails } from "./types";
+import { Box } from "@mui/material";
 
 interface PhysicalBooksTabProps {
   books: BookWithDetails[];
@@ -24,7 +25,7 @@ export function PhysicalBooksTab({
   onBookClick,
 }: PhysicalBooksTabProps) {
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       {/* Search and Filters */}
       <LibraryFilters
         searchQuery={searchQuery}
@@ -36,29 +37,29 @@ export function PhysicalBooksTab({
       />
 
       {/* Results */}
-      <div className="text-sm text-muted-foreground">
+      <Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
         {books.length} {books.length === 1 ? "book" : "books"} found
-      </div>
+      </Box>
 
       {/* Book Grid */}
       {books.length > 0 ? (
-        <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
+        <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { lg: 'repeat(4, 1fr)' } }}>
           {books.map((book) => (
             <BookCard key={book.id} book={book} onClick={onBookClick} />
           ))}
-        </div>
+        </Box>
       ) : (
         <Card>
-          <CardContent className="py-12 text-center">
-            <MenuBookIcon className="h-12 w-12 mx-auto mb-4 opacity-50" />
-            <p className="text-muted-foreground">
+          <CardContent sx={{ py: 6, textAlign: 'center' }}>
+            <MenuBookIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.5 }} />
+            <Box component="p" sx={{ color: 'text.secondary' }}>
               {searchQuery || categoryFilter !== "all"
                 ? "No books match your search"
                 : "No books available"}
-            </p>
+            </Box>
           </CardContent>
         </Card>
       )}
-    </div>
+    </Box>
   );
 }

@@ -1,5 +1,7 @@
 /**
  * Payment Provider Tests
+ *
+ * All payment providers now use backendApi (axios) instead of supabase.
  */
 
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
@@ -11,72 +13,34 @@ import {
   PaymentManager,
 } from "@/lib/payments/PaymentProvider";
 
-// Create shared mock functions outside the factory
-const mockInvokeFn = vi.fn();
-const mockSelectFn = vi.fn();
-const mockOrFn = vi.fn();
-const mockMaybeSingleFn = vi.fn();
-const mockInsertFn = vi.fn();
-const mockSingleFn = vi.fn();
+// Shared mock functions for backendApi calls
+const mockPost = vi.fn();
+const mockGet = vi.fn();
 
-// Mock Supabase client
-vi.mock("@/integrations/supabase/client", () => {
-  return {
-    supabase: {
-      functions: {
-        invoke: (...args: unknown[]) => mockInvokeFn(...args),
-      },
-      from: () => ({
-        select: (...args: unknown[]) => {
-          mockSelectFn(...args);
-          return {
-            or: (...args2: unknown[]) => {
-              mockOrFn(...args2);
-              return {
-                maybeSingle: mockMaybeSingleFn,
-                single: mockSingleFn,
-              };
-            },
-            eq: (...args2: unknown[]) => {
-              mockOrFn(...args2);
-              return {
-                maybeSingle: mockMaybeSingleFn,
-                single: mockSingleFn,
-              };
-            },
-            maybeSingle: mockMaybeSingleFn,
-            single: mockSingleFn,
-          };
-        },
-        insert: (...args: unknown[]) => {
-          mockInsertFn(...args);
-          return {
-            select: (...args2: unknown[]) => {
-              mockSelectFn(...args2);
-              return {
-                maybeSingle: mockMaybeSingleFn,
-                single: mockSingleFn,
-              };
-            },
-            maybeSingle: mockMaybeSingleFn,
-            single: mockSingleFn,
-          };
-        },
-        eq: mockOrFn,
-        maybeSingle: mockMaybeSingleFn,
-      }),
+// Mock backendApi (all providers now use this)
+vi.mock("@/lib/api/backendApi", () => ({
+  backendApi: {
+    post: (...args: unknown[]) => mockPost(...args),
+    get: (...args: unknown[]) => mockGet(...args),
+  },
+}));
+
+// Mock supabase (no longer used by PaymentProvider, but still imported transitively)
+vi.mock("@/integrations/supabase/client", () => ({
+  supabase: {
+    auth: {
+      getSession: vi.fn().mockResolvedValue({ data: { session: null } }),
     },
-  };
-});
+  },
+}));
 
 describe("Payment Providers", () => {
   beforeEach(() => {
     vi.clearAllMocks();
 
-    // Reset mocks to default behaviors
-    mockInvokeFn.mockResolvedValue({ data: {}, error: null });
-    mockMaybeSingleFn.mockResolvedValue({ data: null, error: null });
-    mockSingleFn.mockResolvedValue({ data: null, error: null });
+    // Default: backendApi calls succeed
+    mockPost.mockResolvedValue({ data: {}, status: 200 });
+    mockGet.mockResolvedValue({ data: null, status: 200 });
   });
 
   afterEach(() => {
@@ -93,12 +57,12 @@ describe("Payment Providers", () => {
     });
 
     it("should initiate M-Pesa payment successfully", async () => {
-      mockInvokeFn.mockResolvedValue({
+      mockPost.mockResolvedValue({
         data: {
           CheckoutRequestID: "test-checkout-id",
           success: true,
         },
-        error: null,
+        status: 200,
       });
 
       const result = await provider.initiate({
@@ -112,21 +76,24 @@ describe("Payment Providers", () => {
       expect(result.success).toBe(true);
       expect(result.transactionId).toBe("test-checkout-id");
       expect(result.provider).toBe("mpesa");
-      expect(mockInvokeFn).toHaveBeenCalledWith(
-        "initiate-mpesa-payment",
+      expect(mockPost).toHaveBeenCalledWith(
+        "/payments/mpesa/initiate",
         expect.objectContaining({
-          body: expect.objectContaining({
-            phone_number: "254712345678",
-            amount: 1000,
+          phone_number: "254712345678",
+          amount: 1000,
+        }),
+        expect.objectContaining({
+          headers: expect.objectContaining({
+            "idempotency-key": expect.any(String),
           }),
         })
       );
     });
 
     it("should handle M-Pesa initiation error", async () => {
-      mockInvokeFn.mockResolvedValue({
-        data: null,
-        error: { message: "Invalid phone number" },
+      mockPost.mockResolvedValue({
+        data: { error: "Invalid phone number" },
+        status: 200,
       });
 
       const result = await provider.initiate({
@@ -140,14 +107,14 @@ describe("Payment Providers", () => {
       expect(result.error).toContain("Invalid phone number");
     });
 
-    it("should get payment status from database", async () => {
-      mockMaybeSingleFn.mockResolvedValue({
+    it("should get payment status from backend", async () => {
+      mockGet.mockResolvedValue({
         data: {
           status: "completed",
           amount: 1000,
           paid_at: "2023-01-01T00:00:00Z",
         },
-        error: null,
+        status: 200,
       });
 
       const result = await provider.getStatus("test-transaction-id");
@@ -165,12 +132,12 @@ describe("Payment Providers", () => {
     });
 
     it("should initiate MTN MoMo payment successfully", async () => {
-      mockInvokeFn.mockResolvedValue({
+      mockPost.mockResolvedValue({
         data: {
           referenceId: "test-ref-id",
           success: true,
         },
-        error: null,
+        status: 200,
       });
 
       const result = await provider.initiate({
@@ -217,13 +184,13 @@ describe("Payment Providers", () => {
     const provider = new CardProvider();
 
     it("should initiate card payment successfully", async () => {
-      mockInvokeFn.mockResolvedValue({
+      mockPost.mockResolvedValue({
         data: {
           paymentIntentId: "pi_test123",
           clientSecret: "pi_test123_secret",
           success: true,
         },
-        error: null,
+        status: 200,
       });
 
       const result = await provider.initiate({
@@ -266,14 +233,13 @@ describe("Payment Providers", () => {
     const provider = new BankProvider();
 
     it("should create pending bank transfer record", async () => {
-      // BankProvider uses insert().select().maybeSingle() chain
-      mockMaybeSingleFn.mockResolvedValue({
+      mockPost.mockResolvedValue({
         data: {
           id: "bank-123",
           payment_reference: "test-transaction-id",
           status: "pending",
         },
-        error: null,
+        status: 201,
       });
 
       const result = await provider.initiate({
@@ -301,9 +267,9 @@ describe("Payment Providers", () => {
 
       manager.registerProvider(mockProvider);
 
-      mockInvokeFn.mockResolvedValue({
+      mockPost.mockResolvedValue({
         data: { CheckoutRequestID: "test-id" },
-        error: null,
+        status: 200,
       });
 
       const result = await manager.initiate("mpesa", {
@@ -330,4 +296,3 @@ describe("Payment Providers", () => {
     });
   });
 });
-

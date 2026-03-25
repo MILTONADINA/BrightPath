@@ -17,6 +17,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useCounselingSessions, useWelfareRecords } from "@/hooks/useCounseling";
 import { format } from "date-fns";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 interface CounselingSession { id: string; student_id: string; date: string; type: string; status: string; notes?: string; student?: { first_name: string; last_name: string } }
 interface WelfareRecord { id: string; student_id: string; category: string; severity: string; status: string; description: string; reported_at: string; student?: { first_name: string; last_name: string } }
@@ -29,7 +30,7 @@ export default function CounselingDashboard() {
   const isLoading = sessionsLoading || welfareLoading;
 
   if (isLoading) {
-    return <div className="flex items-center justify-center min-h-[400px]"><CircularProgress className="h-8 w-8 animate-spin text-primary" /></div>;
+    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;
   }
 
 
@@ -53,41 +54,41 @@ export default function CounselingDashboard() {
   const typeColors: Record<string, string> = { academic: "bg-blue-100 text-blue-800", behavioral: "bg-purple-100 text-purple-800", career: "bg-teal-100 text-teal-800", personal: "bg-pink-100 text-pink-800" };
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader title="Counseling Dashboard" description="View and manage counseling sessions and welfare records" />
 
-      <div className="grid gap-4 md:grid-cols-4">
+      <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Sessions</CardTitle>
-            <PsychologyIcon className="h-4 w-4 text-blue-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Sessions</CardTitle>
+            <PsychologyIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold">{typedSessions.length}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{typedSessions.length}</Box></CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Scheduled</CardTitle>
-            <EventIcon className="h-4 w-4 text-green-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Scheduled</CardTitle>
+            <EventIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold text-green-600">{scheduled.length}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>{scheduled.length}</Box></CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Welfare Cases</CardTitle>
-            <FavoriteIcon className="h-4 w-4 text-pink-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Welfare Cases</CardTitle>
+            <FavoriteIcon className="text-pink-500" sx={{ height: 16, width: 16 }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold text-pink-600">{typedWelfare.length}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'pink.600' }}>{typedWelfare.length}</Box></CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Critical/High</CardTitle>
-            <AssignmentIcon className="h-4 w-4 text-red-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Critical/High</CardTitle>
+            <AssignmentIcon sx={{ height: 16, width: 16, color: 'error.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold text-red-600">{critical.length}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'red.600' }}>{critical.length}</Box></CardContent>
         </Card>
-      </div>
+      </Box>
 
-      <Tabs defaultValue="sessions" className="space-y-4">
+      <Tabs defaultValue="sessions" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
         <TabsList><TabsTrigger value="sessions">Sessions</TabsTrigger><TabsTrigger value="welfare">Welfare</TabsTrigger></TabsList>
 
         <TabsContent value="sessions">
@@ -96,20 +97,20 @@ export default function CounselingDashboard() {
             <CardContent>
               {typedSessions.length > 0 ? (
                 <Table>
-                  <TableHeader><TableRow><TableHead>Date</TableHead><TableHead>Student</TableHead><TableHead>Type</TableHead><TableHead>Notes</TableHead><TableHead className="text-center">Status</TableHead></TableRow></TableHeader>
+                  <TableHeader><TableRow><TableHead>Date</TableHead><TableHead>Student</TableHead><TableHead>Type</TableHead><TableHead>Notes</TableHead><TableHead sx={{ textAlign: 'center' }}>Status</TableHead></TableRow></TableHeader>
                   <TableBody>
                     {typedSessions.slice(0, 15).map((s) => (
                       <TableRow key={s.id}>
                         <TableCell>{format(new Date(s.date), "MMM d, yyyy")}</TableCell>
-                        <TableCell className="font-medium">{s.student ? `${s.student.first_name} ${s.student.last_name}` : s.student_id}</TableCell>
+                        <TableCell sx={{ fontWeight: 500 }}>{s.student ? `${s.student.first_name} ${s.student.last_name}` : s.student_id}</TableCell>
                         <TableCell><Badge className={typeColors[s.type] || ""}>{s.type}</Badge></TableCell>
                         <TableCell>{s.notes?.slice(0, 30) || "-"}</TableCell>
-                        <TableCell className="text-center"><Badge className={sessionStatusColors[s.status] || ""}>{s.status}</Badge></TableCell>
+                        <TableCell sx={{ textAlign: 'center' }}><Badge className={sessionStatusColors[s.status] || ""}>{s.status}</Badge></TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
                 </Table>
-              ) : (<div className="text-center py-8 text-muted-foreground">No sessions</div>)}
+              ) : (<Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>No sessions</Box>)}
             </CardContent>
           </Card>
         </TabsContent>
@@ -120,24 +121,24 @@ export default function CounselingDashboard() {
             <CardContent>
               {typedWelfare.length > 0 ? (
                 <Table>
-                  <TableHeader><TableRow><TableHead>Date</TableHead><TableHead>Student</TableHead><TableHead>Category</TableHead><TableHead>Severity</TableHead><TableHead className="text-center">Status</TableHead></TableRow></TableHeader>
+                  <TableHeader><TableRow><TableHead>Date</TableHead><TableHead>Student</TableHead><TableHead>Category</TableHead><TableHead>Severity</TableHead><TableHead sx={{ textAlign: 'center' }}>Status</TableHead></TableRow></TableHeader>
                   <TableBody>
                     {typedWelfare.slice(0, 15).map((w) => (
                       <TableRow key={w.id}>
                         <TableCell>{format(new Date(w.reported_at), "MMM d, yyyy")}</TableCell>
-                        <TableCell className="font-medium">{w.student ? `${w.student.first_name} ${w.student.last_name}` : w.student_id}</TableCell>
+                        <TableCell sx={{ fontWeight: 500 }}>{w.student ? `${w.student.first_name} ${w.student.last_name}` : w.student_id}</TableCell>
                         <TableCell>{w.category}</TableCell>
                         <TableCell><Badge className={severityColors[w.severity] || ""}>{w.severity}</Badge></TableCell>
-                        <TableCell className="text-center"><Badge className={sessionStatusColors[w.status] || ""}>{w.status}</Badge></TableCell>
+                        <TableCell sx={{ textAlign: 'center' }}><Badge className={sessionStatusColors[w.status] || ""}>{w.status}</Badge></TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
                 </Table>
-              ) : (<div className="text-center py-8 text-muted-foreground">No welfare records</div>)}
+              ) : (<Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>No welfare records</Box>)}
             </CardContent>
           </Card>
         </TabsContent>
       </Tabs>
-    </div>
+    </Box>
   );
 }

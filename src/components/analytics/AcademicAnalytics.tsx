@@ -1,3 +1,4 @@
+import Box from "@mui/material/Box";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import EmojiEventsIcon from "@mui/icons-material/EmojiEvents";
 import MenuBookIcon from "@mui/icons-material/MenuBook";
@@ -40,77 +41,77 @@ export function AcademicAnalytics() {
   const atRiskCount = Array.isArray(studentsAtRisk) ? studentsAtRisk.length : 0;
 
   return (
-    <div className="space-y-6 sm:space-y-5 md:space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       {/* Overview Stats */}
-      <div className="grid gap-5 sm:gap-4 grid-cols-1 sm:grid-cols-2 md:grid-cols-4">
+      <Box sx={{ display: 'grid', gap: 2.5, gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)', md: 'repeat(4, 1fr)' } }}>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4 sm:pb-3 md:pb-2 p-5 sm:p-4 md:p-6">
-            <CardTitle className="text-base sm:text-sm md:text-sm font-medium">
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: { md: 1 }, p: { md: 3 } }}>
+            <CardTitle sx={{ fontSize: { md: '0.875rem' }, fontWeight: 500 }}>
               Average GPA
             </CardTitle>
-            <MenuBookIcon className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 text-muted-foreground" />
+            <MenuBookIcon sx={{ height: { md: 16 }, width: { md: 16 }, color: 'text.secondary' }} />
           </CardHeader>
-          <CardContent className="p-5 sm:p-4 md:p-6">
-            <div className="text-3xl sm:text-2xl md:text-2xl font-bold">
+          <CardContent sx={{ p: { md: 3 } }}>
+            <Box sx={{ fontSize: { xs: '1.875rem', sm: '1.5rem' }, fontWeight: 700 }}>
               {analyticsData?.overview?.averageGPA.toFixed(2) || "N/A"}
-            </div>
-            <p className="text-sm sm:text-xs md:text-xs text-muted-foreground mt-2 sm:mt-1">
+            </Box>
+            <Box component="p" sx={{ fontSize: { xs: '0.875rem', sm: '0.75rem' }, color: 'text.secondary', mt: { xs: 1, sm: 0.5 } }}>
               School-wide average
-            </p>
+            </Box>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4 sm:pb-3 md:pb-2 p-5 sm:p-4 md:p-6">
-            <CardTitle className="text-base sm:text-sm md:text-sm font-medium">
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: { md: 1 }, p: { md: 3 } }}>
+            <CardTitle sx={{ fontSize: { md: '0.875rem' }, fontWeight: 500 }}>
               Pass Rate
             </CardTitle>
-            <TrendingUpIcon className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 text-muted-foreground" />
+            <TrendingUpIcon sx={{ height: { md: 16 }, width: { md: 16 }, color: 'text.secondary' }} />
           </CardHeader>
-          <CardContent className="p-5 sm:p-4 md:p-6">
-            <div className="text-3xl sm:text-2xl md:text-2xl font-bold">
+          <CardContent sx={{ p: { md: 3 } }}>
+            <Box sx={{ fontSize: { xs: '1.875rem', sm: '1.5rem' }, fontWeight: 700 }}>
               {analyticsData?.overview?.passRate?.toFixed(1) || "N/A"}%
-            </div>
-            <p className="text-sm sm:text-xs md:text-xs text-muted-foreground mt-2 sm:mt-1">
+            </Box>
+            <Box component="p" sx={{ fontSize: { xs: '0.875rem', sm: '0.75rem' }, color: 'text.secondary', mt: { xs: 1, sm: 0.5 } }}>
               Across all subjects
-            </p>
+            </Box>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4 sm:pb-3 md:pb-2 p-5 sm:p-4 md:p-6">
-            <CardTitle className="text-base sm:text-sm md:text-sm font-medium">
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: { md: 1 }, p: { md: 3 } }}>
+            <CardTitle sx={{ fontSize: { md: '0.875rem' }, fontWeight: 500 }}>
               Top Performers
             </CardTitle>
-            <EmojiEventsIcon className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 text-muted-foreground" />
+            <EmojiEventsIcon sx={{ height: { md: 16 }, width: { md: 16 }, color: 'text.secondary' }} />
           </CardHeader>
-          <CardContent className="p-5 sm:p-4 md:p-6">
-            <div className="text-3xl sm:text-2xl md:text-2xl font-bold">
+          <CardContent sx={{ p: { md: 3 } }}>
+            <Box sx={{ fontSize: { xs: '1.875rem', sm: '1.5rem' }, fontWeight: 700 }}>
               {topPerformers}
-            </div>
-            <p className="text-sm sm:text-xs md:text-xs text-muted-foreground mt-2 sm:mt-1">
+            </Box>
+            <Box component="p" sx={{ fontSize: { xs: '0.875rem', sm: '0.75rem' }, color: 'text.secondary', mt: { xs: 1, sm: 0.5 } }}>
               Students with A- average
-            </p>
+            </Box>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4 sm:pb-3 md:pb-2 p-5 sm:p-4 md:p-6">
-            <CardTitle className="text-base sm:text-sm md:text-sm font-medium">
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: { md: 1 }, p: { md: 3 } }}>
+            <CardTitle sx={{ fontSize: { md: '0.875rem' }, fontWeight: 500 }}>
               At Risk
             </CardTitle>
-            <PeopleIcon className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 text-muted-foreground" />
+            <PeopleIcon sx={{ height: { md: 16 }, width: { md: 16 }, color: 'text.secondary' }} />
           </CardHeader>
-          <CardContent className="p-5 sm:p-4 md:p-6">
-            <div className="text-3xl sm:text-2xl md:text-2xl font-bold">
+          <CardContent sx={{ p: { md: 3 } }}>
+            <Box sx={{ fontSize: { xs: '1.875rem', sm: '1.5rem' }, fontWeight: 700 }}>
               {atRiskCount}
-            </div>
-            <p className="text-sm sm:text-xs md:text-xs text-muted-foreground mt-2 sm:mt-1">
+            </Box>
+            <Box component="p" sx={{ fontSize: { xs: '0.875rem', sm: '0.75rem' }, color: 'text.secondary', mt: { xs: 1, sm: 0.5 } }}>
               Students with low grades
-            </p>
+            </Box>
           </CardContent>
         </Card>
-      </div>
+      </Box>
 
       {/* Charts */}
-      <div className="grid gap-6 sm:gap-5 grid-cols-1 md:grid-cols-2">
+      <Box sx={{ display: 'grid', gap: { xs: 3, sm: 2.5 }, gridTemplateColumns: { xs: '1fr', md: 'repeat(2, 1fr)' } }}>
         <GradeDistributionChart />
         <TrendChart
           title="Class Performance Trend"
@@ -121,13 +122,13 @@ export function AcademicAnalytics() {
             })) || []
           }
         />
-      </div>
+      </Box>
 
       {/* Detailed Analytics */}
-      <div className="grid gap-6 sm:gap-5 grid-cols-1 md:grid-cols-2">
+      <Box sx={{ display: 'grid', gap: { xs: 3, sm: 2.5 }, gridTemplateColumns: { xs: '1fr', md: 'repeat(2, 1fr)' } }}>
         <StudentRankingCard rankings={analyticsData?.studentRankings || []} />
         <CoursePerformanceCard />
-      </div>
-    </div>
+      </Box>
+    </Box>
   );
 }

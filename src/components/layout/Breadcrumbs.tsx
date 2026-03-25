@@ -3,6 +3,7 @@
  * Shows hierarchical path: Home / Finance / Invoices / INV-1234
  */
 
+import Box from "@mui/material/Box";
 import { Link, useLocation } from "react-router-dom";
 import ChevronRightIcon from "@mui/icons-material/ChevronRight";
 import HomeIcon from "@mui/icons-material/Home";
@@ -24,7 +25,7 @@ const routeToBreadcrumbs = (pathname: string): BreadcrumbItem[] => {
   let currentPath = "";
   segments.forEach((segment, index) => {
     currentPath += `/${segment}`;
-    
+
     // Convert kebab-case to Title Case
     const label = segment
       .split("-")
@@ -45,30 +46,30 @@ export function Breadcrumbs({ items }: BreadcrumbsProps) {
   const breadcrumbs = items || routeToBreadcrumbs(location.pathname);
 
   return (
-    <nav aria-label="Breadcrumb" className="flex items-center space-x-1.5 sm:space-x-1 text-base sm:text-sm text-muted-foreground">
+    <Box component="nav" aria-label="Breadcrumb" sx={{ display: 'flex', alignItems: 'center', gap: { xs: 0.75, sm: 0.5 }, fontSize: { xs: '1rem', sm: '0.875rem' }, color: 'text.secondary' }}>
       <Link
         to="/dashboard"
-        className="flex items-center hover:text-foreground transition-colors touch-target-sm sm:min-h-0"
+        style={{ display: 'flex', alignItems: 'center', transition: 'color 150ms', color: 'inherit', textDecoration: 'none' }}
         aria-label="Home"
       >
-        <HomeIcon className="h-5 w-5 sm:h-4 sm:w-4" />
+        <HomeIcon sx={{ height: { sm: 16 }, width: { sm: 16 } }} />
       </Link>
 
       {breadcrumbs.slice(1).map((item) => (
         <Fragment key={item.label}>
-          <ChevronRightIcon className="h-5 w-5 sm:h-4 sm:w-4" />
+          <ChevronRightIcon sx={{ height: { sm: 16 }, width: { sm: 16 } }} />
           {item.href ? (
             <Link
               to={item.href}
-              className="hover:text-foreground transition-colors touch-target-sm sm:min-h-0 flex items-center"
+              style={{ display: 'flex', alignItems: 'center', transition: 'color 150ms', color: 'inherit', textDecoration: 'none' }}
             >
               {item.label}
             </Link>
           ) : (
-            <span className="text-foreground font-medium">{item.label}</span>
+            <Box component="span" sx={{ color: 'text.primary', fontWeight: 500 }}>{item.label}</Box>
           )}
         </Fragment>
       ))}
-    </nav>
+    </Box>
   );
 }

@@ -30,6 +30,7 @@ import {
 import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
 import { useCommunicationTemplates } from "@/hooks/useCommunicationTemplates";
+import { Box } from "@mui/material";
 
 export function CommunicationTemplateForm() {
   const { createTemplate, isCreating } = useCommunicationTemplates();
@@ -69,7 +70,7 @@ export function CommunicationTemplateForm() {
       emergency: AlertCircle,
     };
     const Icon = icons[type] || Mail;
-    return <Icon className="h-4 w-4" />;
+    return <Icon sx={{ height: 16, width: 16 }} />;
   };
 
   return (
@@ -81,8 +82,8 @@ export function CommunicationTemplateForm() {
         </CardDescription>
       </CardHeader>
       <CardContent>
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="space-y-2">
+        <Box component="form" onSubmit={handleSubmit} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label htmlFor="template_name">Template Name</Label>
             <Input
               id="template_name"
@@ -93,9 +94,9 @@ export function CommunicationTemplateForm() {
               placeholder="End of Term Announcement"
               required
             />
-          </div>
+          </Box>
 
-          <div className="space-y-2">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label htmlFor="template_type">Template Type</Label>
             <Select
               value={formData.template_type}
@@ -111,40 +112,40 @@ export function CommunicationTemplateForm() {
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="announcement">
-                  <div className="flex items-center gap-2">
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                     {getTypeIcon("announcement")}
                     <span>Announcement</span>
-                  </div>
+                  </Box>
                 </SelectItem>
                 <SelectItem value="alert">
-                  <div className="flex items-center gap-2">
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                     {getTypeIcon("alert")}
                     <span>Alert</span>
-                  </div>
+                  </Box>
                 </SelectItem>
                 <SelectItem value="reminder">
-                  <div className="flex items-center gap-2">
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                     {getTypeIcon("reminder")}
                     <span>Reminder</span>
-                  </div>
+                  </Box>
                 </SelectItem>
                 <SelectItem value="newsletter">
-                  <div className="flex items-center gap-2">
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                     {getTypeIcon("newsletter")}
                     <span>Newsletter</span>
-                  </div>
+                  </Box>
                 </SelectItem>
                 <SelectItem value="emergency">
-                  <div className="flex items-center gap-2">
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                     {getTypeIcon("emergency")}
                     <span>Emergency</span>
-                  </div>
+                  </Box>
                 </SelectItem>
               </SelectContent>
             </Select>
-          </div>
+          </Box>
 
-          <div className="space-y-2">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label htmlFor="subject_template">Subject Template</Label>
             <Input
               id="subject_template"
@@ -155,12 +156,12 @@ export function CommunicationTemplateForm() {
               placeholder="Important: {{topic}}"
               required
             />
-            <p className="text-xs text-muted-foreground">
+            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
               Use {`{{variable}}`} for dynamic content
-            </p>
-          </div>
+            </Box>
+          </Box>
 
-          <div className="space-y-2">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label htmlFor="body_template">Message Body Template</Label>
             <Textarea
               id="body_template"
@@ -172,11 +173,11 @@ export function CommunicationTemplateForm() {
               rows={6}
               required
             />
-          </div>
+          </Box>
 
-          <div className="space-y-2">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label>Default Channels</Label>
-            <div className="flex flex-wrap gap-2">
+            <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
               {["email", "sms", "in_app", "push"].map((channel) => (
                 <Badge
                   key={channel}
@@ -185,16 +186,16 @@ export function CommunicationTemplateForm() {
                       ? "default"
                       : "outline"
                   }
-                  className="cursor-pointer"
+                  sx={{ cursor: 'pointer' }}
                   onClick={() => toggleChannel(channel)}
                 >
                   {channel.toUpperCase().replace("_", " ")}
                 </Badge>
               ))}
-            </div>
-          </div>
+            </Box>
+          </Box>
 
-          <div className="flex items-center space-x-2">
+          <Box sx={{ display: 'flex', alignItems: 'center', flexDirection: 'row', gap: 1 }}>
             <Switch
               id="requires_approval"
               checked={formData.requires_approval}
@@ -205,12 +206,12 @@ export function CommunicationTemplateForm() {
             <Label htmlFor="requires_approval">
               Require approval before sending
             </Label>
-          </div>
+          </Box>
 
-          <Button type="submit" disabled={isCreating} className="w-full">
+          <Button type="submit" disabled={isCreating} sx={{ width: '100%' }}>
             {isCreating ? "Creating..." : "Create Template"}
           </Button>
-        </form>
+        </Box>
       </CardContent>
     </Card>
   );

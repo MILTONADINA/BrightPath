@@ -9,6 +9,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/useToast";
+import Box from "@mui/material/Box";
 
 const COUNTRIES = [
   { code: "KE", name: "Kenya", currency: "KES" },
@@ -92,26 +93,26 @@ export default function StandaloneSchool() {
   };
 
   return (
-    <div className="min-h-screen bg-background p-4 md:p-8">
-      <div className="max-w-3xl mx-auto">
-        <Button variant="ghost" onClick={() => navigate("/onboarding/welcome")} className="mb-6">
-          <ArrowBackIcon className="h-4 w-4 mr-2" />
+    <Box sx={{ p: { md: 4 } ,  minHeight: '100vh', bgcolor: 'background.default', p: 2 }}>
+      <Box sx={{ maxWidth: '48rem', mx: 'auto' }}>
+        <Button variant="ghost" onClick={() => navigate("/onboarding/welcome")} sx={{ mb: 3 }}>
+          <ArrowBackIcon sx={{ height: 16, width: 16, mr: 1 }} />
           Back
         </Button>
 
         <Card>
           <CardHeader>
-            <div className="flex items-center gap-3 mb-2">
-              <div className="p-2 rounded-lg bg-primary/10">
-                <SchoolIcon className="h-6 w-6 text-primary" />
-              </div>
-              <CardTitle className="text-2xl">Set up your school</CardTitle>
-            </div>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mb: 1 }}>
+              <Box sx={{ p: 1, borderRadius: '8px', bgcolor: 'primary.light', opacity: 0.1 }}>
+                <SchoolIcon sx={{ height: 24, width: 24, color: 'primary.main' }} />
+              </Box>
+              <CardTitle sx={{ fontSize: '1.5rem' }}>Set up your school</CardTitle>
+            </Box>
             <CardDescription>Enter your school's basic information to get started</CardDescription>
           </CardHeader>
           <CardContent>
-            <form onSubmit={handleSubmit} className="space-y-6">
-              <div className="space-y-2">
+            <Box component="form" onSubmit={handleSubmit} sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="schoolName">School name *</Label>
                 <Input
                   id="schoolName"
@@ -120,10 +121,10 @@ export default function StandaloneSchool() {
                   onChange={(e) => setFormData({ ...formData, schoolName: e.target.value })}
                   required
                 />
-              </div>
+              </Box>
 
-              <div className="grid gap-4 md:grid-cols-2">
-                <div className="space-y-2">
+              <Box sx={{ gridTemplateColumns: { md: 'repeat(2, 1fr)' } ,  display: 'grid', gap: 2 }}>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                   <Label htmlFor="country">Country *</Label>
                   <Select
                     value={formData.countryCode}
@@ -140,9 +141,9 @@ export default function StandaloneSchool() {
                       ))}
                     </SelectContent>
                   </Select>
-                </div>
+                </Box>
 
-                <div className="space-y-2">
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                   <Label htmlFor="region">Region/County</Label>
                   <Input
                     id="region"
@@ -150,10 +151,10 @@ export default function StandaloneSchool() {
                     value={formData.region}
                     onChange={(e) => setFormData({ ...formData, region: e.target.value })}
                   />
-                </div>
-              </div>
+                </Box>
+              </Box>
 
-              <div className="space-y-2">
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="level">Institution Level *</Label>
                 <Select
                   value={formData.institutionLevel}
@@ -170,14 +171,14 @@ export default function StandaloneSchool() {
                     ))}
                   </SelectContent>
                 </Select>
-              </div>
+              </Box>
 
-              <div className="border-t pt-6">
-                <h3 className="text-lg font-semibold mb-4">Invite Deputy Principal (Optional)</h3>
-                <p className="text-sm text-muted-foreground mb-4">
+              <Box sx={{ borderTop: 1, borderColor: 'divider', pt: 3 }}>
+                <Box component="h3" sx={{ fontSize: '1.125rem', fontWeight: 600, mb: 2 }}>Invite Deputy Principal (Optional)</Box>
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', mb: 2 }}>
                   Your deputy can help complete the setup and manage the school
-                </p>
-                <div className="space-y-2">
+                </Box>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                   <Label htmlFor="deputyEmail">Deputy Principal Email</Label>
                   <Input
                     id="deputyEmail"
@@ -186,26 +187,26 @@ export default function StandaloneSchool() {
                     value={formData.deputyEmail}
                     onChange={(e) => setFormData({ ...formData, deputyEmail: e.target.value })}
                   />
-                </div>
-              </div>
+                </Box>
+              </Box>
 
-              <div className="flex gap-3 pt-4">
+              <Box sx={{ display: 'flex', gap: 1.5, pt: 2 }}>
                 <Button
                   type="button"
                   variant="outline"
                   onClick={() => navigate("/onboarding/welcome")}
-                  className="flex-1"
+                  sx={{ flex: 1 }}
                 >
                   Cancel
                 </Button>
-                <Button type="submit" disabled={isLoading} className="flex-1">
+                <Button type="submit" disabled={isLoading} sx={{ flex: 1 }}>
                   {isLoading ? "Creating School..." : "Continue"}
                 </Button>
-              </div>
-            </form>
+              </Box>
+            </Box>
           </CardContent>
         </Card>
-      </div>
-    </div>
+      </Box>
+    </Box>
   );
 }

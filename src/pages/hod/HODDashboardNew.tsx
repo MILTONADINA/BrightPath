@@ -18,6 +18,7 @@ import { useHODDepartment } from "@/hooks/useHODDepartment";
 import { useDepartmentStats } from "@/hooks/useDepartmentStats";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import Box from "@mui/material/Box";
 
 export default function HODDashboardNew() {
   const navigate = useNavigate();
@@ -30,18 +31,18 @@ export default function HODDashboardNew() {
 
   if (!department) {
     return (
-      <div className="space-y-6">
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
         <PageHeader
           title="Department Dashboard"
           description="HOD access requires department assignment"
         />
         <Alert>
-          <ErrorIcon className="h-4 w-4" />
+          <ErrorIcon sx={{ height: 16, width: 16 }} />
           <AlertDescription>
             You have not been assigned to a department yet. Please contact your Principal or Administrator.
           </AlertDescription>
         </Alert>
-      </div>
+      </Box>
     );
   }
 
@@ -76,45 +77,45 @@ export default function HODDashboardNew() {
   ];
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader
         title={`${department.name} Department`}
         description={`${department.type || 'Academic'} • ${department.code}`}
       />
 
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+      <Box sx={{ gridTemplateColumns: { lg: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
         {statCards.map((stat, index) => (
           <Card 
             key={index} 
-            className={stat.action ? "cursor-pointer hover:border-primary transition-colors" : ""}
+            sx={stat.action ? { cursor: 'pointer', transition: 'border-color 150ms', '&:hover': { borderColor: 'primary.main' } } : {}}
             onClick={stat.action}
           >
-            <CardHeader className="flex flex-row items-center justify-between pb-2">
-              <CardTitle className="text-sm font-medium text-muted-foreground">
+            <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', pb: 1 }}>
+              <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>
                 {stat.label}
               </CardTitle>
               <stat.icon className={`h-5 w-5 ${stat.color}`} />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{stat.value}</div>
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{stat.value}</Box>
             </CardContent>
           </Card>
         ))}
-      </div>
+      </Box>
 
-      <div className="grid gap-4 md:grid-cols-2">
+      <Box sx={{ gridTemplateColumns: { md: 'repeat(2, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <MenuBookIcon className="h-5 w-5" />
+            <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <MenuBookIcon sx={{ height: 20, width: 20 }} />
               Department Courses
             </CardTitle>
           </CardHeader>
-          <CardContent className="space-y-3">
-            <p className="text-sm text-muted-foreground">
+          <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+            <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
               Manage courses, syllabi, and teaching assignments for {department.name}
-            </p>
-            <Button onClick={() => navigate("/hod/department-courses")} className="w-full">
+            </Box>
+            <Button onClick={() => navigate("/hod/department-courses")} sx={{ width: '100%' }}>
               View Courses
             </Button>
           </CardContent>
@@ -122,18 +123,18 @@ export default function HODDashboardNew() {
 
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <CheckCircleIcon className="h-5 w-5" />
+            <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <CheckCircleIcon sx={{ height: 20, width: 20 }} />
               Grade Verification
             </CardTitle>
           </CardHeader>
-          <CardContent className="space-y-3">
-            <p className="text-sm text-muted-foreground">
+          <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+            <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
               {stats?.pendingGrades || 0} assessments awaiting HOD verification
-            </p>
+            </Box>
             <Button 
               onClick={() => navigate("/hod/department-grades")} 
-              className="w-full"
+              sx={{ width: '100%' }}
               variant={stats?.pendingGrades ? "default" : "outline"}
             >
               {stats?.pendingGrades ? "Verify Grades" : "View Grades"}
@@ -143,16 +144,16 @@ export default function HODDashboardNew() {
 
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <CalendarTodayIcon className="h-5 w-5" />
+            <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <CalendarTodayIcon sx={{ height: 20, width: 20 }} />
               Department Communications
             </CardTitle>
           </CardHeader>
-          <CardContent className="space-y-3">
-            <p className="text-sm text-muted-foreground">
+          <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+            <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
               Send announcements and messages to department staff and students
-            </p>
-            <Button onClick={() => navigate("/hod/department-communications")} className="w-full">
+            </Box>
+            <Button onClick={() => navigate("/hod/department-communications")} sx={{ width: '100%' }}>
               Communications
             </Button>
           </CardContent>
@@ -160,21 +161,21 @@ export default function HODDashboardNew() {
 
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <SecurityIcon className="h-5 w-5" />
+            <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <SecurityIcon sx={{ height: 20, width: 20 }} />
               Department Delegations
             </CardTitle>
           </CardHeader>
-          <CardContent className="space-y-3">
-            <p className="text-sm text-muted-foreground">
+          <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+            <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
               Grant permissions to other staff when you're unavailable
-            </p>
-            <Button onClick={() => navigate("/hod/delegations")} className="w-full" variant="outline">
+            </Box>
+            <Button onClick={() => navigate("/hod/delegations")} sx={{ width: '100%' }} variant="outline">
               Manage Delegations
             </Button>
           </CardContent>
         </Card>
-      </div>
-    </div>
+      </Box>
+    </Box>
   );
 }

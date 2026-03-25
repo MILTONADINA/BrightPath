@@ -17,6 +17,7 @@ import { useBackendHealth, useConnectionQuality } from "@/hooks/useBackendHealth
 
 import { ErrorState } from "@/components/shared/ErrorState";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 export default function BackendHealthDashboard() {
   const { t } = useTranslation('pages');
   const { isHealthy, isDegraded, isOffline, status, latency, databaseConnected, isChecking, refetch } = useBackendHealth({ deep: true });
@@ -26,88 +27,88 @@ export default function BackendHealthDashboard() {
   const qualityColors: Record<string, string> = { excellent: "text-green-600", good: "text-blue-600", fair: "text-yellow-600", poor: "text-orange-600", offline: "text-red-600" };
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader title="Backend Health Dashboard" description="Monitor backend server and database connectivity" />
 
-      <div className="grid gap-4 md:grid-cols-4">
+      <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { md: 'repeat(4, 1fr)' } }}>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Status</CardTitle>
-            <MonitorHeartIcon className={`h-4 w-4 ${isHealthy ? "text-green-500" : isOffline ? "text-red-500" : "text-yellow-500"}`} />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Status</CardTitle>
+            <MonitorHeartIcon sx={{ height: 16, width: 16, color: isHealthy ? 'success.main' : isOffline ? 'error.main' : 'warning.main' }} />
           </CardHeader>
           <CardContent>
             <Badge className={statusColors[status.status] || ""}>{status.status.toUpperCase()}</Badge>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Database</CardTitle>
-            <StorageIcon className={`h-4 w-4 ${databaseConnected ? "text-green-500" : "text-red-500"}`} />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Database</CardTitle>
+            <StorageIcon sx={{ height: 16, width: 16, color: databaseConnected ? 'success.main' : 'error.main' }} />
           </CardHeader>
-          <CardContent><div className="text-xl font-bold">{databaseConnected ? "Connected" : "Disconnected"}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.25rem', fontWeight: 700 }}>{databaseConnected ? "Connected" : "Disconnected"}</Box></CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Latency</CardTitle>
-            <SpeedIcon className="h-4 w-4 text-blue-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Latency</CardTitle>
+            <SpeedIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold text-blue-600">{latency || "-"} ms</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'blue.600' }}>{latency || "-"} ms</Box></CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Quality</CardTitle>
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Quality</CardTitle>
             <SignalCellularAltIcon className={`h-4 w-4 ${qualityColors[quality]}`} />
           </CardHeader>
-          <CardContent><div className={`text-xl font-bold capitalize ${qualityColors[quality]}`}>{quality}</div></CardContent>
+          <CardContent><Box className={qualityColors[quality]} sx={{ fontSize: '1.25rem', fontWeight: 700, textTransform: 'capitalize' }}>{quality}</Box></CardContent>
         </Card>
-      </div>
+      </Box>
 
       <Card>
         <CardHeader>
-          <div className="flex items-center justify-between">
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
             <div><CardTitle>Connection Details</CardTitle><CardDescription>Real-time backend monitoring</CardDescription></div>
             <Button onClick={() => refetch()} disabled={isChecking} variant="outline" aria-label="Refresh backend status">
-              {isChecking ? <CircularProgress size={16} className="mr-2" /> : null}
+              {isChecking ? <CircularProgress size={16} sx={{ mr: 1 }} /> : null}
               Refresh
             </Button>
-          </div>
+          </Box>
         </CardHeader>
-        <CardContent className="space-y-6">
-          <div className="grid gap-4 md:grid-cols-2">
-            <div className="p-4 bg-gray-50 rounded-lg">
-              <h4 className="font-medium mb-2">Average Latency</h4>
-              <div className="text-3xl font-bold text-blue-600">{averageLatency || "-"} ms</div>
-              <p className="text-sm text-muted-foreground mt-1">Based on last {latencyHistory.length} checks</p>
-            </div>
-            <div className="p-4 bg-gray-50 rounded-lg">
-              <h4 className="font-medium mb-2">Last Check</h4>
-              <div className="text-xl font-bold">{status.timestamp ? new Date(status.timestamp).toLocaleTimeString() : "-"}</div>
-              <p className="text-sm text-muted-foreground mt-1">Checks every 30 seconds</p>
-            </div>
-          </div>
+        <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+          <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { md: 'repeat(2, 1fr)' } }}>
+            <Box sx={{ p: 2, bgcolor: 'gray.50', borderRadius: '8px' }}>
+              <Box component="h4" sx={{ fontWeight: 500, mb: 1 }}>Average Latency</Box>
+              <Box sx={{ fontSize: '1.875rem', fontWeight: 700, color: 'blue.600' }}>{averageLatency || "-"} ms</Box>
+              <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', mt: 0.5 }}>Based on last {latencyHistory.length} checks</Box>
+            </Box>
+            <Box sx={{ p: 2, bgcolor: 'gray.50', borderRadius: '8px' }}>
+              <Box component="h4" sx={{ fontWeight: 500, mb: 1 }}>Last Check</Box>
+              <Box sx={{ fontSize: '1.25rem', fontWeight: 700 }}>{status.timestamp ? new Date(status.timestamp).toLocaleTimeString() : "-"}</Box>
+              <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', mt: 0.5 }}>Checks every 30 seconds</Box>
+            </Box>
+          </Box>
 
           <div>
-            <h4 className="font-medium mb-2">Connection Health</h4>
-            <Progress value={isHealthy ? 100 : isDegraded ? 50 : 0} className="h-4" />
-            <div className="flex justify-between mt-2 text-sm text-muted-foreground">
+            <Box component="h4" sx={{ fontWeight: 500, mb: 1 }}>Connection Health</Box>
+            <Progress value={isHealthy ? 100 : isDegraded ? 50 : 0} sx={{ height: 16 }} />
+            <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 1, fontSize: '0.875rem', color: 'text.secondary' }}>
               <span>Offline</span>
               <span>Degraded</span>
               <span>Healthy</span>
-            </div>
+            </Box>
           </div>
 
           {latencyHistory.length > 0 && (
             <div>
-              <h4 className="font-medium mb-2">Recent Latency History</h4>
-              <div className="flex gap-1 items-end h-16">
+              <Box component="h4" sx={{ fontWeight: 500, mb: 1 }}>Recent Latency History</Box>
+              <Box sx={{ display: 'flex', gap: 0.5, alignItems: 'flex-end', height: '64px' }}>
                 {latencyHistory.map((l, i) => (
-                  <div key={`latency-bin-${i}`} className="flex-1 bg-blue-500 rounded-t" style={{ height: `${Math.min(100, (l / 500) * 100)}%` }} title={`${l}ms`} />
+                  <Box key={`latency-bin-${i}`} sx={{ flex: 1, bgcolor: 'primary.main', borderRadius: '4px 4px 0 0' }} style={{ height: `${Math.min(100, (l / 500) * 100)}%` }} title={`${l}ms`} />
                 ))}
-              </div>
+              </Box>
             </div>
           )}
         </CardContent>
       </Card>
-    </div>
+    </Box>
   );
 }

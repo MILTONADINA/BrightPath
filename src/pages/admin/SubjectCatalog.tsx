@@ -62,6 +62,7 @@ import {
 } from "@/hooks/useSubjectCatalog";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { PageHeader } from "@/components/shared/PageHeader";
+import Box from "@mui/material/Box";
 
 const CATEGORIES = [
     { value: 'core', label: 'Core Subject' },
@@ -143,19 +144,19 @@ export default function SubjectCatalog() {
     }
 
     return (
-        <div className="space-y-6">
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
             <PageHeader
                 title="Subject Catalog"
                 description="Institution-level subject definitions"
                 action={
                     <Button onClick={() => handleOpenSubjectDialog()}>
-                        <AddIcon className="h-4 w-4 mr-2" />
+                        <AddIcon sx={{ height: 16, width: 16, mr: 1 }} />
                         Add Subject
                     </Button>
                 }
             />
 
-            <Tabs defaultValue="all" className="space-y-4">
+            <Tabs defaultValue="all" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                 <TabsList>
                     <TabsTrigger value="all">All Subjects ({subjects?.length || 0})</TabsTrigger>
                     <TabsTrigger value="core">Core ({coreSubjects.length})</TabsTrigger>
@@ -203,10 +204,10 @@ export default function SubjectCatalog() {
                         </CardHeader>
                         <CardContent>
                             {optionGroups?.length === 0 ? (
-                                <div className="text-center py-8 text-muted-foreground">
-                                    <LayersIcon className="h-12 w-12 mx-auto mb-4 opacity-50" />
+                                <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
+                                    <LayersIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.5 }} />
                                     <p>No subjects created yet</p>
-                                </div>
+                                </Box>
                             ) : (
                                 <Table>
                                     <TableHeader>
@@ -218,7 +219,7 @@ export default function SubjectCatalog() {
                                     <TableBody>
                                         {optionGroups?.map((group) => (
                                             <TableRow key={group.id}>
-                                                <TableCell className="font-medium capitalize">{group.category}</TableCell>
+                                                <TableCell sx={{ fontWeight: 500, textTransform: 'capitalize' }}>{group.category}</TableCell>
                                                 <TableCell>
                                                     <Badge variant="secondary">{group.subjects_count}</Badge>
                                                 </TableCell>
@@ -234,7 +235,7 @@ export default function SubjectCatalog() {
 
             {/* Add/Edit Subject Dialog */}
             <Dialog open={subjectDialogOpen} onOpenChange={setSubjectDialogOpen}>
-                <DialogContent className="sm:max-w-md">
+                <DialogContent sx={{ maxWidth: { sm: 'md' } }}>
                     <DialogHeader>
                         <DialogTitle>
                             {editingSubject ? 'Edit Subject' : 'Add Subject'}
@@ -246,9 +247,9 @@ export default function SubjectCatalog() {
                         </DialogDescription>
                     </DialogHeader>
 
-                    <form onSubmit={handleSubmitSubject} className="space-y-4">
-                        <div className="grid grid-cols-2 gap-4">
-                            <div className="space-y-2">
+                    <Box component="form" onSubmit={handleSubmitSubject} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                        <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
+                            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                                 <Label htmlFor="subject_code">Subject Code *</Label>
                                 <Input
                                     id="subject_code"
@@ -257,8 +258,8 @@ export default function SubjectCatalog() {
                                     onChange={(e) => setSubjectForm({ ...subjectForm, subject_code: e.target.value })}
                                     required
                                 />
-                            </div>
-                            <div className="space-y-2">
+                            </Box>
+                            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                                 <Label htmlFor="name">Subject Name *</Label>
                                 <Input
                                     id="name"
@@ -267,23 +268,23 @@ export default function SubjectCatalog() {
                                     onChange={(e) => setSubjectForm({ ...subjectForm, name: e.target.value })}
                                     required
                                 />
-                            </div>
-                        </div>
+                            </Box>
+                        </Box>
 
-                        <div className="flex items-center justify-between">
-                            <div className="space-y-0.5">
+                        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25 }}>
                                 <Label>Core Subject</Label>
-                                <p className="text-sm text-muted-foreground">
+                                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                                     Core subjects are mandatory for all students
-                                </p>
-                            </div>
+                                </Box>
+                            </Box>
                             <Switch
                                 checked={subjectForm.is_core}
                                 onCheckedChange={(checked) => setSubjectForm({ ...subjectForm, is_core: checked })}
                             />
-                        </div>
+                        </Box>
 
-                        <div className="space-y-2">
+                        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                             <Label htmlFor="description">Description</Label>
                             <Textarea
                                 id="description"
@@ -292,18 +293,18 @@ export default function SubjectCatalog() {
                                 value={subjectForm.description}
                                 onChange={(e) => setSubjectForm({ ...subjectForm, description: e.target.value })}
                             />
-                        </div>
+                        </Box>
 
                         <DialogFooter>
                             <Button type="button" variant="outline" onClick={() => setSubjectDialogOpen(false)}>
                                 Cancel
                             </Button>
                             <Button type="submit" disabled={isSubmittingSubject}>
-                                {isSubmittingSubject && <CircularProgress className="mr-2 h-4 w-4 animate-spin" />}
+                                {isSubmittingSubject && <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />}
                                 {editingSubject ? 'Update' : 'Create'}
                             </Button>
                         </DialogFooter>
-                    </form>
+                    </Box>
                 </DialogContent>
             </Dialog>
 
@@ -321,14 +322,14 @@ export default function SubjectCatalog() {
                         <AlertDialogCancel>Cancel</AlertDialogCancel>
                         <AlertDialogAction
                             onClick={handleDeleteSubject}
-                            className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                            sx={{ bgcolor: 'error.main', color: 'error.contrastText', '&:hover': { bgcolor: 'error.dark' } }}
                         >
                             {deleteSubjectMutation.isPending ? 'Deleting...' : 'Delete'}
                         </AlertDialogAction>
                     </AlertDialogFooter>
                 </AlertDialogContent>
             </AlertDialog>
-        </div>
+        </Box>
     );
 }
 
@@ -345,12 +346,12 @@ function SubjectsTable({
     if (subjects.length === 0) {
         return (
             <Card>
-                <CardContent className="py-12 text-center">
-                    <MenuBookIcon className="h-12 w-12 mx-auto mb-4 text-muted-foreground" />
-                    <h3 className="text-lg font-semibold mb-2">No subjects found</h3>
-                    <p className="text-muted-foreground">
+                <CardContent sx={{ py: 6, textAlign: 'center' }}>
+                    <MenuBookIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, color: 'text.secondary' }} />
+                    <Box component="h3" sx={{ fontSize: '1.125rem', fontWeight: 600, mb: 1 }}>No subjects found</Box>
+                    <Box component="p" sx={{ color: 'text.secondary' }}>
                         Create subjects to define your institution's curriculum
-                    </p>
+                    </Box>
                 </CardContent>
             </Card>
         );
@@ -358,7 +359,7 @@ function SubjectsTable({
 
     return (
         <Card>
-            <CardContent className="pt-6">
+            <CardContent sx={{ pt: 3 }}>
                 <Table>
                     <TableHeader>
                         <TableRow>
@@ -366,39 +367,39 @@ function SubjectsTable({
                             <TableHead>Name</TableHead>
                             <TableHead>Category</TableHead>
                             <TableHead>Description</TableHead>
-                            <TableHead className="text-right">Actions</TableHead>
+                            <TableHead sx={{ textAlign: 'right' }}>Actions</TableHead>
                         </TableRow>
                     </TableHeader>
                     <TableBody>
                         {subjects.map((subject) => (
                             <TableRow key={subject.id}>
-                                <TableCell className="font-mono text-sm">{subject.code}</TableCell>
-                                <TableCell className="font-medium">{subject.name}</TableCell>
+                                <TableCell sx={{ fontFamily: 'monospace', fontSize: '0.875rem' }}>{subject.code}</TableCell>
+                                <TableCell sx={{ fontWeight: 500 }}>{subject.name}</TableCell>
                                 <TableCell>
                                     <Badge variant={subject.is_core ? 'default' : 'secondary'}>
                                         {subject.category}
                                     </Badge>
                                 </TableCell>
-                                <TableCell className="text-muted-foreground max-w-xs truncate">
+                                <TableCell sx={{ color: 'text.secondary', maxWidth: 'xs', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                                     {subject.description || '-'}
                                 </TableCell>
-                                <TableCell className="text-right">
-                                    <div className="flex justify-end gap-2">
+                                <TableCell sx={{ textAlign: 'right' }}>
+                                    <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1 }}>
                                         <Button
                                             variant="ghost"
                                             size="icon"
                                             onClick={() => onEdit(subject)}
                                         >
-                                            <EditIcon className="h-4 w-4" />
+                                            <EditIcon sx={{ height: 16, width: 16 }} />
                                         </Button>
                                         <Button
                                             variant="ghost"
                                             size="icon"
                                             onClick={() => onDelete(subject.id)}
                                         >
-                                            <DeleteIcon className="h-4 w-4 text-destructive" />
+                                            <DeleteIcon sx={{ height: 16, width: 16, color: 'error.main' }} />
                                         </Button>
-                                    </div>
+                                    </Box>
                                 </TableCell>
                             </TableRow>
                         ))}

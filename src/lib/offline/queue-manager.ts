@@ -1,4 +1,5 @@
 import { openDB, DBSchema, IDBPDatabase } from 'idb';
+import { prodConsole } from "@/lib/production-logger";
 
 interface OfflineDB extends DBSchema {
   requests: {
@@ -117,11 +118,11 @@ class OfflineQueueManager {
             } else {
               // Max retries reached - remove from queue
               await this.db!.delete('requests', request.id);
-              console.error(`[Offline Queue] Request ${request.id} failed after 3 retries`);
+              prodConsole.error(`[Offline Queue] Request ${request.id} failed after 3 retries`);
             }
           }
         } catch (error) {
-          console.error(`[Offline Queue] Error processing request ${request.id}:`, error);
+          prodConsole.error(`[Offline Queue] Error processing request ${request.id}:`, error);
           // Keep in queue for next processing attempt
         }
       }

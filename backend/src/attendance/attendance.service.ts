@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException, ForbiddenException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma, attendance_entries } from '@prisma/client';
 
@@ -16,7 +16,7 @@ export class AttendanceService {
     });
 
     if (!user || !user.tenant_id) {
-      throw new Error('User not found or no tenant associated');
+      throw new ForbiddenException('User not found or no tenant associated');
     }
 
     return this.prisma.attendance_records.create({
@@ -27,12 +27,13 @@ export class AttendanceService {
     });
   }
 
-  async upsertEntry(data: Prisma.attendance_entriesUncheckedCreateInput) {
-    // Check if entry exists for this record and student
+  async upsertEntry(data: Prisma.attendance_entriesUncheckedCreateInput, tenantId: string) {
+    // Check if entry exists for this record and student (tenant-scoped)
     const existing = await this.prisma.attendance_entries.findFirst({
       where: {
         attendance_record_id: data.attendance_record_id,
         student_id: data.student_id,
+        tenant_id: tenantId,
       },
     });
 
@@ -47,11 +48,12 @@ export class AttendanceService {
       });
     }
 
-    return this.prisma.attendance_entries.create({ data });
+    return this.prisma.attendance_entries.create({ data: { ...data, tenant_id: tenantId } });
   }
 
   async bulkUpsertEntries(
     data: Prisma.attendance_entriesUncheckedCreateInput[],
+    tenantId: string,
   ) {
     // Process entries sequentially within a transaction
     return this.prisma.$transaction(async (tx) => {
@@ -61,6 +63,7 @@ export class AttendanceService {
           where: {
             attendance_record_id: entry.attendance_record_id,
             student_id: entry.student_id,
+            tenant_id: tenantId,
           },
         });
 
@@ -75,7 +78,7 @@ export class AttendanceService {
           });
           results.push(updated);
         } else {
-          const created = await tx.attendance_entries.create({ data: entry });
+          const created = await tx.attendance_entries.create({ data: { ...entry, tenant_id: tenantId } });
           results.push(created);
         }
       }
@@ -96,7 +99,7 @@ export class AttendanceService {
     });
 
     if (!user || !user.tenant_id) {
-      throw new Error('User not found or no tenant associated');
+      throw new ForbiddenException('User not found or no tenant associated');
     }
 
     const where: Prisma.attendance_recordsWhereInput = {
@@ -114,6 +117,7 @@ export class AttendanceService {
 
     return this.prisma.attendance_records.findMany({
       where,
+      take: 100,
       include: {
         classes: true,
         attendance_entries: {
@@ -136,7 +140,7 @@ export class AttendanceService {
       where: { id, tenant_id: tenantId },
     });
     if (!record) {
-      throw new Error('Attendance record not found or access denied');
+      throw new NotFoundException('Attendance record not found or access denied');
     }
 
     return this.prisma.attendance_records.update({
@@ -159,7 +163,7 @@ export class AttendanceService {
       where: { id, tenant_id: tenantId },
     });
     if (!record) {
-      throw new Error('Attendance record not found or access denied');
+      throw new NotFoundException('Attendance record not found or access denied');
     }
 
     return this.prisma.attendance_records.delete({
@@ -180,7 +184,7 @@ export class AttendanceService {
     });
 
     if (!user || !user.tenant_id) {
-      throw new Error('User not found or no tenant associated');
+      throw new ForbiddenException('User not found or no tenant associated');
     }
 
     const whereClause: Prisma.attendance_entriesWhereInput = {
@@ -236,7 +240,7 @@ export class AttendanceService {
     });
 
     if (!user || !user.tenant_id) {
-      throw new Error('User not found or no tenant associated');
+      throw new ForbiddenException('User not found or no tenant associated');
     }
 
     const where: Prisma.attendance_entriesWhereInput = {
@@ -284,7 +288,7 @@ export class AttendanceService {
     });
 
     if (!user || !user.tenant_id) {
-      throw new Error('User not found or no tenant associated');
+      throw new ForbiddenException('User not found or no tenant associated');
     }
 
     const where: Prisma.attendance_entriesWhereInput = {
@@ -331,7 +335,7 @@ export class AttendanceService {
     });
 
     if (!user || !user.tenant_id) {
-      throw new Error('User not found or no tenant associated');
+      throw new ForbiddenException('User not found or no tenant associated');
     }
 
     // Get stats for sessions marked by this teacher in the last 30 days
@@ -378,9 +382,9 @@ export class AttendanceService {
     };
   }
 
-  async findOneRecord(id: string) {
-    return this.prisma.attendance_records.findUnique({
-      where: { id },
+  async findOneRecord(id: string, tenantId: string) {
+    return this.prisma.attendance_records.findFirst({
+      where: { id, tenant_id: tenantId },
       include: {
         attendance_entries: {
           include: {
@@ -403,7 +407,7 @@ export class AttendanceService {
     });
 
     if (!user || !user.tenant_id) {
-      throw new Error('User not found or no tenant associated');
+      throw new ForbiddenException('User not found or no tenant associated');
     }
 
     // 1. Find or create record
@@ -439,7 +443,7 @@ export class AttendanceService {
         status: status,
       }));
 
-    return this.bulkUpsertEntries(entries);
+    return this.bulkUpsertEntries(entries, user.tenant_id);
   }
   async getTrends(userId: string, days: number = 7) {
     const user = await this.prisma.profiles.findUnique({
@@ -447,7 +451,7 @@ export class AttendanceService {
       select: { tenant_id: true },
     });
 
-    if (!user || !user.tenant_id) throw new Error('Tenant not found');
+    if (!user || !user.tenant_id) throw new ForbiddenException('Tenant not found');
 
     const endDate = new Date();
     const startDate = new Date();

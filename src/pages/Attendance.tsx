@@ -7,75 +7,75 @@ import { useSchoolAttendanceStats } from "@/hooks/useAttendanceStats";
 import { MarkAttendanceTab } from "@/components/attendance/MarkAttendanceTab";
 import { AttendanceSessionsTab } from "@/components/attendance/AttendanceSessionsTab";
 import { AttendanceReportsTab } from "@/components/attendance/AttendanceReportsTab";
+import { Box } from "@mui/material";
 
 const Attendance = () => {
   const today = new Date().toISOString().split("T")[0];
   const { data: stats } = useSchoolAttendanceStats(today);
 
   return (
-    <div className="space-y-4 sm:space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
       {/* Header */}
       <div>
-        <h1 className="text-2xl sm:text-3xl md:text-4xl font-bold">Attendance Management</h1>
-        <p className="text-sm sm:text-base text-muted-foreground">
+        <Box component="h1" sx={{ fontSize: { md: '2.25rem' }, fontWeight: 700 }}>Attendance Management</Box>
+        <Box component="p" sx={{ fontSize: '1rem', color: 'text.secondary' }}>
           Mark and track student attendance
-        </p>
+        </Box>
       </div>
 
       {/* Today's Statistics Cards */}
-      <div className="grid gap-4 sm:gap-4 grid-cols-2 md:grid-cols-4">
+      <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gridTemplateColumns: { md: 'repeat(4, 1fr)' } }}>
         <Card>
-          <CardHeader className="pb-3 sm:pb-3">
-            <p className="text-base sm:text-sm text-muted-foreground">Sessions Today</p>
+          <CardHeader sx={{ pb: 1.5 }}>
+            <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Sessions Today</Box>
           </CardHeader>
           <CardContent>
-            <p className="text-3xl sm:text-2xl font-bold">{stats?.totalSessions || 0}</p>
+            <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{stats?.totalSessions || 0}</Box>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="pb-3 sm:pb-3">
-            <div className="flex items-center gap-3 sm:gap-2">
-              <HowToRegIcon className="h-6 w-6 sm:h-4 sm:w-4 text-success" />
-              <p className="text-base sm:text-sm text-muted-foreground">Present</p>
-            </div>
+          <CardHeader sx={{ pb: 1.5 }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+              <HowToRegIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
+              <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Present</Box>
+            </Box>
           </CardHeader>
           <CardContent>
-            <p className="text-3xl sm:text-2xl font-bold text-success">{stats?.present || 0}</p>
+            <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'success.main' }}>{stats?.present || 0}</Box>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="pb-3 sm:pb-3">
-            <div className="flex items-center gap-3 sm:gap-2">
-              <PersonOffIcon className="h-6 w-6 sm:h-4 sm:w-4 text-destructive" />
-              <p className="text-base sm:text-sm text-muted-foreground">Absent</p>
-            </div>
+          <CardHeader sx={{ pb: 1.5 }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+              <PersonOffIcon sx={{ height: 16, width: 16, color: 'error.main' }} />
+              <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Absent</Box>
+            </Box>
           </CardHeader>
           <CardContent>
-            <p className="text-3xl sm:text-2xl font-bold text-destructive">{stats?.absent || 0}</p>
+            <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'error.main' }}>{stats?.absent || 0}</Box>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="pb-3 sm:pb-3">
-            <div className="flex items-center gap-3 sm:gap-2">
-              <AccessTimeIcon className="h-6 w-6 sm:h-4 sm:w-4 text-warning" />
-              <p className="text-base sm:text-sm text-muted-foreground">Attendance Rate</p>
-            </div>
+          <CardHeader sx={{ pb: 1.5 }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+              <AccessTimeIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />
+              <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Attendance Rate</Box>
+            </Box>
           </CardHeader>
           <CardContent>
-            <p className="text-3xl sm:text-2xl font-bold">{stats?.attendanceRate.toFixed(1) || 0}%</p>
+            <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{stats?.attendanceRate.toFixed(1) || 0}%</Box>
           </CardContent>
         </Card>
-      </div>
+      </Box>
 
       {/* Tabs */}
-      <Tabs defaultValue="mark" className="space-y-5 sm:space-y-6">
-        <TabsList className="w-full sm:w-auto">
-          <TabsTrigger value="mark" className="flex-1 sm:flex-initial">
-            <span className="hidden sm:inline">Mark Attendance</span>
-            <span className="sm:hidden">Mark</span>
+      <Tabs defaultValue="mark" sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+        <TabsList>
+          <TabsTrigger value="mark" sx={{ flex: 1 }}>
+            Mark Attendance
           </TabsTrigger>
-          <TabsTrigger value="sessions" className="flex-1 sm:flex-initial">Sessions</TabsTrigger>
-          <TabsTrigger value="reports" className="flex-1 sm:flex-initial">Reports</TabsTrigger>
+          <TabsTrigger value="sessions" sx={{ flex: 1 }}>Sessions</TabsTrigger>
+          <TabsTrigger value="reports" sx={{ flex: 1 }}>Reports</TabsTrigger>
         </TabsList>
 
         <TabsContent value="mark">
@@ -90,7 +90,7 @@ const Attendance = () => {
           <AttendanceReportsTab />
         </TabsContent>
       </Tabs>
-    </div>
+    </Box>
   );
 };
 

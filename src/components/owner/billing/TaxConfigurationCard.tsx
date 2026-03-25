@@ -8,6 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Switch } from "@/components/ui/switch";
 import { useState } from "react";
 import { toast } from "sonner";
+import { Box } from "@mui/material";
 
 export function TaxConfigurationCard() {
   const [taxSettings, setTaxSettings] = useState({
@@ -27,34 +28,34 @@ export function TaxConfigurationCard() {
   return (
     <Card>
       <CardHeader>
-        <div className="flex items-center justify-between">
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <div>
             <CardTitle>Tax Configuration</CardTitle>
             <CardDescription>Configure tax settings for subscription invoices</CardDescription>
           </div>
-          <CalculateIcon className="h-5 w-5 text-muted-foreground" />
-        </div>
+          <CalculateIcon sx={{ height: 20, width: 20, color: 'text.secondary' }} />
+        </Box>
       </CardHeader>
 
-      <CardContent className="space-y-6">
-        <div className="flex items-center justify-between">
-          <div className="space-y-0.5">
+      <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25 }}>
             <Label>Enable Tax</Label>
-            <div className="text-sm text-muted-foreground">
+            <Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
               Apply tax to subscription invoices
-            </div>
-          </div>
+            </Box>
+          </Box>
           <Switch
             checked={taxSettings.enabled}
             onCheckedChange={(checked) =>
               setTaxSettings({ ...taxSettings, enabled: checked })
             }
           />
-        </div>
+        </Box>
 
         {taxSettings.enabled && (
           <>
-            <div className="space-y-2">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label>Tax Type</Label>
               <Select
                 value={taxSettings.type}
@@ -70,9 +71,9 @@ export function TaxConfigurationCard() {
                   <SelectItem value="custom">Custom Tax</SelectItem>
                 </SelectContent>
               </Select>
-            </div>
+            </Box>
 
-            <div className="space-y-2">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label>Tax Rate (%)</Label>
               <Input
                 type="number"
@@ -84,12 +85,12 @@ export function TaxConfigurationCard() {
                 max="100"
                 step="0.01"
               />
-              <div className="text-xs text-muted-foreground">
+              <Box sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                 Current rate: {taxSettings.rate}%
-              </div>
-            </div>
+              </Box>
+            </Box>
 
-            <div className="space-y-2">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label>Tax Registration Number</Label>
               <Input
                 value={taxSettings.taxNumber}
@@ -98,63 +99,63 @@ export function TaxConfigurationCard() {
                 }
                 placeholder="KRA PIN or Tax ID"
               />
-              <div className="text-xs text-muted-foreground">
+              <Box sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                 This will be displayed on invoices
-              </div>
-            </div>
+              </Box>
+            </Box>
 
-            <div className="flex items-center justify-between">
-              <div className="space-y-0.5">
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25 }}>
                 <Label>Tax Included in Price</Label>
-                <div className="text-sm text-muted-foreground">
+                <Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                   Price already includes tax
-                </div>
-              </div>
+                </Box>
+              </Box>
               <Switch
                 checked={taxSettings.includedInPrice}
                 onCheckedChange={(checked) =>
                   setTaxSettings({ ...taxSettings, includedInPrice: checked })
                 }
               />
-            </div>
+            </Box>
 
-            <div className="flex items-center justify-between">
-              <div className="space-y-0.5">
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25 }}>
                 <Label>Display on Invoice</Label>
-                <div className="text-sm text-muted-foreground">
+                <Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                   Show tax breakdown on invoices
-                </div>
-              </div>
+                </Box>
+              </Box>
               <Switch
                 checked={taxSettings.displayOnInvoice}
                 onCheckedChange={(checked) =>
                   setTaxSettings({ ...taxSettings, displayOnInvoice: checked })
                 }
               />
-            </div>
+            </Box>
 
-            <div className="p-4 bg-muted rounded-lg">
-              <div className="text-sm font-medium mb-2">Example Calculation</div>
-              <div className="space-y-1 text-sm">
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">Subtotal:</span>
+            <Box sx={{ p: 2, bgcolor: 'grey.100', borderRadius: 2 }}>
+              <Box sx={{ fontSize: '0.875rem', fontWeight: 500, mb: 1 }}>Example Calculation</Box>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5, fontSize: '0.875rem' }}>
+                <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
+                  <Box component="span" sx={{ color: 'text.secondary' }}>Subtotal:</Box>
                   <span>KES 10,000.00</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">Tax ({taxSettings.rate}%):</span>
+                </Box>
+                <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
+                  <Box component="span" sx={{ color: 'text.secondary' }}>Tax ({taxSettings.rate}%):</Box>
                   <span>KES {(10000 * taxSettings.rate / 100).toFixed(2)}</span>
-                </div>
-                <div className="flex justify-between font-medium pt-1 border-t">
+                </Box>
+                <Box sx={{ display: 'flex', justifyContent: 'space-between', fontWeight: 500, pt: 0.5, borderTop: 1, borderColor: 'divider' }}>
                   <span>Total:</span>
                   <span>KES {(10000 + (10000 * taxSettings.rate / 100)).toFixed(2)}</span>
-                </div>
-              </div>
-            </div>
+                </Box>
+              </Box>
+            </Box>
           </>
         )}
 
-        <Button onClick={handleSave} className="w-full">
-          <SaveIcon className="mr-2 h-4 w-4" />
+        <Button onClick={handleSave} sx={{ width: '100%' }}>
+          <SaveIcon sx={{ mr: 1, height: 16, width: 16 }} />
           Save Tax Configuration
         </Button>
       </CardContent>

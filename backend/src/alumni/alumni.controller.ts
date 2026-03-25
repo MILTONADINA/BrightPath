@@ -9,14 +9,36 @@ import {
   Query,
   UseGuards,
   Req,
+  ParseUUIDPipe,
+  BadRequestException,
 } from '@nestjs/common';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiResponse,
+  ApiParam,
+  ApiBearerAuth,
+} from '@nestjs/swagger';
 import { Request } from 'express';
 import { AlumniService } from './alumni.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
-import { Prisma } from '@prisma/client';
+import {
+  CreateAlumniDto,
+  UpdateAlumniDto,
+  ConvertToAlumniDto,
+  CreateEmploymentDto,
+  UpdateEmploymentDto,
+  CreateContributionDto,
+  CreateEventDto,
+  UpdateEventDto,
+  RegisterForEventDto,
+} from './dto/alumni.dto';
 
+
+@ApiTags('Alumni')
+@ApiBearerAuth('supabase-jwt')
 @Controller('alumni')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class AlumniController {
@@ -25,17 +47,21 @@ export class AlumniController {
   // ========== ALUMNI ==========
   @Post()
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  @ApiOperation({ summary: 'Create an alumni record' })
+  @ApiResponse({ status: 201, description: 'Alumni record created' })
   createAlumni(
-    @Body() data: Prisma.alumniUncheckedCreateInput,
+    @Body() data: CreateAlumniDto,
     @Req() req: Request,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
-    if (!tenantId) throw new Error('Tenant ID is required');
+    if (!tenantId) throw new BadRequestException('Tenant ID is required');
     return this.alumniService.createAlumni({ ...data, tenant_id: tenantId });
   }
 
   @Get()
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
+  @ApiOperation({ summary: 'List all alumni' })
+  @ApiResponse({ status: 200, description: 'List of alumni' })
   findAllAlumni(
     @Req() req: Request,
     @Query('graduationYear') graduationYear?: string,
@@ -50,16 +76,22 @@ export class AlumniController {
 
   @Get(':id')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
-  findAlumni(@Param('id') id: string, @Req() req: Request) {
+  @ApiOperation({ summary: 'Get alumni by ID' })
+  @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
+  @ApiResponse({ status: 200, description: 'Alumni details' })
+  findAlumni(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.alumniService.findAlumniById(id, tenantId);
   }
 
   @Patch(':id')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  @ApiOperation({ summary: 'Update an alumni record' })
+  @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
+  @ApiResponse({ status: 200, description: 'Alumni record updated' })
   updateAlumni(
-    @Param('id') id: string,
-    @Body() data: Prisma.alumniUncheckedUpdateInput,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() data: UpdateAlumniDto,
     @Req() req: Request,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
@@ -68,16 +100,22 @@ export class AlumniController {
 
   @Delete(':id')
   @Roles(UserRole.ADMIN)
-  deleteAlumni(@Param('id') id: string, @Req() req: Request) {
+  @ApiOperation({ summary: 'Delete an alumni record' })
+  @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
+  @ApiResponse({ status: 200, description: 'Alumni record deleted' })
+  deleteAlumni(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.alumniService.deleteAlumni(id, tenantId);
   }
 
   @Post('convert/:studentId')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  @ApiOperation({ summary: 'Convert a student to alumni' })
+  @ApiParam({ name: 'studentId', type: 'string', format: 'uuid' })
+  @ApiResponse({ status: 201, description: 'Student converted to alumni' })
   convertToAlumni(
-    @Param('studentId') studentId: string,
-    @Body() data: { graduationYear: number },
+    @Param('studentId', ParseUUIDPipe) studentId: string,
+    @Body() data: ConvertToAlumniDto,
     @Req() req: Request,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
@@ -91,43 +129,58 @@ export class AlumniController {
   // ========== EMPLOYMENT ==========
   @Post(':alumniId/employment')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  @ApiOperation({ summary: 'Add employment record for alumni' })
+  @ApiParam({ name: 'alumniId', type: 'string', format: 'uuid' })
+  @ApiResponse({ status: 201, description: 'Employment record added' })
   addEmployment(
-    @Param('alumniId') alumniId: string,
-    @Body()
-    data: Omit<Prisma.alumni_employmentUncheckedCreateInput, 'alumni_id'>,
+    @Param('alumniId', ParseUUIDPipe) alumniId: string,
+    @Body() data: CreateEmploymentDto,
+    @Req() req: Request,
   ) {
-    // Note: alumni_employment doesn't have tenant_id in schema - it's via alumni relation
-    return this.alumniService.addEmployment({
+    const tenantId = req.user?.tenant_id ?? '';
+    return this.alumniService.addEmployment(tenantId, {
       ...data,
       alumni_id: alumniId,
-    } as Prisma.alumni_employmentUncheckedCreateInput);
+    } as any);
   }
 
   @Patch('employment/:id')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  @ApiOperation({ summary: 'Update an employment record' })
+  @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
+  @ApiResponse({ status: 200, description: 'Employment record updated' })
   updateEmployment(
-    @Param('id') id: string,
-    @Body() data: Prisma.alumni_employmentUncheckedUpdateInput,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() data: UpdateEmploymentDto,
+    @Req() req: Request,
   ) {
-    return this.alumniService.updateEmployment(id, data);
+    const tenantId = req.user?.tenant_id ?? '';
+    return this.alumniService.updateEmployment(id, tenantId, data);
   }
 
   @Delete('employment/:id')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
-  deleteEmployment(@Param('id') id: string) {
-    return this.alumniService.deleteEmployment(id);
+  @ApiOperation({ summary: 'Delete an employment record' })
+  @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
+  @ApiResponse({ status: 200, description: 'Employment record deleted' })
+  deleteEmployment(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
+    const tenantId = req.user?.tenant_id ?? '';
+    return this.alumniService.deleteEmployment(id, tenantId);
   }
 
   // ========== CONTRIBUTIONS ==========
   @Post(':alumniId/contributions')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  @ApiOperation({ summary: 'Add a contribution from alumni' })
+  @ApiParam({ name: 'alumniId', type: 'string', format: 'uuid' })
+  @ApiResponse({ status: 201, description: 'Contribution added' })
   addContribution(
-    @Param('alumniId') alumniId: string,
-    @Body() data: Prisma.alumni_contributionsUncheckedCreateInput,
+    @Param('alumniId', ParseUUIDPipe) alumniId: string,
+    @Body() data: CreateContributionDto,
     @Req() req: Request,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
-    if (!tenantId) throw new Error('Tenant ID is required');
+    if (!tenantId) throw new BadRequestException('Tenant ID is required');
     return this.alumniService.addContribution({
       ...data,
       alumni_id: alumniId,
@@ -137,6 +190,8 @@ export class AlumniController {
 
   @Get('contributions/all')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  @ApiOperation({ summary: 'List all contributions' })
+  @ApiResponse({ status: 200, description: 'List of contributions' })
   findContributions(
     @Req() req: Request,
     @Query('alumniId') alumniId?: string,
@@ -156,17 +211,21 @@ export class AlumniController {
   // ========== EVENTS ==========
   @Post('events')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  @ApiOperation({ summary: 'Create an alumni event' })
+  @ApiResponse({ status: 201, description: 'Event created' })
   createEvent(
-    @Body() data: Prisma.alumni_eventsUncheckedCreateInput,
+    @Body() data: CreateEventDto,
     @Req() req: Request,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
-    if (!tenantId) throw new Error('Tenant ID is required');
+    if (!tenantId) throw new BadRequestException('Tenant ID is required');
     return this.alumniService.createEvent({ ...data, tenant_id: tenantId });
   }
 
   @Get('events')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
+  @ApiOperation({ summary: 'List alumni events' })
+  @ApiResponse({ status: 200, description: 'List of events' })
   findAllEvents(@Req() req: Request, @Query('upcoming') upcoming?: string) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.alumniService.findAllEvents(tenantId, {
@@ -176,16 +235,22 @@ export class AlumniController {
 
   @Get('events/:id')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
-  findEvent(@Param('id') id: string, @Req() req: Request) {
+  @ApiOperation({ summary: 'Get event by ID' })
+  @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
+  @ApiResponse({ status: 200, description: 'Event details' })
+  findEvent(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.alumniService.findEventById(id, tenantId);
   }
 
   @Patch('events/:id')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  @ApiOperation({ summary: 'Update an event' })
+  @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
+  @ApiResponse({ status: 200, description: 'Event updated' })
   updateEvent(
-    @Param('id') id: string,
-    @Body() data: Prisma.alumni_eventsUncheckedUpdateInput,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() data: UpdateEventDto,
     @Req() req: Request,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
@@ -194,7 +259,10 @@ export class AlumniController {
 
   @Delete('events/:id')
   @Roles(UserRole.ADMIN)
-  deleteEvent(@Param('id') id: string, @Req() req: Request) {
+  @ApiOperation({ summary: 'Delete an event' })
+  @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
+  @ApiResponse({ status: 200, description: 'Event deleted' })
+  deleteEvent(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.alumniService.deleteEvent(id, tenantId);
   }
@@ -202,28 +270,43 @@ export class AlumniController {
   // ========== EVENT REGISTRATIONS ==========
   @Post('events/:eventId/register')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  @ApiOperation({ summary: 'Register alumni for event' })
+  @ApiParam({ name: 'eventId', type: 'string', format: 'uuid' })
+  @ApiResponse({ status: 201, description: 'Registered for event' })
   registerForEvent(
-    @Param('eventId') eventId: string,
-    @Body() data: { alumniId: string },
+    @Param('eventId', ParseUUIDPipe) eventId: string,
+    @Body() data: RegisterForEventDto,
+    @Req() req: Request,
   ) {
-    return this.alumniService.registerForEvent(data.alumniId, eventId);
+    const tenantId = req.user?.tenant_id ?? '';
+    return this.alumniService.registerForEvent(data.alumniId, eventId, tenantId);
   }
 
   @Post('registrations/:id/cancel')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
-  cancelRegistration(@Param('id') id: string) {
-    return this.alumniService.cancelEventRegistration(id);
+  @ApiOperation({ summary: 'Cancel event registration' })
+  @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
+  @ApiResponse({ status: 200, description: 'Registration cancelled' })
+  cancelRegistration(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
+    const tenantId = req.user?.tenant_id ?? '';
+    return this.alumniService.cancelEventRegistration(id, tenantId);
   }
 
   @Post('registrations/:id/attend')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
-  markAttendance(@Param('id') id: string) {
-    return this.alumniService.markAttendance(id);
+  @ApiOperation({ summary: 'Mark attendance for event registration' })
+  @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
+  @ApiResponse({ status: 200, description: 'Attendance marked' })
+  markAttendance(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
+    const tenantId = req.user?.tenant_id ?? '';
+    return this.alumniService.markAttendance(id, tenantId);
   }
 
   // ========== STATS ==========
   @Get('stats/overview')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  @ApiOperation({ summary: 'Get alumni statistics' })
+  @ApiResponse({ status: 200, description: 'Alumni statistics' })
   getStats(@Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.alumniService.getAlumniStats(tenantId);

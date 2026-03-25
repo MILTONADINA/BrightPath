@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import Box from "@mui/material/Box";
 import ChatIcon from "@mui/icons-material/Chat";
 import InboxIcon from "@mui/icons-material/Inbox";
 import PeopleIcon from "@mui/icons-material/People";
@@ -23,44 +24,44 @@ export default function MessageStats() {
       title: "Total Messages",
       value: stats?.total || 0,
       icon: ChatIcon,
-      color: "text-blue-500",
+      color: "primary.main",
     },
     {
       title: "Sent",
       value: stats?.sent || 0,
       icon: SendIcon,
-      color: "text-green-500",
+      color: "success.main",
     },
     {
       title: "Received",
       value: stats?.received || 0,
       icon: InboxIcon,
-      color: "text-purple-500",
+      color: "secondary.main",
     },
     {
       title: "Unread",
       value: stats?.unread || 0,
       icon: PeopleIcon,
-      color: "text-orange-500",
+      color: "warning.main",
     },
   ];
 
   return (
-    <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+    <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { md: 'repeat(2, 1fr)', lg: 'repeat(4, 1fr)' } }}>
       {statCards.map((stat) => {
         const Icon = stat.icon;
         return (
           <Card key={stat.title}>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">{stat.title}</CardTitle>
-              <Icon className={`h-4 w-4 ${stat.color}`} />
+            <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+              <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>{stat.title}</CardTitle>
+              <Icon sx={{ height: 16, width: 16, color: stat.color }} />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{stat.value}</div>
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{stat.value}</Box>
             </CardContent>
           </Card>
         );
       })}
-    </div>
+    </Box>
   );
 }

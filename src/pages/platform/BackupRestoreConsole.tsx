@@ -27,6 +27,7 @@ import {
   useSavePlatformSettingsValue,
 } from "@/hooks/usePlatformSettings";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 interface BackupRecord {
   id: string;
@@ -122,9 +123,9 @@ export default function BackupRestoreConsole() {
   if (isLoading) {
     return (
       <DashboardLayout>
-        <div className="flex items-center justify-center min-h-[400px]">
-          <CircularProgress className="h-8 w-8 animate-spin" />
-        </div>
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}>
+          <CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite' }} />
+        </Box>
       </DashboardLayout>
     );
   }
@@ -142,69 +143,69 @@ export default function BackupRestoreConsole() {
   }
   return (
     <DashboardLayout>
-      <div className="space-y-6">
-        <div className="flex items-center justify-between">
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <div>
-            <h1 className="text-3xl font-bold">Backup & Restore</h1>
-            <p className="text-muted-foreground">
+            <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Backup & Restore</Box>
+            <Box component="p" sx={{ color: 'text.secondary' }}>
               Manage database backups and recovery points
-            </p>
+            </Box>
           </div>
           <Button onClick={handleCreateBackup} disabled={isCreatingBackup}>
             {isCreatingBackup ? (
-              <CircularProgress className="h-4 w-4 mr-2" />
+              <CircularProgress sx={{ height: 16, width: 16, mr: 1 }} />
             ) : (
-              <BackupIcon className="h-4 w-4 mr-2" />
+              <BackupIcon sx={{ height: 16, width: 16, mr: 1 }} />
             )}
             Create Backup
           </Button>
-        </div>
+        </Box>
 
         {/* Stats */}
-        <div className="grid gap-4 md:grid-cols-4">
+        <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Total Backups</CardTitle>
-              <BackupIcon className="h-4 w-4 text-muted-foreground" />
+            <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+              <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Backups</CardTitle>
+              <BackupIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{backups?.length || 0}</div>
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{backups?.length || 0}</Box>
             </CardContent>
           </Card>
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Total Size</CardTitle>
-              <CloudDoneIcon className="h-4 w-4 text-muted-foreground" />
+            <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+              <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Size</CardTitle>
+              <CloudDoneIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{(totalSize / 1024).toFixed(1)} GB</div>
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{(totalSize / 1024).toFixed(1)} GB</Box>
             </CardContent>
           </Card>
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Last Backup</CardTitle>
-              <ScheduleIcon className="h-4 w-4 text-muted-foreground" />
+            <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+              <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Last Backup</CardTitle>
+              <ScheduleIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
                 {lastBackup ? formatDistanceToNow(new Date(lastBackup.created_at), { addSuffix: true }) : "Never"}
-              </div>
+              </Box>
             </CardContent>
           </Card>
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Status</CardTitle>
-              <CheckCircleIcon className="h-4 w-4 text-green-600" />
+            <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+              <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Status</CardTitle>
+              <CheckCircleIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold text-green-600">Healthy</div>
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>Healthy</Box>
             </CardContent>
           </Card>
-        </div>
+        </Box>
 
         {/* Schedule Info */}
         <Alert>
-          <ScheduleIcon className="h-4 w-4" />
+          <ScheduleIcon sx={{ height: 16, width: 16 }} />
           <AlertDescription>
             <strong>Automatic backups:</strong> Daily at 02:00 UTC. Retained for 30 days.
             Supabase also maintains point-in-time recovery for the last 7 days.
@@ -226,7 +227,7 @@ export default function BackupRestoreConsole() {
                   <TableHead>Size</TableHead>
                   <TableHead>Status</TableHead>
                   <TableHead>Retention</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
+                  <TableHead sx={{ textAlign: 'right' }}>Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -234,12 +235,12 @@ export default function BackupRestoreConsole() {
                   <TableRow key={backup.id}>
                     <TableCell>
                       <div>
-                        <div className="font-medium">
+                        <Box sx={{ fontWeight: 500 }}>
                           {format(new Date(backup.created_at), "MMM d, yyyy")}
-                        </div>
-                        <div className="text-xs text-muted-foreground">
+                        </Box>
+                        <Box sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                           {format(new Date(backup.created_at), "h:mm a")}
-                        </div>
+                        </Box>
                       </div>
                     </TableCell>
                     <TableCell>
@@ -259,14 +260,14 @@ export default function BackupRestoreConsole() {
                         }
                       >
                         {backup.status === "in_progress" && (
-                          <CircularProgress className="h-3 w-3 mr-1" />
+                          <CircularProgress sx={{ height: 12, width: 12, mr: 0.5 }} />
                         )}
                         {backup.status}
                       </Badge>
                     </TableCell>
                     <TableCell>{backup.retention_days} days</TableCell>
-                    <TableCell className="text-right">
-                      <div className="flex justify-end gap-2">
+                    <TableCell sx={{ textAlign: 'right' }}>
+                      <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1 }}>
                         <Tooltip title="Download Backup">
                           <span>
                             <IconButton
@@ -291,7 +292,7 @@ export default function BackupRestoreConsole() {
                             </IconButton>
                           </span>
                         </Tooltip>
-                      </div>
+                      </Box>
                     </TableCell>
                   </TableRow>
                 ))}
@@ -310,14 +311,14 @@ export default function BackupRestoreConsole() {
               </DialogDescription>
             </DialogHeader>
             {selectedBackup && (
-              <div className="space-y-2 text-sm">
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, fontSize: '0.875rem' }}>
                 <p><strong>Backup Date:</strong> {format(new Date(selectedBackup.created_at), "PPpp")}</p>
                 <p><strong>Size:</strong> {selectedBackup.size_mb} MB</p>
                 <p><strong>Type:</strong> {selectedBackup.type}</p>
-              </div>
+              </Box>
             )}
             <Alert>
-              <AlertDescription className="text-amber-600">
+              <AlertDescription sx={{ color: 'warning.dark' }}>
                 ⚠️ This operation cannot be undone. A new backup will be created before restoring.
               </AlertDescription>
             </Alert>
@@ -326,13 +327,13 @@ export default function BackupRestoreConsole() {
                 Cancel
               </Button>
               <Button variant="destructive" onClick={handleRestore}>
-                <RestoreIcon className="h-4 w-4 mr-2" />
+                <RestoreIcon sx={{ height: 16, width: 16, mr: 1 }} />
                 Restore
               </Button>
             </DialogFooter>
           </DialogContent>
         </Dialog>
-      </div>
+      </Box>
     </DashboardLayout>
   );
 }

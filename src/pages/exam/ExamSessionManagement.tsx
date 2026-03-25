@@ -18,6 +18,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { useExamSessions, usePublishExamSession } from "@/hooks/queries/useAdvancedFeatures";
 import { format } from "date-fns";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 interface ExamSession { id: string; name: string; academic_year_id?: string; start_date: string; end_date: string; is_published: boolean; status?: string; }
 
@@ -27,7 +28,7 @@ export default function ExamSessionManagement() {
   const publishSession = usePublishExamSession();
 
   if (isLoading) {
-    return <div className="flex items-center justify-center min-h-[400px]"><CircularProgress className="h-8 w-8 animate-spin text-primary" /></div>;
+    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;
   }
 
 
@@ -46,42 +47,42 @@ export default function ExamSessionManagement() {
   const activeCount = typedSessions.filter(s => s.status === "active").length;
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <PageHeader title="Exam Sessions" description="Manage exam sessions and schedules" />
-        <Button><AddIcon className="h-4 w-4 mr-2" />Create Session</Button>
-      </div>
+        <Button><AddIcon sx={{ height: 16, width: 16, mr: 1 }} />Create Session</Button>
+      </Box>
 
-      <div className="grid gap-4 md:grid-cols-4">
+      <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Sessions</CardTitle>
-            <AssignmentIcon className="h-4 w-4 text-blue-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Sessions</CardTitle>
+            <AssignmentIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold">{typedSessions.length}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{typedSessions.length}</Box></CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Published</CardTitle>
-            <PublishIcon className="h-4 w-4 text-green-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Published</CardTitle>
+            <PublishIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold text-green-600">{publishedCount}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>{publishedCount}</Box></CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Active</CardTitle>
-            <EventIcon className="h-4 w-4 text-orange-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Active</CardTitle>
+            <EventIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold text-orange-600">{activeCount}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'orange.600' }}>{activeCount}</Box></CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Draft</CardTitle>
-            <AssignmentIcon className="h-4 w-4 text-gray-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Draft</CardTitle>
+            <AssignmentIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold text-gray-600">{typedSessions.length - publishedCount}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'gray.600' }}>{typedSessions.length - publishedCount}</Box></CardContent>
         </Card>
-      </div>
+      </Box>
 
       <Card>
         <CardHeader><CardTitle>Exam Sessions</CardTitle><CardDescription>{typedSessions.length} sessions</CardDescription></CardHeader>
@@ -89,19 +90,19 @@ export default function ExamSessionManagement() {
           {typedSessions.length > 0 ? (
             <Table>
               <TableHeader>
-                <TableRow><TableHead>Name</TableHead><TableHead>Start Date</TableHead><TableHead>End Date</TableHead><TableHead className="text-center">Status</TableHead><TableHead className="text-right">Actions</TableHead></TableRow>
+                <TableRow><TableHead>Name</TableHead><TableHead>Start Date</TableHead><TableHead>End Date</TableHead><TableHead sx={{ textAlign: 'center' }}>Status</TableHead><TableHead sx={{ textAlign: 'right' }}>Actions</TableHead></TableRow>
               </TableHeader>
               <TableBody>
                 {typedSessions.map((session) => (
                   <TableRow key={session.id}>
-                    <TableCell className="font-medium">{session.name}</TableCell>
+                    <TableCell sx={{ fontWeight: 500 }}>{session.name}</TableCell>
                     <TableCell>{format(new Date(session.start_date), "MMM d, yyyy")}</TableCell>
                     <TableCell>{format(new Date(session.end_date), "MMM d, yyyy")}</TableCell>
-                    <TableCell className="text-center"><Badge variant={session.is_published ? "default" : "secondary"}>{session.is_published ? "Published" : "Draft"}</Badge></TableCell>
-                    <TableCell className="text-right">
+                    <TableCell sx={{ textAlign: 'center' }}><Badge variant={session.is_published ? "default" : "secondary"}>{session.is_published ? "Published" : "Draft"}</Badge></TableCell>
+                    <TableCell sx={{ textAlign: 'right' }}>
                       {!session.is_published && (
                         <Button size="sm" variant="ghost" onClick={() => publishSession.mutate(session.id)}>
-                          <PublishIcon className="h-4 w-4 mr-1" />Publish
+                          <PublishIcon sx={{ height: 16, width: 16, mr: 0.5 }} />Publish
                         </Button>
                       )}
                     </TableCell>
@@ -109,9 +110,9 @@ export default function ExamSessionManagement() {
                 ))}
               </TableBody>
             </Table>
-          ) : (<div className="text-center py-12 text-muted-foreground"><AssignmentIcon className="h-12 w-12 mx-auto mb-4 opacity-20" /><p>No exam sessions configured</p></div>)}
+          ) : (<Box sx={{ textAlign: 'center', py: 6, color: 'text.secondary' }}><AssignmentIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.2 }} /><p>No exam sessions configured</p></Box>)}
         </CardContent>
       </Card>
-    </div>
+    </Box>
   );
 }

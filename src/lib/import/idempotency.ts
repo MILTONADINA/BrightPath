@@ -3,7 +3,7 @@
  * Prevents duplicate imports using natural keys
  */
 
-import { supabase } from "@/integrations/supabase/client";
+import { backendApi } from "@/lib/api/backendApi";
 
 export interface ImportResult {
   created: number;
@@ -20,20 +20,19 @@ export async function checkStudentExists(
   admissionNumber: string,
   tenantId: string
 ): Promise<{ exists: boolean; id?: string }> {
-  const { data, error } = await supabase
-    .from("students")
-    .select("id, profile_id")
-    .eq("admission_number", admissionNumber)
-    .single();
+  try {
+    // TODO: Create backend endpoint GET /import/check-student?admissionNumber=...&tenantId=...
+    const { data } = await backendApi.get<{ exists: boolean; id?: string }>("/import/check-student", {
+      params: { admissionNumber, tenantId },
+    });
 
-  if (error && error.code !== "PGRST116") {
+    return data || { exists: false };
+  } catch (error) {
+    if ((error as { response?: { status?: number } })?.response?.status === 404) {
+      return { exists: false };
+    }
     throw error;
   }
-
-  return {
-    exists: !!data,
-    id: data?.id,
-  };
 }
 
 /**
@@ -43,33 +42,23 @@ export async function checkStaffExists(
   email: string,
   employeeNumber?: string
 ): Promise<{ exists: boolean; id?: string }> {
-  let query = supabase
-    .from("staff")
-    .select("id, profile_id, employee_id, profiles!inner(email)")
-    .limit(1);
-
-  if (employeeNumber) {
-    query = query.eq("employee_id", employeeNumber);
-  } else if (email) {
-    query = query.eq("profiles.email", email);
-  } else {
+  if (!email && !employeeNumber) {
     return { exists: false };
   }
 
-  const { data, error } = await supabase
-    .from("profiles")
-    .select("id, staff!inner(id, employee_id)")
-    .eq("email", email)
-    .single();
+  try {
+    // TODO: Create backend endpoint GET /import/check-staff?email=...&employeeNumber=...
+    const { data } = await backendApi.get<{ exists: boolean; id?: string }>("/import/check-staff", {
+      params: { email, employeeNumber },
+    });
 
-  if (error && error.code !== "PGRST116") {
+    return data || { exists: false };
+  } catch (error) {
+    if ((error as { response?: { status?: number } })?.response?.status === 404) {
+      return { exists: false };
+    }
     throw error;
   }
-
-  return {
-    exists: !!data,
-    id: data?.staff?.[0]?.id,
-  };
 }
 
 /**
@@ -81,7 +70,7 @@ export function generateErrorsCsv(
   errors: Array<{ row: number; error: string; data?: Record<string, unknown> }>
 ): string {
   const errorRows = errors.map((err) => {
-    const row = rows[err.row] || {};
+    const row = (rows[err.row] || {}) as Record<string, unknown>;
     return {
       ...row,
       __error: err.error,

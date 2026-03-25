@@ -4,6 +4,7 @@
  */
 
 import { useState, useEffect } from "react";
+import Box from "@mui/material/Box";
 import CloseIcon from "@mui/icons-material/Close";
 import GetAppIcon from "@mui/icons-material/GetApp";
 
@@ -53,23 +54,25 @@ export function PWAInstallPrompt() {
   if (!showPrompt || !deferredPrompt) return null;
 
   return (
-    <div className="fixed bottom-4 right-4 z-50 animate-in slide-in-from-bottom-4 duration-300">
-      <div className="flex items-center gap-2 pl-4 pr-2 py-2 bg-primary text-primary-foreground rounded-lg shadow-lg">
-        <GetAppIcon className="h-4 w-4" />
-        <button 
-          onClick={handleInstall} 
-          className="text-sm font-medium underline-offset-2 transition-all hover:underline hover:opacity-90"
+    <Box sx={{ position: 'fixed', bottom: 16, right: 16, zIndex: 50 }} className="animate-in slide-in-from-bottom-4 duration-300">
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, pl: 2, pr: 1, py: 1, bgcolor: 'primary.main', color: 'primary.contrastText', borderRadius: 2, boxShadow: 3 }}>
+        <GetAppIcon sx={{ height: 16, width: 16 }} />
+        <Box
+          component="button"
+          onClick={handleInstall}
+          sx={{ fontSize: '0.875rem', fontWeight: 500, textDecoration: 'none', transition: 'all 0.2s', '&:hover': { textDecoration: 'underline', opacity: 0.9 }, background: 'none', border: 'none', color: 'inherit', cursor: 'pointer', p: 0 }}
         >
           Install App
-        </button>
-        <button
+        </Box>
+        <Box
+          component="button"
           onClick={handleDismiss}
-          className="p-1.5 rounded-full transition-all hover:bg-white/20 hover:scale-110 active:scale-95"
+          sx={{ p: 0.75, borderRadius: '50%', transition: 'all 0.2s', '&:hover': { bgcolor: 'rgba(255,255,255,0.2)', transform: 'scale(1.1)' }, '&:active': { transform: 'scale(0.95)' }, background: 'none', border: 'none', color: 'inherit', cursor: 'pointer' }}
           aria-label="Dismiss"
         >
-          <CloseIcon className="h-4 w-4" />
-        </button>
-      </div>
-    </div>
+          <CloseIcon sx={{ height: 16, width: 16 }} />
+        </Box>
+      </Box>
+    </Box>
   );
 }

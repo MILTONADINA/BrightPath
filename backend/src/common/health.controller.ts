@@ -1,4 +1,5 @@
 import { Controller, Get, UseGuards, Request } from '@nestjs/common';
+import { ApiTags, ApiOperation } from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
@@ -12,6 +13,7 @@ interface AuthenticatedRequest extends Request {
  * Health Controller
  * Provides health and production validation endpoints
  */
+@ApiTags('Health')
 @Controller('health')
 export class HealthController {
   constructor(private readonly prisma: PrismaService) {}
@@ -20,14 +22,17 @@ export class HealthController {
    * Basic health check
    */
   @Get()
+  @ApiOperation({ summary: 'Basic health check' })
   getHealth() {
     return { status: 'ok', timestamp: new Date().toISOString() };
   }
 
   /**
-   * Database connectivity check
+   * Database connectivity check — guarded to prevent information disclosure
    */
   @Get('database/connectivity')
+  @ApiOperation({ summary: 'Database connectivity check' })
+  @UseGuards(SupabaseGuard)
   async getDatabaseConnectivity() {
     try {
       await this.prisma.$queryRaw`SELECT 1`;
@@ -41,6 +46,7 @@ export class HealthController {
    * Full database health check
    */
   @Get('database')
+  @ApiOperation({ summary: 'Full database health check' })
   @UseGuards(SupabaseGuard)
   async getDatabaseHealth() {
     try {
@@ -112,17 +118,30 @@ export class HealthController {
    * RLS policy check
    */
   @Get('rls-check')
+  @ApiOperation({ summary: 'Check RLS policy status' })
   @UseGuards(SupabaseGuard, RolesGuard)
   @Roles(UserRole.ADMIN)
   async checkRlsPolicies() {
-    const tables = ['profiles', 'students', 'invoices', 'payments', 'grades'];
+    // Hardcoded allowlist — never accept table names from user input
+    const tables = ['profiles', 'students', 'invoices', 'payments', 'grades'] as const;
     let passed = 0;
     let failed = 0;
 
     for (const table of tables) {
       try {
-        // RLS is enabled if we can query the table
-        await this.prisma.$queryRawUnsafe(`SELECT 1 FROM ${table} LIMIT 1`);
+        // Table names come exclusively from the hardcoded allowlist above.
+        // Use individual parameterized queries per table to avoid any dynamic SQL.
+        if (table === 'profiles') {
+          await this.prisma.$queryRaw`SELECT 1 FROM profiles LIMIT 1`;
+        } else if (table === 'students') {
+          await this.prisma.$queryRaw`SELECT 1 FROM students LIMIT 1`;
+        } else if (table === 'invoices') {
+          await this.prisma.$queryRaw`SELECT 1 FROM invoices LIMIT 1`;
+        } else if (table === 'payments') {
+          await this.prisma.$queryRaw`SELECT 1 FROM payments LIMIT 1`;
+        } else if (table === 'grades') {
+          await this.prisma.$queryRaw`SELECT 1 FROM grades LIMIT 1`;
+        }
         passed++;
       } catch {
         failed++;
@@ -136,6 +155,7 @@ export class HealthController {
    * Data integrity check
    */
   @Get('data-integrity')
+  @ApiOperation({ summary: 'Check data integrity' })
   @UseGuards(SupabaseGuard, RolesGuard)
   @Roles(UserRole.ADMIN)
   async checkDataIntegrity(@Request() req: AuthenticatedRequest) {
@@ -164,6 +184,7 @@ export class HealthController {
    * Performance check
    */
   @Get('performance')
+  @ApiOperation({ summary: 'Check query performance' })
   @UseGuards(SupabaseGuard, RolesGuard)
   @Roles(UserRole.ADMIN)
   async checkPerformance(@Request() req: AuthenticatedRequest) {
@@ -178,9 +199,27 @@ export class HealthController {
 
     for (const query of queries) {
       const start = Date.now();
-      await this.prisma.$queryRawUnsafe(
-        `SELECT id FROM ${query.table} ${tenantId ? `WHERE tenant_id = '${tenantId}'` : ''} LIMIT 50`,
-      );
+      // Use parameterized $queryRaw with individual tagged templates per allowlisted table.
+      // tenantId is always passed as a SQL parameter, never interpolated into the string.
+      if (query.table === 'profiles') {
+        if (tenantId) {
+          await this.prisma.$queryRaw`SELECT id FROM profiles WHERE tenant_id = ${tenantId} LIMIT 50`;
+        } else {
+          await this.prisma.$queryRaw`SELECT id FROM profiles LIMIT 50`;
+        }
+      } else if (query.table === 'students') {
+        if (tenantId) {
+          await this.prisma.$queryRaw`SELECT id FROM students WHERE tenant_id = ${tenantId} LIMIT 50`;
+        } else {
+          await this.prisma.$queryRaw`SELECT id FROM students LIMIT 50`;
+        }
+      } else if (query.table === 'invoices') {
+        if (tenantId) {
+          await this.prisma.$queryRaw`SELECT id FROM invoices WHERE tenant_id = ${tenantId} LIMIT 50`;
+        } else {
+          await this.prisma.$queryRaw`SELECT id FROM invoices LIMIT 50`;
+        }
+      }
       const duration = Date.now() - start;
 
       if (duration > 1000) {
@@ -195,6 +234,7 @@ export class HealthController {
    * Security settings check
    */
   @Get('security')
+  @ApiOperation({ summary: 'Check security settings' })
   @UseGuards(SupabaseGuard, RolesGuard)
   @Roles(UserRole.ADMIN)
   checkSecurity() {
@@ -214,6 +254,7 @@ export class HealthController {
    * Integration readiness check
    */
   @Get('integrations')
+  @ApiOperation({ summary: 'Check integration readiness' })
   @UseGuards(SupabaseGuard, RolesGuard)
   @Roles(UserRole.ADMIN)
   async checkIntegrations(@Request() req: AuthenticatedRequest) {

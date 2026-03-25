@@ -12,7 +12,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { cn } from "@/lib/utils";
+import { Box } from "@mui/material";
 
 interface ContextualHelpProps {
   content: string | React.ReactNode;
@@ -38,20 +38,17 @@ export function ContextualHelp({
       <PopoverTrigger asChild>
         <button
           type="button"
-          className={cn(
-            "inline-flex items-center justify-center rounded-full p-1 text-muted-foreground hover:text-foreground transition-colors",
-            className
-          )}
+          className={className}
           aria-label="Show help"
         >
-          <IconComponent className="h-4 w-4" />
+          <IconComponent sx={{ height: 16, width: 16 }} />
         </button>
       </PopoverTrigger>
-      <PopoverContent side={side} className="w-80">
-        {title && <h4 className="font-semibold mb-2">{title}</h4>}
-        <div className="text-sm text-muted-foreground">
+      <PopoverContent side={side} sx={{ width: 320 }}>
+        {title && <Box component="h4" sx={{ fontWeight: 600, mb: 1 }}>{title}</Box>}
+        <Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
           {typeof content === "string" ? <p>{content}</p> : content}
-        </div>
+        </Box>
       </PopoverContent>
     </Popover>
   );

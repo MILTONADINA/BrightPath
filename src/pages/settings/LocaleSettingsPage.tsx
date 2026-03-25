@@ -14,13 +14,14 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useLocale } from "@/hooks/useLocale";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 export default function LocaleSettingsPage() {
   const { t } = useTranslation('pages');
   const { supportedLocales, userPreference, currentLocale, isLoading, updatePreference, isUpdating, error } = useLocale();
 
   if (isLoading) {
-    return <div className="flex items-center justify-center min-h-[400px]"><CircularProgress className="h-8 w-8 animate-spin text-primary" /></div>;
+    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;
   }
 
 
@@ -35,37 +36,37 @@ export default function LocaleSettingsPage() {
     );
   }
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader title="Locale Settings" description="Customize language and formats" />
 
-      <div className="grid gap-4 md:grid-cols-3">
+      <Box sx={{ gridTemplateColumns: { md: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Language</CardTitle>
-            <LanguageIcon className="h-4 w-4 text-blue-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Language</CardTitle>
+            <LanguageIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold uppercase">{currentLocale}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, textTransform: 'uppercase' }}>{currentLocale}</Box></CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Time Format</CardTitle>
-            <AccessTimeIcon className="h-4 w-4 text-green-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Time Format</CardTitle>
+            <AccessTimeIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold text-green-600">{userPreference?.time_format || "12h"}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>{userPreference?.time_format || "12h"}</Box></CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Timezone</CardTitle>
-            <CalendarTodayIcon className="h-4 w-4 text-purple-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Timezone</CardTitle>
+            <CalendarTodayIcon sx={{ height: 16, width: 16, color: 'secondary.main' }} />
           </CardHeader>
-          <CardContent><div className="text-lg font-bold text-purple-600">{userPreference?.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.125rem', fontWeight: 700, color: 'purple.600' }}>{userPreference?.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone}</Box></CardContent>
         </Card>
-      </div>
+      </Box>
 
       <Card>
         <CardHeader><CardTitle>Language</CardTitle><CardDescription>Choose your preferred language</CardDescription></CardHeader>
-        <CardContent className="space-y-4">
-          <div className="grid gap-2">
+        <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <Box sx={{ display: 'grid', gap: 1 }}>
             <Label>Locale</Label>
             <Select value={currentLocale} onValueChange={(v) => updatePreference({ locale_code: v })} disabled={isUpdating}>
               <SelectTrigger><SelectValue placeholder="Select locale" /></SelectTrigger>
@@ -74,14 +75,14 @@ export default function LocaleSettingsPage() {
                 {supportedLocales.length === 0 && <SelectItem value="en">English</SelectItem>}
               </SelectContent>
             </Select>
-          </div>
+          </Box>
         </CardContent>
       </Card>
 
       <Card>
         <CardHeader><CardTitle>Date & Time</CardTitle><CardDescription>Configure date and time formats</CardDescription></CardHeader>
-        <CardContent className="space-y-4">
-          <div className="grid gap-2">
+        <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <Box sx={{ display: 'grid', gap: 1 }}>
             <Label>Date Format</Label>
             <Select value={userPreference?.date_format || "YYYY-MM-DD"} onValueChange={(v) => updatePreference({ date_format: v })} disabled={isUpdating}>
               <SelectTrigger><SelectValue placeholder="Date format" /></SelectTrigger>
@@ -92,8 +93,8 @@ export default function LocaleSettingsPage() {
                 <SelectItem value="DD MMM YYYY">15 Jan 2024</SelectItem>
               </SelectContent>
             </Select>
-          </div>
-          <div className="grid gap-2">
+          </Box>
+          <Box sx={{ display: 'grid', gap: 1 }}>
             <Label>Time Format</Label>
             <Select value={userPreference?.time_format || "12h"} onValueChange={(v) => updatePreference({ time_format: v as '12h' | '24h' })} disabled={isUpdating}>
               <SelectTrigger><SelectValue placeholder="Time format" /></SelectTrigger>
@@ -102,8 +103,8 @@ export default function LocaleSettingsPage() {
                 <SelectItem value="24h">24-hour (15:30)</SelectItem>
               </SelectContent>
             </Select>
-          </div>
-          <div className="grid gap-2">
+          </Box>
+          <Box sx={{ display: 'grid', gap: 1 }}>
             <Label>Timezone</Label>
             <Select value={userPreference?.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone} onValueChange={(v) => updatePreference({ timezone: v })} disabled={isUpdating}>
               <SelectTrigger><SelectValue placeholder="Timezone" /></SelectTrigger>
@@ -116,9 +117,9 @@ export default function LocaleSettingsPage() {
                 <SelectItem value="Europe/London">Europe/London (GMT)</SelectItem>
               </SelectContent>
             </Select>
-          </div>
+          </Box>
         </CardContent>
       </Card>
-    </div>
+    </Box>
   );
 }

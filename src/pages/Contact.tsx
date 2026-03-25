@@ -4,6 +4,7 @@ import MailIcon from "@mui/icons-material/Mail";
 import PhoneIcon from "@mui/icons-material/Phone";
 import PlaceIcon from "@mui/icons-material/Place";
 import SendIcon from "@mui/icons-material/Send";
+import { Box } from "@mui/material";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -49,28 +50,28 @@ export default function Contact() {
     : "Get in touch with our team. We're here to help.";
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-background to-muted/20">
-      <div className="container mx-auto px-6 sm:px-4 py-10 sm:py-8 max-w-4xl">
+    <Box sx={{ minHeight: '100vh' }}>
+      <Box sx={{ maxWidth: '56rem', mx: 'auto', px: 3, py: 5 }}>
         <Button
           variant="ghost"
-          className="mb-10 sm:mb-6 touch-manipulation min-h-[56px] sm:min-h-[44px]"
+          sx={{ mb: 5, minHeight: '56px' }}
           asChild
         >
           <Link to="/">
-            <ArrowBackIcon className="mr-3 sm:mr-2 h-6 w-6 sm:h-4 sm:w-4" />
-            <span className="text-lg sm:text-base">Back to Home</span>
+            <ArrowBackIcon sx={{ mr: 1.5, height: '24px', width: '24px' }} />
+            <Box component="span" sx={{ fontSize: '1.125rem' }}>Back to Home</Box>
           </Link>
         </Button>
 
-        <div className="space-y-10 sm:space-y-8">
-          <div className="text-center space-y-5 sm:space-y-4">
-            <h1 className="text-4xl md:text-5xl font-bold mb-4">{pageTitle}</h1>
-            <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+          <Box sx={{ textAlign: 'center' }}>
+            <Box component="h1" sx={{ fontSize: '2.25rem', fontWeight: 700, mb: 2 }}>{pageTitle}</Box>
+            <Box component="p" sx={{ fontSize: '1.125rem', color: 'text.secondary', maxWidth: '42rem', mx: 'auto' }}>
               {pageDescription}
-            </p>
-          </div>
+            </Box>
+          </Box>
 
-        <div className="grid md:grid-cols-2 gap-8">
+        <Box sx={{ display: 'grid', gridTemplateColumns: { md: 'repeat(2, 1fr)' }, gap: 4 }}>
           <Card>
             <CardHeader>
               <CardTitle>Get in Touch</CardTitle>
@@ -79,31 +80,31 @@ export default function Contact() {
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="space-y-4">
-                <div className="flex items-start gap-3">
-                  <MailIcon className="h-5 w-5 text-primary mt-0.5" />
-                  <div>
-                    <p className="font-semibold">Email</p>
-                    <a href="mailto:support@schoolhub.africa" className="text-muted-foreground hover:text-foreground">
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1.5 }}>
+                  <MailIcon sx={{ color: 'primary.main', height: '20px', width: '20px', mt: 0.25 }} />
+                  <Box>
+                    <Box component="p" sx={{ fontWeight: 600 }}>Email</Box>
+                    <Box component="a" href="mailto:support@schoolhub.africa" sx={{ color: 'text.secondary' }}>
                       support@schoolhub.africa
-                    </a>
-                  </div>
-                </div>
-                <div className="flex items-start gap-3">
-                  <PhoneIcon className="h-5 w-5 text-primary mt-0.5" />
-                  <div>
-                    <p className="font-semibold">Phone</p>
-                    <p className="text-muted-foreground">+254 700 000 000</p>
-                  </div>
-                </div>
-                <div className="flex items-start gap-3">
-                  <PlaceIcon className="h-5 w-5 text-primary mt-0.5" />
-                  <div>
-                    <p className="font-semibold">Address</p>
-                    <p className="text-muted-foreground">Nairobi, Kenya</p>
-                  </div>
-                </div>
-              </div>
+                    </Box>
+                  </Box>
+                </Box>
+                <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1.5 }}>
+                  <PhoneIcon sx={{ color: 'primary.main', height: '20px', width: '20px', mt: 0.25 }} />
+                  <Box>
+                    <Box component="p" sx={{ fontWeight: 600 }}>Phone</Box>
+                    <Box component="p" sx={{ color: 'text.secondary' }}>+254 700 000 000</Box>
+                  </Box>
+                </Box>
+                <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1.5 }}>
+                  <PlaceIcon sx={{ color: 'primary.main', height: '20px', width: '20px', mt: 0.25 }} />
+                  <Box>
+                    <Box component="p" sx={{ fontWeight: 600 }}>Address</Box>
+                    <Box component="p" sx={{ color: 'text.secondary' }}>Nairobi, Kenya</Box>
+                  </Box>
+                </Box>
+              </Box>
             </CardContent>
           </Card>
 
@@ -115,8 +116,8 @@ export default function Contact() {
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <form onSubmit={handleSubmit} className="space-y-4">
-                <div>
+              <Box component="form" onSubmit={handleSubmit} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                <Box>
                   <Label htmlFor="name">Name *</Label>
                   <Input
                     id="name"
@@ -126,8 +127,8 @@ export default function Contact() {
                     onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                     placeholder="Your name"
                   />
-                </div>
-                <div>
+                </Box>
+                <Box>
                   <Label htmlFor="email">Email *</Label>
                   <Input
                     id="email"
@@ -137,8 +138,8 @@ export default function Contact() {
                     onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                     placeholder="your.email@example.com"
                   />
-                </div>
-                <div>
+                </Box>
+                <Box>
                   <Label htmlFor="subject">Subject *</Label>
                   <Input
                     id="subject"
@@ -148,8 +149,8 @@ export default function Contact() {
                     onChange={(e) => setFormData({ ...formData, subject: e.target.value })}
                     placeholder="What is this regarding?"
                   />
-                </div>
-                <div>
+                </Box>
+                <Box>
                   <Label htmlFor="message">Message *</Label>
                   <Textarea
                     id="message"
@@ -159,24 +160,23 @@ export default function Contact() {
                     placeholder="Tell us more..."
                     rows={5}
                   />
-                </div>
-                <Button type="submit" className="w-full" disabled={isSubmitting}>
+                </Box>
+                <Button type="submit" sx={{ width: '100%' }} disabled={isSubmitting}>
                   {isSubmitting ? (
                     <>Sending...</>
                   ) : (
                     <>
-                      <SendIcon className="mr-2 h-4 w-4" />
+                      <SendIcon sx={{ mr: 1, height: '16px', width: '16px' }} />
                       Send Message
                     </>
                   )}
                 </Button>
-              </form>
+              </Box>
             </CardContent>
           </Card>
-        </div>
-        </div>
-      </div>
-    </div>
+        </Box>
+        </Box>
+      </Box>
+    </Box>
   );
 }
-

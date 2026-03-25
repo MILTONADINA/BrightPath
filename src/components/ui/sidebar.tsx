@@ -11,7 +11,6 @@ import ListItemButton from "@mui/material/ListItemButton";
 import ListSubheader from "@mui/material/ListSubheader";
 import IconButton from "@mui/material/IconButton";
 import * as React from "react";
-import { cn } from "@/lib/utils";
 
 interface SidebarContextType {
   open: boolean;
@@ -48,7 +47,7 @@ export const SidebarProvider = ({ children, defaultOpen = true }: SidebarBasePro
 };
 
 export const Sidebar = ({ children, className, ...props }: SidebarBaseProps) => (
-  <Box component="aside" className={cn("sidebar", className)} {...props}>
+  <Box component="aside" className={className} {...props}>
     {children}
   </Box>
 );

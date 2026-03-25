@@ -1,4 +1,8 @@
-import { Injectable, BadRequestException } from '@nestjs/common';
+import {
+  Injectable,
+  BadRequestException,
+  NotFoundException,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 
@@ -61,18 +65,27 @@ export class ProgramsService {
       orderBy: {
         program_name: 'asc',
       },
+      take: 100,
     });
   }
 
-  findOne(id: string) {
-    return this.prisma.programs.findUnique({ where: { id } });
+  async findOne(id: string, tenantId: string) {
+    const program = await this.prisma.programs.findFirst({
+      where: { id, tenant_id: tenantId },
+    });
+    if (!program) {
+      throw new NotFoundException('Program not found');
+    }
+    return program;
   }
 
-  update(id: string, data: Prisma.programsUncheckedUpdateInput) {
+  async update(id: string, tenantId: string, data: Prisma.programsUncheckedUpdateInput) {
+    await this.findOne(id, tenantId);
     return this.prisma.programs.update({ where: { id }, data });
   }
 
-  remove(id: string) {
+  async remove(id: string, tenantId: string) {
+    await this.findOne(id, tenantId);
     return this.prisma.programs.delete({ where: { id } });
   }
 }

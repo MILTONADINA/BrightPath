@@ -1,4 +1,5 @@
 import { useState } from "react";
+import Box from "@mui/material/Box";
 import BlockIcon from "@mui/icons-material/Block";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useSearchParams } from "react-router-dom";
@@ -166,10 +167,10 @@ const SchoolsDirectory = () => {
       accessorKey: "name",
       header: "School Name",
       cell: ({ row }: { row: { original: SchoolDirectoryItem } }) => (
-        <div>
-          <p className="font-medium">{row.original.name}</p>
-          <p className="text-xs text-muted-foreground">{row.original.address || "No address"}</p>
-        </div>
+        <Box>
+          <Box component="p" sx={{ fontWeight: 500 }}>{row.original.name}</Box>
+          <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>{row.original.address || "No address"}</Box>
+        </Box>
       ),
     },
     {
@@ -187,7 +188,7 @@ const SchoolsDirectory = () => {
           <Button
             variant="link"
             size="sm"
-            className="h-auto p-0"
+            sx={{ height: 'auto', p: 0 }}
             onClick={() => navigate(`/owner/assign-principals?school=${row.original.id}`)}
           >
             Assign Principal
@@ -198,14 +199,14 @@ const SchoolsDirectory = () => {
       accessorKey: "student_count",
       header: "Students",
       cell: ({ row }: { row: { original: SchoolDirectoryItem } }) => (
-        <span className="font-medium">{row.original.student_count}</span>
+        <Box component="span" sx={{ fontWeight: 500 }}>{row.original.student_count}</Box>
       ),
     },
     {
       accessorKey: "staff_count",
       header: "Staff",
       cell: ({ row }: { row: { original: SchoolDirectoryItem } }) => (
-        <span className="font-medium">{row.original.staff_count}</span>
+        <Box component="span" sx={{ fontWeight: 500 }}>{row.original.staff_count}</Box>
       ),
     },
     {
@@ -219,12 +220,12 @@ const SchoolsDirectory = () => {
           >
             {status === "active" ? (
               <>
-                <CheckCircleIcon className="h-3 w-3 mr-1" />
+                <CheckCircleIcon sx={{ height: 12, width: 12, mr: 0.5 }} />
                 Active
               </>
             ) : status === "suspended" ? (
               <>
-                <ErrorIcon className="h-3 w-3 mr-1" />
+                <ErrorIcon sx={{ height: 12, width: 12, mr: 0.5 }} />
                 Suspended
               </>
             ) : (
@@ -238,76 +239,76 @@ const SchoolsDirectory = () => {
       id: "actions",
       header: "Actions",
       cell: ({ row }: { row: { original: SchoolDirectoryItem } }) => (
-        <div className="flex gap-2">
+        <Box sx={{ display: 'flex', gap: 1 }}>
           <Button
             variant="ghost"
             size="sm"
             onClick={() => openEditDialog(row.original)}
           >
-            <EditIcon className="h-4 w-4" />
+            <EditIcon sx={{ height: 16, width: 16 }} />
           </Button>
           {(row.original.status || "active") === "active" ? (
             <Button
               variant="ghost"
               size="sm"
               onClick={() => openSuspendDialog(row.original)}
-              className="text-destructive hover:text-destructive"
+              sx={{ color: 'error.main', '&:hover': { color: 'error.dark' } }}
             >
-              <BlockIcon className="h-4 w-4" />
+              <BlockIcon sx={{ height: 16, width: 16 }} />
             </Button>
           ) : (
             <Button
               variant="ghost"
               size="sm"
               onClick={() => openSuspendDialog(row.original)}
-              className="text-green-600 hover:text-green-700"
+              sx={{ color: 'success.main', '&:hover': { color: 'success.dark' } }}
             >
-              <CheckCircleIcon className="h-4 w-4" />
+              <CheckCircleIcon sx={{ height: 16, width: 16 }} />
             </Button>
           )}
-        </div>
+        </Box>
       ),
     },
   ];
 
   if (schoolsLoading) {
     return (
-      <div className="flex items-center justify-center min-h-screen">
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100vh' }}>
         <LoadingSpinner />
-      </div>
+      </Box>
     );
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold">Schools Directory</h1>
-          <p className="text-muted-foreground">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+        <Box>
+          <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Schools Directory</Box>
+          <Box component="p" sx={{ color: 'text.secondary' }}>
             Manage schools in your network
-          </p>
-        </div>
+          </Box>
+        </Box>
         <Button onClick={() => setIsAddDialogOpen(true)}>
-          <AddIcon className="mr-2 h-4 w-4" />
+          <AddIcon sx={{ mr: 1, height: 16, width: 16 }} />
           Add School
         </Button>
-      </div>
+      </Box>
 
       {/* Search */}
-      <div className="relative">
-        <SearchIcon className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+      <Box sx={{ position: 'relative' }}>
+        <SearchIcon sx={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', height: 16, width: 16, color: 'text.secondary' }} />
         <Input
           placeholder="Search schools..."
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
-          className="pl-10"
+          sx={{ pl: 5 }}
         />
-      </div>
+      </Box>
 
       {/* Schools Table */}
       {schoolsList && schoolsList.length > 0 ? (
         <Card>
-          <CardContent className="p-0">
+          <CardContent sx={{ p: 0 }}>
             <DataTable
               columns={schoolColumns}
               data={schoolsList}
@@ -317,15 +318,15 @@ const SchoolsDirectory = () => {
         </Card>
       ) : (
         <Card>
-          <CardContent className="py-12 text-center text-muted-foreground">
-            <SchoolIcon className="h-12 w-12 mx-auto mb-4 opacity-50" />
+          <CardContent sx={{ py: 6, textAlign: 'center', color: 'text.secondary' }}>
+            <SchoolIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.5 }} />
             <p>No schools in your network yet</p>
             <Button
               variant="outline"
-              className="mt-4"
+              sx={{ mt: 2 }}
               onClick={() => setIsAddDialogOpen(true)}
             >
-              <AddIcon className="h-4 w-4 mr-2" />
+              <AddIcon sx={{ height: 16, width: 16, mr: 1 }} />
               Add Your First School
             </Button>
           </CardContent>
@@ -341,8 +342,8 @@ const SchoolsDirectory = () => {
               Add a new school to your network
             </DialogDescription>
           </DialogHeader>
-          <div className="space-y-4">
-            <div>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <Box>
               <Label htmlFor="name">School Name *</Label>
               <Input
                 id="name"
@@ -350,8 +351,8 @@ const SchoolsDirectory = () => {
                 onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                 placeholder="Green Valley High School"
               />
-            </div>
-            <div>
+            </Box>
+            <Box>
               <Label htmlFor="address">Address</Label>
               <Textarea
                 id="address"
@@ -359,9 +360,9 @@ const SchoolsDirectory = () => {
                 onChange={(e) => setFormData({ ...formData, address: e.target.value })}
                 placeholder="123 Main Street, Nairobi"
               />
-            </div>
-            <div className="grid grid-cols-2 gap-4">
-              <div>
+            </Box>
+            <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 2 }}>
+              <Box>
                 <Label htmlFor="phone">Phone</Label>
                 <Input
                   id="phone"
@@ -369,8 +370,8 @@ const SchoolsDirectory = () => {
                   onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
                   placeholder="+254 700 000 000"
                 />
-              </div>
-              <div>
+              </Box>
+              <Box>
                 <Label htmlFor="email">Email</Label>
                 <Input
                   id="email"
@@ -379,9 +380,9 @@ const SchoolsDirectory = () => {
                   onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                   placeholder="info@school.edu"
                 />
-              </div>
-            </div>
-            <div>
+              </Box>
+            </Box>
+            <Box>
               <Label htmlFor="school_type">School Type *</Label>
               <Select
                 value={formData.school_type}
@@ -397,8 +398,8 @@ const SchoolsDirectory = () => {
                   <SelectItem value="university">University</SelectItem>
                 </SelectContent>
               </Select>
-            </div>
-          </div>
+            </Box>
+          </Box>
           <DialogFooter>
             <Button variant="outline" onClick={() => setIsAddDialogOpen(false)}>
               Cancel
@@ -422,33 +423,33 @@ const SchoolsDirectory = () => {
               Update school information
             </DialogDescription>
           </DialogHeader>
-          <div className="space-y-4">
-            <div>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <Box>
               <Label htmlFor="edit-name">School Name *</Label>
               <Input
                 id="edit-name"
                 value={formData.name}
                 onChange={(e) => setFormData({ ...formData, name: e.target.value })}
               />
-            </div>
-            <div>
+            </Box>
+            <Box>
               <Label htmlFor="edit-address">Address</Label>
               <Textarea
                 id="edit-address"
                 value={formData.address}
                 onChange={(e) => setFormData({ ...formData, address: e.target.value })}
               />
-            </div>
-            <div className="grid grid-cols-2 gap-4">
-              <div>
+            </Box>
+            <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 2 }}>
+              <Box>
                 <Label htmlFor="edit-phone">Phone</Label>
                 <Input
                   id="edit-phone"
                   value={formData.phone}
                   onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
                 />
-              </div>
-              <div>
+              </Box>
+              <Box>
                 <Label htmlFor="edit-email">Email</Label>
                 <Input
                   id="edit-email"
@@ -456,9 +457,9 @@ const SchoolsDirectory = () => {
                   value={formData.email}
                   onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                 />
-              </div>
-            </div>
-            <div>
+              </Box>
+            </Box>
+            <Box>
               <Label htmlFor="edit-school_type">School Type *</Label>
               <Select
                 value={formData.school_type}
@@ -474,8 +475,8 @@ const SchoolsDirectory = () => {
                   <SelectItem value="university">University</SelectItem>
                 </SelectContent>
               </Select>
-            </div>
-          </div>
+            </Box>
+          </Box>
           <DialogFooter>
             <Button variant="outline" onClick={() => setIsEditDialogOpen(false)}>
               Cancel
@@ -521,7 +522,7 @@ const SchoolsDirectory = () => {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </Box>
   );
 };
 

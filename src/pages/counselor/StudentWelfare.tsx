@@ -14,6 +14,7 @@ import { Badge } from "@/components/ui/badge";
 import { useWelfareRecords, useCreateWelfareRecord, useUpdateWelfareStatus } from "@/hooks/useCounseling";
 import { useStudents } from "@/hooks/useStudents";
 import { format } from "date-fns";
+import Box from "@mui/material/Box";
 
 type WelfareCategory = 'mental_health' | 'family' | 'financial' | 'social' | 'health' | 'other';
 type WelfareSeverity = 'low' | 'medium' | 'high' | 'critical';
@@ -85,24 +86,24 @@ export default function StudentWelfare() {
     });
 
     return (
-        <div className="space-y-6">
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
             <PageHeader
                 title="Student Welfare"
                 description="Confidential case management and monitoring"
             />
 
             <Card>
-                <CardHeader className="flex flex-row items-center justify-between">
+                <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
                     <div>
                         <CardTitle>Case Files</CardTitle>
-                        <CardDescription className="flex items-center gap-1 mt-1 text-xs">
-                            <SecurityIcon className="h-3 w-3" /> Confidential Access Only
+                        <CardDescription sx={{ display: 'flex', alignItems: 'center', gap: 0.5, mt: 0.5, fontSize: '0.75rem' }}>
+                            <SecurityIcon sx={{ height: 12, width: 12 }} /> Confidential Access Only
                         </CardDescription>
                     </div>
                     <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
                         <DialogTrigger asChild>
                             <Button variant="destructive">
-                                <WarningIcon className="h-4 w-4 mr-2" />
+                                <WarningIcon sx={{ height: 16, width: 16, mr: 1 }} />
                                 Report Concern
                             </Button>
                         </DialogTrigger>
@@ -110,11 +111,11 @@ export default function StudentWelfare() {
                             <DialogHeader>
                                 <DialogTitle>Report Welfare Concern</DialogTitle>
                             </DialogHeader>
-                            <div className="grid gap-4 py-4">
-                                <div className="grid gap-2">
+                            <Box sx={{ display: 'grid', gap: 2, py: 2 }}>
+                                <Box sx={{ display: 'grid', gap: 1 }}>
                                     <Label>Student</Label>
                                     <select
-                                        className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                                        sx={{ display: 'flex', height: 40, width: '100%', borderRadius: 1, border: 1, borderColor: 'divider', bgcolor: 'background.default', px: 1.5, py: 1, fontSize: '0.875rem' }}
                                         onChange={(e) => setNewCase({ ...newCase, studentId: e.target.value })}
                                         value={newCase.studentId}
                                     >
@@ -123,12 +124,12 @@ export default function StudentWelfare() {
                                             <option key={s.id} value={s.id}>{s.first_name} {s.last_name}</option>
                                         ))}
                                     </select>
-                                </div>
-                                <div className="grid grid-cols-2 gap-4">
-                                    <div className="grid gap-2">
+                                </Box>
+                                <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
+                                    <Box sx={{ display: 'grid', gap: 1 }}>
                                         <Label>Category</Label>
                                         <select
-                                            className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                                            sx={{ display: 'flex', height: 40, width: '100%', borderRadius: 1, border: 1, borderColor: 'divider', bgcolor: 'background.default', px: 1.5, py: 1, fontSize: '0.875rem' }}
                                             onChange={(e) => setNewCase({ ...newCase, category: e.target.value as WelfareCategory })}
                                             value={newCase.category}
                                         >
@@ -139,11 +140,11 @@ export default function StudentWelfare() {
                                             <option value="health">Health Issue</option>
                                             <option value="other">Other</option>
                                         </select>
-                                    </div>
-                                    <div className="grid gap-2">
+                                    </Box>
+                                    <Box sx={{ display: 'grid', gap: 1 }}>
                                         <Label>Severity</Label>
                                         <select
-                                            className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                                            sx={{ display: 'flex', height: 40, width: '100%', borderRadius: 1, border: 1, borderColor: 'divider', bgcolor: 'background.default', px: 1.5, py: 1, fontSize: '0.875rem' }}
                                             onChange={(e) => setNewCase({ ...newCase, severity: e.target.value as WelfareSeverity })}
                                             value={newCase.severity}
                                         >
@@ -152,39 +153,39 @@ export default function StudentWelfare() {
                                             <option value="high">High (Urgent)</option>
                                             <option value="critical">Critical (Immediate)</option>
                                         </select>
-                                    </div>
-                                </div>
-                                <div className="grid gap-2">
+                                    </Box>
+                                </Box>
+                                <Box sx={{ display: 'grid', gap: 1 }}>
                                     <Label>Reported By</Label>
                                     <Input
                                         placeholder="Staff name (optional)"
                                         onChange={(e) => setNewCase({ ...newCase, reportedBy: e.target.value })}
                                         value={newCase.reportedBy}
                                     />
-                                </div>
-                                <div className="grid gap-2">
+                                </Box>
+                                <Box sx={{ display: 'grid', gap: 1 }}>
                                     <Label>Details</Label>
                                     <Textarea
                                         placeholder="Describe the situation..."
                                         onChange={(e) => setNewCase({ ...newCase, description: e.target.value })}
                                         value={newCase.description}
                                     />
-                                </div>
-                                <Button onClick={handleCreate} variant="destructive" className="w-full mt-2">Submit Report</Button>
-                            </div>
+                                </Box>
+                                <Button onClick={handleCreate} variant="destructive" sx={{ width: '100%', mt: 1 }}>Submit Report</Button>
+                            </Box>
                         </DialogContent>
                     </Dialog>
                 </CardHeader>
                 <CardContent>
-                    <div className="mb-4 relative">
-                        <SearchIcon className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                    <Box sx={{ mb: 2, position: 'relative' }}>
+                        <SearchIcon sx={{ position: 'absolute', left: 12, top: 12, height: 16, width: 16, color: 'text.secondary' }} />
                         <Input
                             placeholder="Search cases..."
-                            className="pl-10"
+                            sx={{ pl: 5 }}
                             value={searchTerm}
                             onChange={(e) => setSearchTerm(e.target.value)}
                         />
-                    </div>
+                    </Box>
 
                     <Table>
                         <TableHeader>
@@ -200,11 +201,11 @@ export default function StudentWelfare() {
                         <TableBody>
                             {filteredRecords.map(record => (
                                 <TableRow key={record.id}>
-                                    <TableCell className="text-sm text-muted-foreground">
+                                    <TableCell sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                                         {format(new Date(record.reported_at), "MMM d, yyyy")}
                                     </TableCell>
-                                    <TableCell className="font-medium">{getStudentName(record)}</TableCell>
-                                    <TableCell className="capitalize">{record.category.replace("_", " ")}</TableCell>
+                                    <TableCell sx={{ fontWeight: 500 }}>{getStudentName(record)}</TableCell>
+                                    <TableCell sx={{ textTransform: 'capitalize' }}>{record.category.replace("_", " ")}</TableCell>
                                     <TableCell>
                                         <Badge variant={getSeverityColor(record.severity) as 'default' | 'destructive' | 'secondary' | 'outline'}>
                                             {record.severity}
@@ -222,7 +223,7 @@ export default function StudentWelfare() {
                             ))}
                             {filteredRecords.length === 0 && (
                                 <TableRow>
-                                    <TableCell colSpan={6} className="text-center py-4 text-muted-foreground">
+                                    <TableCell colSpan={6} sx={{ textAlign: 'center', py: 2, color: 'text.secondary' }}>
                                         No welfare records found.
                                     </TableCell>
                                 </TableRow>
@@ -231,6 +232,6 @@ export default function StudentWelfare() {
                     </Table>
                 </CardContent>
             </Card>
-        </div>
+        </Box>
     );
 }

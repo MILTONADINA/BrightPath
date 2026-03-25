@@ -3,6 +3,7 @@ import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContai
 import { getChartColor } from "@/lib/chart-colors";
 import { useQuery } from "@tanstack/react-query";
 import { fetchUsageHistory } from "@/lib/api/owner";
+import { Box } from "@mui/material";
 
 export function UsageHistoryChart({ organizationId }: { organizationId: string }) {
   const { data: historyData, isLoading } = useQuery({
@@ -27,14 +28,13 @@ export function UsageHistoryChart({ organizationId }: { organizationId: string }
           <CardTitle>Usage Trends</CardTitle>
           <CardDescription>Historical usage over the last 6 months</CardDescription>
         </CardHeader>
-        <CardContent className="h-[300px] flex items-center justify-center">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
+        <CardContent sx={{ height: '300px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <Box sx={{ animation: 'spin 1s linear infinite', borderRadius: '50%', height: 32, width: 32, borderBottom: 2, borderColor: 'primary.main' }} />
         </CardContent>
       </Card>
     );
   }
 
-  // Fallback if no data yet (empty chart is better than mock data in production)
   const chartData = historyData?.length ? historyData : [];
 
   return (

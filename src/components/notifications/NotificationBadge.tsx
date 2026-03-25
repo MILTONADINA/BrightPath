@@ -1,4 +1,4 @@
-import { useState } from "react";
+import React, { useState } from "react";
 import NotificationsIcon from "@mui/icons-material/Notifications";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -9,8 +9,8 @@ import {
 } from "@/components/ui/popover";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { formatDistanceToNow } from "date-fns";
-import { cn } from "@/lib/utils";
 import { useNotifications, useUnreadNotificationsCount, useMarkNotificationAsRead, useMarkAllNotificationsAsRead } from "@/hooks/useNotifications";
+import { Box } from "@mui/material";
 
 interface NotificationDisplay {
   id: string;
@@ -22,7 +22,7 @@ interface NotificationDisplay {
   created_at: string;
 }
 
-export function NotificationBadge() {
+export const NotificationBadge = React.memo(function NotificationBadge() {
   const [open, setOpen] = useState(false);
   const { data: notifications = [], isLoading } = useNotifications(20);
   const { data: unreadCount = 0 } = useUnreadNotificationsCount();
@@ -59,92 +59,95 @@ export function NotificationBadge() {
   const getPriorityColor = (priority: string) => {
     switch (priority) {
       case "high":
-        return "text-destructive";
+        return "error.main";
       case "normal":
-        return "text-primary";
+        return "primary.main";
       case "low":
-        return "text-muted-foreground";
+        return "text.secondary";
       default:
-        return "text-muted-foreground";
+        return "text.secondary";
     }
   };
 
   const getTypeIcon = () => {
-    return <NotificationsIcon className="h-4 w-4" />;
+    return <NotificationsIcon sx={{ height: 16, width: 16 }} />;
   };
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <Button variant="ghost" size="icon" className="relative" aria-label={`Notifications${unreadCount > 0 ? ` (${unreadCount} unread)` : ''}`}>
-          <NotificationsIcon className="h-5 w-5" aria-hidden="true" />
+        <Button variant="ghost" size="icon" sx={{ position: 'relative' }} aria-label={`Notifications${unreadCount > 0 ? ` (${unreadCount} unread)` : ''}`}>
+          <NotificationsIcon sx={{ height: 20, width: 20 }} aria-hidden="true" />
           {unreadCount > 0 && (
             <Badge
               variant="destructive"
-              className="absolute -top-1 -right-1 h-5 w-5 flex items-center justify-center p-0 text-xs"
+              sx={{ position: 'absolute', top: -4, right: -4, height: 20, width: 20, display: 'flex', alignItems: 'center', justifyContent: 'center', p: 0, fontSize: '0.75rem' }}
             >
               {unreadCount > 9 ? "9+" : unreadCount}
             </Badge>
           )}
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="w-80 p-0" align="end">
-        <div className="flex items-center justify-between p-4 border-b">
-          <h3 className="font-semibold">Notifications</h3>
+      <PopoverContent sx={{ width: 320, p: 0 }} align="end">
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 2, borderBottom: 1, borderColor: 'divider' }}>
+          <Box component="h3" sx={{ fontWeight: 600 }}>Notifications</Box>
           {unreadCount > 0 && (
             <Button variant="ghost" size="sm" onClick={() => markAllAsRead()}>
               Mark all read
             </Button>
           )}
-        </div>
-        <ScrollArea className="h-[400px]">
+        </Box>
+        <ScrollArea sx={{ height: '400px' }}>
           {isLoading ? (
-            <div className="p-4 text-center text-muted-foreground">
+            <Box sx={{ p: 2, textAlign: 'center', color: 'text.secondary' }}>
               Loading notifications...
-            </div>
+            </Box>
           ) : displayNotifications.length === 0 ? (
-            <div className="p-4 text-center text-muted-foreground">
+            <Box sx={{ p: 2, textAlign: 'center', color: 'text.secondary' }}>
               No notifications
-            </div>
+            </Box>
           ) : (
-            <div className="divide-y">
+            <Box sx={{ '& > *:not(:last-child)': { borderBottom: 1, borderColor: 'divider' } }}>
               {displayNotifications.map((notification) => (
-                <div
+                <Box
                   key={notification.id}
-                  className={cn(
-                    "p-4 hover:bg-muted/50 cursor-pointer transition-colors",
-                    !notification.read && "bg-muted/30"
-                  )}
+                  sx={{
+                    p: 2,
+                    '&:hover': { bgcolor: 'action.hover' },
+                    cursor: 'pointer',
+                    transition: 'background-color 0.2s',
+                    bgcolor: !notification.read ? 'action.selected' : 'transparent',
+                  }}
                   onClick={() => {
                     markAsRead(notification.id);
                     setOpen(false);
                   }}
                 >
-                  <div className="flex items-start gap-3">
-                    <div className={getPriorityColor(notification.priority)}>
+                  <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1.5 }}>
+                    <Box sx={{ color: getPriorityColor(notification.priority) }}>
                       {getTypeIcon()}
-                    </div>
-                    <div className="flex-1 space-y-1">
-                      <p className="font-medium text-sm">{notification.title}</p>
-                      <p className="text-sm text-muted-foreground">
+                    </Box>
+                    <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 0.5 }}>
+                      <Box component="p" sx={{ fontWeight: 500, fontSize: '0.875rem' }}>{notification.title}</Box>
+                      <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                         {notification.message}
-                      </p>
-                      <p className="text-xs text-muted-foreground">
+                      </Box>
+                      <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                         {formatDistanceToNow(new Date(notification.created_at), {
                           addSuffix: true,
                         })}
-                      </p>
-                    </div>
+                      </Box>
+                    </Box>
                     {!notification.read && (
-                      <div className="h-2 w-2 rounded-full bg-primary" />
+                      <Box sx={{ height: 8, width: 8, borderRadius: '50%', bgcolor: 'primary.main' }} />
                     )}
-                  </div>
-                </div>
+                  </Box>
+                </Box>
               ))}
-            </div>
+            </Box>
           )}
         </ScrollArea>
       </PopoverContent>
     </Popover>
   );
-}
+});

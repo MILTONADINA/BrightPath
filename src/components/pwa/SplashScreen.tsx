@@ -5,6 +5,7 @@
  */
 
 import { useEffect, useState } from "react";
+import Box from "@mui/material/Box";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/contexts/AuthContext";
 import { backendApi } from "@/lib/api/backendApi";
@@ -36,25 +37,25 @@ export function SplashScreen() {
   if (!show) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-background">
-      <div className="flex flex-col items-center gap-4">
+    <Box sx={{ position: 'fixed', inset: 0, zIndex: 50, display: 'flex', alignItems: 'center', justifyContent: 'center', bgcolor: 'background.default' }}>
+      <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2 }}>
         {school?.logo_url ? (
-          <img
+          <Box
+            component="img"
             src={school.logo_url}
             alt={school.name || "School Logo"}
-            className="h-24 w-24 object-contain"
+            sx={{ height: 96, width: 96, objectFit: 'contain' }}
           />
         ) : (
-          <div className="flex h-24 w-24 items-center justify-center rounded-full bg-primary">
-            <SchoolIcon className="h-12 w-12 text-primary-foreground" />
-          </div>
+          <Box sx={{ display: 'flex', height: 96, width: 96, alignItems: 'center', justifyContent: 'center', borderRadius: '50%', bgcolor: 'primary.main' }}>
+            <SchoolIcon sx={{ height: 48, width: 48, color: 'primary.contrastText' }} />
+          </Box>
         )}
-        <div className="text-center">
-          <h1 className="text-2xl font-bold">{school?.name || "SchoolHub"}</h1>
-          <p className="text-sm text-muted-foreground">Loading...</p>
-        </div>
-      </div>
-    </div>
+        <Box sx={{ textAlign: 'center' }}>
+          <Box component="h1" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{school?.name || "SchoolHub"}</Box>
+          <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Loading...</Box>
+        </Box>
+      </Box>
+    </Box>
   );
 }
-

@@ -1,5 +1,5 @@
 import { ReactNode } from "react";
-import { cn } from "@/lib/utils";
+import { Box, Typography } from "@mui/material";
 
 interface ResponsiveTableProps {
   children: ReactNode;
@@ -14,24 +14,49 @@ interface ResponsiveTableProps {
  */
 export function ResponsiveTable({ children, className }: ResponsiveTableProps) {
   return (
-    <div className={cn("relative w-full", className)}>
+    <Box className={className} sx={{ position: "relative", width: "100%" }}>
       {/* Scroll indicator shadows */}
-      <div className="absolute inset-0 pointer-events-none">
-        <div className="absolute inset-y-0 left-0 w-4 bg-gradient-to-r from-background to-transparent z-10 md:hidden" />
-        <div className="absolute inset-y-0 right-0 w-4 bg-gradient-to-l from-background to-transparent z-10 md:hidden" />
-      </div>
-      
+      <Box sx={{ position: "absolute", inset: 0, pointerEvents: "none" }}>
+        <Box
+          sx={{
+            position: "absolute",
+            left: 0,
+            top: 0,
+            bottom: 0,
+            width: 16,
+            zIndex: 10,
+            display: { xs: "block", md: "none" },
+            background: "linear-gradient(to right, var(--background, #fff), transparent)",
+          }}
+        />
+        <Box
+          sx={{
+            position: "absolute",
+            right: 0,
+            top: 0,
+            bottom: 0,
+            width: 16,
+            zIndex: 10,
+            display: { xs: "block", md: "none" },
+            background: "linear-gradient(to left, var(--background, #fff), transparent)",
+          }}
+        />
+      </Box>
+
       {/* Scrollable container */}
-      <div className="overflow-x-auto -mx-2 px-2 sm:-mx-4 sm:px-4 md:mx-0 md:px-0">
-        <div className="min-w-full inline-block align-middle">
+      <Box sx={{ overflowX: "auto", mx: { xs: -1, sm: -2, md: 0 }, px: { md: 0 } }}>
+        <Box sx={{ display: "inline-block", minWidth: "100%", verticalAlign: "middle" }}>
           {children}
-        </div>
-      </div>
-      
+        </Box>
+      </Box>
+
       {/* Mobile scroll hint */}
-      <p className="text-xs text-muted-foreground mt-2 md:hidden text-center">
-        ← Scroll horizontally to see more →
-      </p>
-    </div>
+      <Typography
+        variant="caption"
+        sx={{ color: "text.secondary", mt: 0.5, display: { xs: "block", md: "none" }, textAlign: "center" }}
+      >
+        Scroll horizontally to see more
+      </Typography>
+    </Box>
   );
 }

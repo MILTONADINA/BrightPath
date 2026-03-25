@@ -12,6 +12,7 @@ import StorageIcon from "@mui/icons-material/Storage";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { formatDistanceToNow } from "date-fns";
+import { Box } from "@mui/material";
 
 interface OfflinePackCardProps {
   pack: {
@@ -37,63 +38,63 @@ export function OfflinePackCard({ pack, onDownload, isDownloading }: OfflinePack
   return (
     <Card>
       <CardHeader>
-        <div className="flex items-start justify-between">
-          <div className="flex-1">
-            <CardTitle className="text-lg">{pack.name}</CardTitle>
+        <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between' }}>
+          <Box sx={{ flex: 1 }}>
+            <CardTitle sx={{ fontSize: '1.125rem' }}>{pack.name}</CardTitle>
             {pack.description && (
-              <CardDescription className="mt-1">{pack.description}</CardDescription>
+              <CardDescription sx={{ mt: 0.5 }}>{pack.description}</CardDescription>
             )}
-          </div>
+          </Box>
           <Badge variant="secondary">
-            <DownloadIcon className="mr-1 h-3 w-3" />
+            <DownloadIcon sx={{ mr: 0.5, height: 12, width: 12 }} />
             {pack.download_count}
           </Badge>
-        </div>
+        </Box>
       </CardHeader>
-      <CardContent className="space-y-4">
-        <div className="grid grid-cols-2 gap-4 text-sm">
-          <div className="flex items-center gap-2">
-            <DescriptionIcon className="h-4 w-4 text-muted-foreground" />
-            <span className="text-muted-foreground">
+      <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+        <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 2, fontSize: '0.875rem' }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <DescriptionIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
+            <Box component="span" sx={{ color: 'text.secondary' }}>
               {pack.file_count} {pack.file_count === 1 ? 'file' : 'files'}
-            </span>
-          </div>
-          <div className="flex items-center gap-2">
-            <StorageIcon className="h-4 w-4 text-muted-foreground" />
-            <span className="text-muted-foreground">{formatBytes(pack.size_bytes)}</span>
-          </div>
-        </div>
+            </Box>
+          </Box>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <StorageIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
+            <Box component="span" sx={{ color: 'text.secondary' }}>{formatBytes(pack.size_bytes)}</Box>
+          </Box>
+        </Box>
 
         {pack.published_at && (
-          <div className="flex items-center gap-2 text-xs text-muted-foreground">
-            <CalendarTodayIcon className="h-3 w-3" />
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, fontSize: '0.75rem', color: 'text.secondary' }}>
+            <CalendarTodayIcon sx={{ height: 12, width: 12 }} />
             <span>
               Published {formatDistanceToNow(new Date(pack.published_at), { addSuffix: true })}
             </span>
-          </div>
+          </Box>
         )}
 
         <Button
           onClick={() => onDownload(pack.id)}
           disabled={isDownloading}
-          className="w-full"
+          sx={{ width: '100%' }}
         >
           {isDownloading ? (
             <>
-              <CircularProgress className="mr-2 h-4 w-4 animate-spin" />
+              <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />
               Downloading...
             </>
           ) : (
             <>
-              <DownloadIcon className="mr-2 h-4 w-4" />
+              <DownloadIcon sx={{ mr: 1, height: 16, width: 16 }} />
               Download Pack
             </>
           )}
         </Button>
 
-        <p className="text-xs text-muted-foreground text-center">
+        <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', textAlign: 'center' }}>
           Works offline • No internet required after download
-        </p>
+        </Box>
       </CardContent>
     </Card>
   );

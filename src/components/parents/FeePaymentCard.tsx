@@ -1,4 +1,5 @@
 import { useState } from "react";
+import Box from "@mui/material/Box";
 import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
 import CreditCardIcon from "@mui/icons-material/CreditCard";
 import DownloadIcon from "@mui/icons-material/Download";
@@ -33,7 +34,7 @@ export function FeePaymentCard({ studentId }: FeePaymentCardProps) {
   if (isLoading) {
     return (
       <Card>
-        <CardContent className="p-8 text-center text-muted-foreground">
+        <CardContent sx={{ p: 4, textAlign: 'center', color: 'text.secondary' }}>
           Loading fee details...
         </CardContent>
       </Card>
@@ -44,54 +45,54 @@ export function FeePaymentCard({ studentId }: FeePaymentCardProps) {
     <>
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <AttachMoneyIcon className="h-5 w-5" />
+          <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <AttachMoneyIcon sx={{ height: 20, width: 20 }} />
             Fee Payments
           </CardTitle>
         </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="flex items-center justify-between p-4 bg-muted rounded-lg">
-            <div>
-              <p className="text-sm text-muted-foreground">Total Outstanding</p>
-              <p className="text-2xl font-bold">{formatCurrency(totalBalance)}</p>
-            </div>
-            <Button 
+        <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 2, bgcolor: 'action.hover', borderRadius: 2 }}>
+            <Box>
+              <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Total Outstanding</Box>
+              <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{formatCurrency(totalBalance)}</Box>
+            </Box>
+            <Button
               onClick={() => setShowPaymentDialog(true)}
               disabled={totalBalance <= 0}
             >
-              <CreditCardIcon className="mr-2 h-4 w-4" />
+              <CreditCardIcon sx={{ mr: 1, height: 16, width: 16 }} />
               Make Payment
             </Button>
-          </div>
+          </Box>
 
-          <div className="space-y-3">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
             {invoices.length === 0 ? (
-              <div className="text-center py-4 text-muted-foreground text-sm">
+              <Box sx={{ textAlign: 'center', py: 2, color: 'text.secondary', fontSize: '0.875rem' }}>
                 No invoices found
-              </div>
+              </Box>
             ) : (
               invoices.map((invoice) => (
-                <div key={invoice.id} className="flex items-center justify-between p-3 border rounded-lg">
-                  <div className="space-y-1">
-                    <div className="flex items-center gap-2">
-                      <p className="font-medium">{invoice.invoice_number}</p>
+                <Box key={invoice.id} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 1.5, border: 1, borderColor: 'divider', borderRadius: 2 }}>
+                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                      <Box component="p" sx={{ fontWeight: 500 }}>{invoice.invoice_number}</Box>
                       <Badge variant={invoice.status === "paid" ? "default" : "secondary"}>
                         {invoice.status}
                       </Badge>
-                    </div>
-                    <p className="text-sm text-muted-foreground">Due: {new Date(invoice.due_date).toLocaleDateString()}</p>
-                    <p className="text-sm">
-                      Balance: <span className="font-bold">{formatCurrency(invoice.balance)}</span>
-                    </p>
-                  </div>
+                    </Box>
+                    <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Due: {new Date(invoice.due_date).toLocaleDateString()}</Box>
+                    <Box component="p" sx={{ fontSize: '0.875rem' }}>
+                      Balance: <Box component="span" sx={{ fontWeight: 700 }}>{formatCurrency(invoice.balance)}</Box>
+                    </Box>
+                  </Box>
                   <Button variant="outline" size="sm">
-                    <DownloadIcon className="mr-2 h-4 w-4" />
+                    <DownloadIcon sx={{ mr: 1, height: 16, width: 16 }} />
                     Download
                   </Button>
-                </div>
+                </Box>
               ))
             )}
-          </div>
+          </Box>
         </CardContent>
       </Card>
 

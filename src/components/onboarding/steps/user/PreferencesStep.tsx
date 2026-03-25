@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import type { OnboardingStepProps } from "@/types/onboarding";
+import { Box } from "@mui/material";
 
 const preferencesSchema = z.object({
   emailNotifications: z.boolean(),
@@ -85,7 +86,7 @@ export function PreferencesStep({ onNext, onSkip }: OnboardingStepProps) {
   };
 
   return (
-    <Card className="max-w-2xl mx-auto">
+    <Card sx={{ maxWidth: '2xl', mx: 'auto' }}>
       <CardHeader>
         <CardTitle>Notification Preferences</CardTitle>
         <CardDescription>
@@ -93,135 +94,135 @@ export function PreferencesStep({ onNext, onSkip }: OnboardingStepProps) {
         </CardDescription>
       </CardHeader>
       <CardContent>
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+        <Box component="form" onSubmit={handleSubmit(onSubmit)} sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
           <Card>
             <CardHeader>
-              <CardTitle className="text-base">Notification Channels</CardTitle>
+              <CardTitle sx={{ fontSize: '1rem' }}>Notification Channels</CardTitle>
             </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="flex items-center justify-between">
+            <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                 <Label htmlFor="email">Email Notifications</Label>
                 <Switch
                   id="email"
                   checked={prefs.emailNotifications}
                   onCheckedChange={(checked) => setValue("emailNotifications", checked)}
                 />
-              </div>
+              </Box>
 
-              <div className="flex items-center justify-between">
+              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                 <Label htmlFor="sms">SMS Notifications</Label>
                 <Switch
                   id="sms"
                   checked={prefs.smsNotifications}
                   onCheckedChange={(checked) => setValue("smsNotifications", checked)}
                 />
-              </div>
+              </Box>
 
-              <div className="flex items-center justify-between">
+              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                 <Label htmlFor="whatsapp">WhatsApp Notifications</Label>
                 <Switch
                   id="whatsapp"
                   checked={prefs.whatsappNotifications}
                   onCheckedChange={(checked) => setValue("whatsappNotifications", checked)}
                 />
-              </div>
+              </Box>
 
-              <div className="flex items-center justify-between">
+              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                 <Label htmlFor="push">Push Notifications</Label>
                 <Switch
                   id="push"
                   checked={prefs.pushNotifications}
                   onCheckedChange={(checked) => setValue("pushNotifications", checked)}
                 />
-              </div>
+              </Box>
             </CardContent>
           </Card>
 
           <Card>
             <CardHeader>
-              <CardTitle className="text-base">What to Notify About</CardTitle>
+              <CardTitle sx={{ fontSize: '1rem' }}>What to Notify About</CardTitle>
             </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="flex items-center justify-between">
-                <div className="space-y-0.5">
+            <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25 }}>
                   <Label htmlFor="grades">Grade Updates</Label>
-                  <p className="text-sm text-muted-foreground">
+                  <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                     When new grades are published
-                  </p>
-                </div>
+                  </Box>
+                </Box>
                 <Switch
                   id="grades"
                   checked={prefs.gradesNotifications}
                   onCheckedChange={(checked) => setValue("gradesNotifications", checked)}
                 />
-              </div>
+              </Box>
 
-              <div className="flex items-center justify-between">
-                <div className="space-y-0.5">
+              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25 }}>
                   <Label htmlFor="attendance">Attendance Alerts</Label>
-                  <p className="text-sm text-muted-foreground">
+                  <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                     Absences and late arrivals
-                  </p>
-                </div>
+                  </Box>
+                </Box>
                 <Switch
                   id="attendance"
                   checked={prefs.attendanceNotifications}
                   onCheckedChange={(checked) => setValue("attendanceNotifications", checked)}
                 />
-              </div>
+              </Box>
 
-              <div className="flex items-center justify-between">
-                <div className="space-y-0.5">
+              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25 }}>
                   <Label htmlFor="fees">Fee Reminders</Label>
-                  <p className="text-sm text-muted-foreground">
+                  <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                     Payment due dates and receipts
-                  </p>
-                </div>
+                  </Box>
+                </Box>
                 <Switch
                   id="fees"
                   checked={prefs.feeNotifications}
                   onCheckedChange={(checked) => setValue("feeNotifications", checked)}
                 />
-              </div>
+              </Box>
             </CardContent>
           </Card>
 
           <Card>
             <CardHeader>
-              <CardTitle className="text-base">Accessibility</CardTitle>
+              <CardTitle sx={{ fontSize: '1rem' }}>Accessibility</CardTitle>
             </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="flex items-center justify-between">
-                <div className="space-y-0.5">
+            <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25 }}>
                   <Label htmlFor="quietHours">Quiet Hours</Label>
-                  <p className="text-sm text-muted-foreground">
+                  <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                     No notifications from 10 PM to 7 AM
-                  </p>
-                </div>
+                  </Box>
+                </Box>
                 <Switch
                   id="quietHours"
                   checked={prefs.quietHoursEnabled}
                   onCheckedChange={(checked) => setValue("quietHoursEnabled", checked)}
                 />
-              </div>
+              </Box>
 
-              <div className="flex items-center justify-between">
-                <div className="space-y-0.5">
+              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25 }}>
                   <Label htmlFor="reducedMotion">Reduced Motion</Label>
-                  <p className="text-sm text-muted-foreground">
+                  <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                     Minimize animations and transitions
-                  </p>
-                </div>
+                  </Box>
+                </Box>
                 <Switch
                   id="reducedMotion"
                   checked={prefs.reducedMotion}
                   onCheckedChange={(checked) => setValue("reducedMotion", checked)}
                 />
-              </div>
+              </Box>
             </CardContent>
           </Card>
 
-          <div className="flex gap-2 justify-end">
+          <Box sx={{ display: 'flex', gap: 1, justifyContent: 'flex-end' }}>
             {onSkip && (
               <Button
                 type="button"
@@ -232,11 +233,11 @@ export function PreferencesStep({ onNext, onSkip }: OnboardingStepProps) {
               </Button>
             )}
             <Button type="submit" disabled={isSaving}>
-              {isSaving && <CircularProgress className="mr-2 h-4 w-4 animate-spin" />}
+              {isSaving && <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />}
               Save & Continue
             </Button>
-          </div>
-        </form>
+          </Box>
+        </Box>
       </CardContent>
     </Card>
   );

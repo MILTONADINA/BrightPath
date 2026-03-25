@@ -53,6 +53,7 @@ interface InviteUserDialogProps {
 }
 
 import { useAuth } from "@/contexts/AuthContext";
+import { Box } from "@mui/material";
 
 export function InviteUserDialog({ open, onOpenChange, onSuccess }: InviteUserDialogProps) {
   const { toast } = useToast();
@@ -158,7 +159,7 @@ export function InviteUserDialog({ open, onOpenChange, onSuccess }: InviteUserDi
 
   return (
     <Dialog open={open} onOpenChange={handleClose}>
-      <DialogContent className="sm:max-w-2xl max-h-[90vh] overflow-y-auto">
+      <DialogContent sx={{ maxWidth: { sm: '2xl' }, maxHeight: '90vh', overflowY: 'auto' }}>
         <DialogHeader>
           <DialogTitle>Invite New User</DialogTitle>
           <DialogDescription>
@@ -167,137 +168,137 @@ export function InviteUserDialog({ open, onOpenChange, onSuccess }: InviteUserDi
         </DialogHeader>
 
         {inviteLink && tempPassword ? (
-          <div className="space-y-4">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             <Alert>
               <AlertDescription>
-                <p className="font-semibold mb-2">Invitation created successfully!</p>
-                <p className="text-sm">Share these details with the user:</p>
+                <Box component="p" sx={{ fontWeight: 600, mb: 1 }}>Invitation created successfully!</Box>
+                <Box component="p" sx={{ fontSize: '0.875rem' }}>Share these details with the user:</Box>
               </AlertDescription>
             </Alert>
 
-            <div className="space-y-3">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
               <div>
                 <Label>Invitation Link</Label>
-                <div className="flex gap-2 mt-1">
-                  <Input value={inviteLink} readOnly className="font-mono text-sm" />
+                <Box sx={{ display: 'flex', gap: 1, mt: 0.5 }}>
+                  <Input value={inviteLink} readOnly sx={{ fontFamily: 'monospace', fontSize: '0.875rem' }} />
                   <Button
                     size="icon"
                     variant="outline"
                     onClick={() => handleCopy(inviteLink)}
                   >
-                    {copied ? <CheckIcon className="h-4 w-4" /> : <ContentCopyIcon className="h-4 w-4" />}
+                    {copied ? <CheckIcon sx={{ height: 16, width: 16 }} /> : <ContentCopyIcon sx={{ height: 16, width: 16 }} />}
                   </Button>
-                </div>
+                </Box>
               </div>
 
               <div>
                 <Label>Temporary Password</Label>
-                <div className="flex gap-2 mt-1">
-                  <Input value={tempPassword} readOnly className="font-mono text-sm" />
+                <Box sx={{ display: 'flex', gap: 1, mt: 0.5 }}>
+                  <Input value={tempPassword} readOnly sx={{ fontFamily: 'monospace', fontSize: '0.875rem' }} />
                   <Button
                     size="icon"
                     variant="outline"
                     onClick={() => handleCopy(tempPassword)}
                   >
-                    <ContentCopyIcon className="h-4 w-4" />
+                    <ContentCopyIcon sx={{ height: 16, width: 16 }} />
                   </Button>
-                </div>
-                <p className="text-xs text-muted-foreground mt-1">
+                </Box>
+                <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>
                   The user must change this password on first login
-                </p>
+                </Box>
               </div>
-            </div>
+            </Box>
 
-            <div className="flex justify-end gap-2 pt-4">
+            <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1, pt: 2 }}>
               <Button onClick={handleClose}>Done</Button>
-            </div>
-          </div>
+            </Box>
+          </Box>
         ) : (
-          <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-3">
-              <div className="space-y-2">
-                <Label htmlFor="username" className="text-base sm:text-sm">
-                  Username <span className="text-destructive">*</span>
+          <Box component="form" onSubmit={handleSubmit(onSubmit)} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <Box sx={{ display: 'grid', gridTemplateColumns: { sm: 'repeat(2, 1fr)' }, gap: { sm: 1.5 } }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                <Label htmlFor="username" sx={{ fontSize: { sm: '0.875rem' } }}>
+                  Username <Box component="span" sx={{ color: 'error.main' }}>*</Box>
                 </Label>
                 <Input
                   id="username"
                   {...register("username")}
                   placeholder="john.doe"
                   disabled={isSubmitting}
-                  className="text-base sm:text-sm min-h-[48px] sm:touch-target-sm"
+                  sx={{ fontSize: { sm: '0.875rem' }, minHeight: '48px' }}
                   onChange={(e) => {
                     setUsernameValue(e.target.value);
                     register("username").onChange(e);
                   }}
                 />
                 {errors.username && (
-                  <p className="text-sm sm:text-xs text-destructive">{errors.username.message}</p>
+                  <Box component="p" sx={{ fontSize: { sm: '0.75rem' }, color: 'error.main' }}>{errors.username.message}</Box>
                 )}
                 {checkingUsername && (
-                  <p className="text-sm sm:text-xs text-muted-foreground">Checking availability...</p>
+                  <Box component="p" sx={{ fontSize: { sm: '0.75rem' }, color: 'text.secondary' }}>Checking availability...</Box>
                 )}
                 {!checkingUsername && usernameAvailable === true && (
-                  <p className="text-sm sm:text-xs text-green-600">✓ Username available</p>
+                  <Box component="p" sx={{ fontSize: { sm: '0.75rem' }, color: 'success.main' }}>✓ Username available</Box>
                 )}
                 {!checkingUsername && usernameAvailable === false && (
-                  <p className="text-sm sm:text-xs text-destructive">✗ Username already taken</p>
+                  <Box component="p" sx={{ fontSize: { sm: '0.75rem' }, color: 'error.main' }}>✗ Username already taken</Box>
                 )}
-                <p className="text-sm sm:text-xs text-muted-foreground">
+                <Box component="p" sx={{ fontSize: { sm: '0.75rem' }, color: 'text.secondary' }}>
                   4-32 characters, letters, numbers, dots, underscores, hyphens
-                </p>
-              </div>
+                </Box>
+              </Box>
 
-              <div className="space-y-2">
-                <Label htmlFor="display_name" className="text-base sm:text-sm">
-                  Display Name <span className="text-destructive">*</span>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                <Label htmlFor="display_name" sx={{ fontSize: { sm: '0.875rem' } }}>
+                  Display Name <Box component="span" sx={{ color: 'error.main' }}>*</Box>
                 </Label>
                 <Input
                   id="display_name"
                   {...register("display_name")}
                   placeholder="John Doe"
                   disabled={isSubmitting}
-                  className="text-base sm:text-sm min-h-[48px] sm:touch-target-sm"
+                  sx={{ fontSize: { sm: '0.875rem' }, minHeight: '48px' }}
                 />
                 {errors.display_name && (
-                  <p className="text-sm sm:text-xs text-destructive">{errors.display_name.message}</p>
+                  <Box component="p" sx={{ fontSize: { sm: '0.75rem' }, color: 'error.main' }}>{errors.display_name.message}</Box>
                 )}
-              </div>
-            </div>
+              </Box>
+            </Box>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-3">
-              <div className="space-y-2">
-                <Label htmlFor="email" className="text-base sm:text-sm">Email (Optional)</Label>
+            <Box sx={{ display: 'grid', gridTemplateColumns: { sm: 'repeat(2, 1fr)' }, gap: { sm: 1.5 } }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                <Label htmlFor="email" sx={{ fontSize: { sm: '0.875rem' } }}>Email (Optional)</Label>
                 <Input
                   id="email"
                   type="email"
                   {...register("email")}
                   placeholder="john@example.com"
                   disabled={isSubmitting}
-                  className="text-base sm:text-sm min-h-[48px] sm:touch-target-sm"
+                  sx={{ fontSize: { sm: '0.875rem' }, minHeight: '48px' }}
                 />
                 {errors.email && (
-                  <p className="text-sm sm:text-xs text-destructive">{errors.email.message}</p>
+                  <Box component="p" sx={{ fontSize: { sm: '0.75rem' }, color: 'error.main' }}>{errors.email.message}</Box>
                 )}
-                <p className="text-sm sm:text-xs text-muted-foreground">
+                <Box component="p" sx={{ fontSize: { sm: '0.75rem' }, color: 'text.secondary' }}>
                   If provided, user can login with email. Otherwise, they'll use username only.
-                </p>
-              </div>
+                </Box>
+              </Box>
 
-              <div className="space-y-2">
-                <Label htmlFor="phone" className="text-base sm:text-sm">Phone (Optional)</Label>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                <Label htmlFor="phone" sx={{ fontSize: { sm: '0.875rem' } }}>Phone (Optional)</Label>
                 <Input
                   id="phone"
                   {...register("phone")}
                   placeholder="+254..."
                   disabled={isSubmitting}
-                  className="text-base sm:text-sm min-h-[48px] sm:touch-target-sm"
+                  sx={{ fontSize: { sm: '0.875rem' }, minHeight: '48px' }}
                 />
-              </div>
-            </div>
+              </Box>
+            </Box>
 
-            <div className="space-y-2">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="role">
-                Role <span className="text-destructive">*</span>
+                Role <Box component="span" sx={{ color: 'error.main' }}>*</Box>
               </Label>
               <Select
                 value={role}
@@ -320,11 +321,11 @@ export function InviteUserDialog({ open, onOpenChange, onSuccess }: InviteUserDi
                 </SelectContent>
               </Select>
               {errors.role && (
-                <p className="text-sm text-destructive">{errors.role.message}</p>
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'error.main' }}>{errors.role.message}</Box>
               )}
-            </div>
+            </Box>
 
-            <div className="space-y-2">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="tenant_note">Internal Note (Optional)</Label>
               <Textarea
                 id="tenant_note"
@@ -333,9 +334,9 @@ export function InviteUserDialog({ open, onOpenChange, onSuccess }: InviteUserDi
                 rows={2}
                 disabled={isSubmitting}
               />
-            </div>
+            </Box>
 
-            <div className="flex justify-end gap-2 pt-4">
+            <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1, pt: 2 }}>
               <Button
                 type="button"
                 variant="outline"
@@ -345,11 +346,11 @@ export function InviteUserDialog({ open, onOpenChange, onSuccess }: InviteUserDi
                 Cancel
               </Button>
               <Button type="submit" disabled={isSubmitting}>
-                {isSubmitting && <CircularProgress className="mr-2 h-4 w-4 animate-spin" />}
+                {isSubmitting && <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />}
                 Create Invitation
               </Button>
-            </div>
-          </form>
+            </Box>
+          </Box>
         )}
       </DialogContent>
     </Dialog>

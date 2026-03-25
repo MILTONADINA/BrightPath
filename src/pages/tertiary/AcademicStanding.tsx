@@ -23,6 +23,7 @@ import {
 import { useAuth } from "@/contexts/AuthContext";
 import { useStudentGPARecords } from "@/hooks/useGrades";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 interface GPARecord {
   id: string;
@@ -66,9 +67,9 @@ export default function AcademicStanding() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center min-h-[400px]">
-        <CircularProgress className="h-8 w-8 animate-spin text-primary" />
-      </div>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}>
+        <CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} />
+      </Box>
     );
   }
 
@@ -84,7 +85,7 @@ export default function AcademicStanding() {
     );
   }
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader
         title="Academic Standing"
         description="View your GPA and academic performance"
@@ -93,7 +94,7 @@ export default function AcademicStanding() {
       {/* Current Standing Card */}
       <Card className={`border-2 ${currentStanding === "good" ? "border-green-200" : currentStanding.includes("list") ? "border-blue-200" : "border-yellow-200"}`}>
         <CardHeader>
-          <div className="flex items-center justify-between">
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
             <div>
               <CardTitle>Current Standing</CardTitle>
               <CardDescription>Based on cumulative GPA</CardDescription>
@@ -101,48 +102,48 @@ export default function AcademicStanding() {
             <Badge className={standingInfo?.color || "bg-gray-100"}>
               {standingInfo?.label || "Unknown"}
             </Badge>
-          </div>
+          </Box>
         </CardHeader>
         <CardContent>
-          <div className="grid gap-6 md:grid-cols-4">
-            <div className="text-center">
-              <div className="text-4xl font-bold text-primary">
+          <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 3 }}>
+            <Box sx={{ textAlign: 'center' }}>
+              <Box sx={{ fontSize: '2.25rem', fontWeight: 700, color: 'primary.main' }}>
                 {cumulativeGPA?.gpa?.toFixed(2) || "0.00"}
-              </div>
-              <p className="text-sm text-muted-foreground mt-1">Cumulative GPA</p>
-            </div>
-            <div className="text-center">
-              <div className="text-2xl font-bold">
+              </Box>
+              <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', mt: 0.5 }}>Cumulative GPA</Box>
+            </Box>
+            <Box sx={{ textAlign: 'center' }}>
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
                 {cumulativeGPA?.credits_earned || 0}
-              </div>
-              <p className="text-sm text-muted-foreground mt-1">Credits Earned</p>
-            </div>
-            <div className="text-center">
-              <div className="text-2xl font-bold">
+              </Box>
+              <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', mt: 0.5 }}>Credits Earned</Box>
+            </Box>
+            <Box sx={{ textAlign: 'center' }}>
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
                 {cumulativeGPA?.credits_attempted || 0}
-              </div>
-              <p className="text-sm text-muted-foreground mt-1">Credits Attempted</p>
-            </div>
-            <div className="text-center">
-              <div className="text-2xl font-bold">
+              </Box>
+              <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', mt: 0.5 }}>Credits Attempted</Box>
+            </Box>
+            <Box sx={{ textAlign: 'center' }}>
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
                 {cumulativeGPA?.quality_points?.toFixed(1) || 0}
-              </div>
-              <p className="text-sm text-muted-foreground mt-1">Quality Points</p>
-            </div>
-          </div>
+              </Box>
+              <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', mt: 0.5 }}>Quality Points</Box>
+            </Box>
+          </Box>
         </CardContent>
       </Card>
 
       {/* GPA Scale Reference */}
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <TrendingUpIcon className="h-5 w-5" />
+          <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <TrendingUpIcon sx={{ height: 20, width: 20 }} />
             GPA Scale Reference
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="grid gap-2 md:grid-cols-5">
+          <Box sx={{ gridTemplateColumns: { md: 'repeat(5, 1fr)' } ,  display: 'grid', gap: 1 }}>
             {[
               { grade: "A", points: "4.0", range: "90-100%" },
               { grade: "B", points: "3.0", range: "80-89%" },
@@ -150,13 +151,13 @@ export default function AcademicStanding() {
               { grade: "D", points: "1.0", range: "60-69%" },
               { grade: "F", points: "0.0", range: "Below 60%" },
             ].map((item) => (
-              <div key={item.grade} className="text-center p-3 border rounded">
-                <div className="text-xl font-bold">{item.grade}</div>
-                <div className="text-sm text-muted-foreground">{item.points} pts</div>
-                <div className="text-xs text-muted-foreground">{item.range}</div>
-              </div>
+              <Box key={item.grade} sx={{ textAlign: 'center', p: 1.5, border: 1, borderColor: 'divider', borderRadius: 1 }}>
+                <Box sx={{ fontSize: '1.25rem', fontWeight: 700 }}>{item.grade}</Box>
+                <Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{item.points} pts</Box>
+                <Box sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>{item.range}</Box>
+              </Box>
             ))}
-          </div>
+          </Box>
         </CardContent>
       </Card>
 
@@ -172,24 +173,24 @@ export default function AcademicStanding() {
               <TableHeader>
                 <TableRow>
                   <TableHead>Term</TableHead>
-                  <TableHead className="text-center">GPA</TableHead>
-                  <TableHead className="text-center">Credits Earned</TableHead>
-                  <TableHead className="text-center">Credits Attempted</TableHead>
-                  <TableHead className="text-center">Standing</TableHead>
+                  <TableHead sx={{ textAlign: 'center' }}>GPA</TableHead>
+                  <TableHead sx={{ textAlign: 'center' }}>Credits Earned</TableHead>
+                  <TableHead sx={{ textAlign: 'center' }}>Credits Attempted</TableHead>
+                  <TableHead sx={{ textAlign: 'center' }}>Standing</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {termGPAs.map((record) => (
                   <TableRow key={record.id}>
-                    <TableCell className="font-medium">
+                    <TableCell sx={{ fontWeight: 500 }}>
                       {record.term_name || "Unknown Term"}
                     </TableCell>
-                    <TableCell className="text-center font-mono">
+                    <TableCell sx={{ textAlign: 'center', fontFamily: 'monospace' }}>
                       {record.gpa?.toFixed(2)}
                     </TableCell>
-                    <TableCell className="text-center">{record.credits_earned}</TableCell>
-                    <TableCell className="text-center">{record.credits_attempted}</TableCell>
-                    <TableCell className="text-center">
+                    <TableCell sx={{ textAlign: 'center' }}>{record.credits_earned}</TableCell>
+                    <TableCell sx={{ textAlign: 'center' }}>{record.credits_attempted}</TableCell>
+                    <TableCell sx={{ textAlign: 'center' }}>
                       <Badge className={standingConfig[record.academic_standing]?.color || "bg-gray-100"}>
                         {standingConfig[record.academic_standing]?.label || record.academic_standing}
                       </Badge>
@@ -199,14 +200,14 @@ export default function AcademicStanding() {
               </TableBody>
             </Table>
           ) : (
-            <div className="text-center py-12 text-muted-foreground">
-              <TrendingUpIcon className="h-12 w-12 mx-auto mb-4 opacity-20" />
+            <Box sx={{ textAlign: 'center', py: 6, color: 'text.secondary' }}>
+              <TrendingUpIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.2 }} />
               <p>No term GPA records yet</p>
-              <p className="text-sm mt-2">Complete courses to see your GPA history</p>
-            </div>
+              <Box component="p" sx={{ fontSize: '0.875rem', mt: 1 }}>Complete courses to see your GPA history</Box>
+            </Box>
           )}
         </CardContent>
       </Card>
-    </div>
+    </Box>
   );
 }

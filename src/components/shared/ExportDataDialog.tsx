@@ -1,4 +1,6 @@
 import { useState } from "react";
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
 import CircularProgress from "@mui/material/CircularProgress";
 import DownloadIcon from "@mui/icons-material/Download";
 import {
@@ -70,7 +72,7 @@ export function ExportDataDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl">
+      <DialogContent sx={{ maxWidth: '2xl' }}>
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>
@@ -78,57 +80,57 @@ export function ExportDataDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-6">
+        <Box sx={{ '& > * + *': { mt: 3 } }}>
           {/* Format Selection */}
-          <div className="space-y-3">
+          <Box sx={{ '& > * + *': { mt: 1.5 } }}>
             <Label>Export Format</Label>
             <RadioGroup value={format} onValueChange={(v) => setFormat(v as "csv" | "excel" | "pdf")}>
-              <div className="flex items-center space-x-2">
+              <Box sx={{ display: 'flex', alignItems: 'center', '& > * + *': { ml: 1 } }}>
                 <RadioGroupItem value="csv" id="csv" />
-                <Label htmlFor="csv" className="cursor-pointer">
+                <Label htmlFor="csv" sx={{ cursor: 'pointer' }}>
                   CSV (Comma-separated values)
                 </Label>
-              </div>
-              <div className="flex items-center space-x-2">
+              </Box>
+              <Box sx={{ display: 'flex', alignItems: 'center', '& > * + *': { ml: 1 } }}>
                 <RadioGroupItem value="excel" id="excel" />
-                <Label htmlFor="excel" className="cursor-pointer">
+                <Label htmlFor="excel" sx={{ cursor: 'pointer' }}>
                   Excel (.xlsx)
                 </Label>
-              </div>
-              <div className="flex items-center space-x-2">
+              </Box>
+              <Box sx={{ display: 'flex', alignItems: 'center', '& > * + *': { ml: 1 } }}>
                 <RadioGroupItem value="pdf" id="pdf" />
-                <Label htmlFor="pdf" className="cursor-pointer">
+                <Label htmlFor="pdf" sx={{ cursor: 'pointer' }}>
                   PDF Document
                 </Label>
-              </div>
+              </Box>
             </RadioGroup>
-          </div>
+          </Box>
 
           {/* Date Range */}
-          <div className="space-y-3">
+          <Box sx={{ '& > * + *': { mt: 1.5 } }}>
             <Label>Date Range (Optional)</Label>
             <DateRangePicker value={dateRange} onChange={setDateRange} />
-          </div>
+          </Box>
 
           {/* Field Selection */}
-          <div className="space-y-3">
+          <Box sx={{ '& > * + *': { mt: 1.5 } }}>
             <Label>Fields to Export</Label>
-            <div className="grid grid-cols-2 gap-3">
+            <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 1.5 }}>
               {availableFields.map((field) => (
-                <div key={field} className="flex items-center space-x-2">
+                <Box key={field} sx={{ display: 'flex', alignItems: 'center', '& > * + *': { ml: 1 } }}>
                   <Checkbox
                     id={field}
                     checked={selectedFields.includes(field)}
                     onCheckedChange={() => handleFieldToggle(field)}
                   />
-                  <Label htmlFor={field} className="cursor-pointer">
+                  <Label htmlFor={field} sx={{ cursor: 'pointer' }}>
                     {field}
                   </Label>
-                </div>
+                </Box>
               ))}
-            </div>
-          </div>
-        </div>
+            </Box>
+          </Box>
+        </Box>
 
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
@@ -140,12 +142,12 @@ export function ExportDataDialog({
           >
             {isExporting ? (
               <>
-                <CircularProgress className="mr-2 h-4 w-4 animate-spin" />
+                <CircularProgress sx={{  mr: 1, height: '1rem', width: '1rem' ,  animation: 'spin 1s linear infinite'  }} />
                 Exporting...
               </>
             ) : (
               <>
-                <DownloadIcon className="mr-2 h-4 w-4" />
+                <DownloadIcon sx={{ mr: 1, height: '1rem', width: '1rem' }} />
                 Export Data
               </>
             )}

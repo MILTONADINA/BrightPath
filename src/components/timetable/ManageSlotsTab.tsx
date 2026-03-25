@@ -25,6 +25,7 @@ import { useTimetableSlots, useDeleteTimetableSlot, DAYS_OF_WEEK, type Timetable
 import { useClassSections } from "@/hooks/useAcademicData";
 import { CreateSlotDialog } from "./SlotDialog";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
+import { Box } from "@mui/material";
 
 export function ManageSlotsTab() {
   const [classFilter, setClassFilter] = useState<string>("");
@@ -71,7 +72,7 @@ export function ManageSlotsTab() {
     <>
       <Card>
         <CardHeader>
-          <div className="flex items-center justify-between">
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
             <div>
               <CardTitle>Manage Timetable Slots</CardTitle>
               <CardDescription>
@@ -82,16 +83,16 @@ export function ManageSlotsTab() {
               setEditingSlot(null);
               setIsCreateDialogOpen(true);
             }}>
-              <AddIcon className="mr-2 h-4 w-4" />
+              <AddIcon sx={{ mr: 1, height: 16, width: 16 }} />
               Add Slot
             </Button>
-          </div>
+          </Box>
         </CardHeader>
-        <CardContent className="space-y-4">
+        <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           {/* Filters */}
-          <div className="flex gap-4">
+          <Box sx={{ display: 'flex', gap: 2 }}>
             <Select value={classFilter} onValueChange={setClassFilter}>
-              <SelectTrigger className="w-[200px]">
+              <SelectTrigger sx={{ width: '200px' }}>
                 <SelectValue placeholder="All Classes" />
               </SelectTrigger>
               <SelectContent>
@@ -105,7 +106,7 @@ export function ManageSlotsTab() {
             </Select>
 
             <Select value={dayFilter} onValueChange={setDayFilter}>
-              <SelectTrigger className="w-[150px]">
+              <SelectTrigger sx={{ width: '150px' }}>
                 <SelectValue placeholder="All Days" />
               </SelectTrigger>
               <SelectContent>
@@ -117,22 +118,22 @@ export function ManageSlotsTab() {
                 ))}
               </SelectContent>
             </Select>
-          </div>
+          </Box>
 
           {/* Slots Table */}
           {isLoading ? (
             <div>Loading slots...</div>
           ) : !slots || slots.length === 0 ? (
-            <div className="text-center py-12 border-2 border-dashed rounded-lg">
-              <WarningIcon className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-              <p className="text-muted-foreground mb-4">
+            <Box sx={{ textAlign: 'center', py: 6, borderRadius: 2, border: 2, borderStyle: 'dashed', borderColor: 'divider' }}>
+              <WarningIcon sx={{ height: 48, width: 48, color: 'text.secondary', mx: 'auto', mb: 2 }} />
+              <Box component="p" sx={{ color: 'text.secondary', mb: 2 }}>
                 No timetable slots found. Start by creating your first slot.
-              </p>
+              </Box>
               <Button onClick={() => setIsCreateDialogOpen(true)}>
-                <AddIcon className="mr-2 h-4 w-4" />
+                <AddIcon sx={{ mr: 1, height: 16, width: 16 }} />
                 Create First Slot
               </Button>
-            </div>
+            </Box>
           ) : (
             <Table>
               <TableHeader>
@@ -143,7 +144,7 @@ export function ManageSlotsTab() {
                   <TableHead>Course</TableHead>
                   <TableHead>Teacher</TableHead>
                   <TableHead>Room</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
+                  <TableHead sx={{ textAlign: 'right' }}>Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -154,7 +155,7 @@ export function ManageSlotsTab() {
                         Day {slot.day_of_week}
                       </Badge>
                     </TableCell>
-                    <TableCell className="font-mono text-sm">
+                    <TableCell sx={{ fontFamily: 'monospace', fontSize: '0.875rem' }}>
                       {slot.start_time} - {slot.end_time}
                     </TableCell>
                     <TableCell>{slot.class_sections?.name}</TableCell>
@@ -163,15 +164,15 @@ export function ManageSlotsTab() {
                     </TableCell>
                     <TableCell>{slot.profiles?.full_name || "No teacher"}</TableCell>
                     <TableCell>{slot.room || "-"}</TableCell>
-                    <TableCell className="text-right">
-                      <div className="flex justify-end gap-2">
+                    <TableCell sx={{ textAlign: 'right' }}>
+                      <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1 }}>
                         <Button
                           variant="ghost"
                           size="icon"
                           onClick={() => handleEdit(slot)}
                           aria-label="Edit slot"
                         >
-                          <EditIcon className="h-4 w-4" aria-hidden="true" />
+                          <EditIcon sx={{ height: 16, width: 16 }} aria-hidden="true" />
                         </Button>
                         <Button
                           variant="ghost"
@@ -179,9 +180,9 @@ export function ManageSlotsTab() {
                           onClick={() => handleDelete(slot.id)}
                           aria-label="Delete slot"
                         >
-                          <DeleteIcon className="h-4 w-4" aria-hidden="true" />
+                          <DeleteIcon sx={{ height: 16, width: 16 }} aria-hidden="true" />
                         </Button>
-                      </div>
+                      </Box>
                     </TableCell>
                   </TableRow>
                 ))}

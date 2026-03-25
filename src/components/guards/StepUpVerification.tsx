@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/useToast";
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
+import { Box } from "@mui/material";
 
 interface StepUpVerificationProps {
   action: string;
@@ -137,47 +138,47 @@ export function StepUpVerification({
     <Dialog open={open} onOpenChange={(isOpen) => !isOpen && onCancel()}>
       <DialogContent>
         <DialogHeader>
-          <div className="flex items-center space-x-2">
-            <SecurityIcon className="h-5 w-5 text-primary" />
+          <Box sx={{ display: 'flex', alignItems: 'center', flexDirection: 'row', gap: 1 }}>
+            <SecurityIcon sx={{ height: 20, width: 20, color: 'primary.main' }} />
             <DialogTitle>Verify Your Identity</DialogTitle>
-          </div>
+          </Box>
           <DialogDescription>
             This action requires phone verification for security
           </DialogDescription>
         </DialogHeader>
 
         {step === "check" && (
-          <div className="flex justify-center py-8">
-            <CircularProgress className="h-8 w-8 animate-spin text-primary" />
-          </div>
+          <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}>
+            <CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} />
+          </Box>
         )}
 
         {step === "send" && (
-          <div className="space-y-4">
-            <p className="text-sm text-muted-foreground">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
               You're about to: <strong>{action}</strong>
-            </p>
-            <p className="text-sm text-muted-foreground">
+            </Box>
+            <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
               We'll send a verification code to your phone number for security.
-            </p>
-            <div className="flex space-x-2">
+            </Box>
+            <Box sx={{ display: 'flex', flexDirection: 'row', gap: 1 }}>
               <Button onClick={handleSendOTP} disabled={isLoading}>
-                {isLoading && <CircularProgress className="mr-2 h-4 w-4 animate-spin" />}
+                {isLoading && <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />}
                 Send Verification Code
               </Button>
               <Button variant="outline" onClick={onCancel} disabled={isLoading}>
                 Cancel
               </Button>
-            </div>
-          </div>
+            </Box>
+          </Box>
         )}
 
         {step === "verify" && (
-          <div className="space-y-4">
-            <p className="text-sm text-muted-foreground">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
               Enter the 6-digit code sent to {profile?.phone}
-            </p>
-            <div className="flex justify-center">
+            </Box>
+            <Box sx={{ display: 'flex', justifyContent: 'center' }}>
               <InputOTP maxLength={6} value={otpCode} onChange={setOtpCode}>
                 <InputOTPGroup>
                   <InputOTPSlot index={0} />
@@ -188,20 +189,20 @@ export function StepUpVerification({
                   <InputOTPSlot index={5} />
                 </InputOTPGroup>
               </InputOTP>
-            </div>
-            <div className="flex space-x-2">
+            </Box>
+            <Box sx={{ display: 'flex', flexDirection: 'row', gap: 1 }}>
               <Button
                 onClick={handleVerifyOTP}
                 disabled={isLoading || otpCode.length !== 6}
               >
-                {isLoading && <CircularProgress className="mr-2 h-4 w-4 animate-spin" />}
+                {isLoading && <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />}
                 Verify
               </Button>
               <Button variant="outline" onClick={onCancel} disabled={isLoading}>
                 Cancel
               </Button>
-            </div>
-          </div>
+            </Box>
+          </Box>
         )}
       </DialogContent>
     </Dialog>

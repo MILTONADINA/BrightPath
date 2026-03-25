@@ -1,0 +1,356 @@
+/**
+ * App Version Check Contract Integration Tests
+ *
+ * Verifies the version-check API contract consumed by the Flutter native app
+ * on every launch to determine whether an update is available or forced:
+ *
+ *   - GET /api/v1/app/version-check returns the expected response shape
+ *   - platform-specific version info is returned when platform= is provided
+ *   - unknown platforms fall back gracefully
+ *   - isForceUpdate flag is computed correctly from server-side semver comparison
+ *   - The endpoint is PUBLIC — no authentication token is required
+ *
+ * Strategy:
+ *   - Build a minimal NestJS TestingModule with AppVersionController only
+ *   - Provide a mock ConfigService to control version environment variables
+ *   - Drive requests with supertest
+ *   - No auth guard to override — the endpoint has no guard by design
+ */
+
+import { Test, TestingModule } from '@nestjs/testing';
+import { INestApplication } from '@nestjs/common';
+import { APP_FILTER, APP_INTERCEPTOR } from '@nestjs/core';
+import { ConfigService } from '@nestjs/config';
+import request = require('supertest');
+import { AppVersionController } from './app-version.controller';
+import { ResponseInterceptor } from '../common/interceptors/response.interceptor';
+import { HttpExceptionFilter } from '../common/filters/http-exception.filter';
+
+// ── Helpers ────────────────────────────────────────────────────────────────
+
+/** Maps the env-var key structure expected by AppVersionController */
+function buildConfigServiceMock(
+  overrides: Partial<Record<string, string>> = {},
+): { get: jest.Mock } {
+  const defaults: Record<string, string> = {
+    APP_VERSION_ANDROID_CURRENT: '2.3.0',
+    APP_VERSION_ANDROID_MINIMUM: '2.0.0',
+    APP_STORE_URL_ANDROID: 'https://play.google.com/store/apps/details?id=school.brightpath',
+    APP_VERSION_IOS_CURRENT: '2.3.0',
+    APP_VERSION_IOS_MINIMUM: '2.1.0',
+    APP_STORE_URL_IOS: 'https://apps.apple.com/app/brightpath/id0000000000',
+    APP_VERSION_WINDOWS_CURRENT: '2.2.0',
+    APP_VERSION_WINDOWS_MINIMUM: '2.0.0',
+    APP_STORE_URL_WINDOWS: 'https://apps.microsoft.com/store/detail/brightpath/0000',
+    APP_VERSION_MACOS_CURRENT: '2.2.0',
+    APP_VERSION_MACOS_MINIMUM: '2.0.0',
+    APP_STORE_URL_MACOS: 'https://brightpath.school/download',
+    APP_VERSION_UNKNOWN_CURRENT: '1.0.0',
+    APP_VERSION_UNKNOWN_MINIMUM: '1.0.0',
+    ...overrides,
+  };
+
+  return {
+    get: jest.fn().mockImplementation((key: string) => defaults[key] ?? undefined),
+  };
+}
+
+// ── Test suite ─────────────────────────────────────────────────────────────
+
+describe('App version check contract integration (GET /api/v1/app/version-check)', () => {
+  let app: INestApplication;
+  let mockConfig: ReturnType<typeof buildConfigServiceMock>;
+
+  beforeAll(async () => {
+    mockConfig = buildConfigServiceMock();
+
+    const module: TestingModule = await Test.createTestingModule({
+      controllers: [AppVersionController],
+      providers: [
+        { provide: ConfigService, useValue: mockConfig },
+        { provide: APP_INTERCEPTOR, useClass: ResponseInterceptor },
+        { provide: APP_FILTER, useClass: HttpExceptionFilter },
+      ],
+    }).compile();
+
+    app = module.createNestApplication();
+    app.setGlobalPrefix('api/v1');
+    await app.init();
+  });
+
+  afterAll(async () => {
+    await app.close();
+  });
+
+  afterEach(() => {
+    jest.clearAllMocks();
+    // Re-prime mock after each clear
+    mockConfig = buildConfigServiceMock();
+    // Also re-wire the mock on the already-compiled module provider
+    // (clearAllMocks only clears call history, not implementations)
+    mockConfig.get.mockImplementation(
+      (key: string) => buildConfigServiceMock().get.getMockImplementation()?.call(null, key),
+    );
+  });
+
+  // ── 1. Endpoint is public (no auth required) ─────────────────────────
+
+  describe('endpoint is public — no authentication required', () => {
+    it('returns 200 without any Authorization header (Flutter calls this before login)', async () => {
+      const res = await request(app.getHttpServer())
+        .get('/api/v1/app/version-check')
+        .query({ platform: 'android', currentVersion: '2.3.0' })
+        // Deliberately no Authorization header
+        .expect(200);
+
+      expect(res.body.success).toBe(true);
+    });
+
+    it('returns 200 when Authorization header is present but invalid (should not block public endpoint)', async () => {
+      const res = await request(app.getHttpServer())
+        .get('/api/v1/app/version-check')
+        .query({ platform: 'android', currentVersion: '2.3.0' })
+        .set('Authorization', 'Bearer invalid-token')
+        .expect(200);
+
+      expect(res.body.success).toBe(true);
+    });
+  });
+
+  // ── 2. Response shape contract ────────────────────────────────────────
+
+  describe('response shape', () => {
+    it('returns { currentVersion, minimumVersion, updateUrl, isForceUpdate } fields', async () => {
+      const res = await request(app.getHttpServer())
+        .get('/api/v1/app/version-check')
+        .query({ platform: 'android', currentVersion: '2.3.0' })
+        .expect(200);
+
+      const data = res.body.data;
+      expect(typeof data.currentVersion).toBe('string');
+      expect(typeof data.minimumVersion).toBe('string');
+      expect(typeof data.updateUrl).toBe('string');
+      expect(typeof data.isForceUpdate).toBe('boolean');
+    });
+
+    it('response is wrapped in the standard envelope { success: true, data, meta }', async () => {
+      const res = await request(app.getHttpServer())
+        .get('/api/v1/app/version-check')
+        .query({ platform: 'ios', currentVersion: '2.3.0' })
+        .expect(200);
+
+      expect(res.body).toMatchObject({
+        success: true,
+        data: expect.objectContaining({
+          currentVersion: expect.any(String),
+          minimumVersion: expect.any(String),
+          updateUrl: expect.any(String),
+          isForceUpdate: expect.any(Boolean),
+        }),
+      });
+      expect(res.body.meta).toBeDefined();
+      expect(typeof res.body.meta.timestamp).toBe('string');
+    });
+
+    it('currentVersion and minimumVersion follow semver format (MAJOR.MINOR.PATCH)', async () => {
+      const semverRegex = /^\d+\.\d+\.\d+$/;
+
+      const res = await request(app.getHttpServer())
+        .get('/api/v1/app/version-check')
+        .query({ platform: 'android', currentVersion: '2.3.0' })
+        .expect(200);
+
+      expect(res.body.data.currentVersion).toMatch(semverRegex);
+      expect(res.body.data.minimumVersion).toMatch(semverRegex);
+    });
+
+    it('updateUrl is a non-empty string (store or download URL)', async () => {
+      const res = await request(app.getHttpServer())
+        .get('/api/v1/app/version-check')
+        .query({ platform: 'android', currentVersion: '2.3.0' })
+        .expect(200);
+
+      expect(res.body.data.updateUrl.length).toBeGreaterThan(0);
+    });
+  });
+
+  // ── 3. Platform-specific version info ─────────────────────────────────
+
+  describe('GET /api/v1/app/version-check?platform=android — platform-specific info', () => {
+    it('returns android-specific currentVersion and updateUrl for platform=android', async () => {
+      const res = await request(app.getHttpServer())
+        .get('/api/v1/app/version-check')
+        .query({ platform: 'android', currentVersion: '2.3.0' })
+        .expect(200);
+
+      expect(res.body.data.currentVersion).toBe('2.3.0');
+      expect(res.body.data.updateUrl).toContain('play.google.com');
+    });
+
+    it('returns ios-specific currentVersion and updateUrl for platform=ios', async () => {
+      const res = await request(app.getHttpServer())
+        .get('/api/v1/app/version-check')
+        .query({ platform: 'ios', currentVersion: '2.3.0' })
+        .expect(200);
+
+      expect(res.body.data.currentVersion).toBe('2.3.0');
+      expect(res.body.data.updateUrl).toContain('apps.apple.com');
+    });
+
+    it('returns windows-specific info for platform=windows', async () => {
+      const res = await request(app.getHttpServer())
+        .get('/api/v1/app/version-check')
+        .query({ platform: 'windows', currentVersion: '2.2.0' })
+        .expect(200);
+
+      expect(res.body.data.currentVersion).toBe('2.2.0');
+      expect(res.body.data.updateUrl).toContain('apps.microsoft.com');
+    });
+
+    it('platform matching is case-insensitive (ANDROID == android)', async () => {
+      const lowerRes = await request(app.getHttpServer())
+        .get('/api/v1/app/version-check')
+        .query({ platform: 'android', currentVersion: '2.3.0' })
+        .expect(200);
+
+      const upperRes = await request(app.getHttpServer())
+        .get('/api/v1/app/version-check')
+        .query({ platform: 'ANDROID', currentVersion: '2.3.0' })
+        .expect(200);
+
+      expect(lowerRes.body.data.currentVersion).toBe(upperRes.body.data.currentVersion);
+      expect(lowerRes.body.data.updateUrl).toBe(upperRes.body.data.updateUrl);
+    });
+  });
+
+  // ── 4. isForceUpdate semver comparison ────────────────────────────────
+
+  describe('isForceUpdate computed from semver comparison', () => {
+    it('isForceUpdate is false when client version equals the minimum version', async () => {
+      // android minimum is 2.0.0 — client sends exactly 2.0.0
+      const res = await request(app.getHttpServer())
+        .get('/api/v1/app/version-check')
+        .query({ platform: 'android', currentVersion: '2.0.0' })
+        .expect(200);
+
+      expect(res.body.data.isForceUpdate).toBe(false);
+    });
+
+    it('isForceUpdate is false when client version is above the minimum', async () => {
+      // android minimum is 2.0.0, client sends 2.3.0
+      const res = await request(app.getHttpServer())
+        .get('/api/v1/app/version-check')
+        .query({ platform: 'android', currentVersion: '2.3.0' })
+        .expect(200);
+
+      expect(res.body.data.isForceUpdate).toBe(false);
+    });
+
+    it('isForceUpdate is true when client version is below the minimum', async () => {
+      // android minimum is 2.0.0; client sends 1.9.9 — must update
+      const res = await request(app.getHttpServer())
+        .get('/api/v1/app/version-check')
+        .query({ platform: 'android', currentVersion: '1.9.9' })
+        .expect(200);
+
+      expect(res.body.data.isForceUpdate).toBe(true);
+    });
+
+    it('isForceUpdate is true when client is on an ancient major version', async () => {
+      const res = await request(app.getHttpServer())
+        .get('/api/v1/app/version-check')
+        .query({ platform: 'android', currentVersion: '0.1.0' })
+        .expect(200);
+
+      expect(res.body.data.isForceUpdate).toBe(true);
+    });
+
+    it('isForceUpdate is false when client version exceeds the minimum (patch version higher)', async () => {
+      const res = await request(app.getHttpServer())
+        .get('/api/v1/app/version-check')
+        .query({ platform: 'android', currentVersion: '2.0.5' })
+        .expect(200);
+
+      expect(res.body.data.isForceUpdate).toBe(false);
+    });
+
+    it('isForceUpdate is false for a future version beyond current (forward-compatible)', async () => {
+      const res = await request(app.getHttpServer())
+        .get('/api/v1/app/version-check')
+        .query({ platform: 'android', currentVersion: '99.0.0' })
+        .expect(200);
+
+      expect(res.body.data.isForceUpdate).toBe(false);
+    });
+  });
+
+  // ── 5. Unknown / invalid platform fallback ────────────────────────────
+
+  describe('unknown or invalid platform fallback', () => {
+    it('unknown platform returns 200 with a generic fallback response', async () => {
+      const res = await request(app.getHttpServer())
+        .get('/api/v1/app/version-check')
+        .query({ platform: 'unknown', currentVersion: '1.0.0' })
+        .expect(200);
+
+      // Should still return the standard shape — not crash
+      expect(res.body.success).toBe(true);
+      expect(res.body.data).toHaveProperty('currentVersion');
+      expect(res.body.data).toHaveProperty('updateUrl');
+    });
+
+    it('unrecognised platform string is normalised to "unknown" (no 400/500)', async () => {
+      const res = await request(app.getHttpServer())
+        .get('/api/v1/app/version-check')
+        .query({ platform: 'fridge', currentVersion: '1.0.0' })
+        .expect(200);
+
+      expect(res.body.success).toBe(true);
+      expect(res.body.data.updateUrl).toContain('brightpath.school/download');
+    });
+
+    it('missing currentVersion query param is treated as 0.0.0 and may trigger force update', async () => {
+      // With currentVersion missing (treated as 0.0.0), minimum 2.0.0 → force update
+      const res = await request(app.getHttpServer())
+        .get('/api/v1/app/version-check')
+        .query({ platform: 'android' })
+        // No currentVersion
+        .expect(200);
+
+      // 0.0.0 < 2.0.0 (android minimum) → isForceUpdate must be true
+      expect(res.body.data.isForceUpdate).toBe(true);
+    });
+  });
+
+  // ── 6. Environment variable defaults ─────────────────────────────────
+
+  describe('version defaults when environment variables are not set', () => {
+    it('falls back to "1.0.0" for currentVersion when env var is not configured', async () => {
+      // Build a config service that returns undefined for all keys
+      const emptyConfig = { get: jest.fn().mockReturnValue(undefined) };
+
+      const moduleRef = await Test.createTestingModule({
+        controllers: [AppVersionController],
+        providers: [
+          { provide: ConfigService, useValue: emptyConfig },
+          { provide: APP_INTERCEPTOR, useClass: ResponseInterceptor },
+          { provide: APP_FILTER, useClass: HttpExceptionFilter },
+        ],
+      }).compile();
+
+      const testApp = moduleRef.createNestApplication();
+      testApp.setGlobalPrefix('api/v1');
+      await testApp.init();
+
+      const res = await request(testApp.getHttpServer())
+        .get('/api/v1/app/version-check')
+        .query({ platform: 'android', currentVersion: '1.0.0' })
+        .expect(200);
+
+      expect(res.body.data.currentVersion).toBe('1.0.0');
+      expect(res.body.data.minimumVersion).toBe('1.0.0');
+
+      await testApp.close();
+    });
+  });
+});

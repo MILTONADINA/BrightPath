@@ -45,6 +45,7 @@ import {
 } from '@/hooks/queries/useDocumentsAlumni';
 import { format } from 'date-fns';
 import { toast } from 'sonner';
+import Box from "@mui/material/Box";
 
 type DonationType = 'monetary' | 'in_kind' | 'scholarship' | 'infrastructure';
 type EventType = 'reunion' | 'networking' | 'fundraising' | 'mentorship' | 'social' | 'other';
@@ -92,88 +93,88 @@ export function AlumniDashboardPage() {
     const { data: stats } = useAlumniStatistics();
 
     return (
-        <div className="space-y-6 p-6">
-            <div className="flex justify-between items-center">
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3, p: 3 }}>
+            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <div>
-                    <h1 className="text-3xl font-bold">Alumni Network</h1>
-                    <p className="text-muted-foreground">Manage alumni relations and engagement</p>
+                    <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Alumni Network</Box>
+                    <Box component="p" sx={{ color: 'text.secondary' }}>Manage alumni relations and engagement</Box>
                 </div>
-                <div className="space-x-2">
+                <Box sx={{ display: 'flex', gap: 1 }}>
                     <Button variant="outline" onClick={() => setEventDialogOpen(true)}>
-                        <CalendarTodayIcon className="mr-2 h-4 w-4" />
+                        <CalendarTodayIcon sx={{ mr: 1, height: 16, width: 16 }} />
                         Create Event
                     </Button>
                     <Button onClick={() => setDonationDialogOpen(true)}>
-                        <FavoriteIcon className="mr-2 h-4 w-4" />
+                        <FavoriteIcon sx={{ mr: 1, height: 16, width: 16 }} />
                         Record Donation
                     </Button>
-                </div>
-            </div>
+                </Box>
+            </Box>
 
             {/* Statistics */}
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+            <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gridTemplateColumns: 'repeat(1, minmax(0, 1fr))', gap: 2 }}>
                 <Card>
-                    <CardHeader className="pb-3">
-                        <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
-                            <PeopleIcon className="h-4 w-4" />
+                    <CardHeader sx={{ pb: 1.5 }}>
+                        <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary', display: 'flex', alignItems: 'center', gap: 1 }}>
+                            <PeopleIcon sx={{ height: 16, width: 16 }} />
                             Total Alumni
                         </CardTitle>
                     </CardHeader>
                     <CardContent>
-                        <div className="text-2xl font-bold">{stats?.total || 0}</div>
-                        <p className="text-xs text-muted-foreground">
+                        <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{stats?.total || 0}</Box>
+                        <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                             {stats?.publicProfiles || 0} public profiles
-                        </p>
+                        </Box>
                     </CardContent>
                 </Card>
 
                 <Card>
-                    <CardHeader className="pb-3">
-                        <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
-                            <AttachMoneyIcon className="h-4 w-4" />
+                    <CardHeader sx={{ pb: 1.5 }}>
+                        <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary', display: 'flex', alignItems: 'center', gap: 1 }}>
+                            <AttachMoneyIcon sx={{ height: 16, width: 16 }} />
                             Total Donations
                         </CardTitle>
                     </CardHeader>
                     <CardContent>
-                        <div className="text-2xl font-bold">
+                        <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
                             KES {(donationStats?.totalAmount || 0).toLocaleString()}
-                        </div>
-                        <p className="text-xs text-muted-foreground">
+                        </Box>
+                        <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                             {donationStats?.totalDonations || 0} donations this year
-                        </p>
+                        </Box>
                     </CardContent>
                 </Card>
 
                 <Card>
-                    <CardHeader className="pb-3">
-                        <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
-                            <WorkIcon className="h-4 w-4" />
+                    <CardHeader sx={{ pb: 1.5 }}>
+                        <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary', display: 'flex', alignItems: 'center', gap: 1 }}>
+                            <WorkIcon sx={{ height: 16, width: 16 }} />
                             Mentors Available
                         </CardTitle>
                     </CardHeader>
                     <CardContent>
-                        <div className="text-2xl font-bold">{stats?.mentors || 0}</div>
-                        <p className="text-xs text-muted-foreground">
+                        <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{stats?.mentors || 0}</Box>
+                        <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                             Willing to mentor students
-                        </p>
+                        </Box>
                     </CardContent>
                 </Card>
 
                 <Card>
-                    <CardHeader className="pb-3">
-                        <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
-                            <TrendingUpIcon className="h-4 w-4" />
+                    <CardHeader sx={{ pb: 1.5 }}>
+                        <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary', display: 'flex', alignItems: 'center', gap: 1 }}>
+                            <TrendingUpIcon sx={{ height: 16, width: 16 }} />
                             Recent Graduates
                         </CardTitle>
                     </CardHeader>
                     <CardContent>
-                        <div className="text-2xl font-bold">{stats?.recentGraduates || 0}</div>
-                        <p className="text-xs text-muted-foreground">
+                        <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{stats?.recentGraduates || 0}</Box>
+                        <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                             Last 5 years
-                        </p>
+                        </Box>
                     </CardContent>
                 </Card>
-            </div>
+            </Box>
 
             {/* Main Content Tabs */}
             <Tabs defaultValue="directory">
@@ -203,79 +204,79 @@ export function AlumniDashboardPage() {
 
             <RecordDonationDialog open={donationDialogOpen} onOpenChange={setDonationDialogOpen} />
             <CreateAlumniEventDialog open={eventDialogOpen} onOpenChange={setEventDialogOpen} />
-        </div>
+        </Box>
     );
 }
 
 function AlumniDirectory({ alumni }: { alumni: AlumnusRecord[] }) {
     return (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <Box sx={{ gridTemplateColumns: { lg: 'repeat(3, 1fr)' } ,  display: 'grid', gridTemplateColumns: 'repeat(1, minmax(0, 1fr))', gap: 2 }}>
             {alumni.map((alumnus) => (
                 <Card key={alumnus.id}>
                     <CardHeader>
-                        <CardTitle className="text-lg">
+                        <CardTitle sx={{ fontSize: '1.125rem' }}>
                             {alumnus.students?.first_name} {alumnus.students?.last_name}
                         </CardTitle>
-                        <p className="text-sm text-muted-foreground">Class of {alumnus.graduation_year}</p>
+                        <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Class of {alumnus.graduation_year}</Box>
                     </CardHeader>
                     <CardContent>
-                        <div className="space-y-2 text-sm">
+                        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, fontSize: '0.875rem' }}>
                             {alumnus.current_occupation && (
                                 <div>
-                                    <span className="font-medium">Occupation:</span> {alumnus.current_occupation}
+                                    <Box component="span" sx={{ fontWeight: 500 }}>Occupation:</Box> {alumnus.current_occupation}
                                 </div>
                             )}
                             {alumnus.current_company && (
                                 <div>
-                                    <span className="font-medium">Company:</span> {alumnus.current_company}
+                                    <Box component="span" sx={{ fontWeight: 500 }}>Company:</Box> {alumnus.current_company}
                                 </div>
                             )}
                             {alumnus.current_location && (
                                 <div>
-                                    <span className="font-medium">Location:</span> {alumnus.current_location}
+                                    <Box component="span" sx={{ fontWeight: 500 }}>Location:</Box> {alumnus.current_location}
                                 </div>
                             )}
                             {alumnus.is_willing_to_mentor && (
                                 <Badge variant="secondary">Available for Mentorship</Badge>
                             )}
-                        </div>
+                        </Box>
                     </CardContent>
                 </Card>
             ))}
-        </div>
+        </Box>
     );
 }
 
 function DonationsTable({ donations }: { donations: DonationRecord[] }) {
     return (
         <Card>
-            <CardContent className="pt-6">
-                <div className="space-y-3">
+            <CardContent sx={{ pt: 3 }}>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
                     {donations.map((donation) => (
-                        <div key={donation.id} className="flex items-start justify-between p-4 rounded-lg border">
-                            <div className="flex-1">
-                                <div className="flex items-center gap-2 mb-1">
-                                    <h4 className="font-semibold">
+                        <Box key={donation.id} sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', p: 2, borderRadius: '8px', border: 1, borderColor: 'divider' }}>
+                            <Box sx={{ flex: 1 }}>
+                                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 0.5 }}>
+                                    <Box component="h4" sx={{ fontWeight: 600 }}>
                                         {donation.is_anonymous ? 'Anonymous' :
                                             `${donation.alumni?.students?.first_name} ${donation.alumni?.students?.last_name}`}
-                                    </h4>
+                                    </Box>
                                     <Badge variant="outline">{donation.donation_type}</Badge>
-                                </div>
-                                <div className="text-sm text-muted-foreground">
+                                </Box>
+                                <Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                                     {donation.purpose || 'General donation'}
-                                </div>
-                            </div>
-                            <div className="text-right">
-                                <div className="font-bold text-lg">
+                                </Box>
+                            </Box>
+                            <Box sx={{ textAlign: 'right' }}>
+                                <Box sx={{ fontWeight: 700, fontSize: '1.125rem' }}>
                                     {donation.currency} {donation.amount.toLocaleString()}
-                                </div>
-                                <div className="text-xs text-muted-foreground">
+                                </Box>
+                                <Box sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                                     {format(new Date(donation.donation_date), 'MMM dd, yyyy')}
-                                </div>
-                            </div>
-                        </div>
+                                </Box>
+                            </Box>
+                        </Box>
                     ))}
-                </div>
+                </Box>
             </CardContent>
         </Card>
     );
@@ -283,63 +284,63 @@ function DonationsTable({ donations }: { donations: DonationRecord[] }) {
 
 function AlumniEvents({ events }: { events: EventRecord[] }) {
     return (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <Box sx={{ gridTemplateColumns: { md: 'repeat(2, 1fr)' } ,  display: 'grid', gridTemplateColumns: 'repeat(1, minmax(0, 1fr))', gap: 2 }}>
             {events.map((event) => (
                 <Card key={event.id}>
                     <CardHeader>
-                        <CardTitle className="flex items-center justify-between">
+                        <CardTitle sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                             <span>{event.title}</span>
                             <Badge>{event.event_type}</Badge>
                         </CardTitle>
                     </CardHeader>
                     <CardContent>
-                        <p className="text-sm text-muted-foreground mb-4">{event.description}</p>
-                        <div className="flex items-center gap-4 text-sm">
-                            <div className="flex items-center gap-2">
-                                <CalendarTodayIcon className="h-4 w-4" />
+                        <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', mb: 2 }}>{event.description}</Box>
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, fontSize: '0.875rem' }}>
+                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                                <CalendarTodayIcon sx={{ height: 16, width: 16 }} />
                                 {format(new Date(event.event_date), 'MMM dd, yyyy')}
-                            </div>
+                            </Box>
                             {event.location && (
-                                <div className="flex items-center gap-2">
+                                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                                     <span>📍</span>
                                     {event.location}
-                                </div>
+                                </Box>
                             )}
-                        </div>
+                        </Box>
                     </CardContent>
                 </Card>
             ))}
-        </div>
+        </Box>
     );
 }
 
 function MentorsList({ alumni }: { alumni: AlumnusRecord[] }) {
     return (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <Box sx={{ gridTemplateColumns: { lg: 'repeat(3, 1fr)' } ,  display: 'grid', gridTemplateColumns: 'repeat(1, minmax(0, 1fr))', gap: 2 }}>
             {alumni.map((alumnus) => (
                 <Card key={alumnus.id}>
                     <CardHeader>
-                        <CardTitle className="text-lg">
+                        <CardTitle sx={{ fontSize: '1.125rem' }}>
                             {alumnus.students?.first_name} {alumnus.students?.last_name}
                         </CardTitle>
                     </CardHeader>
                     <CardContent>
-                        <div className="space-y-2 text-sm">
+                        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, fontSize: '0.875rem' }}>
                             <div><strong>Occupation:</strong> {alumnus.current_occupation}</div>
                             <div><strong>Company:</strong> {alumnus.current_company}</div>
                             {alumnus.linkedin_url && (
-                                <a href={alumnus.linkedin_url} target="_blank" rel="noopener noreferrer" className="text-blue-600">
+                                <a href={alumnus.linkedin_url} target="_blank" rel="noopener noreferrer" sx={{ color: 'primary.main' }}>
                                     LinkedIn Profile
                                 </a>
                             )}
                             {alumnus.bio && (
-                                <p className="text-muted-foreground mt-2">{alumnus.bio}</p>
+                                <Box component="p" sx={{ color: 'text.secondary', mt: 1 }}>{alumnus.bio}</Box>
                             )}
-                        </div>
+                        </Box>
                     </CardContent>
                 </Card>
             ))}
-        </div>
+        </Box>
     );
 }
 
@@ -371,22 +372,22 @@ function RecordDonationDialog({ open, onOpenChange }: { open: boolean; onOpenCha
                     <DialogTitle>Record Alumni Donation</DialogTitle>
                     <DialogDescription>Document a donation from an alumnus</DialogDescription>
                 </DialogHeader>
-                <div className="space-y-4">
-                    <div className="grid grid-cols-2 gap-4">
-                        <div className="space-y-2">
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                    <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
+                        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                             <Label>Amount *</Label>
                             <Input
                                 type="number"
                                 value={formData.amount}
                                 onChange={(e) => setFormData({ ...formData, amount: parseFloat(e.target.value) })}
                             />
-                        </div>
-                        <div className="space-y-2">
+                        </Box>
+                        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                             <Label>Currency</Label>
                             <Input value={formData.currency} onChange={(e) => setFormData({ ...formData, currency: e.target.value })} />
-                        </div>
-                    </div>
-                    <div className="space-y-2">
+                        </Box>
+                    </Box>
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                         <Label>Donation Type *</Label>
                         <Select value={formData.donation_type} onValueChange={(v) => setFormData({ ...formData, donation_type: v as DonationType })}>
                             <SelectTrigger><SelectValue /></SelectTrigger>
@@ -397,16 +398,16 @@ function RecordDonationDialog({ open, onOpenChange }: { open: boolean; onOpenCha
                                 <SelectItem value="infrastructure">Infrastructure</SelectItem>
                             </SelectContent>
                         </Select>
-                    </div>
-                    <div className="space-y-2">
+                    </Box>
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                         <Label>Purpose</Label>
                         <Textarea value={formData.purpose} onChange={(e) => setFormData({ ...formData, purpose: e.target.value })} />
-                    </div>
-                    <div className="space-y-2">
+                    </Box>
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                         <Label>Date</Label>
                         <Input type="date" value={formData.donation_date} onChange={(e) => setFormData({ ...formData, donation_date: e.target.value })} />
-                    </div>
-                </div>
+                    </Box>
+                </Box>
                 <DialogFooter>
                     <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
                     <Button onClick={handleSubmit} disabled={!formData.amount}>Record Donation</Button>
@@ -440,12 +441,12 @@ function CreateAlumniEventDialog({ open, onOpenChange }: { open: boolean; onOpen
                     <DialogTitle>Create Alumni Event</DialogTitle>
                     <DialogDescription>Schedule a new alumni event</DialogDescription>
                 </DialogHeader>
-                <div className="space-y-4">
-                    <div className="space-y-2">
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                         <Label>Event Title *</Label>
                         <Input value={formData.title} onChange={(e) => setFormData({ ...formData, title: e.target.value })} />
-                    </div>
-                    <div className="space-y-2">
+                    </Box>
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                         <Label>Event Type</Label>
                         <Select value={formData.event_type} onValueChange={(v) => setFormData({ ...formData, event_type: v as EventType })}>
                             <SelectTrigger><SelectValue /></SelectTrigger>
@@ -458,20 +459,20 @@ function CreateAlumniEventDialog({ open, onOpenChange }: { open: boolean; onOpen
                                 <SelectItem value="other">Other</SelectItem>
                             </SelectContent>
                         </Select>
-                    </div>
-                    <div className="space-y-2">
+                    </Box>
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                         <Label>Date *</Label>
                         <Input type="date" value={formData.event_date} onChange={(e) => setFormData({ ...formData, event_date: e.target.value })} />
-                    </div>
-                    <div className="space-y-2">
+                    </Box>
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                         <Label>Location</Label>
                         <Input value={formData.location} onChange={(e) => setFormData({ ...formData, location: e.target.value })} />
-                    </div>
-                    <div className="space-y-2">
+                    </Box>
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                         <Label>Description</Label>
                         <Textarea value={formData.description} onChange={(e) => setFormData({ ...formData, description: e.target.value })} rows={3} />
-                    </div>
-                </div>
+                    </Box>
+                </Box>
                 <DialogFooter>
                     <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
                     <Button onClick={handleSubmit} disabled={!formData.title || !formData.event_date}>Create Event</Button>

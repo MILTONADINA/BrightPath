@@ -1,0 +1,196 @@
+import { Test, TestingModule } from '@nestjs/testing';
+import { DepartmentsService } from './departments.service';
+import { PrismaService } from '../prisma/prisma.service';
+
+describe('DepartmentsService', () => {
+  let service: DepartmentsService;
+
+  const mockPrismaService = {
+    departments: {
+      create: jest.fn(),
+      findMany: jest.fn(),
+      findFirst: jest.fn(),
+      update: jest.fn(),
+      delete: jest.fn(),
+    },
+    staff: {
+      count: jest.fn(),
+    },
+    staff_departments: {
+      count: jest.fn(),
+    },
+    hod_assignments: {
+      count: jest.fn(),
+    },
+    department_delegations: {
+      count: jest.fn(),
+    },
+  };
+
+  beforeEach(async () => {
+    const module: TestingModule = await Test.createTestingModule({
+      providers: [
+        DepartmentsService,
+        {
+          provide: PrismaService,
+          useValue: mockPrismaService,
+        },
+      ],
+    }).compile();
+
+    service = module.get<DepartmentsService>(DepartmentsService);
+  });
+
+  afterEach(() => {
+    jest.clearAllMocks();
+  });
+
+  it('should be defined', () => {
+    expect(service).toBeDefined();
+  });
+
+  describe('create', () => {
+    it('should create a department scoped to tenant', async () => {
+      const createDto = { name: 'Mathematics', description: 'Math department' };
+      const mockResult = { id: 'dept-1', tenant_id: 'tenant-1', ...createDto };
+      mockPrismaService.departments.create.mockResolvedValue(mockResult);
+
+      const result = await service.create(createDto, 'tenant-1');
+
+      expect(result.id).toBe('dept-1');
+      expect(mockPrismaService.departments.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            tenant_id: 'tenant-1',
+            name: 'Mathematics',
+          }),
+        }),
+      );
+    });
+  });
+
+  describe('findAll', () => {
+    it('should return all departments for a tenant', async () => {
+      const mockDepartments = [
+        { id: 'dept-1', name: 'Mathematics', tenant_id: 'tenant-1' },
+        { id: 'dept-2', name: 'Sciences', tenant_id: 'tenant-1' },
+      ];
+      mockPrismaService.departments.findMany.mockResolvedValue(mockDepartments);
+
+      const result = await service.findAll('tenant-1');
+
+      expect(result).toHaveLength(2);
+      expect(mockPrismaService.departments.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { tenant_id: 'tenant-1' } }),
+      );
+    });
+
+    it('should return empty array when no departments exist', async () => {
+      mockPrismaService.departments.findMany.mockResolvedValue([]);
+
+      const result = await service.findAll('tenant-1');
+
+      expect(result).toHaveLength(0);
+    });
+
+    it('should filter by school when schoolId is provided', async () => {
+      mockPrismaService.departments.findMany.mockResolvedValue([]);
+
+      await service.findAll('tenant-1', 'school-1');
+
+      expect(mockPrismaService.departments.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { tenant_id: 'tenant-1', school_id: 'school-1' },
+        }),
+      );
+    });
+
+    it('should order results by name ascending', async () => {
+      mockPrismaService.departments.findMany.mockResolvedValue([]);
+
+      await service.findAll('tenant-1');
+
+      expect(mockPrismaService.departments.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ orderBy: { name: 'asc' } }),
+      );
+    });
+  });
+
+  describe('findOne', () => {
+    it('should return a department when found', async () => {
+      const mockDept = { id: 'dept-1', name: 'Mathematics', tenant_id: 'tenant-1' };
+      mockPrismaService.departments.findFirst.mockResolvedValue(mockDept);
+
+      const result = await service.findOne('dept-1', 'tenant-1');
+
+      expect(result.id).toBe('dept-1');
+    });
+
+    it('should throw NotFoundException when department not found', async () => {
+      mockPrismaService.departments.findFirst.mockResolvedValue(null);
+
+      await expect(service.findOne('nonexistent', 'tenant-1')).rejects.toThrow(
+        'Department with ID nonexistent not found',
+      );
+    });
+  });
+
+  describe('update', () => {
+    it('should update a department', async () => {
+      const mockDept = { id: 'dept-1', name: 'Mathematics', tenant_id: 'tenant-1' };
+      mockPrismaService.departments.findFirst.mockResolvedValue(mockDept);
+      mockPrismaService.departments.update.mockResolvedValue({
+        ...mockDept,
+        name: 'Advanced Mathematics',
+      });
+
+      const result = await service.update('dept-1', { name: 'Advanced Mathematics' }, 'tenant-1');
+
+      expect(result.name).toBe('Advanced Mathematics');
+    });
+  });
+
+  describe('remove', () => {
+    it('should delete a department', async () => {
+      const mockDept = { id: 'dept-1', name: 'Mathematics', tenant_id: 'tenant-1' };
+      mockPrismaService.departments.findFirst.mockResolvedValue(mockDept);
+      mockPrismaService.departments.delete.mockResolvedValue(mockDept);
+
+      const result = await service.remove('dept-1', 'tenant-1');
+
+      expect(result.id).toBe('dept-1');
+      expect(mockPrismaService.departments.delete).toHaveBeenCalledWith({
+        where: { id: 'dept-1' },
+      });
+    });
+  });
+
+  describe('getStats', () => {
+    it('should return department statistics with staff count', async () => {
+      mockPrismaService.staff_departments.count.mockResolvedValue(3);
+      mockPrismaService.staff.count.mockResolvedValue(2);
+      mockPrismaService.hod_assignments.count.mockResolvedValue(1);
+      mockPrismaService.department_delegations.count.mockResolvedValue(0);
+
+      const result = await service.getStats('dept-1', 'tenant-1');
+
+      expect(result.staffCount).toBe(5); // 3 from join table + 2 legacy
+      expect(result.hodCount).toBe(1);
+      expect(result.coursesCount).toBe(0);
+      expect(result.activeAssessments).toBe(0);
+      expect(result.pendingGrades).toBe(0);
+      expect(result.passRate).toBe(0);
+    });
+
+    it('should return zero staffCount when no staff in department', async () => {
+      mockPrismaService.staff_departments.count.mockResolvedValue(0);
+      mockPrismaService.staff.count.mockResolvedValue(0);
+      mockPrismaService.hod_assignments.count.mockResolvedValue(0);
+      mockPrismaService.department_delegations.count.mockResolvedValue(0);
+
+      const result = await service.getStats('dept-empty', 'tenant-1');
+
+      expect(result.staffCount).toBe(0);
+    });
+  });
+});

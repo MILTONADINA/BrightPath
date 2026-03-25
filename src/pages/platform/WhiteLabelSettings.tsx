@@ -24,6 +24,7 @@ import {
   useSavePlatformSettingsValue,
 } from "@/hooks/usePlatformSettings";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 interface WhiteLabelConfig {
   platform_name: string;
@@ -82,9 +83,9 @@ export default function WhiteLabelSettings() {
   if (isLoading) {
     return (
       <DashboardLayout>
-        <div className="flex items-center justify-center min-h-[400px]">
-          <CircularProgress className="h-8 w-8 animate-spin" />
-        </div>
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}>
+          <CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite' }} />
+        </Box>
       </DashboardLayout>
     );
   }
@@ -102,21 +103,21 @@ export default function WhiteLabelSettings() {
   }
   return (
     <DashboardLayout>
-      <div className="space-y-6">
-        <div className="flex items-center justify-between">
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <div>
-            <h1 className="text-3xl font-bold">White-Label Settings</h1>
-            <p className="text-muted-foreground">
+            <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>White-Label Settings</Box>
+            <Box component="p" sx={{ color: 'text.secondary' }}>
               Customize platform branding and appearance
-            </p>
+            </Box>
           </div>
           <Button onClick={handleSave} disabled={saveMutation.isPending}>
-            {saveMutation.isPending ? <CircularProgress className="h-4 w-4 mr-2" /> : null}
+            {saveMutation.isPending ? <CircularProgress sx={{ height: 16, width: 16, mr: 1 }} /> : null}
             Save Changes
           </Button>
-        </div>
+        </Box>
 
-        <Tabs defaultValue="branding" className="space-y-4">
+        <Tabs defaultValue="branding" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           <TabsList>
             <TabsTrigger value="branding">Branding</TabsTrigger>
             <TabsTrigger value="colors">Colors</TabsTrigger>
@@ -128,74 +129,74 @@ export default function WhiteLabelSettings() {
           <TabsContent value="branding">
             <Card>
               <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <BrandingWatermarkIcon className="h-5 w-5" />
+                <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                  <BrandingWatermarkIcon sx={{ height: 20, width: 20 }} />
                   Platform Branding
                 </CardTitle>
                 <CardDescription>Basic branding and identity settings</CardDescription>
               </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="space-y-2">
+              <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
+                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                     <Label>Platform Name</Label>
                     <Input
                       value={config.platform_name}
                       onChange={(e) => setConfig({ ...config, platform_name: e.target.value })}
                     />
-                  </div>
-                  <div className="space-y-2">
+                  </Box>
+                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                     <Label>Tagline</Label>
                     <Input
                       value={config.platform_tagline}
                       onChange={(e) => setConfig({ ...config, platform_tagline: e.target.value })}
                     />
-                  </div>
-                </div>
+                  </Box>
+                </Box>
 
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="space-y-2">
+                <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
+                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                     <Label>Logo URL</Label>
                     <Input
                       value={config.logo_url || ""}
                       onChange={(e) => setConfig({ ...config, logo_url: e.target.value })}
                       placeholder="https://..."
                     />
-                  </div>
-                  <div className="space-y-2">
+                  </Box>
+                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                     <Label>Favicon URL</Label>
                     <Input
                       value={config.favicon_url || ""}
                       onChange={(e) => setConfig({ ...config, favicon_url: e.target.value })}
                       placeholder="https://..."
                     />
-                  </div>
-                </div>
+                  </Box>
+                </Box>
 
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="space-y-2">
+                <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
+                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                     <Label>Support Email</Label>
                     <Input
                       type="email"
                       value={config.support_email}
                       onChange={(e) => setConfig({ ...config, support_email: e.target.value })}
                     />
-                  </div>
-                  <div className="space-y-2">
+                  </Box>
+                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                     <Label>Support Phone</Label>
                     <Input
                       value={config.support_phone}
                       onChange={(e) => setConfig({ ...config, support_phone: e.target.value })}
                     />
-                  </div>
-                </div>
+                  </Box>
+                </Box>
 
-                <div className="space-y-2">
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                   <Label>Footer Text</Label>
                   <Input
                     value={config.footer_text}
                     onChange={(e) => setConfig({ ...config, footer_text: e.target.value })}
                   />
-                </div>
+                </Box>
               </CardContent>
             </Card>
           </TabsContent>
@@ -204,106 +205,103 @@ export default function WhiteLabelSettings() {
           <TabsContent value="colors">
             <Card>
               <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <PaletteIcon className="h-5 w-5" />
+                <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                  <PaletteIcon sx={{ height: 20, width: 20 }} />
                   Color Scheme
                 </CardTitle>
                 <CardDescription>Customize the platform color palette</CardDescription>
               </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="grid grid-cols-3 gap-4">
-                  <div className="space-y-2">
+              <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 2 }}>
+                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                     <Label>Primary Color</Label>
-                    <div className="flex gap-2">
+                    <Box sx={{ display: 'flex', gap: 1 }}>
                       <Input
                         type="color"
                         value={config.primary_color}
                         onChange={(e) => setConfig({ ...config, primary_color: e.target.value })}
-                        className="w-12 h-10 p-1 cursor-pointer"
+                        sx={{ width: 48, height: 40, p: 0.5, cursor: 'pointer' }}
                         aria-label="Primary color picker"
                       />
                       <Input
                         value={config.primary_color}
                         onChange={(e) => setConfig({ ...config, primary_color: e.target.value })}
-                        className="flex-1"
+                        sx={{ flex: 1 }}
                         aria-label="Primary color hex value"
                       />
-                    </div>
-                  </div>
-                  <div className="space-y-2">
+                    </Box>
+                  </Box>
+                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                     <Label>Secondary Color</Label>
-                    <div className="flex gap-2">
+                    <Box sx={{ display: 'flex', gap: 1 }}>
                       <Input
                         type="color"
                         value={config.secondary_color}
                         onChange={(e) => setConfig({ ...config, secondary_color: e.target.value })}
-                        className="w-12 h-10 p-1 cursor-pointer"
+                        sx={{ width: 48, height: 40, p: 0.5, cursor: 'pointer' }}
                         aria-label="Secondary color picker"
                       />
                       <Input
                         value={config.secondary_color}
                         onChange={(e) => setConfig({ ...config, secondary_color: e.target.value })}
-                        className="flex-1"
+                        sx={{ flex: 1 }}
                         aria-label="Secondary color hex value"
                       />
-                    </div>
-                  </div>
-                  <div className="space-y-2">
+                    </Box>
+                  </Box>
+                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                     <Label>Accent Color</Label>
-                    <div className="flex gap-2">
+                    <Box sx={{ display: 'flex', gap: 1 }}>
                       <Input
                         type="color"
                         value={config.accent_color}
                         onChange={(e) => setConfig({ ...config, accent_color: e.target.value })}
-                        className="w-12 h-10 p-1 cursor-pointer"
+                        sx={{ width: 48, height: 40, p: 0.5, cursor: 'pointer' }}
                         aria-label="Accent color picker"
                       />
                       <Input
                         value={config.accent_color}
                         onChange={(e) => setConfig({ ...config, accent_color: e.target.value })}
-                        className="flex-1"
+                        sx={{ flex: 1 }}
                         aria-label="Accent color hex value"
                       />
-                    </div>
-                  </div>
-                </div>
+                    </Box>
+                  </Box>
+                </Box>
 
                 {/* Preview */}
-                <div className="p-4 border rounded-lg space-y-2">
-                  <p className="text-sm text-muted-foreground mb-4">Preview</p>
-                  <div className="flex gap-4">
-                    <div
-                      className="w-20 h-20 rounded-lg flex items-center justify-center text-white font-bold"
+                <Box sx={{ p: 2, border: 1, borderColor: 'divider', borderRadius: '8px', display: 'flex', flexDirection: 'column', gap: 1 }}>
+                  <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', mb: 2 }}>Preview</Box>
+                  <Box sx={{ display: 'flex', gap: 2 }}>
+                    <Box sx={{ width: '80px', height: '80px', borderRadius: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'white', fontWeight: 700 }}
                       style={{ backgroundColor: config.primary_color }}
                     >
                       Primary
-                    </div>
-                    <div
-                      className="w-20 h-20 rounded-lg flex items-center justify-center text-white font-bold"
+                    </Box>
+                    <Box sx={{ width: '80px', height: '80px', borderRadius: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'white', fontWeight: 700 }}
                       style={{ backgroundColor: config.secondary_color }}
                     >
                       Secondary
-                    </div>
-                    <div
-                      className="w-20 h-20 rounded-lg flex items-center justify-center text-white font-bold"
+                    </Box>
+                    <Box sx={{ width: '80px', height: '80px', borderRadius: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'white', fontWeight: 700 }}
                       style={{ backgroundColor: config.accent_color }}
                     >
                       Accent
-                    </div>
-                  </div>
-                </div>
+                    </Box>
+                  </Box>
+                </Box>
 
-                <div className="space-y-2">
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                   <Label htmlFor="custom-css">Custom CSS (optional)</Label>
                   <textarea
                     id="custom-css"
                     aria-label="Custom CSS"
-                    className="w-full h-32 p-3 border rounded-lg font-mono text-sm"
+                    sx={{ width: '100%', height: 128, p: 1.5, border: 1, borderColor: 'divider', borderRadius: 2, fontFamily: 'monospace', fontSize: '0.875rem' }}
                     placeholder="/* Add custom CSS here */"
                     value={config.custom_css || ""}
                     onChange={(e) => setConfig({ ...config, custom_css: e.target.value })}
                   />
-                </div>
+                </Box>
               </CardContent>
             </Card>
           </TabsContent>
@@ -312,32 +310,32 @@ export default function WhiteLabelSettings() {
           <TabsContent value="domains">
             <Card>
               <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <LanguageIcon className="h-5 w-5" />
+                <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                  <LanguageIcon sx={{ height: 20, width: 20 }} />
                   Domain Settings
                 </CardTitle>
                 <CardDescription>Configure custom domains for tenants</CardDescription>
               </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="flex items-center gap-4">
+              <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
                   <Switch
                     checked={config.enable_custom_domains}
                     onCheckedChange={(v) => setConfig({ ...config, enable_custom_domains: v })}
                   />
                   <Label>Enable custom domains for tenants</Label>
-                </div>
+                </Box>
 
-                <div className="space-y-2">
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                   <Label>Default Domain</Label>
                   <Input
                     value={config.default_domain}
                     onChange={(e) => setConfig({ ...config, default_domain: e.target.value })}
                     placeholder="brightpath.edu"
                   />
-                  <p className="text-xs text-muted-foreground">
+                  <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                     Tenants will be accessible at: tenant-slug.{config.default_domain}
-                  </p>
-                </div>
+                  </Box>
+                </Box>
               </CardContent>
             </Card>
           </TabsContent>
@@ -349,28 +347,28 @@ export default function WhiteLabelSettings() {
                 <CardTitle>Legal Documents</CardTitle>
                 <CardDescription>Links to legal documents</CardDescription>
               </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="space-y-2">
+              <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                   <Label>Privacy Policy URL</Label>
                   <Input
                     value={config.privacy_policy_url || ""}
                     onChange={(e) => setConfig({ ...config, privacy_policy_url: e.target.value })}
                     placeholder="https://..."
                   />
-                </div>
-                <div className="space-y-2">
+                </Box>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                   <Label>Terms of Service URL</Label>
                   <Input
                     value={config.terms_url || ""}
                     onChange={(e) => setConfig({ ...config, terms_url: e.target.value })}
                     placeholder="https://..."
                   />
-                </div>
+                </Box>
               </CardContent>
             </Card>
           </TabsContent>
         </Tabs>
-      </div>
+      </Box>
     </DashboardLayout>
   );
 }

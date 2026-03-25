@@ -39,6 +39,7 @@ import {
 import { usePrograms } from "@/hooks/useAcademicData";
 import { CourseWithRelations, CourseFormData } from "@/types/database";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
+import { Box } from "@mui/material";
 
 export function CoursesTab() {
   const { data: courses, isLoading } = useCourses();
@@ -112,37 +113,37 @@ export function CoursesTab() {
     <>
       <Card>
         <CardHeader>
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 sm:gap-2">
+          <Box sx={{ display: 'flex', flexDirection: { sm: 'row' }, alignItems: { sm: 'center' }, justifyContent: 'space-between', gap: { sm: 1 } }}>
             <div>
-              <CardTitle className="text-2xl sm:text-xl md:text-lg">Courses / Subjects</CardTitle>
+              <CardTitle sx={{ fontSize: { md: '1.125rem' } }}>Courses / Subjects</CardTitle>
             </div>
-            <Button onClick={handleCreate} disabled={!programs || programs.length === 0} className="w-full sm:w-auto h-12 sm:h-10 md:h-9 touch-manipulation">
-              <AddIcon className="mr-2 h-5 w-5 sm:h-4 sm:w-4" />
+            <Button onClick={handleCreate} disabled={!programs || programs.length === 0} sx={{ width: { sm: 'auto' }, height: { md: 36 } }}>
+              <AddIcon sx={{ mr: 1, height: { sm: 16 }, width: { sm: 16 } }} />
               Add Course
             </Button>
-          </div>
+          </Box>
         </CardHeader>
         <CardContent>
           {!programs || programs.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-16 sm:py-12 text-center px-4">
-              <MenuBookIcon className="h-16 w-16 sm:h-12 sm:w-12 text-muted-foreground mb-6 sm:mb-4" />
-              <h3 className="text-2xl sm:text-lg font-semibold mb-3 sm:mb-2">No Programs</h3>
-              <p className="text-base sm:text-sm text-muted-foreground mb-6 sm:mb-4">
+            <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', py: { sm: 6 }, textAlign: 'center', px: 2 }}>
+              <MenuBookIcon sx={{ height: { sm: 48 }, width: { sm: 48 }, color: 'text.secondary', mb: { sm: 2 } }} />
+              <Box component="h3" sx={{ fontSize: { sm: '1.125rem' }, fontWeight: 600, mb: { sm: 1 } }}>No Programs</Box>
+              <Box component="p" sx={{ fontSize: { sm: '0.875rem' }, color: 'text.secondary', mb: { sm: 2 } }}>
                 Please create a program first before adding courses
-              </p>
-            </div>
+              </Box>
+            </Box>
           ) : !courses || courses.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-16 sm:py-12 text-center px-4">
-              <MenuBookIcon className="h-16 w-16 sm:h-12 sm:w-12 text-muted-foreground mb-6 sm:mb-4" />
-              <h3 className="text-2xl sm:text-lg font-semibold mb-3 sm:mb-2">No Courses</h3>
-              <p className="text-base sm:text-sm text-muted-foreground mb-6 sm:mb-4">
+            <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', py: { sm: 6 }, textAlign: 'center', px: 2 }}>
+              <MenuBookIcon sx={{ height: { sm: 48 }, width: { sm: 48 }, color: 'text.secondary', mb: { sm: 2 } }} />
+              <Box component="h3" sx={{ fontSize: { sm: '1.125rem' }, fontWeight: 600, mb: { sm: 1 } }}>No Courses</Box>
+              <Box component="p" sx={{ fontSize: { sm: '0.875rem' }, color: 'text.secondary', mb: { sm: 2 } }}>
                 Create your first course (e.g., Mathematics, English, Biology)
-              </p>
-              <Button onClick={handleCreate} className="h-12 sm:h-10 md:h-9 touch-manipulation">
-                <AddIcon className="mr-2 h-5 w-5 sm:h-4 sm:w-4" />
+              </Box>
+              <Button onClick={handleCreate} sx={{ height: { md: 36 } }}>
+                <AddIcon sx={{ mr: 1, height: { sm: 16 }, width: { sm: 16 } }} />
                 Add Course
               </Button>
-            </div>
+            </Box>
           ) : (
             <Table>
               <TableHeader>
@@ -151,35 +152,35 @@ export function CoursesTab() {
                   <TableHead>Name</TableHead>
                   <TableHead>Program</TableHead>
                   <TableHead>Credits</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
+                  <TableHead sx={{ textAlign: 'right' }}>Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {courses.map((course: CourseWithRelations) => (
                   <TableRow key={course.id}>
-                    <TableCell className="font-medium">{course.code}</TableCell>
+                    <TableCell sx={{ fontWeight: 500 }}>{course.code}</TableCell>
                     <TableCell>{course.name}</TableCell>
                     <TableCell>{course.programs?.name || "N/A"}</TableCell>
                     <TableCell>{course.credits || "N/A"}</TableCell>
-                    <TableCell className="text-right">
-                      <div className="flex justify-end gap-2 sm:gap-1">
+                    <TableCell sx={{ textAlign: 'right' }}>
+                      <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: { sm: 0.5 } }}>
                         <Button
                           variant="ghost"
                           size="icon"
                           onClick={() => handleEdit(course)}
-                          className="h-11 w-11 sm:h-10 sm:w-10 md:h-9 md:w-9 touch-manipulation"
+                          sx={{ height: { md: 36 }, width: { md: 36 } }}
                         >
-                          <EditIcon className="h-5 w-5 sm:h-4 sm:w-4" />
+                          <EditIcon sx={{ height: { sm: 16 }, width: { sm: 16 } }} />
                         </Button>
                         <Button
                           variant="ghost"
                           size="icon"
                           onClick={() => handleDelete(course.id)}
-                          className="h-11 w-11 sm:h-10 sm:w-10 md:h-9 md:w-9 touch-manipulation"
+                          sx={{ height: { md: 36 }, width: { md: 36 } }}
                         >
-                          <DeleteIcon className="h-5 w-5 sm:h-4 sm:w-4" />
+                          <DeleteIcon sx={{ height: { sm: 16 }, width: { sm: 16 } }} />
                         </Button>
-                      </div>
+                      </Box>
                     </TableCell>
                   </TableRow>
                 ))}
@@ -203,8 +204,8 @@ export function CoursesTab() {
             </DialogDescription>
           </DialogHeader>
           <form onSubmit={handleSubmit}>
-            <div className="space-y-4 py-4">
-              <div className="space-y-2">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, py: 2 }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="program_id">Program *</Label>
                 <Select
                   value={formData.program_id}
@@ -224,8 +225,8 @@ export function CoursesTab() {
                     ))}
                   </SelectContent>
                 </Select>
-              </div>
-              <div className="space-y-2">
+              </Box>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="code">Course Code *</Label>
                 <Input
                   id="code"
@@ -236,8 +237,8 @@ export function CoursesTab() {
                   }
                   required
                 />
-              </div>
-              <div className="space-y-2">
+              </Box>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="name">Course Name *</Label>
                 <Input
                   id="name"
@@ -248,8 +249,8 @@ export function CoursesTab() {
                   }
                   required
                 />
-              </div>
-              <div className="space-y-2">
+              </Box>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="credits">Credits / Hours</Label>
                 <Input
                   id="credits"
@@ -261,8 +262,8 @@ export function CoursesTab() {
                     setFormData({ ...formData, credits: parseInt(e.target.value) })
                   }
                 />
-              </div>
-            </div>
+              </Box>
+            </Box>
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setIsDialogOpen(false)}>
                 Cancel

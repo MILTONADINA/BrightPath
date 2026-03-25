@@ -10,6 +10,7 @@ import { Switch } from "@/components/ui/switch";
 import { Separator } from "@/components/ui/separator";
 import { useState } from "react";
 import { toast } from "sonner";
+import { Box } from "@mui/material";
 
 export function DunningManagementCard() {
   const [settings, setSettings] = useState({
@@ -35,31 +36,31 @@ export function DunningManagementCard() {
           Configure automatic payment reminder schedules
         </CardDescription>
       </CardHeader>
-      <CardContent className="space-y-6">
-        <div className="flex items-center justify-between">
-          <div className="space-y-0.5">
+      <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25 }}>
             <Label>Enable Dunning</Label>
-            <p className="text-sm text-muted-foreground">
+            <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
               Automatically send payment reminders
-            </p>
-          </div>
+            </Box>
+          </Box>
           <Switch
             checked={settings.enabled}
             onCheckedChange={(checked) =>
               setSettings({ ...settings, enabled: checked })
             }
           />
-        </div>
+        </Box>
 
         <Separator />
 
-        <div className="space-y-4">
-          <h4 className="text-sm font-medium">Reminder Schedule</h4>
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <Box component="h4" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Reminder Schedule</Box>
           
-          <div className="grid gap-4">
-            <div className="grid gap-2">
+          <Box sx={{ display: 'grid', gap: 2 }}>
+            <Box sx={{ display: 'grid', gap: 1 }}>
               <Label htmlFor="first-reminder">
-                <CalendarTodayIcon className="inline mr-2 h-4 w-4" />
+                <CalendarTodayIcon sx={{ display: 'inline', mr: 1, height: 16, width: 16 }} />
                 First Reminder (days after due)
               </Label>
               <Input
@@ -73,11 +74,11 @@ export function DunningManagementCard() {
                   })
                 }
               />
-            </div>
+            </Box>
 
-            <div className="grid gap-2">
+            <Box sx={{ display: 'grid', gap: 1 }}>
               <Label htmlFor="second-reminder">
-                <CalendarTodayIcon className="inline mr-2 h-4 w-4" />
+                <CalendarTodayIcon sx={{ display: 'inline', mr: 1, height: 16, width: 16 }} />
                 Second Reminder (days after due)
               </Label>
               <Input
@@ -91,11 +92,11 @@ export function DunningManagementCard() {
                   })
                 }
               />
-            </div>
+            </Box>
 
-            <div className="grid gap-2">
+            <Box sx={{ display: 'grid', gap: 1 }}>
               <Label htmlFor="final-notice">
-                <CalendarTodayIcon className="inline mr-2 h-4 w-4" />
+                <CalendarTodayIcon sx={{ display: 'inline', mr: 1, height: 16, width: 16 }} />
                 Final Notice (days after due)
               </Label>
               <Input
@@ -109,11 +110,11 @@ export function DunningManagementCard() {
                   })
                 }
               />
-            </div>
+            </Box>
 
-            <div className="grid gap-2">
+            <Box sx={{ display: 'grid', gap: 1 }}>
               <Label htmlFor="auto-suspend">
-                <CalendarTodayIcon className="inline mr-2 h-4 w-4" />
+                <CalendarTodayIcon sx={{ display: 'inline', mr: 1, height: 16, width: 16 }} />
                 Auto-Suspend (days after due)
               </Label>
               <Input
@@ -127,56 +128,56 @@ export function DunningManagementCard() {
                   })
                 }
               />
-            </div>
-          </div>
-        </div>
+            </Box>
+          </Box>
+        </Box>
 
         <Separator />
 
-        <div className="space-y-4">
-          <h4 className="text-sm font-medium">Notification Channels</h4>
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <Box component="h4" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Notification Channels</Box>
           
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <MailIcon className="h-4 w-4" />
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <MailIcon sx={{ height: 16, width: 16 }} />
               <Label>Email Reminders</Label>
-            </div>
+            </Box>
             <Switch
               checked={settings.emailEnabled}
               onCheckedChange={(checked) =>
                 setSettings({ ...settings, emailEnabled: checked })
               }
             />
-          </div>
+          </Box>
 
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <PhoneIcon className="h-4 w-4" />
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <PhoneIcon sx={{ height: 16, width: 16 }} />
               <Label>SMS Reminders</Label>
-            </div>
+            </Box>
             <Switch
               checked={settings.smsEnabled}
               onCheckedChange={(checked) =>
                 setSettings({ ...settings, smsEnabled: checked })
               }
             />
-          </div>
+          </Box>
 
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <NotificationsIcon className="h-4 w-4" />
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <NotificationsIcon sx={{ height: 16, width: 16 }} />
               <Label>In-App Notifications</Label>
-            </div>
+            </Box>
             <Switch
               checked={settings.inAppEnabled}
               onCheckedChange={(checked) =>
                 setSettings({ ...settings, inAppEnabled: checked })
               }
             />
-          </div>
-        </div>
+          </Box>
+        </Box>
 
-        <Button onClick={handleSave} className="w-full">
+        <Button onClick={handleSave} sx={{ width: '100%' }}>
           Save Dunning Settings
         </Button>
       </CardContent>

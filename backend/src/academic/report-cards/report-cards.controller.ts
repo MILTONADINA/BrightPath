@@ -7,6 +7,7 @@ import {
   UseGuards,
   Req,
 } from '@nestjs/common';
+import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { Response, Request } from 'express';
 import { ReportCardsService } from './report-cards.service';
 import { SupabaseGuard } from '../../auth/supabase.guard';
@@ -14,6 +15,8 @@ import { RolesGuard } from '../../auth/roles.guard';
 import { Roles, UserRole } from '../../auth/roles.decorator';
 import { QueueService } from '../../queues/queue.service';
 
+@ApiTags('Report Cards')
+@ApiBearerAuth('supabase-jwt')
 @Controller('report-cards')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class ReportCardsController {
@@ -23,6 +26,7 @@ export class ReportCardsController {
   ) {}
 
   @Get('student/:studentId')
+  @ApiOperation({ summary: 'Generate report card for a student' })
   @Roles(
     UserRole.TEACHER,
     UserRole.ADMIN,
@@ -55,6 +59,7 @@ export class ReportCardsController {
   }
 
   @Get('class/:classId/bulk')
+  @ApiOperation({ summary: 'Generate bulk report cards for a class' })
   @Roles(
     UserRole.TEACHER,
     UserRole.ADMIN,

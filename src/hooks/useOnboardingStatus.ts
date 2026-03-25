@@ -4,6 +4,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import * as analyticsApi from "@/lib/api/analytics";
 import * as authApi from "@/lib/api/auth";
 import type { OnboardingPersona } from "@/types/onboarding";
+import { prodConsole } from "@/lib/production-logger";
 
 interface OnboardingStatus {
   isLoading: boolean;
@@ -172,7 +173,7 @@ export function useOnboardingStatus() {
     if (!status.isLoading) return;
     
     const timeoutId = setTimeout(() => {
-      console.warn('[useOnboardingStatus] Timeout reached (10s), assuming onboarding complete to prevent infinite loading');
+      prodConsole.warn('[useOnboardingStatus] Timeout reached (10s), assuming onboarding complete to prevent infinite loading');
       setStatus({
         isLoading: false,
         isComplete: true,

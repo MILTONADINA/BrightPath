@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { useBatchOperations } from "@/hooks/useBatchOperations";
 import { formatDistanceToNow } from "date-fns";
+import { Box } from "@mui/material";
 
 export default function BatchOperations() {
   const { operations, isLoading, cancelBatchOperation } = useBatchOperations();
@@ -15,7 +16,7 @@ export default function BatchOperations() {
       case "completed":
         return <Badge variant="secondary">Completed</Badge>;
       case "processing":
-        return <Badge className="bg-blue-500">Processing</Badge>;
+        return <Badge sx={{ bgcolor: 'primary.main' }}>Processing</Badge>;
       case "failed":
         return <Badge variant="destructive">Failed</Badge>;
       case "cancelled":
@@ -26,16 +27,16 @@ export default function BatchOperations() {
   };
 
   return (
-    <div className="container mx-auto px-6 sm:px-4 py-10 sm:py-8 max-w-6xl">
-      <div className="mb-8 sm:mb-6">
-        <h1 className="text-5xl sm:text-3xl font-bold flex items-center gap-4 sm:gap-2">
-          <StorageIcon className="h-12 w-12 sm:h-8 sm:w-8" />
+    <Box sx={{ maxWidth: '72rem', mx: 'auto', px: 3, py: 5 }}>
+      <Box sx={{ mb: 4 }}>
+        <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 1 }}>
+          <StorageIcon sx={{ height: 32, width: 32 }} />
           Batch Operations
-        </h1>
-        <p className="text-xl sm:text-base text-muted-foreground mt-3 sm:mt-2">
+        </Box>
+        <Box component="p" sx={{ fontSize: '1rem', color: 'text.secondary', mt: 1 }}>
           Monitor and manage bulk data operations
-        </p>
-      </div>
+        </Box>
+      </Box>
 
       <Card>
         <CardHeader>
@@ -46,59 +47,59 @@ export default function BatchOperations() {
         </CardHeader>
         <CardContent>
           {isLoading ? (
-            <div className="text-xl sm:text-base">Loading batch operations...</div>
+            <Box sx={{ fontSize: '1.25rem' }}>Loading batch operations...</Box>
           ) : operations && operations.length > 0 ? (
-            <div className="space-y-6 sm:space-y-4">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
               {operations.map((op) => {
                 const progress = (op.processed_records / op.total_records) * 100;
-                
+
                 return (
-                  <div key={op.id} className="p-6 sm:p-4 border rounded-lg">
-                    <div className="flex items-start justify-between mb-4 sm:mb-3 gap-4 sm:gap-2">
-                      <div className="flex-1">
-                        <div className="flex items-center gap-3 sm:gap-2 mb-2 sm:mb-1">
-                          <p className="text-lg sm:text-base font-medium capitalize">
+                  <Box key={op.id} sx={{ p: 3, border: 1, borderColor: 'divider', borderRadius: '8px' }}>
+                    <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', mb: 2, gap: 2 }}>
+                      <Box sx={{ flex: 1 }}>
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mb: 1 }}>
+                          <Box component="p" sx={{ fontSize: '1rem', fontWeight: 500, textTransform: 'capitalize' }}>
                             {op.operation_type} {op.entity_type}
-                          </p>
+                          </Box>
                           {getStatusBadge(op.status)}
-                        </div>
-                        <p className="text-base sm:text-sm text-muted-foreground">
+                        </Box>
+                        <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                           {op.processed_records} of {op.total_records} records processed
                           {op.failed_records > 0 && ` • ${op.failed_records} failed`}
-                        </p>
-                        <p className="text-sm sm:text-xs text-muted-foreground mt-2 sm:mt-1">
+                        </Box>
+                        <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>
                           Started {formatDistanceToNow(new Date(op.created_at), { addSuffix: true })}
-                        </p>
-                      </div>
+                        </Box>
+                      </Box>
                       {(op.status === "pending" || op.status === "processing") && (
                         <Button
                           size="sm"
                           variant="destructive"
                           onClick={() => cancelBatchOperation(op.id)}
-                          className="touch-manipulation min-h-[48px] sm:min-h-[36px]"
+                          sx={{ minHeight: '36px' }}
                         >
-                          <CloseIcon className="h-6 w-6 sm:h-4 sm:w-4 mr-2 sm:mr-1" />
+                          <CloseIcon sx={{ height: 16, width: 16, mr: 0.5 }} />
                           Cancel
                         </Button>
                       )}
-                    </div>
-                    
+                    </Box>
+
                     {op.status === "processing" && (
-                      <Progress value={progress} className="h-3 sm:h-2" />
+                      <Progress value={progress} sx={{ height: 8 }} />
                     )}
-                  </div>
+                  </Box>
                 );
               })}
-            </div>
+            </Box>
           ) : (
-            <div className="text-center py-12 sm:py-8 text-muted-foreground">
-              <StorageIcon className="h-16 w-16 sm:h-12 sm:w-12 mx-auto mb-3 sm:mb-2 opacity-50" />
-              <p className="text-lg sm:text-base">No batch operations</p>
-              <p className="text-base sm:text-sm">Batch operations will appear here</p>
-            </div>
+            <Box sx={{ textAlign: 'center', py: 6, color: 'text.secondary' }}>
+              <StorageIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 1, opacity: 0.5 }} />
+              <Box component="p" sx={{ fontSize: '1rem' }}>No batch operations</Box>
+              <Box component="p" sx={{ fontSize: '0.875rem' }}>Batch operations will appear here</Box>
+            </Box>
           )}
         </CardContent>
       </Card>
-    </div>
+    </Box>
   );
 }

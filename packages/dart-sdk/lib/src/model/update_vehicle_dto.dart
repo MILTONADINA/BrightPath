@@ -1,0 +1,299 @@
+//
+// AUTO-GENERATED FILE, DO NOT MODIFY!
+//
+
+// ignore_for_file: unused_element
+import 'package:built_value/built_value.dart';
+import 'package:built_value/serializer.dart';
+
+part 'update_vehicle_dto.g.dart';
+
+/// UpdateVehicleDto
+///
+/// Properties:
+/// * [vehicleRegistration] - Vehicle registration number
+/// * [vehicleType] - Vehicle type
+/// * [make] - Vehicle make
+/// * [model] - Vehicle model
+/// * [year] - Year of manufacture
+/// * [capacity] - Seating capacity
+/// * [status] - Vehicle status
+/// * [insuranceExpiry] - Insurance expiry date
+/// * [fuelType] - Fuel type
+/// * [condition] - Vehicle condition
+/// * [notes] - Notes
+@BuiltValue()
+abstract class UpdateVehicleDto implements Built<UpdateVehicleDto, UpdateVehicleDtoBuilder> {
+  /// Vehicle registration number
+  @BuiltValueField(wireName: r'vehicle_registration')
+  String? get vehicleRegistration;
+
+  /// Vehicle type
+  @BuiltValueField(wireName: r'vehicle_type')
+  String? get vehicleType;
+
+  /// Vehicle make
+  @BuiltValueField(wireName: r'make')
+  String? get make;
+
+  /// Vehicle model
+  @BuiltValueField(wireName: r'model')
+  String? get model;
+
+  /// Year of manufacture
+  @BuiltValueField(wireName: r'year')
+  num? get year;
+
+  /// Seating capacity
+  @BuiltValueField(wireName: r'capacity')
+  num? get capacity;
+
+  /// Vehicle status
+  @BuiltValueField(wireName: r'status')
+  String? get status;
+
+  /// Insurance expiry date
+  @BuiltValueField(wireName: r'insurance_expiry')
+  String? get insuranceExpiry;
+
+  /// Fuel type
+  @BuiltValueField(wireName: r'fuel_type')
+  String? get fuelType;
+
+  /// Vehicle condition
+  @BuiltValueField(wireName: r'condition')
+  String? get condition;
+
+  /// Notes
+  @BuiltValueField(wireName: r'notes')
+  String? get notes;
+
+  UpdateVehicleDto._();
+
+  factory UpdateVehicleDto([void updates(UpdateVehicleDtoBuilder b)]) = _$UpdateVehicleDto;
+
+  @BuiltValueHook(initializeBuilder: true)
+  static void _defaults(UpdateVehicleDtoBuilder b) => b;
+
+  @BuiltValueSerializer(custom: true)
+  static Serializer<UpdateVehicleDto> get serializer => _$UpdateVehicleDtoSerializer();
+}
+
+class _$UpdateVehicleDtoSerializer implements PrimitiveSerializer<UpdateVehicleDto> {
+  @override
+  final Iterable<Type> types = const [UpdateVehicleDto, _$UpdateVehicleDto];
+
+  @override
+  final String wireName = r'UpdateVehicleDto';
+
+  Iterable<Object?> _serializeProperties(
+    Serializers serializers,
+    UpdateVehicleDto object, {
+    FullType specifiedType = FullType.unspecified,
+  }) sync* {
+    if (object.vehicleRegistration != null) {
+      yield r'vehicle_registration';
+      yield serializers.serialize(
+        object.vehicleRegistration,
+        specifiedType: const FullType(String),
+      );
+    }
+    if (object.vehicleType != null) {
+      yield r'vehicle_type';
+      yield serializers.serialize(
+        object.vehicleType,
+        specifiedType: const FullType(String),
+      );
+    }
+    if (object.make != null) {
+      yield r'make';
+      yield serializers.serialize(
+        object.make,
+        specifiedType: const FullType(String),
+      );
+    }
+    if (object.model != null) {
+      yield r'model';
+      yield serializers.serialize(
+        object.model,
+        specifiedType: const FullType(String),
+      );
+    }
+    if (object.year != null) {
+      yield r'year';
+      yield serializers.serialize(
+        object.year,
+        specifiedType: const FullType(num),
+      );
+    }
+    if (object.capacity != null) {
+      yield r'capacity';
+      yield serializers.serialize(
+        object.capacity,
+        specifiedType: const FullType(num),
+      );
+    }
+    if (object.status != null) {
+      yield r'status';
+      yield serializers.serialize(
+        object.status,
+        specifiedType: const FullType(String),
+      );
+    }
+    if (object.insuranceExpiry != null) {
+      yield r'insurance_expiry';
+      yield serializers.serialize(
+        object.insuranceExpiry,
+        specifiedType: const FullType(String),
+      );
+    }
+    if (object.fuelType != null) {
+      yield r'fuel_type';
+      yield serializers.serialize(
+        object.fuelType,
+        specifiedType: const FullType(String),
+      );
+    }
+    if (object.condition != null) {
+      yield r'condition';
+      yield serializers.serialize(
+        object.condition,
+        specifiedType: const FullType(String),
+      );
+    }
+    if (object.notes != null) {
+      yield r'notes';
+      yield serializers.serialize(
+        object.notes,
+        specifiedType: const FullType(String),
+      );
+    }
+  }
+
+  @override
+  Object serialize(
+    Serializers serializers,
+    UpdateVehicleDto object, {
+    FullType specifiedType = FullType.unspecified,
+  }) {
+    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+  }
+
+  void _deserializeProperties(
+    Serializers serializers,
+    Object serialized, {
+    FullType specifiedType = FullType.unspecified,
+    required List<Object?> serializedList,
+    required UpdateVehicleDtoBuilder result,
+    required List<Object?> unhandled,
+  }) {
+    for (var i = 0; i < serializedList.length; i += 2) {
+      final key = serializedList[i] as String;
+      final value = serializedList[i + 1];
+      switch (key) {
+        case r'vehicle_registration':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.vehicleRegistration = valueDes;
+          break;
+        case r'vehicle_type':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.vehicleType = valueDes;
+          break;
+        case r'make':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.make = valueDes;
+          break;
+        case r'model':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.model = valueDes;
+          break;
+        case r'year':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
+          result.year = valueDes;
+          break;
+        case r'capacity':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(num),
+          ) as num;
+          result.capacity = valueDes;
+          break;
+        case r'status':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.status = valueDes;
+          break;
+        case r'insurance_expiry':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.insuranceExpiry = valueDes;
+          break;
+        case r'fuel_type':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.fuelType = valueDes;
+          break;
+        case r'condition':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.condition = valueDes;
+          break;
+        case r'notes':
+          final valueDes = serializers.deserialize(
+            value,
+            specifiedType: const FullType(String),
+          ) as String;
+          result.notes = valueDes;
+          break;
+        default:
+          unhandled.add(key);
+          unhandled.add(value);
+          break;
+      }
+    }
+  }
+
+  @override
+  UpdateVehicleDto deserialize(
+    Serializers serializers,
+    Object serialized, {
+    FullType specifiedType = FullType.unspecified,
+  }) {
+    final result = UpdateVehicleDtoBuilder();
+    final serializedList = (serialized as Iterable<Object?>).toList();
+    final unhandled = <Object?>[];
+    _deserializeProperties(
+      serializers,
+      serialized,
+      specifiedType: specifiedType,
+      serializedList: serializedList,
+      unhandled: unhandled,
+      result: result,
+    );
+    return result.build();
+  }
+}
+

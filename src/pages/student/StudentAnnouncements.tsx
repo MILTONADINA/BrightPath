@@ -4,6 +4,7 @@
  */
 
 import { useState, useMemo } from "react";
+import Box from "@mui/material/Box";
 import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
 import ChatIcon from "@mui/icons-material/Chat";
 import ChevronRightIcon from "@mui/icons-material/ChevronRight";
@@ -111,19 +112,19 @@ const StudentAnnouncements = () => {
 
   if (isLoading) {
     return (
-      <div className="space-y-6">
-        <Skeleton className="h-8 w-64" />
-        <div className="space-y-4">
-          <Skeleton className="h-32" />
-          <Skeleton className="h-32" />
-          <Skeleton className="h-32" />
-        </div>
-      </div>
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+        <Skeleton sx={{ height: 32, width: 256 }} />
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <Skeleton sx={{ height: 128 }} />
+          <Skeleton sx={{ height: 128 }} />
+          <Skeleton sx={{ height: 128 }} />
+        </Box>
+      </Box>
     );
   }
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader
         title="Announcements & Messages"
         description="School announcements and messages from teachers"
@@ -132,57 +133,57 @@ const StudentAnnouncements = () => {
       {/* School Announcements */}
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <NotificationsIcon className="h-5 w-5" />
+          <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <NotificationsIcon sx={{ height: 20, width: 20 }} />
             School Announcements
           </CardTitle>
           <CardDescription>Important notices and updates from school</CardDescription>
         </CardHeader>
         <CardContent>
           {announcements && announcements.length > 0 ? (
-            <div className="space-y-3">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
               {announcements.map((announcement) => (
-                <div
+                <Box
                   key={announcement.id}
-                  className="p-4 border rounded-lg cursor-pointer hover:bg-accent/50 transition-colors"
+                  sx={{ p: 2, border: 1, borderColor: 'divider', borderRadius: 2, cursor: 'pointer', '&:hover': { bgcolor: 'action.hover' }, transition: 'background-color 0.2s' }}
                   onClick={() => openAnnouncementDetail(announcement)}
                 >
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2 mb-1">
+                  <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 1 }}>
+                    <Box sx={{ flex: 1, minWidth: 0 }}>
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 0.5 }}>
                         {announcement.priority === "urgent" && (
-                          <PushPinIcon className="h-4 w-4 text-destructive" />
+                          <PushPinIcon sx={{ height: 16, width: 16 }} />
                         )}
-                        <h3 className="font-semibold truncate">{announcement.subject}</h3>
+                        <Box component="h3" sx={{ fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{announcement.subject}</Box>
                         {getPriorityBadge(announcement.priority)}
-                      </div>
-                      <p className="text-sm text-muted-foreground line-clamp-2">
+                      </Box>
+                      <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
                         {announcement.body}
-                      </p>
-                      <div className="flex items-center gap-4 mt-2 text-xs text-muted-foreground">
+                      </Box>
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mt: 1, fontSize: '0.75rem', color: 'text.secondary' }}>
                         {announcement.profiles?.full_name && (
-                          <span className="flex items-center gap-1">
-                            <PersonIcon className="h-3 w-3" />
+                          <Box component="span" sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                            <PersonIcon sx={{ height: 12, width: 12 }} />
                             {announcement.profiles.full_name}
-                          </span>
+                          </Box>
                         )}
-                        <span className="flex items-center gap-1">
-                          <CalendarTodayIcon className="h-3 w-3" />
+                        <Box component="span" sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                          <CalendarTodayIcon sx={{ height: 12, width: 12 }} />
                           {formatDistanceToNow(new Date(announcement.created_at), { addSuffix: true })}
-                        </span>
-                      </div>
-                    </div>
-                    <ChevronRightIcon className="h-5 w-5 text-muted-foreground shrink-0" />
-                  </div>
-                </div>
+                        </Box>
+                      </Box>
+                    </Box>
+                    <ChevronRightIcon sx={{ height: 20, width: 20, color: "text.secondary" }} />
+                  </Box>
+                </Box>
               ))}
-            </div>
+            </Box>
           ) : (
-            <div className="text-center py-8 text-muted-foreground">
-              <NotificationsIcon className="h-12 w-12 mx-auto mb-4 opacity-50" />
+            <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
+              <NotificationsIcon sx={{ height: 48, width: 48, mx: "auto", mb: 2, opacity: 0.5 }} />
               <p>No announcements yet</p>
-              <p className="text-sm mt-2">School announcements will appear here</p>
-            </div>
+              <Box component="p" sx={{ fontSize: '0.875rem', mt: 1 }}>School announcements will appear here</Box>
+            </Box>
           )}
         </CardContent>
       </Card>
@@ -190,8 +191,8 @@ const StudentAnnouncements = () => {
       {/* Messages */}
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <ChatIcon className="h-5 w-5" />
+          <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <ChatIcon sx={{ height: 20, width: 20 }} />
             Messages
             {unreadCount > 0 && (
               <Badge variant="default">{unreadCount} unread</Badge>
@@ -201,90 +202,88 @@ const StudentAnnouncements = () => {
         </CardHeader>
         <CardContent>
           {messages && messages.length > 0 ? (
-            <div className="space-y-3">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
               {messages.map((message) => (
-                <div
+                <Box
                   key={message.id}
-                  className={`p-4 border rounded-lg ${
-                    !message.read_at ? "bg-primary/5 border-primary/20" : ""
-                  }`}
+                  sx={{ p: 2, border: 1, borderColor: !message.read_at ? 'primary.light' : 'divider', borderRadius: 2, bgcolor: !message.read_at ? 'primary.50' : 'transparent' }}
                 >
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2 mb-1">
-                        <h3 className="font-semibold truncate">{message.subject}</h3>
+                  <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 1 }}>
+                    <Box sx={{ flex: 1, minWidth: 0 }}>
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 0.5 }}>
+                        <Box component="h3" sx={{ fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{message.subject}</Box>
                         {!message.read_at && (
                           <Badge variant="default" className="text-xs">New</Badge>
                         )}
-                      </div>
-                      <p className="text-sm text-muted-foreground line-clamp-2">
+                      </Box>
+                      <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
                         {message.body}
-                      </p>
-                      <div className="flex items-center gap-4 mt-2 text-xs text-muted-foreground">
+                      </Box>
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mt: 1, fontSize: '0.75rem', color: 'text.secondary' }}>
                         {message.sender?.full_name && (
-                          <span className="flex items-center gap-1">
-                            <PersonIcon className="h-3 w-3" />
+                          <Box component="span" sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                            <PersonIcon sx={{ height: 12, width: 12 }} />
                             {message.sender.full_name}
-                          </span>
+                          </Box>
                         )}
-                        <span className="flex items-center gap-1">
-                          <CalendarTodayIcon className="h-3 w-3" />
+                        <Box component="span" sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                          <CalendarTodayIcon sx={{ height: 12, width: 12 }} />
                           {formatDistanceToNow(new Date(message.created_at), { addSuffix: true })}
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
+                        </Box>
+                      </Box>
+                    </Box>
+                  </Box>
+                </Box>
               ))}
-            </div>
+            </Box>
           ) : (
-            <div className="text-center py-8 text-muted-foreground">
-              <ChatIcon className="h-12 w-12 mx-auto mb-4 opacity-50" />
+            <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
+              <ChatIcon sx={{ height: 48, width: 48, mx: "auto", mb: 2, opacity: 0.5 }} />
               <p>No messages yet</p>
-              <p className="text-sm mt-2">Messages from teachers will appear here</p>
-            </div>
+              <Box component="p" sx={{ fontSize: '0.875rem', mt: 1 }}>Messages from teachers will appear here</Box>
+            </Box>
           )}
         </CardContent>
       </Card>
 
       {/* Announcement Detail Dialog */}
       <Dialog open={detailDialogOpen} onOpenChange={setDetailDialogOpen}>
-        <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
+        <DialogContent className="max-w-2xl max-h-[80vh]" sx={{ overflowY: 'auto' }}>
           {selectedAnnouncement && (
             <>
               <DialogHeader>
-                <DialogTitle className="flex items-center gap-2">
+                <DialogTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                   {selectedAnnouncement.priority === "urgent" && (
-                    <PushPinIcon className="h-5 w-5 text-destructive" />
+                    <PushPinIcon sx={{ height: 20, width: 20 }} />
                   )}
                   {selectedAnnouncement.subject}
                 </DialogTitle>
                 <DialogDescription>
-                  <div className="flex items-center gap-4 mt-2">
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mt: 1 }}>
                     {selectedAnnouncement.profiles?.full_name && (
-                      <span className="flex items-center gap-1">
-                        <PersonIcon className="h-4 w-4" />
+                      <Box component="span" sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                        <PersonIcon sx={{ height: 16, width: 16 }} />
                         {selectedAnnouncement.profiles.full_name}
-                      </span>
+                      </Box>
                     )}
-                    <span className="flex items-center gap-1">
-                      <CalendarTodayIcon className="h-4 w-4" />
+                    <Box component="span" sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                      <CalendarTodayIcon sx={{ height: 16, width: 16 }} />
                       {format(new Date(selectedAnnouncement.created_at), "MMMM d, yyyy 'at' h:mm a")}
-                    </span>
-                  </div>
+                    </Box>
+                  </Box>
                 </DialogDescription>
               </DialogHeader>
-              <div className="py-4">
+              <Box sx={{ py: 2 }}>
                 {getPriorityBadge(selectedAnnouncement.priority)}
-                <div className="mt-4 p-4 bg-muted rounded-lg whitespace-pre-wrap">
+                <Box sx={{ mt: 2, p: 2, bgcolor: 'action.hover', borderRadius: 2, whiteSpace: 'pre-wrap' }}>
                   {selectedAnnouncement.body}
-                </div>
-              </div>
+                </Box>
+              </Box>
             </>
           )}
         </DialogContent>
       </Dialog>
-    </div>
+    </Box>
   );
 };
 

@@ -24,6 +24,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import Box from "@mui/material/Box";
 import { format } from "date-fns";
 import {
   useParentStudents,
@@ -109,16 +110,16 @@ export default function ParentalConsentPage() {
   };
 
   return (
-    <div className="container mx-auto py-6 space-y-6">
+    <Box sx={{ maxWidth: 'lg', mx: 'auto', py: 3, display: 'flex', flexDirection: 'column', gap: 3 }}>
       <div>
-        <h1 className="text-3xl font-bold">Parental Consent</h1>
-        <p className="text-muted-foreground">
+        <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Parental Consent</Box>
+        <Box component="p" sx={{ color: 'text.secondary' }}>
           Manage consent preferences for your children's data and activities
-        </p>
+        </Box>
       </div>
 
       <Alert>
-        <SecurityIcon className="h-4 w-4" />
+        <SecurityIcon sx={{ height: 16, width: 16 }} />
         <AlertTitle>Your Privacy Matters</AlertTitle>
         <AlertDescription>
           We comply with data protection regulations. You can update your
@@ -136,10 +137,10 @@ export default function ParentalConsentPage() {
 
         return (
           <Card key={student.id}>
-            <CardHeader className="flex flex-row items-center justify-between">
+            <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
               <div>
-                <CardTitle className="flex items-center gap-2">
-                  <PeopleIcon className="h-5 w-5" />
+                <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                  <PeopleIcon sx={{ height: 20, width: 20 }} />
                   {student.first_name} {student.last_name}
                 </CardTitle>
                 <CardDescription>
@@ -150,7 +151,7 @@ export default function ParentalConsentPage() {
                     : "Some consents declined"}
                 </CardDescription>
               </div>
-              <div className="flex items-center gap-2">
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                 {pending.length > 0 && (
                   <Badge variant="destructive">{pending.length} Pending</Badge>
                 )}
@@ -162,32 +163,32 @@ export default function ParentalConsentPage() {
                 >
                   Manage Consents
                 </Button>
-              </div>
+              </Box>
             </CardHeader>
             <CardContent>
-              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              <Box sx={{ display: 'grid', gap: 1.5, gridTemplateColumns: { sm: 'repeat(2, 1fr)', lg: 'repeat(3, 1fr)' } }}>
                 {CONSENT_TYPES.map((ct) => {
                   const status = getConsentStatus(student.id, ct.key);
                   return (
-                    <div
+                    <Box
                       key={ct.key}
-                      className="flex items-center justify-between p-3 border rounded-lg"
+                      sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 1.5, border: 1, borderColor: 'divider', borderRadius: '8px' }}
                     >
-                      <div className="flex items-center gap-2">
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                         {status === null ? (
-                          <ErrorIcon className="h-4 w-4 text-orange-500" />
+                          <ErrorIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />
                         ) : status ? (
-                          <CheckIcon className="h-4 w-4 text-green-500" />
+                          <CheckIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
                         ) : (
-                          <ErrorIcon className="h-4 w-4 text-red-500" />
+                          <ErrorIcon sx={{ height: 16, width: 16, color: 'error.main' }} />
                         )}
-                        <span className="text-sm font-medium">{ct.title}</span>
+                        <Box component="span" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>{ct.title}</Box>
                         {ct.required && (
-                          <Badge variant="outline" className="text-xs">
+                          <Badge variant="outline" sx={{ fontSize: '0.75rem' }}>
                             Required
                           </Badge>
                         )}
-                      </div>
+                      </Box>
                       <Badge
                         variant={
                           status === null
@@ -203,10 +204,10 @@ export default function ParentalConsentPage() {
                           ? "Granted"
                           : "Declined"}
                       </Badge>
-                    </div>
+                    </Box>
                   );
                 })}
-              </div>
+              </Box>
             </CardContent>
           </Card>
         );
@@ -215,19 +216,19 @@ export default function ParentalConsentPage() {
       {/* Consent History */}
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <DescriptionIcon className="h-5 w-5" />
+          <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <DescriptionIcon sx={{ height: 20, width: 20 }} />
             Consent History
           </CardTitle>
           <CardDescription>Timeline of consent changes</CardDescription>
         </CardHeader>
         <CardContent>
           {isLoading ? (
-            <div className="text-center py-4 text-muted-foreground">
+            <Box sx={{ textAlign: 'center', py: 2, color: 'text.secondary' }}>
               Loading...
-            </div>
+            </Box>
           ) : consents && consents.length > 0 ? (
-            <div className="space-y-3">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
               {consents
                 .filter((c) => c.granted_at || c.revoked_at)
                 .sort((a, b) => {
@@ -248,36 +249,36 @@ export default function ParentalConsentPage() {
                     ? record.granted_at
                     : record.revoked_at;
                   return (
-                    <div
+                    <Box
                       key={record.id}
-                      className="flex items-center justify-between py-2 border-b last:border-0"
+                      sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', py: 1, borderBottom: 1, borderColor: 'divider', '&:last-child': { borderBottom: 0 } }}
                     >
                       <div>
-                        <span className="font-medium">
+                        <Box component="span" sx={{ fontWeight: 500 }}>
                           {record.student?.first_name}{" "}
                           {record.student?.last_name}
-                        </span>
-                        <span className="text-muted-foreground"> - </span>
+                        </Box>
+                        <Box component="span" sx={{ color: 'text.secondary' }}> - </Box>
                         <span>{type?.title}</span>
                       </div>
-                      <div className="flex items-center gap-2">
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                         <Badge
                           variant={record.granted ? "default" : "destructive"}
                         >
                           {record.granted ? "Granted" : "Revoked"}
                         </Badge>
-                        <span className="text-sm text-muted-foreground">
+                        <Box component="span" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                           {date && format(new Date(date), "MMM d, yyyy")}
-                        </span>
-                      </div>
-                    </div>
+                        </Box>
+                      </Box>
+                    </Box>
                   );
                 })}
-            </div>
+            </Box>
           ) : (
-            <div className="text-center py-4 text-muted-foreground">
+            <Box sx={{ textAlign: 'center', py: 2, color: 'text.secondary' }}>
               No consent records yet
-            </div>
+            </Box>
           )}
         </CardContent>
       </Card>
@@ -294,7 +295,7 @@ export default function ParentalConsentPage() {
         onSubmit={(consents) => submitConsentsMutation.mutate(consents)}
         isLoading={submitConsentsMutation.isPending}
       />
-    </div>
+    </Box>
   );
 }
 
@@ -350,7 +351,7 @@ function ConsentDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent sx={{ maxWidth: { sm: 'lg' } }}>
         <DialogHeader>
           <DialogTitle>Consent Preferences for {studentName}</DialogTitle>
           <DialogDescription>
@@ -358,11 +359,11 @@ function ConsentDialog({
             granted.
           </DialogDescription>
         </DialogHeader>
-        <div className="space-y-4 py-4 max-h-[60vh] overflow-auto">
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, py: 2, maxHeight: '60vh', overflow: 'auto' }}>
           {CONSENT_TYPES.map((ct) => (
-            <div
+            <Box
               key={ct.key}
-              className="flex items-start space-x-3 p-3 border rounded-lg"
+              sx={{ display: 'flex', alignItems: 'flex-start', gap: 1.5, p: 1.5, border: 1, borderColor: 'divider', borderRadius: '8px' }}
             >
               <Checkbox
                 id={ct.key}
@@ -371,25 +372,25 @@ function ConsentDialog({
                   setConsents({ ...consents, [ct.key]: checked === true })
                 }
               />
-              <div className="flex-1">
-                <Label htmlFor={ct.key} className="font-medium cursor-pointer">
+              <Box sx={{ flex: 1 }}>
+                <Label htmlFor={ct.key} sx={{ fontWeight: 500, cursor: 'pointer' }}>
                   {ct.title}
                   {ct.required && (
-                    <Badge variant="destructive" className="ml-2 text-xs">
+                    <Badge variant="destructive" sx={{ ml: 1, fontSize: '0.75rem' }}>
                       Required
                     </Badge>
                   )}
                 </Label>
-                <p className="text-sm text-muted-foreground mt-1">
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', mt: 0.5 }}>
                   {ct.description}
-                </p>
-              </div>
-            </div>
+                </Box>
+              </Box>
+            </Box>
           ))}
-        </div>
+        </Box>
         {requiredMissing.length > 0 && (
           <Alert variant="destructive">
-            <ErrorIcon className="h-4 w-4" />
+            <ErrorIcon sx={{ height: 16, width: 16 }} />
             <AlertDescription>
               Required consents must be granted:{" "}
               {requiredMissing.map((c) => c.title).join(", ")}

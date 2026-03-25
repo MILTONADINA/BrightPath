@@ -1,4 +1,5 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import Box from "@mui/material/Box";
 import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
 import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
 import PhoneIcon from "@mui/icons-material/Phone";
@@ -29,83 +30,83 @@ export function CountrySettingsCard({ tenantId }: CountrySettingsCardProps) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <PublicIcon className="h-5 w-5" />
+        <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+          <PublicIcon sx={{ height: 20, width: 20 }} />
           Country-Specific Settings
         </CardTitle>
         <CardDescription>
           Your school is configured for {preset.name}
         </CardDescription>
       </CardHeader>
-      <CardContent className="space-y-4">
-        <div className="grid md:grid-cols-2 gap-4">
-          <div className="space-y-2">
-            <div className="flex items-center gap-2 text-sm font-medium">
-              <AttachMoneyIcon className="h-4 w-4" />
+      <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+        <Box sx={{ display: 'grid', gridTemplateColumns: { md: 'repeat(2, 1fr)' }, gap: 2 }}>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, fontSize: '0.875rem', fontWeight: 500 }}>
+              <AttachMoneyIcon sx={{ height: 16, width: 16 }} />
               Currency
-            </div>
-            <p className="text-sm text-muted-foreground">
+            </Box>
+            <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
               {currency.code} ({currency.symbol})
-            </p>
-          </div>
+            </Box>
+          </Box>
 
-          <div className="space-y-2">
-            <div className="flex items-center gap-2 text-sm font-medium">
-              <PhoneIcon className="h-4 w-4" />
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, fontSize: '0.875rem', fontWeight: 500 }}>
+              <PhoneIcon sx={{ height: 16, width: 16 }} />
               Phone Format
-            </div>
-            <p className="text-sm text-muted-foreground font-mono">
+            </Box>
+            <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', fontFamily: 'monospace' }}>
               {formats.phone?.mask || 'Not configured'}
-            </p>
-          </div>
+            </Box>
+          </Box>
 
-          <div className="space-y-2">
-            <div className="flex items-center gap-2 text-sm font-medium">
-              <CalendarTodayIcon className="h-4 w-4" />
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, fontSize: '0.875rem', fontWeight: 500 }}>
+              <CalendarTodayIcon sx={{ height: 16, width: 16 }} />
               Date Format
-            </div>
-            <p className="text-sm text-muted-foreground">
+            </Box>
+            <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
               {formats.date || 'DD/MM/YYYY'}
-            </p>
-          </div>
+            </Box>
+          </Box>
 
-          <div className="space-y-2">
-            <div className="text-sm font-medium">Time Format</div>
-            <p className="text-sm text-muted-foreground">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+            <Box sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Time Format</Box>
+            <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
               {formats.time || '24h'}
-            </p>
-          </div>
-        </div>
+            </Box>
+          </Box>
+        </Box>
 
-        <div className="pt-4 border-t">
-          <h4 className="text-sm font-medium mb-2">Education System</h4>
-          <div className="flex flex-wrap gap-2">
+        <Box sx={{ pt: 2, borderTop: 1, borderColor: 'divider' }}>
+          <Box component="h4" sx={{ fontSize: '0.875rem', fontWeight: 500, mb: 1 }}>Education System</Box>
+          <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
             {education.levels?.slice(0, 3).map((level) => (
               <Badge key={level.name || `level-${Math.random()}`} variant="outline">
                 {level.name}
               </Badge>
             ))}
-          </div>
+          </Box>
           {education.examBoards && (
-            <p className="text-sm text-muted-foreground mt-2">
+            <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', mt: 1 }}>
               Exam Boards: {education.examBoards.join(', ')}
-            </p>
+            </Box>
           )}
-        </div>
+        </Box>
 
-        <div className="pt-4 border-t">
-          <h4 className="text-sm font-medium mb-2">Grading Scale</h4>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
+        <Box sx={{ pt: 2, borderTop: 1, borderColor: 'divider' }}>
+          <Box component="h4" sx={{ fontSize: '0.875rem', fontWeight: 500, mb: 1 }}>Grading Scale</Box>
+          <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(2, 1fr)', md: 'repeat(4, 1fr)' }, gap: 1 }}>
             {education.gradeScales?.slice(0, 6).map((scale) => (
-              <div key={scale.grade || `scale-${Math.random()}`} className="text-center p-2 border rounded-md">
-                <div className="font-bold">{scale.grade}</div>
-                <div className="text-xs text-muted-foreground">
+              <Box key={scale.grade || `scale-${Math.random()}`} sx={{ textAlign: 'center', p: 1, border: 1, borderColor: 'divider', borderRadius: 1 }}>
+                <Box sx={{ fontWeight: 'bold' }}>{scale.grade}</Box>
+                <Box sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                   {scale.min}-{scale.max}
-                </div>
-              </div>
+                </Box>
+              </Box>
             ))}
-          </div>
-        </div>
+          </Box>
+        </Box>
       </CardContent>
     </Card>
   );

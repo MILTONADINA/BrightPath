@@ -7,6 +7,7 @@
 
 import { backendApi } from './backendApi';
 import { getUser } from '@/lib/auth/authService';
+import { prodConsole } from "@/lib/production-logger";
 
 // ============================================================================
 // TYPES
@@ -57,7 +58,7 @@ export async function loadCountryPresets(): Promise<
   // Backend wraps response in { success, data, meta } - extract the data array
   const countries = response.data?.data || response.data;
   if (!Array.isArray(countries)) {
-    console.warn('[loadCountryPresets] Unexpected response format:', response.data);
+    prodConsole.warn('[loadCountryPresets] Unexpected response format:', response.data);
     return [];
   }
   return countries.map((p) => ({ id: p.id, name: p.name || 'Unknown Country' }));

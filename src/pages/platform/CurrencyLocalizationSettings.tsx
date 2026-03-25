@@ -25,6 +25,7 @@ import {
   useSavePlatformSettingsValue,
 } from "@/hooks/usePlatformSettings";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 interface Currency {
   code: string;
@@ -121,9 +122,9 @@ export default function CurrencyLocalizationSettings() {
   if (isLoading) {
     return (
       <DashboardLayout>
-        <div className="flex items-center justify-center min-h-[400px]">
-          <CircularProgress className="h-8 w-8 animate-spin" />
-        </div>
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}>
+          <CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite' }} />
+        </Box>
       </DashboardLayout>
     );
   }
@@ -141,21 +142,21 @@ export default function CurrencyLocalizationSettings() {
   }
   return (
     <DashboardLayout>
-      <div className="space-y-6">
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
         <div>
-          <h1 className="text-3xl font-bold">Currency & Localization</h1>
-          <p className="text-muted-foreground">
+          <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Currency & Localization</Box>
+          <Box component="p" sx={{ color: 'text.secondary' }}>
             Manage supported currencies and languages
-          </p>
+          </Box>
         </div>
 
-        <Tabs defaultValue="currencies" className="space-y-4">
+        <Tabs defaultValue="currencies" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           <TabsList>
-            <TabsTrigger value="currencies" className="gap-2">
-              <AttachMoneyIcon className="h-4 w-4" /> Currencies
+            <TabsTrigger value="currencies" sx={{ gap: 1 }}>
+              <AttachMoneyIcon sx={{ height: 16, width: 16 }} /> Currencies
             </TabsTrigger>
-            <TabsTrigger value="languages" className="gap-2">
-              <TranslateIcon className="h-4 w-4" /> Languages
+            <TabsTrigger value="languages" sx={{ gap: 1 }}>
+              <TranslateIcon sx={{ height: 16, width: 16 }} /> Languages
             </TabsTrigger>
           </TabsList>
 
@@ -163,31 +164,31 @@ export default function CurrencyLocalizationSettings() {
           <TabsContent value="currencies">
             <Card>
               <CardHeader>
-                <div className="flex items-center justify-between">
+                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                   <div>
                     <CardTitle>Supported Currencies</CardTitle>
                     <CardDescription>Enable currencies and set exchange rates</CardDescription>
                   </div>
                   <Button onClick={() => saveCurrenciesMutation.mutate()} disabled={saveCurrenciesMutation.isPending}>
-                    {saveCurrenciesMutation.isPending ? <CircularProgress className="h-4 w-4 mr-2" /> : null}
+                    {saveCurrenciesMutation.isPending ? <CircularProgress sx={{ height: 16, width: 16, mr: 1 }} /> : null}
                     Save Changes
                   </Button>
-                </div>
+                </Box>
               </CardHeader>
               <CardContent>
-                <div className="space-y-4">
-                  <div className="flex items-center gap-4">
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
                     <Label>Default Currency:</Label>
                     <select
                       value={defaultCurrency}
                       onChange={(e) => setDefaultCurrency(e.target.value)}
-                      className="border rounded px-3 py-1"
+                      sx={{ border: 1, borderColor: 'divider', borderRadius: 1, px: 1.5, py: 0.5 }}
                     >
                       {currencies.filter(c => c.is_enabled).map(c => (
                         <option key={c.code} value={c.code}>{c.code} - {c.name}</option>
                       ))}
                     </select>
-                  </div>
+                  </Box>
 
                   <Table>
                     <TableHeader>
@@ -196,7 +197,7 @@ export default function CurrencyLocalizationSettings() {
                         <TableHead>Symbol</TableHead>
                         <TableHead>Rate to USD</TableHead>
                         <TableHead>Status</TableHead>
-                        <TableHead className="text-right">Enabled</TableHead>
+                        <TableHead sx={{ textAlign: 'right' }}>Enabled</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -204,18 +205,18 @@ export default function CurrencyLocalizationSettings() {
                         <TableRow key={currency.code}>
                           <TableCell>
                             <div>
-                              <div className="font-medium">{currency.code}</div>
-                              <div className="text-xs text-muted-foreground">{currency.name}</div>
+                              <Box sx={{ fontWeight: 500 }}>{currency.code}</Box>
+                              <Box sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>{currency.name}</Box>
                             </div>
                           </TableCell>
-                          <TableCell className="text-xl">{currency.symbol}</TableCell>
+                          <TableCell sx={{ fontSize: '1.25rem' }}>{currency.symbol}</TableCell>
                           <TableCell>
                             <Input
                               type="number"
                               step="0.01"
                               value={currency.rate_to_usd}
                               onChange={(e) => updateExchangeRate(currency.code, parseFloat(e.target.value) || 0)}
-                              className="w-28"
+                              sx={{ width: 112 }}
                               disabled={currency.code === "USD"}
                             />
                           </TableCell>
@@ -224,7 +225,7 @@ export default function CurrencyLocalizationSettings() {
                               <Badge variant="default">Default</Badge>
                             )}
                           </TableCell>
-                          <TableCell className="text-right">
+                          <TableCell sx={{ textAlign: 'right' }}>
                             <Switch
                               checked={currency.is_enabled}
                               onCheckedChange={() => toggleCurrency(currency.code)}
@@ -235,7 +236,7 @@ export default function CurrencyLocalizationSettings() {
                       ))}
                     </TableBody>
                   </Table>
-                </div>
+                </Box>
               </CardContent>
             </Card>
           </TabsContent>
@@ -244,31 +245,31 @@ export default function CurrencyLocalizationSettings() {
           <TabsContent value="languages">
             <Card>
               <CardHeader>
-                <div className="flex items-center justify-between">
+                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                   <div>
                     <CardTitle>Supported Languages</CardTitle>
                     <CardDescription>Enable languages and view translation progress</CardDescription>
                   </div>
                   <Button onClick={() => saveLanguagesMutation.mutate()} disabled={saveLanguagesMutation.isPending}>
-                    {saveLanguagesMutation.isPending ? <CircularProgress className="h-4 w-4 mr-2" /> : null}
+                    {saveLanguagesMutation.isPending ? <CircularProgress sx={{ height: 16, width: 16, mr: 1 }} /> : null}
                     Save Changes
                   </Button>
-                </div>
+                </Box>
               </CardHeader>
               <CardContent>
-                <div className="space-y-4">
-                  <div className="flex items-center gap-4">
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
                     <Label>Default Language:</Label>
                     <select
                       value={defaultLanguage}
                       onChange={(e) => setDefaultLanguage(e.target.value)}
-                      className="border rounded px-3 py-1"
+                      sx={{ border: 1, borderColor: 'divider', borderRadius: 1, px: 1.5, py: 0.5 }}
                     >
                       {languages.filter(l => l.is_enabled).map(l => (
                         <option key={l.code} value={l.code}>{l.name} ({l.native_name})</option>
                       ))}
                     </select>
-                  </div>
+                  </Box>
 
                   <Table>
                     <TableHeader>
@@ -277,33 +278,33 @@ export default function CurrencyLocalizationSettings() {
                         <TableHead>Native Name</TableHead>
                         <TableHead>Translation</TableHead>
                         <TableHead>Status</TableHead>
-                        <TableHead className="text-right">Enabled</TableHead>
+                        <TableHead sx={{ textAlign: 'right' }}>Enabled</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
                       {languages.map((lang) => (
                         <TableRow key={lang.code}>
                           <TableCell>
-                            <div className="font-medium">{lang.name}</div>
+                            <Box sx={{ fontWeight: 500 }}>{lang.name}</Box>
                           </TableCell>
                           <TableCell>{lang.native_name}</TableCell>
                           <TableCell>
-                            <div className="flex items-center gap-2">
-                              <div className="w-24 h-2 bg-gray-200 rounded-full overflow-hidden">
+                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                              <Box sx={{ width: '96px', height: '8px', bgcolor: 'gray.200', borderRadius: '9999px', overflow: 'hidden' }}>
                                 <div
                                   className={`h-full ${lang.completion_percent === 100 ? "bg-green-500" : lang.completion_percent >= 70 ? "bg-yellow-500" : "bg-red-500"}`}
                                   style={{ width: `${lang.completion_percent}%` }}
                                 />
-                              </div>
-                              <span className="text-sm">{lang.completion_percent}%</span>
-                            </div>
+                              </Box>
+                              <Box component="span" sx={{ fontSize: '0.875rem' }}>{lang.completion_percent}%</Box>
+                            </Box>
                           </TableCell>
                           <TableCell>
                             {defaultLanguage === lang.code && (
                               <Badge variant="default">Default</Badge>
                             )}
                           </TableCell>
-                          <TableCell className="text-right">
+                          <TableCell sx={{ textAlign: 'right' }}>
                             <Switch
                               checked={lang.is_enabled}
                               onCheckedChange={() => toggleLanguage(lang.code)}
@@ -314,12 +315,12 @@ export default function CurrencyLocalizationSettings() {
                       ))}
                     </TableBody>
                   </Table>
-                </div>
+                </Box>
               </CardContent>
             </Card>
           </TabsContent>
         </Tabs>
-      </div>
+      </Box>
     </DashboardLayout>
   );
 }

@@ -7,6 +7,7 @@ import * as React from "react";
 import { useRef, useEffect } from "react";
 import { Table, type TableProps } from "./table";
 import { makeTableNavigable } from "@/lib/accessibility/keyboard-navigation";
+import { Box, Typography } from "@mui/material";
 
 interface AccessibleTableProps extends TableProps {
   /** Enable keyboard navigation (arrow keys) */
@@ -37,12 +38,43 @@ export const AccessibleTable = React.forwardRef<HTMLTableElement, AccessibleTabl
     }, [keyboardNavigable]);
 
     return (
-      <div className="relative w-full overflow-auto">
+      <Box sx={{ position: "relative", width: "100%", overflow: "auto" }}>
         {caption && (
-          <caption className="sr-only">{caption}</caption>
+          <Typography
+            component="span"
+            sx={{
+              position: "absolute",
+              width: 1,
+              height: 1,
+              p: 0,
+              m: -1,
+              overflow: "hidden",
+              clip: "rect(0, 0, 0, 0)",
+              whiteSpace: "nowrap",
+              borderWidth: 0,
+            }}
+          >
+            {caption}
+          </Typography>
         )}
         {description && (
-          <div className="sr-only" id="table-description">{description}</div>
+          <Typography
+            component="span"
+            id="table-description"
+            sx={{
+              position: "absolute",
+              width: 1,
+              height: 1,
+              p: 0,
+              m: -1,
+              overflow: "hidden",
+              clip: "rect(0, 0, 0, 0)",
+              whiteSpace: "nowrap",
+              borderWidth: 0,
+            }}
+          >
+            {description}
+          </Typography>
         )}
         <Table
           ref={combinedRef}
@@ -53,7 +85,7 @@ export const AccessibleTable = React.forwardRef<HTMLTableElement, AccessibleTabl
         >
           {children}
         </Table>
-      </div>
+      </Box>
     );
   }
 );
@@ -70,4 +102,3 @@ export {
   TableCell,
   TableCaption,
 } from "./table";
-

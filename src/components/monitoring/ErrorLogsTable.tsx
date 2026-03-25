@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useErrorLogs } from "@/hooks/useErrorLogs";
 import { formatDistanceToNow } from "date-fns";
+import { Box } from "@mui/material";
 
 export const ErrorLogsTable = ({ tenantId }: { tenantId?: string }) => {
   const { errors, isLoading, resolveError } = useErrorLogs(tenantId);
@@ -35,49 +36,49 @@ export const ErrorLogsTable = ({ tenantId }: { tenantId?: string }) => {
         <CardDescription>Recent system errors and their resolution status</CardDescription>
       </CardHeader>
       <CardContent>
-        <div className="space-y-4">
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           {errors?.map((error) => (
-            <div
+            <Box
               key={error.id}
-              className="flex items-start justify-between border-b pb-4 last:border-0"
+              className="last:border-0" sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', borderBottom: 1, borderColor: 'divider', pb: 2 }}
             >
-              <div className="flex-1 space-y-1">
-                <div className="flex items-center gap-2">
+              <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 0.5 }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                   <Badge variant={getSeverityColor(error.severity)}>
                     {error.severity}
                   </Badge>
                   <Badge variant="outline">{error.error_type}</Badge>
                   {error.resolved && (
-                    <Badge variant="secondary" className="flex items-center gap-1">
-                      <CheckCircleIcon className="h-3 w-3" />
+                    <Badge variant="secondary" sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                      <CheckCircleIcon sx={{ height: 12, width: 12 }} />
                       Resolved
                     </Badge>
                   )}
-                </div>
-                <p className="text-sm font-medium">{error.message}</p>
-                <p className="text-xs text-muted-foreground">
+                </Box>
+                <Box component="p" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>{error.message}</Box>
+                <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                   {formatDistanceToNow(new Date(error.created_at), { addSuffix: true })}
-                </p>
-              </div>
+                </Box>
+              </Box>
               {!error.resolved && (
                 <Button
                   size="sm"
                   variant="outline"
                   onClick={() => resolveError(error.id)}
                 >
-                  <CheckCircleIcon className="h-4 w-4 mr-2" />
+                  <CheckCircleIcon sx={{ height: 16, width: 16, mr: 1 }} />
                   Resolve
                 </Button>
               )}
-            </div>
+            </Box>
           ))}
           {!errors || errors.length === 0 && (
-            <div className="text-center text-muted-foreground py-8">
-              <ErrorIcon className="h-8 w-8 mx-auto mb-2" />
+            <Box sx={{ textAlign: 'center', color: 'text.secondary', py: 4 }}>
+              <ErrorIcon sx={{ height: 32, width: 32, mx: 'auto', mb: 1 }} />
               <p>No errors logged</p>
-            </div>
+            </Box>
           )}
-        </div>
+        </Box>
       </CardContent>
     </Card>
   );

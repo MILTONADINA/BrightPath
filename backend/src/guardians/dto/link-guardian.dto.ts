@@ -5,6 +5,7 @@ import {
   IsUUID,
   IsOptional,
 } from 'class-validator';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
 export enum GuardianRelationship {
   MOTHER = 'mother',
@@ -25,34 +26,43 @@ export enum CustodyRights {
 }
 
 export class LinkGuardianToStudentDto {
+  @ApiProperty({ description: 'Tenant UUID', example: 'a1b2c3d4-e5f6-7890-abcd-ef1234567890' })
   @IsUUID()
   tenant_id: string;
 
+  @ApiProperty({ description: 'Student UUID to link', example: 'b2c3d4e5-f6a7-8901-bcde-f12345678901' })
   @IsUUID()
   student_id: string;
 
+  @ApiProperty({ description: 'Guardian UUID to link', example: 'c3d4e5f6-a7b8-9012-cdef-123456789012' })
   @IsUUID()
   guardian_id: string;
 
+  @ApiProperty({ description: 'Relationship to the student', enum: GuardianRelationship, example: GuardianRelationship.FATHER })
   @IsEnum(GuardianRelationship)
   relationship: GuardianRelationship;
 
+  @ApiPropertyOptional({ description: 'Whether this guardian is the primary contact', example: false, default: false })
   @IsBoolean()
   @IsOptional()
   is_primary_contact?: boolean = false;
 
+  @ApiPropertyOptional({ description: 'Whether this guardian is an emergency contact', example: true, default: true })
   @IsBoolean()
   @IsOptional()
   is_emergency_contact?: boolean = true;
 
+  @ApiPropertyOptional({ description: 'Whether this guardian can pick up the student', example: true, default: true })
   @IsBoolean()
   @IsOptional()
   can_pickup?: boolean = true;
 
+  @ApiPropertyOptional({ description: 'Custody rights level', enum: CustodyRights, example: CustodyRights.FULL })
   @IsEnum(CustodyRights)
   @IsOptional()
   custody_rights?: CustodyRights;
 
+  @ApiPropertyOptional({ description: 'Additional notes', example: 'Lives abroad, available by phone' })
   @IsString()
   @IsOptional()
   notes?: string;

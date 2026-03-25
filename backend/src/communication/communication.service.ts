@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException, ForbiddenException } from '@nestjs/common';
 import { MessagesService } from './messages.service';
 import { AnnouncementsService } from './announcements.service';
 import { NotificationService } from '../notifications/notification.service';
@@ -15,8 +15,8 @@ export class CommunicationService {
   ) {}
 
   // Messages
-  async getMessages(_tenantId: string, userId: string, _query?: unknown) {
-    return this.messagesService.findAll(userId);
+  async getMessages(tenantId: string, userId: string, _query?: unknown) {
+    return this.messagesService.findAll(userId, tenantId);
   }
 
   async sendMessage(data: {
@@ -52,8 +52,8 @@ export class CommunicationService {
     );
   }
 
-  async getMessage(id: string, _tenantId: string, _userId: string) {
-    return this.messagesService.findOne(id);
+  async getMessage(id: string, tenantId: string, _userId: string) {
+    return this.messagesService.findOne(id, tenantId);
   }
 
   async updateMessage(
@@ -67,7 +67,7 @@ export class CommunicationService {
       where: { id, tenant_id: tenantId, sender_id: userId },
     });
     if (!message) {
-      throw new Error('Message not found or access denied');
+      throw new ForbiddenException('Message not found or access denied');
     }
 
     return this.prisma.messages.update({
@@ -85,7 +85,7 @@ export class CommunicationService {
       where: { id, tenant_id: tenantId, sender_id: userId },
     });
     if (!message) {
-      throw new Error('Message not found or access denied');
+      throw new ForbiddenException('Message not found or access denied');
     }
 
     return this.prisma.messages.delete({
@@ -142,14 +142,14 @@ export class CommunicationService {
   }
 
   // Notifications
-  async getNotifications(userId: string) {
-    return this.notificationService.getUserNotifications(userId);
+  async getNotifications(userId: string, tenantId: string) {
+    return this.notificationService.getUserNotifications(userId, tenantId);
   }
 
-  async markNotificationsRead(ids: string[], userId: string) {
+  async markNotificationsRead(ids: string[], userId: string, tenantId: string) {
     // Mark each notification as read
     await Promise.all(
-      ids.map((id) => this.notificationService.markAsRead(id, userId)),
+      ids.map((id) => this.notificationService.markAsRead(id, userId, tenantId)),
     );
     return { success: true, count: ids.length };
   }

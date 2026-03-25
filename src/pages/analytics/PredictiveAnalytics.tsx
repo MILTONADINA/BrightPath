@@ -33,6 +33,7 @@ import {
 } from "@/hooks/usePredictiveAnalytics";
 import { format } from "date-fns";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 const riskColors: Record<string, string> = {
   critical: "bg-red-500",
@@ -86,9 +87,9 @@ export default function PredictiveAnalytics() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center min-h-[400px]">
-        <CircularProgress className="h-8 w-8 animate-spin text-primary" />
-      </div>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}>
+        <CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} />
+      </Box>
     );
   }
 
@@ -104,61 +105,61 @@ export default function PredictiveAnalytics() {
     );
   }
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <PageHeader
           title="Predictive Analytics"
           description="Monitor student risk scores, alerts, and performance trends"
         />
         <Button onClick={handleRecalculate} disabled={bulkCalculateMutation.isPending}>
-          <RefreshIcon className="mr-2 h-4 w-4" />
+          <RefreshIcon sx={{ mr: 1, height: 16, width: 16 }} />
           {bulkCalculateMutation.isPending ? "Calculating..." : "Recalculate All"}
         </Button>
-      </div>
+      </Box>
 
       {/* Risk Distribution Cards */}
-      <div className="grid gap-4 md:grid-cols-5">
+      <Box sx={{ gridTemplateColumns: { md: 'repeat(5, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium">Total Students</CardTitle>
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Students</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{stats.total}</div>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{stats.total}</Box>
           </CardContent>
         </Card>
         <Card className="border-l-4 border-l-red-500">
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-red-600">Critical Risk</CardTitle>
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'error.main' }}>Critical Risk</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-red-600">{stats.critical}</div>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'red.600' }}>{stats.critical}</Box>
           </CardContent>
         </Card>
         <Card className="border-l-4 border-l-orange-500">
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-orange-600">High Risk</CardTitle>
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'warning.main' }}>High Risk</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-orange-600">{stats.high}</div>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'orange.600' }}>{stats.high}</Box>
           </CardContent>
         </Card>
         <Card className="border-l-4 border-l-yellow-500">
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-yellow-600">Moderate</CardTitle>
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'warning.main' }}>Moderate</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-yellow-600">{stats.moderate}</div>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'yellow.600' }}>{stats.moderate}</Box>
           </CardContent>
         </Card>
         <Card className="border-l-4 border-l-green-500">
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-green-600">Low Risk</CardTitle>
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'success.main' }}>Low Risk</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-green-600">{stats.low}</div>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>{stats.low}</Box>
           </CardContent>
         </Card>
-      </div>
+      </Box>
 
       {/* Tabs */}
       <Tabs value={activeTab} onValueChange={setActiveTab}>
@@ -167,7 +168,7 @@ export default function PredictiveAnalytics() {
           <TabsTrigger value="alerts">
             Alerts
             {stats.activeAlerts > 0 && (
-              <Badge variant="destructive" className="ml-2">
+              <Badge variant="destructive" sx={{ ml: 1 }}>
                 {stats.activeAlerts}
               </Badge>
             )}
@@ -176,26 +177,26 @@ export default function PredictiveAnalytics() {
         </TabsList>
 
         {/* Overview Tab */}
-        <TabsContent value="overview" className="space-y-4">
-          <div className="grid gap-4 md:grid-cols-2">
+        <TabsContent value="overview" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <Box sx={{ gridTemplateColumns: { md: 'repeat(2, 1fr)' } ,  display: 'grid', gap: 2 }}>
             {/* Risk Distribution */}
             <Card>
               <CardHeader>
                 <CardTitle>Risk Distribution</CardTitle>
                 <CardDescription>Student risk score breakdown</CardDescription>
               </CardHeader>
-              <CardContent className="space-y-4">
+              <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                 {["critical", "high", "moderate", "low"].map((level) => {
                   const count = stats[level as keyof typeof stats] as number;
                   const percent = stats.total > 0 ? (count / stats.total) * 100 : 0;
                   return (
-                    <div key={level} className="space-y-2">
-                      <div className="flex justify-between text-sm">
-                        <span className="capitalize">{level}</span>
+                    <Box key={level} sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                      <Box sx={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.875rem' }}>
+                        <Box component="span" sx={{ textTransform: 'capitalize' }}>{level}</Box>
                         <span>{count} ({percent.toFixed(1)}%)</span>
-                      </div>
+                      </Box>
                       <Progress value={percent} className={`h-2 ${riskColors[level]}`} />
-                    </div>
+                    </Box>
                   );
                 })}
               </CardContent>
@@ -209,31 +210,31 @@ export default function PredictiveAnalytics() {
               </CardHeader>
               <CardContent>
                 {alerts && alerts.length > 0 ? (
-                  <div className="space-y-3">
+                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
                     {alerts.slice(0, 5).map((alert) => (
-                      <div key={alert.id} className="flex items-start gap-3 p-2 border rounded">
+                      <Box key={alert.id} sx={{ display: 'flex', alignItems: 'flex-start', gap: 1.5, p: 1, border: 1, borderColor: 'divider', borderRadius: 1 }}>
                         <WarningIcon className={`h-5 w-5 ${
                           alert.severity === "critical" ? "text-red-500" : 
                           alert.severity === "high" ? "text-orange-500" : "text-yellow-500"
                         }`} />
-                        <div className="flex-1 min-w-0">
-                          <p className="text-sm font-medium truncate">{alert.title}</p>
-                          <p className="text-xs text-muted-foreground">
+                        <Box sx={{ flex: 1, minWidth: 0 }}>
+                          <Box component="p" sx={{ fontSize: '0.875rem', fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{alert.title}</Box>
+                          <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                             {alert.students?.first_name} {alert.students?.last_name}
-                          </p>
-                        </div>
+                          </Box>
+                        </Box>
                         <Badge className={severityColors[alert.severity] || "bg-gray-100"}>
                           {alert.severity}
                         </Badge>
-                      </div>
+                      </Box>
                     ))}
-                  </div>
+                  </Box>
                 ) : (
-                  <p className="text-center text-muted-foreground py-4">No active alerts</p>
+                  <Box component="p" sx={{ textAlign: 'center', color: 'text.secondary', py: 2 }}>No active alerts</Box>
                 )}
               </CardContent>
             </Card>
-          </div>
+          </Box>
         </TabsContent>
 
         {/* Alerts Tab */}
@@ -261,13 +262,13 @@ export default function PredictiveAnalytics() {
                     {alerts.map((alert) => (
                       <TableRow key={alert.id}>
                         <TableCell>
-                          <div className="flex items-center gap-2">
-                            <PersonIcon className="h-4 w-4 text-muted-foreground" />
+                          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                            <PersonIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
                             <span>{alert.students?.first_name} {alert.students?.last_name}</span>
-                          </div>
+                          </Box>
                         </TableCell>
-                        <TableCell className="font-medium">{alert.title}</TableCell>
-                        <TableCell className="capitalize">{alert.alert_type?.replace("_", " ")}</TableCell>
+                        <TableCell sx={{ fontWeight: 500 }}>{alert.title}</TableCell>
+                        <TableCell sx={{ textTransform: 'capitalize' }}>{alert.alert_type?.replace("_", " ")}</TableCell>
                         <TableCell>
                           <Badge className={severityColors[alert.severity] || "bg-gray-100"}>
                             {alert.severity}
@@ -297,10 +298,10 @@ export default function PredictiveAnalytics() {
                   </TableBody>
                 </Table>
               ) : (
-                <div className="text-center py-12 text-muted-foreground">
-                  <WarningIcon className="h-12 w-12 mx-auto mb-4 opacity-20" />
+                <Box sx={{ textAlign: 'center', py: 6, color: 'text.secondary' }}>
+                  <WarningIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.2 }} />
                   <p>No alerts to display</p>
-                </div>
+                </Box>
               )}
             </CardContent>
           </Card>
@@ -320,10 +321,10 @@ export default function PredictiveAnalytics() {
                     <TableRow>
                       <TableHead>Student</TableHead>
                       <TableHead>Class</TableHead>
-                      <TableHead className="text-center">Overall</TableHead>
-                      <TableHead className="text-center">Attendance</TableHead>
-                      <TableHead className="text-center">Grades</TableHead>
-                      <TableHead className="text-center">Assignments</TableHead>
+                      <TableHead sx={{ textAlign: 'center' }}>Overall</TableHead>
+                      <TableHead sx={{ textAlign: 'center' }}>Attendance</TableHead>
+                      <TableHead sx={{ textAlign: 'center' }}>Grades</TableHead>
+                      <TableHead sx={{ textAlign: 'center' }}>Assignments</TableHead>
                       <TableHead>Last Updated</TableHead>
                     </TableRow>
                   </TableHeader>
@@ -333,31 +334,31 @@ export default function PredictiveAnalytics() {
                       .map((score) => (
                         <TableRow key={score.id}>
                           <TableCell>
-                            <div className="flex items-center gap-2">
-                              <PersonIcon className="h-4 w-4 text-muted-foreground" />
-                              <span className="font-medium">
+                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                              <PersonIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
+                              <Box component="span" sx={{ fontWeight: 500 }}>
                                 {score.students?.first_name} {score.students?.last_name}
-                              </span>
-                            </div>
+                              </Box>
+                            </Box>
                           </TableCell>
                           <TableCell>{score.students?.class?.name || "-"}</TableCell>
-                          <TableCell className="text-center">
+                          <TableCell sx={{ textAlign: 'center' }}>
                             <Badge className={riskBadgeColors[score.overall_risk]}>
                               {score.overall_risk}
                             </Badge>
                           </TableCell>
-                          <TableCell className="text-center">
-                            <div className="flex items-center justify-center gap-1">
+                          <TableCell sx={{ textAlign: 'center' }}>
+                            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 0.5 }}>
                               {score.attendance_risk > 60 ? (
-                                <TrendingDownIcon className="h-4 w-4 text-red-500" />
+                                <TrendingDownIcon sx={{ height: 16, width: 16, color: 'error.main' }} />
                               ) : (
-                                <TrendingUpIcon className="h-4 w-4 text-green-500" />
+                                <TrendingUpIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
                               )}
                               <span>{score.attendance_risk}%</span>
-                            </div>
+                            </Box>
                           </TableCell>
-                          <TableCell className="text-center">{score.grade_risk}%</TableCell>
-                          <TableCell className="text-center">{score.assignment_risk}%</TableCell>
+                          <TableCell sx={{ textAlign: 'center' }}>{score.grade_risk}%</TableCell>
+                          <TableCell sx={{ textAlign: 'center' }}>{score.assignment_risk}%</TableCell>
                           <TableCell>
                             {score.updated_at
                               ? format(new Date(score.updated_at), "MMM d, yyyy")
@@ -368,15 +369,15 @@ export default function PredictiveAnalytics() {
                   </TableBody>
                 </Table>
               ) : (
-                <div className="text-center py-12 text-muted-foreground">
-                  <PersonIcon className="h-12 w-12 mx-auto mb-4 opacity-20" />
+                <Box sx={{ textAlign: 'center', py: 6, color: 'text.secondary' }}>
+                  <PersonIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.2 }} />
                   <p>No high-risk students found</p>
-                </div>
+                </Box>
               )}
             </CardContent>
           </Card>
         </TabsContent>
       </Tabs>
-    </div>
+    </Box>
   );
 }

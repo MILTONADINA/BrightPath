@@ -52,6 +52,7 @@ import {
 } from "@/hooks/queries/useEvents";
 import { format } from "date-fns";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 const eventTypeColors: Record<string, string> = {
   academic: "bg-blue-100 text-blue-800",
@@ -108,9 +109,9 @@ export default function EventManagement() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center min-h-[400px]">
-        <CircularProgress className="h-8 w-8 animate-spin text-primary" />
-      </div>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}>
+        <CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} />
+      </Box>
     );
   }
 
@@ -126,47 +127,47 @@ export default function EventManagement() {
     );
   }
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader
         title="Event Management"
         description="Create and manage school events"
         actions={
           <Button onClick={() => setShowCreateDialog(true)}>
-            <AddIcon className="h-4 w-4 mr-2" />
+            <AddIcon sx={{ height: 16, width: 16, mr: 1 }} />
             New Event
           </Button>
         }
       />
 
       {/* Stats */}
-      <div className="grid gap-4 md:grid-cols-3">
+      <Box sx={{ gridTemplateColumns: { md: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Events</CardTitle>
-            <EventIcon className="h-4 w-4 text-blue-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Events</CardTitle>
+            <EventIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{events?.length || 0}</div>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{events?.length || 0}</Box>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Upcoming</CardTitle>
-            <CalendarMonthIcon className="h-4 w-4 text-green-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Upcoming</CardTitle>
+            <CalendarMonthIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-green-600">
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>
               {upcomingEvents?.length || 0}
-            </div>
+            </Box>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">This Month</CardTitle>
-            <PeopleIcon className="h-4 w-4 text-purple-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>This Month</CardTitle>
+            <PeopleIcon sx={{ height: 16, width: 16, color: 'secondary.main' }} />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
               {events?.filter((e: { start_date: string }) => {
                 const eventDate = new Date(e.start_date);
                 const now = new Date();
@@ -175,10 +176,10 @@ export default function EventManagement() {
                   eventDate.getFullYear() === now.getFullYear()
                 );
               }).length || 0}
-            </div>
+            </Box>
           </CardContent>
         </Card>
-      </div>
+      </Box>
 
       {/* Events Table */}
       <Card>
@@ -195,7 +196,7 @@ export default function EventManagement() {
                   <TableHead>Type</TableHead>
                   <TableHead>Date</TableHead>
                   <TableHead>Location</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
+                  <TableHead sx={{ textAlign: 'right' }}>Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -211,11 +212,11 @@ export default function EventManagement() {
                   <TableRow key={event.id}>
                     <TableCell>
                       <div>
-                        <div className="font-medium">{event.title}</div>
+                        <Box sx={{ fontWeight: 500 }}>{event.title}</Box>
                         {event.description && (
-                          <div className="text-xs text-muted-foreground truncate max-w-[250px]">
+                          <Box sx={{ fontSize: '0.75rem', color: 'text.secondary', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '250px' }}>
                             {event.description}
-                          </div>
+                          </Box>
                         )}
                       </div>
                     </TableCell>
@@ -227,22 +228,22 @@ export default function EventManagement() {
                     <TableCell>
                       {format(new Date(event.start_date), "MMM d, yyyy")}
                       {event.end_date && event.end_date !== event.start_date && (
-                        <span className="text-muted-foreground">
+                        <Box component="span" sx={{ color: 'text.secondary' }}>
                           {" - "}
                           {format(new Date(event.end_date), "MMM d, yyyy")}
-                        </span>
+                        </Box>
                       )}
                     </TableCell>
                     <TableCell>{event.location || "-"}</TableCell>
-                    <TableCell className="text-right">
+                    <TableCell sx={{ textAlign: 'right' }}>
                       <Tooltip title="Delete Event">
                         <IconButton
-                          className="text-red-600"
+                          sx={{ color: 'error.main' }}
                           onClick={() => setDeleteEventId(event.id)}
                           aria-label="Delete event"
                           size="small"
                         >
-                          <DeleteIcon className="h-4 w-4" />
+                          <DeleteIcon sx={{ height: 16, width: 16 }} />
                         </IconButton>
                       </Tooltip>
                     </TableCell>
@@ -251,11 +252,11 @@ export default function EventManagement() {
               </TableBody>
             </Table>
           ) : (
-            <div className="text-center py-12 text-muted-foreground">
-              <EventIcon className="h-12 w-12 mx-auto mb-4 opacity-20" />
+            <Box sx={{ textAlign: 'center', py: 6, color: 'text.secondary' }}>
+              <EventIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.2 }} />
               <p>No events found</p>
-              <p className="text-sm mt-2">Create your first event to get started</p>
-            </div>
+              <Box component="p" sx={{ fontSize: '0.875rem', mt: 1 }}>Create your first event to get started</Box>
+            </Box>
           )}
         </CardContent>
       </Card>
@@ -266,8 +267,8 @@ export default function EventManagement() {
           <DialogHeader>
             <DialogTitle>Create New Event</DialogTitle>
           </DialogHeader>
-          <div className="space-y-4">
-            <div className="space-y-2">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="title">Event Title</Label>
               <Input
                 id="title"
@@ -275,8 +276,8 @@ export default function EventManagement() {
                 onChange={(e) => setNewEvent({ ...newEvent, title: e.target.value })}
                 placeholder="e.g., Annual Sports Day"
               />
-            </div>
-            <div className="space-y-2">
+            </Box>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="description">Description</Label>
               <Textarea
                 id="description"
@@ -284,9 +285,9 @@ export default function EventManagement() {
                 onChange={(e) => setNewEvent({ ...newEvent, description: e.target.value })}
                 placeholder="Event details..."
               />
-            </div>
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
+            </Box>
+            <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="start_date">Start Date</Label>
                 <Input
                   id="start_date"
@@ -294,8 +295,8 @@ export default function EventManagement() {
                   value={newEvent.start_date}
                   onChange={(e) => setNewEvent({ ...newEvent, start_date: e.target.value })}
                 />
-              </div>
-              <div className="space-y-2">
+              </Box>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="end_date">End Date</Label>
                 <Input
                   id="end_date"
@@ -303,9 +304,9 @@ export default function EventManagement() {
                   value={newEvent.end_date}
                   onChange={(e) => setNewEvent({ ...newEvent, end_date: e.target.value })}
                 />
-              </div>
-            </div>
-            <div className="space-y-2">
+              </Box>
+            </Box>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="location">Location</Label>
               <Input
                 id="location"
@@ -313,8 +314,8 @@ export default function EventManagement() {
                 onChange={(e) => setNewEvent({ ...newEvent, location: e.target.value })}
                 placeholder="e.g., Main Auditorium"
               />
-            </div>
-          </div>
+            </Box>
+          </Box>
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowCreateDialog(false)}>
               Cancel
@@ -337,12 +338,12 @@ export default function EventManagement() {
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction className="bg-destructive" onClick={handleDelete}>
+            <AlertDialogAction sx={{ bgcolor: 'error.main' }} onClick={handleDelete}>
               Delete
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </div>
+    </Box>
   );
 }

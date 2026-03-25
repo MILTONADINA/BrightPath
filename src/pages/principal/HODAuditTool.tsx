@@ -7,7 +7,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import ErrorIcon from "@mui/icons-material/Error";
 import HowToRegIcon from "@mui/icons-material/HowToReg";
-import { supabase } from "@/integrations/supabase/client";
+import { backendApi } from "@/lib/api/backendApi";
 import { useAuth } from "@/contexts/AuthContext";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
@@ -18,6 +18,7 @@ import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useState } from "react";
 import { toast } from "sonner";
+import Box from "@mui/material/Box";
 
 interface OrphanedHOD {
   user_id: string;
@@ -36,43 +37,10 @@ export default function HODAuditTool() {
     queryKey: ["orphaned-hods", profile?.tenant_id],
     queryFn: async () => {
       if (!profile?.tenant_id) return [];
-
-      // Get all HOD roles
-      const { data: hodRoles, error: rolesError } = await supabase
-        .from("user_roles")
-        .select("user_id")
-        .eq("tenant_id", profile.tenant_id)
-        .eq("role", "hod")
-        .is("department_id", null);
-
-      if (rolesError) throw rolesError;
-
-      if (!hodRoles || hodRoles.length === 0) return [];
-
-      // Get profile details for these HODs
-      const { data: profiles, error: profilesError } = await supabase
-        .from("profiles")
-        .select("id, full_name, email")
-        .in("id", hodRoles.map(r => r.user_id));
-
-      if (profilesError) throw profilesError;
-
-      // Get staff records
-      const { data: staff, error: staffError } = await supabase
-        .from("staff")
-        .select("user_id, employee_number")
-        .in("user_id", hodRoles.map(r => r.user_id));
-
-      if (staffError) throw staffError;
-
-      const staffMap = new Map(staff?.map(s => [s.user_id, s.employee_number]));
-
-      return profiles?.map(p => ({
-        user_id: p.id,
-        full_name: p.full_name,
-        email: p.email,
-        employee_number: staffMap.get(p.id),
-      })) || [];
+      const { data } = await backendApi.get<OrphanedHOD[]>("/principal/orphaned-hods", {
+        params: { tenant_id: profile.tenant_id },
+      });
+      return data || [];
     },
     enabled: !!profile?.tenant_id,
   });
@@ -82,20 +50,10 @@ export default function HODAuditTool() {
     queryKey: ["departments", profile?.tenant_id],
     queryFn: async () => {
       if (!profile?.tenant_id) return [];
-
-      const { data, error } = await supabase
-        .from("departments")
-        .select("id, name, code")
-        .eq("tenant_id", profile.tenant_id)
-        .order("name");
-
-      if (error) throw error;
-      // Return department data
-      return (data || []) as Array<{
-        id: string;
-        name: string;
-        code: string | null;
-      }>;
+      const { data } = await backendApi.get<Array<{ id: string; name: string; code: string | null }>>("/departments", {
+        params: { tenant_id: profile.tenant_id },
+      });
+      return data || [];
     },
     enabled: !!profile?.tenant_id,
   });
@@ -106,13 +64,16 @@ export default function HODAuditTool() {
       const results = [];
 
       for (const { hodId, departmentId } of hodAssignments) {
-        const { data, error } = await (supabase as Record<string, unknown>).rpc("assign_hod", {
-          p_department_id: departmentId,
-          p_new_hod_id: hodId,
-          p_reason: "HOD Audit & Migration Tool"
-        });
-
-        results.push({ hodId, departmentId, success: !error, error });
+        try {
+          await backendApi.post("/principal/assign-hod", {
+            department_id: departmentId,
+            hod_id: hodId,
+            reason: "HOD Audit & Migration Tool",
+          });
+          results.push({ hodId, departmentId, success: true, error: null });
+        } catch (err) {
+          results.push({ hodId, departmentId, success: false, error: err });
+        }
       }
 
       return results;
@@ -157,7 +118,7 @@ export default function HODAuditTool() {
   const hasOrphans = orphanedHODs && orphanedHODs.length > 0;
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader
         title="HOD Audit & Migration"
         description="Fix HOD roles without department assignments"
@@ -165,7 +126,7 @@ export default function HODAuditTool() {
 
       {!hasOrphans ? (
         <Alert>
-          <CheckCircleIcon className="h-4 w-4 text-success" />
+          <CheckCircleIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
           <AlertDescription>
             All HODs have been properly assigned to departments. No action needed.
           </AlertDescription>
@@ -173,7 +134,7 @@ export default function HODAuditTool() {
       ) : (
         <>
           <Alert>
-            <ErrorIcon className="h-4 w-4 text-warning" />
+            <ErrorIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />
             <AlertDescription>
               Found {orphanedHODs.length} HOD(s) without department assignments.
               Assign them below to enable their HOD dashboard access.
@@ -184,26 +145,26 @@ export default function HODAuditTool() {
             <CardHeader>
               <CardTitle>Orphaned HODs</CardTitle>
             </CardHeader>
-            <CardContent className="space-y-4">
+            <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
               {orphanedHODs.map((hod: OrphanedHOD) => (
-                <div key={hod.user_id} className="flex items-center gap-4 p-4 border rounded-lg">
-                  <div className="flex-1">
-                    <div className="flex items-center gap-2 mb-1">
-                      <p className="font-medium">{hod.full_name}</p>
+                <Box key={hod.user_id} sx={{ display: 'flex', alignItems: 'center', gap: 2, p: 2, border: 1, borderColor: 'divider', borderRadius: '8px' }}>
+                  <Box sx={{ flex: 1 }}>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 0.5 }}>
+                      <Box component="p" sx={{ fontWeight: 500 }}>{hod.full_name}</Box>
                       <Badge variant="secondary">
-                        <HowToRegIcon className="h-3 w-3 mr-1" />
+                        <HowToRegIcon sx={{ height: 12, width: 12, mr: 0.5 }} />
                         HOD
                       </Badge>
-                    </div>
-                    <p className="text-sm text-muted-foreground">{hod.email}</p>
+                    </Box>
+                    <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{hod.email}</Box>
                     {hod.employee_number && (
-                      <p className="text-xs text-muted-foreground mt-1">
+                      <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>
                         Employee: {hod.employee_number}
-                      </p>
+                      </Box>
                     )}
-                  </div>
+                  </Box>
 
-                  <div className="w-64">
+                  <Box sx={{ width: '256px' }}>
                     <Select
                       value={assignments[hod.user_id] || ""}
                       onValueChange={(value) =>
@@ -214,29 +175,29 @@ export default function HODAuditTool() {
                         <SelectValue placeholder="Select department" />
                       </SelectTrigger>
                       <SelectContent>
-                        {departments?.map((dept: unknown) => (
+                        {departments?.map((dept) => (
                           <SelectItem key={dept.id} value={dept.id}>
-                            {dept.name} ({dept.code}) - {dept.type || 'Academic'}
+                            {dept.name}{dept.code ? ` (${dept.code})` : ''}
                           </SelectItem>
                         ))}
                       </SelectContent>
                     </Select>
-                  </div>
-                </div>
+                  </Box>
+                </Box>
               ))}
 
-              <div className="flex justify-end pt-4 border-t">
+              <Box sx={{ display: 'flex', justifyContent: 'flex-end', pt: 2, borderTop: 1, borderColor: 'divider' }}>
                 <Button
                   onClick={handleBulkAssign}
                   disabled={Object.keys(assignments).length === 0 || assignMutation.isPending}
                 >
                   {assignMutation.isPending ? "Assigning..." : `Assign ${Object.keys(assignments).length} HOD(s)`}
                 </Button>
-              </div>
+              </Box>
             </CardContent>
           </Card>
         </>
       )}
-    </div>
+    </Box>
   );
 }

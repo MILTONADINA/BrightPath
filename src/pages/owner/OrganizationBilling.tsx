@@ -3,55 +3,56 @@ import CreditCardIcon from "@mui/icons-material/CreditCard";
 import DescriptionIcon from "@mui/icons-material/Description";
 import DownloadIcon from "@mui/icons-material/Download";
 import { Button } from "@/components/ui/button";
+import Box from "@mui/material/Box";
 
 const OrganizationBilling = () => {
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <div>
-          <h1 className="text-3xl font-bold">Billing & Plans</h1>
-          <p className="text-muted-foreground">
+          <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Billing & Plans</Box>
+          <Box component="p" sx={{ color: 'text.secondary' }}>
             Manage organization subscriptions and payments
-          </p>
+          </Box>
         </div>
         <Button>
-          <DownloadIcon className="mr-2 h-4 w-4" />
+          <DownloadIcon sx={{ mr: 1, height: 16, width: 16 }} />
           Download Invoice
         </Button>
-      </div>
+      </Box>
 
-      <div className="grid gap-4 md:grid-cols-2">
+      <Box sx={{ gridTemplateColumns: { md: 'repeat(2, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <CreditCardIcon className="h-5 w-5" />
+            <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <CreditCardIcon sx={{ height: 20, width: 20 }} />
               Active Plans
             </CardTitle>
             <CardDescription>Current subscriptions across schools</CardDescription>
           </CardHeader>
           <CardContent>
-            <p className="text-sm text-muted-foreground">
+            <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
               View and manage subscription plans for your network
-            </p>
+            </Box>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <DescriptionIcon className="h-5 w-5" />
+            <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <DescriptionIcon sx={{ height: 20, width: 20 }} />
               Invoices
             </CardTitle>
             <CardDescription>Payment history and upcoming renewals</CardDescription>
           </CardHeader>
           <CardContent>
-            <p className="text-sm text-muted-foreground">
+            <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
               Access invoices and payment methods
-            </p>
+            </Box>
           </CardContent>
         </Card>
-      </div>
-    </div>
+      </Box>
+    </Box>
   );
 };
 

@@ -1,22 +1,25 @@
 import {
-  Controller,
-  Get,
-  Post,
-  Patch,
-  Delete,
-  Body,
-  Param,
-  Query,
-  UseGuards,
-  Req,
+  Controller, Get, Post, Patch, Delete, Body, Param, Query,
+  UseGuards, Req, ParseUUIDPipe, BadRequestException,
 } from '@nestjs/common';
+import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiBearerAuth } from '@nestjs/swagger';
 import { Request } from 'express';
 import { TvetService } from './tvet.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
-import { Prisma } from '@prisma/client';
+import {
+  CreateCompetencyUnitDto, UpdateCompetencyUnitDto, CompetencyUnitsQueryDto,
+  CreateCompetencyAssessmentDto, UpdateCompetencyAssessmentDto, AssessmentsQueryDto,
+  CreateAttachmentDto, UpdateAttachmentDto, AttachmentsQueryDto,
+  CompleteAttachmentDto, GradeAttachmentDto,
+  CreateLogbookEntryDto, UpdateLogbookEntryDto,
+  CreateTradeDto, UpdateTradeDto,
+  CreatePartnerDto, UpdatePartnerDto,
+} from './dto/tvet.dto';
 
+@ApiTags('TVET')
+@ApiBearerAuth('supabase-jwt')
 @Controller('tvet')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class TvetController {
@@ -25,450 +28,294 @@ export class TvetController {
   // ========== COMPETENCY UNITS ==========
   @Post('competency-units')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
-  createCompetencyUnit(
-    @Body() data: Prisma.competency_unitsUncheckedCreateInput,
-    @Req() req: Request,
-  ) {
+  @ApiOperation({ summary: 'Create a competency unit' })
+  createCompetencyUnit(@Body() dto: CreateCompetencyUnitDto, @Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
-    if (!tenantId) throw new Error('Tenant ID is required');
-    return this.tvetService.createCompetencyUnit({
-      ...data,
-      tenant_id: tenantId,
-    });
+    if (!tenantId) throw new BadRequestException('Tenant ID is required');
+    return this.tvetService.createCompetencyUnit({ ...dto, tenant_id: tenantId } as any);
   }
 
   @Get('competency-units')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
-  findAllCompetencyUnits(
-    @Req() req: Request,
-    @Query('programId') programId?: string,
-    @Query('level') level?: string,
-    @Query('search') search?: string,
-  ) {
-    const tenantId = req.user?.tenant_id ?? '';
-    return this.tvetService.findAllCompetencyUnits(tenantId, {
-      programId,
-      level,
-      search,
-    });
+  @ApiOperation({ summary: 'List competency units' })
+  findAllCompetencyUnits(@Req() req: Request, @Query() query: CompetencyUnitsQueryDto) {
+    return this.tvetService.findAllCompetencyUnits(req.user?.tenant_id ?? '', query);
   }
 
   @Get('competency-units/:id')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
-  findCompetencyUnit(@Param('id') id: string, @Req() req: Request) {
-    const tenantId = req.user?.tenant_id ?? '';
-    return this.tvetService.findCompetencyUnitById(id, tenantId);
+  @ApiOperation({ summary: 'Get competency unit by ID' })
+  @ApiParam({ name: 'id', format: 'uuid' })
+  findCompetencyUnit(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
+    return this.tvetService.findCompetencyUnitById(id, req.user?.tenant_id ?? '');
   }
 
   @Patch('competency-units/:id')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
-  updateCompetencyUnit(
-    @Param('id') id: string,
-    @Body() data: Prisma.competency_unitsUncheckedUpdateInput,
-    @Req() req: Request,
-  ) {
-    const tenantId = req.user?.tenant_id ?? '';
-    return this.tvetService.updateCompetencyUnit(id, tenantId, data);
+  @ApiOperation({ summary: 'Update a competency unit' })
+  @ApiParam({ name: 'id', format: 'uuid' })
+  updateCompetencyUnit(@Param('id', ParseUUIDPipe) id: string, @Body() dto: UpdateCompetencyUnitDto, @Req() req: Request) {
+    return this.tvetService.updateCompetencyUnit(id, req.user?.tenant_id ?? '', dto as any);
   }
 
   @Delete('competency-units/:id')
   @Roles(UserRole.ADMIN)
-  deleteCompetencyUnit(@Param('id') id: string, @Req() req: Request) {
-    const tenantId = req.user?.tenant_id ?? '';
-    return this.tvetService.deleteCompetencyUnit(id, tenantId);
+  @ApiOperation({ summary: 'Delete a competency unit' })
+  @ApiParam({ name: 'id', format: 'uuid' })
+  deleteCompetencyUnit(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
+    return this.tvetService.deleteCompetencyUnit(id, req.user?.tenant_id ?? '');
   }
 
   // ========== COMPETENCY ASSESSMENTS ==========
   @Post('assessments')
   @Roles(UserRole.ADMIN, UserRole.TEACHER)
-  createAssessment(
-    @Body() data: Prisma.competency_assessmentsUncheckedCreateInput,
-    @Req() req: Request,
-  ) {
+  @ApiOperation({ summary: 'Create a competency assessment' })
+  createAssessment(@Body() dto: CreateCompetencyAssessmentDto, @Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
     const assessorId = req.user?.sub ?? '';
-    if (!tenantId) throw new Error('Tenant ID is required');
-    return this.tvetService.createCompetencyAssessment({
-      ...data,
-      tenant_id: tenantId,
-      assessor_id: assessorId,
-    });
+    if (!tenantId) throw new BadRequestException('Tenant ID is required');
+    return this.tvetService.createCompetencyAssessment({ ...dto, tenant_id: tenantId, assessor_id: assessorId } as any);
   }
 
   @Get('assessments')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
-  findAssessments(
-    @Req() req: Request,
-    @Query('studentId') studentId?: string,
-    @Query('unitId') unitId?: string,
-    @Query('assessorId') assessorId?: string,
-    @Query('result') result?: string,
-    @Query('fromDate') fromDate?: string,
-    @Query('toDate') toDate?: string,
-  ) {
-    const tenantId = req.user?.tenant_id ?? '';
-    return this.tvetService.findCompetencyAssessments(tenantId, {
-      studentId,
-      unitId,
-      assessorId,
-      result,
-      fromDate: fromDate ? new Date(fromDate) : undefined,
-      toDate: toDate ? new Date(toDate) : undefined,
+  @ApiOperation({ summary: 'List competency assessments' })
+  findAssessments(@Req() req: Request, @Query() query: AssessmentsQueryDto) {
+    return this.tvetService.findCompetencyAssessments(req.user?.tenant_id ?? '', {
+      ...query,
+      fromDate: query.fromDate ? new Date(query.fromDate) : undefined,
+      toDate: query.toDate ? new Date(query.toDate) : undefined,
     });
   }
 
   @Patch('assessments/:id')
   @Roles(UserRole.ADMIN, UserRole.TEACHER)
-  updateAssessment(
-    @Param('id') id: string,
-    @Body() data: Prisma.competency_assessmentsUncheckedUpdateInput,
-  ) {
-    return this.tvetService.updateCompetencyAssessment(id, data);
+  @ApiOperation({ summary: 'Update a competency assessment' })
+  @ApiParam({ name: 'id', format: 'uuid' })
+  updateAssessment(@Param('id', ParseUUIDPipe) id: string, @Body() dto: UpdateCompetencyAssessmentDto) {
+    return this.tvetService.updateCompetencyAssessment(id, dto as any);
   }
 
   @Delete('assessments/:id')
   @Roles(UserRole.ADMIN)
-  deleteAssessment(@Param('id') id: string) {
+  @ApiOperation({ summary: 'Delete a competency assessment' })
+  @ApiParam({ name: 'id', format: 'uuid' })
+  deleteAssessment(@Param('id', ParseUUIDPipe) id: string) {
     return this.tvetService.deleteCompetencyAssessment(id);
   }
 
   // ========== INDUSTRY ATTACHMENTS ==========
   @Post('attachments')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
-  createAttachment(
-    @Body() data: Prisma.industry_attachmentsUncheckedCreateInput,
-    @Req() req: Request,
-  ) {
+  @ApiOperation({ summary: 'Create an industry attachment placement' })
+  createAttachment(@Body() dto: CreateAttachmentDto, @Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
-    if (!tenantId) throw new Error('Tenant ID is required');
-    return this.tvetService.createAttachment({ ...data, tenant_id: tenantId });
+    if (!tenantId) throw new BadRequestException('Tenant ID is required');
+    return this.tvetService.createAttachment({ ...dto, tenant_id: tenantId } as any);
   }
 
   @Get('attachments')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
-  findAttachments(
-    @Req() req: Request,
-    @Query('studentId') studentId?: string,
-    @Query('status') status?: string,
-    @Query('supervisorId') supervisorId?: string,
-    @Query('upcoming') upcoming?: string,
-    @Query('ongoing') ongoing?: string,
-  ) {
-    const tenantId = req.user?.tenant_id ?? '';
-    return this.tvetService.findAttachments(tenantId, {
-      studentId,
-      status,
-      supervisorId,
-      upcoming: upcoming === 'true',
-      ongoing: ongoing === 'true',
+  @ApiOperation({ summary: 'List industry attachments' })
+  findAttachments(@Req() req: Request, @Query() query: AttachmentsQueryDto) {
+    return this.tvetService.findAttachments(req.user?.tenant_id ?? '', {
+      ...query, upcoming: query.upcoming === 'true', ongoing: query.ongoing === 'true',
     });
   }
 
   @Get('attachments/:id')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
-  findAttachment(@Param('id') id: string, @Req() req: Request) {
-    const tenantId = req.user?.tenant_id ?? '';
-    return this.tvetService.findAttachmentById(id, tenantId);
+  @ApiOperation({ summary: 'Get attachment by ID' })
+  @ApiParam({ name: 'id', format: 'uuid' })
+  findAttachment(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
+    return this.tvetService.findAttachmentById(id, req.user?.tenant_id ?? '');
   }
 
   @Patch('attachments/:id')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
-  updateAttachment(
-    @Param('id') id: string,
-    @Body() data: Prisma.industry_attachmentsUncheckedUpdateInput,
-    @Req() req: Request,
-  ) {
-    const tenantId = req.user?.tenant_id ?? '';
-    return this.tvetService.updateAttachment(id, tenantId, data);
+  @ApiOperation({ summary: 'Update an attachment' })
+  @ApiParam({ name: 'id', format: 'uuid' })
+  updateAttachment(@Param('id', ParseUUIDPipe) id: string, @Body() dto: UpdateAttachmentDto, @Req() req: Request) {
+    return this.tvetService.updateAttachment(id, req.user?.tenant_id ?? '', dto as any);
   }
 
   @Post('attachments/:id/approve')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
-  approveAttachment(@Param('id') id: string, @Req() req: Request) {
-    const tenantId = req.user?.tenant_id ?? '';
-    const approverId = req.user?.sub ?? '';
-    return this.tvetService.approveAttachment(id, tenantId, approverId);
+  @ApiOperation({ summary: 'Approve an attachment placement' })
+  @ApiParam({ name: 'id', format: 'uuid' })
+  approveAttachment(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
+    return this.tvetService.approveAttachment(id, req.user?.tenant_id ?? '', req.user?.sub ?? '');
   }
 
   @Post('attachments/:id/start')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
-  startAttachment(@Param('id') id: string, @Req() req: Request) {
-    const tenantId = req.user?.tenant_id ?? '';
-    return this.tvetService.startAttachment(id, tenantId);
+  @ApiOperation({ summary: 'Mark an attachment as started' })
+  @ApiParam({ name: 'id', format: 'uuid' })
+  startAttachment(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
+    return this.tvetService.startAttachment(id, req.user?.tenant_id ?? '');
   }
 
   @Post('attachments/:id/complete')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
-  completeAttachment(
-    @Param('id') id: string,
-    @Body() data: { evaluationScore: number },
-    @Req() req: Request,
-  ) {
-    const tenantId = req.user?.tenant_id ?? '';
-    return this.tvetService.completeAttachment(
-      id,
-      tenantId,
-      data.evaluationScore,
-    );
+  @ApiOperation({ summary: 'Complete an attachment with evaluation score' })
+  @ApiParam({ name: 'id', format: 'uuid' })
+  completeAttachment(@Param('id', ParseUUIDPipe) id: string, @Body() dto: CompleteAttachmentDto, @Req() req: Request) {
+    return this.tvetService.completeAttachment(id, req.user?.tenant_id ?? '', dto.evaluationScore);
+  }
+
+  @Post('attachments/:id/grade')
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
+  @ApiOperation({ summary: 'Grade an attachment with supervisor and assessor scores' })
+  @ApiParam({ name: 'id', format: 'uuid' })
+  gradeAttachment(@Param('id', ParseUUIDPipe) id: string, @Body() dto: GradeAttachmentDto, @Req() req: Request) {
+    return this.tvetService.gradeAttachment(id, req.user?.tenant_id ?? '', dto);
   }
 
   // ========== LOGBOOK ==========
   @Post('attachments/:attachmentId/logbook')
   @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.STUDENT)
-  addLogbookEntry(
-    @Param('attachmentId') attachmentId: string,
-    @Body() data: Prisma.attachment_logbooksUncheckedCreateInput,
-    @Req() req: Request,
-  ) {
+  @ApiOperation({ summary: 'Add a logbook entry for an attachment' })
+  @ApiParam({ name: 'attachmentId', format: 'uuid' })
+  addLogbookEntry(@Param('attachmentId', ParseUUIDPipe) attachmentId: string, @Body() dto: CreateLogbookEntryDto, @Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
-    if (!tenantId) throw new Error('Tenant ID is required');
-    return this.tvetService.addLogbookEntry({
-      ...data,
-      attachment_id: attachmentId,
-      tenant_id: tenantId,
-    });
+    if (!tenantId) throw new BadRequestException('Tenant ID is required');
+    return this.tvetService.addLogbookEntry({ ...dto, attachment_id: attachmentId, tenant_id: tenantId } as any);
   }
 
   @Get('attachments/:attachmentId/logbook')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
-  findLogbookEntries(@Param('attachmentId') attachmentId: string) {
+  @ApiOperation({ summary: 'Get logbook entries for an attachment' })
+  @ApiParam({ name: 'attachmentId', format: 'uuid' })
+  findLogbookEntries(@Param('attachmentId', ParseUUIDPipe) attachmentId: string) {
     return this.tvetService.findLogbookEntries(attachmentId);
   }
 
   @Patch('logbook/:id')
   @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.STUDENT)
-  updateLogbookEntry(
-    @Param('id') id: string,
-    @Body() data: Prisma.attachment_logbooksUncheckedUpdateInput,
-  ) {
-    return this.tvetService.updateLogbookEntry(id, data);
+  @ApiOperation({ summary: 'Update a logbook entry' })
+  @ApiParam({ name: 'id', format: 'uuid' })
+  updateLogbookEntry(@Param('id', ParseUUIDPipe) id: string, @Body() dto: UpdateLogbookEntryDto) {
+    return this.tvetService.updateLogbookEntry(id, dto as any);
   }
 
   @Post('logbook/:id/approve')
   @Roles(UserRole.ADMIN, UserRole.TEACHER)
-  approveLogbookEntry(@Param('id') id: string, @Req() req: Request) {
-    const approverId = req.user?.sub ?? '';
-    return this.tvetService.approveLogbookEntry(id, approverId);
+  @ApiOperation({ summary: 'Approve a logbook entry' })
+  @ApiParam({ name: 'id', format: 'uuid' })
+  approveLogbookEntry(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
+    return this.tvetService.approveLogbookEntry(id, req.user?.sub ?? '');
   }
 
   // ========== STUDENT PROGRESS ==========
   @Get('students/:studentId/progress')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER, UserRole.STUDENT)
-  getStudentProgress(
-    @Param('studentId') studentId: string,
-    @Query('programId') programId: string,
-    @Req() req: Request,
-  ) {
-    const tenantId = req.user?.tenant_id ?? '';
-    return this.tvetService.getStudentCompetencyProgress(
-      studentId,
-      tenantId,
-      programId,
-    );
+  @ApiOperation({ summary: 'Get student competency progress for a program' })
+  @ApiParam({ name: 'studentId', format: 'uuid' })
+  getStudentProgress(@Param('studentId', ParseUUIDPipe) studentId: string, @Query('programId') programId: string, @Req() req: Request) {
+    return this.tvetService.getStudentCompetencyProgress(studentId, req.user?.tenant_id ?? '', programId);
   }
 
   // ========== STATS ==========
-  @Get('stats')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
-  getStats(@Req() req: Request) {
-    const tenantId = req.user?.tenant_id ?? '';
-    return this.tvetService.getTvetStats(tenantId);
-  }
+  @Get('stats') @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  @ApiOperation({ summary: 'Get TVET statistics overview' })
+  getStats(@Req() req: Request) { return this.tvetService.getTvetStats(req.user?.tenant_id ?? ''); }
 
-  @Get('stats/principal')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
-  getPrincipalStats(@Req() req: Request) {
-    const tenantId = req.user?.tenant_id ?? '';
-    return this.tvetService.getPrincipalStats(tenantId);
-  }
+  @Get('stats/principal') @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  @ApiOperation({ summary: 'Get principal-level TVET stats' })
+  getPrincipalStats(@Req() req: Request) { return this.tvetService.getPrincipalStats(req.user?.tenant_id ?? ''); }
 
-  @Get('stats/liaison')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
-  getLiaisonStats(@Req() req: Request) {
-    const tenantId = req.user?.tenant_id ?? '';
-    return this.tvetService.getLiaisonStats(tenantId);
-  }
+  @Get('stats/liaison') @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
+  @ApiOperation({ summary: 'Get liaison officer stats' })
+  getLiaisonStats(@Req() req: Request) { return this.tvetService.getLiaisonStats(req.user?.tenant_id ?? ''); }
 
-  @Get('stats/hod')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.HOD)
-  getHodStats(@Req() req: Request) {
-    const tenantId = req.user?.tenant_id ?? '';
-    return this.tvetService.getHodStats(tenantId);
-  }
+  @Get('stats/hod') @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.HOD)
+  @ApiOperation({ summary: 'Get HOD-level TVET stats' })
+  getHodStats(@Req() req: Request) { return this.tvetService.getHodStats(req.user?.tenant_id ?? ''); }
 
-  @Get('stats/workshop')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
-  getWorkshopStats(@Req() req: Request) {
-    const tenantId = req.user?.tenant_id ?? '';
-    return this.tvetService.getWorkshopStats(tenantId);
-  }
+  @Get('stats/workshop') @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
+  @ApiOperation({ summary: 'Get workshop supervisor stats' })
+  getWorkshopStats(@Req() req: Request) { return this.tvetService.getWorkshopStats(req.user?.tenant_id ?? ''); }
 
-  @Get('stats/pass-rates')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.HOD)
-  getPassRates(@Req() req: Request) {
-    const tenantId = req.user?.tenant_id ?? '';
-    return this.tvetService.getCompetencyPassRates(tenantId);
-  }
+  @Get('stats/pass-rates') @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.HOD)
+  @ApiOperation({ summary: 'Get competency pass rates' })
+  getPassRates(@Req() req: Request) { return this.tvetService.getCompetencyPassRates(req.user?.tenant_id ?? ''); }
 
-  // ========== ATTACHMENT GRADING ==========
-  @Post('attachments/:id/grade')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
-  gradeAttachment(
-    @Param('id') id: string,
-    @Body()
-    scores: {
-      industry_supervisor_score: number;
-      institution_assessor_score: number;
-    },
-    @Req() req: Request,
-  ) {
-    const tenantId = req.user?.tenant_id ?? '';
-    return this.tvetService.gradeAttachment(id, tenantId, scores);
-  }
-
-  // ========== INSTRUCTOR ENDPOINTS ==========
-  @Get('instructor/units')
-  @Roles(UserRole.TEACHER, UserRole.ADMIN)
+  // ========== INSTRUCTOR ==========
+  @Get('instructor/units') @Roles(UserRole.TEACHER, UserRole.ADMIN)
+  @ApiOperation({ summary: 'Get units assigned to the current instructor' })
   getInstructorUnits(@Req() req: Request) {
-    const tenantId = req.user?.tenant_id ?? '';
-    const userId = req.user?.sub ?? '';
-    return this.tvetService.getInstructorAssignedUnits(tenantId, userId);
+    return this.tvetService.getInstructorAssignedUnits(req.user?.tenant_id ?? '', req.user?.sub ?? '');
   }
 
-  @Get('instructor/pending-assessments')
-  @Roles(UserRole.TEACHER, UserRole.ADMIN)
+  @Get('instructor/pending-assessments') @Roles(UserRole.TEACHER, UserRole.ADMIN)
+  @ApiOperation({ summary: 'Get pending assessment count for instructor' })
   getPendingAssessmentsCount(@Req() req: Request) {
-    const tenantId = req.user?.tenant_id ?? '';
-    const userId = req.user?.sub ?? '';
-    return this.tvetService.getPendingAssessmentsCount(tenantId, userId);
+    return this.tvetService.getPendingAssessmentsCount(req.user?.tenant_id ?? '', req.user?.sub ?? '');
   }
 
-  @Get('instructor/trainee-count')
-  @Roles(UserRole.TEACHER, UserRole.ADMIN)
+  @Get('instructor/trainee-count') @Roles(UserRole.TEACHER, UserRole.ADMIN)
+  @ApiOperation({ summary: 'Get trainee count for instructor' })
   getInstructorTraineeCount(@Req() req: Request) {
-    const tenantId = req.user?.tenant_id ?? '';
-    const userId = req.user?.sub ?? '';
-    return this.tvetService.getInstructorTraineeCount(tenantId, userId);
+    return this.tvetService.getInstructorTraineeCount(req.user?.tenant_id ?? '', req.user?.sub ?? '');
   }
 
-  @Get('logbooks/pending-count')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
+  @Get('logbooks/pending-count') @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
+  @ApiOperation({ summary: 'Get count of logbooks pending approval' })
   getPendingLogbooksCount(@Req() req: Request) {
-    const tenantId = req.user?.tenant_id ?? '';
-    return this.tvetService.getPendingLogbooksCount(tenantId);
+    return this.tvetService.getPendingLogbooksCount(req.user?.tenant_id ?? '');
   }
 
-  // ========== TRADE DEPARTMENTS CRUD ==========
-  @Get('trades')
-  getTrades(@Req() req: Request) {
-    const tenantId = req.user?.tenant_id ?? '';
-    return this.tvetService.getTrades(tenantId);
+  // ========== TRADES ==========
+  @Get('trades') @ApiOperation({ summary: 'List trades' })
+  getTrades(@Req() req: Request) { return this.tvetService.getTrades(req.user?.tenant_id ?? ''); }
+
+  @Get('trades/:id') @ApiOperation({ summary: 'Get trade by ID' }) @ApiParam({ name: 'id', format: 'uuid' })
+  getTradeById(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
+    return this.tvetService.getTradeById(id, req.user?.tenant_id ?? '');
   }
 
-  @Get('trades/:id')
-  getTradeById(@Param('id') id: string, @Req() req: Request) {
-    const tenantId = req.user?.tenant_id ?? '';
-    return this.tvetService.getTradeById(id, tenantId);
+  @Post('trades') @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  @ApiOperation({ summary: 'Create a trade department' })
+  createTrade(@Req() req: Request, @Body() dto: CreateTradeDto) {
+    return this.tvetService.createTrade(req.user?.tenant_id ?? '', dto);
   }
 
-  @Post('trades')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
-  createTrade(
-    @Req() req: Request,
-    @Body()
-    data: {
-      name: string;
-      code: string;
-      trade_category?: string;
-      description?: string;
-    },
-  ) {
-    const tenantId = req.user?.tenant_id ?? '';
-    return this.tvetService.createTrade(tenantId, data);
+  @Patch('trades/:id') @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  @ApiOperation({ summary: 'Update a trade' }) @ApiParam({ name: 'id', format: 'uuid' })
+  updateTrade(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request, @Body() dto: UpdateTradeDto) {
+    return this.tvetService.updateTrade(id, req.user?.tenant_id ?? '', dto);
   }
 
-  @Patch('trades/:id')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
-  updateTrade(
-    @Param('id') id: string,
-    @Req() req: Request,
-    @Body()
-    data: {
-      name?: string;
-      code?: string;
-      trade_category?: string;
-      description?: string;
-      is_active?: boolean;
-    },
-  ) {
-    const tenantId = req.user?.tenant_id ?? '';
-    return this.tvetService.updateTrade(id, tenantId, data);
+  @Delete('trades/:id') @Roles(UserRole.ADMIN)
+  @ApiOperation({ summary: 'Delete a trade' }) @ApiParam({ name: 'id', format: 'uuid' })
+  deleteTrade(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
+    return this.tvetService.deleteTrade(id, req.user?.tenant_id ?? '');
   }
 
-  @Delete('trades/:id')
-  @Roles(UserRole.ADMIN)
-  deleteTrade(@Param('id') id: string, @Req() req: Request) {
-    const tenantId = req.user?.tenant_id ?? '';
-    return this.tvetService.deleteTrade(id, tenantId);
+  // ========== INDUSTRY PARTNERS ==========
+  @Get('partners') @ApiOperation({ summary: 'List industry partners' })
+  getPartners(@Req() req: Request) { return this.tvetService.getPartners(req.user?.tenant_id ?? ''); }
+
+  @Get('partners/:id') @ApiOperation({ summary: 'Get partner by ID' }) @ApiParam({ name: 'id', format: 'uuid' })
+  getPartnerById(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
+    return this.tvetService.getPartnerById(id, req.user?.tenant_id ?? '');
   }
 
-  // ========== INDUSTRY PARTNERS CRUD ==========
-  @Get('partners')
-  getPartners(@Req() req: Request) {
-    const tenantId = req.user?.tenant_id ?? '';
-    return this.tvetService.getPartners(tenantId);
+  @Post('partners') @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  @ApiOperation({ summary: 'Register an industry partner' })
+  createPartner(@Req() req: Request, @Body() dto: CreatePartnerDto) {
+    return this.tvetService.createPartner(req.user?.tenant_id ?? '', dto);
   }
 
-  @Get('partners/:id')
-  getPartnerById(@Param('id') id: string, @Req() req: Request) {
-    const tenantId = req.user?.tenant_id ?? '';
-    return this.tvetService.getPartnerById(id, tenantId);
+  @Patch('partners/:id') @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  @ApiOperation({ summary: 'Update a partner' }) @ApiParam({ name: 'id', format: 'uuid' })
+  updatePartner(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request, @Body() dto: UpdatePartnerDto) {
+    return this.tvetService.updatePartner(id, req.user?.tenant_id ?? '', dto);
   }
 
-  @Post('partners')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
-  createPartner(
-    @Req() req: Request,
-    @Body()
-    data: {
-      company_name: string;
-      industry_sector?: string;
-      contact_person?: string;
-      contact_email?: string;
-      contact_phone?: string;
-      city?: string;
-      max_attachment_slots?: number;
-    },
-  ) {
-    const tenantId = req.user?.tenant_id ?? '';
-    return this.tvetService.createPartner(tenantId, data);
-  }
-
-  @Patch('partners/:id')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
-  updatePartner(
-    @Param('id') id: string,
-    @Req() req: Request,
-    @Body()
-    data: {
-      company_name?: string;
-      industry_sector?: string;
-      contact_person?: string;
-      contact_email?: string;
-      contact_phone?: string;
-      city?: string;
-      max_attachment_slots?: number;
-      is_active?: boolean;
-    },
-  ) {
-    const tenantId = req.user?.tenant_id ?? '';
-    return this.tvetService.updatePartner(id, tenantId, data);
-  }
-
-  @Delete('partners/:id')
-  @Roles(UserRole.ADMIN)
-  deletePartner(@Param('id') id: string, @Req() req: Request) {
-    const tenantId = req.user?.tenant_id ?? '';
-    return this.tvetService.deletePartner(id, tenantId);
+  @Delete('partners/:id') @Roles(UserRole.ADMIN)
+  @ApiOperation({ summary: 'Remove a partner' }) @ApiParam({ name: 'id', format: 'uuid' })
+  deletePartner(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
+    return this.tvetService.deletePartner(id, req.user?.tenant_id ?? '');
   }
 }

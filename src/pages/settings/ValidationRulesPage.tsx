@@ -13,13 +13,14 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { useValidationRules } from "@/hooks/useValidation";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 export default function ValidationRulesPage() {
   const { t } = useTranslation('pages');
   const { data: rules, isLoading, error: rulesError } = useValidationRules();
 
   if (isLoading) {
-    return <div className="flex items-center justify-center min-h-[400px]"><CircularProgress className="h-8 w-8 animate-spin text-primary" /></div>;
+    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;
   }
 
 
@@ -36,85 +37,85 @@ export default function ValidationRulesPage() {
   const ruleCount = Object.keys(rules || {}).filter(k => (rules as Record<string, unknown>)?.[k]).length;
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader title="Validation Rules" description="System validation settings" />
 
-      <div className="grid gap-4 md:grid-cols-3">
+      <Box sx={{ gridTemplateColumns: { md: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Rules</CardTitle>
-            <SettingsIcon className="h-4 w-4 text-blue-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Rules</CardTitle>
+            <SettingsIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold">{ruleCount}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{ruleCount}</Box></CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Password</CardTitle>
-            <SecurityIcon className="h-4 w-4 text-green-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Password</CardTitle>
+            <SecurityIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
           </CardHeader>
-          <CardContent><div className="text-xl font-bold text-green-600">{rules?.password_rules ? "Configured" : "Default"}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.25rem', fontWeight: 700, color: 'green.600' }}>{rules?.password_rules ? "Configured" : "Default"}</Box></CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">ID Formats</CardTitle>
-            <BadgeIcon className="h-4 w-4 text-purple-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>ID Formats</CardTitle>
+            <BadgeIcon sx={{ height: 16, width: 16, color: 'secondary.main' }} />
           </CardHeader>
-          <CardContent><div className="text-xl font-bold text-purple-600">{rules?.student_id_format ? "Custom" : "Default"}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.25rem', fontWeight: 700, color: 'purple.600' }}>{rules?.student_id_format ? "Custom" : "Default"}</Box></CardContent>
         </Card>
-      </div>
+      </Box>
 
       <Card>
         <CardHeader><CardTitle>Validation Rules</CardTitle><CardDescription>Current settings</CardDescription></CardHeader>
-        <CardContent className="space-y-4">
+        <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           {rules?.student_id_format && (
-            <div className="flex justify-between py-2 border-b">
-              <span className="text-muted-foreground">{rules.student_id_format.label}</span>
-              <span className="font-medium">{rules.student_id_format.type} ({rules.student_id_format.length} chars)</span>
-            </div>
+            <Box sx={{ display: 'flex', justifyContent: 'space-between', py: 1, borderBottom: 1, borderColor: 'divider' }}>
+              <Box component="span" sx={{ color: 'text.secondary' }}>{rules.student_id_format.label}</Box>
+              <Box component="span" sx={{ fontWeight: 500 }}>{rules.student_id_format.type} ({rules.student_id_format.length} chars)</Box>
+            </Box>
           )}
           {rules?.employee_number_format && (
-            <div className="flex justify-between py-2 border-b">
-              <span className="text-muted-foreground">{rules.employee_number_format.label}</span>
-              <span className="font-medium">{rules.employee_number_format.min_length}-{rules.employee_number_format.max_length} chars</span>
-            </div>
+            <Box sx={{ display: 'flex', justifyContent: 'space-between', py: 1, borderBottom: 1, borderColor: 'divider' }}>
+              <Box component="span" sx={{ color: 'text.secondary' }}>{rules.employee_number_format.label}</Box>
+              <Box component="span" sx={{ fontWeight: 500 }}>{rules.employee_number_format.min_length}-{rules.employee_number_format.max_length} chars</Box>
+            </Box>
           )}
           {rules?.admission_number_format && (
-            <div className="flex justify-between py-2 border-b">
-              <span className="text-muted-foreground">{rules.admission_number_format.label}</span>
-              <span className="font-medium">{rules.admission_number_format.min_length}-{rules.admission_number_format.max_length} chars</span>
-            </div>
+            <Box sx={{ display: 'flex', justifyContent: 'space-between', py: 1, borderBottom: 1, borderColor: 'divider' }}>
+              <Box component="span" sx={{ color: 'text.secondary' }}>{rules.admission_number_format.label}</Box>
+              <Box component="span" sx={{ fontWeight: 500 }}>{rules.admission_number_format.min_length}-{rules.admission_number_format.max_length} chars</Box>
+            </Box>
           )}
           {rules?.password_rules && (
-            <div className="flex justify-between py-2 border-b">
-              <span className="text-muted-foreground">{rules.password_rules.label}</span>
-              <div className="flex gap-1">
-                <Badge className="bg-blue-100 text-blue-800">Min {rules.password_rules.min_length}</Badge>
-                {rules.password_rules.require_uppercase && <Badge className="bg-green-100 text-green-800">Uppercase</Badge>}
-                {rules.password_rules.require_number && <Badge className="bg-purple-100 text-purple-800">Number</Badge>}
-                {rules.password_rules.require_symbol && <Badge className="bg-orange-100 text-orange-800">Symbol</Badge>}
-              </div>
-            </div>
+            <Box sx={{ display: 'flex', justifyContent: 'space-between', py: 1, borderBottom: 1, borderColor: 'divider' }}>
+              <Box component="span" sx={{ color: 'text.secondary' }}>{rules.password_rules.label}</Box>
+              <Box sx={{ display: 'flex', gap: 0.5 }}>
+                <Badge sx={{ bgcolor: 'primary.light', color: 'primary.main' }}>Min {rules.password_rules.min_length}</Badge>
+                {rules.password_rules.require_uppercase && <Badge sx={{ bgcolor: 'success.light', color: 'success.main' }}>Uppercase</Badge>}
+                {rules.password_rules.require_number && <Badge sx={{ bgcolor: 'secondary.main', color: 'secondary.main' }}>Number</Badge>}
+                {rules.password_rules.require_symbol && <Badge sx={{ bgcolor: 'warning.light', color: 'warning.main' }}>Symbol</Badge>}
+              </Box>
+            </Box>
           )}
           {rules?.phone_format && (
-            <div className="flex justify-between py-2 border-b">
-              <span className="text-muted-foreground">{rules.phone_format.label}</span>
-              <span className="font-mono">{rules.phone_format.format}</span>
-            </div>
+            <Box sx={{ display: 'flex', justifyContent: 'space-between', py: 1, borderBottom: 1, borderColor: 'divider' }}>
+              <Box component="span" sx={{ color: 'text.secondary' }}>{rules.phone_format.label}</Box>
+              <Box component="span" sx={{ fontFamily: 'monospace' }}>{rules.phone_format.format}</Box>
+            </Box>
           )}
           {rules?.email_domain_validation?.enabled && (
-            <div className="flex justify-between py-2">
-              <span className="text-muted-foreground">{rules.email_domain_validation.label}</span>
-              <span className="font-medium">{rules.email_domain_validation.domains.join(", ")}</span>
-            </div>
+            <Box sx={{ display: 'flex', justifyContent: 'space-between', py: 1 }}>
+              <Box component="span" sx={{ color: 'text.secondary' }}>{rules.email_domain_validation.label}</Box>
+              <Box component="span" sx={{ fontWeight: 500 }}>{rules.email_domain_validation.domains.join(", ")}</Box>
+            </Box>
           )}
           {ruleCount === 0 && (
-            <div className="text-center py-8 text-muted-foreground">
-              <SettingsIcon className="h-12 w-12 mx-auto mb-4 opacity-20" />
+            <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
+              <SettingsIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.2 }} />
               <p>No custom validation rules configured</p>
-            </div>
+            </Box>
           )}
         </CardContent>
       </Card>
-    </div>
+    </Box>
   );
 }

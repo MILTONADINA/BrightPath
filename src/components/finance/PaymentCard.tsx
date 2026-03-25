@@ -5,6 +5,7 @@ import VisibilityIcon from "@mui/icons-material/Visibility";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { format } from "date-fns";
+import { Box } from "@mui/material";
 
 interface PaymentCardProps {
   payment: {
@@ -35,78 +36,78 @@ export function PaymentCard({ payment, onView, onDownload }: PaymentCardProps) {
   const invoiceNumber = payment.invoices?.invoice_number;
 
   return (
-    <Card className="p-4 sm:p-5 hover:shadow-md transition-shadow">
-      <div className="space-y-3 sm:space-y-4">
+    <Card sx={{ p: { sm: 2.5 }, transition: 'box-shadow 150ms', '&:hover': { boxShadow: 3 } }}>
+      <Box sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 2 } }}>
         {/* Header */}
-        <div className="flex items-start justify-between">
-          <div className="flex-1 min-w-0">
-            <h3 className="font-semibold text-lg sm:text-xl text-primary">
+        <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between' }}>
+          <Box sx={{ flex: 1, minWidth: 0 }}>
+            <Box component="h3" sx={{ fontWeight: 600, fontSize: { sm: '1.25rem' }, color: 'primary.main' }}>
               ${payment.amount.toLocaleString()}
-            </h3>
+            </Box>
             {invoiceNumber && (
-              <p className="text-sm text-muted-foreground mt-1">
+              <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', mt: 0.5 }}>
                 Invoice: {invoiceNumber}
-              </p>
+              </Box>
             )}
-          </div>
-          <Badge variant="outline" className="shrink-0">
+          </Box>
+          <Badge variant="outline" sx={{ flexShrink: 0 }}>
             {payment.method}
           </Badge>
-        </div>
+        </Box>
 
         {/* Student Info */}
         {studentName && (
-          <div className="space-y-1">
-            <p className="font-medium text-sm sm:text-base">{studentName}</p>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
+            <Box component="p" sx={{ fontWeight: 500, fontSize: { sm: '1rem' } }}>{studentName}</Box>
             {admissionNumber && (
-              <p className="text-xs sm:text-sm text-muted-foreground">
+              <Box component="p" sx={{ fontSize: { sm: '0.875rem' }, color: 'text.secondary' }}>
                 #{admissionNumber}
-              </p>
+              </Box>
             )}
-          </div>
+          </Box>
         )}
 
         {/* Payment Date */}
         {paymentDate && (
-          <div className="flex items-center gap-2 text-sm text-muted-foreground">
-            <CalendarTodayIcon className="h-4 w-4 shrink-0" />
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, fontSize: '0.875rem', color: 'text.secondary' }}>
+            <CalendarTodayIcon sx={{ height: 16, width: 16, flexShrink: 0 }} />
             <span>{format(new Date(paymentDate), "PP")}</span>
-          </div>
+          </Box>
         )}
 
         {/* Reference */}
         {payment.idempotency_key && (
-          <div className="text-xs text-muted-foreground font-mono bg-muted p-2 rounded">
+          <Box sx={{ fontSize: '0.75rem', color: 'text.secondary', fontFamily: 'monospace', bgcolor: 'grey.100', p: 1, borderRadius: 1 }}>
             Ref: {payment.idempotency_key}
-          </div>
+          </Box>
         )}
 
         {/* Actions */}
-        <div className="flex gap-2 pt-2 border-t">
+        <Box sx={{ display: 'flex', gap: 1, pt: 1, borderTop: 1, borderColor: 'divider' }}>
           {onView && (
             <Button
               size="sm"
               variant="outline"
-              className="flex-1 touch-target-sm"
+              sx={{ flex: 1 }}
               onClick={() => onView(payment.id)}
             >
-              <VisibilityIcon className="h-4 w-4 sm:mr-2" />
-              <span className="hidden sm:inline">View</span>
+              <VisibilityIcon sx={{ height: 16, width: 16, mr: { sm: 1 } }} />
+              <Box component="span" sx={{ display: { sm: 'inline' } }}>View</Box>
             </Button>
           )}
           {onDownload && (
             <Button
               size="sm"
               variant="outline"
-              className="flex-1 touch-target-sm"
+              sx={{ flex: 1 }}
               onClick={() => onDownload(payment.id)}
             >
-              <DownloadIcon className="h-4 w-4 sm:mr-2" />
-              <span className="hidden sm:inline">Download</span>
+              <DownloadIcon sx={{ height: 16, width: 16, mr: { sm: 1 } }} />
+              <Box component="span" sx={{ display: { sm: 'inline' } }}>Download</Box>
             </Button>
           )}
-        </div>
-      </div>
+        </Box>
+      </Box>
     </Card>
   );
 }

@@ -1,3 +1,4 @@
+import Box from "@mui/material/Box";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { TrendChart } from "./TrendChart";
 import { usePerformanceTrends } from "@/hooks/useAdvancedAnalytics";
@@ -28,9 +29,9 @@ export function PerformanceTrendsCard() {
     <PlanGate featureKey="advanced_analytics">
       <Card>
         <CardHeader>
-          <CardTitle className="text-2xl sm:text-xl md:text-lg">Performance Trends</CardTitle>
+          <CardTitle sx={{ fontSize: { md: '1.125rem' } }}>Performance Trends</CardTitle>
         </CardHeader>
-        <CardContent className="p-6 sm:p-5 md:p-4">
+        <CardContent sx={{ p: { md: 2 } }}>
           <TrendChart
             title="Academic Performance Over Time"
             data={chartData}

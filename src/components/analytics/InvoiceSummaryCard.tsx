@@ -1,3 +1,4 @@
+import Box from "@mui/material/Box";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { formatCurrency } from "@/lib/utils";
@@ -14,20 +15,20 @@ export function InvoiceSummaryCard() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-2xl sm:text-xl md:text-lg">Invoice Summary</CardTitle>
+        <CardTitle sx={{ fontSize: { md: '1.125rem' } }}>Invoice Summary</CardTitle>
       </CardHeader>
       <CardContent>
-        <div className="space-y-4 sm:space-y-3">
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 2, sm: 1.5 } }}>
           {summary.map((item) => (
-            <div key={item.status} className="flex items-center justify-between p-5 sm:p-4 md:p-3 border rounded-lg">
-              <div>
-                <Badge variant={item.color} className="text-sm sm:text-xs">{item.status}</Badge>
-                <p className="text-base sm:text-sm text-muted-foreground mt-2 sm:mt-1.5 md:mt-1">{item.count} invoices</p>
-              </div>
-              <p className="text-2xl sm:text-xl md:text-lg font-bold">{formatCurrency(item.amount)}</p>
-            </div>
+            <Box key={item.status} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: { xs: 2.5, sm: 2, md: 1.5 }, border: 1, borderColor: 'divider', borderRadius: 2 }}>
+              <Box>
+                <Badge variant={item.color} sx={{ fontSize: { sm: '0.75rem' } }}>{item.status}</Badge>
+                <Box component="p" sx={{ fontSize: { xs: '1rem', sm: '0.875rem' }, color: 'text.secondary', mt: { xs: 1, sm: 0.75, md: 0.5 } }}>{item.count} invoices</Box>
+              </Box>
+              <Box component="p" sx={{ fontSize: { xs: '1.5rem', sm: '1.25rem', md: '1.125rem' }, fontWeight: 700 }}>{formatCurrency(item.amount)}</Box>
+            </Box>
           ))}
-        </div>
+        </Box>
       </CardContent>
     </Card>
   );

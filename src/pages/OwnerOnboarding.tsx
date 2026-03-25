@@ -15,6 +15,7 @@ import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { prodConsole } from "@/lib/production-logger";
 import type { OnboardingStepProps } from "@/types/onboarding";
+import Box from "@mui/material/Box";
 
 // Lazy load steps to avoid circular dependencies and dynamic import failures
 const OrgBasicsStep = lazy(() => import("@/components/onboarding/steps/OrgBasicsStep").then(m => ({ default: m.OrgBasicsStep })));
@@ -58,25 +59,25 @@ function ErrorStep({ stepId }: { stepId: string }) {
           { stepId, allSteps: OWNER_ONBOARDING_STEPS.map((s) => s.id) }
         );
       })
-      .catch(() => console.error("[OwnerOnboarding] Logger import failed"));
+      .catch(() => {});
   }
   const { t } = useTranslation('onboarding');
 
   return (
-    <Card className="max-w-4xl sm:max-w-2xl mx-auto">
+    <Card sx={{ maxWidth: { sm: '2xl' }, mx: 'auto' }}>
       <CardHeader>
-        <CardTitle className="text-4xl sm:text-2xl">
+        <CardTitle sx={{ fontSize: { sm: '1.5rem' } }}>
           {t('generic.configuration_error', "Configuration Error")}
         </CardTitle>
-        <CardDescription className="text-lg sm:text-base">
+        <CardDescription sx={{ fontSize: { sm: '1rem' } }}>
           {t('generic.step_not_configured', "This onboarding step has not been properly configured. Please contact support.")}
         </CardDescription>
       </CardHeader>
       <CardContent>
-        <p className="text-sm text-muted-foreground">{t('generic.step_id', "Step ID")}: {stepId}</p>
-        <p className="text-xs text-muted-foreground mt-2">
+        <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{t('generic.step_id', "Step ID")}: {stepId}</Box>
+        <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 1 }}>
           {t('generic.config_error_desc', "All steps should be mapped. This is a fallback that should never be reached.")}
-        </p>
+        </Box>
       </CardContent>
     </Card>
   );
@@ -86,20 +87,20 @@ function ErrorStep({ stepId }: { stepId: string }) {
 function PlanStepAdapter({ onNext, onSkip }: OnboardingStepProps) {
   const { t } = useTranslation('onboarding');
   return (
-    <div className="space-y-6 sm:space-y-4">
+    <Box sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 2 } ,  display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PlanSelectionStep onNext={() => onNext()} onBack={() => { }} />
       {onSkip && (
-        <div className="text-center">
+        <Box sx={{ textAlign: 'center' }}>
           <Button
             variant="ghost"
             onClick={() => onSkip("Will set up billing later")}
-            className="touch-manipulation min-h-[56px] sm:min-h-[44px]"
+            sx={{ minHeight: { sm: '44px' } }}
           >
             {t('generic.skip_for_now', 'Skip for Now')}
           </Button>
-        </div>
+        </Box>
       )}
-    </div>
+    </Box>
   );
 }
 
@@ -217,9 +218,9 @@ export default function OwnerOnboarding() {
   if (isChecking) {
     prodConsole.log('[OwnerOnboarding] Rendering loading spinner');
     return (
-      <div className="flex items-center justify-center min-h-screen">
-        <CircularProgress className="h-12 w-12 sm:h-8 sm:w-8 animate-spin text-primary" />
-      </div>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100vh' }}>
+        <CircularProgress sx={{ height: { sm: 32 }, width: { sm: 32 }, animation: 'spin 1s linear infinite', color: 'primary.main' }} />
+      </Box>
     );
   }
 

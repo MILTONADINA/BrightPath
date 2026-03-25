@@ -16,6 +16,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { createSignedUrl } from "@/lib/api/storage";
 import { toast } from "sonner";
+import Box from "@mui/material/Box";
 
 export default function ResourceLibrary() {
   const [selectedType, setSelectedType] = useState<string>("all");
@@ -93,34 +94,34 @@ export default function ResourceLibrary() {
   );
 
   return (
-    <div className="container mx-auto px-6 sm:px-4 py-10 sm:py-8 max-w-7xl">
-      <div className="mb-8 sm:mb-6">
-        <div className="flex flex-col sm:flex-row items-start justify-between gap-5 sm:gap-4">
-          <div className="flex-1">
-            <h1 className="text-5xl sm:text-3xl font-bold">Resource Library</h1>
-            <p className="text-xl sm:text-base text-muted-foreground mt-3 sm:mt-2">
+    <Box sx={{ px: { sm: 2 }, py: { sm: 4 } ,  maxWidth: '80rem', mx: 'auto', px: 3, py: 5 }}>
+      <Box sx={{ mb: { sm: 3 } ,  mb: 4 }}>
+        <Box sx={{ flexDirection: { sm: 'row' }, gap: { sm: 2 } ,  display: 'flex', flexDirection: 'column', alignItems: 'flex-start', justifyContent: 'space-between', gap: 2.5 }}>
+          <Box sx={{ flex: 1 }}>
+            <Box component="h1" sx={{ fontSize: { sm: '1.875rem' }, fontWeight: 700 }}>Resource Library</Box>
+            <Box component="p" sx={{ fontSize: { sm: '1rem' }, color: 'text.secondary', mt: { sm: 1 } }}>
               Access shared resources from across your organization
-            </p>
-          </div>
-          <Button className="touch-manipulation min-h-[56px] sm:min-h-[44px] shrink-0">
-            <AddIcon className="h-6 w-6 sm:h-4 sm:w-4 mr-3 sm:mr-2" />
+            </Box>
+          </Box>
+          <Button sx={{ minHeight: { sm: '44px' }, flexShrink: 0 }}>
+            <AddIcon sx={{ height: { sm: 16 }, width: { sm: 16 }, mr: { sm: 1 } }} />
             Share Resource
           </Button>
-        </div>
-      </div>
+        </Box>
+      </Box>
 
-      <div className="flex flex-col md:flex-row gap-5 sm:gap-4 mb-8 sm:mb-6">
-        <div className="relative flex-1">
-          <SearchIcon className="absolute left-4 sm:left-3 top-1/2 transform -translate-y-1/2 h-6 w-6 sm:h-4 sm:w-4 text-muted-foreground" />
+      <Box sx={{ flexDirection: { md: 'row' }, gap: { sm: 2 }, mb: { sm: 3 } ,  display: 'flex', flexDirection: 'column', gap: 2.5, mb: 4 }}>
+        <Box sx={{ position: 'relative', flex: 1 }}>
+          <SearchIcon sx={{ position: 'absolute', left: { sm: 12 }, top: '50%', transform: 'translateY(-50%)', height: { sm: 16 }, width: { sm: 16 }, color: 'text.secondary' }} />
           <Input
             placeholder="Search resources..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="pl-12 sm:pl-10 text-lg sm:text-base min-h-[56px] sm:min-h-[44px]"
+            sx={{ pl: { sm: 5 }, fontSize: { sm: '1rem' }, minHeight: { sm: '44px' } }}
           />
-        </div>
+        </Box>
         <Select value={selectedType} onValueChange={setSelectedType}>
-          <SelectTrigger className="w-full md:w-[240px] sm:md:w-[200px] min-h-[56px] sm:min-h-[44px] text-lg sm:text-base">
+          <SelectTrigger sx={{ width: { md: '240px' }, minHeight: { sm: '44px' }, fontSize: { sm: '1rem' } }}>
             <SelectValue placeholder="Filter by type" />
           </SelectTrigger>
           <SelectContent>
@@ -132,43 +133,43 @@ export default function ResourceLibrary() {
             <SelectItem value="template">Template</SelectItem>
           </SelectContent>
         </Select>
-      </div>
+      </Box>
 
       {isLoading ? (
-        <div className="text-center py-16 sm:py-12 text-xl sm:text-base text-muted-foreground">
+        <Box sx={{ py: { sm: 6 }, fontSize: { sm: '1rem' } ,  textAlign: 'center', py: 8, fontSize: '1.25rem', color: 'text.secondary' }}>
           Loading resources...
-        </div>
+        </Box>
       ) : filteredResources.length === 0 ? (
         <Card>
-          <CardContent className="text-center py-16 sm:py-12">
-            <FolderOpenIcon className="h-16 w-16 sm:h-12 sm:w-12 text-muted-foreground mx-auto mb-6 sm:mb-4" />
-            <h3 className="text-2xl sm:text-lg font-semibold mb-3 sm:mb-2">No resources found</h3>
-            <p className="text-lg sm:text-base text-muted-foreground">
+          <CardContent sx={{ textAlign: 'center', py: { sm: 6 } }}>
+            <FolderOpenIcon sx={{ height: { sm: 48 }, width: { sm: 48 }, color: 'text.secondary', mx: 'auto', mb: { sm: 2 } }} />
+            <Box component="h3" sx={{ fontSize: { sm: '1.125rem' }, fontWeight: 600, mb: { sm: 1 } }}>No resources found</Box>
+            <Box component="p" sx={{ fontSize: { sm: '1rem' }, color: 'text.secondary' }}>
               {searchQuery || selectedType !== "all"
                 ? "Try adjusting your filters"
                 : "Be the first to share a resource with your organization"}
-            </p>
+            </Box>
           </CardContent>
         </Card>
       ) : (
         <>
-          <div className="mb-6 sm:mb-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 sm:gap-2">
-            <p className="text-lg sm:text-sm text-muted-foreground">
+          <Box sx={{ mb: { sm: 2 }, flexDirection: { sm: 'row' }, alignItems: { sm: 'center' }, gap: { sm: 1 } ,  mb: 3, display: 'flex', flexDirection: 'column', alignItems: 'flex-start', justifyContent: 'space-between', gap: 2 }}>
+            <Box component="p" sx={{ fontSize: { sm: '0.875rem' }, color: 'text.secondary' }}>
               {filteredResources.length} resources found
-            </p>
-            <div className="flex flex-wrap gap-3 sm:gap-2">
-              <Badge variant="outline" className="text-base sm:text-sm">
+            </Box>
+            <Box sx={{ gap: { sm: 1 } ,  display: 'flex', flexWrap: 'wrap', gap: 1.5 }}>
+              <Badge variant="outline" sx={{ fontSize: { sm: '0.875rem' } }}>
                 {resources.filter(r => r.resource_type === 'course_material').length} Materials
               </Badge>
-              <Badge variant="outline" className="text-base sm:text-sm">
+              <Badge variant="outline" sx={{ fontSize: { sm: '0.875rem' } }}>
                 {resources.filter(r => r.resource_type === 'assessment').length} Assessments
               </Badge>
-              <Badge variant="outline" className="text-base sm:text-sm">
+              <Badge variant="outline" sx={{ fontSize: { sm: '0.875rem' } }}>
                 {resources.filter(r => r.resource_type === 'lesson_plan').length} Lesson Plans
               </Badge>
-            </div>
-          </div>
-          <div className="grid gap-6 sm:gap-4 md:grid-cols-2 lg:grid-cols-3">
+            </Box>
+          </Box>
+          <Box sx={{ gap: { sm: 2 }, gridTemplateColumns: { lg: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 3 }}>
             {filteredResources.map((resource) => (
               <SharedResourceCard
                 key={resource.id}
@@ -177,9 +178,9 @@ export default function ResourceLibrary() {
                 onDownload={handleDownload}
               />
             ))}
-          </div>
+          </Box>
         </>
       )}
-    </div>
+    </Box>
   );
 }

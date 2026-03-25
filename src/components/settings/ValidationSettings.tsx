@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { useValidationRules, useUpdateValidationRules } from "@/hooks/useValidation";
 import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
+import { Box } from "@mui/material";
 
 export function ValidationSettings() {
   const { data: rules, isLoading } = useValidationRules();
@@ -32,21 +33,21 @@ export function ValidationSettings() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center p-8">
-        <CircularProgress className="h-6 w-6 animate-spin" />
-      </div>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', p: 4 }}>
+        <CircularProgress sx={{ height: 24, width: 24, animation: 'spin 1s linear infinite' }} />
+      </Box>
     );
   }
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <Card>
         <CardHeader>
           <CardTitle>Password Requirements</CardTitle>
           <CardDescription>Customize password validation rules for your organization</CardDescription>
         </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="space-y-2">
+        <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label>Minimum Length</Label>
             <Input
               type="number"
@@ -66,8 +67,8 @@ export function ValidationSettings() {
               min={6}
               max={32}
             />
-          </div>
-          <div className="flex items-center justify-between">
+          </Box>
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
             <Label>Require Uppercase Letter</Label>
             <Switch
               checked={formData.password_rules?.require_uppercase ?? true}
@@ -84,8 +85,8 @@ export function ValidationSettings() {
                 })
               }
             />
-          </div>
-          <div className="flex items-center justify-between">
+          </Box>
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
             <Label>Require Number</Label>
             <Switch
               checked={formData.password_rules?.require_number ?? true}
@@ -102,8 +103,8 @@ export function ValidationSettings() {
                 })
               }
             />
-          </div>
-          <div className="flex items-center justify-between">
+          </Box>
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
             <Label>Require Special Character</Label>
             <Switch
               checked={formData.password_rules?.require_symbol ?? true}
@@ -120,7 +121,7 @@ export function ValidationSettings() {
                 })
               }
             />
-          </div>
+          </Box>
         </CardContent>
       </Card>
 
@@ -129,8 +130,8 @@ export function ValidationSettings() {
           <CardTitle>ID Formats</CardTitle>
           <CardDescription>Configure ID number formats and constraints</CardDescription>
         </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="space-y-2">
+        <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label>Student ID Length (Digits)</Label>
             <Input
               type="number"
@@ -148,9 +149,9 @@ export function ValidationSettings() {
               min={3}
               max={10}
             />
-          </div>
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-2">
+          </Box>
+          <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 2 }}>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label>Employee Number Min Length</Label>
               <Input
                 type="number"
@@ -169,8 +170,8 @@ export function ValidationSettings() {
                 min={3}
                 max={20}
               />
-            </div>
-            <div className="space-y-2">
+            </Box>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label>Employee Number Max Length</Label>
               <Input
                 type="number"
@@ -189,8 +190,8 @@ export function ValidationSettings() {
                 min={3}
                 max={20}
               />
-            </div>
-          </div>
+            </Box>
+          </Box>
         </CardContent>
       </Card>
 
@@ -199,8 +200,8 @@ export function ValidationSettings() {
           <CardTitle>Email Domain Validation</CardTitle>
           <CardDescription>Restrict staff email addresses to specific domains</CardDescription>
         </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="flex items-center justify-between">
+        <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
             <Label>Enable Domain Validation</Label>
             <Switch
               checked={formData.email_domain_validation?.enabled ?? false}
@@ -215,9 +216,9 @@ export function ValidationSettings() {
                 })
               }
             />
-          </div>
+          </Box>
           {formData.email_domain_validation?.enabled && (
-            <div className="space-y-2">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label>Allowed Domains (comma-separated)</Label>
               <Input
                 value={formData.email_domain_validation?.domains?.join(", ") || ""}
@@ -233,7 +234,7 @@ export function ValidationSettings() {
                 }
                 placeholder="e.g., .edu, @school.org"
               />
-            </div>
+            </Box>
           )}
         </CardContent>
       </Card>
@@ -241,13 +242,13 @@ export function ValidationSettings() {
       <Button onClick={handleSave} disabled={isSaving}>
         {isSaving ? (
           <>
-            <CircularProgress className="mr-2 h-4 w-4 animate-spin" />
+            <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />
             Saving...
           </>
         ) : (
           "Save Settings"
         )}
       </Button>
-    </div>
+    </Box>
   );
 }

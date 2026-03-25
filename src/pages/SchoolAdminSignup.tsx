@@ -29,10 +29,10 @@ import { z } from "zod";
 import { CleanupTestUsers } from "@/components/admin/CleanupTestUsers";
 import { FcGoogle } from "react-icons/fc";
 import { FaMicrosoft, FaFacebook, FaXTwitter } from "react-icons/fa6";
-import { cn } from "@/lib/utils";
 import { useAuth } from "@/contexts/AuthContext";
 import { useInitializeTenant, useInitializeGroupTenant } from "@/hooks/useSetup";
 import { getCurrencyForCountry, getCountryPreset, getTimezoneForCountry } from "@/lib/constants/countryMappings";
+import Box from "@mui/material/Box";
 
 const createSignupSchema = (setupType: "standalone" | "group" | null) => {
   const baseSchema = z
@@ -199,7 +199,8 @@ function SchoolAdminSignup() {
       );
 
       if (signUpError) {
-        console.error("DEBUG: Signup error object:", JSON.stringify(signUpError));
+        const { prodConsole: debugConsole } = await import("@/lib/production-logger");
+        debugConsole.error("Signup error object:", JSON.stringify(signUpError));
         // Check for common error codes
         let errorMessage = signUpError.message;
         const errorStatus = (signUpError as { status?: number }).status;
@@ -429,143 +430,135 @@ function SchoolAdminSignup() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center p-4 sm:p-6 bg-linear-to-br from-primary/5 via-background to-secondary/5">
-      <div className="absolute top-2 right-2 sm:top-4 sm:right-4">
+    <Box sx={{ p: { sm: 3, xs: 2 }, display: 'flex', minHeight: '100vh', alignItems: 'center', justifyContent: 'center' }}>
+      <Box sx={{ top: { sm: 16 }, right: { sm: 16 } ,  position: 'absolute', top: 1, right: 1 }}>
         {import.meta.env.DEV && <CleanupTestUsers />}
-      </div>
-      <Card className="w-full max-w-md shadow-lg">
-        <CardHeader className="space-y-2 sm:space-y-3 text-center px-4 sm:px-6 pt-6 sm:pt-8">
-          <div className="flex justify-center mb-3 sm:mb-4">
-            <SchoolIcon className="h-10 w-10 sm:h-12 sm:w-12 text-primary" />
-          </div>
-          <CardTitle className="text-xl sm:text-2xl font-bold">
+      </Box>
+      <Card sx={{ width: '100%', maxWidth: 'md', boxShadow: 3 }}>
+        <CardHeader sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 1.5 }, textAlign: 'center', px: { sm: 3 }, pt: { sm: 4 } }}>
+          <Box sx={{ mb: { sm: 2 } ,  display: 'flex', justifyContent: 'center', mb: 1.5 }}>
+            <SchoolIcon sx={{ height: { sm: 48 }, width: { sm: 48 }, color: 'primary.main' }} />
+          </Box>
+          <CardTitle sx={{ fontSize: { sm: '1.5rem' }, fontWeight: 700 }}>
             Setup Your School
           </CardTitle>
-          <CardDescription className="text-sm sm:text-base">
+          <CardDescription sx={{ fontSize: { sm: '1rem' } }}>
             Create your school administrator account to get started
           </CardDescription>
         </CardHeader>
-        <CardContent className="px-4 sm:px-6 pb-6 sm:pb-8">
+        <CardContent sx={{ px: { sm: 3 }, pb: { sm: 4 } }}>
           {!setupType ? (
-            <div className="space-y-4 sm:space-y-5">
-              <p className="text-sm sm:text-base text-muted-foreground text-center mb-4 sm:mb-6">
+            <Box sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 2.5 } ,  display: 'flex', flexDirection: 'column', gap: 2 }}>
+              <Box component="p" sx={{ fontSize: { sm: '1rem' }, color: 'text.secondary', textAlign: 'center', mb: { sm: 3 } }}>
                 Choose how you want to set up your account
-              </p>
+              </Box>
 
-              <div className="grid gap-3 sm:gap-4">
+              <Box sx={{ gap: { sm: 2 } ,  display: 'grid', gap: 1.5 }}>
                 <Card
-                  className={cn(
-                    "cursor-pointer transition-all hover:border-primary hover:shadow-md touch-manipulation",
-                    "border-2"
-                  )}
                   onClick={() => setSetupType("standalone")}
                 >
-                  <CardContent className="p-4 sm:p-6">
-                    <div className="flex items-start gap-3 sm:gap-4">
-                      <div className="p-2 sm:p-3 rounded-lg bg-primary/10 shrink-0">
-                        <ApartmentIcon className="h-5 w-5 sm:h-6 sm:w-6 text-primary" />
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <h3 className="font-semibold text-base sm:text-lg mb-1 sm:mb-2">
+                  <CardContent sx={{ p: { sm: 3 } }}>
+                    <Box sx={{ gap: { sm: 2 }, display: 'flex', alignItems: 'flex-start', gap: 1.5 }}>
+                      <Box sx={{ p: { sm: 1.5, xs: 1 }, borderRadius: '8px', flexShrink: 0, bgcolor: 'primary.light' }}>
+                        <ApartmentIcon sx={{ height: { sm: 24 }, width: { sm: 24 }, color: 'primary.main' }} />
+                      </Box>
+                      <Box sx={{ flex: 1, minWidth: 0 }}>
+                        <Box component="h3" sx={{ fontWeight: 600, fontSize: { sm: '1.125rem' }, mb: { sm: 1 } }}>
                           Standalone School
-                        </h3>
-                        <p className="text-xs sm:text-sm text-muted-foreground">
+                        </Box>
+                        <Box component="p" sx={{ fontSize: { sm: '0.875rem' }, color: 'text.secondary' }}>
                           Perfect for individual schools. Set up and manage a
                           single school with full administrative control.
-                        </p>
-                      </div>
-                    </div>
+                        </Box>
+                      </Box>
+                    </Box>
                   </CardContent>
                 </Card>
 
                 <Card
-                  className={cn(
-                    "cursor-pointer transition-all hover:border-primary hover:shadow-md touch-manipulation",
-                    "border-2"
-                  )}
                   onClick={() => setSetupType("group")}
                 >
-                  <CardContent className="p-4 sm:p-6">
-                    <div className="flex items-start gap-3 sm:gap-4">
-                      <div className="p-2 sm:p-3 rounded-lg bg-primary/10 shrink-0">
-                        <BusinessIcon className="h-5 w-5 sm:h-6 sm:w-6 text-primary" />
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <h3 className="font-semibold text-base sm:text-lg mb-1 sm:mb-2">
+                  <CardContent sx={{ p: { sm: 3 } }}>
+                    <Box sx={{ gap: { sm: 2 }, display: 'flex', alignItems: 'flex-start', gap: 1.5 }}>
+                      <Box sx={{ p: { sm: 1.5, xs: 1 }, borderRadius: '8px', flexShrink: 0, bgcolor: 'primary.light' }}>
+                        <BusinessIcon sx={{ height: { sm: 24 }, width: { sm: 24 }, color: 'primary.main' }} />
+                      </Box>
+                      <Box sx={{ flex: 1, minWidth: 0 }}>
+                        <Box component="h3" sx={{ fontWeight: 600, fontSize: { sm: '1.125rem' }, mb: { sm: 1 } }}>
                           Group of Schools
-                        </h3>
-                        <p className="text-xs sm:text-sm text-muted-foreground">
+                        </Box>
+                        <Box component="p" sx={{ fontSize: { sm: '0.875rem' }, color: 'text.secondary' }}>
                           Ideal for managing multiple schools under one
                           organization with centralized oversight and reporting.
-                        </p>
-                      </div>
-                    </div>
+                        </Box>
+                      </Box>
+                    </Box>
                   </CardContent>
                 </Card>
-              </div>
+              </Box>
 
-              <div className="mt-4 sm:mt-6 text-center">
+              <Box sx={{ mt: { sm: 3 } ,  mt: 2, textAlign: 'center' }}>
                 <Button
                   type="button"
                   variant="link"
-                  className="text-sm sm:text-base min-h-[44px] touch-manipulation"
+                  sx={{ fontSize: { sm: '1rem' }, minHeight: '44px' }}
                   onClick={() => navigate("/auth")}
                 >
                   Already have an account? Sign in
                 </Button>
-              </div>
-            </div>
+              </Box>
+            </Box>
           ) : (
             <>
-              <div className="mb-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
+              <Box sx={{ flexDirection: { sm: 'row' }, alignItems: { sm: 'center' } ,  mb: 2, display: 'flex', flexDirection: 'column', alignItems: 'flex-start', justifyContent: 'space-between', gap: 1 }}>
                 <Button
                   type="button"
                   variant="ghost"
                   size="sm"
                   onClick={() => setSetupType(null)}
-                  className="min-h-[44px] touch-manipulation"
+                  sx={{ minHeight: '44px' }}
                 >
                   ← Change Setup Type
                 </Button>
-                <span className="text-xs sm:text-sm text-muted-foreground">
+                <Box component="span" sx={{ fontSize: { sm: '0.875rem' }, color: 'text.secondary' }}>
                   {setupType === "standalone"
                     ? "Standalone School"
                     : "Group of Schools"}
-                </span>
-              </div>
+                </Box>
+              </Box>
 
-              <div className="space-y-3 sm:space-y-4">
-                <div className="grid grid-cols-2 gap-2 sm:gap-3">
+              <Box sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 2 } ,  display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+                <Box sx={{ gap: { sm: 1.5 } ,  display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 1 }}>
                   <Button
                     type="button"
                     variant="outline"
                     onClick={() => handleSocialSignup("google")}
-                    className="w-full h-11 sm:h-12 text-sm sm:text-base touch-manipulation"
+                    sx={{ width: '100%', height: { sm: 48 }, fontSize: { sm: '1rem' } }}
                   >
-                    <FcGoogle className="mr-1 sm:mr-2 h-4 w-4 sm:h-5 sm:w-5" />
-                    <span className="hidden sm:inline">Google</span>
+                    <FcGoogle sx={{ mr: { sm: 1 }, height: { sm: 20 }, width: { sm: 20 } }} />
+                    <Box component="span" sx={{ display: { sm: 'inline' } }}>Google</Box>
                   </Button>
                   <Button
                     type="button"
                     variant="outline"
                     onClick={() => handleSocialSignup("azure")}
-                    className="w-full h-11 sm:h-12 text-sm sm:text-base touch-manipulation"
+                    sx={{ width: '100%', height: { sm: 48 }, fontSize: { sm: '1rem' } }}
                   >
-                    <FaMicrosoft className="mr-1 sm:mr-2 h-4 w-4 text-[#00A4EF]" />
-                    <span className="hidden sm:inline">Microsoft</span>
+                    <FaMicrosoft className="text-[#00A4EF]" sx={{ mr: { sm: 1 }, height: 16, width: 16 }} />
+                    <Box component="span" sx={{ display: { sm: 'inline' } }}>Microsoft</Box>
                   </Button>
-                </div>
+                </Box>
 
-                <div className="grid grid-cols-2 gap-2 sm:gap-3">
+                <Box sx={{ gap: { sm: 1.5 } ,  display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 1 }}>
                   <Button
                     type="button"
                     variant="outline"
                     onClick={() => handleSocialSignup("facebook")}
-                    className="w-full h-11 sm:h-12 touch-manipulation"
+                    sx={{ width: '100%', height: { sm: 48 } }}
                     aria-label="Sign up with Facebook"
                   >
                     <FaFacebook
-                      className="h-4 w-4 sm:h-5 sm:w-5 text-[#1877F2]"
+                      className="text-[#1877F2]" sx={{ height: { sm: 20 }, width: { sm: 20 } }}
                       aria-hidden="true"
                     />
                     <span className="sr-only">Facebook</span>
@@ -575,32 +568,32 @@ function SchoolAdminSignup() {
                     variant="outline"
                     onClick={() => handleSocialSignup("twitter")}
                     aria-label="Sign up with Twitter"
-                    className="w-full h-11 sm:h-12 touch-manipulation"
+                    sx={{ width: '100%', height: { sm: 48 } }}
                   >
                     <FaXTwitter
-                      className="h-4 w-4 sm:h-5 sm:w-5"
+                      sx={{ height: { sm: 20 }, width: { sm: 20 } }}
                       aria-hidden="true"
                     />
                     <span className="sr-only">Twitter</span>
                   </Button>
-                </div>
+                </Box>
 
-                <div className="relative">
-                  <div className="absolute inset-0 flex items-center">
-                    <Separator className="w-full" />
-                  </div>
-                  <div className="relative flex justify-center text-xs uppercase">
-                    <span className="bg-background px-2 text-muted-foreground">
+                <Box sx={{ position: 'relative' }}>
+                  <Box sx={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center' }}>
+                    <Separator sx={{ width: '100%' }} />
+                  </Box>
+                  <Box sx={{ position: 'relative', display: 'flex', justifyContent: 'center', fontSize: '0.75rem', textTransform: 'uppercase' }}>
+                    <Box component="span" sx={{ bgcolor: 'background.default', px: 1, color: 'text.secondary' }}>
                       Or continue with email
-                    </span>
-                  </div>
-                </div>
-              </div>
+                    </Box>
+                  </Box>
+                </Box>
+              </Box>
 
-              <form onSubmit={handleSignup} className="space-y-4 mt-4" noValidate>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="firstName" className="text-sm sm:text-base">
+              <Box component="form" onSubmit={handleSignup} sx={{ display: 'flex', flexDirection: 'column', gap: 2, mt: 2 }} noValidate>
+                <Box sx={{ gridTemplateColumns: { sm: 'repeat(2, 1fr)' }, gap: { sm: 2 } ,  display: 'grid', gridTemplateColumns: 'repeat(1, minmax(0, 1fr))', gap: 1.5 }}>
+                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                    <Label htmlFor="firstName" sx={{ fontSize: { sm: '1rem' } }}>
                       First name *
                     </Label>
                     <Input
@@ -611,18 +604,18 @@ function SchoolAdminSignup() {
                       onChange={(e) =>
                         setFormData({ ...formData, firstName: e.target.value })
                       }
-                      className="h-11 sm:h-12 text-base touch-manipulation"
+                      sx={{ height: { sm: 48 }, fontSize: '1rem' }}
                       required
                     />
                     {errors.firstName && (
-                      <p className="text-xs sm:text-sm text-destructive">
+                      <Box component="p" sx={{ fontSize: { sm: '0.875rem' }, color: 'error.main' }}>
                         {errors.firstName}
-                      </p>
+                      </Box>
                     )}
-                  </div>
+                  </Box>
 
-                  <div className="space-y-2">
-                    <Label htmlFor="lastName" className="text-sm sm:text-base">
+                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                    <Label htmlFor="lastName" sx={{ fontSize: { sm: '1rem' } }}>
                       Last name *
                     </Label>
                     <Input
@@ -633,19 +626,19 @@ function SchoolAdminSignup() {
                       onChange={(e) =>
                         setFormData({ ...formData, lastName: e.target.value })
                       }
-                      className="h-11 sm:h-12 text-base touch-manipulation"
+                      sx={{ height: { sm: 48 }, fontSize: '1rem' }}
                       required
                     />
                     {errors.lastName && (
-                      <p className="text-xs sm:text-sm text-destructive">
+                      <Box component="p" sx={{ fontSize: { sm: '0.875rem' }, color: 'error.main' }}>
                         {errors.lastName}
-                      </p>
+                      </Box>
                     )}
-                  </div>
-                </div>
+                  </Box>
+                </Box>
 
-                <div className="space-y-2">
-                  <Label htmlFor="email" className="text-sm sm:text-base">
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                  <Label htmlFor="email" sx={{ fontSize: { sm: '1rem' } }}>
                     Email address *
                   </Label>
                   <Input
@@ -656,15 +649,15 @@ function SchoolAdminSignup() {
                     onChange={(e) =>
                       setFormData({ ...formData, email: e.target.value })
                     }
-                    className="h-11 sm:h-12 text-base touch-manipulation"
+                    sx={{ height: { sm: 48 }, fontSize: '1rem' }}
                     required
                   />
                   {errors.email && (
-                    <p className="text-xs sm:text-sm text-destructive">
+                    <Box component="p" sx={{ fontSize: { sm: '0.875rem' }, color: 'error.main' }}>
                       {errors.email}
-                    </p>
+                    </Box>
                   )}
-                </div>
+                </Box>
 
                 <PasswordInput
                   id="password"
@@ -694,10 +687,10 @@ function SchoolAdminSignup() {
 
                 {setupType === "standalone" && (
                   <>
-                    <div className="space-y-2">
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                       <Label
                         htmlFor="schoolName"
-                        className="text-sm sm:text-base"
+                        sx={{ fontSize: { sm: '1rem' } }}
                       >
                         School name *
                       </Label>
@@ -709,19 +702,19 @@ function SchoolAdminSignup() {
                         onChange={(e) =>
                           setFormData({ ...formData, schoolName: e.target.value })
                         }
-                        className="h-11 sm:h-12 text-base touch-manipulation"
+                        sx={{ height: { sm: 48 }, fontSize: '1rem' }}
                         required
                       />
                       {errors.schoolName && (
-                        <p className="text-xs sm:text-sm text-destructive">
+                        <Box component="p" sx={{ fontSize: { sm: '0.875rem' }, color: 'error.main' }}>
                           {errors.schoolName}
-                        </p>
+                        </Box>
                       )}
-                    </div>
+                    </Box>
 
 
-                    <div className="grid grid-cols-2 gap-4">
-                      <div className="space-y-2">
+                    <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
+                      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                         <Label htmlFor="schoolType">School Type *</Label>
                         <Select
                           value={formData.schoolType}
@@ -729,7 +722,7 @@ function SchoolAdminSignup() {
                             setFormData({ ...formData, schoolType: value })
                           }
                         >
-                          <SelectTrigger id="schoolType" className="h-11 sm:h-12">
+                          <SelectTrigger id="schoolType" sx={{ height: { sm: 48 } }}>
                             <SelectValue placeholder="Select type" />
                           </SelectTrigger>
                           <SelectContent>
@@ -741,13 +734,13 @@ function SchoolAdminSignup() {
                           </SelectContent>
                         </Select>
                         {errors.schoolType && (
-                          <p className="text-xs sm:text-sm text-destructive">
+                          <Box component="p" sx={{ fontSize: { sm: '0.875rem' }, color: 'error.main' }}>
                             {errors.schoolType}
-                          </p>
+                          </Box>
                         )}
-                      </div>
+                      </Box>
 
-                      <div className="space-y-2">
+                      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                         <Label htmlFor="country">Country *</Label>
                         <Select
                           value={formData.country}
@@ -755,10 +748,10 @@ function SchoolAdminSignup() {
                             setFormData({ ...formData, country: value })
                           }
                         >
-                          <SelectTrigger id="country" className="h-11 sm:h-12">
+                          <SelectTrigger id="country" sx={{ height: { sm: 48 } }}>
                             <SelectValue placeholder="Select country" />
                           </SelectTrigger>
-                          <SelectContent className="max-h-[300px]">
+                          <SelectContent sx={{ maxHeight: '300px' }}>
                             {/* All 54 African Countries */}
                             <SelectItem value="DZ">Algeria</SelectItem>
                             <SelectItem value="AO">Angola</SelectItem>
@@ -817,68 +810,68 @@ function SchoolAdminSignup() {
                           </SelectContent>
                         </Select>
                         {errors.country && (
-                          <p className="text-xs sm:text-sm text-destructive">
+                          <Box component="p" sx={{ fontSize: { sm: '0.875rem' }, color: 'error.main' }}>
                             {errors.country}
-                          </p>
+                          </Box>
                         )}
                         {/* Currency & Timezone auto-populated from selected country */}
                         {formData.country && (
-                          <div className="mt-2 sm:mt-3 p-2 sm:p-3 bg-primary/5 rounded-md border border-primary/20">
-                            <div className="grid grid-cols-2 gap-2 sm:gap-3">
+                          <Box sx={{ mt: { sm: 1.5, xs: 1 }, p: { sm: 1.5, xs: 1 }, borderRadius: '6px', border: 1, borderColor: 'divider', bgcolor: 'action.hover' }}>
+                            <Box sx={{ gap: { sm: 1.5 } ,  display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 1 }}>
                               <div>
-                                <p className="text-xs text-muted-foreground">Currency</p>
-                                <p className="text-sm sm:text-base font-semibold text-primary">
+                                <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Currency</Box>
+                                <Box component="p" sx={{ fontSize: { sm: '1rem' }, fontWeight: 600, color: 'primary.main' }}>
                                   {getCurrencyForCountry(formData.country)}
-                                </p>
+                                </Box>
                               </div>
                               <div>
-                                <p className="text-xs text-muted-foreground">Timezone</p>
-                                <p className="text-xs sm:text-sm font-medium text-foreground">
+                                <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Timezone</Box>
+                                <Box component="p" sx={{ fontSize: { sm: '0.875rem' }, fontWeight: 500, color: 'text.primary' }}>
                                   {getTimezoneForCountry(formData.country)}
-                                </p>
+                                </Box>
                               </div>
-                            </div>
-                            <p className="text-xs text-muted-foreground mt-2 pt-2 border-t border-border/50">
+                            </Box>
+                            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 1, pt: 1, borderTop: 1, borderColor: 'divider' }}>
                               Auto-detected: {getCountryPreset(formData.country)?.name}
-                            </p>
-                          </div>
+                            </Box>
+                          </Box>
                         )}
-                      </div>
-                    </div>
+                      </Box>
+                    </Box>
                   </>
                 )}
 
                 <Button
                   type="submit"
-                  className="w-full h-11 sm:h-12 text-base touch-manipulation"
+                  sx={{ width: '100%', height: { sm: 48 }, fontSize: '1rem' }}
                   disabled={isLoading}
                 >
                   {isLoading && (
-                    <CircularProgress className="mr-2 h-4 w-4 animate-spin" />
+                    <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />
                   )}
                   Create Account & Continue
                 </Button>
-              </form>
+              </Box>
 
-              <div className="mt-5 sm:mt-6 text-center">
+              <Box sx={{ mt: { sm: 3 } ,  mt: 2.5, textAlign: 'center' }}>
                 <Button
                   type="button"
                   variant="link"
-                  className="text-sm sm:text-base min-h-[44px] touch-manipulation"
+                  sx={{ fontSize: { sm: '1rem' }, minHeight: '44px' }}
                   onClick={() => navigate("/auth")}
                 >
                   Already have an account? Sign in
                 </Button>
-              </div>
+              </Box>
 
-              <div className="mt-2 text-center text-xs sm:text-sm text-muted-foreground">
+              <Box sx={{ fontSize: { sm: '0.875rem' } ,  mt: 1, textAlign: 'center', fontSize: '0.75rem', color: 'text.secondary' }}>
                 <p>By creating an account, you agree to our Terms of Service</p>
-              </div>
+              </Box>
             </>
           )}
         </CardContent>
       </Card>
-    </div>
+    </Box>
   );
 }
 

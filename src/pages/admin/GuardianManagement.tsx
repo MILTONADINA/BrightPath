@@ -45,6 +45,7 @@ import {
   type Guardian,
 } from "@/hooks/useGuardians";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 const titleOptions = ["Mr", "Mrs", "Ms", "Dr", "Prof", "Rev"];
 const contactMethods = [
@@ -90,9 +91,9 @@ export default function GuardianManagement() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center min-h-[400px]">
-        <CircularProgress className="h-8 w-8 animate-spin text-primary" />
-      </div>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}>
+        <CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} />
+      </Box>
     );
   }
 
@@ -108,52 +109,52 @@ export default function GuardianManagement() {
     );
   }
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <PageHeader
           title="Guardian Management"
           description="Manage parent and guardian records"
         />
         <Button onClick={() => setShowCreateDialog(true)}>
-          <PersonAddIcon className="h-4 w-4 mr-2" />
+          <PersonAddIcon sx={{ height: 16, width: 16, mr: 1 }} />
           Add Guardian
         </Button>
-      </div>
+      </Box>
 
       {/* Stats */}
-      <div className="grid gap-4 md:grid-cols-3">
+      <Box sx={{ gridTemplateColumns: { md: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Guardians</CardTitle>
-            <PeopleIcon className="h-4 w-4 text-blue-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Guardians</CardTitle>
+            <PeopleIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{guardians?.length || 0}</div>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{guardians?.length || 0}</Box>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">With Phone</CardTitle>
-            <PhoneIcon className="h-4 w-4 text-green-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>With Phone</CardTitle>
+            <PhoneIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-green-600">
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>
               {guardians?.filter((g: Guardian) => g.phone_primary).length || 0}
-            </div>
+            </Box>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">With Email</CardTitle>
-            <EmailIcon className="h-4 w-4 text-purple-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>With Email</CardTitle>
+            <EmailIcon sx={{ height: 16, width: 16, color: 'secondary.main' }} />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-purple-600">
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'purple.600' }}>
               {guardians?.filter((g: Guardian) => g.email).length || 0}
-            </div>
+            </Box>
           </CardContent>
         </Card>
-      </div>
+      </Box>
 
       {/* Guardians Table */}
       <Card>
@@ -170,13 +171,13 @@ export default function GuardianManagement() {
                   <TableHead>Phone</TableHead>
                   <TableHead>Email</TableHead>
                   <TableHead>Contact Preference</TableHead>
-                  <TableHead className="text-center">Linked Students</TableHead>
+                  <TableHead sx={{ textAlign: 'center' }}>Linked Students</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {guardians.map((guardian: Guardian) => (
                   <TableRow key={guardian.id}>
-                    <TableCell className="font-medium">
+                    <TableCell sx={{ fontWeight: 500 }}>
                       {guardian.title ? `${guardian.title} ` : ""}
                       {guardian.first_name} {guardian.last_name}
                     </TableCell>
@@ -187,7 +188,7 @@ export default function GuardianManagement() {
                         {guardian.preferred_contact_method?.replace("_", " ")}
                       </Badge>
                     </TableCell>
-                    <TableCell className="text-center">
+                    <TableCell sx={{ textAlign: 'center' }}>
                       {guardian.student_guardians?.length || 0}
                     </TableCell>
                   </TableRow>
@@ -195,11 +196,11 @@ export default function GuardianManagement() {
               </TableBody>
             </Table>
           ) : (
-            <div className="text-center py-12 text-muted-foreground">
-              <PeopleIcon className="h-12 w-12 mx-auto mb-4 opacity-20" />
+            <Box sx={{ textAlign: 'center', py: 6, color: 'text.secondary' }}>
+              <PeopleIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.2 }} />
               <p>No guardians registered</p>
-              <p className="text-sm mt-2">Add guardians to link them to students</p>
-            </div>
+              <Box component="p" sx={{ fontSize: '0.875rem', mt: 1 }}>Add guardians to link them to students</Box>
+            </Box>
           )}
         </CardContent>
       </Card>
@@ -210,9 +211,9 @@ export default function GuardianManagement() {
           <DialogHeader>
             <DialogTitle>Add Guardian</DialogTitle>
           </DialogHeader>
-          <div className="space-y-4">
-            <div className="grid grid-cols-3 gap-4">
-              <div className="space-y-2">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 2 }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="title">Title</Label>
                 <Select
                   value={newGuardian.title || ""}
@@ -231,8 +232,8 @@ export default function GuardianManagement() {
                     ))}
                   </SelectContent>
                 </Select>
-              </div>
-              <div className="space-y-2">
+              </Box>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="first_name">First Name</Label>
                 <Input
                   id="first_name"
@@ -241,8 +242,8 @@ export default function GuardianManagement() {
                     setNewGuardian({ ...newGuardian, first_name: e.target.value })
                   }
                 />
-              </div>
-              <div className="space-y-2">
+              </Box>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="last_name">Last Name</Label>
                 <Input
                   id="last_name"
@@ -251,10 +252,10 @@ export default function GuardianManagement() {
                     setNewGuardian({ ...newGuardian, last_name: e.target.value })
                   }
                 />
-              </div>
-            </div>
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
+              </Box>
+            </Box>
+            <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="phone">Phone (Primary)</Label>
                 <Input
                   id="phone"
@@ -264,8 +265,8 @@ export default function GuardianManagement() {
                   }
                   placeholder="e.g., +254 7XX XXX XXX"
                 />
-              </div>
-              <div className="space-y-2">
+              </Box>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="email">Email</Label>
                 <Input
                   id="email"
@@ -275,9 +276,9 @@ export default function GuardianManagement() {
                     setNewGuardian({ ...newGuardian, email: e.target.value })
                   }
                 />
-              </div>
-            </div>
-            <div className="space-y-2">
+              </Box>
+            </Box>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="contact_method">Preferred Contact Method</Label>
               <Select
                 value={newGuardian.preferred_contact_method || "sms"}
@@ -299,8 +300,8 @@ export default function GuardianManagement() {
                   ))}
                 </SelectContent>
               </Select>
-            </div>
-          </div>
+            </Box>
+          </Box>
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowCreateDialog(false)}>
               Cancel
@@ -319,6 +320,6 @@ export default function GuardianManagement() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </Box>
   );
 }

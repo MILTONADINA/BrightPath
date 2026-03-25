@@ -37,6 +37,7 @@ import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { toast } from "sonner";
 import { format } from "date-fns";
+import Box from "@mui/material/Box";
 
 type RecipientType = "principal" | "class_teacher" | "subject_teacher";
 type Priority = "low" | "normal" | "high" | "urgent";
@@ -179,9 +180,9 @@ export default function ParentMessages() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center min-h-screen">
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100vh' }}>
         <LoadingSpinner />
-      </div>
+      </Box>
     );
   }
 
@@ -213,7 +214,7 @@ export default function ParentMessages() {
   };
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader
         title="Messages"
         description="Communicate with teachers and principal"
@@ -228,7 +229,7 @@ export default function ParentMessages() {
           </CardHeader>
           <CardContent>
             <Select value={selectedChildId || ""} onValueChange={setSelectedChildId}>
-              <SelectTrigger className="min-h-[44px]">
+              <SelectTrigger sx={{ minHeight: '44px' }}>
                 <SelectValue placeholder="Select a child" />
               </SelectTrigger>
               <SelectContent>
@@ -243,50 +244,50 @@ export default function ParentMessages() {
         </Card>
       )}
 
-      <div className="grid gap-6 md:grid-cols-2">
+      <Box sx={{ gridTemplateColumns: { md: 'repeat(2, 1fr)' } ,  display: 'grid', gap: 3 }}>
         {/* Compose Message */}
         <Card>
           <CardHeader>
             <CardTitle>Compose Message</CardTitle>
             <CardDescription>Send a message to school staff</CardDescription>
           </CardHeader>
-          <CardContent className="space-y-4">
+          <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             {/* Recipient Selection */}
-            <div className="space-y-2">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label>Recipient *</Label>
               <Select value={recipientType} onValueChange={(v) => setRecipientType(v as RecipientType)}>
-                <SelectTrigger className="min-h-[44px]">
+                <SelectTrigger sx={{ minHeight: '44px' }}>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="principal">
-                    <div className="flex items-center gap-2">
-                      <PersonIcon className="h-4 w-4" />
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                      <PersonIcon sx={{ height: 16, width: 16 }} />
                       Principal
-                    </div>
+                    </Box>
                   </SelectItem>
                   <SelectItem value="class_teacher">
-                    <div className="flex items-center gap-2">
-                      <PeopleIcon className="h-4 w-4" />
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                      <PeopleIcon sx={{ height: 16, width: 16 }} />
                       Class Teacher
-                    </div>
+                    </Box>
                   </SelectItem>
                   <SelectItem value="subject_teacher">
-                    <div className="flex items-center gap-2">
-                      <SchoolIcon className="h-4 w-4" />
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                      <SchoolIcon sx={{ height: 16, width: 16 }} />
                       Subject Teacher
-                    </div>
+                    </Box>
                   </SelectItem>
                 </SelectContent>
               </Select>
-            </div>
+            </Box>
 
             {/* Subject Teacher Selection */}
             {recipientType === "subject_teacher" && (
-              <div className="space-y-2">
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label>Select Subject Teacher *</Label>
                 <Select value={selectedSubjectTeacherId} onValueChange={setSelectedSubjectTeacherId}>
-                  <SelectTrigger className="min-h-[44px]">
+                  <SelectTrigger sx={{ minHeight: '44px' }}>
                     <SelectValue placeholder="Select a subject teacher" />
                   </SelectTrigger>
                   <SelectContent>
@@ -297,46 +298,46 @@ export default function ParentMessages() {
                     ))}
                   </SelectContent>
                 </Select>
-              </div>
+              </Box>
             )}
 
             {/* Recipient Info */}
-            <div className="p-3 bg-muted rounded-lg">
-              <p className="text-sm text-muted-foreground">To:</p>
-              <p className="font-medium">{getRecipientName()}</p>
+            <Box sx={{ p: 1.5, bgcolor: 'action.hover', borderRadius: '8px' }}>
+              <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>To:</Box>
+              <Box component="p" sx={{ fontWeight: 500 }}>{getRecipientName()}</Box>
               {recipientType === "class_teacher" && studentClassInfo?.className && (
-                <p className="text-xs text-muted-foreground">Class: {studentClassInfo.className}</p>
+                <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Class: {studentClassInfo.className}</Box>
               )}
-            </div>
+            </Box>
 
             {/* Subject */}
-            <div className="space-y-2">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label>Subject *</Label>
               <Input
                 value={subject}
                 onChange={(e) => setSubject(e.target.value)}
                 placeholder="Enter message subject"
-                className="min-h-[44px]"
+                sx={{ minHeight: '44px' }}
               />
-            </div>
+            </Box>
 
             {/* Message Body */}
-            <div className="space-y-2">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label>Message *</Label>
               <Textarea
                 value={body}
                 onChange={(e) => setBody(e.target.value)}
                 placeholder="Type your message here..."
                 rows={8}
-                className="min-h-[200px]"
+                sx={{ minHeight: '200px' }}
               />
-            </div>
+            </Box>
 
             {/* Priority */}
-            <div className="space-y-2">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label>Priority</Label>
               <Select value={priority} onValueChange={(v) => setPriority(v as Priority)}>
-                <SelectTrigger className="min-h-[44px]">
+                <SelectTrigger sx={{ minHeight: '44px' }}>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -346,23 +347,23 @@ export default function ParentMessages() {
                   <SelectItem value="urgent">Urgent</SelectItem>
                 </SelectContent>
               </Select>
-            </div>
+            </Box>
 
             {/* Send Button */}
             <Button
               onClick={handleSend}
               disabled={isSending || !subject.trim() || !body.trim() || (recipientType === "subject_teacher" && !selectedSubjectTeacherId)}
-              className="w-full min-h-[44px]"
+              sx={{ width: '100%', minHeight: '44px' }}
               size="lg"
             >
               {isSending ? (
                 <>
-                  <AccessTimeIcon className="mr-2 h-4 w-4 animate-spin" />
+                  <AccessTimeIcon sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />
                   Sending...
                 </>
               ) : (
                 <>
-                  <SendIcon className="mr-2 h-4 w-4" />
+                  <SendIcon sx={{ mr: 1, height: 16, width: 16 }} />
                   Send Message
                 </>
               )}
@@ -378,67 +379,67 @@ export default function ParentMessages() {
           </CardHeader>
           <CardContent>
             {!mappedThreads || mappedThreads.length === 0 ? (
-              <div className="text-center py-12 text-muted-foreground">
-                <ChatIcon className="h-12 w-12 mx-auto mb-4 opacity-50" />
+              <Box sx={{ textAlign: 'center', py: 6, color: 'text.secondary' }}>
+                <ChatIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.5 }} />
                 <p>No messages yet</p>
-                <p className="text-sm mt-2">Start a conversation by sending a message</p>
-              </div>
+                <Box component="p" sx={{ fontSize: '0.875rem', mt: 1 }}>Start a conversation by sending a message</Box>
+              </Box>
             ) : (
-              <div className="space-y-3">
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
                 {mappedThreads.map((thread) => (
                   <Card
                     key={thread.id}
-                    className="cursor-pointer hover:bg-accent/50 transition-colors"
+                    className="hover:bg-accent/50" sx={{ cursor: 'pointer', transition: 'color 150ms, background-color 150ms' }}
                     onClick={() => {
                       setSelectedThread(thread);
                       setViewThreadDialogOpen(true);
                     }}
                   >
-                    <CardContent className="p-4">
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-center gap-2 mb-1">
-                            <p className="font-semibold truncate">{thread.subject}</p>
-                            <Badge variant={getPriorityColor(thread.priority)} className="shrink-0">
+                    <CardContent sx={{ p: 2 }}>
+                      <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 1 }}>
+                        <Box sx={{ flex: 1, minWidth: 0 }}>
+                          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 0.5 }}>
+                            <Box component="p" sx={{ fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{thread.subject}</Box>
+                            <Badge variant={getPriorityColor(thread.priority)} sx={{ flexShrink: 0 }}>
                               {thread.priority}
                             </Badge>
-                          </div>
-                          <p className="text-sm text-muted-foreground line-clamp-2">
+                          </Box>
+                          <Box component="p" className="line-clamp-2" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                             {thread.body}
-                          </p>
-                          <div className="flex items-center gap-4 mt-2 text-xs text-muted-foreground">
-                            <span className="flex items-center gap-1">
+                          </Box>
+                          <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mt: 1, fontSize: '0.75rem', color: 'text.secondary' }}>
+                            <Box component="span" sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
                               {thread.sender_id === profile?.id ? (
                                 <>
-                                  <SendIcon className="h-3 w-3" />
+                                  <SendIcon sx={{ height: 12, width: 12 }} />
                                   To: {thread.recipient_name}
                                 </>
                               ) : (
                                 <>
-                                  <MailIcon className="h-3 w-3" />
+                                  <MailIcon sx={{ height: 12, width: 12 }} />
                                   From: {thread.sender_name}
                                 </>
                               )}
-                            </span>
+                            </Box>
                             <span>{format(new Date(thread.created_at), "MMM d, yyyy")}</span>
-                          </div>
-                        </div>
-                        <Badge variant="outline" className="shrink-0">
+                          </Box>
+                        </Box>
+                        <Badge variant="outline" sx={{ flexShrink: 0 }}>
                           {thread.status}
                         </Badge>
-                      </div>
+                      </Box>
                     </CardContent>
                   </Card>
                 ))}
-              </div>
+              </Box>
             )}
           </CardContent>
         </Card>
-      </div>
+      </Box>
 
       {/* View Thread Dialog */}
       <Dialog open={viewThreadDialogOpen} onOpenChange={setViewThreadDialogOpen}>
-        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+        <DialogContent sx={{ maxWidth: '2xl', maxHeight: '90vh', overflowY: 'auto' }}>
           <DialogHeader>
             <DialogTitle>{selectedThread?.subject}</DialogTitle>
             <DialogDescription>
@@ -454,17 +455,17 @@ export default function ParentMessages() {
             </DialogDescription>
           </DialogHeader>
           {selectedThread && (
-            <div className="space-y-4">
-              <div className="flex items-center gap-2">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                 <Badge variant={getPriorityColor(selectedThread.priority)}>
                   {selectedThread.priority}
                 </Badge>
                 <Badge variant="outline">{selectedThread.status}</Badge>
-              </div>
-              <div className="p-4 bg-muted rounded-lg">
-                <p className="whitespace-pre-wrap">{selectedThread.body}</p>
-              </div>
-            </div>
+              </Box>
+              <Box sx={{ p: 2, bgcolor: 'action.hover', borderRadius: '8px' }}>
+                <Box component="p" sx={{ whiteSpace: 'pre-wrap' }}>{selectedThread.body}</Box>
+              </Box>
+            </Box>
           )}
           <DialogFooter>
             <Button variant="outline" onClick={() => setViewThreadDialogOpen(false)}>
@@ -473,6 +474,6 @@ export default function ParentMessages() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </Box>
   );
 }

@@ -17,6 +17,7 @@ import { Button } from "@/components/ui/button";
 import { useCurrentTransferRequest, usePendingTransferRequests, useCancelTransferRequest } from "@/hooks/usePrincipalTransfer";
 import { format } from "date-fns";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 interface TransferRequest { id: string; new_email?: string; reason?: string; status: string; created_at?: string; requester?: { full_name?: string }; tenant?: { name?: string } }
 
@@ -27,50 +28,50 @@ export default function PrincipalTransferPage() {
   const cancelRequest = useCancelTransferRequest();
 
   if (isLoading && pendingLoading) {
-    return <div className="flex items-center justify-center min-h-[400px]"><CircularProgress className="h-8 w-8 animate-spin text-primary" /></div>;
+    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;
   }
 
   const typedPending = (pendingRequests || []) as TransferRequest[];
   const statusColors: Record<string, string> = { PENDING: "bg-yellow-100 text-yellow-800", APPROVED: "bg-green-100 text-green-800", REJECTED: "bg-red-100 text-red-800", CANCELLED: "bg-gray-100 text-gray-800" };
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader title="Principal Transfer" description="Request or manage principal transfers" />
 
-      <div className="grid gap-4 md:grid-cols-3">
+      <Box sx={{ gridTemplateColumns: { md: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Current Request</CardTitle>
-            <SwapHorizIcon className="h-4 w-4 text-blue-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Current Request</CardTitle>
+            <SwapHorizIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
           </CardHeader>
-          <CardContent><div className="text-xl font-bold">{currentRequest ? currentRequest.status : "None"}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.25rem', fontWeight: 700 }}>{currentRequest ? currentRequest.status : "None"}</Box></CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Pending</CardTitle>
-            <PersonIcon className="h-4 w-4 text-yellow-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Pending</CardTitle>
+            <PersonIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold text-yellow-600">{typedPending.length}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'yellow.600' }}>{typedPending.length}</Box></CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Status</CardTitle>
-            {currentRequest?.status === "APPROVED" ? <CheckCircleIcon className="h-4 w-4 text-green-500" /> : <CancelIcon className="h-4 w-4 text-gray-500" />}
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Status</CardTitle>
+            {currentRequest?.status === "APPROVED" ? <CheckCircleIcon sx={{ height: 16, width: 16, color: 'success.main' }} /> : <CancelIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />}
           </CardHeader>
           <CardContent><Badge className={statusColors[currentRequest?.status || ""] || "bg-gray-100"}>{currentRequest?.status || "Ready"}</Badge></CardContent>
         </Card>
-      </div>
+      </Box>
 
       {currentRequest && (
         <Card>
           <CardHeader><CardTitle>Your Request</CardTitle><CardDescription>Current transfer request status</CardDescription></CardHeader>
-          <CardContent className="space-y-4">
-            <div className="flex justify-between py-2 border-b"><span className="text-muted-foreground">New Email</span><span className="font-medium">{currentRequest.new_email}</span></div>
-            <div className="flex justify-between py-2 border-b"><span className="text-muted-foreground">Reason</span><span>{currentRequest.reason || "-"}</span></div>
-            <div className="flex justify-between py-2 border-b"><span className="text-muted-foreground">Status</span><Badge className={statusColors[currentRequest.status] || ""}>{currentRequest.status}</Badge></div>
-            <div className="flex justify-between py-2"><span className="text-muted-foreground">Submitted</span><span>{currentRequest.created_at ? format(new Date(currentRequest.created_at), "MMM d, yyyy") : "-"}</span></div>
+          <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <Box sx={{ display: 'flex', justifyContent: 'space-between', py: 1, borderBottom: 1, borderColor: 'divider' }}><Box component="span" sx={{ color: 'text.secondary' }}>New Email</Box><Box component="span" sx={{ fontWeight: 500 }}>{currentRequest.new_email}</Box></Box>
+            <Box sx={{ display: 'flex', justifyContent: 'space-between', py: 1, borderBottom: 1, borderColor: 'divider' }}><Box component="span" sx={{ color: 'text.secondary' }}>Reason</Box><span>{currentRequest.reason || "-"}</span></Box>
+            <Box sx={{ display: 'flex', justifyContent: 'space-between', py: 1, borderBottom: 1, borderColor: 'divider' }}><Box component="span" sx={{ color: 'text.secondary' }}>Status</Box><Badge className={statusColors[currentRequest.status] || ""}>{currentRequest.status}</Badge></Box>
+            <Box sx={{ display: 'flex', justifyContent: 'space-between', py: 1 }}><Box component="span" sx={{ color: 'text.secondary' }}>Submitted</Box><span>{currentRequest.created_at ? format(new Date(currentRequest.created_at), "MMM d, yyyy") : "-"}</span></Box>
             {currentRequest.status === "PENDING" && (
-              <Button variant="destructive" onClick={() => cancelRequest.mutate(currentRequest.id)} className="w-full mt-4">Cancel Request</Button>
+              <Button variant="destructive" onClick={() => cancelRequest.mutate(currentRequest.id)} sx={{ width: '100%', mt: 2 }}>Cancel Request</Button>
             )}
           </CardContent>
         </Card>
@@ -81,15 +82,15 @@ export default function PrincipalTransferPage() {
           <CardHeader><CardTitle>Pending Requests</CardTitle><CardDescription>{typedPending.length} awaiting decision</CardDescription></CardHeader>
           <CardContent>
             <Table>
-              <TableHeader><TableRow><TableHead>Date</TableHead><TableHead>Tenant</TableHead><TableHead>Requester</TableHead><TableHead>New Email</TableHead><TableHead className="text-center">Status</TableHead></TableRow></TableHeader>
+              <TableHeader><TableRow><TableHead>Date</TableHead><TableHead>Tenant</TableHead><TableHead>Requester</TableHead><TableHead>New Email</TableHead><TableHead sx={{ textAlign: 'center' }}>Status</TableHead></TableRow></TableHeader>
               <TableBody>
                 {typedPending.map((r) => (
                   <TableRow key={r.id}>
                     <TableCell>{r.created_at ? format(new Date(r.created_at), "MMM d") : "-"}</TableCell>
-                    <TableCell className="font-medium">{r.tenant?.name || "-"}</TableCell>
+                    <TableCell sx={{ fontWeight: 500 }}>{r.tenant?.name || "-"}</TableCell>
                     <TableCell>{r.requester?.full_name || "-"}</TableCell>
-                    <TableCell className="font-mono">{r.new_email || "-"}</TableCell>
-                    <TableCell className="text-center"><Badge className={statusColors[r.status] || ""}>{r.status}</Badge></TableCell>
+                    <TableCell sx={{ fontFamily: 'monospace' }}>{r.new_email || "-"}</TableCell>
+                    <TableCell sx={{ textAlign: 'center' }}><Badge className={statusColors[r.status] || ""}>{r.status}</Badge></TableCell>
                   </TableRow>
                 ))}
               </TableBody>
@@ -97,6 +98,6 @@ export default function PrincipalTransferPage() {
           </CardContent>
         </Card>
       )}
-    </div>
+    </Box>
   );
 }

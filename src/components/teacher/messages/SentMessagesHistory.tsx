@@ -13,6 +13,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
+import { Box } from "@mui/material";
 
 interface SentMessage {
   id: string;
@@ -38,29 +39,29 @@ export function SentMessagesHistory({ messages, isLoading }: SentMessagesHistory
       case "sent":
       case "delivered":
         return (
-          <Badge variant="default" className="bg-green-500">
-            <CheckCircleIcon className="h-3 w-3 mr-1" />
+          <Badge variant="default" sx={{ bgcolor: 'success.main' }}>
+            <CheckCircleIcon sx={{ height: 12, width: 12, mr: 0.5 }} />
             Delivered
           </Badge>
         );
       case "pending":
         return (
           <Badge variant="secondary">
-            <AccessTimeIcon className="h-3 w-3 mr-1" />
+            <AccessTimeIcon sx={{ height: 12, width: 12, mr: 0.5 }} />
             Pending
           </Badge>
         );
       case "failed":
         return (
           <Badge variant="destructive">
-            <WarningIcon className="h-3 w-3 mr-1" />
+            <WarningIcon sx={{ height: 12, width: 12, mr: 0.5 }} />
             Failed
           </Badge>
         );
       case "read":
         return (
-          <Badge variant="default" className="bg-blue-500">
-            <VisibilityIcon className="h-3 w-3 mr-1" />
+          <Badge variant="default" sx={{ bgcolor: 'primary.main' }}>
+            <VisibilityIcon sx={{ height: 12, width: 12, mr: 0.5 }} />
             Read
           </Badge>
         );
@@ -72,23 +73,23 @@ export function SentMessagesHistory({ messages, isLoading }: SentMessagesHistory
   const getChannelIcon = (channel: string) => {
     switch (channel) {
       case "email":
-        return <MailIcon className="h-4 w-4" />;
+        return <MailIcon sx={{ height: 16, width: 16 }} />;
       case "sms":
-        return <SmartphoneIcon className="h-4 w-4" />;
+        return <SmartphoneIcon sx={{ height: 16, width: 16 }} />;
       case "whatsapp":
-        return <ChatBubbleIcon className="h-4 w-4" />;
+        return <ChatBubbleIcon sx={{ height: 16, width: 16 }} />;
       default:
-        return <ChatIcon className="h-4 w-4" />;
+        return <ChatIcon sx={{ height: 16, width: 16 }} />;
     }
   };
 
   return (
     <Card>
       <CardHeader>
-        <div className="flex items-center justify-between">
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <div>
-            <CardTitle className="flex items-center gap-2">
-              <HistoryIcon className="h-5 w-5" />
+            <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <HistoryIcon sx={{ height: 20, width: 20 }} />
               Sent Messages
             </CardTitle>
             <CardDescription>
@@ -102,34 +103,34 @@ export function SentMessagesHistory({ messages, isLoading }: SentMessagesHistory
           >
             {showSentMessages ? "Hide" : "Show"} History
           </Button>
-        </div>
+        </Box>
       </CardHeader>
       {showSentMessages && (
         <CardContent>
           {isLoading ? (
-            <div className="text-center py-8">
+            <Box sx={{ textAlign: 'center', py: 4 }}>
               <LoadingSpinner />
-            </div>
+            </Box>
           ) : messages && messages.length > 0 ? (
-            <div className="space-y-3">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
               {messages.map((message) => (
-                <div
+                <Box
                   key={message.id}
-                  className="border rounded-lg p-4 space-y-2"
+                  sx={{ border: 1, borderColor: 'divider', borderRadius: 2, p: 2, display: 'flex', flexDirection: 'column', gap: 1 }}
                 >
-                  <div className="flex items-start justify-between">
-                    <div className="flex-1">
-                      <div className="flex items-center gap-2 mb-1">
+                  <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between' }}>
+                    <Box sx={{ flex: 1 }}>
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 0.5 }}>
                         {getChannelIcon(message.channel)}
-                        <h3 className="font-semibold">
+                        <Box component="h3" sx={{ fontWeight: 600 }}>
                           {message.subject || "No subject"}
-                        </h3>
+                        </Box>
                         {getStatusBadge(message.status)}
-                      </div>
-                      <p className="text-sm text-muted-foreground line-clamp-2">
+                      </Box>
+                      <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical' }}>
                         {message.body}
-                      </p>
-                      <div className="flex items-center gap-4 mt-2 text-xs text-muted-foreground">
+                      </Box>
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mt: 1, fontSize: '0.75rem', color: 'text.secondary' }}>
                         <span>
                           Sent:{" "}
                           {format(
@@ -155,17 +156,17 @@ export function SentMessagesHistory({ messages, isLoading }: SentMessagesHistory
                             )}
                           </span>
                         )}
-                      </div>
-                    </div>
-                  </div>
-                </div>
+                      </Box>
+                    </Box>
+                  </Box>
+                </Box>
               ))}
-            </div>
+            </Box>
           ) : (
-            <div className="text-center py-8 text-muted-foreground">
-              <ChatIcon className="h-12 w-12 mx-auto mb-4 opacity-50" />
+            <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
+              <ChatIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.5 }} />
               <p>No sent messages yet</p>
-            </div>
+            </Box>
           )}
         </CardContent>
       )}

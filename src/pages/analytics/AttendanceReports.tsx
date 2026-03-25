@@ -27,6 +27,7 @@ import {
   ResponsiveContainer,
 } from "recharts";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 interface TrendDataPoint {
   date: string;
@@ -56,9 +57,9 @@ export default function AttendanceReports() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center min-h-[400px]">
-        <CircularProgress className="h-8 w-8 animate-spin text-primary" />
-      </div>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}>
+        <CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} />
+      </Box>
     );
   }
 
@@ -76,79 +77,79 @@ export default function AttendanceReports() {
   const typedStats = (stats || { present: 0, absent: 0, late: 0, excused: 0, total: 0, attendanceRate: 0 }) as AttendanceStats;
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader title="Attendance Reports" description="View school-wide attendance statistics" />
 
-      <div className="flex gap-4 items-end">
-        <div className="space-y-2">
+      <Box sx={{ display: 'flex', gap: 2, alignItems: 'flex-end' }}>
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
           <Label>Select Date</Label>
-          <Input type="date" value={selectedDate} onChange={(e) => setSelectedDate(e.target.value)} className="w-[200px]" />
-        </div>
-      </div>
+          <Input type="date" value={selectedDate} onChange={(e) => setSelectedDate(e.target.value)} sx={{ width: '200px' }} />
+        </Box>
+      </Box>
 
-      <div className="grid gap-4 md:grid-cols-5">
+      <Box sx={{ gridTemplateColumns: { md: 'repeat(5, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Present</CardTitle>
-            <CheckCircleIcon className="h-4 w-4 text-green-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Present</CardTitle>
+            <CheckCircleIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold text-green-600">{typedStats.present}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>{typedStats.present}</Box></CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Absent</CardTitle>
-            <CancelIcon className="h-4 w-4 text-red-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Absent</CardTitle>
+            <CancelIcon sx={{ height: 16, width: 16, color: 'error.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold text-red-600">{typedStats.absent}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'red.600' }}>{typedStats.absent}</Box></CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Late</CardTitle>
-            <AccessTimeIcon className="h-4 w-4 text-yellow-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Late</CardTitle>
+            <AccessTimeIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold text-yellow-600">{typedStats.late}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'yellow.600' }}>{typedStats.late}</Box></CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Excused</CardTitle>
-            <CheckCircleIcon className="h-4 w-4 text-blue-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Excused</CardTitle>
+            <CheckCircleIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold text-blue-600">{typedStats.excused}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'blue.600' }}>{typedStats.excused}</Box></CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Attendance Rate</CardTitle>
-            <TrendingUpIcon className="h-4 w-4 text-purple-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Attendance Rate</CardTitle>
+            <TrendingUpIcon sx={{ height: 16, width: 16, color: 'secondary.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold text-purple-600">{(typedStats.attendanceRate * 100).toFixed(1)}%</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'purple.600' }}>{(typedStats.attendanceRate * 100).toFixed(1)}%</Box></CardContent>
         </Card>
-      </div>
+      </Box>
 
-      <div className="grid gap-4 md:grid-cols-2">
+      <Box sx={{ gridTemplateColumns: { md: 'repeat(2, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
           <CardHeader>
             <CardTitle>Daily Summary</CardTitle>
             <CardDescription>Attendance breakdown for {selectedDate}</CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="space-y-4">
-              <div className="flex justify-between items-center">
-                <span className="text-muted-foreground">Total Students</span>
-                <span className="font-bold">{typedStats.total}</span>
-              </div>
-              <div className="flex justify-between items-center">
-                <span className="text-muted-foreground">Present</span>
-                <span className="font-bold text-green-600">{typedStats.present} ({typedStats.total > 0 ? ((typedStats.present / typedStats.total) * 100).toFixed(1) : 0}%)</span>
-              </div>
-              <div className="flex justify-between items-center">
-                <span className="text-muted-foreground">Absent</span>
-                <span className="font-bold text-red-600">{typedStats.absent} ({typedStats.total > 0 ? ((typedStats.absent / typedStats.total) * 100).toFixed(1) : 0}%)</span>
-              </div>
-              <div className="flex justify-between items-center">
-                <span className="text-muted-foreground">Late Arrivals</span>
-                <span className="font-bold text-yellow-600">{typedStats.late}</span>
-              </div>
-            </div>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+              <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <Box component="span" sx={{ color: 'text.secondary' }}>Total Students</Box>
+                <Box component="span" sx={{ fontWeight: 700 }}>{typedStats.total}</Box>
+              </Box>
+              <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <Box component="span" sx={{ color: 'text.secondary' }}>Present</Box>
+                <Box component="span" sx={{ fontWeight: 700, color: 'success.main' }}>{typedStats.present} ({typedStats.total > 0 ? ((typedStats.present / typedStats.total) * 100).toFixed(1) : 0}%)</Box>
+              </Box>
+              <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <Box component="span" sx={{ color: 'text.secondary' }}>Absent</Box>
+                <Box component="span" sx={{ fontWeight: 700, color: 'error.main' }}>{typedStats.absent} ({typedStats.total > 0 ? ((typedStats.absent / typedStats.total) * 100).toFixed(1) : 0}%)</Box>
+              </Box>
+              <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <Box component="span" sx={{ color: 'text.secondary' }}>Late Arrivals</Box>
+                <Box component="span" sx={{ fontWeight: 700, color: 'warning.main' }}>{typedStats.late}</Box>
+              </Box>
+            </Box>
           </CardContent>
         </Card>
         <Card>
@@ -161,23 +162,22 @@ export default function AttendanceReports() {
           </CardHeader>
           <CardContent>
             {trendsLoading ? (
-              <div className="flex items-center justify-center h-[200px]">
-                <CircularProgress className="h-6 w-6 animate-spin text-primary" />
-              </div>
+              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '200px' }}>
+                <CircularProgress sx={{ height: 24, width: 24, animation: 'spin 1s linear infinite', color: 'primary.main' }} />
+              </Box>
             ) : trendData && trendData.some((d) => d.present > 0 || d.absent > 0) ? (
               <ResponsiveContainer width="100%" height={200}>
                 <LineChart data={trendData}>
                   <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
                   <XAxis
                     dataKey="displayDate"
-                    tick={{ fontSize: 12 }}
-                    className="text-muted-foreground"
+                    tick={{ fontSize: 12 ,  color: 'text.secondary' }}
                   />
                   <YAxis
                     domain={[0, 100]}
                     tick={{ fontSize: 12 }}
                     tickFormatter={(value) => `${value}%`}
-                    className="text-muted-foreground"
+                    sx={{ color: 'text.secondary' }}
                   />
                   <Tooltip
                     formatter={(value: number) => [`${value}%`, "Attendance Rate"]}
@@ -201,14 +201,14 @@ export default function AttendanceReports() {
                 </LineChart>
               </ResponsiveContainer>
             ) : (
-              <div className="text-center py-12 text-muted-foreground">
-                <TrendingUpIcon className="h-12 w-12 mx-auto mb-4 opacity-20" />
+              <Box sx={{ textAlign: 'center', py: 6, color: 'text.secondary' }}>
+                <TrendingUpIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.2 }} />
                 <p>No attendance data available for the past 7 days</p>
-              </div>
+              </Box>
             )}
           </CardContent>
         </Card>
-      </div>
-    </div>
+      </Box>
+    </Box>
   );
 }

@@ -5,9 +5,6 @@ import CreditCardIcon from "@mui/icons-material/CreditCard";
 import DownloadIcon from "@mui/icons-material/Download";
 import SearchIcon from "@mui/icons-material/Search";
 import SmartphoneIcon from "@mui/icons-material/Smartphone";
-import Building2 from "lucide-react/dist/esm/icons/building-2"; // Assuming lucide or mui equivalent
-import CreditCard from "lucide-react/dist/esm/icons/credit-card";
-import Smartphone from "lucide-react/dist/esm/icons/smartphone";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
@@ -29,6 +26,7 @@ import {
 import { formatCurrency } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { usePaymentHistory } from '@/hooks/queries/usePayments';
+import { Box } from "@mui/material";
 
 export function PaymentHistoryView() {
   const [filterMethod, setFilterMethod] = useState('all');
@@ -47,7 +45,7 @@ export function PaymentHistoryView() {
       bank_transfer: Building2,
     };
     const Icon = icons[method] || CreditCard;
-    return <Icon className="h-4 w-4" />;
+    return <Icon sx={{ height: 16, width: 16 }} />;
   };
 
   const getStatusBadge = (status: string) => {
@@ -94,32 +92,32 @@ export function PaymentHistoryView() {
   return (
     <Card>
       <CardHeader>
-        <div className="flex items-center justify-between">
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <div>
             <CardTitle>Payment History</CardTitle>
             <CardDescription>View all payment transactions and their statuses</CardDescription>
           </div>
           <Button onClick={exportToCSV} variant="outline" size="sm">
-            <DownloadIcon className="h-4 w-4 mr-2" />
+            <DownloadIcon sx={{ height: 16, width: 16, mr: 1 }} />
             Export CSV
           </Button>
-        </div>
+        </Box>
       </CardHeader>
-      <CardContent className="space-y-4">
-        <div className="flex gap-4">
-          <div className="flex-1">
-            <div className="relative">
-              <SearchIcon className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
+      <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+        <Box sx={{ display: 'flex', gap: 2 }}>
+          <Box sx={{ flex: 1 }}>
+            <Box sx={{ position: 'relative' }}>
+              <SearchIcon sx={{ position: 'absolute', left: 8, top: 10, height: 16, width: 16, color: 'text.secondary' }} />
               <Input
                 placeholder="Search by transaction ID or description..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="pl-8"
+                sx={{ pl: 4 }}
               />
-            </div>
-          </div>
+            </Box>
+          </Box>
           <Select value={filterMethod} onValueChange={setFilterMethod}>
-            <SelectTrigger className="w-[180px]">
+            <SelectTrigger sx={{ width: '180px' }}>
               <SelectValue placeholder="Payment method" />
             </SelectTrigger>
             <SelectContent>
@@ -131,7 +129,7 @@ export function PaymentHistoryView() {
             </SelectContent>
           </Select>
           <Select value={filterStatus} onValueChange={setFilterStatus}>
-            <SelectTrigger className="w-[180px]">
+            <SelectTrigger sx={{ width: '180px' }}>
               <SelectValue placeholder="Status" />
             </SelectTrigger>
             <SelectContent>
@@ -143,14 +141,14 @@ export function PaymentHistoryView() {
               <SelectItem value="refunded">Refunded</SelectItem>
             </SelectContent>
           </Select>
-        </div>
+        </Box>
 
         {isLoading ? (
-          <div className="flex justify-center p-8">
-            <CircularProgress className="h-6 w-6 animate-spin" />
-          </div>
+          <Box sx={{ display: 'flex', justifyContent: 'center', p: 4 }}>
+            <CircularProgress sx={{ height: 24, width: 24, animation: 'spin 1s linear infinite' }} />
+          </Box>
         ) : (
-          <div className="rounded-md border">
+          <Box sx={{ borderRadius: 1, border: 1, borderColor: 'divider' }}>
             <Table>
               <TableHeader>
                 <TableRow>
@@ -166,27 +164,27 @@ export function PaymentHistoryView() {
               <TableBody>
                 {filteredHistory.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={7} className="text-center text-muted-foreground">
+                    <TableCell colSpan={7} sx={{ textAlign: 'center', color: 'text.secondary' }}>
                       No payment history found
                     </TableCell>
                   </TableRow>
                 ) : (
                   filteredHistory.map((item) => (
                     <TableRow key={item.id}>
-                      <TableCell className="text-sm">{new Date(item.created_at).toLocaleDateString()}</TableCell>
-                      <TableCell className="capitalize">{item.payment_type}</TableCell>
+                      <TableCell sx={{ fontSize: '0.875rem' }}>{new Date(item.created_at).toLocaleDateString()}</TableCell>
+                      <TableCell sx={{ textTransform: 'capitalize' }}>{item.payment_type}</TableCell>
                       <TableCell>
-                        <div className="flex items-center gap-2">
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                           {getMethodIcon(item.payment_method)}
-                          <span className="capitalize">{item.payment_method.replace('_', ' ')}</span>
-                        </div>
+                          <Box component="span" sx={{ textTransform: 'capitalize' }}>{item.payment_method.replace('_', ' ')}</Box>
+                        </Box>
                       </TableCell>
-                      <TableCell className="font-medium">{formatCurrency(item.amount)}</TableCell>
+                      <TableCell sx={{ fontWeight: 500 }}>{formatCurrency(item.amount)}</TableCell>
                       <TableCell>{getStatusBadge(item.status)}</TableCell>
-                      <TableCell className="font-mono text-xs">
+                      <TableCell sx={{ fontFamily: 'monospace', fontSize: '0.75rem' }}>
                         {item.transaction_id || item.transaction_ref || '-'}
                       </TableCell>
-                      <TableCell className="text-sm text-muted-foreground max-w-xs truncate">
+                      <TableCell sx={{ fontSize: '0.875rem', color: 'text.secondary', maxWidth: 'xs', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                         {item.description || '-'}
                       </TableCell>
                     </TableRow>
@@ -194,13 +192,13 @@ export function PaymentHistoryView() {
                 )}
               </TableBody>
             </Table>
-          </div>
+          </Box>
         )}
 
         {!isLoading && filteredHistory.length > 0 && (
-          <div className="text-sm text-muted-foreground">
+          <Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
             Showing {filteredHistory.length} of {history.length} transactions
-          </div>
+          </Box>
         )}
       </CardContent>
     </Card>

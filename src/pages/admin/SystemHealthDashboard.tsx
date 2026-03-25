@@ -16,6 +16,7 @@ import { Badge } from "@/components/ui/badge";
 import { useSystemHealth } from "@/hooks/useSystemHealth";
 import { format } from "date-fns";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 interface SystemHealthMetric { id: string; metric_type: string; value: number; unit: string; recorded_at: string }
 
@@ -24,7 +25,7 @@ export default function SystemHealthDashboard() {
   const { metrics, isLoading, error } = useSystemHealth();
 
   if (isLoading) {
-    return <div className="flex items-center justify-center min-h-[400px]"><CircularProgress className="h-8 w-8 animate-spin text-primary" /></div>;
+    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;
   }
 
 
@@ -44,66 +45,66 @@ export default function SystemHealthDashboard() {
   const latestDisk = typedMetrics.find(m => m.metric_type === "disk_usage");
   const latestLatency = typedMetrics.find(m => m.metric_type === "response_latency");
 
-  const getHealthColor = (value: number, type: string) => {
-    if (type === "response_latency") return value < 200 ? "text-green-600" : value < 500 ? "text-yellow-600" : "text-red-600";
-    return value < 60 ? "text-green-600" : value < 80 ? "text-yellow-600" : "text-red-600";
+  const getHealthColor = (value: number, type: string): string => {
+    if (type === "response_latency") return value < 200 ? 'success.main' : value < 500 ? 'warning.main' : 'error.main';
+    return value < 60 ? 'success.main' : value < 80 ? 'warning.main' : 'error.main';
   };
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader title="System Health" description="Monitor system health metrics" />
 
-      <div className="grid gap-4 md:grid-cols-4">
+      <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">CPU Usage</CardTitle>
-            <SpeedIcon className="h-4 w-4 text-blue-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>CPU Usage</CardTitle>
+            <SpeedIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
           </CardHeader>
-          <CardContent><div className={`text-2xl font-bold ${getHealthColor(latestCPU?.value || 0, "cpu")}`}>{latestCPU?.value || 0}{latestCPU?.unit || "%"}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: getHealthColor(latestCPU?.value || 0, "cpu") }}>{latestCPU?.value || 0}{latestCPU?.unit || "%"}</Box></CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Memory Usage</CardTitle>
-            <MemoryIcon className="h-4 w-4 text-purple-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Memory Usage</CardTitle>
+            <MemoryIcon sx={{ height: 16, width: 16, color: 'secondary.main' }} />
           </CardHeader>
-          <CardContent><div className={`text-2xl font-bold ${getHealthColor(latestMemory?.value || 0, "memory")}`}>{latestMemory?.value || 0}{latestMemory?.unit || "%"}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: getHealthColor(latestMemory?.value || 0, "memory") }}>{latestMemory?.value || 0}{latestMemory?.unit || "%"}</Box></CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Disk Usage</CardTitle>
-            <StorageIcon className="h-4 w-4 text-orange-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Disk Usage</CardTitle>
+            <StorageIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />
           </CardHeader>
-          <CardContent><div className={`text-2xl font-bold ${getHealthColor(latestDisk?.value || 0, "disk")}`}>{latestDisk?.value || 0}{latestDisk?.unit || "%"}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: getHealthColor(latestDisk?.value || 0, "disk") }}>{latestDisk?.value || 0}{latestDisk?.unit || "%"}</Box></CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Latency</CardTitle>
-            <MonitorHeartIcon className="h-4 w-4 text-green-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Latency</CardTitle>
+            <MonitorHeartIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
           </CardHeader>
-          <CardContent><div className={`text-2xl font-bold ${getHealthColor(latestLatency?.value || 0, "response_latency")}`}>{latestLatency?.value || 0}{latestLatency?.unit || "ms"}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: getHealthColor(latestLatency?.value || 0, "response_latency") }}>{latestLatency?.value || 0}{latestLatency?.unit || "ms"}</Box></CardContent>
         </Card>
-      </div>
+      </Box>
 
       <Card>
         <CardHeader><CardTitle>Recent Metrics</CardTitle><CardDescription>{typedMetrics.length} metrics recorded</CardDescription></CardHeader>
         <CardContent>
           {typedMetrics.length > 0 ? (
             <Table>
-              <TableHeader><TableRow><TableHead>Time</TableHead><TableHead>Metric</TableHead><TableHead className="text-center">Value</TableHead><TableHead className="text-center">Unit</TableHead></TableRow></TableHeader>
+              <TableHeader><TableRow><TableHead>Time</TableHead><TableHead>Metric</TableHead><TableHead sx={{ textAlign: 'center' }}>Value</TableHead><TableHead sx={{ textAlign: 'center' }}>Unit</TableHead></TableRow></TableHeader>
               <TableBody>
                 {typedMetrics.slice(0, 20).map((m) => (
                   <TableRow key={m.id}>
                     <TableCell>{format(new Date(m.recorded_at), "MMM d, h:mm:ss a")}</TableCell>
-                    <TableCell className="font-medium">{m.metric_type}</TableCell>
-                    <TableCell className="text-center">{m.value}</TableCell>
-                    <TableCell className="text-center">{m.unit}</TableCell>
+                    <TableCell sx={{ fontWeight: 500 }}>{m.metric_type}</TableCell>
+                    <TableCell sx={{ textAlign: 'center' }}>{m.value}</TableCell>
+                    <TableCell sx={{ textAlign: 'center' }}>{m.unit}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>
             </Table>
-          ) : (<div className="text-center py-12 text-muted-foreground"><MonitorHeartIcon className="h-12 w-12 mx-auto mb-4 opacity-20" /><p>No metrics</p></div>)}
+          ) : (<Box sx={{ textAlign: 'center', py: 6, color: 'text.secondary' }}><MonitorHeartIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.2 }} /><p>No metrics</p></Box>)}
         </CardContent>
       </Card>
-    </div>
+    </Box>
   );
 }

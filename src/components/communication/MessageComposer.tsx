@@ -35,6 +35,8 @@ import { useWhatsApp } from "@/hooks/useWhatsApp";
 import { useAuth } from "@/contexts/AuthContext";
 import { useFeatureAccess } from "@/hooks/useFeatureAccess";
 import { invokeEdgeFunction } from "@/lib/services/edgeFunctionService";
+import { Box } from "@mui/material";
+import { prodConsole } from "@/lib/production-logger";
 
 interface MessageComposerProps {
   onSent?: () => void;
@@ -85,7 +87,7 @@ export function MessageComposer({ onSent }: MessageComposerProps) {
         toast.error("AI couldn't generate a suggestion. Please try again.");
       }
     } catch (error) {
-      console.error('AI suggestion error:', error);
+      prodConsole.error('AI suggestion error:', error);
       toast.error("Failed to generate AI suggestion. Please try again.");
     } finally {
       setIsGeneratingAI(false);
@@ -161,7 +163,7 @@ export function MessageComposer({ onSent }: MessageComposerProps) {
           const response = await backendApi.get("/users/profiles");
           recipientIds = response.data?.map((p: { id: string }) => p.id) || [];
         } catch (error) {
-          console.error('Failed to fetch all profiles:', error);
+          prodConsole.error('Failed to fetch all profiles:', error);
           recipientIds = [];
         }
       } else if (recipientType === "class" && recipients.length > 0) {
@@ -360,9 +362,9 @@ export function MessageComposer({ onSent }: MessageComposerProps) {
       <CardHeader>
         <CardTitle>Compose Message</CardTitle>
       </CardHeader>
-      <CardContent className="space-y-4">
-        <div className="grid grid-cols-2 gap-4">
-          <div className="space-y-2">
+      <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+        <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 2 }}>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label htmlFor="channel">Channel</Label>
             <Select
               value={channel}
@@ -383,9 +385,9 @@ export function MessageComposer({ onSent }: MessageComposerProps) {
                 </SelectItem>
               </SelectContent>
             </Select>
-          </div>
+          </Box>
 
-          <div className="space-y-2">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label htmlFor="recipient-type">Recipients</Label>
             <Select
               value={recipientType}
@@ -402,11 +404,11 @@ export function MessageComposer({ onSent }: MessageComposerProps) {
                 <SelectItem value="individual">Individual</SelectItem>
               </SelectContent>
             </Select>
-          </div>
-        </div>
+          </Box>
+        </Box>
 
         {recipients.length > 0 && (
-          <div className="flex flex-wrap gap-2">
+          <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
             {recipients.map((recipient, index) => (
               <Badge
                 key={`recipient-${recipient}-${index}`}
@@ -414,19 +416,19 @@ export function MessageComposer({ onSent }: MessageComposerProps) {
               >
                 Recipient {index + 1}
                 <button
-                  className="ml-1"
+                  sx={{ ml: 0.5 }}
                   onClick={() =>
                     setRecipients(recipients.filter((_, i) => i !== index))
                   }
                 >
-                  <CloseIcon className="h-3 w-3" />
+                  <CloseIcon sx={{ height: 12, width: 12 }} />
                 </button>
               </Badge>
             ))}
-          </div>
+          </Box>
         )}
 
-        <div className="space-y-2">
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
           <Label htmlFor="subject">Subject</Label>
           <Input
             id="subject"
@@ -434,10 +436,10 @@ export function MessageComposer({ onSent }: MessageComposerProps) {
             onChange={(e) => setSubject(e.target.value)}
             placeholder="Enter subject"
           />
-        </div>
+        </Box>
 
-        <div className="space-y-2">
-          <div className="flex items-center justify-between">
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
             <Label htmlFor="body">Message</Label>
             <Button
               type="button"
@@ -445,52 +447,52 @@ export function MessageComposer({ onSent }: MessageComposerProps) {
               size="sm"
               onClick={handleAiSuggest}
               disabled={isGeneratingAI || !subject}
-              className="text-xs"
+              sx={{ fontSize: '0.75rem' }}
             >
               {isGeneratingAI ? (
                 <>
-                  <CircularProgress className="mr-1 h-3 w-3 animate-spin" />
+                  <CircularProgress sx={{ mr: 0.5, height: 12, width: 12, animation: 'spin 1s linear infinite' }} />
                   Generating...
                 </>
               ) : (
                 <>
-                  <AutoAwesomeIcon className="mr-1 h-3 w-3" />
+                  <AutoAwesomeIcon sx={{ mr: 0.5, height: 12, width: 12 }} />
                   Suggest Message
                 </>
               )}
             </Button>
-          </div>
+          </Box>
           
           {/* AI Suggestion Card */}
           {showAiSuggestion && aiSuggestion && (
-            <Card className="border-primary/20 bg-primary/5">
-              <CardContent className="p-3 space-y-2">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-1 text-xs font-medium text-primary">
-                    <AutoAwesomeIcon className="h-3 w-3" />
+            <Card sx={{ borderColor: 'primary.light', bgcolor: 'action.hover' }}>
+              <CardContent sx={{ p: 1.5, display: 'flex', flexDirection: 'column', gap: 1 }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, fontSize: '0.75rem', fontWeight: 500, color: 'primary.main' }}>
+                    <AutoAwesomeIcon sx={{ height: 12, width: 12 }} />
                     AI Suggestion
-                  </div>
+                  </Box>
                   <Button
                     type="button"
                     variant="ghost"
                     size="sm"
                     onClick={handleDismissAiSuggestion}
-                    className="h-6 w-6 p-0"
+                    sx={{ height: 24, width: 24, p: 0 }}
                   >
-                    <CancelIcon className="h-4 w-4" />
+                    <CancelIcon sx={{ height: 16, width: 16 }} />
                   </Button>
-                </div>
-                <p className="text-sm text-muted-foreground whitespace-pre-wrap">
+                </Box>
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', whiteSpace: 'pre-wrap' }}>
                   {aiSuggestion}
-                </p>
-                <div className="flex gap-2">
+                </Box>
+                <Box sx={{ display: 'flex', gap: 1 }}>
                   <Button
                     type="button"
                     size="sm"
                     onClick={handleUseAiSuggestion}
-                    className="text-xs"
+                    sx={{ fontSize: '0.75rem' }}
                   >
-                    <CheckIcon className="mr-1 h-3 w-3" />
+                    <CheckIcon sx={{ mr: 0.5, height: 12, width: 12 }} />
                     Use This
                   </Button>
                   <Button
@@ -498,11 +500,11 @@ export function MessageComposer({ onSent }: MessageComposerProps) {
                     variant="outline"
                     size="sm"
                     onClick={handleDismissAiSuggestion}
-                    className="text-xs"
+                    sx={{ fontSize: '0.75rem' }}
                   >
                     Dismiss
                   </Button>
-                </div>
+                </Box>
               </CardContent>
             </Card>
           )}
@@ -514,21 +516,21 @@ export function MessageComposer({ onSent }: MessageComposerProps) {
             placeholder="Type your message here..."
             rows={6}
           />
-        </div>
+        </Box>
 
         <Button
           onClick={handleSend}
           disabled={isSending || !subject || !body}
-          className="w-full"
+          sx={{ width: '100%' }}
         >
           {isSending ? (
             <>
-              <CircularProgress className="mr-2 h-4 w-4 animate-spin" />
+              <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />
               Sending...
             </>
           ) : (
             <>
-              <SendIcon className="mr-2 h-4 w-4" />
+              <SendIcon sx={{ mr: 1, height: 16, width: 16 }} />
               Send Message
             </>
           )}

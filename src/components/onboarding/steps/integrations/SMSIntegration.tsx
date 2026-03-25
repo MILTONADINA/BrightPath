@@ -15,6 +15,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Box } from "@mui/material";
 
 const smsSchema = z.object({
   apiKey: z.string().min(10, "API key is required"),
@@ -158,15 +159,15 @@ export function SMSIntegration({
         </CardDescription>
       </CardHeader>
       <CardContent>
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+        <Box component="form" onSubmit={handleSubmit(onSubmit)} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           <Alert>
-            <InfoIcon className="h-4 w-4" />
+            <InfoIcon sx={{ height: 16, width: 16 }} />
             <AlertDescription>
               We support popular SMS providers like Africa's Talking, Twilio, and Infobip
             </AlertDescription>
           </Alert>
 
-          <div className="space-y-2">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label htmlFor="apiKey">API Key *</Label>
             <Input
               id="apiKey"
@@ -176,11 +177,11 @@ export function SMSIntegration({
               aria-invalid={!!errors.apiKey}
             />
             {errors.apiKey && (
-              <p className="text-sm text-destructive">{errors.apiKey.message}</p>
+              <Box component="p" sx={{ fontSize: '0.875rem', color: 'error.main' }}>{errors.apiKey.message}</Box>
             )}
-          </div>
+          </Box>
 
-          <div className="space-y-2">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label htmlFor="senderId">Sender ID *</Label>
             <Input
               id="senderId"
@@ -190,17 +191,17 @@ export function SMSIntegration({
               aria-invalid={!!errors.senderId}
             />
             {errors.senderId && (
-              <p className="text-sm text-destructive">{errors.senderId.message}</p>
+              <Box component="p" sx={{ fontSize: '0.875rem', color: 'error.main' }}>{errors.senderId.message}</Box>
             )}
-            <p className="text-xs text-muted-foreground">
+            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
               Max 11 characters, alphanumeric only
-            </p>
-          </div>
+            </Box>
+          </Box>
 
-          <div className="border-t pt-4 space-y-4">
-            <h4 className="font-medium">Test Your Setup</h4>
+          <Box sx={{ borderTop: 1, borderColor: 'divider', pt: 2, display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <Box component="h4" sx={{ fontWeight: 500 }}>Test Your Setup</Box>
 
-            <div className="space-y-2">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="testPhone">Test Phone Number *</Label>
               <Input
                 id="testPhone"
@@ -209,11 +210,11 @@ export function SMSIntegration({
                 aria-invalid={!!errors.testPhone}
               />
               {errors.testPhone && (
-                <p className="text-sm text-destructive">{errors.testPhone.message}</p>
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'error.main' }}>{errors.testPhone.message}</Box>
               )}
-            </div>
+            </Box>
 
-            <div className="space-y-2">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="testMessage">Test Message *</Label>
               <Textarea
                 id="testMessage"
@@ -223,43 +224,43 @@ export function SMSIntegration({
                 aria-invalid={!!errors.testMessage}
               />
               {errors.testMessage && (
-                <p className="text-sm text-destructive">{errors.testMessage.message}</p>
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'error.main' }}>{errors.testMessage.message}</Box>
               )}
-            </div>
-          </div>
+            </Box>
+          </Box>
 
           {testResult && (
             <Alert variant={testResult.success ? "default" : "destructive"}>
               {testResult.success ? (
-                <CheckCircleIcon className="h-4 w-4" />
+                <CheckCircleIcon sx={{ height: 16, width: 16 }} />
               ) : (
-                <CancelIcon className="h-4 w-4" />
+                <CancelIcon sx={{ height: 16, width: 16 }} />
               )}
               <AlertDescription>
                 {testResult.message}
-                <span className="block text-xs mt-1 opacity-70">
+                <Box component="span" sx={{ display: 'block', fontSize: '0.75rem', mt: 0.5, opacity: 0.7 }}>
                   {new Date(testResult.timestamp).toLocaleString()}
-                </span>
+                </Box>
               </AlertDescription>
             </Alert>
           )}
 
-          <div className="flex gap-2 justify-end pt-4">
+          <Box sx={{ display: 'flex', gap: 1, justifyContent: 'flex-end', pt: 2 }}>
             <Button
               type="button"
               variant="outline"
               onClick={handleSubmit(onTest)}
               disabled={isTesting}
             >
-              {isTesting && <CircularProgress className="mr-2 h-4 w-4 animate-spin" />}
+              {isTesting && <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />}
               Send Test SMS
             </Button>
             <Button type="submit" disabled={isSaving}>
-              {isSaving && <CircularProgress className="mr-2 h-4 w-4 animate-spin" />}
+              {isSaving && <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />}
               Save Settings
             </Button>
-          </div>
-        </form>
+          </Box>
+        </Box>
       </CardContent>
     </Card>
   );

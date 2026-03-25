@@ -2,6 +2,7 @@ import React from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
+import Box from "@mui/material/Box";
 import {
     Dialog,
     DialogContent,
@@ -85,13 +86,13 @@ export function AddGradeDialog({
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="max-w-md">
+            <DialogContent sx={{ maxWidth: 'md' }}>
                 <DialogHeader>
                     <DialogTitle>Add Grade</DialogTitle>
                 </DialogHeader>
 
-                <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-                    <div className="space-y-2">
+                <Box component="form" onSubmit={form.handleSubmit(onSubmit)} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                         <Label htmlFor="assessment_type">Assessment Type *</Label>
                         <Select
                             value={form.watch('assessment_type')}
@@ -112,11 +113,11 @@ export function AddGradeDialog({
                             </SelectContent>
                         </Select>
                         {form.formState.errors.assessment_type && (
-                            <p className="text-sm text-red-600">{form.formState.errors.assessment_type.message}</p>
+                            <Box component="p" sx={{ fontSize: '0.875rem', color: 'error.main' }}>{form.formState.errors.assessment_type.message}</Box>
                         )}
-                    </div>
+                    </Box>
 
-                    <div className="space-y-2">
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                         <Label htmlFor="assessment_name">Assessment Name *</Label>
                         <Input
                             id="assessment_name"
@@ -124,12 +125,12 @@ export function AddGradeDialog({
                             placeholder="e.g., Midterm Exam, Quiz 1"
                         />
                         {form.formState.errors.assessment_name && (
-                            <p className="text-sm text-red-600">{form.formState.errors.assessment_name.message}</p>
+                            <Box component="p" sx={{ fontSize: '0.875rem', color: 'error.main' }}>{form.formState.errors.assessment_name.message}</Box>
                         )}
-                    </div>
+                    </Box>
 
-                    <div className="grid grid-cols-2 gap-4">
-                        <div className="space-y-2">
+                    <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 2 }}>
+                        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                             <Label htmlFor="score">Score *</Label>
                             <Input
                                 id="score"
@@ -139,11 +140,11 @@ export function AddGradeDialog({
                                 placeholder="85"
                             />
                             {form.formState.errors.score && (
-                                <p className="text-sm text-red-600">{form.formState.errors.score.message}</p>
+                                <Box component="p" sx={{ fontSize: '0.875rem', color: 'error.main' }}>{form.formState.errors.score.message}</Box>
                             )}
-                        </div>
+                        </Box>
 
-                        <div className="space-y-2">
+                        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                             <Label htmlFor="max_score">Max Score</Label>
                             <Input
                                 id="max_score"
@@ -151,11 +152,11 @@ export function AddGradeDialog({
                                 {...form.register('max_score', { valueAsNumber: true })}
                                 placeholder="100"
                             />
-                        </div>
-                    </div>
+                        </Box>
+                    </Box>
 
-                    <div className="grid grid-cols-2 gap-4">
-                        <div className="space-y-2">
+                    <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 2 }}>
+                        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                             <Label htmlFor="weight">Weight (%)</Label>
                             <Input
                                 id="weight"
@@ -164,9 +165,9 @@ export function AddGradeDialog({
                                 {...form.register('weight', { valueAsNumber: true })}
                                 placeholder="1.0"
                             />
-                        </div>
+                        </Box>
 
-                        <div className="space-y-2">
+                        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                             <Label htmlFor="grade_letter">Letter Grade</Label>
                             <Input
                                 id="grade_letter"
@@ -174,19 +175,19 @@ export function AddGradeDialog({
                                 placeholder="A"
                                 maxLength={2}
                             />
-                        </div>
-                    </div>
+                        </Box>
+                    </Box>
 
-                    <div className="space-y-2">
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                         <Label htmlFor="date_assessed">Date Assessed</Label>
                         <Input
                             id="date_assessed"
                             type="date"
                             {...form.register('date_assessed')}
                         />
-                    </div>
+                    </Box>
 
-                    <div className="space-y-2">
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                         <Label htmlFor="remarks">Remarks</Label>
                         <Textarea
                             id="remarks"
@@ -194,7 +195,7 @@ export function AddGradeDialog({
                             placeholder="Optional comments..."
                             rows={3}
                         />
-                    </div>
+                    </Box>
 
                     <DialogFooter>
                         <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
@@ -204,7 +205,7 @@ export function AddGradeDialog({
                             {createGrade.isPending ? 'Adding...' : 'Add Grade'}
                         </Button>
                     </DialogFooter>
-                </form>
+                </Box>
             </DialogContent>
         </Dialog>
     );

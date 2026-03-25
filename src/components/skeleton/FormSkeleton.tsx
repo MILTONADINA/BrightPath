@@ -5,6 +5,7 @@
 
 import { Skeleton } from "@/components/ui/skeleton";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { Box } from "@mui/material";
 
 interface FormSkeletonProps {
   fields?: number;
@@ -16,20 +17,20 @@ export function FormSkeleton({ fields = 5, showTitle = true }: FormSkeletonProps
     <Card>
       {showTitle && (
         <CardHeader>
-          <Skeleton className="h-7 sm:h-6 w-56 sm:w-48" />
+          <Skeleton sx={{ height: { sm: 24 }, width: { sm: 192 } }} />
         </CardHeader>
       )}
-      <CardContent className="space-y-7 sm:space-y-6">
+      <CardContent sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 3 } }}>
         {Array.from({ length: fields }).map((_, i) => (
-          <div key={i} className="space-y-2.5 sm:space-y-2">
-            <Skeleton className="h-5 sm:h-4 w-28 sm:w-24" />
-            <Skeleton className="h-12 sm:h-10 w-full" />
-          </div>
+          <Box key={i} sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 1 } }}>
+            <Skeleton sx={{ height: { sm: 16 }, width: { sm: 96 } }} />
+            <Skeleton sx={{ height: { sm: 40 }, width: '100%' }} />
+          </Box>
         ))}
-        <div className="flex gap-3 sm:gap-3 pt-5 sm:pt-4">
-          <Skeleton className="h-12 sm:h-10 w-28 sm:w-24" />
-          <Skeleton className="h-12 sm:h-10 w-24 sm:w-20" />
-        </div>
+        <Box sx={{ display: 'flex', gap: { sm: 1.5 }, pt: { sm: 2 } }}>
+          <Skeleton sx={{ height: { sm: 40 }, width: { sm: 96 } }} />
+          <Skeleton sx={{ height: { sm: 40 }, width: { sm: 80 } }} />
+        </Box>
       </CardContent>
     </Card>
   );

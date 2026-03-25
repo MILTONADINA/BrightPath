@@ -1,5 +1,6 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Box } from "@mui/material";
 
 interface TimetableSlot {
   id: string;
@@ -38,60 +39,61 @@ export function TimetableGrid({ slots, viewMode: _viewMode }: TimetableGridProps
         <CardTitle>Weekly Timetable</CardTitle>
       </CardHeader>
       <CardContent>
-        <div className="overflow-x-auto">
-          <table className="w-full border-collapse">
+        <Box sx={{ overflowX: 'auto' }}>
+          <Box component="table" sx={{ width: '100%', borderCollapse: 'collapse' }}>
             <thead>
               <tr>
-                <th className="border p-2 bg-muted text-left font-semibold">Time</th>
+                <Box component="th" sx={{ border: 1, borderColor: 'divider', p: 1, bgcolor: 'grey.100', textAlign: 'left', fontWeight: 600 }}>Time</Box>
                 {days.map((day) => (
-                  <th key={day} className="border p-2 bg-muted text-left font-semibold">
+                  <Box component="th" key={day} sx={{ border: 1, borderColor: 'divider', p: 1, bgcolor: 'grey.100', textAlign: 'left', fontWeight: 600 }}>
                     {day}
-                  </th>
+                  </Box>
                 ))}
               </tr>
             </thead>
             <tbody>
               {timeSlots.map((time) => (
                 <tr key={time}>
-                  <td className="border p-2 text-sm font-medium bg-muted/50">
+                  <Box component="td" sx={{ border: 1, borderColor: 'divider', p: 1, fontSize: '0.875rem', fontWeight: 500, bgcolor: 'action.hover' }}>
                     {time}
-                  </td>
+                  </Box>
                   {days.map((_, dayIndex) => {
                     const day = days[dayIndex];
                     const slot = getSlotForTime(dayIndex + 1, time);
                     return (
-                      <td
+                      <Box
+                        component="td"
                         key={day}
-                        className="border p-2 hover:bg-muted/50 transition-colors"
+                        sx={{ border: 1, borderColor: 'divider', p: 1, transition: 'background-color 150ms', '&:hover': { bgcolor: 'action.hover' } }}
                       >
                         {slot ? (
-                          <div className="space-y-1">
-                            <p className="font-semibold text-sm">{slot.course}</p>
-                            <p className="text-xs text-muted-foreground">
+                          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
+                            <Box component="p" sx={{ fontWeight: 600, fontSize: '0.875rem' }}>{slot.course}</Box>
+                            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                               {slot.teacher}
-                            </p>
+                            </Box>
                             {slot.room && (
-                              <Badge variant="outline" className="text-xs">
+                              <Badge variant="outline" sx={{ fontSize: '0.75rem' }}>
                                 {slot.room}
                               </Badge>
                             )}
-                            <p className="text-xs text-muted-foreground">
+                            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                               {slot.startTime} - {slot.endTime}
-                            </p>
-                          </div>
+                            </Box>
+                          </Box>
                         ) : (
-                          <div className="text-center text-muted-foreground text-xs">
+                          <Box sx={{ textAlign: 'center', color: 'text.secondary', fontSize: '0.75rem' }}>
                             -
-                          </div>
+                          </Box>
                         )}
-                      </td>
+                      </Box>
                     );
                   })}
                 </tr>
               ))}
             </tbody>
-          </table>
-        </div>
+          </Box>
+        </Box>
       </CardContent>
     </Card>
   );

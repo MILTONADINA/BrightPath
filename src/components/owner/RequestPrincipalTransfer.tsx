@@ -8,6 +8,7 @@ import ManageAccountsIcon from "@mui/icons-material/ManageAccounts";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/contexts/AuthContext";
 import { fetchEligiblePrincipals, requestPrincipalTransfer } from "@/lib/api/owner";
+import { Box } from "@mui/material";
 import {
   Dialog,
   DialogContent,
@@ -45,7 +46,6 @@ export function RequestPrincipalTransfer({
   const [selectedUserId, setSelectedUserId] = useState("");
   const [reason, setReason] = useState("");
 
-  // Get eligible staff members (admins and current teachers)
   const { data: eligibleUsers } = useQuery({
     queryKey: ["eligible-principals", profile?.tenant_id, schoolId],
     queryFn: () => fetchEligiblePrincipals(schoolId),
@@ -101,7 +101,7 @@ export function RequestPrincipalTransfer({
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         <Button variant="outline" size="sm">
-          <ManageAccountsIcon className="h-4 w-4 mr-2" />
+          <ManageAccountsIcon sx={{ height: 16, width: 16, mr: 1 }} />
           Request Principal Transfer
         </Button>
       </DialogTrigger>
@@ -114,8 +114,8 @@ export function RequestPrincipalTransfer({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-4">
-          <div>
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <Box>
             <Label htmlFor="user-select">Select New Principal</Label>
             <Select value={selectedUserId} onValueChange={setSelectedUserId}>
               <SelectTrigger id="user-select">
@@ -129,9 +129,9 @@ export function RequestPrincipalTransfer({
                 ))}
               </SelectContent>
             </Select>
-          </div>
+          </Box>
 
-          <div>
+          <Box>
             <Label htmlFor="reason">Reason (Optional)</Label>
             <Textarea
               id="reason"
@@ -140,8 +140,8 @@ export function RequestPrincipalTransfer({
               placeholder="Explain the reason for this transfer..."
               rows={3}
             />
-          </div>
-        </div>
+          </Box>
+        </Box>
 
         <DialogFooter>
           <Button

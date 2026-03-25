@@ -1,4 +1,5 @@
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import Box from "@mui/material/Box";
 import CheckIcon from "@mui/icons-material/Check";
 import CloseIcon from "@mui/icons-material/Close";
 import CreditCardIcon from "@mui/icons-material/CreditCard";
@@ -132,14 +133,14 @@ export function IntegrationSettings() {
   const categories = Array.from(new Set(integrations.map((i) => i.category)));
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       {/* Payment Gateway Settings Section */}
       <Card>
         <CardHeader>
-          <div className="flex items-center justify-between">
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
             <div>
-              <CardTitle className="flex items-center gap-2">
-                <CreditCardIcon className="h-5 w-5" />
+              <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <CreditCardIcon sx={{ height: 20, width: 20 }} />
                 Payment Gateways
               </CardTitle>
               <CardDescription>
@@ -152,7 +153,7 @@ export function IntegrationSettings() {
             >
               {showPaymentSettings ? "Hide" : "Configure"}
             </Button>
-          </div>
+          </Box>
         </CardHeader>
       </Card>
 
@@ -160,59 +161,59 @@ export function IntegrationSettings() {
 
       {/* Other Integrations */}
       {categories.map((category) => (
-        <div key={category} className="space-y-4">
-          <h3 className="text-lg font-semibold">{category}</h3>
-          <div className="grid gap-4 md:grid-cols-2">
+        <Box key={category} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <Box component="h3" sx={{ fontSize: '1.125rem', fontWeight: 600 }}>{category}</Box>
+          <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { md: 'repeat(2, 1fr)' } }}>
             {integrations
               .filter((i) => i.category === category)
               .map((integration) => (
                 <Card key={integration.id}>
                   <CardHeader>
-                    <div className="flex items-start justify-between">
-                      <div className="flex items-center gap-3">
-                        <div className="text-3xl">{integration.icon}</div>
+                    <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between' }}>
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+                        <Box sx={{ fontSize: '1.875rem' }}>{integration.icon}</Box>
                         <div>
-                          <CardTitle className="text-base">{integration.name}</CardTitle>
-                          <CardDescription className="text-sm">
+                          <CardTitle sx={{ fontSize: '1rem' }}>{integration.name}</CardTitle>
+                          <CardDescription sx={{ fontSize: '0.875rem' }}>
                             {integration.description}
                           </CardDescription>
                         </div>
-                      </div>
+                      </Box>
                       <Badge
                         variant={integration.configured ? "default" : "secondary"}
                       >
                         {integration.configured ? (
-                          <CheckIcon className="h-3 w-3 mr-1" />
+                          <CheckIcon sx={{ height: 12, width: 12, mr: 0.5 }} />
                         ) : (
-                          <CloseIcon className="h-3 w-3 mr-1" />
+                          <CloseIcon sx={{ height: 12, width: 12, mr: 0.5 }} />
                         )}
                         {integration.configured ? "Active" : "Inactive"}
                       </Badge>
-                    </div>
+                    </Box>
                   </CardHeader>
-                  <CardContent className="space-y-3">
-                    <div className="flex items-center justify-between">
+                  <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+                    <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                       <Label htmlFor={`${integration.id}-toggle`}>Enable Integration</Label>
                       <Switch
                         id={`${integration.id}-toggle`}
                         checked={integration.enabled}
                         disabled={!integration.configured}
                       />
-                    </div>
+                    </Box>
                     <Button
                       variant="outline"
                       size="sm"
-                      className="w-full"
+                      sx={{ width: '100%' }}
                     >
-                      <SettingsIcon className="mr-2 h-4 w-4" />
+                      <SettingsIcon sx={{ mr: 1, height: 16, width: 16 }} />
                       Configure
                     </Button>
                   </CardContent>
                 </Card>
               ))}
-          </div>
-        </div>
+          </Box>
+        </Box>
       ))}
-    </div>
+    </Box>
   );
 }

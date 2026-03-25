@@ -8,6 +8,7 @@ import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
 import LockIcon from "@mui/icons-material/Lock";
 import { Button } from "@/components/ui/button";
 import { useNavigate } from "react-router-dom";
+import { Box } from "@mui/material";
 
 interface UpgradeCTAProps {
   featureKey: string;
@@ -68,28 +69,28 @@ export function UpgradeCTA({ featureKey, title, description }: UpgradeCTAProps) 
   return (
     <Card className="border-primary/20">
       <CardHeader>
-        <div className="flex items-start gap-4">
-          <div className="p-2 bg-primary/10 rounded-lg">
-            <LockIcon className="h-6 w-6 text-primary" />
-          </div>
-          <div className="flex-1">
-            <CardTitle className="text-lg">
+        <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 2 }}>
+          <Box className="bg-primary/10" sx={{ p: 1, borderRadius: 2 }}>
+            <LockIcon sx={{ height: 24, width: 24, color: 'primary.main' }} />
+          </Box>
+          <Box sx={{ flex: 1 }}>
+            <CardTitle sx={{ fontSize: '1.125rem' }}>
               {title || featureInfo.title}
             </CardTitle>
-            <CardDescription className="mt-1">
+            <CardDescription sx={{ mt: 0.5 }}>
               {description || featureInfo.description}
             </CardDescription>
-          </div>
-        </div>
+          </Box>
+        </Box>
       </CardHeader>
       <CardContent>
         <Button
           onClick={() => navigate("/settings/billing")}
-          className="w-full"
+          sx={{ width: '100%' }}
           size="lg"
         >
           Upgrade Your Plan
-          <ArrowForwardIcon className="ml-2 h-4 w-4" />
+          <ArrowForwardIcon sx={{ ml: 1, height: 16, width: 16 }} />
         </Button>
       </CardContent>
     </Card>

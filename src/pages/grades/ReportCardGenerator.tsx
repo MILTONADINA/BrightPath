@@ -18,6 +18,7 @@ import { useGenerateReportCard, useGenerateBulkReportCards } from "@/hooks/useRe
 
 import { ErrorState } from "@/components/shared/ErrorState";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 export default function ReportCardGenerator() {
   const { t } = useTranslation('pages');
   const [studentId, setStudentId] = useState("");
@@ -41,13 +42,13 @@ export default function ReportCardGenerator() {
   };
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader title="Report Card Generator" description="Generate student report cards" />
 
-      <Tabs defaultValue="single" className="space-y-4">
+      <Tabs defaultValue="single" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
         <TabsList>
-          <TabsTrigger value="single"><DescriptionIcon className="h-4 w-4 mr-2" />Single Student</TabsTrigger>
-          <TabsTrigger value="bulk"><GroupIcon className="h-4 w-4 mr-2" />Bulk Class</TabsTrigger>
+          <TabsTrigger value="single"><DescriptionIcon sx={{ height: 16, width: 16, mr: 1 }} />Single Student</TabsTrigger>
+          <TabsTrigger value="bulk"><GroupIcon sx={{ height: 16, width: 16, mr: 1 }} />Bulk Class</TabsTrigger>
         </TabsList>
 
         <TabsContent value="single">
@@ -56,19 +57,19 @@ export default function ReportCardGenerator() {
               <CardTitle>Generate Single Report Card</CardTitle>
               <CardDescription>Generate a report card for one student</CardDescription>
             </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-2">
+            <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+              <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                   <Label>Student ID</Label>
                   <Input value={studentId} onChange={(e) => setStudentId(e.target.value)} placeholder="Enter student ID..." />
-                </div>
-                <div className="space-y-2">
+                </Box>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                   <Label>Term ID</Label>
                   <Input value={termId} onChange={(e) => setTermId(e.target.value)} placeholder="Enter term ID..." />
-                </div>
-              </div>
+                </Box>
+              </Box>
               <Button onClick={handleSingleGenerate} disabled={!studentId || !termId || generateSingle.isPending}>
-                {generateSingle.isPending ? (<><CircularProgress className="h-4 w-4 mr-2" />Generating...</>) : (<><DownloadIcon className="h-4 w-4 mr-2" />Generate & Download</>)}
+                {generateSingle.isPending ? (<><CircularProgress sx={{ height: 16, width: 16, mr: 1 }} />Generating...</>) : (<><DownloadIcon sx={{ height: 16, width: 16, mr: 1 }} />Generate & Download</>)}
               </Button>
             </CardContent>
           </Card>
@@ -80,24 +81,24 @@ export default function ReportCardGenerator() {
               <CardTitle>Bulk Report Card Generation</CardTitle>
               <CardDescription>Generate report cards for an entire class</CardDescription>
             </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-2">
+            <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+              <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                   <Label>Class ID</Label>
                   <Input value={classId} onChange={(e) => setClassId(e.target.value)} placeholder="Enter class ID..." />
-                </div>
-                <div className="space-y-2">
+                </Box>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                   <Label>Term ID</Label>
                   <Input value={bulkTermId} onChange={(e) => setBulkTermId(e.target.value)} placeholder="Enter term ID..." />
-                </div>
-              </div>
+                </Box>
+              </Box>
               <Button onClick={handleBulkGenerate} disabled={!classId || !bulkTermId || generateBulk.isPending}>
-                {generateBulk.isPending ? (<><CircularProgress className="h-4 w-4 mr-2" />Generating...</>) : (<><GroupIcon className="h-4 w-4 mr-2" />Generate All</>)}
+                {generateBulk.isPending ? (<><CircularProgress sx={{ height: 16, width: 16, mr: 1 }} />Generating...</>) : (<><GroupIcon sx={{ height: 16, width: 16, mr: 1 }} />Generate All</>)}
               </Button>
             </CardContent>
           </Card>
         </TabsContent>
       </Tabs>
-    </div>
+    </Box>
   );
 }

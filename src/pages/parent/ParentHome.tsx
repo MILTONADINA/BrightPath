@@ -32,6 +32,7 @@ import { useStudentFeeSummaryDashboard } from "@/hooks/useStudents";
 import { useStudentAttendanceStats } from "@/hooks/useAttendanceStats";
 import { formatCurrency } from "@/lib/utils";
 import { format } from "date-fns";
+import Box from "@mui/material/Box";
 
 interface ChildData {
   id: string;
@@ -133,7 +134,7 @@ export default function ParentHome() {
   const criticalError = !childrenLoading && !childrenData && !children;
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader
         title="Parent Dashboard"
         description="Track your child's progress"
@@ -148,22 +149,22 @@ export default function ParentHome() {
       )}
 
       {childrenLoading && !childrenData && (
-        <div className="flex items-center justify-center py-12">
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', py: 6 }}>
           <LoadingSpinner />
-        </div>
+        </Box>
       )}
 
       {!children || children.length === 0 ? (
         !childrenLoading && (
           <Card>
-            <CardContent className="py-12 text-center">
-              <PersonIcon className="h-12 w-12 mx-auto mb-4 opacity-50" />
-              <p className="text-muted-foreground mb-4">
+            <CardContent sx={{ py: 6, textAlign: 'center' }}>
+              <PersonIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.5 }} />
+              <Box component="p" sx={{ color: 'text.secondary', mb: 2 }}>
                 No children linked to your account
-              </p>
-              <p className="text-sm text-muted-foreground">
+              </Box>
+              <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                 Please contact the school to link your child's account to your parent profile.
-              </p>
+              </Box>
             </CardContent>
           </Card>
         )
@@ -177,7 +178,7 @@ export default function ParentHome() {
               </CardHeader>
               <CardContent>
                 <Tabs value={selectedChildId || children[0].id} onValueChange={setSelectedChildId}>
-                  <TabsList className="grid w-full" style={{ gridTemplateColumns: `repeat(${children.length}, 1fr)` }}>
+                  <TabsList sx={{ display: 'grid', width: '100%' }} style={{ gridTemplateColumns: `repeat(${children.length}, 1fr)` }}>
                     {children.map((child) => (
                       <TabsTrigger key={child.id} value={child.id}>
                         {child.name}
@@ -194,7 +195,7 @@ export default function ParentHome() {
               {/* Student Profile Card */}
               <Card>
                 <CardHeader>
-                  <div className="flex items-center justify-between">
+                  <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                     <div>
                       <CardTitle>{selectedChild.name}</CardTitle>
                       <CardDescription>
@@ -202,82 +203,82 @@ export default function ParentHome() {
                       </CardDescription>
                     </div>
                     <Badge variant="outline">{academicPerformance?.termName || "Current Term"}</Badge>
-                  </div>
+                  </Box>
                 </CardHeader>
               </Card>
 
               {/* Key Metrics */}
-              <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-                <Card className="cursor-pointer hover:bg-accent/50 transition-colors" onClick={() => navigate("/parent/child-fees")}>
-                  <CardHeader className="flex flex-row items-center justify-between pb-2">
-                    <CardTitle className="text-sm font-medium text-muted-foreground">Fee Summary</CardTitle>
+              <Box sx={{ gridTemplateColumns: { lg: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
+                <Card className="hover:bg-accent/50" sx={{ cursor: 'pointer', transition: 'color 150ms, background-color 150ms' }} onClick={() => navigate("/parent/child-fees")}>
+                  <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', pb: 1 }}>
+                    <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>Fee Summary</CardTitle>
                     <AttachMoneyIcon className={`h-5 w-5 ${feeSummary && feeSummary.balance > 0 ? "text-destructive" : "text-success"}`} />
                   </CardHeader>
                   <CardContent>
-                    <div className="text-2xl font-bold">
+                    <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
                       {formatCurrency(feeSummary?.balance || 0)}
-                    </div>
-                    <p className="text-xs text-muted-foreground mt-1">
+                    </Box>
+                    <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>
                       {feeSummary && feeSummary.balance === 0 ? "Fully paid" : "Outstanding balance"}
-                    </p>
+                    </Box>
                   </CardContent>
                 </Card>
 
-                <Card className="cursor-pointer hover:bg-accent/50 transition-colors" onClick={() => navigate("/parent/child-grades")}>
-                  <CardHeader className="flex flex-row items-center justify-between pb-2">
-                    <CardTitle className="text-sm font-medium text-muted-foreground">Academic Performance</CardTitle>
-                    <TrendingUpIcon className="h-5 w-5 text-primary" />
+                <Card className="hover:bg-accent/50" sx={{ cursor: 'pointer', transition: 'color 150ms, background-color 150ms' }} onClick={() => navigate("/parent/child-grades")}>
+                  <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', pb: 1 }}>
+                    <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>Academic Performance</CardTitle>
+                    <TrendingUpIcon sx={{ height: 20, width: 20, color: 'primary.main' }} />
                   </CardHeader>
                   <CardContent>
                     {academicPerformance ? (
                       <>
-                        <div className="text-2xl font-bold">
+                        <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
                           {academicPerformance.average}%
-                        </div>
-                        <p className="text-xs text-muted-foreground mt-1">
+                        </Box>
+                        <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>
                           Grade: {academicPerformance.grade}
-                        </p>
+                        </Box>
                       </>
                     ) : (
                       <>
-                        <div className="text-2xl font-bold">N/A</div>
-                        <p className="text-xs text-muted-foreground mt-1">No grades available yet</p>
+                        <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>N/A</Box>
+                        <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>No grades available yet</Box>
                       </>
                     )}
                   </CardContent>
                 </Card>
 
-                <Card className="cursor-pointer hover:bg-accent/50 transition-colors" onClick={() => navigate("/parent/child-attendance")}>
-                  <CardHeader className="flex flex-row items-center justify-between pb-2">
-                    <CardTitle className="text-sm font-medium text-muted-foreground">Attendance</CardTitle>
-                    <AssignmentTurnedInIcon className="h-5 w-5 text-success" />
+                <Card className="hover:bg-accent/50" sx={{ cursor: 'pointer', transition: 'color 150ms, background-color 150ms' }} onClick={() => navigate("/parent/child-attendance")}>
+                  <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', pb: 1 }}>
+                    <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>Attendance</CardTitle>
+                    <AssignmentTurnedInIcon sx={{ height: 20, width: 20, color: 'success.main' }} />
                   </CardHeader>
                   <CardContent>
-                    <div className="text-2xl font-bold">{attendanceSummary?.rate || 0}%</div>
-                    <p className="text-xs text-muted-foreground mt-1">
+                    <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{attendanceSummary?.rate || 0}%</Box>
+                    <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>
                       Present: {attendanceSummary?.present || 0} | Absent: {attendanceSummary?.absent || 0}
-                    </p>
+                    </Box>
                   </CardContent>
                 </Card>
 
-                <Card className="cursor-pointer hover:bg-accent/50 transition-colors" onClick={() => navigate("/parent/messages")}>
-                  <CardHeader className="flex flex-row items-center justify-between pb-2">
-                    <CardTitle className="text-sm font-medium text-muted-foreground">Unread Messages</CardTitle>
-                    <ChatIcon className="h-5 w-5 text-accent" />
+                <Card className="hover:bg-accent/50" sx={{ cursor: 'pointer', transition: 'color 150ms, background-color 150ms' }} onClick={() => navigate("/parent/messages")}>
+                  <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', pb: 1 }}>
+                    <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>Unread Messages</CardTitle>
+                    <ChatIcon className="text-accent" sx={{ height: 20, width: 20 }} />
                   </CardHeader>
                   <CardContent>
-                    <div className="text-2xl font-bold">
+                    <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
                       {recentCommunications?.filter((c: { status?: string }) => c.status !== "read").length || 0}
-                    </div>
-                    <p className="text-xs text-muted-foreground mt-1">Recent communications</p>
+                    </Box>
+                    <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>Recent communications</Box>
                   </CardContent>
                 </Card>
-              </div>
+              </Box>
 
               {/* Fee Summary Detail */}
               <Card>
                 <CardHeader>
-                  <div className="flex items-center justify-between">
+                  <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                     <div>
                       <CardTitle>Fee Summary</CardTitle>
                       <CardDescription>Current term fees and payment status</CardDescription>
@@ -287,41 +288,41 @@ export default function ParentHome() {
                         Pay Now
                       </Button>
                     )}
-                  </div>
+                  </Box>
                 </CardHeader>
                 <CardContent>
-                  <div className="space-y-4">
-                    <div className="flex items-center justify-between">
-                      <span className="text-sm text-muted-foreground">Total Fees</span>
-                      <span className="font-medium">{formatCurrency(feeSummary?.totalOwed || 0)}</span>
-                    </div>
-                    <div className="flex items-center justify-between">
-                      <span className="text-sm text-muted-foreground">Paid</span>
-                      <span className="font-medium text-success">{formatCurrency(feeSummary?.totalPaid || 0)}</span>
-                    </div>
-                    <div className="flex items-center justify-between pt-2 border-t">
-                      <span className="font-medium">Balance Due</span>
+                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                    <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                      <Box component="span" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Total Fees</Box>
+                      <Box component="span" sx={{ fontWeight: 500 }}>{formatCurrency(feeSummary?.totalOwed || 0)}</Box>
+                    </Box>
+                    <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                      <Box component="span" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Paid</Box>
+                      <Box component="span" sx={{ fontWeight: 500, color: 'success.main' }}>{formatCurrency(feeSummary?.totalPaid || 0)}</Box>
+                    </Box>
+                    <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', pt: 1, borderTop: 1, borderColor: 'divider' }}>
+                      <Box component="span" sx={{ fontWeight: 500 }}>Balance Due</Box>
                       <span className={`font-bold text-lg ${feeSummary && feeSummary.balance > 0 ? "text-destructive" : "text-success"}`}>
                         {formatCurrency(feeSummary?.balance || 0)}
                       </span>
-                    </div>
+                    </Box>
                     {feeSummary && feeSummary.invoices.length > 0 && (
                       <Button
                         variant="outline"
-                        className="w-full mt-4"
+                        sx={{ width: '100%', mt: 2 }}
                         onClick={() => navigate(`/parent/child-fees?child=${effectiveChildId}`)}
                       >
-                        View All Invoices <ArrowForwardIcon className="ml-2 h-4 w-4" />
+                        View All Invoices <ArrowForwardIcon sx={{ ml: 1, height: 16, width: 16 }} />
                       </Button>
                     )}
-                  </div>
+                  </Box>
                 </CardContent>
               </Card>
 
               {/* Academic Performance */}
               <Card>
                 <CardHeader>
-                  <div className="flex items-center justify-between">
+                  <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                     <div>
                       <CardTitle>Academic Performance</CardTitle>
                       <CardDescription>Latest report card and grades</CardDescription>
@@ -332,39 +333,39 @@ export default function ParentHome() {
                         size="sm"
                         onClick={() => navigate(`/parent/child-grades?child=${effectiveChildId}`)}
                       >
-                        <DownloadIcon className="h-4 w-4 mr-2" />
+                        <DownloadIcon sx={{ height: 16, width: 16, mr: 1 }} />
                         Download Report Card
                       </Button>
                     )}
-                  </div>
+                  </Box>
                 </CardHeader>
                 <CardContent>
                   {academicPerformance ? (
-                    <div className="space-y-4">
-                      <div className="flex items-center justify-between p-4 bg-muted rounded-lg">
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 2, bgcolor: 'action.hover', borderRadius: '8px' }}>
                         <div>
-                          <p className="text-sm text-muted-foreground">Term Average</p>
-                          <p className="text-3xl font-bold">{academicPerformance.average}%</p>
+                          <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Term Average</Box>
+                          <Box component="p" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>{academicPerformance.average}%</Box>
                         </div>
-                        <div className="text-right">
-                          <p className="text-sm text-muted-foreground">Grade</p>
-                          <p className="text-3xl font-bold">{academicPerformance.grade}</p>
-                        </div>
-                      </div>
+                        <Box sx={{ textAlign: 'right' }}>
+                          <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Grade</Box>
+                          <Box component="p" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>{academicPerformance.grade}</Box>
+                        </Box>
+                      </Box>
                       <Button
                         variant="outline"
-                        className="w-full"
+                        sx={{ width: '100%' }}
                         onClick={() => navigate(`/parent/child-grades?child=${effectiveChildId}`)}
                       >
-                        View Detailed Grades <ArrowForwardIcon className="ml-2 h-4 w-4" />
+                        View Detailed Grades <ArrowForwardIcon sx={{ ml: 1, height: 16, width: 16 }} />
                       </Button>
-                    </div>
+                    </Box>
                   ) : (
-                    <div className="text-center py-8 text-muted-foreground">
-                      <DescriptionIcon className="h-12 w-12 mx-auto mb-4 opacity-50" />
+                    <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
+                      <DescriptionIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.5 }} />
                       <p>Grades for this term are not yet available</p>
-                      <p className="text-sm mt-2">Results will be published when ready. You'll receive a notification.</p>
-                    </div>
+                      <Box component="p" sx={{ fontSize: '0.875rem', mt: 1 }}>Results will be published when ready. You'll receive a notification.</Box>
+                    </Box>
                   )}
                 </CardContent>
               </Card>
@@ -376,62 +377,62 @@ export default function ParentHome() {
                   <CardDescription>This term attendance overview</CardDescription>
                 </CardHeader>
                 <CardContent>
-                  <div className="space-y-4">
-                    <div className="grid grid-cols-3 gap-4">
-                      <div className="text-center p-4 bg-success/10 rounded-lg">
-                        <p className="text-2xl font-bold text-success">{attendanceSummary?.present || 0}</p>
-                        <p className="text-xs text-muted-foreground mt-1">Present</p>
-                      </div>
-                      <div className="text-center p-4 bg-destructive/10 rounded-lg">
-                        <p className="text-2xl font-bold text-destructive">{attendanceSummary?.absent || 0}</p>
-                        <p className="text-xs text-muted-foreground mt-1">Absent</p>
-                      </div>
-                      <div className="text-center p-4 bg-warning/10 rounded-lg">
-                        <p className="text-2xl font-bold text-warning">{attendanceSummary?.late || 0}</p>
-                        <p className="text-xs text-muted-foreground mt-1">Late</p>
-                      </div>
-                    </div>
-                    <div className="text-center">
-                      <p className="text-sm text-muted-foreground">Attendance Rate</p>
-                      <p className="text-2xl font-bold">{attendanceSummary?.rate || 0}%</p>
-                    </div>
+                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                    <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 2 }}>
+                      <Box className="bg-success/10" sx={{ textAlign: 'center', p: 2, borderRadius: '8px' }}>
+                        <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'success.main' }}>{attendanceSummary?.present || 0}</Box>
+                        <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>Present</Box>
+                      </Box>
+                      <Box className="bg-destructive/10" sx={{ textAlign: 'center', p: 2, borderRadius: '8px' }}>
+                        <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'error.main' }}>{attendanceSummary?.absent || 0}</Box>
+                        <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>Absent</Box>
+                      </Box>
+                      <Box className="bg-warning/10" sx={{ textAlign: 'center', p: 2, borderRadius: '8px' }}>
+                        <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'warning.main' }}>{attendanceSummary?.late || 0}</Box>
+                        <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>Late</Box>
+                      </Box>
+                    </Box>
+                    <Box sx={{ textAlign: 'center' }}>
+                      <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Attendance Rate</Box>
+                      <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{attendanceSummary?.rate || 0}%</Box>
+                    </Box>
                     <Button
                       variant="outline"
-                      className="w-full"
+                      sx={{ width: '100%' }}
                       onClick={() => navigate(`/parent/child-attendance?child=${effectiveChildId}`)}
                     >
-                      View Full Attendance History <ArrowForwardIcon className="ml-2 h-4 w-4" />
+                      View Full Attendance History <ArrowForwardIcon sx={{ ml: 1, height: 16, width: 16 }} />
                     </Button>
-                  </div>
+                  </Box>
                 </CardContent>
               </Card>
 
               {/* Recent Communications & Upcoming Events */}
-              <div className="grid gap-4 md:grid-cols-2">
+              <Box sx={{ gridTemplateColumns: { md: 'repeat(2, 1fr)' } ,  display: 'grid', gap: 2 }}>
                 <Card>
                   <CardHeader>
                     <CardTitle>Recent Communications</CardTitle>
                   </CardHeader>
-                  <CardContent className="space-y-2">
+                  <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                     {recentCommunications && recentCommunications.length > 0 ? (
                       recentCommunications.slice(0, 5).map((comm: { id: string; subject?: string;[key: string]: unknown }) => (
-                        <div key={comm.id} className="flex items-start justify-between text-sm p-2 border rounded">
-                          <div className="flex-1">
-                            <p className="font-medium">{comm.subject || "No subject"}</p>
-                            <p className="text-xs text-muted-foreground">
+                        <Box key={comm.id} sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', fontSize: '0.875rem', p: 1, border: 1, borderColor: 'divider', borderRadius: 1 }}>
+                          <Box sx={{ flex: 1 }}>
+                            <Box component="p" sx={{ fontWeight: 500 }}>{comm.subject || "No subject"}</Box>
+                            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                               From: {comm.profiles?.full_name || "School"} • {format(new Date(comm.created_at), "MMM d")}
-                            </p>
-                          </div>
-                          <Badge variant={comm.status === "read" ? "secondary" : "default"} className="ml-2">
+                            </Box>
+                          </Box>
+                          <Badge variant={comm.status === "read" ? "secondary" : "default"} sx={{ ml: 1 }}>
                             {comm.status}
                           </Badge>
-                        </div>
+                        </Box>
                       ))
                     ) : (
-                      <p className="text-sm text-muted-foreground">No recent communications</p>
+                      <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>No recent communications</Box>
                     )}
-                    <Button variant="ghost" size="sm" className="w-full mt-2" onClick={() => navigate("/parent/messages")}>
-                      View All Messages <ArrowForwardIcon className="ml-2 h-4 w-4" />
+                    <Button variant="ghost" size="sm" sx={{ width: '100%', mt: 1 }} onClick={() => navigate("/parent/messages")}>
+                      View All Messages <ArrowForwardIcon sx={{ ml: 1, height: 16, width: 16 }} />
                     </Button>
                   </CardContent>
                 </Card>
@@ -440,30 +441,30 @@ export default function ParentHome() {
                   <CardHeader>
                     <CardTitle>Upcoming Events</CardTitle>
                   </CardHeader>
-                  <CardContent className="space-y-2">
+                  <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                     {upcomingEvents && upcomingEvents.length > 0 ? (
                       upcomingEvents.slice(0, 3).map((event: { id: string; title?: string;[key: string]: unknown }) => (
-                        <div key={event.id} className="text-sm p-2 border rounded">
-                          <p className="font-medium">{event.title}</p>
-                          <p className="text-xs text-muted-foreground">
+                        <Box key={event.id} sx={{ fontSize: '0.875rem', p: 1, border: 1, borderColor: 'divider', borderRadius: 1 }}>
+                          <Box component="p" sx={{ fontWeight: 500 }}>{event.title}</Box>
+                          <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                             {format(new Date(event.start_date), "MMM d, yyyy")}
                             {event.event_type && ` • ${event.event_type}`}
-                          </p>
-                        </div>
+                          </Box>
+                        </Box>
                       ))
                     ) : (
-                      <p className="text-sm text-muted-foreground">No upcoming events</p>
+                      <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>No upcoming events</Box>
                     )}
-                    <Button variant="ghost" size="sm" className="w-full mt-2" onClick={() => navigate("/calendar")}>
-                      View Calendar <ArrowForwardIcon className="ml-2 h-4 w-4" />
+                    <Button variant="ghost" size="sm" sx={{ width: '100%', mt: 1 }} onClick={() => navigate("/calendar")}>
+                      View Calendar <ArrowForwardIcon sx={{ ml: 1, height: 16, width: 16 }} />
                     </Button>
                   </CardContent>
                 </Card>
-              </div>
+              </Box>
             </>
           )}
         </>
       )}
-    </div>
+    </Box>
   );
 }

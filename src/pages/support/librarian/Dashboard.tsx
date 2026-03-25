@@ -42,6 +42,7 @@ import {
   LibraryBorrowing,
 } from "@/hooks/queries/useLibrary";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 export default function LibrarianDashboard() {
   const { t } = useTranslation('pages');
@@ -100,38 +101,38 @@ export default function LibrarianDashboard() {
   ];
 
   return (
-    <div className="container mx-auto p-6 space-y-6">
+    <Box sx={{ maxWidth: 'lg', mx: 'auto', px: 2, p: 3, display: 'flex', flexDirection: 'column', gap: 3 }}>
       {/* Header */}
-      <div className="flex justify-between items-start">
+      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Librarian Dashboard</h1>
-          <p className="text-muted-foreground">
+          <Box component="h1" className="tracking-tight" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Librarian Dashboard</Box>
+          <Box component="p" sx={{ color: 'text.secondary' }}>
             Catalog management, book circulation, and lending operations
-          </p>
+          </Box>
         </div>
-        <div className="flex gap-2">
+        <Box sx={{ display: 'flex', gap: 1 }}>
           <Button variant="outline">
-            <BarChartIcon className="mr-2 h-4 w-4" />
+            <BarChartIcon sx={{ mr: 1, height: 16, width: 16 }} />
             Reports
           </Button>
           <Button>
-            <AddIcon className="mr-2 h-4 w-4" />
+            <AddIcon sx={{ mr: 1, height: 16, width: 16 }} />
             Add Book
           </Button>
-        </div>
-      </div>
+        </Box>
+      </Box>
 
       {/* Overdue Alert */}
       {(stats?.overdueItems || stats?.overdueBorrowings) && (stats?.overdueItems || stats?.overdueBorrowings || 0) > 0 && (
-        <Card className="border-red-200 bg-red-50">
-          <CardHeader className="pb-2">
-            <CardTitle className="flex items-center gap-2 text-red-800">
-              <ErrorIcon className="h-5 w-5" />
+        <Card className="border-red-200" sx={{ bgcolor: 'error.light' }}>
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1, color: 'error.main' }}>
+              <ErrorIcon sx={{ height: 20, width: 20 }} />
               {stats?.overdueItems || stats?.overdueBorrowings} Overdue Item{(stats?.overdueItems || stats?.overdueBorrowings || 0) > 1 ? "s" : ""}
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <Button size="sm" variant="outline" className="bg-white" onClick={() => setActiveTab("overdue")}>
+            <Button size="sm" variant="outline" sx={{ bgcolor: 'background.paper' }} onClick={() => setActiveTab("overdue")}>
               View Overdue Items
             </Button>
           </CardContent>
@@ -139,21 +140,21 @@ export default function LibrarianDashboard() {
       )}
 
       {/* Stats Grid */}
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+      <Box sx={{ gridTemplateColumns: { lg: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
         {statCards.map((stat) => (
           <Card key={stat.label}>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">{stat.label}</CardTitle>
+            <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+              <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>{stat.label}</CardTitle>
               <stat.icon className={`h-4 w-4 ${stat.color}`} />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
                 {statsLoading ? "..." : (typeof stat.value === 'number' ? stat.value.toLocaleString() : stat.value)}
-              </div>
+              </Box>
             </CardContent>
           </Card>
         ))}
-      </div>
+      </Box>
 
       {/* Main Content */}
       <Tabs value={activeTab} onValueChange={setActiveTab}>
@@ -164,52 +165,50 @@ export default function LibrarianDashboard() {
           <TabsTrigger value="reports">Reports</TabsTrigger>
         </TabsList>
 
-        <TabsContent value="catalog" className="space-y-4">
+        <TabsContent value="catalog" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           <Card>
             <CardHeader>
-              <div className="flex justify-between items-center">
+              <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <div>
-                  <CardTitle className="flex items-center gap-2">
-                    <MenuBookIcon className="h-5 w-5" />
+                  <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                    <MenuBookIcon sx={{ height: 20, width: 20 }} />
                     Book Catalog
                   </CardTitle>
                   <CardDescription>Search and manage library collection</CardDescription>
                 </div>
-                <div className="relative">
-                  <SearchIcon className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
+                <Box sx={{ position: 'relative' }}>
+                  <SearchIcon className="top-2.5" sx={{ position: 'absolute', left: 8, height: 16, width: 16, color: 'text.secondary' }} />
                   <Input
                     placeholder="Search by title, author, ISBN..."
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
-                    className="pl-8 w-80"
+                    sx={{ pl: 4, width: 320 }}
                   />
-                </div>
-              </div>
+                </Box>
+              </Box>
             </CardHeader>
             <CardContent>
               {catalogLoading ? (
                 <p>Loading catalog...</p>
               ) : catalog && catalog.length > 0 ? (
-                <div className="space-y-3">
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
                   {catalog.map((book: LibraryBook) => (
-                    <div
-                      key={book.id}
-                      className="flex items-center justify-between p-4 border rounded-lg hover:bg-muted/50"
-                    >
-                      <div className="flex-1">
-                        <div className="flex items-center gap-2">
-                          <h4 className="font-medium">{book.title}</h4>
-                          {book.category && <Badge variant="outline" className="text-xs">{book.category}</Badge>}
-                        </div>
-                        <p className="text-sm text-muted-foreground">
+                    <Box
+                      key={book.id} className="hover:bg-muted/50" sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 2, border: 1, borderColor: 'divider', borderRadius: '8px' }}>
+                      <Box sx={{ flex: 1 }}>
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                          <Box component="h4" sx={{ fontWeight: 500 }}>{book.title}</Box>
+                          {book.category && <Badge variant="outline" sx={{ fontSize: '0.75rem' }}>{book.category}</Badge>}
+                        </Box>
+                        <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                           {book.author} {book.isbn && `• ISBN: ${book.isbn}`}
-                        </p>
-                      </div>
-                      <div className="flex items-center gap-4">
-                        <div className="text-right">
-                          <p className="font-medium">{book.available_copies} / {book.total_copies}</p>
-                          <p className="text-xs text-muted-foreground">Available</p>
-                        </div>
+                        </Box>
+                      </Box>
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+                        <Box sx={{ textAlign: 'right' }}>
+                          <Box component="p" sx={{ fontWeight: 500 }}>{book.available_copies} / {book.total_copies}</Box>
+                          <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Available</Box>
+                        </Box>
                         <Button
                           size="sm"
                           disabled={book.available_copies === 0}
@@ -217,15 +216,15 @@ export default function LibrarianDashboard() {
                         >
                           Issue
                         </Button>
-                      </div>
-                    </div>
+                      </Box>
+                    </Box>
                   ))}
-                </div>
+                </Box>
               ) : (
-                <div className="text-center py-8 text-muted-foreground">
-                  <MenuBookIcon className="h-12 w-12 mx-auto mb-2 opacity-50" />
+                <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
+                  <MenuBookIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 1, opacity: 0.5 }} />
                   <p>{searchTerm ? `No books found matching "${searchTerm}"` : "No books in catalog"}</p>
-                </div>
+                </Box>
               )}
             </CardContent>
           </Card>
@@ -234,37 +233,35 @@ export default function LibrarianDashboard() {
         <TabsContent value="circulation">
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <AccessTimeIcon className="h-5 w-5" />
+              <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <AccessTimeIcon sx={{ height: 20, width: 20 }} />
                 Recent Loans
               </CardTitle>
               <CardDescription>Active and recently processed loans</CardDescription>
             </CardHeader>
             <CardContent>
               {recentLoans && recentLoans.length > 0 ? (
-                <div className="space-y-3">
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
                   {recentLoans.map((loan: LibraryBorrowing) => (
-                    <div
-                      key={loan.id}
-                      className="flex items-center justify-between p-4 border rounded-lg"
-                    >
+                    <Box
+                      key={loan.id} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 2, border: 1, borderColor: 'divider', borderRadius: '8px' }}>
                       <div>
-                        <p className="font-medium">{loan.book?.title || loan.library_books?.title}</p>
-                        <p className="text-sm text-muted-foreground">
+                        <Box component="p" sx={{ fontWeight: 500 }}>{loan.book?.title || loan.library_books?.title}</Box>
+                        <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                           {loan.student?.first_name} {loan.student?.last_name}
-                        </p>
-                        <p className="text-xs text-muted-foreground">
+                        </Box>
+                        <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                           Issued: {format(new Date(loan.borrowed_at || loan.issued_at), "PP")} • Due: {format(new Date(loan.due_date), "PP")}
-                        </p>
+                        </Box>
                       </div>
-                      <div className="flex items-center gap-2">
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                         {loan.returned_at ? (
                           <Badge variant="secondary">Returned</Badge>
                         ) : new Date(loan.due_date) < new Date() ? (
                           <>
                             <Badge variant="destructive">Overdue</Badge>
                             <Button size="sm" onClick={() => returnBookMutation.mutate(loan.id)}>
-                              <CheckCircleIcon className="h-4 w-4 mr-1" />
+                              <CheckCircleIcon sx={{ height: 16, width: 16, mr: 0.5 }} />
                               Return
                             </Button>
                           </>
@@ -276,15 +273,15 @@ export default function LibrarianDashboard() {
                             </Button>
                           </>
                         )}
-                      </div>
-                    </div>
+                      </Box>
+                    </Box>
                   ))}
-                </div>
+                </Box>
               ) : (
-                <div className="text-center py-8 text-muted-foreground">
-                  <AccessTimeIcon className="h-12 w-12 mx-auto mb-2 opacity-50" />
+                <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
+                  <AccessTimeIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 1, opacity: 0.5 }} />
                   <p>No loan records found</p>
-                </div>
+                </Box>
               )}
             </CardContent>
           </Card>
@@ -293,49 +290,47 @@ export default function LibrarianDashboard() {
         <TabsContent value="overdue">
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <ErrorIcon className="h-5 w-5 text-red-500" />
+              <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <ErrorIcon sx={{ height: 20, width: 20, color: 'error.main' }} />
                 Overdue Items
               </CardTitle>
               <CardDescription>Items past their due date</CardDescription>
             </CardHeader>
             <CardContent>
               {overdueLoans && overdueLoans.length > 0 ? (
-                <div className="space-y-3">
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
                   {overdueLoans.map((loan: LibraryBorrowing) => {
                     const daysOverdue = getOverdueStatus(loan.due_date);
                     return (
-                      <div
-                        key={loan.id}
-                        className="flex items-center justify-between p-4 border border-red-200 rounded-lg bg-red-50"
-                      >
+                      <Box
+                        key={loan.id} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 2, border: 1, borderColor: 'red.200', borderRadius: '8px', bgcolor: 'red.50' }}>
                         <div>
-                          <p className="font-medium">{loan.book?.title || loan.library_books?.title}</p>
-                          <p className="text-sm text-muted-foreground">
+                          <Box component="p" sx={{ fontWeight: 500 }}>{loan.book?.title || loan.library_books?.title}</Box>
+                          <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                             {loan.student?.first_name} {loan.student?.last_name}
-                          </p>
-                          <p className="text-xs text-red-600 font-medium">
+                          </Box>
+                          <Box component="p" sx={{ fontSize: '0.75rem', color: 'error.main', fontWeight: 500 }}>
                             {daysOverdue} day{daysOverdue !== 1 ? "s" : ""} overdue
-                          </p>
+                          </Box>
                         </div>
-                        <div className="flex items-center gap-2">
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                           <Button size="sm" variant="outline">
                             Send Reminder
                           </Button>
                           <Button size="sm" onClick={() => returnBookMutation.mutate(loan.id)}>
                             Mark Returned
                           </Button>
-                        </div>
-                      </div>
+                        </Box>
+                      </Box>
                     );
                   })}
-                </div>
+                </Box>
               ) : (
-                <div className="text-center py-8 text-muted-foreground">
-                  <CheckCircleIcon className="h-12 w-12 mx-auto mb-2 text-green-500" />
-                  <p className="font-medium">No overdue items</p>
-                  <p className="text-sm">All borrowed items are within their due dates</p>
-                </div>
+                <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
+                  <CheckCircleIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 1, color: 'success.main' }} />
+                  <Box component="p" sx={{ fontWeight: 500 }}>No overdue items</Box>
+                  <Box component="p" sx={{ fontSize: '0.875rem' }}>All borrowed items are within their due dates</Box>
+                </Box>
               )}
             </CardContent>
           </Card>
@@ -348,20 +343,20 @@ export default function LibrarianDashboard() {
               <CardDescription>Generate usage and inventory reports</CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="grid gap-4 md:grid-cols-3">
-                <Button variant="outline" className="h-20 flex-col">
-                  <BarChartIcon className="h-6 w-6 mb-2" />
+              <Box sx={{ gridTemplateColumns: { md: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 2 }}>
+                <Button variant="outline" sx={{ height: 80, flexDirection: 'column' }}>
+                  <BarChartIcon sx={{ height: 24, width: 24, mb: 1 }} />
                   Circulation Report
                 </Button>
-                <Button variant="outline" className="h-20 flex-col">
-                  <MenuBookIcon className="h-6 w-6 mb-2" />
+                <Button variant="outline" sx={{ height: 80, flexDirection: 'column' }}>
+                  <MenuBookIcon sx={{ height: 24, width: 24, mb: 1 }} />
                   Inventory Report
                 </Button>
-                <Button variant="outline" className="h-20 flex-col">
-                  <PeopleIcon className="h-6 w-6 mb-2" />
+                <Button variant="outline" sx={{ height: 80, flexDirection: 'column' }}>
+                  <PeopleIcon sx={{ height: 24, width: 24, mb: 1 }} />
                   Borrower Activity
                 </Button>
-              </div>
+              </Box>
             </CardContent>
           </Card>
         </TabsContent>
@@ -376,23 +371,23 @@ export default function LibrarianDashboard() {
               {selectedBook?.title} by {selectedBook?.author}
             </DialogDescription>
           </DialogHeader>
-          <div className="space-y-4">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             <div>
-              <label className="text-sm font-medium">Student ID / Admission Number</label>
+              <label sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Student ID / Admission Number</label>
               <Input
                 value={borrowerInfo.studentId}
                 onChange={(e) => setBorrowerInfo({ ...borrowerInfo, studentId: e.target.value })}
                 placeholder="Enter student ID"
-                className="mt-1"
+                sx={{ mt: 0.5 }}
               />
             </div>
             <div>
-              <label className="text-sm font-medium">Loan Period</label>
+              <label sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Loan Period</label>
               <Select
                 value={borrowerInfo.dueInDays}
                 onValueChange={(value) => setBorrowerInfo({ ...borrowerInfo, dueInDays: value })}
               >
-                <SelectTrigger className="mt-1">
+                <SelectTrigger sx={{ mt: 0.5 }}>
                   <SelectValue placeholder="Select loan period" />
                 </SelectTrigger>
                 <SelectContent>
@@ -403,11 +398,11 @@ export default function LibrarianDashboard() {
                 </SelectContent>
               </Select>
             </div>
-            <div className="text-sm text-muted-foreground">
-              <CalendarTodayIcon className="inline h-4 w-4 mr-1" />
+            <Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
+              <CalendarTodayIcon sx={{ display: 'inline', height: 16, width: 16, mr: 0.5 }} />
               Due date: {format(addDays(new Date(), parseInt(borrowerInfo.dueInDays)), "PPP")}
-            </div>
-          </div>
+            </Box>
+          </Box>
           <DialogFooter>
             <Button variant="outline" onClick={() => setIsIssueDialogOpen(false)}>
               Cancel
@@ -421,6 +416,6 @@ export default function LibrarianDashboard() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </Box>
   );
 }

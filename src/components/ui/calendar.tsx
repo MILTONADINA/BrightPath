@@ -2,52 +2,170 @@ import * as React from "react";
 import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
 import ChevronRightIcon from "@mui/icons-material/ChevronRight";
 import { DayPicker } from "react-day-picker";
-
-import { cn } from "@/lib/utils";
-import { buttonVariants } from "@/components/ui/button-variants";
+import { Box } from "@mui/material";
 
 export type CalendarProps = React.ComponentProps<typeof DayPicker>;
 
 function Calendar({ className, classNames, showOutsideDays = true, ...props }: CalendarProps) {
   return (
-    <DayPicker
-      showOutsideDays={showOutsideDays}
-      className={cn("p-3 sm:p-3 pointer-events-auto", className)}
-      classNames={{
-        months: "flex flex-col sm:flex-row space-y-4 sm:space-x-4 sm:space-y-0",
-        month: "space-y-3 sm:space-y-4",
-        caption: "flex justify-center pt-1 relative items-center",
-        caption_label: "text-base sm:text-sm font-medium",
-        nav: "space-x-1 flex items-center",
-        nav_button: cn(
-          buttonVariants({ variant: "outline" }),
-          "h-9 w-9 sm:h-7 sm:w-7 bg-transparent p-0 opacity-50 hover:opacity-100 touch-manipulation",
-        ),
-        nav_button_previous: "absolute left-1",
-        nav_button_next: "absolute right-1",
-        table: "w-full border-collapse space-y-1",
-        head_row: "flex",
-        head_cell: "text-muted-foreground rounded-md w-10 sm:w-9 font-normal text-sm sm:text-[0.8rem]",
-        row: "flex w-full mt-2",
-        cell: "h-10 w-10 sm:h-9 sm:w-9 text-center text-sm p-0 relative [&:has([aria-selected].day-range-end)]:rounded-r-md [&:has([aria-selected].day-outside)]:bg-accent/50 [&:has([aria-selected])]:bg-accent first:[&:has([aria-selected])]:rounded-l-md last:[&:has([aria-selected])]:rounded-r-md focus-within:relative focus-within:z-20",
-        day: cn(buttonVariants({ variant: "ghost" }), "h-10 w-10 sm:h-9 sm:w-9 p-0 font-normal aria-selected:opacity-100 text-base sm:text-sm touch-manipulation"),
-        day_range_end: "day-range-end",
-        day_selected:
-          "bg-primary text-primary-foreground hover:bg-primary hover:text-primary-foreground focus:bg-primary focus:text-primary-foreground",
-        day_today: "bg-accent text-accent-foreground font-semibold",
-        day_outside:
-          "day-outside text-muted-foreground opacity-50 aria-selected:bg-accent/50 aria-selected:text-muted-foreground aria-selected:opacity-30",
-        day_disabled: "text-muted-foreground opacity-50",
-        day_range_middle: "aria-selected:bg-accent aria-selected:text-accent-foreground",
-        day_hidden: "invisible",
-        ...classNames,
+    <Box
+      className={className}
+      sx={{
+        p: { xs: 1.5, sm: 1.5 },
+        pointerEvents: "auto",
+        "& .rdp": {
+          // Months container
+          "& .rdp-months": {
+            display: "flex",
+            flexDirection: { xs: "column", sm: "row" },
+            gap: { xs: 2, sm: 0 },
+            "& > :not(:first-of-type)": {
+              ml: { sm: 2 },
+            },
+          },
+          // Individual month
+          "& .rdp-month": {
+            display: "flex",
+            flexDirection: "column",
+            gap: { xs: 1.5, sm: 2 },
+          },
+          // Caption / header
+          "& .rdp-caption": {
+            display: "flex",
+            justifyContent: "center",
+            pt: 0.5,
+            position: "relative",
+            alignItems: "center",
+          },
+          "& .rdp-caption_label": {
+            fontSize: { xs: "1rem", sm: "0.875rem" },
+            fontWeight: 500,
+          },
+          // Nav buttons
+          "& .rdp-nav": {
+            display: "flex",
+            alignItems: "center",
+            gap: 0.5,
+          },
+          "& .rdp-nav_button": {
+            height: { xs: 36, sm: 28 },
+            width: { xs: 36, sm: 28 },
+            background: "transparent",
+            border: "1px solid",
+            borderColor: "divider",
+            borderRadius: 1,
+            p: 0,
+            opacity: 0.5,
+            cursor: "pointer",
+            display: "inline-flex",
+            alignItems: "center",
+            justifyContent: "center",
+            "&:hover": { opacity: 1 },
+          },
+          "& .rdp-nav_button_previous": {
+            position: "absolute",
+            left: 4,
+          },
+          "& .rdp-nav_button_next": {
+            position: "absolute",
+            right: 4,
+          },
+          // Table
+          "& .rdp-table": {
+            width: "100%",
+            borderCollapse: "collapse",
+          },
+          "& .rdp-head_row": {
+            display: "flex",
+          },
+          "& .rdp-head_cell": {
+            color: "text.secondary",
+            borderRadius: 1,
+            width: { xs: 40, sm: 36 },
+            fontWeight: 400,
+            fontSize: { xs: "0.875rem", sm: "0.8rem" },
+            textAlign: "center",
+          },
+          "& .rdp-row": {
+            display: "flex",
+            width: "100%",
+            mt: 1,
+          },
+          "& .rdp-cell": {
+            height: { xs: 40, sm: 36 },
+            width: { xs: 40, sm: 36 },
+            textAlign: "center",
+            fontSize: "0.875rem",
+            p: 0,
+            position: "relative",
+            "&:focus-within": {
+              position: "relative",
+              zIndex: 20,
+            },
+          },
+          // Day buttons
+          "& .rdp-day": {
+            height: { xs: 40, sm: 36 },
+            width: { xs: 40, sm: 36 },
+            p: 0,
+            fontWeight: 400,
+            border: "none",
+            background: "transparent",
+            borderRadius: 1,
+            cursor: "pointer",
+            "&:hover": {
+              bgcolor: "action.hover",
+            },
+            '&[aria-selected="true"]': {
+              opacity: 1,
+            },
+          },
+          "& .rdp-day_selected": {
+            bgcolor: "primary.main",
+            color: "primary.contrastText",
+            "&:hover": {
+              bgcolor: "primary.dark",
+            },
+            "&:focus": {
+              bgcolor: "primary.main",
+            },
+          },
+          "& .rdp-day_today": {
+            bgcolor: "action.selected",
+            fontWeight: 600,
+          },
+          "& .rdp-day_outside": {
+            color: "text.disabled",
+            opacity: 0.5,
+            '&[aria-selected="true"]': {
+              opacity: 0.3,
+            },
+          },
+          "& .rdp-day_disabled": {
+            color: "text.disabled",
+            opacity: 0.5,
+          },
+          "& .rdp-day_hidden": {
+            visibility: "hidden",
+          },
+          "& .rdp-day_range_middle": {
+            '&[aria-selected="true"]': {
+              bgcolor: "action.selected",
+            },
+          },
+        },
       }}
-      components={{
-        IconLeft: () => <ChevronLeftIcon className="h-5 w-5 sm:h-4 sm:w-4" />,
-        IconRight: () => <ChevronRightIcon className="h-5 w-5 sm:h-4 sm:w-4" />,
-      }}
-      {...props}
-    />
+    >
+      <DayPicker
+        showOutsideDays={showOutsideDays}
+        classNames={classNames}
+        components={{
+          IconLeft: () => <ChevronLeftIcon sx={{ height: { xs: 20, sm: 16 }, width: { xs: 20, sm: 16 } }} />,
+          IconRight: () => <ChevronRightIcon sx={{ height: { xs: 20, sm: 16 }, width: { xs: 20, sm: 16 } }} />,
+        }}
+        {...props}
+      />
+    </Box>
   );
 }
 Calendar.displayName = "Calendar";

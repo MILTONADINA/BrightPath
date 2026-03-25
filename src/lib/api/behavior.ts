@@ -192,34 +192,4 @@ export async function getStudentBehaviorSummary(studentId: string) {
   return data;
 }
 
-// ============================================
-// Legacy Adapter Functions
-// ============================================
-// These functions maintain compatibility with older frontend components 
-// that query the 'behavior_records' table directly.
-// TODO: Migrate database schema to unify 'behavior_records' and 'behavior_incidents'
-// Legacy Adapter Functions were migrated to backend-first architecture
-
-export interface LegacyBehaviorRecord {
-  id: string;
-  type: string;
-  category: string;
-  description: string;
-  points: number;
-  incident_date: string;
-  created_at: string;
-  student: {
-    first_name: string;
-    last_name: string;
-    admission_number: string;
-  };
-  reporter: {
-    first_name: string;
-    last_name: string;
-  };
-}
-
-export async function fetchLegacyBehaviorRecords(_tenantId?: string): Promise<LegacyBehaviorRecord[]> {
-  const { data } = await backendApi.get<LegacyBehaviorRecord[]>('/disciplinary/legacy-records');
-  return data;
-}
+// TODO: Legacy Behavior adapter removed. The frontend is fully migrated to use BehaviorIncidents natively.

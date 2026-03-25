@@ -12,15 +12,16 @@ import { useCountryPresets } from "@/hooks/useCountryPresets";
 import { PageHeader } from "@/components/shared/PageHeader";
 import CircularProgress from "@mui/material/CircularProgress";
 import { ErrorState } from "@/components/shared/ErrorState";
+import Box from "@mui/material/Box";
 
 const CountryPresets = () => {
   const { data: presets, isLoading, error } = useCountryPresets();
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center min-h-[400px]">
-        <CircularProgress className="h-8 w-8 animate-spin text-primary" />
-      </div>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}>
+        <CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} />
+      </Box>
     );
   }
 
@@ -37,35 +38,35 @@ const CountryPresets = () => {
   const countryPresets = presets || [];
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader 
         title="Country Presets & System Settings" 
         description="Manage currencies, grading scales, locale packs, and compliance toggles" 
       />
 
-      <div className="flex justify-end">
+      <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
         <Button>
-          <AddIcon className="mr-2 h-4 w-4" />
+          <AddIcon sx={{ mr: 1, height: 16, width: 16 }} />
           Add Preset
         </Button>
-      </div>
+      </Box>
 
       {countryPresets.length === 0 ? (
         <Card>
-          <CardContent className="text-center py-12 text-muted-foreground">
-            <PublicIcon className="h-12 w-12 mx-auto mb-4 opacity-20" />
+          <CardContent sx={{ textAlign: 'center', py: 6, color: 'text.secondary' }}>
+            <PublicIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.2 }} />
             <p>No country presets configured</p>
           </CardContent>
         </Card>
       ) : (
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+        <Box sx={{ gridTemplateColumns: { lg: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 2 }}>
           {countryPresets.map((preset) => (
             <Card key={preset.id}>
               <CardHeader>
-                <div className="flex items-center justify-between">
+                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                   <div>
-                    <CardTitle className="flex items-center gap-2">
-                      <PublicIcon className="h-5 w-5" />
+                    <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                      <PublicIcon sx={{ height: 20, width: 20 }} />
                       {preset.country_name}
                     </CardTitle>
                     <CardDescription>
@@ -73,36 +74,36 @@ const CountryPresets = () => {
                     </CardDescription>
                   </div>
                   <Button size="sm" variant="outline">
-                    <EditIcon className="mr-2 h-4 w-4" />
+                    <EditIcon sx={{ mr: 1, height: 16, width: 16 }} />
                     Edit
                   </Button>
-                </div>
+                </Box>
               </CardHeader>
               <CardContent>
-                <div className="space-y-3 text-sm">
-                  <div className="flex justify-between">
-                    <span className="text-muted-foreground">Currency</span>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5, fontSize: '0.875rem' }}>
+                  <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
+                    <Box component="span" sx={{ color: 'text.secondary' }}>Currency</Box>
                     <Badge variant="outline">{preset.currency}</Badge>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-muted-foreground">Language</span>
+                  </Box>
+                  <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
+                    <Box component="span" sx={{ color: 'text.secondary' }}>Language</Box>
                     <Badge variant="outline">{preset.language?.toUpperCase()}</Badge>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-muted-foreground">Timezone</span>
-                    <span className="font-medium text-xs">{preset.timezone}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-muted-foreground">Date Format</span>
-                    <span className="font-medium">{preset.date_format}</span>
-                  </div>
-                </div>
+                  </Box>
+                  <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
+                    <Box component="span" sx={{ color: 'text.secondary' }}>Timezone</Box>
+                    <Box component="span" sx={{ fontWeight: 500, fontSize: '0.75rem' }}>{preset.timezone}</Box>
+                  </Box>
+                  <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
+                    <Box component="span" sx={{ color: 'text.secondary' }}>Date Format</Box>
+                    <Box component="span" sx={{ fontWeight: 500 }}>{preset.date_format}</Box>
+                  </Box>
+                </Box>
               </CardContent>
             </Card>
           ))}
-        </div>
+        </Box>
       )}
-    </div>
+    </Box>
   );
 };
 

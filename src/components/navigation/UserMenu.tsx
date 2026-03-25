@@ -15,6 +15,7 @@ import {
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { RoleSwitcher } from "@/components/shared/RoleSwitcher";
+import { Box } from "@mui/material";
 
 export function UserMenu() {
   const { user, profile, signOut } = useAuth();
@@ -36,55 +37,55 @@ export function UserMenu() {
   };
 
   return (
-    <div className="flex items-center gap-4">
+    <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
       <RoleSwitcher />
       
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="ghost" className="relative h-10 w-10 rounded-full">
+          <Button variant="ghost" sx={{ position: 'relative', height: 40, width: 40, borderRadius: '50%' }}>
             <Avatar>
               <AvatarFallback>{getInitials(profile?.full_name)}</AvatarFallback>
             </Avatar>
           </Button>
         </DropdownMenuTrigger>
         
-        <DropdownMenuContent className="w-56" align="end">
+        <DropdownMenuContent sx={{ width: 224 }} align="end">
           <DropdownMenuLabel>
-            <div className="flex flex-col space-y-1">
-              <p className="text-sm font-medium leading-none">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
+              <Box component="p" sx={{ fontSize: '0.875rem', fontWeight: 500, lineHeight: 1 }}>
                 {profile?.full_name || "User"}
-              </p>
-              <p className="text-xs leading-none text-muted-foreground">
+              </Box>
+              <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', lineHeight: 1 }}>
                 {user?.email}
-              </p>
-            </div>
+              </Box>
+            </Box>
           </DropdownMenuLabel>
           
           <DropdownMenuSeparator />
           
           <DropdownMenuItem onClick={() => navigate("/profile")}>
-            <PersonIcon className="mr-2 h-4 w-4" />
+            <PersonIcon sx={{ mr: 1, height: 16, width: 16 }} />
             <span>Profile</span>
           </DropdownMenuItem>
           
           <DropdownMenuItem onClick={() => navigate("/settings")}>
-            <SettingsIcon className="mr-2 h-4 w-4" />
+            <SettingsIcon sx={{ mr: 1, height: 16, width: 16 }} />
             <span>Settings</span>
           </DropdownMenuItem>
           
           <DropdownMenuItem onClick={() => navigate("/security")}>
-            <SecurityIcon className="mr-2 h-4 w-4" />
+            <SecurityIcon sx={{ mr: 1, height: 16, width: 16 }} />
             <span>Security</span>
           </DropdownMenuItem>
           
           <DropdownMenuSeparator />
           
           <DropdownMenuItem onClick={handleSignOut}>
-            <LogoutIcon className="mr-2 h-4 w-4" />
+            <LogoutIcon sx={{ mr: 1, height: 16, width: 16 }} />
             <span>Log out</span>
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
-    </div>
+    </Box>
   );
 }

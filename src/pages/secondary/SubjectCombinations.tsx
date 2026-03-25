@@ -20,6 +20,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { toast } from 'sonner';
 import { fetchSubjectCombinations } from '@/lib/api/institution';
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 const SubjectCombinations: React.FC = () => {
   const { profile, error: authError } = useAuth();
@@ -118,84 +119,84 @@ const SubjectCombinations: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between">
+      <Box sx={{ flexDirection: { md: 'row' }, alignItems: { md: 'center' }, justifyContent: { md: 'space-between' } ,  display: 'flex', flexDirection: 'column' }}>
         <div>
-          <h1 className="text-3xl font-bold tracking-tight flex items-center gap-2">
-            <LayersIcon className="h-8 w-8 text-indigo-500" />
+          <Box component="h1" className="tracking-tight" sx={{ fontSize: '1.875rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 1 }}>
+            <LayersIcon sx={{ height: 32, width: 32, color: 'primary.main' }} />
             Subject Combinations
-          </h1>
-          <p className="text-muted-foreground">
+          </Box>
+          <Box component="p" sx={{ color: 'text.secondary' }}>
             Manage KCSE subject combinations and student assignments
-          </p>
+          </Box>
         </div>
         <Button onClick={() => setIsCreateDialogOpen(true)}>
-          <AddIcon className="mr-2 h-4 w-4" />
+          <AddIcon sx={{ mr: 1, height: 16, width: 16 }} />
           New Combination
         </Button>
-      </div>
+      </Box>
 
       {/* Stats */}
-      <div className="grid gap-4 md:grid-cols-5">
+      <Box sx={{ gridTemplateColumns: { md: 'repeat(5, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium">Total Combinations</CardTitle>
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Combinations</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{stats.total}</div>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{stats.total}</Box>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium">Sciences</CardTitle>
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Sciences</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-blue-600">{stats.science}</div>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'blue.600' }}>{stats.science}</Box>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium">Arts</CardTitle>
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Arts</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-purple-600">{stats.arts}</div>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'purple.600' }}>{stats.arts}</Box>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium">Commerce</CardTitle>
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Commerce</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-green-600">{stats.commerce}</div>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>{stats.commerce}</Box>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium">Total Students</CardTitle>
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Students</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{stats.totalStudents}</div>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{stats.totalStudents}</Box>
           </CardContent>
         </Card>
-      </div>
+      </Box>
 
       {/* Filters */}
       <Card>
-        <CardContent className="pt-6">
-          <div className="flex flex-col md:flex-row gap-4">
-            <div className="flex-1 relative">
-              <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+        <CardContent sx={{ pt: 3 }}>
+          <Box sx={{ flexDirection: { md: 'row' } ,  display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <Box sx={{ flex: 1, position: 'relative' }}>
+              <SearchIcon className="top-1/2 -translate-y-1/2" sx={{ position: 'absolute', left: 12, height: 16, width: 16, color: 'text.secondary' }} />
               <Input
                 placeholder="Search combinations..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="pl-10"
+                sx={{ pl: 5 }}
               />
-            </div>
+            </Box>
             <Select value={selectedStream} onValueChange={setSelectedStream}>
-              <SelectTrigger className="w-[200px]">
-                <FilterListIcon className="h-4 w-4 mr-2" />
+              <SelectTrigger sx={{ width: '200px' }}>
+                <FilterListIcon sx={{ height: 16, width: 16, mr: 1 }} />
                 <SelectValue placeholder="All Streams" />
               </SelectTrigger>
               <SelectContent>
@@ -206,93 +207,93 @@ const SubjectCombinations: React.FC = () => {
                 ))}
               </SelectContent>
             </Select>
-          </div>
+          </Box>
         </CardContent>
       </Card>
 
       {/* Combinations Grid */}
       {isLoading ? (
-        <div className="flex items-center justify-center py-12">
-          <div className="text-center">
-            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-4"></div>
-            <p className="text-muted-foreground">Loading combinations...</p>
-          </div>
-        </div>
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', py: 6 }}>
+          <Box sx={{ textAlign: 'center' }}>
+            <Box className="border-b-2" sx={{  animation: 'spin 1s linear infinite' ,  borderRadius: '9999px', height: '32px', width: '32px', borderColor: 'primary.main', mx: 'auto', mb: 2  }}></Box>
+            <Box component="p" sx={{ color: 'text.secondary' }}>Loading combinations...</Box>
+          </Box>
+        </Box>
       ) : filteredCombinations.length === 0 ? (
-        <Card className="col-span-full">
-          <CardContent className="py-12 text-center">
-            <LayersIcon className="h-12 w-12 mx-auto mb-4 opacity-20" />
-            <p className="text-muted-foreground mb-4">No subject combinations found</p>
+        <Card sx={{ gridColumn: '1 / -1' }}>
+          <CardContent sx={{ py: 6, textAlign: 'center' }}>
+            <LayersIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.2 }} />
+            <Box component="p" sx={{ color: 'text.secondary', mb: 2 }}>No subject combinations found</Box>
             <Button onClick={() => setIsCreateDialogOpen(true)}>
-              <AddIcon className="mr-2 h-4 w-4" />
+              <AddIcon sx={{ mr: 1, height: 16, width: 16 }} />
               Create First Combination
             </Button>
           </CardContent>
         </Card>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <Box sx={{ gridTemplateColumns: { lg: 'repeat(3, 1fr)' } ,  display: 'grid', gridTemplateColumns: 'repeat(1, minmax(0, 1fr))', gap: 2 }}>
           {filteredCombinations.map((combo) => (
-            <Card key={combo.id || combo.code} className="overflow-hidden">
+            <Card key={combo.id || combo.code} sx={{ overflow: 'hidden' }}>
               <div className={`${getStreamColor(combo.stream as string)} p-3 text-white`}>
-                <div className="flex items-center justify-between">
-                  <h3 className="font-bold">{combo.name}</h3>
-                  <Badge variant="secondary" className="bg-white/20 text-white">
+                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                  <Box component="h3" sx={{ fontWeight: 700 }}>{combo.name}</Box>
+                  <Badge variant="secondary" className="bg-white/20" sx={{ color: 'common.white' }}>
                     {combo.code}
                   </Badge>
-                </div>
+                </Box>
               </div>
-              <CardContent className="pt-4">
-                <div className="space-y-3">
+              <CardContent sx={{ pt: 2 }}>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
                   {combo.compulsory_subjects && (
                     <div>
-                      <p className="text-sm font-medium text-muted-foreground mb-1">Compulsory Subjects</p>
-                      <div className="flex flex-wrap gap-1">
+                      <Box component="p" sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary', mb: 0.5 }}>Compulsory Subjects</Box>
+                      <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
                         {(Array.isArray(combo.compulsory_subjects) ? combo.compulsory_subjects : []).map((subject: string) => (
-                          <Badge key={subject} variant="outline" className="text-xs">{subject}</Badge>
+                          <Badge key={subject} variant="outline" sx={{ fontSize: '0.75rem' }}>{subject}</Badge>
                         ))}
-                      </div>
+                      </Box>
                     </div>
                   )}
                   {combo.elective_subjects && (
                     <div>
-                      <p className="text-sm font-medium text-muted-foreground mb-1">Elective Subjects</p>
-                      <div className="flex flex-wrap gap-1">
+                      <Box component="p" sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary', mb: 0.5 }}>Elective Subjects</Box>
+                      <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
                         {(Array.isArray(combo.elective_subjects) ? combo.elective_subjects : []).map((subject: string) => (
-                          <Badge key={subject} variant="secondary" className="text-xs">{subject}</Badge>
+                          <Badge key={subject} variant="secondary" sx={{ fontSize: '0.75rem' }}>{subject}</Badge>
                         ))}
-                      </div>
+                      </Box>
                     </div>
                   )}
-                  <div className="pt-3 border-t flex items-center justify-between">
-                    <div className="flex items-center gap-1 text-sm text-muted-foreground">
-                      <PeopleIcon className="h-4 w-4" />
+                  <Box sx={{ pt: 1.5, borderTop: 1, borderColor: 'divider', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, fontSize: '0.875rem', color: 'text.secondary' }}>
+                      <PeopleIcon sx={{ height: 16, width: 16 }} />
                       {combo.student_count || 0} students
-                    </div>
+                    </Box>
                     <Button variant="ghost" size="sm">View Students</Button>
-                  </div>
-                </div>
+                  </Box>
+                </Box>
               </CardContent>
             </Card>
           ))}
-        </div>
+        </Box>
       )}
 
 
       {/* Create Dialog */}
       <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
-        <DialogContent className="max-w-lg">
+        <DialogContent sx={{ maxWidth: 'lg' }}>
           <DialogHeader>
             <DialogTitle>Create Subject Combination</DialogTitle>
             <DialogDescription>
               Define a new subject combination for KCSE
             </DialogDescription>
           </DialogHeader>
-          <div className="space-y-4">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             <div>
               <Label>Combination Name</Label>
               <Input placeholder="e.g., Pure Sciences" />
             </div>
-            <div className="grid grid-cols-2 gap-4">
+            <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
               <div>
                 <Label>Code</Label>
                 <Input placeholder="e.g., SCI-1" />
@@ -312,12 +313,12 @@ const SubjectCombinations: React.FC = () => {
                   </SelectContent>
                 </Select>
               </div>
-            </div>
+            </Box>
             <div>
               <Label>Elective Subjects (comma separated)</Label>
               <Input placeholder="Physics, Chemistry, Biology" />
             </div>
-          </div>
+          </Box>
           <DialogFooter>
             <Button variant="outline" onClick={() => setIsCreateDialogOpen(false)}>
               Cancel
@@ -326,7 +327,7 @@ const SubjectCombinations: React.FC = () => {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </Box>
   );
 };
 

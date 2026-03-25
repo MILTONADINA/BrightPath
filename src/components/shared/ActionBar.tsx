@@ -4,7 +4,7 @@
  */
 
 import { ReactNode } from "react";
-import { cn } from "@/lib/utils";
+import Box from "@mui/material/Box";
 
 interface ActionBarProps {
   children: ReactNode;
@@ -14,16 +14,28 @@ interface ActionBarProps {
 
 export function ActionBar({ children, className, sticky = true }: ActionBarProps) {
   return (
-    <div
-      className={cn(
-        "flex items-center justify-between gap-3 sm:gap-4 p-4 sm:p-5 border-t bg-background/95 backdrop-blur-sm",
-        sticky && "sticky bottom-0 z-40 md:relative md:border-t-0 md:bg-transparent",
-        "md:pb-0", // Remove bottom padding on desktop
-        className
-      )}
+    <Box
+      sx={{
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        gap: { xs: 1.5, sm: 2 },
+        p: { xs: 2, sm: 2.5 },
+        borderTop: { xs: 1, md: 0 },
+        borderColor: 'divider',
+        bgcolor: { xs: 'background.default', md: 'transparent' },
+        backdropFilter: 'blur(4px)',
+        ...(sticky && {
+          position: { xs: 'sticky', md: 'relative' },
+          bottom: 0,
+          zIndex: 40,
+        }),
+        pb: { md: 0 },
+      }}
+      className={className}
     >
       {children}
-    </div>
+    </Box>
   );
 }
 

@@ -16,6 +16,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { CreateExamScheduleDialog } from "./ExamScheduleDialog";
+import { Box } from "@mui/material";
 
 export function ExamSchedulingTab() {
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
@@ -76,91 +77,91 @@ export function ExamSchedulingTab() {
   const getStatusIcon = (status: string) => {
     switch (status) {
       case "scheduled":
-        return <CheckCircleIcon className="h-4 w-4 text-success" />;
+        return <CheckCircleIcon sx={{ height: 16, width: 16, color: 'success.main' }} />;
       case "conflict":
-        return <WarningIcon className="h-4 w-4 text-destructive" />;
+        return <WarningIcon sx={{ height: 16, width: 16, color: 'error.main' }} />;
       default:
         return null;
     }
   };
 
   return (
-    <div className="space-y-6 sm:space-y-5 md:space-y-4">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 sm:gap-3">
+    <Box sx={{ display: { md: 'flex' }, flexDirection: { md: 'column' }, gap: { md: 2 } }}>
+      <Box sx={{ display: 'flex', flexDirection: { sm: 'row' }, alignItems: { sm: 'center' }, justifyContent: { sm: 'space-between' }, gap: { sm: 1.5 } }}>
         <div>
-          <h2 className="text-2xl sm:text-xl md:text-lg font-bold">Exam Scheduling</h2>
-          <p className="text-muted-foreground text-base sm:text-sm md:text-xs">
+          <Box component="h2" sx={{ fontSize: { md: '1.125rem' }, fontWeight: 700 }}>Exam Scheduling</Box>
+          <Box component="p" sx={{ color: 'text.secondary', fontSize: { md: '0.75rem' } }}>
             Schedule and manage examination timetables
-          </p>
+          </Box>
         </div>
-        <Button onClick={() => setCreateDialogOpen(true)} className="w-full sm:w-auto min-h-[48px] sm:min-h-[40px] touch-manipulation">
-          <AddIcon className="h-4 w-4 sm:h-3 sm:w-3 mr-2" />
+        <Button onClick={() => setCreateDialogOpen(true)} sx={{ width: { sm: 'auto' }, minHeight: { sm: '40px' } }}>
+          <AddIcon sx={{ height: { sm: 12 }, width: { sm: 12 }, mr: 1 }} />
           Schedule Exam
         </Button>
-      </div>
+      </Box>
 
       {/* Stats Cards */}
-      <div className="grid gap-4 sm:gap-3 grid-cols-2 md:grid-cols-4">
+      <Box sx={{ display: 'grid', gap: { sm: 1.5 }, gridTemplateColumns: { md: 'repeat(4, 1fr)' } }}>
         <Card>
-          <CardContent className="pt-6 sm:pt-5 md:pt-4">
-            <div className="flex items-center justify-between gap-2">
+          <CardContent sx={{ pt: { md: 2 } }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
               <div>
-                <p className="text-sm sm:text-xs md:text-[10px] text-muted-foreground">Total Exams</p>
-                <p className="text-2xl sm:text-xl md:text-lg font-bold mt-1">{scheduledExams.length}</p>
+                <Box component="p" sx={{ fontSize: { sm: '0.75rem', md: '0.625rem' }, color: 'text.secondary' }}>Total Exams</Box>
+                <Box component="p" sx={{ fontSize: { md: '1.125rem' }, fontWeight: 700, mt: 0.5 }}>{scheduledExams.length}</Box>
               </div>
-              <CalendarTodayIcon className="h-8 w-8 sm:h-6 sm:w-6 md:h-5 md:w-5 text-primary shrink-0" />
-            </div>
+              <CalendarTodayIcon sx={{ height: { md: 20 }, width: { md: 20 }, color: 'primary.main', flexShrink: 0 }} />
+            </Box>
           </CardContent>
         </Card>
 
         <Card>
-          <CardContent className="pt-6 sm:pt-5 md:pt-4">
-            <div className="flex items-center justify-between gap-2">
+          <CardContent sx={{ pt: { md: 2 } }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
               <div>
-                <p className="text-sm sm:text-xs md:text-[10px] text-muted-foreground">Scheduled</p>
-                <p className="text-2xl sm:text-xl md:text-lg font-bold text-success mt-1">
+                <Box component="p" sx={{ fontSize: { sm: '0.75rem', md: '0.625rem' }, color: 'text.secondary' }}>Scheduled</Box>
+                <Box component="p" sx={{ fontSize: { md: '1.125rem' }, fontWeight: 700, color: 'success.main', mt: 0.5 }}>
                   {scheduledExams.filter((e) => e.status === "scheduled").length}
-                </p>
+                </Box>
               </div>
-              <CheckCircleIcon className="h-8 w-8 sm:h-6 sm:w-6 md:h-5 md:w-5 text-success shrink-0" />
-            </div>
+              <CheckCircleIcon sx={{ height: { md: 20 }, width: { md: 20 }, color: 'success.main', flexShrink: 0 }} />
+            </Box>
           </CardContent>
         </Card>
 
         <Card>
-          <CardContent className="pt-6 sm:pt-5 md:pt-4">
-            <div className="flex items-center justify-between gap-2">
+          <CardContent sx={{ pt: { md: 2 } }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
               <div>
-                <p className="text-sm sm:text-xs md:text-[10px] text-muted-foreground">Conflicts</p>
-                <p className="text-2xl sm:text-xl md:text-lg font-bold text-destructive mt-1">
+                <Box component="p" sx={{ fontSize: { sm: '0.75rem', md: '0.625rem' }, color: 'text.secondary' }}>Conflicts</Box>
+                <Box component="p" sx={{ fontSize: { md: '1.125rem' }, fontWeight: 700, color: 'error.main', mt: 0.5 }}>
                   {scheduledExams.filter((e) => e.status === "conflict").length}
-                </p>
+                </Box>
               </div>
-              <WarningIcon className="h-8 w-8 sm:h-6 sm:w-6 md:h-5 md:w-5 text-destructive shrink-0" />
-            </div>
+              <WarningIcon sx={{ height: { md: 20 }, width: { md: 20 }, color: 'error.main', flexShrink: 0 }} />
+            </Box>
           </CardContent>
         </Card>
 
         <Card>
-          <CardContent className="pt-6 sm:pt-5 md:pt-4">
-            <div className="flex items-center justify-between gap-2">
+          <CardContent sx={{ pt: { md: 2 } }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
               <div>
-                <p className="text-sm sm:text-xs md:text-[10px] text-muted-foreground">Total Hours</p>
-                <p className="text-2xl sm:text-xl md:text-lg font-bold mt-1">
+                <Box component="p" sx={{ fontSize: { sm: '0.75rem', md: '0.625rem' }, color: 'text.secondary' }}>Total Hours</Box>
+                <Box component="p" sx={{ fontSize: { md: '1.125rem' }, fontWeight: 700, mt: 0.5 }}>
                   {scheduledExams.reduce((sum, e) => sum + e.duration, 0) / 60}h
-                </p>
+                </Box>
               </div>
-              <AccessTimeIcon className="h-8 w-8 sm:h-6 sm:w-6 md:h-5 md:w-5 text-warning shrink-0" />
-            </div>
+              <AccessTimeIcon sx={{ height: { md: 20 }, width: { md: 20 }, color: 'warning.main', flexShrink: 0 }} />
+            </Box>
           </CardContent>
         </Card>
-      </div>
+      </Box>
 
       {/* Exam Schedule */}
       <Card>
         <CardHeader>
-          <CardTitle className="text-xl sm:text-lg md:text-base">Examination Schedule</CardTitle>
-          <CardDescription className="text-sm sm:text-xs">All scheduled exams with details</CardDescription>
+          <CardTitle sx={{ fontSize: { md: '1rem' } }}>Examination Schedule</CardTitle>
+          <CardDescription sx={{ fontSize: { sm: '0.75rem' } }}>All scheduled exams with details</CardDescription>
         </CardHeader>
         <CardContent>
           <Table>
@@ -180,7 +181,7 @@ export function ExamSchedulingTab() {
             <TableBody>
               {scheduledExams.map((exam) => (
                 <TableRow key={exam.id}>
-                  <TableCell className="font-medium">{exam.subject}</TableCell>
+                  <TableCell sx={{ fontWeight: 500 }}>{exam.subject}</TableCell>
                   <TableCell>{exam.class}</TableCell>
                   <TableCell>{exam.date}</TableCell>
                   <TableCell>{exam.time}</TableCell>
@@ -188,7 +189,7 @@ export function ExamSchedulingTab() {
                   <TableCell>{exam.room}</TableCell>
                   <TableCell>{exam.invigilator}</TableCell>
                   <TableCell>
-                    <div className="flex items-center gap-2">
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                       {getStatusIcon(exam.status)}
                       <Badge variant={getStatusColor(exam.status)}>
                         {exam.status}
@@ -196,10 +197,10 @@ export function ExamSchedulingTab() {
                       {exam.conflicts > 0 && (
                         <Badge variant="destructive">{exam.conflicts} conflict</Badge>
                       )}
-                    </div>
+                    </Box>
                   </TableCell>
                    <TableCell>
-                     <Button variant="ghost" size="sm" className="min-h-[40px] sm:min-h-[36px] touch-manipulation">
+                     <Button variant="ghost" size="sm" sx={{ minHeight: { sm: '36px' } }}>
                        Edit
                      </Button>
                    </TableCell>
@@ -212,10 +213,10 @@ export function ExamSchedulingTab() {
 
       {/* Conflicts Alert */}
       {scheduledExams.some((e) => e.status === "conflict") && (
-        <Card className="border-destructive">
+        <Card sx={{ borderColor: 'error.main', border: 1 }}>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-destructive">
-              <WarningIcon className="h-5 w-5" />
+            <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1, color: 'error.main' }}>
+              <WarningIcon sx={{ height: 20, width: 20 }} />
               Scheduling Conflicts Detected
             </CardTitle>
             <CardDescription>
@@ -223,18 +224,18 @@ export function ExamSchedulingTab() {
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="space-y-3">
-              <div className="p-3 border border-destructive rounded-lg">
-                <p className="font-medium">Invigilator Double Booking</p>
-                <p className="text-sm text-muted-foreground">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+              <Box sx={{ p: 1.5, border: 1, borderColor: 'error.main', borderRadius: 2 }}>
+                <Box component="p" sx={{ fontWeight: 500 }}>Invigilator Double Booking</Box>
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                   Mr. Ochieng is scheduled for Mathematics (Form 4 East) and Chemistry
                   (Form 3 West) at the same time (08:00 - 10:00 on 2024-02-15)
-                </p>
-                <Button size="sm" variant="outline" className="mt-2">
+                </Box>
+                <Button size="sm" variant="outline" sx={{ mt: 1 }}>
                   Resolve Conflict
                 </Button>
-              </div>
-            </div>
+              </Box>
+            </Box>
           </CardContent>
         </Card>
       )}
@@ -243,6 +244,6 @@ export function ExamSchedulingTab() {
         open={createDialogOpen}
         onOpenChange={setCreateDialogOpen}
       />
-    </div>
+    </Box>
   );
 }

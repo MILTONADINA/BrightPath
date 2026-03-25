@@ -4,6 +4,7 @@
  */
 
 import { supabase } from "@/integrations/supabase/client";
+import { prodConsole } from "@/lib/production-logger";
 
 /**
  * Get the current authenticated user
@@ -12,7 +13,7 @@ import { supabase } from "@/integrations/supabase/client";
 export async function getCurrentUser() {
   const { data: { user }, error } = await supabase.auth.getUser();
   if (error) {
-    console.error("Error getting current user:", error);
+    prodConsole.error("Error getting current user:", error);
     return null;
   }
   return user;
@@ -36,7 +37,7 @@ export async function requireCurrentUser() {
 export async function getCurrentSession() {
   const { data: { session }, error } = await supabase.auth.getSession();
   if (error) {
-    console.error("Error getting session:", error);
+    prodConsole.error("Error getting session:", error);
     return null;
   }
   return session;

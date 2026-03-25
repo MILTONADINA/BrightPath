@@ -29,6 +29,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import { exportToExcel } from "@/lib/excel-utils";
 import type { InvoiceWithStudent } from "@/types/database";
+import { Box } from "@mui/material";
 
 export function FinancialReportCard() {
   const { profile } = useAuth();
@@ -79,20 +80,20 @@ export function FinancialReportCard() {
   };
 
   return (
-    <div className="space-y-5">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2.5 }}>
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <AttachMoneyIcon className="h-5 w-5" />
+          <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <AttachMoneyIcon sx={{ height: 20, width: 20 }} />
             Financial Reports
           </CardTitle>
           <CardDescription>
             Fee collection, outstanding balances, and payment trends
           </CardDescription>
         </CardHeader>
-        <CardContent className="space-y-5">
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-2">
+        <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2.5 }}>
+          <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 2 }}>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="term">Academic Year / Term</Label>
               <Select value={selectedTerm} onValueChange={setSelectedTerm}>
                 <SelectTrigger id="term">
@@ -106,9 +107,9 @@ export function FinancialReportCard() {
                   ))}
                 </SelectContent>
               </Select>
-            </div>
+            </Box>
 
-            <div className="space-y-2">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="report-type">Report Type</Label>
               <Select value={reportType} onValueChange={setReportType}>
                 <SelectTrigger id="report-type">
@@ -120,15 +121,15 @@ export function FinancialReportCard() {
                   <SelectItem value="overdue">Overdue Only</SelectItem>
                 </SelectContent>
               </Select>
-            </div>
-          </div>
+            </Box>
+          </Box>
 
           {selectedTerm && (
             <Button
               onClick={handleExport}
               disabled={isLoading || !financialData}
             >
-              <DownloadIcon className="mr-2 h-4 w-4" />
+              <DownloadIcon sx={{ mr: 1, height: 16, width: 16 }} />
               Export Report
             </Button>
           )}
@@ -136,89 +137,89 @@ export function FinancialReportCard() {
       </Card>
 
       {financialData && (
-        <div className="grid gap-4 md:grid-cols-4">
+        <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { md: 'repeat(4, 1fr)' } }}>
           <Card>
-            <CardHeader className="pb-3">
-              <div className="flex items-center justify-between">
-                <CardTitle className="text-sm font-medium">
+            <CardHeader sx={{ pb: 1.5 }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>
                   Total Expected
                 </CardTitle>
-                <AttachMoneyIcon className="h-4 w-4 text-muted-foreground" />
-              </div>
+                <AttachMoneyIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
+              </Box>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
                 {new Intl.NumberFormat("en-US", {
                   style: "currency",
                   currency: "USD",
                 }).format(financialData.totalExpected)}
-              </div>
-              <p className="text-xs text-muted-foreground mt-1">
+              </Box>
+              <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>
                 {financialData.invoices.length} invoices
-              </p>
+              </Box>
             </CardContent>
           </Card>
 
           <Card>
-            <CardHeader className="pb-3">
-              <div className="flex items-center justify-between">
-                <CardTitle className="text-sm font-medium">Collected</CardTitle>
-                <CheckCircleIcon className="h-4 w-4 text-success" />
-              </div>
+            <CardHeader sx={{ pb: 1.5 }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Collected</CardTitle>
+                <CheckCircleIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
+              </Box>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold text-success">
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'success.main' }}>
                 {new Intl.NumberFormat("en-US", {
                   style: "currency",
                   currency: "USD",
                 }).format(financialData.totalCollected)}
-              </div>
-              <p className="text-xs text-muted-foreground mt-1">
+              </Box>
+              <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>
                 {financialData.collectionRate}% collection rate
-              </p>
+              </Box>
             </CardContent>
           </Card>
 
           <Card>
-            <CardHeader className="pb-3">
-              <div className="flex items-center justify-between">
-                <CardTitle className="text-sm font-medium">
+            <CardHeader sx={{ pb: 1.5 }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>
                   Outstanding
                 </CardTitle>
-                <ErrorIcon className="h-4 w-4 text-warning" />
-              </div>
+                <ErrorIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />
+              </Box>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold text-warning">
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'warning.main' }}>
                 {new Intl.NumberFormat("en-US", {
                   style: "currency",
                   currency: "USD",
                 }).format(financialData.totalOutstanding)}
-              </div>
-              <p className="text-xs text-muted-foreground mt-1">
+              </Box>
+              <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>
                 {financialData.pendingCount} pending
-              </p>
+              </Box>
             </CardContent>
           </Card>
 
           <Card>
-            <CardHeader className="pb-3">
-              <div className="flex items-center justify-between">
-                <CardTitle className="text-sm font-medium">Overdue</CardTitle>
-                <TrendingUpIcon className="h-4 w-4 text-destructive" />
-              </div>
+            <CardHeader sx={{ pb: 1.5 }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Overdue</CardTitle>
+                <TrendingUpIcon sx={{ height: 16, width: 16, color: 'error.main' }} />
+              </Box>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold text-destructive">
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'error.main' }}>
                 {financialData.overdueCount}
-              </div>
-              <p className="text-xs text-muted-foreground mt-1">
+              </Box>
+              <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>
                 Invoices past due date
-              </p>
+              </Box>
             </CardContent>
           </Card>
-        </div>
+        </Box>
       )}
-    </div>
+    </Box>
   );
 }

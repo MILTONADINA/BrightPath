@@ -1,3 +1,4 @@
+import React from "react";
 import { Card } from "@/components/ui/card";
 import EditIcon from "@mui/icons-material/Edit";
 import MailIcon from "@mui/icons-material/Mail";
@@ -7,6 +8,7 @@ import VisibilityIcon from "@mui/icons-material/Visibility";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useNavigate } from "react-router-dom";
+import { Box } from "@mui/material";
 
 interface StaffCardProps {
   member: {
@@ -22,78 +24,78 @@ interface StaffCardProps {
   onManageRoles?: (id: string) => void;
 }
 
-export function StaffCard({ member, onManageRoles }: StaffCardProps) {
+export const StaffCard = React.memo(function StaffCard({ member, onManageRoles }: StaffCardProps) {
   const navigate = useNavigate();
 
   return (
-    <Card className="p-4 sm:p-5 hover:shadow-md transition-shadow">
-      <div className="space-y-3 sm:space-y-4">
+    <Card sx={{ p: { sm: 2.5 }, transition: 'box-shadow 150ms', '&:hover': { boxShadow: 4 } }}>
+      <Box sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 2 } }}>
         {/* Header */}
-        <div className="flex items-start justify-between">
-          <div className="flex-1 min-w-0">
-            <div className="flex items-center gap-2 mb-1">
-              <h3 className="font-semibold text-base sm:text-lg truncate">
+        <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between' }}>
+          <Box sx={{ flex: 1, minWidth: 0 }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 0.5 }}>
+              <Box component="h3" sx={{ fontWeight: 600, fontSize: { sm: '1.125rem' }, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                 {member.full_name}
-              </h3>
+              </Box>
               {member.isPending && (
-                <Badge variant="outline" className="bg-yellow-50 text-yellow-700 border-yellow-200 text-xs">
+                <Badge variant="outline" sx={{ bgcolor: 'warning.light', color: 'warning.main', fontSize: '0.75rem', borderColor: 'warning.light' }}>
                   Pending
                 </Badge>
               )}
-            </div>
+            </Box>
             {member.username && (
-              <p className="text-sm text-muted-foreground font-mono">
+              <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', fontFamily: 'monospace' }}>
                 @{member.username}
-              </p>
+              </Box>
             )}
-          </div>
-        </div>
+          </Box>
+        </Box>
 
         {/* Contact Info */}
-        <div className="space-y-2">
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
           {member.email && (
-            <div className="flex items-center gap-2 text-sm">
-              <MailIcon className="h-4 w-4 text-muted-foreground shrink-0" />
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, fontSize: '0.875rem' }}>
+              <MailIcon sx={{ height: 16, width: 16, color: 'text.secondary', flexShrink: 0 }} />
               <a
                 href={`mailto:${member.email}`}
-                className="text-primary hover:underline truncate touch-target-sm flex items-center"
+                sx={{ color: 'primary.main', touchAction: 'manipulation', minHeight: '44px', '&:hover': { textDecoration: 'underline' }, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', display: 'flex', alignItems: 'center' }}
                 onClick={(e) => e.stopPropagation()}
               >
                 {member.email}
               </a>
-            </div>
+            </Box>
           )}
           {member.phone && (
-            <div className="flex items-center gap-2 text-sm">
-              <PhoneIcon className="h-4 w-4 text-muted-foreground shrink-0" />
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, fontSize: '0.875rem' }}>
+              <PhoneIcon sx={{ height: 16, width: 16, color: 'text.secondary', flexShrink: 0 }} />
               <a
                 href={`tel:${member.phone}`}
-                className="text-primary hover:underline touch-target-sm flex items-center"
+                sx={{ color: 'primary.main', touchAction: 'manipulation', minHeight: '44px', '&:hover': { textDecoration: 'underline' }, display: 'flex', alignItems: 'center' }}
                 onClick={(e) => e.stopPropagation()}
               >
                 {member.phone}
               </a>
-            </div>
+            </Box>
           )}
-        </div>
+        </Box>
 
         {/* Roles */}
-        <div className="flex flex-wrap gap-1.5">
+        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.75 }}>
           {member.roles.map((role) => (
-            <Badge key={role} variant="secondary" className="text-xs">
+            <Badge key={role} variant="secondary" sx={{ fontSize: '0.75rem' }}>
               {role.replace("_", " ")}
             </Badge>
           ))}
-        </div>
+        </Box>
 
         {/* Temp Password */}
         {member.isPending && member.temp_password && (
-          <div className="flex items-center gap-2 p-2 bg-muted rounded text-xs">
-            <code className="flex-1 font-mono">{member.temp_password}</code>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, p: 1, bgcolor: 'grey.100', borderRadius: 1, fontSize: '0.75rem' }}>
+            <code sx={{ flex: 1, fontFamily: 'monospace' }}>{member.temp_password}</code>
             <Button
               size="sm"
               variant="ghost"
-              className="h-6 w-6 p-0"
+              sx={{ height: 24, width: 24, p: 0 }}
               onClick={() => {
                 navigator.clipboard.writeText(member.temp_password as string);
               }}
@@ -101,45 +103,45 @@ export function StaffCard({ member, onManageRoles }: StaffCardProps) {
             >
               📋
             </Button>
-          </div>
+          </Box>
         )}
 
         {/* Actions */}
-        <div className="flex gap-2 pt-2 border-t">
+        <Box sx={{ display: 'flex', gap: 1, pt: 1, borderTop: 1, borderColor: 'divider' }}>
           {onManageRoles && !member.isPending && (
             <Button
               size="sm"
               variant="outline"
-              className="flex-1 touch-target-sm"
+              sx={{ flex: 1, minHeight: '44px', touchAction: 'manipulation' }}
               onClick={() => onManageRoles(member.id)}
             >
-              <SecurityIcon className="h-4 w-4 sm:mr-2" />
-              <span className="hidden sm:inline">Roles</span>
+              <SecurityIcon sx={{ height: 16, width: 16, mr: { sm: 1 } }} />
+              <Box component="span" sx={{ display: { sm: 'inline' } }}>Roles</Box>
             </Button>
           )}
           <Button
             size="sm"
             variant="outline"
-            className="flex-1 touch-target-sm"
+            sx={{ flex: 1, minHeight: '44px', touchAction: 'manipulation' }}
             onClick={() => navigate(`/staff/${member.id}`)}
             disabled={member.isPending}
           >
-            <VisibilityIcon className="h-4 w-4 sm:mr-2" />
-            <span className="hidden sm:inline">View</span>
+            <VisibilityIcon sx={{ height: 16, width: 16, mr: { sm: 1 } }} />
+            <Box component="span" sx={{ display: { sm: 'inline' } }}>View</Box>
           </Button>
           <Button
             size="sm"
             variant="outline"
-            className="flex-1 touch-target-sm"
+            sx={{ flex: 1, minHeight: '44px', touchAction: 'manipulation' }}
             onClick={() => navigate(`/staff/${member.id}/edit`)}
             disabled={member.isPending}
           >
-            <EditIcon className="h-4 w-4 sm:mr-2" />
-            <span className="hidden sm:inline">Edit</span>
+            <EditIcon sx={{ height: 16, width: 16, mr: { sm: 1 } }} />
+            <Box component="span" sx={{ display: { sm: 'inline' } }}>Edit</Box>
           </Button>
-        </div>
-      </div>
+        </Box>
+      </Box>
     </Card>
   );
-}
+});
 

@@ -4,9 +4,9 @@ import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import WarningIcon from "@mui/icons-material/Warning";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { Box } from "@mui/material";
 
 export function UsageAlertsCard({ organizationId: _organizationId }: { organizationId: string }) {
-  // Mock alerts - would come from actual monitoring
   const alerts = [
     {
       type: "warning",
@@ -29,29 +29,29 @@ export function UsageAlertsCard({ organizationId: _organizationId }: { organizat
         <CardDescription>Important notifications about your usage</CardDescription>
       </CardHeader>
 
-      <CardContent className="space-y-4">
+      <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
         {alerts.length === 0 ? (
-          <div className="text-center py-8 text-muted-foreground">
+          <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
             No alerts at this time
-          </div>
+          </Box>
         ) : (
           alerts.map((alert) => (
             <Alert key={alert.title} variant={alert.type === "warning" ? "destructive" : "default"}>
-              <div className="flex items-start gap-4">
+              <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 2 }}>
                 {alert.type === "warning" ? (
-                  <WarningIcon className="h-5 w-5" />
+                  <WarningIcon sx={{ height: 20, width: 20 }} />
                 ) : (
-                  <TrendingUpIcon className="h-5 w-5" />
+                  <TrendingUpIcon sx={{ height: 20, width: 20 }} />
                 )}
-                <div className="flex-1 space-y-2">
+                <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 1 }}>
                   <AlertTitle>{alert.title}</AlertTitle>
                   <AlertDescription>{alert.message}</AlertDescription>
-                  <Button size="sm" variant="outline" className="mt-2">
-                    <BoltIcon className="mr-2 h-4 w-4" />
+                  <Button size="sm" variant="outline" sx={{ mt: 1 }}>
+                    <BoltIcon sx={{ mr: 1, height: 16, width: 16 }} />
                     {alert.action}
                   </Button>
-                </div>
-              </div>
+                </Box>
+              </Box>
             </Alert>
           ))
         )}

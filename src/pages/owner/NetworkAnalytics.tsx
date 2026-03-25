@@ -49,6 +49,7 @@ import { format } from "date-fns";
 import { toast } from "sonner";
 import { createWorkbook, downloadWorkbook } from "@/lib/excel-utils";
 import { prodConsole } from "@/lib/production-logger";
+import Box from "@mui/material/Box";
 import {
   fetchOwnerContext,
   fetchSchoolComparison,
@@ -92,7 +93,7 @@ export default function NetworkAnalytics() {
         const list = await fetchSchoolsDirectoryList();
         return list.map((s) => ({ id: s.id, name: s.name }));
       } catch (error) {
-        console.warn("[NetworkAnalytics] Failed to load schools list:", error);
+        prodConsole.warn("[NetworkAnalytics] Failed to load schools list:", error);
         return [];
       }
     },
@@ -144,7 +145,7 @@ export default function NetworkAnalytics() {
       try {
         return await fetchSharedResources();
       } catch (error) {
-        console.warn("[NetworkAnalytics] Failed to load shared resources:", error);
+        prodConsole.warn("[NetworkAnalytics] Failed to load shared resources:", error);
         return [];
       }
     },
@@ -303,23 +304,23 @@ export default function NetworkAnalytics() {
   const isLoading = comparisonLoading || reportLoading || resourcesLoading;
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <div>
-          <h1 className="text-3xl font-bold">Network Analytics</h1>
-          <p className="text-muted-foreground">
+          <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Network Analytics</Box>
+          <Box component="p" sx={{ color: 'text.secondary' }}>
             Inter-school comparison, aggregated reporting, and shared resources
-          </p>
+          </Box>
         </div>
-        <div className="flex gap-2">
-          <div className="flex gap-2">
+        <Box sx={{ display: 'flex', gap: 1 }}>
+          <Box sx={{ display: 'flex', gap: 1 }}>
             <Input
               type="date"
               value={dateRange.start}
               onChange={(e) =>
                 setDateRange({ ...dateRange, start: e.target.value })
               }
-              className="w-40"
+              sx={{ width: 160 }}
             />
             <Input
               type="date"
@@ -327,33 +328,33 @@ export default function NetworkAnalytics() {
               onChange={(e) =>
                 setDateRange({ ...dateRange, end: e.target.value })
               }
-              className="w-40"
+              sx={{ width: 160 }}
             />
-          </div>
-        </div>
-      </div>
+          </Box>
+        </Box>
+      </Box>
 
-      <Tabs defaultValue="comparison" className="space-y-4">
+      <Tabs defaultValue="comparison" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
         <TabsList>
           <TabsTrigger value="comparison">
-            <BarChartIcon className="mr-2 h-4 w-4" />
+            <BarChartIcon sx={{ mr: 1, height: 16, width: 16 }} />
             Inter-School Comparison
           </TabsTrigger>
           <TabsTrigger value="aggregated">
-            <TrendingUpIcon className="mr-2 h-4 w-4" />
+            <TrendingUpIcon sx={{ mr: 1, height: 16, width: 16 }} />
             Aggregated Report
           </TabsTrigger>
           <TabsTrigger value="resources">
-            <ShareIcon className="mr-2 h-4 w-4" />
+            <ShareIcon sx={{ mr: 1, height: 16, width: 16 }} />
             Shared Resources
           </TabsTrigger>
         </TabsList>
 
         {/* Inter-School Comparison */}
-        <TabsContent value="comparison" className="space-y-4">
+        <TabsContent value="comparison" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           <Card>
             <CardHeader>
-              <div className="flex items-center justify-between">
+              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                 <div>
                   <CardTitle>School Performance Comparison</CardTitle>
                   <CardDescription>
@@ -364,18 +365,18 @@ export default function NetworkAnalytics() {
                   variant="outline"
                   onClick={() => handleExport("comparison")}
                 >
-                  <DownloadIcon className="mr-2 h-4 w-4" />
+                  <DownloadIcon sx={{ mr: 1, height: 16, width: 16 }} />
                   Export
                 </Button>
-              </div>
+              </Box>
             </CardHeader>
             <CardContent>
               {isLoading ? (
-                <div className="flex items-center justify-center py-12">
-                  <CircularProgress className="h-8 w-8 animate-spin" />
-                </div>
+                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', py: 6 }}>
+                  <CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite' }} />
+                </Box>
               ) : (
-                <div className="overflow-x-auto">
+                <Box sx={{ overflowX: 'auto' }}>
                   <Table>
                     <TableHeader>
                       <TableRow>
@@ -392,7 +393,7 @@ export default function NetworkAnalytics() {
                     <TableBody>
                       {schoolComparison?.map((school) => (
                         <TableRow key={school.school_id}>
-                          <TableCell className="font-medium">
+                          <TableCell sx={{ fontWeight: 500 }}>
                             {school.school_name}
                           </TableCell>
                           <TableCell>{school.student_count}</TableCell>
@@ -432,82 +433,82 @@ export default function NetworkAnalytics() {
                       ))}
                     </TableBody>
                   </Table>
-                </div>
+                </Box>
               )}
             </CardContent>
           </Card>
         </TabsContent>
 
         {/* Aggregated Report */}
-        <TabsContent value="aggregated" className="space-y-4">
+        <TabsContent value="aggregated" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           {isLoading ? (
-            <div className="flex items-center justify-center py-12">
-              <CircularProgress className="h-8 w-8 animate-spin" />
-            </div>
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', py: 6 }}>
+              <CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite' }} />
+            </Box>
           ) : (
             <>
-              <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+              <Box sx={{ gridTemplateColumns: { lg: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
                 <Card>
-                  <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                    <CardTitle className="text-sm font-medium">
+                  <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+                    <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>
                       Total Schools
                     </CardTitle>
-                    <BusinessIcon className="h-4 w-4 text-muted-foreground" />
+                    <BusinessIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
                   </CardHeader>
                   <CardContent>
-                    <div className="text-2xl font-bold">
+                    <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
                       {aggregatedReport?.total_schools || 0}
-                    </div>
+                    </Box>
                   </CardContent>
                 </Card>
 
                 <Card>
-                  <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                    <CardTitle className="text-sm font-medium">
+                  <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+                    <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>
                       Total Students
                     </CardTitle>
-                    <PeopleIcon className="h-4 w-4 text-muted-foreground" />
+                    <PeopleIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
                   </CardHeader>
                   <CardContent>
-                    <div className="text-2xl font-bold">
+                    <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
                       {aggregatedReport?.total_students || 0}
-                    </div>
+                    </Box>
                   </CardContent>
                 </Card>
 
                 <Card>
-                  <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                    <CardTitle className="text-sm font-medium">
+                  <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+                    <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>
                       Total Revenue
                     </CardTitle>
-                    <AttachMoneyIcon className="h-4 w-4 text-muted-foreground" />
+                    <AttachMoneyIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
                   </CardHeader>
                   <CardContent>
-                    <div className="text-2xl font-bold">
+                    <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
                       {formatCurrency(
                         aggregatedReport?.total_revenue || 0,
                         "KES"
                       )}
-                    </div>
+                    </Box>
                   </CardContent>
                 </Card>
 
                 <Card>
-                  <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                    <CardTitle className="text-sm font-medium">
+                  <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+                    <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>
                       Avg Collection Rate
                     </CardTitle>
-                    <TrendingUpIcon className="h-4 w-4 text-muted-foreground" />
+                    <TrendingUpIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
                   </CardHeader>
                   <CardContent>
-                    <div className="text-2xl font-bold">
+                    <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
                       {aggregatedReport?.avg_collection_rate || 0}%
-                    </div>
+                    </Box>
                   </CardContent>
                 </Card>
-              </div>
+              </Box>
 
-              <div className="grid gap-4 md:grid-cols-2">
+              <Box sx={{ gridTemplateColumns: { md: 'repeat(2, 1fr)' } ,  display: 'grid', gap: 2 }}>
                 <Card>
                   <CardHeader>
                     <CardTitle>Enrollment Trend</CardTitle>
@@ -516,17 +517,15 @@ export default function NetworkAnalytics() {
                     </CardDescription>
                   </CardHeader>
                   <CardContent>
-                    <div className="space-y-2">
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                       {aggregatedReport?.enrollment_trend.map((item, index) => (
-                        <div
-                          key={index}
-                          className="flex items-center justify-between"
-                        >
-                          <span className="text-sm">{item.month}</span>
-                          <div className="flex items-center gap-2">
-                            <div className="w-32 bg-muted rounded-full h-2">
-                              <div
-                                className="bg-primary h-2 rounded-full"
+                        <Box
+                          key={index} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                          <Box component="span" sx={{ fontSize: '0.875rem' }}>{item.month}</Box>
+                          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                            <Box sx={{ width: '128px', bgcolor: 'action.hover', borderRadius: '9999px', height: '8px' }}>
+                              <Box
+                                sx={{ bgcolor: 'primary.main', height: 8, borderRadius: '50%' }}
                                 style={{
                                   width: `${
                                     (item.count /
@@ -535,14 +534,14 @@ export default function NetworkAnalytics() {
                                   }%`,
                                 }}
                               />
-                            </div>
-                            <span className="text-sm font-medium w-12 text-right">
+                            </Box>
+                            <Box component="span" sx={{ fontSize: '0.875rem', fontWeight: 500, width: 48, textAlign: 'right' }}>
                               {item.count}
-                            </span>
-                          </div>
-                        </div>
+                            </Box>
+                          </Box>
+                        </Box>
                       ))}
-                    </div>
+                    </Box>
                   </CardContent>
                 </Card>
 
@@ -554,17 +553,15 @@ export default function NetworkAnalytics() {
                     </CardDescription>
                   </CardHeader>
                   <CardContent>
-                    <div className="space-y-2">
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                       {aggregatedReport?.revenue_trend.map((item, index) => (
-                        <div
-                          key={index}
-                          className="flex items-center justify-between"
-                        >
-                          <span className="text-sm">{item.month}</span>
-                          <div className="flex items-center gap-2">
-                            <div className="w-32 bg-muted rounded-full h-2">
-                              <div
-                                className="bg-primary h-2 rounded-full"
+                        <Box
+                          key={index} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                          <Box component="span" sx={{ fontSize: '0.875rem' }}>{item.month}</Box>
+                          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                            <Box sx={{ width: '128px', bgcolor: 'action.hover', borderRadius: '9999px', height: '8px' }}>
+                              <Box
+                                sx={{ bgcolor: 'primary.main', height: 8, borderRadius: '50%' }}
                                 style={{
                                   width: `${
                                     (item.amount /
@@ -573,21 +570,21 @@ export default function NetworkAnalytics() {
                                   }%`,
                                 }}
                               />
-                            </div>
-                            <span className="text-sm font-medium w-20 text-right">
+                            </Box>
+                            <Box component="span" sx={{ fontSize: '0.875rem', fontWeight: 500, width: 80, textAlign: 'right' }}>
                               {formatCurrency(item.amount, "KES")}
-                            </span>
-                          </div>
-                        </div>
+                            </Box>
+                          </Box>
+                        </Box>
                       ))}
-                    </div>
+                    </Box>
                   </CardContent>
                 </Card>
-              </div>
+              </Box>
 
               <Card>
                 <CardHeader>
-                  <div className="flex items-center justify-between">
+                  <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                     <div>
                       <CardTitle>Network Summary</CardTitle>
                       <CardDescription>
@@ -598,47 +595,47 @@ export default function NetworkAnalytics() {
                       variant="outline"
                       onClick={() => handleExport("report")}
                     >
-                      <DownloadIcon className="mr-2 h-4 w-4" />
+                      <DownloadIcon sx={{ mr: 1, height: 16, width: 16 }} />
                       Export Report
                     </Button>
-                  </div>
+                  </Box>
                 </CardHeader>
                 <CardContent>
-                  <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                  <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
                     <div>
-                      <Label className="text-xs text-muted-foreground">
+                      <Label sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                         Average Attendance Rate
                       </Label>
-                      <p className="text-2xl font-bold">
+                      <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
                         {aggregatedReport?.avg_attendance_rate || 0}%
-                      </p>
+                      </Box>
                     </div>
                     <div>
-                      <Label className="text-xs text-muted-foreground">
+                      <Label sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                         Average GPA
                       </Label>
-                      <p className="text-2xl font-bold">
+                      <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
                         {aggregatedReport?.avg_gpa.toFixed(2) || "0.00"}
-                      </p>
+                      </Box>
                     </div>
                     <div>
-                      <Label className="text-xs text-muted-foreground">
+                      <Label sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                         Total Staff
                       </Label>
-                      <p className="text-2xl font-bold">
+                      <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
                         {aggregatedReport?.total_staff || 0}
-                      </p>
+                      </Box>
                     </div>
                     <div>
-                      <Label className="text-xs text-muted-foreground">
+                      <Label sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                         Date Range
                       </Label>
-                      <p className="text-sm font-medium">
+                      <Box component="p" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>
                         {format(new Date(dateRange.start), "MMM d")} -{" "}
                         {format(new Date(dateRange.end), "MMM d, yyyy")}
-                      </p>
+                      </Box>
                     </div>
-                  </div>
+                  </Box>
                 </CardContent>
               </Card>
             </>
@@ -646,7 +643,7 @@ export default function NetworkAnalytics() {
         </TabsContent>
 
         {/* Shared Resources */}
-        <TabsContent value="resources" className="space-y-4">
+        <TabsContent value="resources" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           <Card>
             <CardHeader>
               <CardTitle>Shared Resources</CardTitle>
@@ -656,9 +653,9 @@ export default function NetworkAnalytics() {
             </CardHeader>
             <CardContent>
               {resourcesLoading ? (
-                <div className="flex items-center justify-center py-12">
-                  <CircularProgress className="h-8 w-8 animate-spin" />
-                </div>
+                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', py: 6 }}>
+                  <CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite' }} />
+                </Box>
               ) : sharedResources && sharedResources.length > 0 ? (
                 <Table>
                   <TableHeader>
@@ -677,7 +674,7 @@ export default function NetworkAnalytics() {
                             {resource.resource_type}
                           </Badge>
                         </TableCell>
-                        <TableCell className="font-medium">
+                        <TableCell sx={{ fontWeight: 500 }}>
                           {resource.resource_name}
                         </TableCell>
                         <TableCell>
@@ -692,15 +689,15 @@ export default function NetworkAnalytics() {
                   </TableBody>
                 </Table>
               ) : (
-                <div className="text-center py-12 text-muted-foreground">
-                  <ShareIcon className="h-12 w-12 mx-auto mb-4 opacity-50" />
+                <Box sx={{ textAlign: 'center', py: 6, color: 'text.secondary' }}>
+                  <ShareIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.5 }} />
                   <p>No shared resources found</p>
-                </div>
+                </Box>
               )}
             </CardContent>
           </Card>
         </TabsContent>
       </Tabs>
-    </div>
+    </Box>
   );
 }

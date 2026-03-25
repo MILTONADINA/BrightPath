@@ -9,7 +9,14 @@ import {
   Query,
   UseGuards,
   Req,
+  ParseUUIDPipe,
 } from '@nestjs/common';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiResponse,
+  ApiBearerAuth,
+} from '@nestjs/swagger';
 import { AssignmentsService } from './assignments.service';
 import { CreateAssignmentDto } from './dto/create-assignment.dto';
 import { UpdateAssignmentDto } from './dto/update-assignment.dto';
@@ -18,6 +25,8 @@ import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { Request } from 'express';
 
+@ApiTags('Assignments')
+@ApiBearerAuth('supabase-jwt')
 @Controller('assignments')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class AssignmentsController {
@@ -25,6 +34,11 @@ export class AssignmentsController {
 
   @Post()
   @Roles(UserRole.ADMIN, UserRole.TEACHER)
+  @ApiOperation({ summary: 'Create a new assignment' })
+  @ApiResponse({ status: 201, description: 'Assignment created successfully' })
+  @ApiResponse({ status: 400, description: 'Bad request - invalid data' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 403, description: 'Forbidden - insufficient role' })
   create(
     @Body() createAssignmentDto: CreateAssignmentDto,
     @Req() req: Request,
@@ -39,6 +53,9 @@ export class AssignmentsController {
   }
 
   @Get()
+  @ApiOperation({ summary: 'List all assignments with optional filters' })
+  @ApiResponse({ status: 200, description: 'Assignments returned successfully' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
   findAll(
     @Query('courseId') courseId: string,
     @Query('classId') classId: string,
@@ -57,34 +74,65 @@ export class AssignmentsController {
   }
 
   @Get(':id')
-  findOne(@Param('id') id: string) {
-    return this.assignmentsService.findOne(id);
+  @ApiOperation({ summary: 'Get a single assignment by ID' })
+  @ApiResponse({ status: 200, description: 'Assignment returned successfully' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 404, description: 'Assignment not found' })
+  findOne(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
+    const tenantId = req.user?.tenant_id ?? '';
+    return this.assignmentsService.findOne(id, tenantId);
   }
 
   @Patch(':id')
   @Roles(UserRole.ADMIN, UserRole.TEACHER)
+  @ApiOperation({ summary: 'Update an assignment' })
+  @ApiResponse({ status: 200, description: 'Assignment updated successfully' })
+  @ApiResponse({ status: 400, description: 'Bad request - invalid data' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 403, description: 'Forbidden - insufficient role' })
+  @ApiResponse({ status: 404, description: 'Assignment not found' })
   update(
-    @Param('id') id: string,
+    @Param('id', ParseUUIDPipe) id: string,
     @Body() updateAssignmentDto: UpdateAssignmentDto,
+    @Req() req: Request,
   ) {
-    return this.assignmentsService.update(id, updateAssignmentDto);
+    const tenantId = req.user?.tenant_id ?? '';
+    return this.assignmentsService.update(id, tenantId, updateAssignmentDto);
   }
 
   @Patch(':id/publish')
   @Roles(UserRole.ADMIN, UserRole.TEACHER)
-  publish(@Param('id') id: string) {
-    return this.assignmentsService.publish(id);
+  @ApiOperation({ summary: 'Publish an assignment' })
+  @ApiResponse({ status: 200, description: 'Assignment published successfully' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 403, description: 'Forbidden - insufficient role' })
+  @ApiResponse({ status: 404, description: 'Assignment not found' })
+  publish(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
+    const tenantId = req.user?.tenant_id ?? '';
+    return this.assignmentsService.publish(id, tenantId);
   }
 
   @Patch(':id/close')
   @Roles(UserRole.ADMIN, UserRole.TEACHER)
-  close(@Param('id') id: string) {
-    return this.assignmentsService.close(id);
+  @ApiOperation({ summary: 'Close an assignment' })
+  @ApiResponse({ status: 200, description: 'Assignment closed successfully' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 403, description: 'Forbidden - insufficient role' })
+  @ApiResponse({ status: 404, description: 'Assignment not found' })
+  close(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
+    const tenantId = req.user?.tenant_id ?? '';
+    return this.assignmentsService.close(id, tenantId);
   }
 
   @Delete(':id')
   @Roles(UserRole.ADMIN, UserRole.TEACHER)
-  remove(@Param('id') id: string) {
-    return this.assignmentsService.remove(id);
+  @ApiOperation({ summary: 'Delete an assignment' })
+  @ApiResponse({ status: 200, description: 'Assignment deleted successfully' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 403, description: 'Forbidden - insufficient role' })
+  @ApiResponse({ status: 404, description: 'Assignment not found' })
+  remove(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
+    const tenantId = req.user?.tenant_id ?? '';
+    return this.assignmentsService.remove(id, tenantId);
   }
 }

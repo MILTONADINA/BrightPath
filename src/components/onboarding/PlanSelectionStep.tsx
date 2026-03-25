@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
+import Box from "@mui/material/Box";
 import CheckIcon from "@mui/icons-material/Check";
 import CircularProgress from "@mui/material/CircularProgress";
 import KeyboardArrowDownIcon from "@mui/icons-material/KeyboardArrowDown";
@@ -24,6 +25,7 @@ import {
   GROUP_BASE_PRICES,
   STANDALONE_BASE_PRICES,
 } from "@/lib/pricing/constants";
+import { prodConsole } from "@/lib/production-logger";
 
 interface PlanSelectionStepProps {
   onNext: (planId: string, isCustom?: boolean) => void;
@@ -131,7 +133,7 @@ export function PlanSelectionStep({ onNext, onBack }: PlanSelectionStepProps) {
         setPlans(fallbackPlans);
       }
     } catch (error) {
-      console.warn("Error loading plans, using hardcoded fallback:", error);
+      prodConsole.warn("Error loading plans, using hardcoded fallback:", error);
       // Ensure we use the hardcoded fallback even on error
       const basePrices = groupConfig ? GROUP_BASE_PRICES : STANDALONE_BASE_PRICES;
       const fallbackPlans: PlanTemplate[] = Object.entries(basePrices).map(([tier, price]) => ({
@@ -193,83 +195,92 @@ export function PlanSelectionStep({ onNext, onBack }: PlanSelectionStepProps) {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center min-h-[400px]">
-        <CircularProgress className="h-8 w-8 animate-spin text-primary" />
-      </div>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 400 }}>
+        <CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} />
+      </Box>
     );
   }
 
   return (
-    <div className="space-y-6 sm:space-y-5 md:space-y-4">
-      <div className="text-center">
-        <h2 className="text-3xl sm:text-2xl md:text-xl font-bold">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 3, sm: 2.5, md: 2 } }}>
+      <Box sx={{ textAlign: 'center' }}>
+        <Box component="h2" sx={{ fontSize: { xs: '1.875rem', sm: '1.5rem', md: '1.25rem' }, fontWeight: 700 }}>
           {t('plans_title', 'Choose Your Plan')}
-        </h2>
-        <p className="text-muted-foreground mt-2 text-base sm:text-sm md:text-xs">
+        </Box>
+        <Box component="p" sx={{ color: 'text.secondary', mt: 1, fontSize: { xs: '1rem', sm: '0.875rem', md: '0.75rem' } }}>
           {t('plans_subtitle', "Select a plan that fits your needs. You can upgrade anytime.", {
             entity: groupConfig ? t('organization', 'organization') : t('school', 'school')
           })}
-        </p>
+        </Box>
         {groupConfig && (
-          <div className="mt-4 inline-flex items-center gap-2 px-4 py-2 bg-primary/10 rounded-full">
+          <Box sx={{ mt: 2, display: 'inline-flex', alignItems: 'center', gap: 1, px: 2, py: 1, borderRadius: '9999px', bgcolor: 'action.selected' }}>
             <Badge variant="secondary">
               {groupConfig.numberOfSchools || 0} {t('schools', 'schools')}
             </Badge>
-            <span className="text-sm text-muted-foreground">
+            <Box component="span" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
               {t('volume_pricing', "Volume pricing applied")}
-            </span>
-          </div>
+            </Box>
+          </Box>
         )}
-      </div>
+      </Box>
 
-      <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6 sm:gap-5 md:gap-4 mt-8 sm:mt-7 md:mt-6">
+      <Box sx={{ display: 'grid', gridTemplateColumns: { md: 'repeat(2, 1fr)', lg: 'repeat(4, 1fr)' }, gap: { xs: 3, sm: 2.5, md: 2 }, mt: { xs: 4, sm: 3.5, md: 3 } }}>
         {/* Custom Plan Card */}
         <Card
-          className={`cursor-pointer transition-all h-[400px] sm:h-[380px] md:h-[360px] flex flex-col touch-manipulation ${selectedPlan === "custom"
-            ? "ring-2 ring-primary shadow-lg scale-[1.02]"
-            : "hover:shadow-md hover:scale-[1.01]"
-            }`}
+          sx={{
+            cursor: 'pointer',
+            transition: 'box-shadow 0.2s, transform 0.2s',
+            height: { xs: 400, sm: 380, md: 360 },
+            display: 'flex',
+            flexDirection: 'column',
+            outline: selectedPlan === "custom" ? '2px solid' : 'none',
+            outlineColor: 'primary.main',
+            boxShadow: selectedPlan === "custom" ? 4 : 1,
+            transform: selectedPlan === "custom" ? 'scale(1.02)' : 'none',
+            '&:hover': { boxShadow: 3, transform: selectedPlan === "custom" ? 'scale(1.02)' : 'scale(1.01)' },
+          }}
           onClick={handleSelectCustom}
         >
-          <CardHeader className="pb-3 sm:pb-2.5 md:pb-2 shrink-0">
-            <div className="flex items-center justify-between gap-2">
-              <CardTitle className="text-primary text-lg sm:text-base md:text-sm">
+          <CardHeader sx={{ pb: { md: 1 }, flexShrink: 0 }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
+              <CardTitle sx={{ color: 'primary.main', fontSize: { md: '0.875rem' } }}>
                 {t('plans_custom_title', "Build Custom Plan")}
               </CardTitle>
               {selectedPlan === "custom" && (
-                <div className="h-6 w-6 rounded-full bg-primary flex items-center justify-center">
-                  <CheckIcon className="h-4 w-4 text-primary-foreground" />
-                </div>
+                <Box sx={{ height: 24, width: 24, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', bgcolor: 'primary.main' }}>
+                  <CheckIcon sx={{ height: 16, width: 16, color: 'primary.contrastText' }} />
+                </Box>
               )}
-            </div>
-            <CardDescription className="text-xl font-bold mt-1">
+            </Box>
+            <CardDescription sx={{ fontSize: '1.25rem', fontWeight: 700, mt: 0.5 }}>
               {t('plans_flexible_pricing', "Flexible Pricing")}
             </CardDescription>
           </CardHeader>
-          <CardContent className="flex-1 flex flex-col justify-between pt-0 overflow-y-auto custom-scrollbar">
-            <div className="space-y-2">
-              <div className="flex items-start gap-2">
-                <CheckIcon className="h-4 w-4 text-primary mt-0.5 shrink-0" />
-                <span className="text-sm">{t('plans_feature_specific', "Choose specific features")}</span>
-              </div>
-              <div className="flex items-start gap-2">
-                <CheckIcon className="h-4 w-4 text-primary mt-0.5 shrink-0" />
-                <span className="text-sm">{t('plans_feature_capacity', "Set capacity limits")}</span>
-              </div>
-              <div className="flex items-start gap-2">
-                <CheckIcon className="h-4 w-4 text-primary mt-0.5 shrink-0" />
-                <span className="text-sm">{t('plans_feature_scale', "Scale as you grow")}</span>
-              </div>
-            </div>
+          {/* TODO: custom-scrollbar requires a global CSS class for custom scrollbar styling */}
+          <CardContent sx={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', pt: 0, overflowY: 'auto' }}>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+              <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1 }}>
+                <CheckIcon sx={{ height: 16, width: 16, color: 'primary.main', mt: 0.25, flexShrink: 0 }} />
+                <Box component="span" sx={{ fontSize: '0.875rem' }}>{t('plans_feature_specific', "Choose specific features")}</Box>
+              </Box>
+              <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1 }}>
+                <CheckIcon sx={{ height: 16, width: 16, color: 'primary.main', mt: 0.25, flexShrink: 0 }} />
+                <Box component="span" sx={{ fontSize: '0.875rem' }}>{t('plans_feature_capacity', "Set capacity limits")}</Box>
+              </Box>
+              <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1 }}>
+                <CheckIcon sx={{ height: 16, width: 16, color: 'primary.main', mt: 0.25, flexShrink: 0 }} />
+                <Box component="span" sx={{ fontSize: '0.875rem' }}>{t('plans_feature_scale', "Scale as you grow")}</Box>
+              </Box>
+            </Box>
 
-            <div className="mt-3 pt-3 border-t shrink-0">
+            <Box sx={{ mt: 1.5, pt: 1.5, borderTop: 1, borderColor: 'divider', flexShrink: 0 }}>
               <Badge
                 variant="secondary"
-                className="w-full justify-center text-xs"
+                sx={{ width: '100%', justifyContent: 'center', fontSize: '0.75rem' }}
               >
                 {t('plans_custom_badge', "For unique needs")}
               </Badge>
-            </div>
+            </Box>
           </CardContent>
         </Card>
 
@@ -277,35 +288,48 @@ export function PlanSelectionStep({ onNext, onBack }: PlanSelectionStepProps) {
         {plans.map((plan) => (
           <Card
             key={plan.id}
-            className={`cursor-pointer transition-all h-[400px] flex flex-col ${selectedPlan === plan.id
-              ? "ring-2 ring-primary shadow-lg scale-[1.02]"
-              : "hover:shadow-md hover:scale-[1.01]"
-              }`}
+            sx={{
+              cursor: 'pointer',
+              transition: 'box-shadow 0.2s, transform 0.2s',
+              height: 400,
+              display: 'flex',
+              flexDirection: 'column',
+              outline: selectedPlan === plan.id ? '2px solid' : 'none',
+              outlineColor: 'primary.main',
+              boxShadow: selectedPlan === plan.id ? 4 : 1,
+              transform: selectedPlan === plan.id ? 'scale(1.02)' : 'none',
+              '&:hover': { boxShadow: 3, transform: selectedPlan === plan.id ? 'scale(1.02)' : 'scale(1.01)' },
+            }}
             onClick={() => handleSelectPlan(plan.id)}
           >
-            <CardHeader className="pb-3 shrink-0">
-              <div className="flex items-center justify-between">
-                <CardTitle className="text-lg">{plan.name}</CardTitle>
+            <CardHeader sx={{ pb: 1.5, flexShrink: 0 }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                <CardTitle sx={{ fontSize: '1.125rem' }}>{plan.name}</CardTitle>
                 {selectedPlan === plan.id && (
-                  <div className="h-6 w-6 rounded-full bg-primary flex items-center justify-center">
-                    <CheckIcon className="h-4 w-4 text-primary-foreground" />
-                  </div>
+                  <Box sx={{ height: 24, width: 24, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', bgcolor: 'primary.main' }}>
+                    <CheckIcon sx={{ height: 16, width: 16, color: 'primary.contrastText' }} />
+                  </Box>
                 )}
-              </div>
-              <CardDescription className="text-xl font-bold mt-1">
+              </Box>
+              <CardDescription sx={{ fontSize: '1.25rem', fontWeight: 700, mt: 0.5 }}>
                 {getPlanPrice(plan).toLocaleString()} {groupConfig ? groupConfig.currency || 'KES' : 'KES'}
-                <span className="text-xs font-normal text-muted-foreground">
+                <Box component="span" sx={{ fontSize: '0.75rem', fontWeight: 400, color: 'text.secondary' }}>
                   {" "}
                   / {t('month_short', 'mo')}
-                </span>
+                </Box>
               </CardDescription>
             </CardHeader>
-            <CardContent className="flex-1 flex flex-col pt-0 min-h-0">
-              <div
-                className={`${expandedPlan === plan.id
-                  ? "flex-1 overflow-y-auto custom-scrollbar"
-                  : "flex-1"
-                  } space-y-2 pr-2`}
+            {/* TODO: custom-scrollbar requires a global CSS class for custom scrollbar styling */}
+            <CardContent sx={{ flex: 1, display: 'flex', flexDirection: 'column', pt: 0, minHeight: 0 }}>
+              <Box
+                sx={{
+                  flex: 1,
+                  overflowY: expandedPlan === plan.id ? 'auto' : 'hidden',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 1,
+                  pr: 0.5,
+                }}
               >
                 {Object.entries(plan.features)
                   .slice(0, 4)
@@ -313,10 +337,10 @@ export function PlanSelectionStep({ onNext, onBack }: PlanSelectionStepProps) {
                     const typedValue = value as string | number | boolean;
                     const display = getFeatureDisplay(key, typedValue);
                     return (
-                      <div key={key} className="flex items-start gap-2">
-                        <CheckIcon className="h-4 w-4 text-primary mt-0.5 shrink-0" />
-                        <span className="text-sm">{display.name}</span>
-                      </div>
+                      <Box key={key} sx={{ display: 'flex', alignItems: 'flex-start', gap: 1 }}>
+                        <CheckIcon sx={{ height: 16, width: 16, color: 'primary.main', mt: 0.25, flexShrink: 0 }} />
+                        <Box component="span" sx={{ fontSize: '0.875rem' }}>{display.name}</Box>
+                      </Box>
                     );
                   })}
                 {Object.keys(plan.features).length > 4 && (
@@ -326,60 +350,60 @@ export function PlanSelectionStep({ onNext, onBack }: PlanSelectionStepProps) {
                       setExpandedPlan(open ? plan.id : null)
                     }
                   >
-                    <CollapsibleContent className="space-y-2 mt-2">
+                    <CollapsibleContent sx={{ display: 'flex', flexDirection: 'column', gap: 1, mt: 1 }}>
                       {Object.entries(plan.features)
                         .slice(4)
                         .map(([key, value]) => {
                           const typedValue = value as string | number | boolean;
                           const display = getFeatureDisplay(key, typedValue);
                           return (
-                            <div key={key} className="flex items-start gap-2">
-                              <CheckIcon className="h-4 w-4 text-primary mt-0.5 shrink-0" />
-                              <span className="text-sm">{display.name}</span>
-                            </div>
+                            <Box key={key} sx={{ display: 'flex', alignItems: 'flex-start', gap: 1 }}>
+                              <CheckIcon sx={{ height: 16, width: 16, color: 'primary.main', mt: 0.25, flexShrink: 0 }} />
+                              <Box component="span" sx={{ fontSize: '0.875rem' }}>{display.name}</Box>
+                            </Box>
                           );
                         })}
                     </CollapsibleContent>
-                    <CollapsibleTrigger className="flex items-center gap-1 text-xs text-primary hover:underline w-full mt-2">
+                    <CollapsibleTrigger sx={{ display: 'flex', alignItems: 'center', gap: 0.5, fontSize: '0.75rem', color: 'primary.main', width: '100%', mt: 1, '&:hover': { textDecoration: 'underline' } }}>
                       {expandedPlan === plan.id ? (
                         <>
-                          <KeyboardArrowUpIcon className="h-3 w-3" />
+                          <KeyboardArrowUpIcon sx={{ height: 12, width: 12 }} />
                           {t('show_less', 'Show less')}
                         </>
                       ) : (
                         <>
-                          <KeyboardArrowDownIcon className="h-3 w-3" />+
+                          <KeyboardArrowDownIcon sx={{ height: 12, width: 12 }} />+
                           {Object.keys(plan.features).length - 4} {t('more_features', 'more features')}
                         </>
                       )}
                     </CollapsibleTrigger>
                   </Collapsible>
                 )}
-              </div>
+              </Box>
 
               {/* Parameters display code remains same but wrapping logic simplified/implied */}
               {Object.keys(plan.parameters).length > 0 && (
-                <div className="mt-auto pt-3 border-t shrink-0">
-                  <div className="text-xs text-muted-foreground space-y-0.5">
+                <Box sx={{ mt: 'auto', pt: 1.5, borderTop: 1, borderColor: 'divider', flexShrink: 0 }}>
+                  <Box sx={{ fontSize: '0.75rem', color: 'text.secondary', display: 'flex', flexDirection: 'column', gap: 0.25 }}>
                     {Object.entries(plan.parameters).map(([key, value]) => (
-                      <div key={key} className="flex justify-between">
+                      <Box key={key} sx={{ display: 'flex', justifyContent: 'space-between' }}>
                         <span>{key.replace(/_/g, " ")}</span>
-                        <span className="font-medium text-foreground">
+                        <Box component="span" sx={{ color: 'text.primary' }} sx={{ fontWeight: 500 }}>
                           {String(value)}
-                        </span>
-                      </div>
+                        </Box>
+                      </Box>
                     ))}
-                  </div>
-                </div>
+                  </Box>
+                </Box>
               )}
             </CardContent>
           </Card>
         ))}
-      </div>
+      </Box>
 
       {/* Note: Custom Plan card is always shown above, so users always have an option */}
 
-      <div className="flex justify-between pt-6">
+      <Box sx={{ display: 'flex', justifyContent: 'space-between', pt: 3 }}>
         <Button variant="outline" onClick={onBack}>
           {t('back', 'Back')}
         </Button>
@@ -389,14 +413,14 @@ export function PlanSelectionStep({ onNext, onBack }: PlanSelectionStepProps) {
         >
           {isSubmitting ? (
             <>
-              <CircularProgress className="mr-2 h-4 w-4 animate-spin" />
+              <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />
               {t('processing', 'Processing...')}
             </>
           ) : (
             t('continue', 'Continue')
           )}
         </Button>
-      </div>
-    </div>
+      </Box>
+    </Box>
   );
 }

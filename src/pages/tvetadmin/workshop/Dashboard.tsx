@@ -31,6 +31,7 @@ import {
 import { useToast } from "@/hooks/useToast";
 import { format } from "date-fns";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 export default function WorkshopSupervisorDashboard() {
   const { t } = useTranslation('pages');
@@ -115,66 +116,66 @@ export default function WorkshopSupervisorDashboard() {
   ];
 
   return (
-    <div className="container mx-auto p-6 space-y-6">
+    <Box sx={{ maxWidth: 'lg', mx: 'auto', px: 2, p: 3, display: 'flex', flexDirection: 'column', gap: 3 }}>
       {/* Header */}
-      <div className="flex justify-between items-start">
+      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Workshop Supervisor Dashboard</h1>
-          <p className="text-muted-foreground">
+          <Box component="h1" className="tracking-tight" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Workshop Supervisor Dashboard</Box>
+          <Box component="p" sx={{ color: 'text.secondary' }}>
             Equipment inventory, maintenance, and workshop safety
-          </p>
+          </Box>
         </div>
-        <div className="flex gap-2">
+        <Box sx={{ display: 'flex', gap: 1 }}>
           <Button variant="outline">
-            <SecurityIcon className="mr-2 h-4 w-4" />
+            <SecurityIcon sx={{ mr: 1, height: 16, width: 16 }} />
             Safety Checklist
           </Button>
           <Button>
-            <AddIcon className="mr-2 h-4 w-4" />
+            <AddIcon sx={{ mr: 1, height: 16, width: 16 }} />
             Add Equipment
           </Button>
-        </div>
-      </div>
+        </Box>
+      </Box>
 
       {/* Stats Grid */}
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+      <Box sx={{ gridTemplateColumns: { lg: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
         {statCards.map((stat) => (
           <Card key={stat.label}>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">{stat.label}</CardTitle>
+            <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+              <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>{stat.label}</CardTitle>
               <stat.icon className={`h-4 w-4 ${stat.color}`} />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
                 {isLoading ? "..." : stat.value}
-              </div>
+              </Box>
             </CardContent>
           </Card>
         ))}
-      </div>
+      </Box>
 
       {/* Maintenance Alert */}
       {maintenanceDue && maintenanceDue.length > 0 && (
-        <Card className="border-orange-200 bg-orange-50">
+        <Card className="border-orange-200" sx={{ bgcolor: 'warning.light' }}>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-orange-800">
-              <WarningIcon className="h-5 w-5" />
+            <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1, color: 'warning.main' }}>
+              <WarningIcon sx={{ height: 20, width: 20 }} />
               {maintenanceDue.length} Equipment Due for Maintenance
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="flex flex-wrap gap-2">
+            <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
               {maintenanceDue.slice(0, 5).map((item: Equipment) => (
-                <Badge key={item.id} variant="outline" className="bg-white">
+                <Badge key={item.id} variant="outline" sx={{ bgcolor: 'background.paper' }}>
                   {item.name} - Due: {item.next_maintenance_date}
                 </Badge>
               ))}
               {maintenanceDue.length > 5 && (
-                <Badge variant="outline" className="bg-white">
+                <Badge variant="outline" sx={{ bgcolor: 'background.paper' }}>
                   +{maintenanceDue.length - 5} more
                 </Badge>
               )}
-            </div>
+            </Box>
           </CardContent>
         </Card>
       )}
@@ -188,71 +189,71 @@ export default function WorkshopSupervisorDashboard() {
           <TabsTrigger value="safety">Safety</TabsTrigger>
         </TabsList>
 
-        <TabsContent value="equipment" className="space-y-4">
+        <TabsContent value="equipment" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           <Card>
             <CardHeader>
-              <div className="flex justify-between items-center">
+              <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <div>
                   <CardTitle>Equipment Inventory</CardTitle>
                   <CardDescription>Manage workshop tools and machinery</CardDescription>
                 </div>
-                <div className="flex gap-2">
-                  <div className="relative">
-                    <SearchIcon className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
+                <Box sx={{ display: 'flex', gap: 1 }}>
+                  <Box sx={{ position: 'relative' }}>
+                    <SearchIcon className="top-2.5" sx={{ position: 'absolute', left: 8, height: 16, width: 16, color: 'text.secondary' }} />
                     <Input
                       placeholder="Search equipment..."
                       value={searchTerm}
                       onChange={(e) => setSearchTerm(e.target.value)}
-                      className="pl-8 w-64"
+                      sx={{ pl: 4, width: 256 }}
                     />
-                  </div>
-                </div>
-              </div>
+                  </Box>
+                </Box>
+              </Box>
             </CardHeader>
             <CardContent>
               {equipmentLoading ? (
                 <p>Loading equipment...</p>
               ) : equipment && equipment.length > 0 ? (
-                <div className="overflow-x-auto">
-                  <table className="w-full">
+                <Box sx={{ overflowX: 'auto' }}>
+                  <table sx={{ width: '100%' }}>
                     <thead>
-                      <tr className="border-b">
-                        <th className="text-left py-2 px-4">Equipment</th>
-                        <th className="text-left py-2 px-4">Code</th>
-                        <th className="text-left py-2 px-4">Category</th>
-                        <th className="text-left py-2 px-4">Status</th>
-                        <th className="text-left py-2 px-4">Condition</th>
-                        <th className="text-left py-2 px-4">Location</th>
-                        <th className="text-left py-2 px-4">Actions</th>
+                      <tr sx={{ borderBottom: 1, borderColor: 'divider' }}>
+                        <th sx={{ textAlign: 'left', py: 1, px: 2 }}>Equipment</th>
+                        <th sx={{ textAlign: 'left', py: 1, px: 2 }}>Code</th>
+                        <th sx={{ textAlign: 'left', py: 1, px: 2 }}>Category</th>
+                        <th sx={{ textAlign: 'left', py: 1, px: 2 }}>Status</th>
+                        <th sx={{ textAlign: 'left', py: 1, px: 2 }}>Condition</th>
+                        <th sx={{ textAlign: 'left', py: 1, px: 2 }}>Location</th>
+                        <th sx={{ textAlign: 'left', py: 1, px: 2 }}>Actions</th>
                       </tr>
                     </thead>
                     <tbody>
                       {equipment.map((item: Equipment) => (
-                        <tr key={item.id} className="border-b hover:bg-muted/50">
+                        <tr key={item.id} className="hover:bg-muted/50" sx={{ borderBottom: 1, borderColor: 'divider' }}>
                           {/* eslint-disable-next-line jsx-a11y/control-has-associated-label -- td element, not a control */}
-                          <td className="py-3 px-4">
+                          <td sx={{ py: 1.5, px: 2 }}>
                             <div>
-                              <p className="font-medium">{item.name}</p>
-                              <p className="text-sm text-muted-foreground">
+                              <Box component="p" sx={{ fontWeight: 500 }}>{item.name}</Box>
+                              <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                                 {item.brand} {item.model}
-                              </p>
+                              </Box>
                             </div>
                           </td>
-                          <td className="py-3 px-4">{item.equipment_code}</td>
-                          <td className="py-3 px-4">{item.category}</td>
-                          <td className="py-3 px-4">
+                          <td sx={{ py: 1.5, px: 2 }}>{item.equipment_code}</td>
+                          <td sx={{ py: 1.5, px: 2 }}>{item.category}</td>
+                          <td sx={{ py: 1.5, px: 2 }}>
                             <Badge className={getStatusColor(item.status)}>
                               {item.status?.replace("_", " ")}
                             </Badge>
                           </td>
-                          <td className="py-3 px-4">
+                          <td sx={{ py: 1.5, px: 2 }}>
                             <span className={`font-medium ${getConditionColor(item.condition)}`}>
                               {item.condition}
                             </span>
                           </td>
-                          <td className="py-3 px-4">{item.location}</td>
-                          <td className="py-3 px-4">
-                            <div className="flex gap-1">
+                          <td sx={{ py: 1.5, px: 2 }}>{item.location}</td>
+                          <td sx={{ py: 1.5, px: 2 }}>
+                            <Box sx={{ display: 'flex', gap: 0.5 }}>
                               <Button
                                 variant="ghost"
                                 size="sm"
@@ -262,22 +263,22 @@ export default function WorkshopSupervisorDashboard() {
                                   setIsMaintenanceDialogOpen(true);
                                 }}
                               >
-                                <BuildIcon className="h-4 w-4" />
+                                <BuildIcon sx={{ height: 16, width: 16 }} />
                                 <span className="sr-only">Log maintenance</span>
                               </Button>
-                            </div>
+                            </Box>
                           </td>
                         </tr>
                       ))}
                     </tbody>
                   </table>
-                </div>
+                </Box>
               ) : (
-                <div className="text-center py-8 text-muted-foreground">
-                  <InventoryIcon className="h-12 w-12 mx-auto mb-2 opacity-50" />
+                <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
+                  <InventoryIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 1, opacity: 0.5 }} />
                   <p>No equipment found</p>
                   <Button variant="link">Add your first equipment</Button>
-                </div>
+                </Box>
               )}
             </CardContent>
           </Card>
@@ -286,25 +287,23 @@ export default function WorkshopSupervisorDashboard() {
         <TabsContent value="maintenance">
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <CalendarTodayIcon className="h-5 w-5" />
+              <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <CalendarTodayIcon sx={{ height: 20, width: 20 }} />
                 Maintenance Schedule
               </CardTitle>
               <CardDescription>Upcoming and overdue maintenance tasks</CardDescription>
             </CardHeader>
             <CardContent>
               {maintenanceDue && maintenanceDue.length > 0 ? (
-                <div className="space-y-3">
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
                   {maintenanceDue.map((item: Equipment) => (
-                    <div
-                      key={item.id}
-                      className="flex items-center justify-between p-4 border rounded-lg"
-                    >
+                    <Box
+                      key={item.id} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 2, border: 1, borderColor: 'divider', borderRadius: '8px' }}>
                       <div>
-                        <p className="font-medium">{item.name}</p>
-                        <p className="text-sm text-muted-foreground">
+                        <Box component="p" sx={{ fontWeight: 500 }}>{item.name}</Box>
+                        <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                           Due: {item.next_maintenance_date} • Last: {item.last_maintenance_date || "Never"}
-                        </p>
+                        </Box>
                       </div>
                       <Button
                         size="sm"
@@ -315,14 +314,14 @@ export default function WorkshopSupervisorDashboard() {
                       >
                         Log Maintenance
                       </Button>
-                    </div>
+                    </Box>
                   ))}
-                </div>
+                </Box>
               ) : (
-                <div className="text-center py-8 text-muted-foreground">
-                  <CheckCircleIcon className="h-12 w-12 mx-auto mb-2 text-green-500" />
+                <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
+                  <CheckCircleIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 1, color: 'success.main' }} />
                   <p>All equipment is up to date!</p>
-                </div>
+                </Box>
               )}
             </CardContent>
           </Card>
@@ -331,18 +330,18 @@ export default function WorkshopSupervisorDashboard() {
         <TabsContent value="usage">
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <AssignmentTurnedInIcon className="h-5 w-5" />
+              <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <AssignmentTurnedInIcon sx={{ height: 20, width: 20 }} />
                 Equipment Usage Log
               </CardTitle>
               <CardDescription>Track equipment checkout and returns</CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="text-center py-8 text-muted-foreground">
-                <AssignmentTurnedInIcon className="h-12 w-12 mx-auto mb-2 opacity-50" />
+              <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
+                <AssignmentTurnedInIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 1, opacity: 0.5 }} />
                 <p>Usage log tracking active</p>
-                <p className="text-sm">Checkout equipment to students for practical sessions</p>
-              </div>
+                <Box component="p" sx={{ fontSize: '0.875rem' }}>Checkout equipment to students for practical sessions</Box>
+              </Box>
             </CardContent>
           </Card>
         </TabsContent>
@@ -350,14 +349,14 @@ export default function WorkshopSupervisorDashboard() {
         <TabsContent value="safety">
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <SecurityIcon className="h-5 w-5" />
+              <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <SecurityIcon sx={{ height: 20, width: 20 }} />
                 Safety Checklist
               </CardTitle>
               <CardDescription>Daily workshop safety verification</CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="space-y-3">
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
                 {[
                   "Fire extinguishers accessible and charged",
                   "First aid kit fully stocked",
@@ -368,21 +367,21 @@ export default function WorkshopSupervisorDashboard() {
                   "Electrical panels accessible",
                   "Spill kits available",
                 ].map((item, index) => (
-                  <div key={item} className="flex items-center gap-3 p-3 border rounded-lg">
-                    <input 
+                  <Box key={item} sx={{ display: 'flex', alignItems: 'center', gap: 1.5, p: 1.5, border: 1, borderColor: 'divider', borderRadius: '8px' }}>
+                    <Box component="input" 
                       type="checkbox" 
                       id={`safety-check-${index}`}
-                      className="h-5 w-5" 
+                      sx={{ height: 20, width: 20 }} 
                       aria-label={item}
                     />
                     <label htmlFor={`safety-check-${index}`}>{item}</label>
-                  </div>
+                  </Box>
                 ))}
-                <Button className="w-full mt-4">
-                  <CheckCircleIcon className="mr-2 h-4 w-4" />
+                <Button sx={{ width: '100%', mt: 2 }}>
+                  <CheckCircleIcon sx={{ mr: 1, height: 16, width: 16 }} />
                   Submit Daily Safety Check
                 </Button>
-              </div>
+              </Box>
             </CardContent>
           </Card>
         </TabsContent>
@@ -397,18 +396,18 @@ export default function WorkshopSupervisorDashboard() {
               Record maintenance for {selectedEquipment?.name}
             </DialogDescription>
           </DialogHeader>
-          <div className="space-y-4">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             <div>
-              <label htmlFor="maintenance-notes" className="text-sm font-medium">Maintenance Notes</label>
+              <label htmlFor="maintenance-notes" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Maintenance Notes</label>
               <Textarea
                 id="maintenance-notes"
                 value={maintenanceNotes}
                 onChange={(e) => setMaintenanceNotes(e.target.value)}
                 placeholder="Describe the maintenance performed..."
-                className="mt-1"
+                sx={{ mt: 0.5 }}
               />
             </div>
-          </div>
+          </Box>
           <DialogFooter>
             <Button variant="outline" onClick={() => setIsMaintenanceDialogOpen(false)}>
               Cancel
@@ -426,6 +425,6 @@ export default function WorkshopSupervisorDashboard() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </Box>
   );
 }

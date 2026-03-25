@@ -35,6 +35,7 @@ import { format, formatDistanceToNow } from "date-fns";
 
 import { ErrorState } from "@/components/shared/ErrorState";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 const severityIcons: Record<string, React.ElementType> = {
   info: InfoIcon,
   warning: WarningIcon,
@@ -72,9 +73,9 @@ export default function SecurityEvents() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center min-h-[400px]">
-        <CircularProgress className="h-8 w-8 animate-spin text-primary" />
-      </div>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}>
+        <CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} />
+      </Box>
     );
   }
 
@@ -90,57 +91,57 @@ export default function SecurityEvents() {
     );
   }
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader
         title="Security Events"
         description="Monitor and manage security events and incidents"
       />
 
       {/* Summary Stats */}
-      <div className="grid gap-4 md:grid-cols-4">
+      <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium">Total Events</CardTitle>
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Events</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{stats.total}</div>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{stats.total}</Box>
           </CardContent>
         </Card>
         <Card className="border-l-4 border-l-red-500">
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-red-600">Critical</CardTitle>
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'error.main' }}>Critical</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-red-600">{stats.critical}</div>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'red.600' }}>{stats.critical}</Box>
           </CardContent>
         </Card>
         <Card className="border-l-4 border-l-yellow-500">
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-yellow-600">Warnings</CardTitle>
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'warning.main' }}>Warnings</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-yellow-600">{stats.warning}</div>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'yellow.600' }}>{stats.warning}</Box>
           </CardContent>
         </Card>
         <Card className="border-l-4 border-l-green-500">
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-green-600">Resolved</CardTitle>
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'success.main' }}>Resolved</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-green-600">{stats.resolved}</div>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>{stats.resolved}</Box>
           </CardContent>
         </Card>
-      </div>
+      </Box>
 
       {/* Filters */}
-      <div className="flex items-center gap-4">
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
         <Select
           value={severityFilter || "all"}
           onValueChange={(value) =>
             setSeverityFilter(value === "all" ? undefined : (value as "info" | "warning" | "critical"))
           }
         >
-          <SelectTrigger className="w-[180px]">
+          <SelectTrigger sx={{ width: '180px' }}>
             <SelectValue placeholder="All Severities" />
           </SelectTrigger>
           <SelectContent>
@@ -150,7 +151,7 @@ export default function SecurityEvents() {
             <SelectItem value="info">Info</SelectItem>
           </SelectContent>
         </Select>
-      </div>
+      </Box>
 
       {/* Tabs */}
       <Tabs value={activeTab} onValueChange={setActiveTab}>
@@ -159,7 +160,7 @@ export default function SecurityEvents() {
           <TabsTrigger value="unresolved">
             Unresolved
             {stats.critical + stats.warning > 0 && (
-              <Badge variant="destructive" className="ml-2">
+              <Badge variant="destructive" sx={{ ml: 1 }}>
                 {stats.critical + stats.warning}
               </Badge>
             )}
@@ -167,7 +168,7 @@ export default function SecurityEvents() {
           <TabsTrigger value="resolved">Resolved</TabsTrigger>
         </TabsList>
 
-        <TabsContent value={activeTab} className="mt-4">
+        <TabsContent value={activeTab} sx={{ mt: 2 }}>
           <Card>
             <CardHeader>
               <CardTitle>Security Events</CardTitle>
@@ -189,8 +190,8 @@ export default function SecurityEvents() {
                       <TableHead>Description</TableHead>
                       <TableHead>IP Address</TableHead>
                       <TableHead>Time</TableHead>
-                      <TableHead className="text-center">Status</TableHead>
-                      <TableHead className="text-right">Actions</TableHead>
+                      <TableHead sx={{ textAlign: 'center' }}>Status</TableHead>
+                      <TableHead sx={{ textAlign: 'right' }}>Actions</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -199,7 +200,7 @@ export default function SecurityEvents() {
                       return (
                         <TableRow key={event.id}>
                           <TableCell>
-                            <div className="flex items-center gap-2">
+                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                               <SeverityIcon
                                 className={`h-4 w-4 ${
                                   event.severity === "critical"
@@ -212,13 +213,13 @@ export default function SecurityEvents() {
                               <Badge className={severityColors[event.severity]}>
                                 {event.severity}
                               </Badge>
-                            </div>
+                            </Box>
                           </TableCell>
-                          <TableCell className="font-medium">{event.event_type}</TableCell>
-                          <TableCell className="max-w-[250px] truncate">
+                          <TableCell sx={{ fontWeight: 500 }}>{event.event_type}</TableCell>
+                          <TableCell sx={{ maxWidth: '250px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                             {event.description}
                           </TableCell>
-                          <TableCell className="text-muted-foreground">
+                          <TableCell sx={{ color: 'text.secondary' }}>
                             {event.ip_address || "-"}
                           </TableCell>
                           <TableCell>
@@ -226,17 +227,17 @@ export default function SecurityEvents() {
                               {formatDistanceToNow(new Date(event.created_at), { addSuffix: true })}
                             </span>
                           </TableCell>
-                          <TableCell className="text-center">
+                          <TableCell sx={{ textAlign: 'center' }}>
                             {event.resolved ? (
-                              <Badge variant="outline" className="text-green-600">
-                                <CheckCircleIcon className="h-3 w-3 mr-1" />
+                              <Badge variant="outline" sx={{ color: 'success.main' }}>
+                                <CheckCircleIcon sx={{ height: 12, width: 12, mr: 0.5 }} />
                                 Resolved
                               </Badge>
                             ) : (
                               <Badge variant="destructive">Open</Badge>
                             )}
                           </TableCell>
-                          <TableCell className="text-right">
+                          <TableCell sx={{ textAlign: 'right' }}>
                             {!event.resolved && (
                               <Button
                                 variant="outline"
@@ -253,15 +254,15 @@ export default function SecurityEvents() {
                   </TableBody>
                 </Table>
               ) : (
-                <div className="text-center py-12 text-muted-foreground">
-                  <SecurityIcon className="h-12 w-12 mx-auto mb-4 opacity-20" />
+                <Box sx={{ textAlign: 'center', py: 6, color: 'text.secondary' }}>
+                  <SecurityIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.2 }} />
                   <p>No security events found</p>
-                </div>
+                </Box>
               )}
             </CardContent>
           </Card>
         </TabsContent>
       </Tabs>
-    </div>
+    </Box>
   );
 }

@@ -31,6 +31,7 @@ import {
   useToggleApiKey,
 } from "@/hooks/usePlatformSettings";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 export default function ApiKeysManagement() {
   const { t } = useTranslation('pages');
@@ -68,9 +69,9 @@ export default function ApiKeysManagement() {
   if (isLoading) {
     return (
       <DashboardLayout>
-        <div className="flex items-center justify-center min-h-[400px]">
-          <CircularProgress className="h-8 w-8 animate-spin" />
-        </div>
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}>
+          <CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite' }} />
+        </Box>
       </DashboardLayout>
     );
   }
@@ -88,54 +89,54 @@ export default function ApiKeysManagement() {
   }
   return (
     <DashboardLayout>
-      <div className="space-y-6">
-        <div className="flex items-center justify-between">
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <div>
-            <h1 className="text-3xl font-bold">API Keys</h1>
-            <p className="text-muted-foreground">
+            <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>API Keys</Box>
+            <Box component="p" sx={{ color: 'text.secondary' }}>
               Manage API keys for external integrations
-            </p>
+            </Box>
           </div>
           <Button onClick={() => setCreateDialogOpen(true)}>
-            <AddIcon className="h-4 w-4 mr-2" />
+            <AddIcon sx={{ height: 16, width: 16, mr: 1 }} />
             Create API Key
           </Button>
-        </div>
+        </Box>
 
         {/* Stats */}
-        <div className="grid gap-4 md:grid-cols-3">
+        <Box sx={{ gridTemplateColumns: { md: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 2 }}>
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Total Keys</CardTitle>
-              <KeyIcon className="h-4 w-4 text-muted-foreground" />
+            <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+              <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Keys</CardTitle>
+              <KeyIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{apiKeys?.length || 0}</div>
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{apiKeys?.length || 0}</Box>
             </CardContent>
           </Card>
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Active Keys</CardTitle>
-              <KeyIcon className="h-4 w-4 text-green-600" />
+            <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+              <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Active Keys</CardTitle>
+              <KeyIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold text-green-600">
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>
                 {apiKeys?.filter((k) => k.is_active).length || 0}
-              </div>
+              </Box>
             </CardContent>
           </Card>
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Total Usage</CardTitle>
-              <RefreshIcon className="h-4 w-4 text-muted-foreground" />
+            <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+              <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Usage</CardTitle>
+              <RefreshIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
                 {apiKeys?.reduce((sum, k) => sum + k.usage_count, 0) || 0}
-              </div>
+              </Box>
             </CardContent>
           </Card>
-        </div>
+        </Box>
 
         {/* Keys Table */}
         <Card>
@@ -154,24 +155,24 @@ export default function ApiKeysManagement() {
                     <TableHead>Usage</TableHead>
                     <TableHead>Status</TableHead>
                     <TableHead>Created</TableHead>
-                    <TableHead className="text-right">Actions</TableHead>
+                    <TableHead sx={{ textAlign: 'right' }}>Actions</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {apiKeys.map((key) => (
                     <TableRow key={key.id}>
-                      <TableCell className="font-medium">{key.name}</TableCell>
-                      <TableCell className="font-mono text-sm">
+                      <TableCell sx={{ fontWeight: 500 }}>{key.name}</TableCell>
+                      <TableCell sx={{ fontFamily: 'monospace', fontSize: '0.875rem' }}>
                         {key.key_prefix}
                       </TableCell>
                       <TableCell>
-                        <div className="flex gap-1">
+                        <Box sx={{ display: 'flex', gap: 0.5 }}>
                           {key.permissions.map((p) => (
-                            <Badge key={p} variant="outline" className="text-xs">
+                            <Badge key={p} variant="outline" sx={{ fontSize: '0.75rem' }}>
                               {p}
                             </Badge>
                           ))}
-                        </div>
+                        </Box>
                       </TableCell>
                       <TableCell>{key.usage_count} requests</TableCell>
                       <TableCell>
@@ -179,11 +180,11 @@ export default function ApiKeysManagement() {
                           {key.is_active ? "Active" : "Disabled"}
                         </Badge>
                       </TableCell>
-                      <TableCell className="text-sm text-muted-foreground">
+                      <TableCell sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                         {formatDistanceToNow(new Date(key.created_at), { addSuffix: true })}
                       </TableCell>
-                      <TableCell className="text-right">
-                        <div className="flex justify-end gap-2">
+                      <TableCell sx={{ textAlign: 'right' }}>
+                        <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1 }}>
                           <Button
                             variant="outline"
                             size="sm"
@@ -196,21 +197,21 @@ export default function ApiKeysManagement() {
                                 size="small"
                                 onClick={() => deleteKeyMutation.mutate(key.id)}
                               >
-                                <DeleteIcon fontSize="small" className="text-destructive" />
+                                <DeleteIcon fontSize="small" sx={{ color: 'error.main' }} />
                               </IconButton>
                             </Tooltip>
-                        </div>
+                        </Box>
                       </TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
               </Table>
             ) : (
-              <div className="text-center py-8 text-muted-foreground">
-                <KeyIcon className="h-12 w-12 mx-auto mb-4 opacity-50" />
+              <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
+                <KeyIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.5 }} />
                 <p>No API keys created yet</p>
-                <p className="text-sm">Create your first API key to enable integrations</p>
-              </div>
+                <Box component="p" sx={{ fontSize: '0.875rem' }}>Create your first API key to enable integrations</Box>
+              </Box>
             )}
           </CardContent>
         </Card>
@@ -233,32 +234,32 @@ export default function ApiKeysManagement() {
             </DialogHeader>
 
             {generatedKey ? (
-              <div className="space-y-4">
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                 <Alert>
                   <AlertDescription>
                     <strong>Save this key now!</strong> It won't be shown again.
                   </AlertDescription>
                 </Alert>
-                <div className="flex items-center gap-2">
-                  <Input value={generatedKey} readOnly className="font-mono" />
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                  <Input value={generatedKey} readOnly sx={{ fontFamily: 'monospace' }} />
                   <Tooltip title="Copy Key">
                     <IconButton onClick={() => handleCopyKey(generatedKey)}>
                       <ContentCopyIcon />
                     </IconButton>
                   </Tooltip>
-                </div>
-              </div>
+                </Box>
+              </Box>
             ) : (
-              <div className="space-y-4">
-                <div className="space-y-2">
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                   <Label>Key Name</Label>
                   <Input
                     value={newKeyName}
                     onChange={(e) => setNewKeyName(e.target.value)}
                     placeholder="e.g., Mobile App"
                   />
-                </div>
-                <div className="space-y-2">
+                </Box>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                   <Label>Permissions</Label>
                   <Select
                     value={newKeyPermissions.join(",")}
@@ -273,8 +274,8 @@ export default function ApiKeysManagement() {
                       <SelectItem value="read,write,admin">Full Access</SelectItem>
                     </SelectContent>
                   </Select>
-                </div>
-              </div>
+                </Box>
+              </Box>
             )}
 
             <DialogFooter>
@@ -283,14 +284,14 @@ export default function ApiKeysManagement() {
               </Button>
               {!generatedKey && (
                 <Button onClick={handleCreateKey} disabled={createKeyMutation.isPending}>
-                  {createKeyMutation.isPending ? <CircularProgress className="h-4 w-4 mr-2" /> : null}
+                  {createKeyMutation.isPending ? <CircularProgress sx={{ height: 16, width: 16, mr: 1 }} /> : null}
                   Create Key
                 </Button>
               )}
             </DialogFooter>
           </DialogContent>
         </Dialog>
-      </div>
+      </Box>
     </DashboardLayout>
   );
 }

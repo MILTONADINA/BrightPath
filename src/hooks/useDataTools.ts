@@ -6,6 +6,7 @@ import { bulkImportStaff, bulkImportStudents } from "@/lib/csvParser";
 import { requirePermission } from "@/lib/authorization/checkPermissions";
 import { logAuditEvent } from "@/lib/audit/auditLogger";
 import * as dataOps from "@/lib/api/data-ops";
+import { prodConsole } from "@/lib/production-logger";
 
 export function useImportHistory() {
   const { profile } = useAuth();
@@ -52,7 +53,7 @@ export function useStaffImport() {
            records_failed: result.failed
         });
       } catch (err) {
-        console.warn("Failed to log import history:", err);
+        prodConsole.warn("Failed to log import history:", err);
       }
 
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "staff.bulk_imported", entityType: "staff_import", details: { total: data.length, success: result.success, failed: result.failed } });
@@ -89,7 +90,7 @@ export function useStudentsImport() {
             records_failed: result.failed 
          });
       } catch (err) {
-        console.warn("Failed to log import history:", err);
+        prodConsole.warn("Failed to log import history:", err);
       }
       
       await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "students.bulk_imported", entityType: "student_import", details: { total: data.length, success: result.success, failed: result.failed } });

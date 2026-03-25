@@ -62,6 +62,7 @@ import {
 } from "@/components/ui/select";
 import type { SubmissionWithDetails } from "@/hooks/useAssignments";
 import type { SubmissionStatus } from "@/types/database";
+import Box from "@mui/material/Box";
 
 export default function AssignmentSubmissions() {
   const { assignmentId } = useParams<{ assignmentId: string }>();
@@ -122,23 +123,23 @@ export default function AssignmentSubmissions() {
         return <Badge variant="secondary">In Progress</Badge>;
       case "submitted":
         return isLate ? (
-          <Badge variant="default" className="bg-yellow-500">
+          <Badge variant="default" sx={{ bgcolor: 'warning.main' }}>
             Submitted Late
           </Badge>
         ) : (
-          <Badge variant="default" className="bg-green-500">
+          <Badge variant="default" sx={{ bgcolor: 'success.main' }}>
             Submitted
           </Badge>
         );
       case "late":
         return (
-          <Badge variant="default" className="bg-yellow-500">
+          <Badge variant="default" sx={{ bgcolor: 'warning.main' }}>
             Submitted Late
           </Badge>
         );
       case "graded":
         return (
-          <Badge variant="default" className="bg-blue-500">
+          <Badge variant="default" sx={{ bgcolor: 'primary.main' }}>
             Graded
           </Badge>
         );
@@ -197,36 +198,36 @@ export default function AssignmentSubmissions() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center min-h-[400px]">
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}>
         <LoadingSpinner />
-      </div>
+      </Box>
     );
   }
 
   if (!assignment) {
     return (
-      <div className="space-y-6">
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
         <Button
           variant="ghost"
           onClick={() => navigate("/teacher/assignments")}
         >
-          <ArrowBackIcon className="h-4 w-4 mr-2" />
+          <ArrowBackIcon sx={{ height: 16, width: 16, mr: 1 }} />
           Back to Assignments
         </Button>
         <Card>
-          <CardContent className="py-12 text-center">
-            <ErrorIcon className="h-12 w-12 mx-auto mb-4 opacity-50" />
-            <p className="text-muted-foreground">Assignment not found</p>
+          <CardContent sx={{ py: 6, textAlign: 'center' }}>
+            <ErrorIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.5 }} />
+            <Box component="p" sx={{ color: 'text.secondary' }}>Assignment not found</Box>
           </CardContent>
         </Card>
-      </div>
+      </Box>
     );
   }
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <Button variant="ghost" onClick={() => navigate("/teacher/assignments")}>
-        <ArrowBackIcon className="h-4 w-4 mr-2" />
+        <ArrowBackIcon sx={{ height: 16, width: 16, mr: 1 }} />
         Back to Assignments
       </Button>
 
@@ -235,86 +236,86 @@ export default function AssignmentSubmissions() {
         description={`${assignment.course?.name} • ${assignment.class_section?.name}`}
       />
 
-      <div className="flex justify-end mb-4">
+      <Box sx={{ display: 'flex', justifyContent: 'flex-end', mb: 2 }}>
         <Button variant="outline" onClick={downloadAllSubmissions}>
-          <DownloadIcon className="h-4 w-4 mr-2" />
+          <DownloadIcon sx={{ height: 16, width: 16, mr: 1 }} />
           Download All
         </Button>
-      </div>
+      </Box>
 
       {/* Stats */}
-      <div className="grid gap-4 md:grid-cols-5">
+      <Box sx={{ gridTemplateColumns: { md: 'repeat(5, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>
               Total Students
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{stats.total}</div>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{stats.total}</Box>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>
               Submitted
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-green-600">
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>
               {stats.submitted}
-            </div>
+            </Box>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>
               Graded
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-blue-600">
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'blue.600' }}>
               {stats.graded}
-            </div>
+            </Box>
             {stats.total > 0 && (
               <Progress
                 value={(stats.graded / stats.total) * 100}
-                className="mt-2 h-1"
+                sx={{ mt: 1, height: 4 }}
               />
             )}
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>
               Returned
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{stats.returned}</div>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{stats.returned}</Box>
           </CardContent>
         </Card>
         <Card className={stats.notSubmitted > 0 ? "border-destructive" : ""}>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>
               Not Submitted
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-destructive">
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'error.main' }}>
               {stats.notSubmitted}
-            </div>
+            </Box>
           </CardContent>
         </Card>
-      </div>
+      </Box>
 
       {/* Filter */}
-      <div className="flex gap-4 items-center">
+      <Box sx={{ display: 'flex', gap: 2, alignItems: 'center' }}>
         <Select
           value={statusFilter}
           onValueChange={(v) => setStatusFilter(v as typeof statusFilter)}
         >
-          <SelectTrigger className="w-[200px]">
+          <SelectTrigger sx={{ width: '200px' }}>
             <SelectValue placeholder="Filter by status" />
           </SelectTrigger>
           <SelectContent>
@@ -326,7 +327,7 @@ export default function AssignmentSubmissions() {
             <SelectItem value="not_started">Not Started</SelectItem>
           </SelectContent>
         </Select>
-      </div>
+      </Box>
 
       {/* Submissions Table */}
       <Card>
@@ -347,25 +348,25 @@ export default function AssignmentSubmissions() {
                   <TableHead>Submitted</TableHead>
                   <TableHead>Score</TableHead>
                   <TableHead>Files</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
+                  <TableHead sx={{ textAlign: 'right' }}>Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {filteredSubmissions.map((submission) => (
                   <TableRow key={submission.id}>
                     <TableCell>
-                      <div className="flex items-center gap-2">
-                        <PersonIcon className="h-4 w-4 text-muted-foreground" />
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                        <PersonIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
                         <div>
-                          <div className="font-medium">
+                          <Box sx={{ fontWeight: 500 }}>
                             {submission.student?.profile?.full_name ||
                               "Unknown"}
-                          </div>
-                          <div className="text-sm text-muted-foreground">
+                          </Box>
+                          <Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                             {submission.student?.admission_number}
-                          </div>
+                          </Box>
                         </div>
-                      </div>
+                      </Box>
                     </TableCell>
                     <TableCell>
                       {getStatusBadge(
@@ -383,26 +384,26 @@ export default function AssignmentSubmissions() {
                     </TableCell>
                     <TableCell>
                       {submission.score !== null ? (
-                        <span className="font-medium">
+                        <Box component="span" sx={{ fontWeight: 500 }}>
                           {submission.score}/{assignment.total_points}
                           {submission.grade && ` (${submission.grade})`}
-                        </span>
+                        </Box>
                       ) : (
                         "-"
                       )}
                     </TableCell>
                     <TableCell>
                       {submission.files && submission.files.length > 0 ? (
-                        <div className="flex items-center gap-1">
-                          <InsertDriveFileIcon className="h-4 w-4 text-muted-foreground" />
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                          <InsertDriveFileIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
                           <span>{submission.files.length}</span>
-                        </div>
+                        </Box>
                       ) : (
                         "-"
                       )}
                     </TableCell>
-                    <TableCell className="text-right">
-                      <div className="flex items-center justify-end gap-2">
+                    <TableCell sx={{ textAlign: 'right' }}>
+                      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 1 }}>
                         <Button
                           size="sm"
                           variant="ghost"
@@ -412,7 +413,7 @@ export default function AssignmentSubmissions() {
                             )
                           }
                         >
-                          <VisibilityIcon className="h-4 w-4" />
+                          <VisibilityIcon sx={{ height: 16, width: 16 }} />
                         </Button>
                         {(submission.status === "submitted" ||
                           submission.status === "late") && (
@@ -422,7 +423,7 @@ export default function AssignmentSubmissions() {
                               variant="outline"
                               onClick={() => openGradeDialog(submission)}
                             >
-                              <CheckCircleIcon className="h-4 w-4 mr-1" />
+                              <CheckCircleIcon sx={{ height: 16, width: 16, mr: 0.5 }} />
                               Grade
                             </Button>
                             <Button
@@ -430,7 +431,7 @@ export default function AssignmentSubmissions() {
                               variant="ghost"
                               onClick={() => openReturnDialog(submission)}
                             >
-                              <ReplayIcon className="h-4 w-4" />
+                              <ReplayIcon sx={{ height: 16, width: 16 }} />
                             </Button>
                           </>
                         )}
@@ -443,33 +444,33 @@ export default function AssignmentSubmissions() {
                             Edit Grade
                           </Button>
                         )}
-                      </div>
+                      </Box>
                     </TableCell>
                   </TableRow>
                 ))}
               </TableBody>
             </Table>
           ) : (
-            <div className="py-12 text-center">
-              <PeopleIcon className="h-12 w-12 mx-auto mb-4 opacity-50" />
-              <p className="text-muted-foreground">No submissions found</p>
-            </div>
+            <Box sx={{ py: 6, textAlign: 'center' }}>
+              <PeopleIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.5 }} />
+              <Box component="p" sx={{ color: 'text.secondary' }}>No submissions found</Box>
+            </Box>
           )}
         </CardContent>
       </Card>
 
       {/* Grade Dialog */}
       <Dialog open={gradeDialogOpen} onOpenChange={setGradeDialogOpen}>
-        <DialogContent className="max-w-md">
+        <DialogContent sx={{ maxWidth: 'md' }}>
           <DialogHeader>
             <DialogTitle>Grade Submission</DialogTitle>
             <DialogDescription>
               {selectedSubmission?.student?.profile?.full_name}
             </DialogDescription>
           </DialogHeader>
-          <div className="space-y-4 py-4">
-            <div className="grid gap-4 grid-cols-2">
-              <div className="space-y-2">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, py: 2 }}>
+            <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="score">
                   Score (out of {assignment.total_points})
                 </Label>
@@ -481,8 +482,8 @@ export default function AssignmentSubmissions() {
                   value={gradeScore}
                   onChange={(e) => setGradeScore(parseInt(e.target.value))}
                 />
-              </div>
-              <div className="space-y-2">
+              </Box>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="grade">Grade (optional)</Label>
                 <Select value={gradeGrade} onValueChange={setGradeGrade}>
                   <SelectTrigger>
@@ -502,9 +503,9 @@ export default function AssignmentSubmissions() {
                     <SelectItem value="F">F</SelectItem>
                   </SelectContent>
                 </Select>
-              </div>
-            </div>
-            <div className="space-y-2">
+              </Box>
+            </Box>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="feedback">Feedback</Label>
               <Textarea
                 id="feedback"
@@ -513,8 +514,8 @@ export default function AssignmentSubmissions() {
                 onChange={(e) => setGradeFeedback(e.target.value)}
                 rows={4}
               />
-            </div>
-          </div>
+            </Box>
+          </Box>
           <DialogFooter>
             <Button variant="outline" onClick={() => setGradeDialogOpen(false)}>
               Cancel
@@ -528,7 +529,7 @@ export default function AssignmentSubmissions() {
 
       {/* Return Dialog */}
       <Dialog open={returnDialogOpen} onOpenChange={setReturnDialogOpen}>
-        <DialogContent className="max-w-md">
+        <DialogContent sx={{ maxWidth: 'md' }}>
           <DialogHeader>
             <DialogTitle>Return for Revision</DialogTitle>
             <DialogDescription>
@@ -537,8 +538,8 @@ export default function AssignmentSubmissions() {
               They will be able to resubmit.
             </DialogDescription>
           </DialogHeader>
-          <div className="space-y-4 py-4">
-            <div className="space-y-2">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, py: 2 }}>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="returnFeedback">Feedback (required)</Label>
               <Textarea
                 id="returnFeedback"
@@ -547,8 +548,8 @@ export default function AssignmentSubmissions() {
                 onChange={(e) => setReturnFeedback(e.target.value)}
                 rows={4}
               />
-            </div>
-          </div>
+            </Box>
+          </Box>
           <DialogFooter>
             <Button
               variant="outline"
@@ -567,6 +568,6 @@ export default function AssignmentSubmissions() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </Box>
   );
 }

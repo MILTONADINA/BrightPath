@@ -4,12 +4,12 @@
  * STRICT: No hardcoded items; everything from useRoleNavigation
  */
 
+import Box from "@mui/material/Box";
 import { Link, useLocation } from "react-router-dom";
 import CloseIcon from "@mui/icons-material/Close";
 import MenuIcon from "@mui/icons-material/Menu";
 import SchoolIcon from "@mui/icons-material/School";
 import SecurityIcon from "@mui/icons-material/Security";
-import { cn } from "@/lib/utils";
 import { useRoleNavigation } from "@/hooks/useRoleNavigation";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -37,35 +37,35 @@ export function AppSidebar() {
           }
         );
       })
-      .catch(() => console.warn("[AppSidebar] Logger import failed"));
+      .catch(() => {});
   }
 
   // Mobile: Full sidebar in sheet
   const MobileNavContent = () => (
-    <div className="flex flex-col h-full">
-      <div className="flex items-center gap-3 px-6 py-4 border-b">
-        <SchoolIcon className="h-6 w-6 text-primary shrink-0" />
-        <span className="font-semibold text-lg">SchoolHub</span>
-      </div>
+    <Box sx={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, px: 3, py: 2, borderBottom: 1, borderColor: 'divider' }}>
+        <SchoolIcon sx={{ height: 24, width: 24, color: 'primary.main', flexShrink: 0 }} />
+        <Box component="span" sx={{ fontWeight: 600, fontSize: '1.125rem' }}>SchoolHub</Box>
+      </Box>
 
       {primaryRole && (
-        <div className="px-6 py-3 border-b">
-          <div className="text-xs uppercase tracking-wide text-muted-foreground font-medium">
+        <Box sx={{ px: 3, py: 1.5, borderBottom: 1, borderColor: 'divider' }}>
+          <Box sx={{ fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '0.05em', color: 'text.secondary', fontWeight: 500 }}>
             {primaryRole.replace(/_/g, " ")}
-          </div>
-        </div>
+          </Box>
+        </Box>
       )}
 
-      <ScrollArea className="flex-1 px-3 py-4">
-        <nav className="space-y-1">
+      <ScrollArea sx={{ flex: 1, px: 1.5, py: 2 }}>
+        <Box component="nav" sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
           {navigationItems.length === 0 ? (
-            <div className="px-3 py-4 text-sm text-muted-foreground">
-              <p className="mb-2">Navigation not available.</p>
-              <p className="text-xs">
+            <Box sx={{ px: 1.5, py: 2, fontSize: '0.875rem', color: 'text.secondary' }}>
+              <Box component="p" sx={{ mb: 1 }}>Navigation not available.</Box>
+              <Box component="p" sx={{ fontSize: '0.75rem' }}>
                 Please contact your administrator to assign roles and
                 permissions.
-              </p>
-            </div>
+              </Box>
+            </Box>
           ) : (
             navigationItems.map((item) => {
               const isActive =
@@ -77,46 +77,48 @@ export function AppSidebar() {
                   key={item.href}
                   to={item.href}
                   onClick={() => setOpen(false)}
-                  className={cn(
-                    "flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors",
-                    isActive
-                      ? "bg-primary text-primary-foreground shadow-sm"
-                      : "text-muted-foreground hover:bg-accent hover:text-accent-foreground"
-                  )}
+                  style={{
+                    display: 'flex', alignItems: 'center', gap: 12, padding: '10px 12px',
+                    borderRadius: 8, fontSize: '0.875rem', fontWeight: 500,
+                    transition: 'background-color 150ms, color 150ms', textDecoration: 'none',
+                    backgroundColor: isActive ? 'var(--primary)' : 'transparent',
+                    color: isActive ? 'var(--primary-foreground)' : 'var(--muted-foreground)',
+                    boxShadow: isActive ? '0 1px 2px 0 rgb(0 0 0 / 0.05)' : undefined,
+                  }}
                 >
-                  <item.icon className="h-5 w-5 shrink-0" />
-                  <span className="truncate">{item.label}</span>
+                  <item.icon sx={{ height: 20, width: 20, flexShrink: 0 }} />
+                  <Box component="span" sx={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{item.label}</Box>
                   {item.badge && (
-                    <span className="ml-auto bg-primary/10 text-primary text-xs px-2 py-0.5 rounded-full shrink-0 font-semibold">
+                    <Box component="span" sx={{ ml: 'auto', bgcolor: 'primary.light', color: 'primary.main', fontSize: '0.75rem', px: 1, py: 0.25, borderRadius: '9999px', flexShrink: 0, fontWeight: 600 }}>
                       {item.badge}
-                    </span>
+                    </Box>
                   )}
                 </Link>
               );
             })
           )}
-        </nav>
+        </Box>
       </ScrollArea>
-    </div>
+    </Box>
   );
   // Desktop: Icon-only sidebar with title attributes for accessibility
   const DesktopNavContent = () => (
-    <div className="flex flex-col h-full">
+    <Box sx={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
       {/* Logo */}
-      <div className="flex items-center justify-center py-4 border-b">
-        <SchoolIcon className="h-6 w-6 text-primary" />
-      </div>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', py: 2, borderBottom: 1, borderColor: 'divider' }}>
+        <SchoolIcon sx={{ height: 24, width: 24, color: 'primary.main' }} />
+      </Box>
 
       {/* Navigation Items */}
-      <ScrollArea className="flex-1 py-4">
-        <nav className="flex flex-col items-center space-y-2 px-2">
+      <ScrollArea sx={{ flex: 1, py: 2 }}>
+        <Box component="nav" sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1, px: 1 }}>
           {navigationItems.length === 0 ? (
-            <div className="px-2 py-4 text-center">
-              <SecurityIcon className="h-8 w-8 mx-auto mb-2 text-muted-foreground" />
-              <p className="text-xs text-muted-foreground">
+            <Box sx={{ px: 1, py: 2, textAlign: 'center' }}>
+              <SecurityIcon sx={{ height: 32, width: 32, mx: 'auto', mb: 1, color: 'text.secondary' }} />
+              <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                 Contact your administrator
-              </p>
-            </div>
+              </Box>
+            </Box>
           ) : (
             navigationItems.map((item) => {
               const isActive =
@@ -129,29 +131,31 @@ export function AppSidebar() {
                   to={item.href}
                   aria-label={item.label}
                   title={item.label}
-                  className={cn(
-                    "relative flex items-center justify-center w-12 h-12 rounded-lg transition-all duration-200",
-                    isActive
-                      ? "bg-primary text-primary-foreground shadow-md"
-                      : "text-muted-foreground hover:bg-accent hover:text-accent-foreground"
-                  )}
+                  style={{
+                    position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center',
+                    width: 48, height: 48, borderRadius: 8, transition: 'all 200ms', textDecoration: 'none',
+                    backgroundColor: isActive ? 'var(--primary)' : 'transparent',
+                    color: isActive ? 'var(--primary-foreground)' : 'var(--muted-foreground)',
+                    boxShadow: isActive ? '0 4px 6px -1px rgb(0 0 0 / 0.1)' : undefined,
+                  }}
                 >
-                  <item.icon className="h-5 w-5" aria-hidden="true" />
+                  <item.icon sx={{ height: 20, width: 20 }} aria-hidden="true" />
                   {item.badge && (
-                    <span
-                      className="absolute -top-1 -right-1 flex items-center justify-center h-5 w-5 text-[10px] font-bold bg-destructive text-destructive-foreground rounded-full"
+                    <Box
+                      component="span"
+                      sx={{ position: 'absolute', top: -4, right: -4, display: 'flex', alignItems: 'center', justifyContent: 'center', height: 20, width: 20, fontSize: '10px', fontWeight: 700, bgcolor: 'error.main', color: 'error.contrastText', borderRadius: '50%' }}
                       aria-label={`${item.badge} notifications`}
                     >
                       {item.badge}
-                    </span>
+                    </Box>
                   )}
                 </Link>
               );
             })
           )}
-        </nav>
+        </Box>
       </ScrollArea>
-    </div>
+    </Box>
   );
 
   return (
@@ -159,21 +163,21 @@ export function AppSidebar() {
       {/* Mobile: Hamburger menu button */}
       {isMobile && (
         <Sheet open={open} onOpenChange={setOpen}>
-          <SheetTrigger asChild className="fixed top-4 left-4 z-50">
+          <SheetTrigger asChild sx={{ position: 'fixed', top: 16, left: 16, zIndex: 50 }}>
             <Button
               variant="outline"
               size="icon"
-              className="h-11 w-11 shadow-lg touch-manipulation"
+               sx={{ height: 44, width: 44, boxShadow: 3 }}
               aria-label={open ? "Close sidebar" : "Open sidebar"}
             >
               {open ? (
-                <CloseIcon className="h-5 w-5" aria-hidden="true" />
+                <CloseIcon sx={{ height: 20, width: 20 }} aria-hidden="true" />
               ) : (
-                <MenuIcon className="h-5 w-5" aria-hidden="true" />
+                <MenuIcon sx={{ height: 20, width: 20 }} aria-hidden="true" />
               )}
             </Button>
           </SheetTrigger>
-          <SheetContent side="left" className="p-0 w-[280px] max-w-[85vw]">
+          <SheetContent side="left" sx={{ p: 0, width: '280px', maxWidth: '85vw' }}>
             <MobileNavContent />
           </SheetContent>
         </Sheet>
@@ -181,9 +185,9 @@ export function AppSidebar() {
 
       {/* Desktop: Icon-only sidebar */}
       {!isMobile && (
-        <aside className="hidden lg:flex w-16 border-r bg-card">
+        <Box component="aside" sx={{ display: { xs: 'none', lg: 'flex' }, width: 64, borderRight: 1, borderColor: 'divider', bgcolor: 'background.paper' }}>
           <DesktopNavContent />
-        </aside>
+        </Box>
       )}
     </>
   );

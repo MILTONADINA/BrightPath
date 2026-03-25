@@ -1,5 +1,5 @@
 import { ReactNode } from "react";
-import { cn } from "@/lib/utils";
+import Box from "@mui/material/Box";
 
 interface ResponsiveContainerProps {
   children: ReactNode;
@@ -8,14 +8,17 @@ interface ResponsiveContainerProps {
 
 export function ResponsiveContainer({ children, className }: ResponsiveContainerProps) {
   return (
-    <div
-      className={cn(
-        "w-full max-w-7xl mx-auto px-5 sm:px-6 lg:px-8",
-        "pb-24 md:pb-0", // Extra padding on mobile for bottom nav
-        className
-      )}
+    <Box
+      sx={{
+        width: '100%',
+        maxWidth: '80rem',
+        mx: 'auto',
+        px: { xs: 2.5, sm: 3, lg: 4 },
+        pb: { xs: 12, md: 0 }, // Extra padding on mobile for bottom nav
+      }}
+      className={className}
     >
       {children}
-    </div>
+    </Box>
   );
 }

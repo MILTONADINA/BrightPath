@@ -3,6 +3,8 @@
  * Displays warnings when approaching or at quota limits
  */
 
+import Box from "@mui/material/Box";
+import Typography from "@mui/material/Typography";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import WarningIcon from "@mui/icons-material/Warning";
@@ -36,30 +38,30 @@ export function QuotaWarning({ status, counterKey, actionLabel }: QuotaWarningPr
 
   return (
     <Alert variant={isAtLimit ? "destructive" : "default"}>
-      <WarningIcon className="h-4 w-4" />
+      <WarningIcon sx={{ height: '1rem', width: '1rem' }} />
       <AlertTitle>
         {isAtLimit ? "Quota Limit Reached" : "Approaching Quota Limit"}
       </AlertTitle>
-      <AlertDescription className="space-y-3">
+      <AlertDescription sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
         <p>
-          {isAtLimit 
+          {isAtLimit
             ? `You've reached your limit for ${label}.`
             : `You're using ${percentUsed.toFixed(0)}% of your ${label} quota.`
           }
         </p>
-        <div className="space-y-2">
-          <Progress value={percentUsed} className="w-full" />
-          <p className="text-sm">
+        <Box sx={{ '& > * + *': { mt: 1 } }}>
+          <Progress value={percentUsed} sx={{ width: '100%' }} />
+          <Typography sx={{ fontSize: '0.875rem' }}>
             {status.current} / {status.limit} used
             {status.available !== undefined && ` (${status.available} remaining)`}
-          </p>
-        </div>
+          </Typography>
+        </Box>
         <Button
           onClick={() => navigate("/settings/subscription")}
           variant="outline"
           size="sm"
         >
-          <TrendingUpIcon className="mr-2 h-4 w-4" />
+          <TrendingUpIcon sx={{ mr: 1, height: '1rem', width: '1rem' }} />
           Upgrade Plan
         </Button>
       </AlertDescription>

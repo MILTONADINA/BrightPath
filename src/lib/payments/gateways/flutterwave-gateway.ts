@@ -5,12 +5,12 @@
  */
 
 import { prodConsole } from "@/lib/production-logger";
-import { supabase } from "@/integrations/supabase/client";
+import { backendApi } from "@/lib/api/backendApi";
 import type {
   PaymentGateway,
   PaymentRequest,
   PaymentStatusResponse,
-} from "./payment-gateway";
+} from "../payment-gateway";
 
 export class FlutterwaveGateway implements PaymentGateway {
   readonly name = "flutterwave";
@@ -36,40 +36,35 @@ export class FlutterwaveGateway implements PaymentGateway {
       // Generate unique transaction reference
       const txRef = `FLW-${Date.now()}-${crypto.randomUUID().slice(0, 8)}`;
 
-      // Call Supabase Edge Function for Flutterwave payment
-      const { data, error } = await supabase.functions.invoke("initiate-flutterwave-payment", {
-        body: {
-          tx_ref: txRef,
-          amount: request.amount,
-          currency: request.currency || "NGN",
-          redirect_url: metadata.redirectUrl || `${window.location.origin}/payments/callback`,
-          customer: {
-            email: request.email,
-            phone_number: request.phoneNumber,
-            name: request.customerName,
-          },
-          payment_options: metadata.paymentOptions || "card,banktransfer,mobilemoney,ussd",
-          customizations: {
-            title: metadata.title || "BrightPath Payment",
-            description: request.description || `Payment for ${request.reference}`,
-            logo: metadata.logo || `${window.location.origin}/icon-192.png`,
-          },
-          meta: {
-            invoice_id: request.reference,
-            tenant_id: metadata.tenantId,
-            ...metadata,
-          },
+      const { data } = await backendApi.post<{
+        status?: string;
+        message?: string;
+        data?: {
+          tx_ref?: string;
+          link?: string;
+        };
+      }>('/payments/flutterwave/initiate', {
+        tx_ref: txRef,
+        amount: request.amount,
+        currency: request.currency || "NGN",
+        redirect_url: metadata.redirectUrl || `${window.location.origin}/payments/callback`,
+        customer: {
+          email: request.email,
+          phone_number: request.phoneNumber,
+          name: request.customerName,
+        },
+        payment_options: metadata.paymentOptions || "card,banktransfer,mobilemoney,ussd",
+        customizations: {
+          title: metadata.title || "BrightPath Payment",
+          description: request.description || `Payment for ${request.reference}`,
+          logo: metadata.logo || `${window.location.origin}/icon-192.png`,
+        },
+        meta: {
+          invoice_id: request.reference,
+          tenant_id: metadata.tenantId,
+          ...metadata,
         },
       });
-
-      if (error) {
-        prodConsole.error("[Flutterwave] Initiation error:", error);
-        return {
-          status: "failed",
-          transactionId: txRef,
-          error: error.message || "Failed to initiate Flutterwave payment",
-        };
-      }
 
       if (data?.status === "error") {
         return {
@@ -96,35 +91,47 @@ export class FlutterwaveGateway implements PaymentGateway {
 
   async getPaymentStatus(transactionId: string): Promise<PaymentStatusResponse> {
     try {
-      // Query payment status from database first
-      const { data: payment, error } = await supabase
-        .from("payments")
-        .select("status, amount, paid_at, metadata")
-        .or(`transaction_id.eq.${transactionId},metadata->>tx_ref.eq.${transactionId}`)
-        .maybeSingle();
+      // Query payment status via backend API
+      const { data: payment } = await backendApi.get<{
+        status: string;
+        amount?: number;
+        paid_at?: string;
+        metadata?: Record<string, unknown>;
+      } | null>(`/payments/status/${transactionId}`);
 
-      if (error || !payment) {
-        // Fall back to Flutterwave API verification
-        const { data: verifyData, error: verifyError } = await supabase.functions.invoke(
-          "verify-flutterwave-payment",
-          {
-            body: { tx_ref: transactionId },
+      if (!payment) {
+        // Fall back to Flutterwave API verification via backend
+        try {
+          const { data: verifyData } = await backendApi.post<{
+            status?: string;
+            data?: {
+              status?: string;
+              amount?: number;
+            };
+          }>('/payments/flutterwave/verify', {
+            tx_ref: transactionId,
+          });
+
+          if (verifyData?.status !== "success") {
+            return {
+              status: "failed",
+              transactionId,
+              error: "Payment verification failed",
+            };
           }
-        );
 
-        if (verifyError || verifyData?.status !== "success") {
+          return {
+            status: verifyData.data?.status === "successful" ? "success" : "pending",
+            transactionId,
+            amount: verifyData.data?.amount,
+          };
+        } catch {
           return {
             status: "failed",
             transactionId,
             error: "Payment verification failed",
           };
         }
-
-        return {
-          status: verifyData.data?.status === "successful" ? "success" : "pending",
-          transactionId,
-          amount: verifyData.data?.amount,
-        };
       }
 
       const statusMap: Record<string, PaymentStatusResponse["status"]> = {

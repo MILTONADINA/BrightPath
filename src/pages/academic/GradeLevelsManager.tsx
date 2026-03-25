@@ -15,6 +15,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Badge } from "@/components/ui/badge";
 import { useGradeLevels } from "@/hooks/useGradeLevels";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 interface GradeLevel { id: string; name: string; code: string; level: number; education_level?: string; }
 
@@ -23,7 +24,7 @@ export default function GradeLevelsManager() {
   const { gradeLevels, isLoading, error } = useGradeLevels();
 
   if (isLoading) {
-    return <div className="flex items-center justify-center min-h-[400px]"><CircularProgress className="h-8 w-8 animate-spin text-primary" /></div>;
+    return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;
   }
 
 
@@ -48,60 +49,60 @@ export default function GradeLevelsManager() {
   const levelColors: Record<string, string> = { primary: "bg-blue-100 text-blue-800", secondary: "bg-green-100 text-green-800", tertiary: "bg-purple-100 text-purple-800" };
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader title="Grade Levels Manager" description="View and manage academic grade levels" />
 
-      <div className="grid gap-4 md:grid-cols-4">
+      <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Levels</CardTitle>
-            <FormatListNumberedIcon className="h-4 w-4 text-blue-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Levels</CardTitle>
+            <FormatListNumberedIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold">{typedLevels.length}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{typedLevels.length}</Box></CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Education Types</CardTitle>
-            <CategoryIcon className="h-4 w-4 text-green-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Education Types</CardTitle>
+            <CategoryIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold text-green-600">{educationLevels.length}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>{educationLevels.length}</Box></CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Primary</CardTitle>
-            <SchoolIcon className="h-4 w-4 text-purple-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Primary</CardTitle>
+            <SchoolIcon sx={{ height: 16, width: 16, color: 'secondary.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold text-purple-600">{byEducation["primary"] || 0}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'purple.600' }}>{byEducation["primary"] || 0}</Box></CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Secondary</CardTitle>
-            <LayersIcon className="h-4 w-4 text-orange-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Secondary</CardTitle>
+            <LayersIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold text-orange-600">{byEducation["secondary"] || 0}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'orange.600' }}>{byEducation["secondary"] || 0}</Box></CardContent>
         </Card>
-      </div>
+      </Box>
 
       <Card>
         <CardHeader><CardTitle>Grade Levels</CardTitle><CardDescription>{typedLevels.length} levels</CardDescription></CardHeader>
         <CardContent>
           {typedLevels.length > 0 ? (
             <Table>
-              <TableHeader><TableRow><TableHead>Name</TableHead><TableHead>Code</TableHead><TableHead className="text-center">Level</TableHead><TableHead className="text-center">Education Type</TableHead></TableRow></TableHeader>
+              <TableHeader><TableRow><TableHead>Name</TableHead><TableHead>Code</TableHead><TableHead sx={{ textAlign: 'center' }}>Level</TableHead><TableHead sx={{ textAlign: 'center' }}>Education Type</TableHead></TableRow></TableHeader>
               <TableBody>
                 {typedLevels.sort((a, b) => a.level - b.level).map((lvl) => (
                   <TableRow key={lvl.id}>
-                    <TableCell className="font-medium">{lvl.name}</TableCell>
+                    <TableCell sx={{ fontWeight: 500 }}>{lvl.name}</TableCell>
                     <TableCell><Badge variant="outline">{lvl.code}</Badge></TableCell>
-                    <TableCell className="text-center font-bold">{lvl.level}</TableCell>
-                    <TableCell className="text-center"><Badge className={levelColors[lvl.education_level?.toLowerCase() || ""] || ""}>{lvl.education_level || "Other"}</Badge></TableCell>
+                    <TableCell sx={{ textAlign: 'center', fontWeight: 700 }}>{lvl.level}</TableCell>
+                    <TableCell sx={{ textAlign: 'center' }}><Badge className={levelColors[lvl.education_level?.toLowerCase() || ""] || ""}>{lvl.education_level || "Other"}</Badge></TableCell>
                   </TableRow>
                 ))}
               </TableBody>
             </Table>
-          ) : (<div className="text-center py-12 text-muted-foreground"><SchoolIcon className="h-12 w-12 mx-auto mb-4 opacity-20" /><p>No grade levels</p></div>)}
+          ) : (<Box sx={{ textAlign: 'center', py: 6, color: 'text.secondary' }}><SchoolIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.2 }} /><p>No grade levels</p></Box>)}
         </CardContent>
       </Card>
-    </div>
+    </Box>
   );
 }

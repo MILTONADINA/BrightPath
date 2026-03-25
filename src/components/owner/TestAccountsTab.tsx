@@ -5,6 +5,7 @@ import DeleteIcon from "@mui/icons-material/Delete";
 import ErrorIcon from "@mui/icons-material/Error";
 import RefreshIcon from "@mui/icons-material/Refresh";
 import PlayCircle from "@mui/icons-material/PlayCircle";
+import { Box } from "@mui/material";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -35,7 +36,7 @@ export function TestAccountsTab() {
       if (result.success && result.test_accounts) {
         setTestAccounts(result.test_accounts as TestAccount[]);
         setLastSeeded(new Date().toISOString());
-        toast.success(`✅ Created ${result.test_accounts.length} test accounts successfully!`);
+        toast.success(`Created ${result.test_accounts.length} test accounts successfully!`);
       } else {
         throw new Error(result.error || 'Seed failed');
       }
@@ -58,7 +59,6 @@ export function TestAccountsTab() {
   const clearTestData = async () => {
     setIsLoading(true);
     try {
-      // This would call a cleanup edge function
       toast.info('Test data cleanup not yet implemented');
     } catch (error) {
       toast.error(`Cleanup failed: ${error instanceof Error ? error.message : 'Unknown error'}`);
@@ -82,7 +82,7 @@ export function TestAccountsTab() {
   };
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <Card>
         <CardHeader>
           <CardTitle>Production Readiness Test Accounts</CardTitle>
@@ -90,18 +90,18 @@ export function TestAccountsTab() {
             Generate and manage test data for comprehensive production testing
           </CardDescription>
         </CardHeader>
-        <CardContent className="space-y-6">
+        <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
           {/* Seed Controls */}
-          <div className="flex items-center gap-4">
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
             <Button
               onClick={() => runSeed('smoke')}
               disabled={isLoading}
               variant="outline"
             >
               {isLoading && seedMode === 'smoke' ? (
-                <RefreshIcon className="h-4 w-4 mr-2 animate-spin" />
+                <RefreshIcon sx={{ height: 16, width: 16, mr: 1, animation: 'spin 1s linear infinite' }} />
               ) : (
-                <PlayCircle className="h-4 w-4 mr-2" />
+                <PlayCircle sx={{ height: 16, width: 16, mr: 1 }} />
               )}
               Smoke Seed (10 students)
             </Button>
@@ -112,9 +112,9 @@ export function TestAccountsTab() {
               variant="default"
             >
               {isLoading && seedMode === 'full' ? (
-                <RefreshIcon className="h-4 w-4 mr-2 animate-spin" />
+                <RefreshIcon sx={{ height: 16, width: 16, mr: 1, animation: 'spin 1s linear infinite' }} />
               ) : (
-                <PlayCircle className="h-4 w-4 mr-2" />
+                <PlayCircle sx={{ height: 16, width: 16, mr: 1 }} />
               )}
               Full Seed (200 students)
             </Button>
@@ -123,16 +123,16 @@ export function TestAccountsTab() {
               onClick={() => setClearConfirmation(true)}
               disabled={isLoading}
               variant="destructive"
-              className="ml-auto"
+              sx={{ ml: 'auto' }}
             >
-              <DeleteIcon className="h-4 w-4 mr-2" />
+              <DeleteIcon sx={{ height: 16, width: 16, mr: 1 }} />
               Clear Test Data
             </Button>
-          </div>
+          </Box>
 
           {lastSeeded && (
             <Alert>
-              <CheckCircleIcon className="h-4 w-4" />
+              <CheckCircleIcon sx={{ height: 16, width: 16 }} />
               <AlertDescription>
                 Last seeded: {new Date(lastSeeded).toLocaleString()}
               </AlertDescription>
@@ -141,10 +141,10 @@ export function TestAccountsTab() {
 
           {/* Test Data Structure */}
           <Alert>
-            <ErrorIcon className="h-4 w-4" />
+            <ErrorIcon sx={{ height: 16, width: 16 }} />
             <AlertDescription>
               <strong>Test Dataset Structure:</strong>
-              <ul className="list-disc list-inside mt-2 space-y-1">
+              <Box component="ul" sx={{ listStyleType: 'disc', listStylePosition: 'inside', mt: 1, display: 'flex', flexDirection: 'column', gap: 0.5 }}>
                 <li>2 Organizations (Org A, Org B)</li>
                 <li>4 Schools (A1, A2, B1, B2)</li>
                 <li>{seedMode === 'smoke' ? '10' : '~200'} students per school</li>
@@ -152,13 +152,13 @@ export function TestAccountsTab() {
                 <li>6 parent accounts per school (with email + SMS OTP)</li>
                 <li>2 spotlight student accounts per school</li>
                 <li>1 Owner Console account</li>
-              </ul>
+              </Box>
             </AlertDescription>
           </Alert>
 
           {/* Accounts Table */}
           {testAccounts.length > 0 && (
-            <div className="border rounded-lg">
+            <Box sx={{ border: 1, borderColor: 'divider', borderRadius: 2 }}>
               <Table>
                 <TableHeader>
                   <TableRow>
@@ -174,7 +174,7 @@ export function TestAccountsTab() {
                 <TableBody>
                   {testAccounts.map((account) => (
                     <TableRow key={account.email}>
-                      <TableCell className="font-mono text-xs">
+                      <TableCell sx={{ fontFamily: 'monospace', fontSize: '0.75rem' }}>
                         {account.school}
                       </TableCell>
                       <TableCell>
@@ -183,28 +183,28 @@ export function TestAccountsTab() {
                         </Badge>
                       </TableCell>
                       <TableCell>{account.name}</TableCell>
-                      <TableCell className="font-mono text-xs">
+                      <TableCell sx={{ fontFamily: 'monospace', fontSize: '0.75rem' }}>
                         {account.email}
                       </TableCell>
-                      <TableCell className="font-mono text-xs">
+                      <TableCell sx={{ fontFamily: 'monospace', fontSize: '0.75rem' }}>
                         {account.password}
                       </TableCell>
                       <TableCell>
-                        <div className="flex flex-wrap gap-1">
+                        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
                           {account.totp_enabled && (
-                            <Badge variant="outline" className="text-xs">TOTP</Badge>
+                            <Badge variant="outline" sx={{ fontSize: '0.75rem' }}>TOTP</Badge>
                           )}
                           {account.otp_channels?.map(ch => (
-                            <Badge key={ch} variant="outline" className="text-xs">
+                            <Badge key={ch} variant="outline" sx={{ fontSize: '0.75rem' }}>
                               {ch.toUpperCase()}
                             </Badge>
                           ))}
                           {account.admission_number && (
-                            <Badge variant="outline" className="text-xs">
+                            <Badge variant="outline" sx={{ fontSize: '0.75rem' }}>
                               {account.admission_number}
                             </Badge>
                           )}
-                        </div>
+                        </Box>
                       </TableCell>
                       <TableCell>
                         <Button
@@ -212,14 +212,14 @@ export function TestAccountsTab() {
                           variant="ghost"
                           onClick={() => copyCredentials(account.email, account.password || '')}
                         >
-                          <ContentCopyIcon className="h-4 w-4" />
+                          <ContentCopyIcon sx={{ height: 16, width: 16 }} />
                         </Button>
                       </TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
               </Table>
-            </div>
+            </Box>
           )}
 
           {testAccounts.length === 0 && !isLoading && (
@@ -241,47 +241,47 @@ export function TestAccountsTab() {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="space-y-3">
-            <div className="flex items-center justify-between p-3 border rounded-lg">
-              <div>
-                <div className="font-medium">M-Pesa (Sandbox)</div>
-                <div className="text-sm text-muted-foreground">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 1.5, border: 1, borderColor: 'divider', borderRadius: 2 }}>
+              <Box>
+                <Box sx={{ fontWeight: 500 }}>M-Pesa (Sandbox)</Box>
+                <Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                   Payment integration for testing
-                </div>
-              </div>
+                </Box>
+              </Box>
               <Badge variant="outline">Check Settings</Badge>
-            </div>
+            </Box>
 
-            <div className="flex items-center justify-between p-3 border rounded-lg">
-              <div>
-                <div className="font-medium">SMS (Africa's Talking)</div>
-                <div className="text-sm text-muted-foreground">
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 1.5, border: 1, borderColor: 'divider', borderRadius: 2 }}>
+              <Box>
+                <Box sx={{ fontWeight: 500 }}>SMS (Africa's Talking)</Box>
+                <Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                   SMS notifications for testing
-                </div>
-              </div>
+                </Box>
+              </Box>
               <Badge variant="outline">Check Settings</Badge>
-            </div>
+            </Box>
 
-            <div className="flex items-center justify-between p-3 border rounded-lg">
-              <div>
-                <div className="font-medium">WhatsApp</div>
-                <div className="text-sm text-muted-foreground">
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 1.5, border: 1, borderColor: 'divider', borderRadius: 2 }}>
+              <Box>
+                <Box sx={{ fontWeight: 500 }}>WhatsApp</Box>
+                <Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                   WhatsApp messaging for testing
-                </div>
-              </div>
+                </Box>
+              </Box>
               <Badge variant="outline">Check Settings</Badge>
-            </div>
+            </Box>
 
-            <div className="flex items-center justify-between p-3 border rounded-lg">
-              <div>
-                <div className="font-medium">Email (Resend)</div>
-                <div className="text-sm text-muted-foreground">
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 1.5, border: 1, borderColor: 'divider', borderRadius: 2 }}>
+              <Box>
+                <Box sx={{ fontWeight: 500 }}>Email (Resend)</Box>
+                <Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                   Email notifications for testing
-                </div>
-              </div>
+                </Box>
+              </Box>
               <Badge variant="outline">Check Settings</Badge>
-            </div>
-          </div>
+            </Box>
+          </Box>
         </CardContent>
       </Card>
 
@@ -289,12 +289,12 @@ export function TestAccountsTab() {
         open={clearConfirmation}
         onOpenChange={setClearConfirmation}
         title="Clear All Test Data"
-        description="⚠️ This will delete ALL test data. This action cannot be undone. Continue?"
+        description="This will delete ALL test data. This action cannot be undone. Continue?"
         confirmText="Clear All Data"
         cancelText="Cancel"
         variant="destructive"
         onConfirm={clearTestData}
       />
-    </div>
+    </Box>
   );
 }

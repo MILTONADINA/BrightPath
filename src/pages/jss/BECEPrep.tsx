@@ -22,6 +22,7 @@ import {
 } from '@/lib/api/institution';
 import { PracticeTestList } from '@/components/exams/PracticeTestList';
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 const BECEPrep: React.FC = () => {
   const { profile, error: authError } = useAuth();
@@ -83,64 +84,64 @@ const BECEPrep: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between">
+      <Box sx={{ flexDirection: { md: 'row' }, alignItems: { md: 'center' }, justifyContent: { md: 'space-between' } ,  display: 'flex', flexDirection: 'column' }}>
         <div>
-          <h1 className="text-3xl font-bold tracking-tight flex items-center gap-2">
-            <SchoolIcon className="h-8 w-8 text-amber-500" />
+          <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 1 }}>
+            <SchoolIcon sx={{ height: 32, width: 32, color: 'warning.dark' }} />
             BECE Preparation
-          </h1>
-          <p className="text-muted-foreground">
+          </Box>
+          <Box component="p" sx={{ color: 'text.secondary' }}>
             Basic Education Certificate Examination preparation modules
-          </p>
+          </Box>
         </div>
-      </div>
+      </Box>
 
       {/* Stats */}
-      <div className="grid gap-4 md:grid-cols-4">
+      <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium">Total Modules</CardTitle>
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Modules</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{modules?.length || 0}</div>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{modules?.length || 0}</Box>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium">Subjects Covered</CardTitle>
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Subjects Covered</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-blue-600">
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'blue.600' }}>
               {new Set(modules?.map(m => m.subject)).size || 0}
-            </div>
+            </Box>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium">Students Enrolled</CardTitle>
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Students Enrolled</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-purple-600">{students?.length || 0}</div>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'purple.600' }}>{students?.length || 0}</Box>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium">Avg. Progress</CardTitle>
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Avg. Progress</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-green-600">0%</div>
-            <Progress value={0} className="mt-2" />
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>0%</Box>
+            <Progress value={0} sx={{ mt: 1 }} />
           </CardContent>
         </Card>
-      </div>
+      </Box>
 
       {/* Filters */}
       <Card>
-        <CardContent className="pt-6">
-          <div className="flex flex-col md:flex-row gap-4">
-            <div className="flex-1">
+        <CardContent sx={{ pt: 3 }}>
+          <Box sx={{ flexDirection: { md: 'row' } ,  display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <Box sx={{ flex: 1 }}>
               <Select value={selectedStudent} onValueChange={setSelectedStudent}>
                 <SelectTrigger>
                   <SelectValue placeholder="Select student to track..." />
@@ -153,9 +154,9 @@ const BECEPrep: React.FC = () => {
                   ))}
                 </SelectContent>
               </Select>
-            </div>
+            </Box>
             <Select value={selectedSubject} onValueChange={setSelectedSubject}>
-              <SelectTrigger className="w-[200px]">
+              <SelectTrigger sx={{ width: '200px' }}>
                 <SelectValue placeholder="Subject" />
               </SelectTrigger>
               <SelectContent>
@@ -166,76 +167,76 @@ const BECEPrep: React.FC = () => {
                 ))}
               </SelectContent>
             </Select>
-          </div>
+          </Box>
         </CardContent>
       </Card>
 
       <Tabs defaultValue="modules">
         <TabsList>
           <TabsTrigger value="modules">
-            <MenuBookIcon className="h-4 w-4 mr-2" />
+            <MenuBookIcon sx={{ height: 16, width: 16, mr: 1 }} />
             Learning Modules
           </TabsTrigger>
           <TabsTrigger value="practice">
-            <GpsFixedIcon className="h-4 w-4 mr-2" />
+            <GpsFixedIcon sx={{ height: 16, width: 16, mr: 1 }} />
             Practice Exams
           </TabsTrigger>
           <TabsTrigger value="pastpapers">
-            <DescriptionIcon className="h-4 w-4 mr-2" />
+            <DescriptionIcon sx={{ height: 16, width: 16, mr: 1 }} />
             Past Papers
           </TabsTrigger>
         </TabsList>
 
-        <TabsContent value="modules" className="space-y-4">
+        <TabsContent value="modules" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           {isLoading ? (
-            <div className="text-center py-8">Loading modules...</div>
+            <Box sx={{ textAlign: 'center', py: 4 }}>Loading modules...</Box>
           ) : modules?.length === 0 ? (
             <Card>
-              <CardContent className="py-8 text-center text-muted-foreground">
+              <CardContent sx={{ py: 4, textAlign: 'center', color: 'text.secondary' }}>
                 No BECE prep modules available. Add modules to get started.
               </CardContent>
             </Card>
           ) : (
-            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+            <Box sx={{ gridTemplateColumns: { lg: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 2 }}>
               {modules?.map((module) => (
-                <Card key={module.id} className="overflow-hidden">
+                <Card key={module.id} sx={{ overflow: 'hidden' }}>
                   <div className={`h-2 ${getSubjectColor(module.subject)}`} />
-                  <CardHeader className="pb-2">
-                    <div className="flex items-start justify-between">
+                  <CardHeader sx={{ pb: 1 }}>
+                    <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between' }}>
                       <div>
-                        <Badge variant="outline" className="mb-2 capitalize">
+                        <Badge variant="outline" sx={{ mb: 1, textTransform: 'capitalize' }}>
                           {module.subject.replace('_', ' ')}
                         </Badge>
-                        <CardTitle className="text-lg">{module.topic}</CardTitle>
+                        <CardTitle sx={{ fontSize: '1.125rem' }}>{module.topic}</CardTitle>
                       </div>
-                    </div>
+                    </Box>
                   </CardHeader>
                   <CardContent>
-                    <div className="space-y-3">
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
                       {module.learning_objectives && module.learning_objectives.length > 0 && (
                         <div>
-                          <p className="text-sm font-medium text-muted-foreground mb-1">Learning Objectives</p>
-                          <ul className="text-sm list-disc list-inside">
+                          <Box component="p" sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary', mb: 0.5 }}>Learning Objectives</Box>
+                          <Box component="ul" sx={{ fontSize: '0.875rem', listStyleType: 'disc', listStylePosition: 'inside' }}>
                             {module.learning_objectives.slice(0, 2).map((obj) => (
-                              <li key={obj} className="truncate">{obj}</li>
+                              <Box component="li" key={obj} sx={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{obj}</Box>
                             ))}
-                          </ul>
+                          </Box>
                         </div>
                       )}
-                      <div className="flex items-center justify-between pt-2">
+                      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', pt: 1 }}>
                         <Badge className={getDifficultyBadge(module.difficulty_level)}>
                           {module.difficulty_level}
                         </Badge>
                         <Button size="sm">
-                          <PlayArrowIcon className="h-4 w-4 mr-1" />
+                          <PlayArrowIcon sx={{ height: 16, width: 16, mr: 0.5 }} />
                           Start
                         </Button>
-                      </div>
-                    </div>
+                      </Box>
+                    </Box>
                   </CardContent>
                 </Card>
               ))}
-            </div>
+            </Box>
           )}
         </TabsContent>
 
@@ -249,13 +250,13 @@ const BECEPrep: React.FC = () => {
 
         <TabsContent value="pastpapers">
           <Card>
-            <CardContent className="py-8 text-center text-muted-foreground">
+            <CardContent sx={{ py: 4, textAlign: 'center', color: 'text.secondary' }}>
               Past papers will be available here for revision and practice.
             </CardContent>
           </Card>
         </TabsContent>
       </Tabs>
-    </div>
+    </Box>
   );
 };
 

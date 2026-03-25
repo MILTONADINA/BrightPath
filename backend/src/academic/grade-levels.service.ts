@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException, ForbiddenException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 
@@ -13,7 +13,7 @@ export class GradeLevelsService {
     });
 
     if (!user || !user.tenant_id) {
-      throw new Error('User not found or not associated with a tenant');
+      throw new ForbiddenException('User not found or not associated with a tenant');
     }
 
     return this.prisma.grade_levels.create({
@@ -32,7 +32,7 @@ export class GradeLevelsService {
     });
 
     if (!user || !user.tenant_id) {
-      throw new Error('User not found or not associated with a tenant');
+      throw new ForbiddenException('User not found or not associated with a tenant');
     }
 
     return this.prisma.grade_levels.findMany({
@@ -42,18 +42,27 @@ export class GradeLevelsService {
       orderBy: {
         level: 'asc',
       },
+      take: 100,
     });
   }
 
-  findOne(id: string) {
-    return this.prisma.grade_levels.findUnique({ where: { id } });
+  async findOne(id: string, tenantId: string) {
+    const gradeLevel = await this.prisma.grade_levels.findFirst({
+      where: { id, tenant_id: tenantId },
+    });
+    if (!gradeLevel) {
+      throw new NotFoundException('Grade level not found');
+    }
+    return gradeLevel;
   }
 
-  update(id: string, data: Prisma.grade_levelsUncheckedUpdateInput) {
+  async update(id: string, tenantId: string, data: Prisma.grade_levelsUncheckedUpdateInput) {
+    await this.findOne(id, tenantId);
     return this.prisma.grade_levels.update({ where: { id }, data });
   }
 
-  remove(id: string) {
+  async remove(id: string, tenantId: string) {
+    await this.findOne(id, tenantId);
     return this.prisma.grade_levels.delete({ where: { id } });
   }
 }

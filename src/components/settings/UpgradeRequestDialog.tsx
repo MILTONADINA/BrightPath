@@ -23,6 +23,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/useToast";
 import type { PlanInstance } from "@/types/common";
+import { Box } from "@mui/material";
 
 type UpgradeRequestDialogProps = {
   open: boolean;
@@ -92,17 +93,17 @@ export function UpgradeRequestDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-4">
-          <div className="space-y-2">
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label>Current Plan</Label>
-            <div className="flex items-center gap-2">
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
               <Badge variant="outline">
                 {(currentPlan?.template_snapshot as { name?: string } | undefined)?.name || "Free"}
               </Badge>
-            </div>
-          </div>
+            </Box>
+          </Box>
 
-          <div className="space-y-2">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label htmlFor="new-plan">Requested Plan (Optional)</Label>
             <Select value={selectedTemplate} onValueChange={setSelectedTemplate}>
               <SelectTrigger id="new-plan">
@@ -113,18 +114,18 @@ export function UpgradeRequestDialog({
                   <SelectItem key={template.id} value={template.id}>
                     {template.name}
                     {typeof template.pricing === 'object' && template.pricing !== null && 'base_monthly' in template.pricing && (
-                      <span className="text-muted-foreground ml-2">
+                      <Box component="span" sx={{ color: 'text.secondary', ml: 1 }}>
                         - KES {Number((template.pricing as Record<string, unknown>).base_monthly).toLocaleString()}/mo
-                      </span>
+                      </Box>
                     )}
                   </SelectItem>
                 ))}
                 <SelectItem value="custom">Custom Plan</SelectItem>
               </SelectContent>
             </Select>
-          </div>
+          </Box>
 
-          <div className="space-y-2">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label htmlFor="reason">Reason for Upgrade</Label>
             <Textarea
               id="reason"
@@ -133,20 +134,20 @@ export function UpgradeRequestDialog({
               onChange={(e) => setReason(e.target.value)}
               rows={4}
             />
-            <p className="text-xs text-muted-foreground">
+            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
               Describe your needs and our team will review your request
-            </p>
-          </div>
+            </Box>
+          </Box>
 
           <Button
             onClick={() => submitRequest.mutate()}
             disabled={submitRequest.isPending || !reason}
-            className="w-full"
+            sx={{ width: '100%' }}
           >
-            {submitRequest.isPending && <CircularProgress className="mr-2 h-4 w-4 animate-spin" />}
+            {submitRequest.isPending && <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />}
             Submit Request
           </Button>
-        </div>
+        </Box>
       </DialogContent>
     </Dialog>
   );

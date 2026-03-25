@@ -1,4 +1,5 @@
 import { useState } from "react";
+import Box from "@mui/material/Box";
 import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
 import DescriptionIcon from "@mui/icons-material/Description";
 import DownloadIcon from "@mui/icons-material/Download";
@@ -462,25 +463,25 @@ const FinanceReports = () => {
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold">Finance Reports</h1>
-          <p className="text-muted-foreground">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+        <Box>
+          <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Finance Reports</Box>
+          <Box component="p" sx={{ color: 'text.secondary' }}>
             Statements, aging, and collection efficiency
-          </p>
-        </div>
+          </Box>
+        </Box>
         <Button onClick={() => setShowExportDialog(true)}>
-          <DownloadIcon className="mr-2 h-4 w-4" />
+          <DownloadIcon sx={{ mr: 1, height: 16, width: 16 }} />
           Export Report
         </Button>
-      </div>
+      </Box>
 
-      <div className="grid gap-4 md:grid-cols-2">
+      <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { md: 'repeat(2, 1fr)' } }}>
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <DescriptionIcon className="h-5 w-5" />
+            <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <DescriptionIcon sx={{ height: 20, width: 20 }} />
               Statements
             </CardTitle>
             <CardDescription>Student account statements</CardDescription>
@@ -488,7 +489,7 @@ const FinanceReports = () => {
           <CardContent>
             <Button
               variant="outline"
-              className="w-full"
+              sx={{ width: '100%' }}
               onClick={handleGenerateStatements}
             >
               Generate Statements
@@ -498,8 +499,8 @@ const FinanceReports = () => {
 
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <TrendingUpIcon className="h-5 w-5" />
+            <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <TrendingUpIcon sx={{ height: 20, width: 20 }} />
               Collection Analysis
             </CardTitle>
             <CardDescription>Aging and efficiency metrics</CardDescription>
@@ -507,14 +508,14 @@ const FinanceReports = () => {
           <CardContent>
             <Button
               variant="outline"
-              className="w-full"
+              sx={{ width: '100%' }}
               onClick={handleViewAnalysis}
             >
               View Analysis
             </Button>
           </CardContent>
         </Card>
-      </div>
+      </Box>
 
       {/* Export Dialog */}
       <Dialog open={showExportDialog} onOpenChange={setShowExportDialog}>
@@ -526,8 +527,8 @@ const FinanceReports = () => {
               format
             </DialogDescription>
           </DialogHeader>
-          <div className="space-y-4 py-4">
-            <div className="space-y-2">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, py: 2 }}>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="format">Export Format</Label>
               <Select
                 value={exportFormat}
@@ -543,9 +544,9 @@ const FinanceReports = () => {
                   <SelectItem value="csv">CSV (.csv)</SelectItem>
                 </SelectContent>
               </Select>
-            </div>
-            <div className="grid gap-4 md:grid-cols-2">
-              <div className="space-y-2">
+            </Box>
+            <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { md: 'repeat(2, 1fr)' } }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="start-date">Start Date (Optional)</Label>
                 <Input
                   id="start-date"
@@ -555,8 +556,8 @@ const FinanceReports = () => {
                     setDateRange({ ...dateRange, start: e.target.value })
                   }
                 />
-              </div>
-              <div className="space-y-2">
+              </Box>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="end-date">End Date (Optional)</Label>
                 <Input
                   id="end-date"
@@ -566,18 +567,18 @@ const FinanceReports = () => {
                     setDateRange({ ...dateRange, end: e.target.value })
                   }
                 />
-              </div>
-            </div>
+              </Box>
+            </Box>
             {isLoadingInvoices && (
-              <div className="flex items-center justify-center py-4">
+              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', py: 2 }}>
                 <LoadingSpinner />
-                <span className="ml-2 text-sm text-muted-foreground">
+                <Box component="span" sx={{ ml: 1, fontSize: '0.875rem', color: 'text.secondary' }}>
                   Loading data...
-                </span>
-              </div>
+                </Box>
+              </Box>
             )}
             {!isLoadingInvoices && invoices && (
-              <div className="rounded-lg bg-muted p-3 text-sm">
+              <Box sx={{ borderRadius: 1, bgcolor: 'action.hover', p: 1.5, fontSize: '0.875rem' }}>
                 <p>
                   <strong>{invoices.length}</strong> invoice
                   {invoices.length !== 1 ? "s" : ""} found
@@ -585,9 +586,9 @@ const FinanceReports = () => {
                     ? " for selected date range"
                     : ""}
                 </p>
-              </div>
+              </Box>
             )}
-          </div>
+          </Box>
           <DialogFooter>
             <Button
               variant="outline"
@@ -606,12 +607,12 @@ const FinanceReports = () => {
             >
               {isExporting ? (
                 <>
-                  <LoadingSpinner className="mr-2 h-4 w-4" />
+                  <LoadingSpinner sx={{ mr: 1, height: 16, width: 16 }} />
                   Exporting...
                 </>
               ) : (
                 <>
-                  <DownloadIcon className="mr-2 h-4 w-4" />
+                  <DownloadIcon sx={{ mr: 1, height: 16, width: 16 }} />
                   Export
                 </>
               )}
@@ -630,8 +631,8 @@ const FinanceReports = () => {
               and payment history
             </DialogDescription>
           </DialogHeader>
-          <div className="space-y-4 py-4">
-            <div className="space-y-2">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, py: 2 }}>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="student-select">Select Student</Label>
               <Select
                 value={selectedStudent}
@@ -649,36 +650,36 @@ const FinanceReports = () => {
                   ))}
                 </SelectContent>
               </Select>
-            </div>
+            </Box>
 
             {isLoadingStatement && selectedStudent && (
-              <div className="flex items-center justify-center py-4">
+              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', py: 2 }}>
                 <LoadingSpinner />
-                <span className="ml-2 text-sm text-muted-foreground">
+                <Box component="span" sx={{ ml: 1, fontSize: '0.875rem', color: 'text.secondary' }}>
                   Loading statement data...
-                </span>
-              </div>
+                </Box>
+              </Box>
             )}
 
             {!isLoadingStatement && statementData && selectedStudent && (
-              <div className="space-y-4">
-                <div className="rounded-lg bg-muted p-4">
-                  <h4 className="font-medium mb-2">Account Summary</h4>
-                  <div className="space-y-1 text-sm">
-                    <div className="flex justify-between">
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                <Box sx={{ borderRadius: 1, bgcolor: 'action.hover', p: 2 }}>
+                  <Box component="h4" sx={{ fontWeight: 500, mb: 1 }}>Account Summary</Box>
+                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5, fontSize: '0.875rem' }}>
+                    <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
                       <span>Total Invoiced:</span>
                       <strong>
                         KES{" "}
                         {statementData.summary.totalInvoiced.toLocaleString()}
                       </strong>
-                    </div>
-                    <div className="flex justify-between">
+                    </Box>
+                    <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
                       <span>Total Paid:</span>
                       <strong>
                         KES {statementData.summary.totalPaid.toLocaleString()}
                       </strong>
-                    </div>
-                    <div className="flex justify-between">
+                    </Box>
+                    <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
                       <span>Outstanding:</span>
                       <strong
                         className={
@@ -690,20 +691,20 @@ const FinanceReports = () => {
                         KES{" "}
                         {statementData.summary.totalOutstanding.toLocaleString()}
                       </strong>
-                    </div>
-                  </div>
-                </div>
-                <div className="text-sm text-muted-foreground">
+                    </Box>
+                  </Box>
+                </Box>
+                <Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                   <p>
                     {statementData.invoices.length} invoice
                     {statementData.invoices.length !== 1 ? "s" : ""} •{" "}
                     {statementData.payments.length} payment
                     {statementData.payments.length !== 1 ? "s" : ""}
                   </p>
-                </div>
-              </div>
+                </Box>
+              </Box>
             )}
-          </div>
+          </Box>
           <DialogFooter>
             <Button
               variant="outline"
@@ -722,12 +723,12 @@ const FinanceReports = () => {
             >
               {isGeneratingStatement ? (
                 <>
-                  <LoadingSpinner className="mr-2 h-4 w-4" />
+                  <LoadingSpinner sx={{ mr: 1, height: 16, width: 16 }} />
                   Generating...
                 </>
               ) : (
                 <>
-                  <DescriptionIcon className="mr-2 h-4 w-4" />
+                  <DescriptionIcon sx={{ mr: 1, height: 16, width: 16 }} />
                   Generate Statement
                 </>
               )}
@@ -735,7 +736,7 @@ const FinanceReports = () => {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </Box>
   );
 };
 

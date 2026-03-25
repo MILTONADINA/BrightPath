@@ -1,3 +1,4 @@
+import Box from "@mui/material/Box";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import CreditCardIcon from "@mui/icons-material/CreditCard";
@@ -51,56 +52,56 @@ export function FeeStatus({ studentId }: FeeStatusProps) {
 
   const getStatusIcon = (status: string) => {
     switch (status) {
-      case "paid": return <CheckCircleIcon className="h-4 w-4 text-green-500" />;
-      case "partial": return <ErrorIcon className="h-4 w-4 text-yellow-500" />;
-      case "pending": return <ErrorIcon className="h-4 w-4 text-red-500" />;
+      case "paid": return <CheckCircleIcon sx={{ height: 16, width: 16, color: 'success.main' }} />;
+      case "partial": return <ErrorIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />;
+      case "pending": return <ErrorIcon sx={{ height: 16, width: 16, color: 'error.main' }} />;
       default: return null;
     }
   };
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       {/* Fee Summary */}
-      <div className="grid gap-4 md:grid-cols-3">
+      <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', md: 'repeat(3, 1fr)' } }}>
         <Card>
-          <CardHeader className="pb-2">
-            <div className="flex items-center gap-2">
-              <CreditCardIcon className="h-4 w-4 text-primary" />
-              <p className="text-sm text-muted-foreground">Total Fees</p>
-            </div>
+          <CardHeader sx={{ pb: 1 }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <CreditCardIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
+              <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Total Fees</Box>
+            </Box>
           </CardHeader>
           <CardContent>
-            <p className="text-2xl font-bold">{formatCurrency(totalFees)}</p>
-            <p className="text-xs text-muted-foreground">Annual amount</p>
+            <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{formatCurrency(totalFees)}</Box>
+            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Annual amount</Box>
           </CardContent>
         </Card>
 
         <Card>
-          <CardHeader className="pb-2">
-            <div className="flex items-center gap-2">
-              <CheckCircleIcon className="h-4 w-4 text-success" />
-              <p className="text-sm text-muted-foreground">Paid</p>
-            </div>
+          <CardHeader sx={{ pb: 1 }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <CheckCircleIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
+              <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Paid</Box>
+            </Box>
           </CardHeader>
           <CardContent>
-            <p className="text-2xl font-bold text-success">{formatCurrency(paidFees)}</p>
-            <p className="text-xs text-muted-foreground">{paymentPercentage}% paid</p>
+            <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'success.main' }}>{formatCurrency(paidFees)}</Box>
+            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>{paymentPercentage}% paid</Box>
           </CardContent>
         </Card>
 
         <Card>
-          <CardHeader className="pb-2">
-            <div className="flex items-center gap-2">
-              <ErrorIcon className="h-4 w-4 text-warning" />
-              <p className="text-sm text-muted-foreground">Pending</p>
-            </div>
+          <CardHeader sx={{ pb: 1 }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <ErrorIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />
+              <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Pending</Box>
+            </Box>
           </CardHeader>
           <CardContent>
-            <p className="text-2xl font-bold text-warning">{formatCurrency(pendingFees)}</p>
-            <p className="text-xs text-muted-foreground">Outstanding</p>
+            <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'warning.main' }}>{formatCurrency(pendingFees)}</Box>
+            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Outstanding</Box>
           </CardContent>
         </Card>
-      </div>
+      </Box>
 
       {/* Payment Progress */}
       <Card>
@@ -108,17 +109,17 @@ export function FeeStatus({ studentId }: FeeStatusProps) {
           <CardTitle>Payment Progress</CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="space-y-4">
-            <div className="flex justify-between text-sm">
-              <span>Overall Progress</span>
-              <span>{paymentPercentage}%</span>
-            </div>
-            <Progress value={paymentPercentage} className="h-3" />
-            <div className="flex justify-between text-xs text-muted-foreground">
-              <span>{formatCurrency(paidFees)} paid</span>
-              <span>{formatCurrency(totalFees)} total</span>
-            </div>
-          </div>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <Box sx={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.875rem' }}>
+              <Box component="span">Overall Progress</Box>
+              <Box component="span">{paymentPercentage}%</Box>
+            </Box>
+            <Progress value={paymentPercentage} sx={{ height: 12 }} />
+            <Box sx={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem', color: 'text.secondary' }}>
+              <Box component="span">{formatCurrency(paidFees)} paid</Box>
+              <Box component="span">{formatCurrency(totalFees)} total</Box>
+            </Box>
+          </Box>
         </CardContent>
       </Card>
 
@@ -129,7 +130,7 @@ export function FeeStatus({ studentId }: FeeStatusProps) {
         </CardHeader>
         <CardContent>
           {invoices.length === 0 ? (
-             <div className="text-center py-4 text-muted-foreground">No fee records found</div>
+             <Box sx={{ textAlign: 'center', py: 2, color: 'text.secondary' }}>No fee records found</Box>
           ) : (
             <Table>
               <TableHeader>
@@ -144,16 +145,16 @@ export function FeeStatus({ studentId }: FeeStatusProps) {
               <TableBody>
                 {invoices.map((inv) => (
                   <TableRow key={inv.id}>
-                    <TableCell className="font-medium">{inv.invoice_number}</TableCell>
+                    <TableCell sx={{ fontWeight: 500 }}>{inv.invoice_number}</TableCell>
                     <TableCell>{formatCurrency(inv.total_amount)}</TableCell>
                     <TableCell>{formatCurrency(inv.paid_amount)}</TableCell>
                     <TableCell>
-                      <div className="flex items-center gap-2">
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                         {getStatusIcon(inv.status)}
                         <Badge variant={getStatusColor(inv.status)}>
                           {inv.status}
                         </Badge>
-                      </div>
+                      </Box>
                     </TableCell>
                     <TableCell>{new Date(inv.due_date).toLocaleDateString()}</TableCell>
                   </TableRow>
@@ -170,31 +171,31 @@ export function FeeStatus({ studentId }: FeeStatusProps) {
           <CardTitle>Recent Payments</CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="space-y-4">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             {payments.length === 0 ? (
-               <div className="text-center py-4 text-muted-foreground">No recent payments</div>
+               <Box sx={{ textAlign: 'center', py: 2, color: 'text.secondary' }}>No recent payments</Box>
             ) : (
               payments.map((payment) => (
-                <div key={payment.id} className="flex items-center justify-between p-4 border rounded-lg">
-                  <div className="flex items-center gap-3">
-                    <div className="h-10 w-10 rounded-full bg-green-100 flex items-center justify-center">
-                      <CheckCircleIcon className="h-5 w-5 text-green-600" />
-                    </div>
-                    <div>
-                      <p className="font-medium">{formatCurrency(payment.amount)}</p>
-                      <p className="text-sm text-muted-foreground">
+                <Box key={payment.id} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 2, border: 1, borderColor: 'divider', borderRadius: 2 }}>
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+                    <Box sx={{ height: 40, width: 40, borderRadius: '50%', bgcolor: 'success.light', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                      <CheckCircleIcon sx={{ height: 20, width: 20, color: 'success.main' }} />
+                    </Box>
+                    <Box>
+                      <Box component="p" sx={{ fontWeight: 500 }}>{formatCurrency(payment.amount)}</Box>
+                      <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                         {payment.payment_method} • {payment.transaction_reference || "N/A"}
-                      </p>
-                    </div>
-                  </div>
-                  <div className="text-right">
-                    <p className="text-sm text-muted-foreground">{new Date(payment.payment_date).toLocaleDateString()}</p>
+                      </Box>
+                    </Box>
+                  </Box>
+                  <Box sx={{ textAlign: 'right' }}>
+                    <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{new Date(payment.payment_date).toLocaleDateString()}</Box>
                     <Badge variant="default">{payment.status}</Badge>
-                  </div>
-                </div>
+                  </Box>
+                </Box>
               ))
             )}
-          </div>
+          </Box>
         </CardContent>
       </Card>
 
@@ -204,22 +205,22 @@ export function FeeStatus({ studentId }: FeeStatusProps) {
           <CardTitle>Quick Actions</CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="flex gap-4">
+          <Box sx={{ display: 'flex', gap: 2 }}>
             <Button>
-              <CreditCardIcon className="h-4 w-4 mr-2" />
+              <CreditCardIcon sx={{ height: 16, width: 16, mr: 1 }} />
               Make Payment
             </Button>
             <Button variant="outline">
-              <DownloadIcon className="h-4 w-4 mr-2" />
+              <DownloadIcon sx={{ height: 16, width: 16, mr: 1 }} />
               Download Statement
             </Button>
             <Button variant="outline">
-              <DownloadIcon className="h-4 w-4 mr-2" />
+              <DownloadIcon sx={{ height: 16, width: 16, mr: 1 }} />
               Download Receipt
             </Button>
-          </div>
+          </Box>
         </CardContent>
       </Card>
-    </div>
+    </Box>
   );
 }

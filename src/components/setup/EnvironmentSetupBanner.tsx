@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button';
 import { useState, useEffect } from 'react';
 import { validateEnv } from '@/lib/env';
 import { checkBackendHealth } from '@/lib/api/backend-api-client';
+import { Box } from "@mui/material";
 
 const DISMISS_STORAGE_KEY = 'envBannerDismissed';
 
@@ -73,20 +74,20 @@ export function EnvironmentSetupBanner() {
   }
 
   return (
-    <Alert variant="destructive" className="rounded-none border-x-0 border-t-0">
-      <WarningIcon className="h-4 w-4" />
+    <Alert variant="destructive" className="border-x-0 border-t-0" sx={{ borderRadius: 0 }}>
+      <WarningIcon sx={{ height: 16, width: 16 }} />
       <AlertTitle>Development Mode - Backend Not Connected</AlertTitle>
-      <AlertDescription className="space-y-2">
+      <AlertDescription sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
         <p>
           Supabase credentials are not configured. The app is running in offline demo mode with limited functionality.
         </p>
-        <div className="flex flex-wrap gap-2 mt-3">
+        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, mt: 1.5 }}>
           <Button
             variant="outline"
             size="sm"
             onClick={() => window.open('https://supabase.com/dashboard', '_blank')}
           >
-            <OpenInNewIcon className="h-3 w-3 mr-1" />
+            <OpenInNewIcon sx={{ height: 12, width: 12, mr: 0.5 }} />
             Get Supabase Credentials
           </Button>
           <Button
@@ -103,7 +104,7 @@ export function EnvironmentSetupBanner() {
           >
             Dismiss
           </Button>
-        </div>
+        </Box>
       </AlertDescription>
     </Alert>
   );

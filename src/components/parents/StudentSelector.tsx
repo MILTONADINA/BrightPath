@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useStudents } from "@/hooks/useStudents";
+import { Box } from "@mui/material";
 
 interface StudentSelectorProps {
   onStudentChange: (studentId: string) => void;
@@ -24,9 +25,9 @@ export function StudentSelector({
 
   return (
     <Card>
-      <CardContent className="pt-6">
-        <div className="space-y-4">
-          <div className="space-y-2">
+      <CardContent sx={{ pt: 3 }}>
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label htmlFor="student-select">Select Student</Label>
             <Select value={selectedStudentId} onValueChange={onStudentChange}>
               <SelectTrigger id="student-select">
@@ -40,11 +41,11 @@ export function StudentSelector({
                 ))}
               </SelectContent>
             </Select>
-          </div>
+          </Box>
 
           {selectedStudent && (
-            <div className="flex items-center gap-4 p-4 bg-muted rounded-lg">
-              <Avatar className="h-16 w-16">
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, p: 2, bgcolor: 'grey.100', borderRadius: 2 }}>
+              <Avatar sx={{ height: 64, width: 64 }}>
                 <AvatarImage src={selectedStudent.profiles.avatar_url || ""} />
                 <AvatarFallback>
                   {selectedStudent.profiles.full_name
@@ -55,19 +56,19 @@ export function StudentSelector({
                 </AvatarFallback>
               </Avatar>
               <div>
-                <h3 className="font-semibold text-lg">
+                <Box component="h3" sx={{ fontWeight: 600, fontSize: '1.125rem' }}>
                   {selectedStudent.profiles.full_name}
-                </h3>
-                <p className="text-sm text-muted-foreground">
+                </Box>
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                   {selectedStudent.admission_number}
-                </p>
-                <p className="text-xs text-muted-foreground">
+                </Box>
+                <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                   {selectedStudent.enrollments?.[0]?.class_sections?.name || "Not enrolled"}
-                </p>
+                </Box>
               </div>
-            </div>
+            </Box>
           )}
-        </div>
+        </Box>
       </CardContent>
     </Card>
   );

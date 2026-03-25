@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
+import Box from "@mui/material/Box";
 
 export default function TwoFactorSetup() {
   const { toast } = useToast();
@@ -62,27 +63,27 @@ export default function TwoFactorSetup() {
   });
 
   return (
-    <div className="container mx-auto p-6 space-y-6">
+    <Box sx={{ maxWidth: 'lg', mx: 'auto', px: 2, p: 3, display: 'flex', flexDirection: 'column', gap: 3 }}>
       <div>
-        <h1 className="text-3xl font-bold flex items-center gap-2">
-          <SecurityIcon className="h-8 w-8" />
+        <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 1 }}>
+          <SecurityIcon sx={{ height: 32, width: 32 }} />
           Two-Factor Authentication
-        </h1>
-        <p className="text-muted-foreground">Add an extra layer of security to your account</p>
+        </Box>
+        <Box component="p" sx={{ color: 'text.secondary' }}>Add an extra layer of security to your account</Box>
       </div>
 
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center justify-between">
+          <CardTitle sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
             2FA Status
             {(twoFactorStatus as { enabled?: boolean | null })?.enabled ? (
-              <Badge variant="default" className="flex items-center gap-1">
-                <CheckIcon className="h-3 w-3" />
+              <Badge variant="default" sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                <CheckIcon sx={{ height: 12, width: 12 }} />
                 Enabled
               </Badge>
             ) : (
-              <Badge variant="secondary" className="flex items-center gap-1">
-                <CloseIcon className="h-3 w-3" />
+              <Badge variant="secondary" sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                <CloseIcon sx={{ height: 12, width: 12 }} />
                 Disabled
               </Badge>
             )}
@@ -91,37 +92,37 @@ export default function TwoFactorSetup() {
             Two-factor authentication adds an additional layer of security to your account
           </CardDescription>
         </CardHeader>
-        <CardContent className="space-y-6">
+        <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
           {!(twoFactorStatus as { enabled?: boolean | null })?.enabled ? (
             <>
-              <div className="space-y-2">
-                <h3 className="font-medium">Enable Two-Factor Authentication</h3>
-                <p className="text-sm text-muted-foreground">
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                <Box component="h3" sx={{ fontWeight: 500 }}>Enable Two-Factor Authentication</Box>
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                   You'll need an authenticator app like Google Authenticator or Authy to complete setup.
-                </p>
-              </div>
+                </Box>
+              </Box>
               <Button onClick={() => enableMutation.mutate()}>
                 Enable 2FA
               </Button>
             </>
           ) : (
             <>
-              <div className="space-y-4">
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                 <div>
-                  <h3 className="font-medium mb-2">Backup Codes</h3>
-                  <p className="text-sm text-muted-foreground mb-3">
+                  <Box component="h3" sx={{ fontWeight: 500, mb: 1 }}>Backup Codes</Box>
+                  <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', mb: 1.5 }}>
                     Save these backup codes in a safe place. You can use them to access your account if you lose your device.
-                  </p>
-                  <div className="grid grid-cols-2 gap-2">
+                  </Box>
+                  <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 1 }}>
                     {((twoFactorStatus as { backup_codes?: string[] | null })?.backup_codes || []).map((code: string, idx: number) => (
-                      <div key={idx} className="font-mono text-sm p-2 bg-muted rounded">
+                      <Box key={idx} sx={{  fontFamily: 'monospace' ,  fontSize: '0.875rem', p: 1, bgcolor: 'action.hover', borderRadius: 1  }}>
                         {code}
-                      </div>
+                      </Box>
                     ))}
-                  </div>
+                  </Box>
                 </div>
 
-                <div className="space-y-2">
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                   <Label>Verification Code</Label>
                   <Input
                     value={verificationCode}
@@ -129,8 +130,8 @@ export default function TwoFactorSetup() {
                     placeholder="Enter 6-digit code"
                     maxLength={6}
                   />
-                </div>
-              </div>
+                </Box>
+              </Box>
 
               <Button
                 variant="destructive"
@@ -142,6 +143,6 @@ export default function TwoFactorSetup() {
           )}
         </CardContent>
       </Card>
-    </div>
+    </Box>
   );
 }

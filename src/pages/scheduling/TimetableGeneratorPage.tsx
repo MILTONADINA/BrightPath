@@ -19,6 +19,7 @@ import { useGenerateTimetable, useValidateTimetable } from "@/hooks/useTimetable
 
 import { ErrorState } from "@/components/shared/ErrorState";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 export default function TimetableGeneratorPage() {
   const { t } = useTranslation('pages');
   const [timetableId, setTimetableId] = useState("");
@@ -43,63 +44,63 @@ export default function TimetableGeneratorPage() {
   };
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader title="Timetable Generator" description="Generate and validate school timetables" />
 
-      <div className="grid gap-4 md:grid-cols-4">
+      <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Tool</CardTitle>
-            <ScheduleIcon className="h-4 w-4 text-blue-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Tool</CardTitle>
+            <ScheduleIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold">Generator</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>Generator</Box></CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Mode</CardTitle>
-            <AutoFixHighIcon className="h-4 w-4 text-purple-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Mode</CardTitle>
+            <AutoFixHighIcon sx={{ height: 16, width: 16, color: 'secondary.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold">Automatic</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>Automatic</Box></CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Validation</CardTitle>
-            {validationResult?.valid ? <CheckCircleIcon className="h-4 w-4 text-green-500" /> : <WarningIcon className="h-4 w-4 text-yellow-500" />}
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Validation</CardTitle>
+            {validationResult?.valid ? <CheckCircleIcon sx={{ height: 16, width: 16, color: 'success.main' }} /> : <WarningIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />}
           </CardHeader>
           <CardContent>
             {validationResult ? (
               <Badge className={validationResult.valid ? "bg-green-100 text-green-800" : "bg-red-100 text-red-800"}>
                 {validationResult.valid ? "Valid" : `${validationResult.conflicts.length} conflicts`}
               </Badge>
-            ) : (<div className="text-muted-foreground">Not checked</div>)}
+            ) : (<Box sx={{ color: 'text.secondary' }}>Not checked</Box>)}
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Status</CardTitle>
-            <ScheduleIcon className="h-4 w-4 text-green-500" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Status</CardTitle>
+            <ScheduleIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
           </CardHeader>
-          <CardContent><div className="text-2xl font-bold text-green-600">{generateTimetable.isSuccess ? "Generated" : "Ready"}</div></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>{generateTimetable.isSuccess ? "Generated" : "Ready"}</Box></CardContent>
         </Card>
-      </div>
+      </Box>
 
       <Card>
         <CardHeader><CardTitle>Generator Controls</CardTitle><CardDescription>Enter timetable ID to generate or validate</CardDescription></CardHeader>
-        <CardContent className="space-y-4">
-          <div className="space-y-2">
+        <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label>Timetable ID</Label>
-            <Input placeholder="Enter timetable ID" value={timetableId} onChange={(e) => setTimetableId(e.target.value)} className="max-w-md" />
-          </div>
-          <div className="flex gap-2">
+            <Input placeholder="Enter timetable ID" value={timetableId} onChange={(e) => setTimetableId(e.target.value)} sx={{ maxWidth: 'md' }} />
+          </Box>
+          <Box sx={{ display: 'flex', gap: 1 }}>
             <Button onClick={handleGenerate} disabled={generateTimetable.isPending || !timetableId}>
-              {generateTimetable.isPending ? <CircularProgress className="h-4 w-4 mr-2" /> : <AutoFixHighIcon className="h-4 w-4 mr-2" />}
+              {generateTimetable.isPending ? <CircularProgress sx={{ height: 16, width: 16, mr: 1 }} /> : <AutoFixHighIcon sx={{ height: 16, width: 16, mr: 1 }} />}
               Generate Timetable
             </Button>
             <Button variant="outline" onClick={handleValidate} disabled={validateTimetable.isPending || !timetableId}>
-              {validateTimetable.isPending ? <CircularProgress className="h-4 w-4 mr-2" /> : <CheckCircleIcon className="h-4 w-4 mr-2" />}
+              {validateTimetable.isPending ? <CircularProgress sx={{ height: 16, width: 16, mr: 1 }} /> : <CheckCircleIcon sx={{ height: 16, width: 16, mr: 1 }} />}
               Validate
             </Button>
-          </div>
+          </Box>
         </CardContent>
       </Card>
 
@@ -111,17 +112,17 @@ export default function TimetableGeneratorPage() {
           </CardHeader>
           <CardContent>
             {validationResult.valid ? (
-              <div className="flex items-center gap-2 text-green-600"><CheckCircleIcon className="h-5 w-5" /> Timetable is valid</div>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, color: 'green.600' }}><CheckCircleIcon sx={{ height: 20, width: 20 }} /> Timetable is valid</Box>
             ) : (
-              <div className="space-y-2">
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 {validationResult.conflicts.map((c, i) => (
-                  <div key={c} className="flex items-center gap-2 text-red-600"><WarningIcon className="h-4 w-4" /> {c}</div>
+                  <Box key={c} sx={{ display: 'flex', alignItems: 'center', gap: 1, color: 'red.600' }}><WarningIcon sx={{ height: 16, width: 16 }} /> {c}</Box>
                 ))}
-              </div>
+              </Box>
             )}
           </CardContent>
         </Card>
       )}
-    </div>
+    </Box>
   );
 }

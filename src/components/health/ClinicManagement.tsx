@@ -35,6 +35,7 @@ import {
 } from '@/hooks/queries/useAdvancedFeatures';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
+import { Box } from "@mui/material";
 
 export function ClinicManagementPage() {
     const [visitDialogOpen, setVisitDialogOpen] = useState(false);
@@ -43,68 +44,68 @@ export function ClinicManagementPage() {
     const { data: visits } = useClinicVisits({});
 
     return (
-        <div className="space-y-6 p-6">
-            <div className="flex justify-between items-center">
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3, p: 3 }}>
+            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <div>
-                    <h1 className="text-3xl font-bold flex items-center gap-2">
-                        <FavoriteIcon className="h-8 w-8 text-red-500" />
+                    <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 1 }}>
+                        <FavoriteIcon sx={{ height: 32, width: 32, color: 'error.main' }} />
                         School Clinic
-                    </h1>
-                    <p className="text-muted-foreground">Health services and medical records</p>
+                    </Box>
+                    <Box component="p" sx={{ color: 'text.secondary' }}>Health services and medical records</Box>
                 </div>
-                <div className="space-x-2">
+                <Box sx={{ display: 'flex', flexDirection: 'row', gap: 1 }}>
                     <Button variant="outline" onClick={() => setImmunizationDialogOpen(true)}>
-                        <VaccinesIcon className="mr-2 h-4 w-4" />
+                        <VaccinesIcon sx={{ mr: 1, height: 16, width: 16 }} />
                         Record Immunization
                     </Button>
                     <Button onClick={() => setVisitDialogOpen(true)}>
-                        <AssignmentIcon className="mr-2 h-4 w-4" />
+                        <AssignmentIcon sx={{ mr: 1, height: 16, width: 16 }} />
                         New Clinic Visit
                     </Button>
-                </div>
-            </div>
+                </Box>
+            </Box>
 
             {/* Quick Stats */}
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+            <Box sx={{ display: 'grid', gridTemplateColumns: { md: 'repeat(4, 1fr)' }, gap: 2 }}>
                 <Card>
-                    <CardHeader className="pb-3">
-                        <CardTitle className="text-sm font-medium text-muted-foreground">Today's Visits</CardTitle>
+                    <CardHeader sx={{ pb: 1.5 }}>
+                        <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>Today's Visits</CardTitle>
                     </CardHeader>
                     <CardContent>
-                        <div className="text-2xl font-bold">
+                        <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
                             {visits?.filter(v => new Date(v.visit_date).toDateString() === new Date().toDateString()).length || 0}
-                        </div>
+                        </Box>
                     </CardContent>
                 </Card>
                 <Card>
-                    <CardHeader className="pb-3">
-                        <CardTitle className="text-sm font-medium text-muted-foreground">Returned to Class</CardTitle>
+                    <CardHeader sx={{ pb: 1.5 }}>
+                        <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>Returned to Class</CardTitle>
                     </CardHeader>
                     <CardContent>
-                        <div className="text-2xl font-bold text-green-600">
+                        <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'success.main' }}>
                             {visits?.filter(v => v.return_to_class).length || 0}
-                        </div>
+                        </Box>
                     </CardContent>
                 </Card>
                 <Card>
-                    <CardHeader className="pb-3">
-                        <CardTitle className="text-sm font-medium text-muted-foreground">Referrals</CardTitle>
+                    <CardHeader sx={{ pb: 1.5 }}>
+                        <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>Referrals</CardTitle>
                     </CardHeader>
                     <CardContent>
-                        <div className="text-2xl font-bold text-orange-600">
+                        <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'warning.main' }}>
                             {visits?.filter(v => v.referred_to).length || 0}
-                        </div>
+                        </Box>
                     </CardContent>
                 </Card>
                 <Card>
-                    <CardHeader className="pb-3">
-                        <CardTitle className="text-sm font-medium text-muted-foreground">Total Visits (30 days)</CardTitle>
+                    <CardHeader sx={{ pb: 1.5 }}>
+                        <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>Total Visits (30 days)</CardTitle>
                     </CardHeader>
                     <CardContent>
-                        <div className="text-2xl font-bold">{visits?.length || 0}</div>
+                        <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{visits?.length || 0}</Box>
                     </CardContent>
                 </Card>
-            </div>
+            </Box>
 
             {/* Recent Visits */}
             <Card>
@@ -112,41 +113,41 @@ export function ClinicManagementPage() {
                     <CardTitle>Recent Clinic Visits</CardTitle>
                 </CardHeader>
                 <CardContent>
-                    <div className="space-y-3">
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
                         {visits?.slice(0, 10).map((visit) => (
-                            <div key={visit.id} className="flex items-start justify-between p-4 rounded-lg border">
-                                <div className="flex-1">
-                                    <div className="flex items-center gap-2 mb-1">
-                                        <h4 className="font-semibold">
+                            <Box key={visit.id} sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', p: 2, borderRadius: 2, border: 1, borderColor: 'divider' }}>
+                                <Box sx={{ flex: 1 }}>
+                                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 0.5 }}>
+                                        <Box component="h4" sx={{ fontWeight: 600 }}>
                                             {visit.students?.first_name} {visit.students?.last_name}
-                                        </h4>
+                                        </Box>
                                         <Badge variant={visit.return_to_class ? 'default' : 'destructive'}>
                                             {visit.return_to_class ? 'Returned to Class' : 'Stayed in Clinic'}
                                         </Badge>
-                                    </div>
-                                    <p className="text-sm text-muted-foreground mb-2">
+                                    </Box>
+                                    <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', mb: 1 }}>
                                         {visit.complaint}
-                                    </p>
+                                    </Box>
                                     {visit.diagnosis && (
-                                        <p className="text-sm"><strong>Diagnosis:</strong> {visit.diagnosis}</p>
+                                        <Box component="p" sx={{ fontSize: '0.875rem' }}><strong>Diagnosis:</strong> {visit.diagnosis}</Box>
                                     )}
                                     {visit.treatment && (
-                                        <p className="text-sm"><strong>Treatment:</strong> {visit.treatment}</p>
+                                        <Box component="p" sx={{ fontSize: '0.875rem' }}><strong>Treatment:</strong> {visit.treatment}</Box>
                                     )}
-                                </div>
-                                <div className="text-right text-sm text-muted-foreground">
+                                </Box>
+                                <Box sx={{ textAlign: 'right', fontSize: '0.875rem', color: 'text.secondary' }}>
                                     <div>{format(new Date(visit.visit_date), 'MMM dd, yyyy')}</div>
                                     <div>{visit.visit_time}</div>
-                                </div>
-                            </div>
+                                </Box>
+                            </Box>
                         ))}
-                    </div>
+                    </Box>
                 </CardContent>
             </Card>
 
             <RecordClinicVisitDialog open={visitDialogOpen} onOpenChange={setVisitDialogOpen} />
             <RecordImmunizationDialog open={immunizationDialogOpen} onOpenChange={setImmunizationDialogOpen} />
-        </div>
+        </Box>
     );
 }
 
@@ -178,21 +179,21 @@ function RecordClinicVisitDialog({ open, onOpenChange }: { open: boolean; onOpen
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
+            <DialogContent sx={{ maxWidth: '3xl', maxHeight: '90vh', overflowY: 'auto' }}>
                 <DialogHeader>
                     <DialogTitle>Record Clinic Visit</DialogTitle>
                     <DialogDescription>Document a student's visit to the school clinic</DialogDescription>
                 </DialogHeader>
 
-                <div className="space-y-4">
-                    <div className="space-y-2">
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                         <Label>Student</Label>
                         <Input placeholder="Search student..." />
                         {/* Should be a proper student selector component */}
-                    </div>
+                    </Box>
 
-                    <div className="grid grid-cols-2 gap-4">
-                        <div className="space-y-2">
+                    <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 2 }}>
+                        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                             <Label>Temperature (°C)</Label>
                             <Input
                                 type="number"
@@ -201,18 +202,18 @@ function RecordClinicVisitDialog({ open, onOpenChange }: { open: boolean; onOpen
                                 onChange={(e) => setFormData({ ...formData, temperature: parseFloat(e.target.value) })}
                                 placeholder="37.0"
                             />
-                        </div>
-                        <div className="space-y-2">
+                        </Box>
+                        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                             <Label>Blood Pressure</Label>
                             <Input
                                 value={formData.blood_pressure}
                                 onChange={(e) => setFormData({ ...formData, blood_pressure: e.target.value })}
                                 placeholder="120/80"
                             />
-                        </div>
-                    </div>
+                        </Box>
+                    </Box>
 
-                    <div className="space-y-2">
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                         <Label>Weight (kg)</Label>
                         <Input
                             type="number"
@@ -221,9 +222,9 @@ function RecordClinicVisitDialog({ open, onOpenChange }: { open: boolean; onOpen
                             onChange={(e) => setFormData({ ...formData, weight: parseFloat(e.target.value) })}
                             placeholder="45.5"
                         />
-                    </div>
+                    </Box>
 
-                    <div className="space-y-2">
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                         <Label>Complaint/Symptoms *</Label>
                         <Textarea
                             value={formData.complaint}
@@ -231,9 +232,9 @@ function RecordClinicVisitDialog({ open, onOpenChange }: { open: boolean; onOpen
                             placeholder="What is the student complaining about?"
                             rows={3}
                         />
-                    </div>
+                    </Box>
 
-                    <div className="space-y-2">
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                         <Label>Diagnosis</Label>
                         <Textarea
                             value={formData.diagnosis}
@@ -241,9 +242,9 @@ function RecordClinicVisitDialog({ open, onOpenChange }: { open: boolean; onOpen
                             placeholder="Medical diagnosis"
                             rows={2}
                         />
-                    </div>
+                    </Box>
 
-                    <div className="space-y-2">
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                         <Label>Treatment Given</Label>
                         <Textarea
                             value={formData.treatment}
@@ -251,9 +252,9 @@ function RecordClinicVisitDialog({ open, onOpenChange }: { open: boolean; onOpen
                             placeholder="Treatment provided"
                             rows={2}
                         />
-                    </div>
+                    </Box>
 
-                    <div className="space-y-2">
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                         <Label>Prescription</Label>
                         <Textarea
                             value={formData.prescription}
@@ -261,29 +262,29 @@ function RecordClinicVisitDialog({ open, onOpenChange }: { open: boolean; onOpen
                             placeholder="Medications prescribed"
                             rows={2}
                         />
-                    </div>
+                    </Box>
 
-                    <div className="space-y-2">
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                         <Label>Referred To (if applicable)</Label>
                         <Input
                             value={formData.referred_to}
                             onChange={(e) => setFormData({ ...formData, referred_to: e.target.value })}
                             placeholder="e.g., Nairobi Hospital"
                         />
-                    </div>
+                    </Box>
 
-                    <div className="flex items-center space-x-2">
+                    <Box sx={{ display: 'flex', alignItems: 'center', flexDirection: 'row', gap: 1 }}>
                         <Checkbox
                             id="return_to_class"
                             checked={formData.return_to_class}
                             onCheckedChange={(checked) => setFormData({ ...formData, return_to_class: checked as boolean })}
                         />
-                        <Label htmlFor="return_to_class" className="cursor-pointer">
+                        <Label htmlFor="return_to_class" sx={{ cursor: 'pointer' }}>
                             Student returned to class
                         </Label>
-                    </div>
+                    </Box>
 
-                    <div className="space-y-2">
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                         <Label>Additional Notes</Label>
                         <Textarea
                             value={formData.notes}
@@ -291,8 +292,8 @@ function RecordClinicVisitDialog({ open, onOpenChange }: { open: boolean; onOpen
                             placeholder="Any additional information"
                             rows={2}
                         />
-                    </div>
-                </div>
+                    </Box>
+                </Box>
 
                 <DialogFooter>
                     <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
@@ -329,94 +330,94 @@ function RecordImmunizationDialog({ open, onOpenChange }: { open: boolean; onOpe
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="max-w-2xl">
+            <DialogContent sx={{ maxWidth: '2xl' }}>
                 <DialogHeader>
                     <DialogTitle>Record Immunization/Vaccination</DialogTitle>
                     <DialogDescription>Document a student's vaccination</DialogDescription>
                 </DialogHeader>
 
-                <div className="space-y-4">
-                    <div className="space-y-2">
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                         <Label>Student</Label>
                         <Input placeholder="Search student..." />
-                    </div>
+                    </Box>
 
-                    <div className="grid grid-cols-2 gap-4">
-                        <div className="space-y-2">
+                    <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 2 }}>
+                        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                             <Label>Vaccine Name *</Label>
                             <Input
                                 value={formData.vaccine_name}
                                 onChange={(e) => setFormData({ ...formData, vaccine_name: e.target.value })}
                                 placeholder="e.g., COVID-19, Measles, BCG"
                             />
-                        </div>
-                        <div className="space-y-2">
+                        </Box>
+                        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                             <Label>Vaccine Code</Label>
                             <Input
                                 value={formData.vaccine_code}
                                 onChange={(e) => setFormData({ ...formData, vaccine_code: e.target.value })}
                                 placeholder="e.g., CVX-208"
                             />
-                        </div>
-                    </div>
+                        </Box>
+                    </Box>
 
-                    <div className="grid grid-cols-2 gap-4">
-                        <div className="space-y-2">
+                    <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 2 }}>
+                        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                             <Label>Dose Number</Label>
                             <Input
                                 type="number"
                                 value={formData.dose_number}
                                 onChange={(e) => setFormData({ ...formData, dose_number: parseInt(e.target.value) })}
                             />
-                        </div>
-                        <div className="space-y-2">
+                        </Box>
+                        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                             <Label>Administration Date *</Label>
                             <Input
                                 type="date"
                                 value={formData.administration_date}
                                 onChange={(e) => setFormData({ ...formData, administration_date: e.target.value })}
                             />
-                        </div>
-                    </div>
+                        </Box>
+                    </Box>
 
-                    <div className="space-y-2">
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                         <Label>Next Dose Date (if applicable)</Label>
                         <Input
                             type="date"
                             value={formData.next_dose_date}
                             onChange={(e) => setFormData({ ...formData, next_dose_date: e.target.value })}
                         />
-                    </div>
+                    </Box>
 
-                    <div className="grid grid-cols-2 gap-4">
-                        <div className="space-y-2">
+                    <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 2 }}>
+                        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                             <Label>Administered By</Label>
                             <Input
                                 value={formData.administered_by}
                                 onChange={(e) => setFormData({ ...formData, administered_by: e.target.value })}
                                 placeholder="Healthcare provider name"
                             />
-                        </div>
-                        <div className="space-y-2">
+                        </Box>
+                        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                             <Label>Clinic/Facility</Label>
                             <Input
                                 value={formData.clinic_facility}
                                 onChange={(e) => setFormData({ ...formData, clinic_facility: e.target.value })}
                                 placeholder="Facility name"
                             />
-                        </div>
-                    </div>
+                        </Box>
+                    </Box>
 
-                    <div className="space-y-2">
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                         <Label>Batch Number</Label>
                         <Input
                             value={formData.batch_number}
                             onChange={(e) => setFormData({ ...formData, batch_number: e.target.value })}
                             placeholder="Vaccine batch/lot number"
                         />
-                    </div>
+                    </Box>
 
-                    <div className="space-y-2">
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                         <Label>Side Effects (if any)</Label>
                         <Textarea
                             value={formData.side_effects}
@@ -424,8 +425,8 @@ function RecordImmunizationDialog({ open, onOpenChange }: { open: boolean; onOpe
                             placeholder="Document any adverse reactions"
                             rows={3}
                         />
-                    </div>
-                </div>
+                    </Box>
+                </Box>
 
                 <DialogFooter>
                     <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>

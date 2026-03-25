@@ -5,12 +5,13 @@ import { supabase } from "@/integrations/supabase/client";
 import { fetchUserProfile, getUserRolesForOAuthCallback } from "@/lib/api/auth";
 import { useToast } from "@/hooks/useToast";
 import { prodConsole } from "@/lib/logging/prod-console";
+import { Box } from "@mui/material";
 
 /**
  * OAuth Callback Handler
- * 
+ *
  * Handles OAuth authentication callbacks from social providers (Google, Azure, Facebook, Twitter).
- * 
+ *
  * Flow:
  * 1. Verifies OAuth session is established
  * 2. Checks if user profile exists, creates if missing
@@ -133,40 +134,40 @@ export default function AuthCallback() {
   }, [navigate, toast]);
 
   return (
-    <div className="flex items-center justify-center min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100">
-      <div className="text-center p-8 bg-white rounded-lg shadow-lg max-w-md">
+    <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100vh' }}>
+      <Box sx={{ textAlign: 'center', p: 4, bgcolor: 'background.paper', borderRadius: '8px', boxShadow: 3, maxWidth: '28rem' }}>
         {status === "processing" && (
           <>
-            <CircularProgress className="h-12 w-12 animate-spin text-blue-600 mx-auto mb-4" />
-            <h2 className="text-xl font-semibold mb-2">Completing Sign In...</h2>
-            <p className="text-gray-600">Please wait while we set up your account</p>
+            <CircularProgress sx={{ height: 48, width: 48, animation: 'spin 1s linear infinite', color: 'primary.main', mx: 'auto', mb: 2 }} />
+            <Box component="h2" sx={{ fontSize: '1.25rem', fontWeight: 600, mb: 1 }}>Completing Sign In...</Box>
+            <Box component="p" sx={{ color: 'text.secondary' }}>Please wait while we set up your account</Box>
           </>
         )}
 
         {status === "success" && (
           <>
-            <div className="h-12 w-12 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
-              <svg className="h-6 w-6 text-green-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <Box sx={{ height: '48px', width: '48px', bgcolor: 'success.light', borderRadius: '9999px', display: 'flex', alignItems: 'center', justifyContent: 'center', mx: 'auto', mb: 2 }}>
+              <svg style={{ height: 24, width: 24, color: 'green' }} fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
               </svg>
-            </div>
-            <h2 className="text-xl font-semibold mb-2">Success!</h2>
-            <p className="text-gray-600">Redirecting you now...</p>
+            </Box>
+            <Box component="h2" sx={{ fontSize: '1.25rem', fontWeight: 600, mb: 1 }}>Success!</Box>
+            <Box component="p" sx={{ color: 'text.secondary' }}>Redirecting you now...</Box>
           </>
         )}
 
         {status === "error" && (
           <>
-            <div className="h-12 w-12 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
-              <svg className="h-6 w-6 text-red-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <Box sx={{ height: '48px', width: '48px', bgcolor: 'error.light', borderRadius: '9999px', display: 'flex', alignItems: 'center', justifyContent: 'center', mx: 'auto', mb: 2 }}>
+              <svg style={{ height: 24, width: 24, color: 'red' }} fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
               </svg>
-            </div>
-            <h2 className="text-xl font-semibold mb-2">Authentication Failed</h2>
-            <p className="text-gray-600">Redirecting you back to sign in...</p>
+            </Box>
+            <Box component="h2" sx={{ fontSize: '1.25rem', fontWeight: 600, mb: 1 }}>Authentication Failed</Box>
+            <Box component="p" sx={{ color: 'text.secondary' }}>Redirecting you back to sign in...</Box>
           </>
         )}
-      </div>
-    </div>
+      </Box>
+    </Box>
   );
 }

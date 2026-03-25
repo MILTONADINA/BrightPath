@@ -26,6 +26,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Textarea } from '@/components/ui/textarea';
 import { useHouses, useCreateHouse, useAwardHousePoints, useHouseLeaderboard } from '@/hooks/queries/useAdvancedFeatures';
 import { toast } from 'sonner';
+import { Box } from "@mui/material";
 
 interface House {
   id: string;
@@ -49,92 +50,92 @@ export function HouseManagementPage() {
     }
 
     return (
-        <div className="space-y-6 p-6">
-            <div className="flex justify-between items-center">
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3, p: 3 }}>
+            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <div>
-                    <h1 className="text-3xl font-bold">House System</h1>
-                    <p className="text-muted-foreground">Manage houses and track points</p>
+                    <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>House System</Box>
+                    <Box component="p" sx={{ color: 'text.secondary' }}>Manage houses and track points</Box>
                 </div>
-                <div className="space-x-2">
+                <Box sx={{ display: 'flex', flexDirection: 'row', gap: 1 }}>
                     <Button onClick={() => setAwardPointsDialogOpen(true)}>
-                        <StarIcon className="mr-2 h-4 w-4" />
+                        <StarIcon sx={{ mr: 1, height: 16, width: 16 }} />
                         Award Points
                     </Button>
                     <Button onClick={() => setCreateDialogOpen(true)}>
-                        <AddIcon className="mr-2 h-4 w-4" />
+                        <AddIcon sx={{ mr: 1, height: 16, width: 16 }} />
                         Create House
                     </Button>
-                </div>
-            </div>
+                </Box>
+            </Box>
 
             {/* Leaderboard */}
             <Card>
                 <CardHeader>
-                    <CardTitle className="flex items-center gap-2">
-                        <EmojiEventsIcon className="h-5 w-5 text-yellow-500" />
+                    <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                        <EmojiEventsIcon sx={{ height: 20, width: 20, color: 'warning.main' }} />
                         House Leaderboard
                     </CardTitle>
                 </CardHeader>
                 <CardContent>
-                    <div className="space-y-3">
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
                         {houses?.sort((a, b) => b.points_total - a.points_total).map((house, index) => (
-                            <div
+                            <Box
                                 key={house.id}
-                                className="flex items-center justify-between p-4 rounded-lg border"
+                                sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 2, borderRadius: 2, border: 1, borderColor: 'divider' }}
                                 style={{ borderLeftWidth: '4px', borderLeftColor: house.color }}
                             >
-                                <div className="flex items-center gap-4">
-                                    <div className="flex items-center justify-center w-10 h-10 rounded-full bg-muted font-bold">
+                                <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+                                    <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 40, height: 40, borderRadius: '50%', bgcolor: 'grey.100', fontWeight: 700 }}>
                                         #{index + 1}
-                                    </div>
+                                    </Box>
                                     <div>
-                                        <h3 className="font-semibold text-lg">{house.name}</h3>
+                                        <Box component="h3" sx={{ fontWeight: 600, fontSize: '1.125rem' }}>{house.name}</Box>
                                         {house.motto && (
-                                            <p className="text-sm text-muted-foreground italic">{house.motto}</p>
+                                            <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', fontStyle: 'italic' }}>{house.motto}</Box>
                                         )}
                                     </div>
-                                </div>
-                                <div className="text-right">
-                                    <div className="text-2xl font-bold" style={{ color: house.color }}>
+                                </Box>
+                                <Box sx={{ textAlign: 'right' }}>
+                                    <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }} style={{ color: house.color }}>
                                         {house.points_total}
-                                    </div>
-                                    <div className="text-sm text-muted-foreground">points</div>
-                                </div>
-                            </div>
+                                    </Box>
+                                    <Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>points</Box>
+                                </Box>
+                            </Box>
                         ))}
-                    </div>
+                    </Box>
                 </CardContent>
             </Card>
 
             {/* House Grid */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+            <Box sx={{ display: 'grid', gridTemplateColumns: { lg: 'repeat(4, 1fr)' }, gap: 2 }}>
                 {houses?.map((house) => (
                     <Card key={house.id}>
                         <CardHeader style={{ backgroundColor: house.color, color: 'white' }}>
-                            <CardTitle className="flex items-center justify-between">
+                            <CardTitle sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                                 {house.name}
-                                <EmojiEventsIcon className="h-5 w-5" />
+                                <EmojiEventsIcon sx={{ height: 20, width: 20 }} />
                             </CardTitle>
                         </CardHeader>
-                        <CardContent className="pt-4">
-                            <div className="space-y-2">
-                                <div className="flex justify-between text-sm">
-                                    <span className="text-muted-foreground">Total Points:</span>
-                                    <span className="font-bold">{house.points_total}</span>
-                                </div>
-                                <div className="flex justify-between text-sm">
-                                    <span className="text-muted-foreground">Motto:</span>
-                                    <span className="text-xs italic">{house.motto || 'N/A'}</span>
-                                </div>
-                            </div>
+                        <CardContent sx={{ pt: 2 }}>
+                            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                                <Box sx={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.875rem' }}>
+                                    <Box component="span" sx={{ color: 'text.secondary' }}>Total Points:</Box>
+                                    <Box component="span" sx={{ fontWeight: 700 }}>{house.points_total}</Box>
+                                </Box>
+                                <Box sx={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.875rem' }}>
+                                    <Box component="span" sx={{ color: 'text.secondary' }}>Motto:</Box>
+                                    <Box component="span" sx={{ fontSize: '0.75rem', fontStyle: 'italic' }}>{house.motto || 'N/A'}</Box>
+                                </Box>
+                            </Box>
                         </CardContent>
                     </Card>
                 ))}
-            </div>
+            </Box>
 
             <CreateHouseDialog open={createDialogOpen} onOpenChange={setCreateDialogOpen} />
             <AwardPointsDialog open={awardPointsDialogOpen} onOpenChange={setAwardPointsDialogOpen} houses={houses || []} />
-        </div>
+        </Box>
     );
 }
 
@@ -164,32 +165,32 @@ function CreateHouseDialog({ open, onOpenChange }: { open: boolean; onOpenChange
                     <DialogTitle>Create New House</DialogTitle>
                     <DialogDescription>Add a new house to the school system</DialogDescription>
                 </DialogHeader>
-                <div className="space-y-4">
-                    <div className="space-y-2">
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                         <Label>House Name</Label>
                         <Input
                             value={formData.name}
                             onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                             placeholder="e.g., Gryffindor, Churchill, etc."
                         />
-                    </div>
-                    <div className="space-y-2">
+                    </Box>
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                         <Label>House Color</Label>
                         <Input
                             type="color"
                             value={formData.color}
                             onChange={(e) => setFormData({ ...formData, color: e.target.value })}
                         />
-                    </div>
-                    <div className="space-y-2">
+                    </Box>
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                         <Label>Motto (Optional)</Label>
                         <Input
                             value={formData.motto}
                             onChange={(e) => setFormData({ ...formData, motto: e.target.value })}
                             placeholder="e.g., Courage and Honor"
                         />
-                    </div>
-                </div>
+                    </Box>
+                </Box>
                 <DialogFooter>
                     <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
                     <Button onClick={handleSubmit} disabled={!formData.name}>Create House</Button>
@@ -234,8 +235,8 @@ function AwardPointsDialog({
                     <DialogTitle>Award House Points</DialogTitle>
                     <DialogDescription>Award or deduct points from a house</DialogDescription>
                 </DialogHeader>
-                <div className="space-y-4">
-                    <div className="space-y-2">
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                         <Label>House</Label>
                         <Select value={formData.house_id} onValueChange={(v) => setFormData({ ...formData, house_id: v })}>
                             <SelectTrigger>
@@ -247,16 +248,16 @@ function AwardPointsDialog({
                                 ))}
                             </SelectContent>
                         </Select>
-                    </div>
-                    <div className="space-y-2">
+                    </Box>
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                         <Label>Points (use negative for deduction)</Label>
                         <Input
                             type="number"
                             value={formData.points}
                             onChange={(e) => setFormData({ ...formData, points: parseInt(e.target.value) })}
                         />
-                    </div>
-                    <div className="space-y-2">
+                    </Box>
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                         <Label>Category</Label>
                         <Select value={formData.category} onValueChange={(v) => setFormData({ ...formData, category: v as PointsCategory })}>
                             <SelectTrigger>
@@ -271,16 +272,16 @@ function AwardPointsDialog({
                                 <SelectItem value="other">Other</SelectItem>
                             </SelectContent>
                         </Select>
-                    </div>
-                    <div className="space-y-2">
+                    </Box>
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                         <Label>Reason</Label>
                         <Textarea
                             value={formData.reason}
                             onChange={(e) => setFormData({ ...formData, reason: e.target.value })}
                             placeholder="Why are these points being awarded?"
                         />
-                    </div>
-                </div>
+                    </Box>
+                </Box>
                 <DialogFooter>
                     <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
                     <Button onClick={handleSubmit} disabled={!formData.house_id || !formData.reason}>

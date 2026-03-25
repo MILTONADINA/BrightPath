@@ -13,10 +13,11 @@ import { Prisma } from '@prisma/client';
 export class GuardiansService {
   constructor(private prisma: PrismaService) {}
 
-  async create(createGuardianDto: CreateGuardianDto) {
+  async create(createGuardianDto: CreateGuardianDto, tenantId: string) {
     return this.prisma.guardians.create({
       data: {
         ...createGuardianDto,
+        tenant_id: tenantId,
         updated_at: new Date(),
       },
     });
@@ -53,6 +54,7 @@ export class GuardiansService {
       orderBy: {
         created_at: 'desc',
       },
+      take: 100,
     });
   }
 
@@ -112,6 +114,7 @@ export class GuardiansService {
           },
         },
       },
+      take: 100,
     });
   }
 

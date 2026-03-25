@@ -29,6 +29,7 @@ import {
   useSavePlatformSettingsValue,
 } from "@/hooks/usePlatformSettings";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 interface Experiment {
   id: string;
@@ -133,7 +134,7 @@ export default function ABTestingConsole() {
 
   const getStatusBadge = (status: string) => {
     switch (status) {
-      case "running": return <Badge className="bg-green-100 text-green-800">Running</Badge>;
+      case "running": return <Badge sx={{ bgcolor: 'success.light', color: 'success.main' }}>Running</Badge>;
       case "completed": return <Badge variant="default">Completed</Badge>;
       case "stopped": return <Badge variant="destructive">Stopped</Badge>;
       default: return <Badge variant="outline">Draft</Badge>;
@@ -146,9 +147,9 @@ export default function ABTestingConsole() {
   if (isLoading) {
     return (
       <DashboardLayout>
-        <div className="flex items-center justify-center min-h-[400px]">
-          <CircularProgress className="h-8 w-8 animate-spin" />
-        </div>
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}>
+          <CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite' }} />
+        </Box>
       </DashboardLayout>
     );
   }
@@ -166,112 +167,112 @@ export default function ABTestingConsole() {
   }
   return (
     <DashboardLayout>
-      <div className="space-y-6">
-        <div className="flex items-center justify-between">
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <div>
-            <h1 className="text-3xl font-bold">A/B Testing</h1>
-            <p className="text-muted-foreground">
+            <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>A/B Testing</Box>
+            <Box component="p" sx={{ color: 'text.secondary' }}>
               Track feature experiments across tenants
-            </p>
+            </Box>
           </div>
           <Button onClick={handleNew}>
-            <AddIcon className="h-4 w-4 mr-2" />
+            <AddIcon sx={{ height: 16, width: 16, mr: 1 }} />
             New Experiment
           </Button>
-        </div>
+        </Box>
 
         {/* Stats */}
-        <div className="grid gap-4 md:grid-cols-3">
+        <Box sx={{ gridTemplateColumns: { md: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 2 }}>
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Total Experiments</CardTitle>
-              <ScienceIcon className="h-4 w-4 text-muted-foreground" />
+            <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+              <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Experiments</CardTitle>
+              <ScienceIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{experiments?.length || 0}</div>
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{experiments?.length || 0}</Box>
             </CardContent>
           </Card>
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Running</CardTitle>
-              <PlayArrowIcon className="h-4 w-4 text-green-600" />
+            <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+              <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Running</CardTitle>
+              <PlayArrowIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold text-green-600">{runningCount}</div>
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>{runningCount}</Box>
             </CardContent>
           </Card>
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Completed</CardTitle>
-              <CheckCircleIcon className="h-4 w-4 text-muted-foreground" />
+            <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+              <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Completed</CardTitle>
+              <CheckCircleIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{completedCount}</div>
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{completedCount}</Box>
             </CardContent>
           </Card>
-        </div>
+        </Box>
 
         {/* Experiments */}
         {experiments?.map((experiment) => (
           <Card key={experiment.id}>
             <CardHeader>
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-3">
+              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
                   <CardTitle>{experiment.name}</CardTitle>
                   {getStatusBadge(experiment.status)}
                   {experiment.winner && (
-                    <Badge variant="default" className="bg-green-600">
+                    <Badge variant="default" sx={{ bgcolor: 'success.main' }}>
                       Winner: {experiment.winner}
                     </Badge>
                   )}
-                </div>
-                <div className="flex gap-2">
+                </Box>
+                <Box sx={{ display: 'flex', gap: 1 }}>
                   {experiment.status === "draft" && (
                     <Button size="sm" onClick={() => toggleExperiment(experiment.id, "start")}>
-                      <PlayArrowIcon className="h-4 w-4 mr-1" /> Start
+                      <PlayArrowIcon sx={{ height: 16, width: 16, mr: 0.5 }} /> Start
                     </Button>
                   )}
                   {experiment.status === "running" && (
                     <Button size="sm" variant="destructive" onClick={() => toggleExperiment(experiment.id, "stop")}>
-                      <StopIcon className="h-4 w-4 mr-1" /> Stop
+                      <StopIcon sx={{ height: 16, width: 16, mr: 0.5 }} /> Stop
                     </Button>
                   )}
-                </div>
-              </div>
+                </Box>
+              </Box>
               <CardDescription>{experiment.description}</CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="grid gap-4 md:grid-cols-2">
-                <div className="space-y-4">
-                  <div className="text-sm text-muted-foreground">
+              <Box sx={{ gridTemplateColumns: { md: 'repeat(2, 1fr)' } ,  display: 'grid', gap: 2 }}>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                  <Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                     <strong>Metric:</strong> {experiment.metric} • <strong>Tenants:</strong> {experiment.tenant_count}
-                  </div>
+                  </Box>
                   {experiment.started_at && (
-                    <div className="text-sm text-muted-foreground">
+                    <Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                       Started {formatDistanceToNow(new Date(experiment.started_at), { addSuffix: true })}
-                    </div>
+                    </Box>
                   )}
 
                   {/* Variant Results */}
-                  <div className="space-y-2">
+                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                     {experiment.variants.map((variant) => (
-                      <div key={variant.name} className="space-y-1">
-                        <div className="flex justify-between text-sm">
+                      <Box key={variant.name} sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
+                        <Box sx={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.875rem' }}>
                           <span className={variant.name === experiment.winner ? "font-bold text-green-600" : ""}>
                             {variant.name} ({variant.allocation}%)
                           </span>
                           <span className={variant.name === experiment.winner ? "font-bold text-green-600" : ""}>
                             {variant.conversion_rate}%
                           </span>
-                        </div>
-                        <Progress value={variant.conversion_rate} className="h-2" />
-                      </div>
+                        </Box>
+                        <Progress value={variant.conversion_rate} sx={{ height: 8 }} />
+                      </Box>
                     ))}
-                  </div>
-                </div>
+                  </Box>
+                </Box>
 
                 {/* Chart */}
-                <div className="h-[150px]">
+                <Box sx={{ height: '150px' }}>
                   <ResponsiveContainer width="100%" height="100%">
                     <BarChart data={experiment.variants} layout="vertical">
                       <CartesianGrid strokeDasharray="3 3" />
@@ -281,33 +282,33 @@ export default function ABTestingConsole() {
                       <Bar dataKey="conversion_rate" fill="hsl(var(--primary))" name="Conversion %" />
                     </BarChart>
                   </ResponsiveContainer>
-                </div>
-              </div>
+                </Box>
+              </Box>
             </CardContent>
           </Card>
         ))}
 
         {/* New Experiment Dialog */}
         <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-          <DialogContent className="max-w-lg">
+          <DialogContent sx={{ maxWidth: 'lg' }}>
             <DialogHeader>
               <DialogTitle>New Experiment</DialogTitle>
             </DialogHeader>
             {editing && (
-              <div className="space-y-4">
-                <div className="space-y-2">
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                   <Label>Name</Label>
                   <Input value={editing.name} onChange={(e) => setEditing({ ...editing, name: e.target.value })} />
-                </div>
-                <div className="space-y-2">
+                </Box>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                   <Label>Description</Label>
                   <Textarea value={editing.description} onChange={(e) => setEditing({ ...editing, description: e.target.value })} />
-                </div>
-                <div className="space-y-2">
+                </Box>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                   <Label>Success Metric</Label>
                   <Input value={editing.metric} onChange={(e) => setEditing({ ...editing, metric: e.target.value })} placeholder="e.g., Conversion rate" />
-                </div>
-              </div>
+                </Box>
+              </Box>
             )}
             <DialogFooter>
               <Button variant="outline" onClick={() => setDialogOpen(false)}>Cancel</Button>
@@ -315,7 +316,7 @@ export default function ABTestingConsole() {
             </DialogFooter>
           </DialogContent>
         </Dialog>
-      </div>
+      </Box>
     </DashboardLayout>
   );
 }

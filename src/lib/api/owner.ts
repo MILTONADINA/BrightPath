@@ -9,6 +9,7 @@
  */
 
 import { backendApi } from './backendApi';
+import { prodConsole } from "@/lib/production-logger";
 
 // ============================================================================
 // TYPES - ORGANIZATION & CONTEXT
@@ -245,7 +246,7 @@ export async function fetchOwnerContext(): Promise<OwnerContext | null> {
     const { data } = await backendApi.get<OwnerContext>('/owner/context');
     return data;
   } catch (error) {
-    console.warn('[OwnerAPI] Failed to fetch owner context:', error);
+    prodConsole.warn('[OwnerAPI] Failed to fetch owner context:', error);
     return null;
   }
 }
@@ -413,7 +414,7 @@ export async function fetchDashboardSchools(
     );
     return data;
   } catch (error) {
-    console.warn('[OwnerAPI] Failed to fetch dashboard schools:', error);
+    prodConsole.warn('[OwnerAPI] Failed to fetch dashboard schools:', error);
     return [];
   }
 }
@@ -435,7 +436,7 @@ export async function fetchDashboardMetrics(): Promise<DashboardMetrics | null> 
     );
     return data;
   } catch (error) {
-    console.warn('[OwnerAPI] Failed to fetch dashboard metrics:', error);
+    prodConsole.warn('[OwnerAPI] Failed to fetch dashboard metrics:', error);
     return null;
   }
 }
@@ -497,7 +498,7 @@ export async function fetchAggregatedReport(
     );
     return data;
   } catch (error) {
-    console.warn('[OwnerAPI] Failed to fetch aggregated report, falling back:', error);
+    prodConsole.warn('[OwnerAPI] Failed to fetch aggregated report, falling back:', error);
     // Fallback: compose from existing endpoints
     const [metrics, stats] = await Promise.all([
       fetchNetworkMetrics(dateRange),
@@ -557,7 +558,7 @@ export async function fetchSchoolsWithPrincipals(): Promise<SchoolWithPrincipal[
     );
     return data;
   } catch (error) {
-    console.warn('[OwnerAPI] Failed to fetch schools with principals:', error);
+    prodConsole.warn('[OwnerAPI] Failed to fetch schools with principals:', error);
     return [];
   }
 }

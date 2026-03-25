@@ -1,36 +1,37 @@
+import Box from "@mui/material/Box";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 
 export function SkeletonLoader({ className = "" }: { className?: string }) {
   return (
-    <div className={`space-y-2 ${className}`}>
-      <Skeleton className="h-4 w-full" />
-      <Skeleton className="h-4 w-3/4" />
-    </div>
+    <Box sx={{ '& > * + *': { mt: 1 } }} className={className}>
+      <Skeleton sx={{ height: 16, width: '100%' }} />
+      <Skeleton sx={{ height: 16, width: '75%' }} />
+    </Box>
   );
 }
 
 export function TableSkeletonLoader({ rows = 5, columns = 5 }: { rows?: number; columns?: number }) {
   return (
-    <div className="space-y-3" role="status" aria-label="Loading table data">
+    <Box sx={{ '& > * + *': { mt: 1.5 } }} role="status" aria-label="Loading table data">
       {/* Table header skeleton */}
-      <div className="flex gap-4 pb-2 border-b">
+      <Box sx={{ display: 'flex', gap: 2, pb: 1, borderBottom: 1, borderColor: 'divider' }}>
         {Array.from({ length: columns }).map((_, i) => (
-          <Skeleton key={`header-${i}`} className="h-4 flex-1" />
+          <Skeleton key={`header-${i}`} sx={{ height: 16, flex: 1 }} />
         ))}
-      </div>
+      </Box>
 
       {/* Table rows skeleton */}
       {Array.from({ length: rows }).map((_, rowIndex) => (
-        <div key={`row-${rowIndex}`} className="flex gap-4 py-3">
+        <Box key={`row-${rowIndex}`} sx={{ display: 'flex', gap: 2, py: 1.5 }}>
           {Array.from({ length: columns }).map((_, colIndex) => (
-            <Skeleton key={`col-${colIndex}`} className="h-4 flex-1" />
+            <Skeleton key={`col-${colIndex}`} sx={{ height: 16, flex: 1 }} />
           ))}
-        </div>
+        </Box>
       ))}
 
-      <span className="sr-only">Loading table data, please wait...</span>
-    </div>
+      <Box component="span" sx={{ position: 'absolute', width: '1px', height: '1px', p: '-1px', m: '-1px', overflow: 'hidden', clip: 'rect(0,0,0,0)', whiteSpace: 'nowrap', borderWidth: 0 }}>Loading table data, please wait...</Box>
+    </Box>
   );
 }
 
@@ -38,13 +39,13 @@ export function CardSkeletonLoader() {
   return (
     <Card>
       <CardHeader>
-        <Skeleton className="h-5 w-1/3" />
-        <Skeleton className="h-4 w-1/2" />
+        <Skeleton sx={{ height: 20, width: '33%' }} />
+        <Skeleton sx={{ height: 16, width: '50%' }} />
       </CardHeader>
-      <CardContent className="space-y-3">
-        <Skeleton className="h-4 w-full" />
-        <Skeleton className="h-4 w-5/6" />
-        <Skeleton className="h-4 w-4/5" />
+      <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+        <Skeleton sx={{ height: 16, width: '100%' }} />
+        <Skeleton sx={{ height: 16, width: '83%' }} />
+        <Skeleton sx={{ height: 16, width: '80%' }} />
       </CardContent>
     </Card>
   );
@@ -52,77 +53,77 @@ export function CardSkeletonLoader() {
 
 export function DashboardSkeletonLoader() {
   return (
-    <div className="space-y-6" role="status" aria-label="Loading dashboard">
+    <Box sx={{ '& > * + *': { mt: 3 } }} role="status" aria-label="Loading dashboard">
       {/* Stats cards skeleton */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(1, minmax(0, 1fr))', gap: 2, gridTemplateColumns: { xs: 'repeat(1, minmax(0, 1fr))', sm: 'repeat(2, minmax(0, 1fr))', lg: 'repeat(4, minmax(0, 1fr))' } }}>
         {Array.from({ length: 4 }).map((_, i) => (
           <Card key={`stat-${i}`}>
-            <CardContent className="pt-6 space-y-2">
-              <Skeleton className="h-4 w-1/2" />
-              <Skeleton className="h-8 w-1/3" />
-              <Skeleton className="h-3 w-3/4" />
+            <CardContent sx={{ pt: 3, display: 'flex', flexDirection: 'column', gap: 1 }}>
+              <Skeleton sx={{ height: 16, width: '50%' }} />
+              <Skeleton sx={{ height: 32, width: '33%' }} />
+              <Skeleton sx={{ height: 12, width: '75%' }} />
             </CardContent>
           </Card>
         ))}
-      </div>
+      </Box>
 
       {/* Charts skeleton */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(1, minmax(0, 1fr))', lg: 'repeat(2, minmax(0, 1fr))' }, gap: 3 }}>
         <CardSkeletonLoader />
         <CardSkeletonLoader />
-      </div>
+      </Box>
 
       {/* Table skeleton */}
       <Card>
         <CardHeader>
-          <Skeleton className="h-6 w-1/4" />
+          <Skeleton sx={{ height: 24, width: '25%' }} />
         </CardHeader>
         <CardContent>
           <TableSkeletonLoader rows={5} columns={4} />
         </CardContent>
       </Card>
 
-      <span className="sr-only">Loading dashboard, please wait...</span>
-    </div>
+      <Box component="span" sx={{ position: 'absolute', width: '1px', height: '1px', p: '-1px', m: '-1px', overflow: 'hidden', clip: 'rect(0,0,0,0)', whiteSpace: 'nowrap', borderWidth: 0 }}>Loading dashboard, please wait...</Box>
+    </Box>
   );
 }
 
 export function FormSkeletonLoader({ fields = 4 }: { fields?: number }) {
   return (
-    <div className="space-y-4" role="status" aria-label="Loading form">
+    <Box sx={{ '& > * + *': { mt: 2 } }} role="status" aria-label="Loading form">
       {Array.from({ length: fields }).map((_, i) => (
-        <div key={`field-${i}`} className="space-y-2">
-          <Skeleton className="h-4 w-1/4" />
-          <Skeleton className="h-10 w-full" />
-        </div>
+        <Box key={`field-${i}`} sx={{ '& > * + *': { mt: 1 } }}>
+          <Skeleton sx={{ height: 16, width: '25%' }} />
+          <Skeleton sx={{ height: 40, width: '100%' }} />
+        </Box>
       ))}
 
-      <div className="flex gap-3 pt-4">
-        <Skeleton className="h-10 w-24" />
-        <Skeleton className="h-10 w-24" />
-      </div>
+      <Box sx={{ display: 'flex', gap: 1.5, pt: 2 }}>
+        <Skeleton sx={{ height: 40, width: 96 }} />
+        <Skeleton sx={{ height: 40, width: 96 }} />
+      </Box>
 
-      <span className="sr-only">Loading form, please wait...</span>
-    </div>
+      <Box component="span" sx={{ position: 'absolute', width: '1px', height: '1px', p: '-1px', m: '-1px', overflow: 'hidden', clip: 'rect(0,0,0,0)', whiteSpace: 'nowrap', borderWidth: 0 }}>Loading form, please wait...</Box>
+    </Box>
   );
 }
 
 export function ListSkeletonLoader({ items = 5 }: { items?: number }) {
   return (
-    <div className="space-y-3" role="status" aria-label="Loading list">
+    <Box sx={{ '& > * + *': { mt: 1.5 } }} role="status" aria-label="Loading list">
       {Array.from({ length: items }).map((_, i) => (
-        <div key={`item-${i}`} className="flex items-center gap-4 p-4 border rounded-lg">
-          <Skeleton className="h-12 w-12 rounded-full" />
-          <div className="flex-1 space-y-2">
-            <Skeleton className="h-4 w-1/3" />
-            <Skeleton className="h-3 w-1/2" />
-          </div>
-          <Skeleton className="h-8 w-20" />
-        </div>
+        <Box key={`item-${i}`} sx={{ display: 'flex', alignItems: 'center', gap: 2, p: 2, border: 1, borderColor: 'divider', borderRadius: 2 }}>
+          <Skeleton sx={{ height: 48, width: 48, borderRadius: '50%' }} />
+          <Box sx={{ flex: 1, '& > * + *': { mt: 1 } }}>
+            <Skeleton sx={{ height: 16, width: '33%' }} />
+            <Skeleton sx={{ height: 12, width: '50%' }} />
+          </Box>
+          <Skeleton sx={{ height: 32, width: 80 }} />
+        </Box>
       ))}
 
-      <span className="sr-only">Loading list, please wait...</span>
-    </div>
+      <Box component="span" sx={{ position: 'absolute', width: '1px', height: '1px', p: '-1px', m: '-1px', overflow: 'hidden', clip: 'rect(0,0,0,0)', whiteSpace: 'nowrap', borderWidth: 0 }}>Loading list, please wait...</Box>
+    </Box>
   );
 }
 
@@ -130,18 +131,17 @@ export function ChartSkeletonLoader() {
   return (
     <Card>
       <CardHeader>
-        <Skeleton className="h-5 w-1/3" />
-        <Skeleton className="h-4 w-1/2" />
+        <Skeleton sx={{ height: 20, width: '33%' }} />
+        <Skeleton sx={{ height: 16, width: '50%' }} />
       </CardHeader>
       <CardContent>
-        <div className="h-[300px] flex items-end gap-2" role="status" aria-label="Loading chart">
+        <Box sx={{ height: '300px', display: 'flex', alignItems: 'flex-end', gap: 1 }} role="status" aria-label="Loading chart">
           {Array.from({ length: 7 }).map((_, i) => (
-            <Skeleton key={`bar-${i}`} className="flex-1" style={{ height: `${30 + Math.random() * 70}%` }} />
+            <Skeleton key={`bar-${i}`} sx={{ flex: 1 }} style={{ height: `${30 + Math.random() * 70}%` }} />
           ))}
-        </div>
-        <span className="sr-only">Loading chart data, please wait...</span>
+        </Box>
+        <Box component="span" sx={{ position: 'absolute', width: '1px', height: '1px', p: '-1px', m: '-1px', overflow: 'hidden', clip: 'rect(0,0,0,0)', whiteSpace: 'nowrap', borderWidth: 0 }}>Loading chart data, please wait...</Box>
       </CardContent>
     </Card>
   );
 }
-

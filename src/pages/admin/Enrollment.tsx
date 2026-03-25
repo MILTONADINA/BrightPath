@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { useVisibility } from "@/hooks/useVisibility";
 import { AddStudentDialog } from "@/components/students/AddStudentDialog";
 import { AddStaffDialog } from "@/components/staff/AddStaffDialog";
+import Box from "@mui/material/Box";
 
 const Enrollment = () => {
   const { visibilityFlags } = useVisibility();
@@ -18,30 +19,30 @@ const Enrollment = () => {
   const [isAddStaffOpen, setIsAddStaffOpen] = useState(false);
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <div>
-          <h1 className="text-3xl font-bold">Enrollment</h1>
-          <p className="text-muted-foreground">
+          <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Enrollment</Box>
+          <Box component="p" sx={{ color: 'text.secondary' }}>
             Add and manage students and staff
-          </p>
+          </Box>
         </div>
-      </div>
+      </Box>
 
-      <Tabs defaultValue="students" className="space-y-6">
+      <Tabs defaultValue="students" sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
         <TabsList>
           <TabsTrigger value="students">Students</TabsTrigger>
           <TabsTrigger value="staff">Staff</TabsTrigger>
         </TabsList>
 
-        <TabsContent value="students" className="space-y-4">
+        <TabsContent value="students" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           {visibilityFlags.canAddStudents ? (
             <>
-              <div className="grid gap-4 md:grid-cols-2">
+              <Box sx={{ gridTemplateColumns: { md: 'repeat(2, 1fr)' } ,  display: 'grid', gap: 2 }}>
                 <Card>
                   <CardHeader>
-                    <CardTitle className="flex items-center gap-2">
-                      <PersonAddIcon className="h-5 w-5" />
+                    <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                      <PersonAddIcon sx={{ height: 20, width: 20 }} />
                       Add Single Student
                     </CardTitle>
                     <CardDescription>
@@ -49,7 +50,7 @@ const Enrollment = () => {
                     </CardDescription>
                   </CardHeader>
                   <CardContent>
-                    <Button className="w-full" onClick={() => setIsAddStudentOpen(true)}>
+                    <Button sx={{ width: '100%' }} onClick={() => setIsAddStudentOpen(true)}>
                       Add Student
                     </Button>
                   </CardContent>
@@ -57,8 +58,8 @@ const Enrollment = () => {
 
                 <Card>
                   <CardHeader>
-                    <CardTitle className="flex items-center gap-2">
-                      <UploadIcon className="h-5 w-5" />
+                    <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                      <UploadIcon sx={{ height: 20, width: 20 }} />
                       Bulk Import Students
                     </CardTitle>
                     <CardDescription>
@@ -68,29 +69,29 @@ const Enrollment = () => {
                   <CardContent>
                     <Button
                       variant="outline"
-                      className="w-full"
+                      sx={{ width: '100%' }}
                       onClick={() => navigate("/admin/data-tools?type=students")}
                     >
                       Import CSV
                     </Button>
                   </CardContent>
                 </Card>
-              </div>
+              </Box>
 
               <Card>
                 <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <PeopleIcon className="h-5 w-5" />
+                  <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                    <PeopleIcon sx={{ height: 20, width: 20 }} />
                     Student Directory
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <p className="text-sm text-muted-foreground mb-4">
+                  <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', mb: 2 }}>
                     View and manage enrolled students
-                  </p>
+                  </Box>
                   <Button
                     variant="outline"
-                    className="w-full"
+                    sx={{ width: '100%' }}
                     onClick={() => navigate("/students")}
                   >
                     Go to Student Directory
@@ -100,13 +101,13 @@ const Enrollment = () => {
             </>
           ) : (
             <Card>
-              <CardContent className="pt-6">
-                <p className="text-sm text-muted-foreground text-center">
+              <CardContent sx={{ pt: 3 }}>
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', textAlign: 'center' }}>
                   You don't have permission to add students. Please contact your administrator.
-                </p>
+                </Box>
                 <Button
                   variant="outline"
-                  className="w-full mt-4"
+                  sx={{ width: '100%', mt: 2 }}
                   onClick={() => navigate("/students")}
                 >
                   View Student Directory
@@ -116,14 +117,14 @@ const Enrollment = () => {
           )}
         </TabsContent>
 
-        <TabsContent value="staff" className="space-y-4">
+        <TabsContent value="staff" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           {visibilityFlags.canAddStaff ? (
             <>
-              <div className="grid gap-4 md:grid-cols-2">
+              <Box sx={{ gridTemplateColumns: { md: 'repeat(2, 1fr)' } ,  display: 'grid', gap: 2 }}>
                 <Card>
                   <CardHeader>
-                    <CardTitle className="flex items-center gap-2">
-                      <PersonAddIcon className="h-5 w-5" />
+                    <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                      <PersonAddIcon sx={{ height: 20, width: 20 }} />
                       Add Single Staff
                     </CardTitle>
                     <CardDescription>
@@ -131,7 +132,7 @@ const Enrollment = () => {
                     </CardDescription>
                   </CardHeader>
                   <CardContent>
-                    <Button className="w-full" onClick={() => setIsAddStaffOpen(true)}>
+                    <Button sx={{ width: '100%' }} onClick={() => setIsAddStaffOpen(true)}>
                       Add Staff
                     </Button>
                   </CardContent>
@@ -139,8 +140,8 @@ const Enrollment = () => {
 
                 <Card>
                   <CardHeader>
-                    <CardTitle className="flex items-center gap-2">
-                      <UploadIcon className="h-5 w-5" />
+                    <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                      <UploadIcon sx={{ height: 20, width: 20 }} />
                       Bulk Import Staff
                     </CardTitle>
                     <CardDescription>
@@ -150,29 +151,29 @@ const Enrollment = () => {
                   <CardContent>
                     <Button
                       variant="outline"
-                      className="w-full"
+                      sx={{ width: '100%' }}
                       onClick={() => navigate("/admin/data-tools?type=staff")}
                     >
                       Import CSV
                     </Button>
                   </CardContent>
                 </Card>
-              </div>
+              </Box>
 
               <Card>
                 <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <WorkIcon className="h-5 w-5" />
+                  <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                    <WorkIcon sx={{ height: 20, width: 20 }} />
                     Staff Directory
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <p className="text-sm text-muted-foreground mb-4">
+                  <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', mb: 2 }}>
                     View and manage staff members
-                  </p>
+                  </Box>
                   <Button
                     variant="outline"
-                    className="w-full"
+                    sx={{ width: '100%' }}
                     onClick={() => navigate("/staff")}
                   >
                     Go to Staff Directory
@@ -182,13 +183,13 @@ const Enrollment = () => {
             </>
           ) : (
             <Card>
-              <CardContent className="pt-6">
-                <p className="text-sm text-muted-foreground text-center">
+              <CardContent sx={{ pt: 3 }}>
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', textAlign: 'center' }}>
                   You don't have permission to add staff. Please contact your administrator.
-                </p>
+                </Box>
                 <Button
                   variant="outline"
-                  className="w-full mt-4"
+                  sx={{ width: '100%', mt: 2 }}
                   onClick={() => navigate("/staff")}
                 >
                   View Staff Directory
@@ -208,7 +209,7 @@ const Enrollment = () => {
         open={isAddStaffOpen}
         onOpenChange={setIsAddStaffOpen}
       />
-    </div>
+    </Box>
   );
 };
 

@@ -1,6 +1,7 @@
 import { useEntitlements } from "@/hooks/useEntitlements";
 import CircularProgress from "@mui/material/CircularProgress";
 import { ReactNode, useEffect, useState } from "react";
+import { Box } from "@mui/material";
 
 interface FeatureGuardProps {
   /** The feature key required to render the children. */
@@ -62,9 +63,9 @@ export function FeatureGuard({
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center p-8">
-        <CircularProgress className="h-6 w-6 animate-spin text-muted-foreground" />
-      </div>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', p: 4 }}>
+        <CircularProgress sx={{ height: 24, width: 24, animation: 'spin 1s linear infinite', color: 'text.secondary' }} />
+      </Box>
     );
   }
 

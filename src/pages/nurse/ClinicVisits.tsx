@@ -15,6 +15,7 @@ import { useStudents } from "@/hooks/useStudents";
 import { useClinicVisits, useCreateClinicVisit, CreateClinicVisitInput } from "@/hooks/useClinicVisits";
 import { format } from "date-fns";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
+import Box from "@mui/material/Box";
 
 type VisitStatus = 'observation' | 'discharged' | 'admitted' | 'referred';
 
@@ -75,19 +76,19 @@ export default function ClinicVisits() {
     if (visitsLoading || studentsLoading) return <LoadingSpinner />;
 
     return (
-        <div className="space-y-6">
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
             <PageHeader
                 title="Clinic Visits Log"
                 description="Track daily student visits and treatments"
             />
 
             <Card>
-                <CardHeader className="flex flex-row items-center justify-between">
+                <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
                     <CardTitle>Daily Log</CardTitle>
                     <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
                         <DialogTrigger asChild>
                             <Button>
-                                <AddIcon className="h-4 w-4 mr-2" />
+                                <AddIcon sx={{ height: 16, width: 16, mr: 1 }} />
                                 Log New Visit
                             </Button>
                         </DialogTrigger>
@@ -95,11 +96,11 @@ export default function ClinicVisits() {
                             <DialogHeader>
                                 <DialogTitle>Log Clinic Visit</DialogTitle>
                             </DialogHeader>
-                            <div className="space-y-4 py-4">
-                                <div className="space-y-2">
+                            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, py: 2 }}>
+                                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                                     <Label>Student</Label>
                                     <select
-                                        className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                                        sx={{ display: 'flex', height: 40, width: '100%', borderRadius: 1, border: 1, borderColor: 'divider', bgcolor: 'background.default', px: 1.5, py: 1, fontSize: '0.875rem' }}
                                         onChange={(e) => setNewVisit({ ...newVisit, student_id: e.target.value })}
                                     >
                                         <option value="">Select Student</option>
@@ -109,25 +110,25 @@ export default function ClinicVisits() {
                                             </option>
                                         ))}
                                     </select>
-                                </div>
-                                <div className="space-y-2">
+                                </Box>
+                                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                                     <Label>Reason for Visit</Label>
                                     <Input
                                         placeholder="Symptoms or complaint"
                                         onChange={(e) => setNewVisit({ ...newVisit, reason: e.target.value })}
                                     />
-                                </div>
-                                <div className="space-y-2">
+                                </Box>
+                                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                                     <Label>Treatment Given</Label>
                                     <Textarea
                                         placeholder="Medication, procedures, etc."
                                         onChange={(e) => setNewVisit({ ...newVisit, treatment: e.target.value })}
                                     />
-                                </div>
-                                <div className="space-y-2">
+                                </Box>
+                                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                                     <Label>Status</Label>
                                     <select
-                                        className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                                        sx={{ display: 'flex', height: 40, width: '100%', borderRadius: 1, border: 1, borderColor: 'divider', bgcolor: 'background.default', px: 1.5, py: 1, fontSize: '0.875rem' }}
                                         onChange={(e) => setNewVisit({ ...newVisit, status: e.target.value as VisitStatus })}
                                         defaultValue="observation"
                                     >
@@ -136,24 +137,24 @@ export default function ClinicVisits() {
                                         <option value="admitted">Admitted/Sent Home</option>
                                         <option value="referred">Referred to Hospital</option>
                                     </select>
-                                </div>
-                                <Button onClick={handleAddVisit} className="w-full" disabled={createMutation.isPending}>
+                                </Box>
+                                <Button onClick={handleAddVisit} sx={{ width: '100%' }} disabled={createMutation.isPending}>
                                     {createMutation.isPending ? "Logging..." : "Log Visit"}
                                 </Button>
-                            </div>
+                            </Box>
                         </DialogContent>
                     </Dialog>
                 </CardHeader>
                 <CardContent>
-                    <div className="mb-4 relative">
-                        <SearchIcon className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                    <Box sx={{ mb: 2, position: 'relative' }}>
+                        <SearchIcon sx={{ position: 'absolute', left: 12, top: 12, height: 16, width: 16, color: 'text.secondary' }} />
                         <Input
                             placeholder="Search visits..."
-                            className="pl-10"
+                            sx={{ pl: 5 }}
                             value={searchTerm}
                             onChange={(e) => setSearchTerm(e.target.value)}
                         />
-                    </div>
+                    </Box>
 
                     <Table>
                         <TableHeader>
@@ -168,24 +169,24 @@ export default function ClinicVisits() {
                         <TableBody>
                             {filteredVisits?.length === 0 ? (
                                 <TableRow>
-                                    <TableCell colSpan={5} className="text-center py-8 text-muted-foreground">No visits recorded</TableCell>
+                                    <TableCell colSpan={5} sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>No visits recorded</TableCell>
                                 </TableRow>
                             ) : (
                                 filteredVisits?.map(visit => {
                                     const student = students?.find(s => s.id === visit.student_id);
                                     return (
                                         <TableRow key={visit.id}>
-                                            <TableCell className="font-mono text-sm">
-                                                <div className="flex items-center gap-1">
-                                                    <AccessTimeIcon className="h-3 w-3" />
+                                            <TableCell sx={{ fontFamily: 'monospace', fontSize: '0.875rem' }}>
+                                                <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                                                    <AccessTimeIcon sx={{ height: 12, width: 12 }} />
                                                     {visit.visit_time?.slice(0, 5) || '-'}
-                                                </div>
+                                                </Box>
                                             </TableCell>
-                                            <TableCell className="font-medium">
+                                            <TableCell sx={{ fontWeight: 500 }}>
                                                 {student ? student.profiles?.full_name : "Unknown Student"}
                                             </TableCell>
                                             <TableCell>{visit.reason}</TableCell>
-                                            <TableCell className="max-w-[200px] truncate" title={visit.treatment}>
+                                            <TableCell sx={{ maxWidth: '200px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={visit.treatment}>
                                                 {visit.treatment || '-'}
                                             </TableCell>
                                             <TableCell>
@@ -201,6 +202,6 @@ export default function ClinicVisits() {
                     </Table>
                 </CardContent>
             </Card>
-        </div>
+        </Box>
     );
 }

@@ -1,3 +1,4 @@
+import React from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
 import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
@@ -27,8 +28,9 @@ import {
 } from "@/components/ui/select";
 import { useQuery } from "@tanstack/react-query";
 import { fetchClassSections } from "@/lib/api/classes";
+import { Box } from "@mui/material";
 
-export function QuickActions() {
+export const QuickActions = React.memo(function QuickActions() {
   const navigate = useNavigate();
   const { canPerformAction } = useCapabilities();
   const [attendanceDialogOpen, setAttendanceDialogOpen] = useState(false);
@@ -91,7 +93,7 @@ export function QuickActions() {
       label: "Add Student",
       description: "Register new student",
       onClick: handleAddStudent,
-      color: "text-blue-500",
+      color: "primary.main",
       action: "manage_students",
     },
     {
@@ -99,7 +101,7 @@ export function QuickActions() {
       label: "Mark Attendance",
       description: "Record today's attendance",
       onClick: handleMarkAttendance,
-      color: "text-green-500",
+      color: "success.main",
       action: "mark_attendance",
     },
     {
@@ -107,7 +109,7 @@ export function QuickActions() {
       label: "Create Invoice",
       description: "Generate fee invoice",
       onClick: handleCreateInvoice,
-      color: "text-yellow-500",
+      color: "warning.main",
       action: "create_invoices",
     },
     {
@@ -115,7 +117,7 @@ export function QuickActions() {
       label: "Enter Grades",
       description: "Record student grades",
       onClick: handleEnterGrades,
-      color: "text-purple-500",
+      color: "secondary.main",
       action: "enter_grades_own",
     },
     {
@@ -123,7 +125,7 @@ export function QuickActions() {
       label: "Record Payment",
       description: "Log fee payment",
       onClick: handleRecordPayment,
-      color: "text-emerald-500",
+      color: "success.dark",
       action: "record_payments",
     },
     {
@@ -131,7 +133,7 @@ export function QuickActions() {
       label: "View Analytics",
       description: "Access reports & insights",
       onClick: () => navigate("/analytics"),
-      color: "text-orange-500",
+      color: "warning.dark",
       action: "view_school_analytics",
     },
   ];
@@ -144,84 +146,84 @@ export function QuickActions() {
   return (
     <>
       <Card>
-        <CardHeader className="pb-5 sm:pb-4">
-          <CardTitle className="text-4xl sm:text-3xl md:text-2xl font-bold">Quick Actions</CardTitle>
-          <CardDescription className="text-xl sm:text-lg md:text-sm">Common tasks and shortcuts for your role</CardDescription>
+        <CardHeader sx={{ pb: { sm: 2 } }}>
+          <CardTitle sx={{ fontSize: { md: '1.5rem' }, fontWeight: 700 }}>Quick Actions</CardTitle>
+          <CardDescription sx={{ fontSize: { md: '0.875rem' } }}>Common tasks and shortcuts for your role</CardDescription>
         </CardHeader>
         <CardContent>
           {availableActions.length === 0 ? (
-            <div className="text-center py-16 sm:py-12 md:py-10 text-muted-foreground">
-              <p className="text-2xl sm:text-xl md:text-lg lg:text-base">No quick actions available for your role</p>
-            </div>
+            <Box sx={{ textAlign: 'center', py: { md: 5 }, color: 'text.secondary' }}>
+              <Box component="p" sx={{ fontSize: { lg: '1rem' } }}>No quick actions available for your role</Box>
+            </Box>
           ) : (
-            <div className="grid gap-6 sm:gap-5 md:gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
+            <Box sx={{ display: 'grid', gap: { md: 2 }, gridTemplateColumns: { lg: 'repeat(3, 1fr)' } }}>
               {availableActions.map((action) => {
                 const Icon = action.icon;
                 return (
                   <Button
                     key={action.label}
                     variant="outline"
-                    className="group h-auto flex-col items-start gap-5 sm:gap-4 md:gap-3 p-8 sm:p-7 md:p-6 lg:p-5 hover:border-primary/50 hover:bg-primary/5 hover-3d btn-interactive min-h-[140px] sm:min-h-[120px] md:min-h-[100px] lg:min-h-[88px] touch-manipulation"
+                    sx={{ height: 'auto', flexDirection: 'column', alignItems: 'flex-start', gap: { md: 1.5 }, p: { lg: 2.5 }, minHeight: { lg: '88px' }, '&:hover': { borderColor: 'primary.light', bgcolor: 'action.hover' } }}
                     onClick={action.onClick}
                   >
-                    <div className="flex items-center justify-between w-full">
-                      <Icon className={`h-12 w-12 sm:h-10 sm:w-10 md:h-8 md:w-8 lg:h-6 lg:w-6 ${action.color} icon-pulse`} />
-                      <ArrowForwardIcon className="h-9 w-9 sm:h-8 sm:w-8 md:h-7 md:w-7 lg:h-5 lg:w-5 text-muted-foreground group-hover:text-primary group-hover:translate-x-1 transition-all" />
-                    </div>
-                    <div className="text-left w-full">
-                      <p className="font-semibold text-2xl sm:text-xl md:text-lg lg:text-base">{action.label}</p>
-                      <p className="text-xl sm:text-lg md:text-base lg:text-sm text-muted-foreground mt-2 sm:mt-1.5 md:mt-1">
+                    <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
+                      <Icon sx={{ height: { xs: 48, sm: 40, md: 32, lg: 24 }, width: { xs: 48, sm: 40, md: 32, lg: 24 }, color: action.color }} />
+                      <ArrowForwardIcon sx={{ height: { lg: 20 }, width: { lg: 20 }, color: 'text.secondary', transition: 'all 150ms' }} />
+                    </Box>
+                    <Box sx={{ textAlign: 'left', width: '100%' }}>
+                      <Box component="p" sx={{ fontWeight: 600, fontSize: { lg: '1rem' } }}>{action.label}</Box>
+                      <Box component="p" sx={{ fontSize: { lg: '0.875rem' }, color: 'text.secondary', mt: { md: 0.5 } }}>
                         {action.description}
-                      </p>
-                    </div>
+                      </Box>
+                    </Box>
                   </Button>
                 );
               })}
-            </div>
+            </Box>
           )}
         </CardContent>
       </Card>
 
       {/* Attendance Class Selection Dialog */}
       <Dialog open={attendanceDialogOpen} onOpenChange={setAttendanceDialogOpen}>
-        <DialogContent className="max-w-lg sm:max-w-md">
+        <DialogContent sx={{ maxWidth: { sm: 'md' } }}>
           <DialogHeader>
-            <DialogTitle className="text-3xl sm:text-2xl md:text-xl">Mark Attendance</DialogTitle>
-            <DialogDescription className="text-xl sm:text-lg md:text-base lg:text-sm">
+            <DialogTitle sx={{ fontSize: { md: '1.25rem' } }}>Mark Attendance</DialogTitle>
+            <DialogDescription sx={{ fontSize: { lg: '0.875rem' } }}>
               Select a class to mark attendance for today
             </DialogDescription>
           </DialogHeader>
-          <div className="space-y-6 sm:space-y-5 md:space-y-4 py-6 sm:py-5 md:py-4">
+          <Box sx={{ display: { md: 'flex' }, flexDirection: { md: 'column' }, gap: { md: 2 }, py: { md: 2 } }}>
             <Select value={selectedClass} onValueChange={setSelectedClass}>
-              <SelectTrigger className="min-h-[56px] sm:min-h-[52px] md:min-h-[48px] lg:min-h-[40px] text-xl sm:text-lg md:text-base">
+              <SelectTrigger sx={{ minHeight: { lg: '40px' }, fontSize: { md: '1rem' } }}>
                 <SelectValue placeholder="Select a class" />
               </SelectTrigger>
               <SelectContent>
                 {classes?.map((cls) => (
-                  <SelectItem key={cls.id} value={cls.id} className="text-xl sm:text-lg md:text-base py-4 sm:py-3 md:py-2">
+                  <SelectItem key={cls.id} value={cls.id} sx={{ fontSize: { md: '1rem' }, py: { md: 1 } }}>
                     {cls.name}
                   </SelectItem>
                 ))}
               </SelectContent>
             </Select>
-            <div className="flex flex-col sm:flex-row gap-4 sm:gap-3 md:gap-2 justify-end">
+            <Box sx={{ display: 'flex', flexDirection: { sm: 'row' }, gap: { md: 1 }, justifyContent: 'flex-end' }}>
               <Button
                 variant="outline"
-                className="min-h-[56px] sm:min-h-[52px] md:min-h-[48px] lg:min-h-[40px] px-8 sm:px-6 md:px-5 lg:px-4 text-xl sm:text-lg md:text-base w-full sm:w-auto touch-manipulation"
+                sx={{ minHeight: { lg: '40px' }, px: { lg: 2 }, fontSize: { md: '1rem' }, width: { sm: 'auto' } }}
                 onClick={() => setAttendanceDialogOpen(false)}
               >
                 Cancel
               </Button>
               <Button 
                 onClick={handleAttendanceSubmit}
-                className="min-h-[56px] sm:min-h-[52px] md:min-h-[48px] lg:min-h-[40px] px-8 sm:px-6 md:px-5 lg:px-4 text-xl sm:text-lg md:text-base w-full sm:w-auto touch-manipulation"
+                sx={{ minHeight: { lg: '40px' }, px: { lg: 2 }, fontSize: { md: '1rem' }, width: { sm: 'auto' } }}
               >
                 Continue
               </Button>
-            </div>
-          </div>
+            </Box>
+          </Box>
         </DialogContent>
       </Dialog>
     </>
   );
-}
+});

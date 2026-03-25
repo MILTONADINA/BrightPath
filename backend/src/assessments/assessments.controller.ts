@@ -9,7 +9,14 @@ import {
   Query,
   UseGuards,
   Req,
+  ParseUUIDPipe,
 } from '@nestjs/common';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiResponse,
+  ApiBearerAuth,
+} from '@nestjs/swagger';
 import { Request } from 'express';
 import { AssessmentsService } from './assessments.service';
 import { CreateAssessmentDto } from './dto/create-assessment.dto';
@@ -18,6 +25,8 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 
+@ApiTags('Assessments')
+@ApiBearerAuth('supabase-jwt')
 @Controller('assessments')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class AssessmentsController {
@@ -25,12 +34,20 @@ export class AssessmentsController {
 
   @Post()
   @Roles(UserRole.TEACHER, UserRole.ADMIN, UserRole.HOD)
+  @ApiOperation({ summary: 'Create a new assessment' })
+  @ApiResponse({ status: 201, description: 'Assessment created successfully' })
+  @ApiResponse({ status: 400, description: 'Bad request - invalid data' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 403, description: 'Forbidden - insufficient role' })
   create(@Body() createDto: CreateAssessmentDto, @Req() req: Request) {
     const userId = req.user.sub;
     return this.assessmentsService.create(createDto, userId);
   }
 
   @Get()
+  @ApiOperation({ summary: 'List all assessments with optional filters' })
+  @ApiResponse({ status: 200, description: 'Assessments returned successfully' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
   findAll(
     @Query('tenantId') tenantId: string,
     @Query('classId') classId: string,
@@ -47,24 +64,42 @@ export class AssessmentsController {
   }
 
   @Get(':id')
-  findOne(@Param('id') id: string, @Query('tenantId') tenantId: string) {
+  @ApiOperation({ summary: 'Get a single assessment by ID' })
+  @ApiResponse({ status: 200, description: 'Assessment returned successfully' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 404, description: 'Assessment not found' })
+  findOne(@Param('id', ParseUUIDPipe) id: string, @Query('tenantId') tenantId: string) {
     return this.assessmentsService.findOne(id, tenantId);
   }
 
   @Get(':id/statistics')
-  getStatistics(@Param('id') id: string, @Query('tenantId') tenantId: string) {
+  @ApiOperation({ summary: 'Get assessment statistics' })
+  @ApiResponse({ status: 200, description: 'Assessment statistics returned successfully' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 404, description: 'Assessment not found' })
+  getStatistics(@Param('id', ParseUUIDPipe) id: string, @Query('tenantId') tenantId: string) {
     return this.assessmentsService.getStatistics(id, tenantId);
   }
 
   @Get(':id/grades')
-  findGrades(@Param('id') id: string, @Query('tenantId') tenantId: string) {
+  @ApiOperation({ summary: 'Get grades for an assessment' })
+  @ApiResponse({ status: 200, description: 'Assessment grades returned successfully' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 404, description: 'Assessment not found' })
+  findGrades(@Param('id', ParseUUIDPipe) id: string, @Query('tenantId') tenantId: string) {
     return this.assessmentsService.findGrades(id, tenantId);
   }
 
   @Patch(':id')
   @Roles(UserRole.TEACHER, UserRole.ADMIN, UserRole.HOD)
+  @ApiOperation({ summary: 'Update an assessment' })
+  @ApiResponse({ status: 200, description: 'Assessment updated successfully' })
+  @ApiResponse({ status: 400, description: 'Bad request - invalid data' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 403, description: 'Forbidden - insufficient role' })
+  @ApiResponse({ status: 404, description: 'Assessment not found' })
   update(
-    @Param('id') id: string,
+    @Param('id', ParseUUIDPipe) id: string,
     @Body() updateDto: UpdateAssessmentDto,
     @Query('tenantId') tenantId: string,
   ) {
@@ -73,8 +108,14 @@ export class AssessmentsController {
 
   @Patch(':id/status')
   @Roles(UserRole.TEACHER, UserRole.ADMIN, UserRole.HOD, UserRole.PRINCIPAL)
+  @ApiOperation({ summary: 'Update assessment status' })
+  @ApiResponse({ status: 200, description: 'Assessment status updated successfully' })
+  @ApiResponse({ status: 400, description: 'Bad request - invalid status' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 403, description: 'Forbidden - insufficient role' })
+  @ApiResponse({ status: 404, description: 'Assessment not found' })
   updateStatus(
-    @Param('id') id: string,
+    @Param('id', ParseUUIDPipe) id: string,
     @Body('status') status: string,
     @Query('tenantId') tenantId: string,
     @Req() req: Request,
@@ -85,7 +126,12 @@ export class AssessmentsController {
 
   @Delete(':id')
   @Roles(UserRole.TEACHER, UserRole.ADMIN, UserRole.HOD)
-  remove(@Param('id') id: string, @Query('tenantId') tenantId: string) {
+  @ApiOperation({ summary: 'Delete an assessment' })
+  @ApiResponse({ status: 200, description: 'Assessment deleted successfully' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 403, description: 'Forbidden - insufficient role' })
+  @ApiResponse({ status: 404, description: 'Assessment not found' })
+  remove(@Param('id', ParseUUIDPipe) id: string, @Query('tenantId') tenantId: string) {
     return this.assessmentsService.delete(id, tenantId);
   }
 }

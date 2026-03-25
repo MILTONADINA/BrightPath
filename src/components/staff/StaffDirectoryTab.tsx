@@ -30,6 +30,7 @@ import { CreateStaffDialog } from "./StaffDialog";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import type { StaffMember } from "@/types/common";
+import { Box } from "@mui/material";
 
 interface StaffDirectoryTabProps {
   initialRoleFilter?: string;
@@ -112,33 +113,33 @@ export function StaffDirectoryTab({ initialRoleFilter = "all" }: StaffDirectoryT
     <>
       <Card>
         <CardHeader>
-          <div className="flex items-center justify-between">
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
             <CardTitle>Staff Directory</CardTitle>
             <Button onClick={() => {
               setEditingStaff(null);
               setIsCreateDialogOpen(true);
             }}>
-              <AddIcon className="mr-2 h-4 w-4" />
+              <AddIcon sx={{ mr: 1, height: 16, width: 16 }} />
               Add Staff Member
             </Button>
-          </div>
+          </Box>
         </CardHeader>
-        <CardContent className="space-y-4">
+        <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           {/* Filters */}
-          <div className="flex gap-4">
-            <div className="flex-1">
-              <div className="relative">
-                <SearchIcon className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
+          <Box sx={{ display: 'flex', gap: 2 }}>
+            <Box sx={{ flex: 1 }}>
+              <Box sx={{ position: 'relative' }}>
+                <SearchIcon sx={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: 'text.secondary', height: 16, width: 16 }} />
                 <Input
                   placeholder="Search by name, email, or employee ID..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="pl-10"
+                  sx={{ pl: 5 }}
                 />
-              </div>
-            </div>
+              </Box>
+            </Box>
             <Select value={roleFilter} onValueChange={setRoleFilter}>
-              <SelectTrigger className="w-[150px]" aria-label="Filter by role">
+              <SelectTrigger sx={{ width: '150px' }} aria-label="Filter by role">
                 <SelectValue placeholder="All Roles" />
               </SelectTrigger>
               <SelectContent>
@@ -150,7 +151,7 @@ export function StaffDirectoryTab({ initialRoleFilter = "all" }: StaffDirectoryT
               </SelectContent>
             </Select>
             <Select value={departmentFilter} onValueChange={setDepartmentFilter}>
-              <SelectTrigger className="w-[150px]" aria-label="Filter by department">
+              <SelectTrigger sx={{ width: '150px' }} aria-label="Filter by department">
                 <SelectValue placeholder="All Departments" />
               </SelectTrigger>
               <SelectContent>
@@ -162,22 +163,22 @@ export function StaffDirectoryTab({ initialRoleFilter = "all" }: StaffDirectoryT
                 ))}
               </SelectContent>
             </Select>
-          </div>
+          </Box>
 
           {/* Staff Table */}
           {isLoading ? (
             <div>Loading staff...</div>
           ) : !staff || staff.length === 0 ? (
-            <div className="text-center py-12 border-2 border-dashed rounded-lg">
-              <PersonIcon className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-              <p className="text-muted-foreground mb-4">
+            <Box sx={{ textAlign: 'center', py: 6, borderRadius: 2, border: 2, borderStyle: 'dashed', borderColor: 'divider' }}>
+              <PersonIcon sx={{ height: 48, width: 48, color: 'text.secondary', mx: 'auto', mb: 2 }} />
+              <Box component="p" sx={{ color: 'text.secondary', mb: 2 }}>
                 No staff members found. Add your first staff member to get started.
-              </p>
+              </Box>
               <Button onClick={() => setIsCreateDialogOpen(true)}>
-                <AddIcon className="mr-2 h-4 w-4" />
+                <AddIcon sx={{ mr: 1, height: 16, width: 16 }} />
                 Add Staff Member
               </Button>
-            </div>
+            </Box>
           ) : (
             <Table>
               <TableHeader>
@@ -188,43 +189,43 @@ export function StaffDirectoryTab({ initialRoleFilter = "all" }: StaffDirectoryT
                   <TableHead>Department</TableHead>
                   <TableHead>Contact</TableHead>
                   <TableHead>Schedule</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
+                  <TableHead sx={{ textAlign: 'right' }}>Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {staff.map((member) => (
                   <TableRow key={member.id}>
                     <TableCell>
-                      <div className="flex items-center gap-3">
-                        <Avatar className="h-10 w-10">
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+                        <Avatar sx={{ height: 40, width: 40 }}>
                           <AvatarFallback>
                             {getInitials(member.profiles?.full_name || "N/A")}
                           </AvatarFallback>
                         </Avatar>
                         <div>
-                          <p className="font-medium">{member.profiles?.full_name || "N/A"}</p>
-                          <p className="text-sm text-muted-foreground">
+                          <Box component="p" sx={{ fontWeight: 500 }}>{member.profiles?.full_name || "N/A"}</Box>
+                          <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                             ID: {member.employee_number}
-                          </p>
+                          </Box>
                         </div>
-                      </div>
+                      </Box>
                     </TableCell>
                     <TableCell>
                       {member.designation ? (
-                        <Badge variant="default" className="capitalize">
+                        <Badge variant="default" sx={{ textTransform: 'capitalize' }}>
                           {member.designation.replace(/_/g, " ")}
                         </Badge>
                       ) : (
-                        <span className="text-muted-foreground">—</span>
+                        <Box component="span" sx={{ color: 'text.secondary' }}>—</Box>
                       )}
                     </TableCell>
                     <TableCell>
                       {member.employee_type ? (
-                        <Badge variant="outline" className="capitalize">
+                        <Badge variant="outline" sx={{ textTransform: 'capitalize' }}>
                           {member.employee_type}
                         </Badge>
                       ) : (
-                        <span className="text-muted-foreground">—</span>
+                        <Box component="span" sx={{ color: 'text.secondary' }}>—</Box>
                       )}
                     </TableCell>
                     <TableCell>
@@ -233,18 +234,18 @@ export function StaffDirectoryTab({ initialRoleFilter = "all" }: StaffDirectoryT
                         : "N/A"}
                     </TableCell>
                     <TableCell>
-                      <div className="space-y-1">
-                        <div className="flex items-center gap-2 text-sm">
-                          <MailIcon className="h-3 w-3" />
+                      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, fontSize: '0.875rem' }}>
+                          <MailIcon sx={{ height: 12, width: 12 }} />
                           {member.profiles?.email || "N/A"}
-                        </div>
+                        </Box>
                         {member.profiles?.phone && (
-                          <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                            <PhoneIcon className="h-3 w-3" />
+                          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, fontSize: '0.875rem', color: 'text.secondary' }}>
+                            <PhoneIcon sx={{ height: 12, width: 12 }} />
                             {member.profiles.phone}
-                          </div>
+                          </Box>
                         )}
-                      </div>
+                      </Box>
                     </TableCell>
                     <TableCell>
                       <Badge variant="outline">
@@ -256,15 +257,15 @@ export function StaffDirectoryTab({ initialRoleFilter = "all" }: StaffDirectoryT
                         {member._count?.timetable_entries || 0} periods
                       </Badge>
                     </TableCell>
-                    <TableCell className="text-right">
-                      <div className="flex justify-end gap-2">
+                    <TableCell sx={{ textAlign: 'right' }}>
+                      <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1 }}>
                         <Button
                           variant="ghost"
                           size="icon"
                           onClick={() => handleEdit(member)}
                           aria-label="Edit staff member"
                         >
-                          <EditIcon className="h-4 w-4" aria-hidden="true" />
+                          <EditIcon sx={{ height: 16, width: 16 }} aria-hidden="true" />
                         </Button>
                         <Button
                           variant="ghost"
@@ -272,9 +273,9 @@ export function StaffDirectoryTab({ initialRoleFilter = "all" }: StaffDirectoryT
                           onClick={() => handleDelete(member.id)}
                           aria-label="Delete staff member"
                         >
-                          <DeleteIcon className="h-4 w-4" aria-hidden="true" />
+                          <DeleteIcon sx={{ height: 16, width: 16 }} aria-hidden="true" />
                         </Button>
-                      </div>
+                      </Box>
                     </TableCell>
                   </TableRow>
                 ))}

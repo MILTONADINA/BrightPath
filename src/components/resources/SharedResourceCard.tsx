@@ -11,6 +11,7 @@ import VisibilityIcon from "@mui/icons-material/Visibility";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { SharedResource } from "@/hooks/useSharedResources";
+import { Box } from "@mui/material";
 
 interface SharedResourceCardProps {
   resource: SharedResource;
@@ -40,63 +41,63 @@ export function SharedResourceCard({ resource, onView, onDownload, onShare }: Sh
   return (
     <Card>
       <CardHeader>
-        <div className="flex items-start justify-between">
-          <div className="flex-1">
-            <CardTitle className="text-lg">{resource.title}</CardTitle>
-            <CardDescription className="mt-1">
+        <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between' }}>
+          <Box sx={{ flex: 1 }}>
+            <CardTitle sx={{ fontSize: '1.125rem' }}>{resource.title}</CardTitle>
+            <CardDescription sx={{ mt: 0.5 }}>
               {resource.description}
             </CardDescription>
-          </div>
+          </Box>
           <Badge variant={getTypeColor(resource.resource_type) as "default" | "secondary" | "destructive" | "outline"}>
             {getTypeLabel(resource.resource_type)}
           </Badge>
-        </div>
+        </Box>
       </CardHeader>
-      <CardContent className="space-y-4">
+      <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
         {resource.tags.length > 0 && (
-          <div className="flex flex-wrap gap-2">
+          <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
             {resource.tags.map((tag, idx) => (
-              <Badge key={idx} variant="outline" className="text-xs">
+              <Badge key={idx} variant="outline" sx={{ fontSize: '0.75rem' }}>
                 {tag}
               </Badge>
             ))}
-          </div>
+          </Box>
         )}
 
-        <div className="flex items-center justify-between text-sm text-muted-foreground">
-          <div className="flex items-center gap-4">
-            <div className="flex items-center gap-1">
-              <DownloadIcon className="h-4 w-4" />
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '0.875rem', color: 'text.secondary' }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+              <DownloadIcon sx={{ height: 16, width: 16 }} />
               <span>{resource.download_count}</span>
-            </div>
-            <div className="flex items-center gap-1">
-              <StarIcon className="h-4 w-4 fill-primary text-primary" />
+            </Box>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+              <StarIcon className="fill-primary" sx={{ height: 16, width: 16, color: 'primary.main' }} />
               <span>{resource.rating_avg.toFixed(1)}</span>
-            </div>
-          </div>
-          <span className="text-xs">v{resource.version}</span>
-        </div>
+            </Box>
+          </Box>
+          <Box component="span" sx={{ fontSize: '0.75rem' }}>v{resource.version}</Box>
+        </Box>
 
-        <div className="flex gap-2">
+        <Box sx={{ display: 'flex', gap: 1 }}>
           {onView && (
             <Button variant="outline" size="sm" onClick={() => onView(resource)}>
-              <VisibilityIcon className="h-4 w-4 mr-1" />
+              <VisibilityIcon sx={{ height: 16, width: 16, mr: 0.5 }} />
               View
             </Button>
           )}
           {onDownload && (
             <Button variant="default" size="sm" onClick={() => onDownload(resource)}>
-              <DownloadIcon className="h-4 w-4 mr-1" />
+              <DownloadIcon sx={{ height: 16, width: 16, mr: 0.5 }} />
               Download
             </Button>
           )}
           {onShare && (
             <Button variant="ghost" size="sm" onClick={() => onShare(resource)}>
-              <ShareIcon className="h-4 w-4 mr-1" />
+              <ShareIcon sx={{ height: 16, width: 16, mr: 0.5 }} />
               Share
             </Button>
           )}
-        </div>
+        </Box>
       </CardContent>
     </Card>
   );

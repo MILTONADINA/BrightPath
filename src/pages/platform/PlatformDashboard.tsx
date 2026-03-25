@@ -5,6 +5,7 @@
  */
 
 import { useState } from "react";
+import Box from "@mui/material/Box";
 import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
 import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
 import BarChartIcon from "@mui/icons-material/BarChart";
@@ -89,9 +90,9 @@ export default function PlatformDashboard() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center min-h-screen">
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100vh' }}>
         <LoadingSpinner />
-      </div>
+      </Box>
     );
   }
 
@@ -126,7 +127,7 @@ export default function PlatformDashboard() {
       accessorKey: "student_count",
       header: "Students",
       cell: ({ row }: { row: { original: TenantRow } }) => (
-        <span className="font-medium">{row.original.student_count}</span>
+        <Box component="span" sx={{ fontWeight: 500 }}>{row.original.student_count}</Box>
       ),
     },
     {
@@ -142,12 +143,12 @@ export default function PlatformDashboard() {
           >
             {status === "Active" ? (
               <>
-                <CheckCircleIcon className="h-3 w-3 mr-1" />
+                <CheckCircleIcon sx={{ height: 12, width: 12, mr: 0.5 }} />
                 Active
               </>
             ) : status === "Suspended" ? (
               <>
-                <ErrorIcon className="h-3 w-3 mr-1" />
+                <ErrorIcon sx={{ height: 12, width: 12, mr: 0.5 }} />
                 Suspended
               </>
             ) : (
@@ -167,20 +168,20 @@ export default function PlatformDashboard() {
       id: "actions",
       header: "Actions",
       cell: ({ row }: { row: { original: TenantRow } }) => (
-        <div className="flex gap-2">
+        <Box sx={{ display: 'flex', gap: 1 }}>
           <Button
             variant="ghost"
             size="sm"
             onClick={() => navigate(`/platform/tenants/${row.original.id}`)}
           >
-            <VisibilityIcon className="h-4 w-4" />
+            <VisibilityIcon sx={{ height: 16, width: 16 }} />
           </Button>
           <Button
             variant="ghost"
             size="sm"
             onClick={() => navigate(`/platform/tenants/${row.original.id}?action=impersonate`)}
           >
-            <ManageAccountsIcon className="h-4 w-4" />
+            <ManageAccountsIcon sx={{ height: 16, width: 16 }} />
           </Button>
           {row.original.status === "Active" ? (
             <Button
@@ -199,105 +200,105 @@ export default function PlatformDashboard() {
               Reactivate
             </Button>
           )}
-        </div>
+        </Box>
       ),
     },
   ];
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader
         title="Platform Admin Dashboard"
         description="Monitor tenants, subscriptions, and platform health"
       />
 
       {/* Top Metrics */}
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-5">
+      <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { md: 'repeat(2, 1fr)', lg: 'repeat(5, 1fr)' } }}>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">Total Tenants</CardTitle>
-            <BusinessIcon className="h-5 w-5 text-primary" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', pb: 1 }}>
+            <CardTitle className="text-sm text-muted-foreground" sx={{ fontWeight: 500 }}>Total Tenants</CardTitle>
+            <BusinessIcon sx={{ height: 20, width: 20, color: "primary.main" }} />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{platformMetrics?.totalTenants || 0}</div>
-            <p className="text-xs text-muted-foreground mt-1">Active schools/networks</p>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{platformMetrics?.totalTenants || 0}</Box>
+            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>Active schools/networks</Box>
           </CardContent>
         </Card>
 
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">Total Active Users</CardTitle>
-            <PeopleIcon className="h-5 w-5 text-accent" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', pb: 1 }}>
+            <CardTitle className="text-sm text-muted-foreground" sx={{ fontWeight: 500 }}>Total Active Users</CardTitle>
+            <PeopleIcon sx={{ height: 20, width: 20, color: "secondary.main" }} />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{platformMetrics?.totalActiveUsers || 0}</div>
-            <p className="text-xs text-muted-foreground mt-1">Across all tenants</p>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{platformMetrics?.totalActiveUsers || 0}</Box>
+            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>Across all tenants</Box>
           </CardContent>
         </Card>
 
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">Total Students</CardTitle>
-            <PeopleIcon className="h-5 w-5 text-primary" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', pb: 1 }}>
+            <CardTitle className="text-sm text-muted-foreground" sx={{ fontWeight: 500 }}>Total Students</CardTitle>
+            <PeopleIcon sx={{ height: 20, width: 20, color: "primary.main" }} />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{platformMetrics?.totalStudentsManaged || 0}</div>
-            <p className="text-xs text-muted-foreground mt-1">Managed across platform</p>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{platformMetrics?.totalStudentsManaged || 0}</Box>
+            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>Managed across platform</Box>
           </CardContent>
         </Card>
 
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">Revenue (This Month)</CardTitle>
-            <AttachMoneyIcon className="h-5 w-5 text-success" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', pb: 1 }}>
+            <CardTitle className="text-sm text-muted-foreground" sx={{ fontWeight: 500 }}>Revenue (This Month)</CardTitle>
+            <AttachMoneyIcon sx={{ height: 20, width: 20, color: "success.main" }} />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
               {formatCurrency(platformMetrics?.revenueThisMonth || 0)}
-            </div>
-            <p className="text-xs text-muted-foreground mt-1">Monthly recurring revenue</p>
+            </Box>
+            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>Monthly recurring revenue</Box>
           </CardContent>
         </Card>
 
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">System Health</CardTitle>
-            <TimelineIcon className="h-5 w-5 text-success" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', pb: 1 }}>
+            <CardTitle className="text-sm text-muted-foreground" sx={{ fontWeight: 500 }}>System Health</CardTitle>
+            <TimelineIcon sx={{ height: 20, width: 20, color: "success.main" }} />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">100%</div>
-            <Badge variant="outline" className="mt-1 bg-green-500/10 text-green-500">
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>100%</Box>
+            <Badge variant="outline" className="bg-green-500/10 text-green-500" sx={{ mt: 0.5 }}>
               Operational
             </Badge>
           </CardContent>
         </Card>
-      </div>
+      </Box>
 
       {/* Tenant Management */}
       <Card>
         <CardHeader>
-          <div className="flex items-center justify-between">
-            <div>
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <Box>
               <CardTitle>Tenant Management</CardTitle>
               <CardDescription>Manage all tenants on the platform</CardDescription>
-            </div>
+            </Box>
             <Button onClick={() => navigate("/platform/tenants")}>
-              View All Tenants <ArrowForwardIcon className="ml-2 h-4 w-4" />
+              View All Tenants <ArrowForwardIcon sx={{ ml: 1, height: 16, width: 16 }} />
             </Button>
-          </div>
+          </Box>
         </CardHeader>
         <CardContent>
-          <div className="mb-4">
-            <div className="relative">
-              <SearchIcon className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          <Box sx={{ mb: 2 }}>
+            <Box sx={{ position: 'relative' }}>
+              <SearchIcon sx={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', height: 16, width: 16, color: 'text.secondary' }} />
               <Input
                 placeholder="Search tenants..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-10"
+                sx={{ pl: '40px' }}
               />
-            </div>
-          </div>
+            </Box>
+          </Box>
 
           {tenantsList && tenantsList.length > 0 ? (
             <DataTable
@@ -306,41 +307,41 @@ export default function PlatformDashboard() {
               searchKey="name"
             />
           ) : (
-            <div className="text-center py-8 text-muted-foreground">
-              <BusinessIcon className="h-12 w-12 mx-auto mb-4 opacity-50" />
-              <p>No tenants found</p>
-            </div>
+            <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
+              <BusinessIcon sx={{ height: 48, width: 48, mx: "auto", mb: 2, opacity: 0.5 }} />
+              <Box component="p">No tenants found</Box>
+            </Box>
           )}
         </CardContent>
       </Card>
 
       {/* Subscription and Billing */}
-      <div className="grid gap-4 md:grid-cols-2">
+      <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { md: 'repeat(2, 1fr)' } }}>
         <Card>
           <CardHeader>
             <CardTitle>Revenue Dashboard</CardTitle>
             <CardDescription>Subscription metrics and trends</CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="space-y-4">
-              <div>
-                <p className="text-sm text-muted-foreground">Monthly Recurring Revenue</p>
-                <p className="text-2xl font-bold">{formatCurrency(platformMetrics?.revenueThisMonth || 0)}</p>
-              </div>
-              <div>
-                <p className="text-sm text-muted-foreground">Active Subscriptions</p>
-                <p className="text-2xl font-bold">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+              <Box>
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Monthly Recurring Revenue</Box>
+                <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{formatCurrency(platformMetrics?.revenueThisMonth || 0)}</Box>
+              </Box>
+              <Box>
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Active Subscriptions</Box>
+                <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
                   {tenantsList?.filter(t => t.status === "Active").length || 0}
-                </p>
-              </div>
+                </Box>
+              </Box>
               <Button
                 variant="outline"
-                className="w-full"
+                sx={{ width: '100%' }}
                 onClick={() => navigate("/platform/billing")}
               >
-                View Billing Overview <ArrowForwardIcon className="ml-2 h-4 w-4" />
+                View Billing Overview <ArrowForwardIcon sx={{ ml: 1, height: 16, width: 16 }} />
               </Button>
-            </div>
+            </Box>
           </CardContent>
         </Card>
 
@@ -351,14 +352,14 @@ export default function PlatformDashboard() {
           </CardHeader>
           <CardContent>
             {paymentIssues && paymentIssues.count > 0 ? (
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="text-sm">Overdue Subscriptions</span>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                  <Box component="span" sx={{ fontSize: '0.875rem' }}>Overdue Subscriptions</Box>
                   <Badge variant="destructive">{paymentIssues.count}</Badge>
-                </div>
-                <div className="space-y-1">
+                </Box>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
                   {paymentIssues.tenants.slice(0, 3).map((tenant) => (
-                    <div key={tenant.tenant_id} className="flex items-center justify-between text-sm p-2 border rounded">
+                    <Box key={tenant.tenant_id} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '0.875rem', p: 1, border: 1, borderColor: 'divider', borderRadius: 1 }}>
                       <span>{tenant.tenants?.name || "Unknown"}</span>
                       <Button
                         variant="ghost"
@@ -367,26 +368,26 @@ export default function PlatformDashboard() {
                       >
                         Suspend
                       </Button>
-                    </div>
+                    </Box>
                   ))}
-                </div>
+                </Box>
                 <Button
                   variant="outline"
-                  className="w-full mt-2"
+                  sx={{ width: '100%', mt: 1 }}
                   onClick={() => navigate("/platform/billing?filter=issues")}
                 >
-                  View All Payment Issues <ArrowForwardIcon className="ml-2 h-4 w-4" />
+                  View All Payment Issues <ArrowForwardIcon sx={{ ml: 1, height: 16, width: 16 }} />
                 </Button>
-              </div>
+              </Box>
             ) : (
-              <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                <CheckCircleIcon className="h-4 w-4 text-success" />
-                <p>No payment issues at this time</p>
-              </div>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, fontSize: '0.875rem', color: 'text.secondary' }}>
+                <CheckCircleIcon sx={{ height: 16, width: 16, color: "success.main" }} />
+                <Box component="p">No payment issues at this time</Box>
+              </Box>
             )}
           </CardContent>
         </Card>
-      </div>
+      </Box>
 
       {/* Usage Analytics */}
       <Card>
@@ -395,83 +396,83 @@ export default function PlatformDashboard() {
           <CardDescription>Feature adoption and quota monitoring</CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="grid gap-4 md:grid-cols-3">
-            <div>
-              <p className="text-sm text-muted-foreground mb-2">Feature Adoption</p>
-              <p className="text-sm">Most used: Attendance, Grades, Finance</p>
-              <p className="text-sm text-muted-foreground">Least used: Library, Transport</p>
-            </div>
-            <div>
-              <p className="text-sm text-muted-foreground mb-2">Quota Breaches</p>
-              <p className="text-2xl font-bold">{quotaBreaches?.length || 0}</p>
-              <p className="text-xs text-muted-foreground">Tenants approaching limits</p>
-            </div>
-            <div>
-              <p className="text-sm text-muted-foreground mb-2">Performance Metrics</p>
-              <div className="space-y-1 text-sm">
-                <div className="flex justify-between">
+          <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { md: 'repeat(3, 1fr)' } }}>
+            <Box>
+              <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', mb: 1 }}>Feature Adoption</Box>
+              <Box component="p" sx={{ fontSize: '0.875rem' }}>Most used: Attendance, Grades, Finance</Box>
+              <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Least used: Library, Transport</Box>
+            </Box>
+            <Box>
+              <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', mb: 1 }}>Quota Breaches</Box>
+              <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{quotaBreaches?.length || 0}</Box>
+              <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Tenants approaching limits</Box>
+            </Box>
+            <Box>
+              <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', mb: 1 }}>Performance Metrics</Box>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5, fontSize: '0.875rem' }}>
+                <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
                   <span>API Response Time</span>
                   <Badge variant="outline">120ms</Badge>
-                </div>
-                <div className="flex justify-between">
+                </Box>
+                <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
                   <span>Error Rate</span>
                   <Badge variant="outline" className="bg-green-500/10 text-green-500">0.01%</Badge>
-                </div>
-              </div>
-            </div>
-          </div>
+                </Box>
+              </Box>
+            </Box>
+          </Box>
           <Button
             variant="outline"
-            className="w-full mt-4"
+            sx={{ width: '100%', mt: 2 }}
             onClick={() => navigate("/platform/analytics")}
           >
-            View Detailed Analytics <ArrowForwardIcon className="ml-2 h-4 w-4" />
+            View Detailed Analytics <ArrowForwardIcon sx={{ ml: 1, height: 16, width: 16 }} />
           </Button>
         </CardContent>
       </Card>
 
       {/* System Configuration & Support */}
-      <div className="grid gap-4 md:grid-cols-2">
+      <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { md: 'repeat(2, 1fr)' } }}>
         <Card>
           <CardHeader>
             <CardTitle>System Configuration</CardTitle>
             <CardDescription>Platform settings and feature flags</CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="space-y-3">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
               <Button
                 variant="outline"
-                className="w-full justify-start"
+                sx={{ width: '100%', justifyContent: 'flex-start' }}
                 onClick={() => navigate("/platform-admin/feature-flags")}
               >
-                <SettingsIcon className="h-4 w-4 mr-2" />
+                <SettingsIcon sx={{ height: 16, width: 16, mr: 1 }} />
                 Feature Flags
               </Button>
               <Button
                 variant="outline"
-                className="w-full justify-start"
+                sx={{ width: '100%', justifyContent: 'flex-start' }}
                 onClick={() => navigate("/platform-admin/rate-limits")}
               >
-                <TimelineIcon className="h-4 w-4 mr-2" />
+                <TimelineIcon sx={{ height: 16, width: 16, mr: 1 }} />
                 Rate Limits
               </Button>
               <Button
                 variant="outline"
-                className="w-full justify-start"
+                sx={{ width: '100%', justifyContent: 'flex-start' }}
                 onClick={() => navigate("/platform-admin/maintenance")}
               >
-                <ErrorIcon className="h-4 w-4 mr-2" />
+                <ErrorIcon sx={{ height: 16, width: 16, mr: 1 }} />
                 Maintenance Mode
               </Button>
               <Button
                 variant="outline"
-                className="w-full justify-start"
+                sx={{ width: '100%', justifyContent: 'flex-start' }}
                 onClick={() => navigate("/platform-admin/announcements")}
               >
-                <DescriptionIcon className="h-4 w-4 mr-2" />
+                <DescriptionIcon sx={{ height: 16, width: 16, mr: 1 }} />
                 Global Announcements
               </Button>
-            </div>
+            </Box>
           </CardContent>
         </Card>
 
@@ -481,35 +482,35 @@ export default function PlatformDashboard() {
             <CardDescription>Support tickets and audit logs</CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="space-y-3">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
               <Button
                 variant="outline"
-                className="w-full justify-start"
+                sx={{ width: '100%', justifyContent: 'flex-start' }}
                 onClick={() => navigate("/platform/support")}
               >
-                <DescriptionIcon className="h-4 w-4 mr-2" />
+                <DescriptionIcon sx={{ height: 16, width: 16, mr: 1 }} />
                 Support Tickets
               </Button>
               <Button
                 variant="outline"
-                className="w-full justify-start"
+                sx={{ width: '100%', justifyContent: 'flex-start' }}
                 onClick={() => navigate("/platform/audit-logs")}
               >
-                <BarChartIcon className="h-4 w-4 mr-2" />
+                <BarChartIcon sx={{ height: 16, width: 16, mr: 1 }} />
                 Audit Logs
               </Button>
               <Button
                 variant="outline"
-                className="w-full justify-start"
+                sx={{ width: '100%', justifyContent: 'flex-start' }}
                 onClick={() => navigate("/platform/errors")}
               >
-                <ErrorIcon className="h-4 w-4 mr-2" />
+                <ErrorIcon sx={{ height: 16, width: 16, mr: 1 }} />
                 Error Monitoring
               </Button>
-            </div>
+            </Box>
           </CardContent>
         </Card>
-      </div>
-    </div>
+      </Box>
+    </Box>
   );
 }

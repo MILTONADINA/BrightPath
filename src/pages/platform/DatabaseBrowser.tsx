@@ -10,7 +10,7 @@ import SearchIcon from "@mui/icons-material/Search";
 import DownloadIcon from "@mui/icons-material/Download";
 import RefreshIcon from "@mui/icons-material/Refresh";
 import TableChartIcon from "@mui/icons-material/TableChart";
-import { IconButton, Tooltip } from "@mui/material";
+import { Box, IconButton, Tooltip } from "@mui/material";
 import { useDatabaseBrowser } from "@/hooks/useDatabaseBrowser";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -100,29 +100,29 @@ export default function DatabaseBrowser() {
 
   return (
     <DashboardLayout>
-      <div className="space-y-6">
-        <div className="flex items-center justify-between">
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <div>
-            <h1 className="text-3xl font-bold">Database Browser</h1>
-            <p className="text-muted-foreground">
+            <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Database Browser</Box>
+            <Box component="p" sx={{ color: 'text.secondary' }}>
               View database tables (read-only)
-            </p>
+            </Box>
           </div>
-          <Badge variant="outline" className="text-amber-600">
+          <Badge variant="outline" sx={{ color: 'warning.dark' }}>
             Read-Only Access
           </Badge>
-        </div>
+        </Box>
 
         {/* Table Selection */}
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <StorageIcon className="h-5 w-5" />
+            <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <StorageIcon sx={{ height: 20, width: 20 }} />
               Select Table
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="flex flex-wrap gap-2">
+            <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
               {BROWSABLE_TABLES.map((table) => (
                 <Button
                   key={table.name}
@@ -133,20 +133,20 @@ export default function DatabaseBrowser() {
                     setPage(0);
                     setSearchQuery("");
                   }}
-                  className="gap-2"
+                  sx={{ gap: 1 }}
                 >
-                  <TableChartIcon className="h-4 w-4" />
+                  <TableChartIcon sx={{ height: 16, width: 16 }} />
                   {table.name}
                 </Button>
               ))}
-            </div>
+            </Box>
           </CardContent>
         </Card>
 
         {/* Data Browser */}
         <Card>
           <CardHeader>
-            <div className="flex items-center justify-between">
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
               <div>
                 <CardTitle>{selectedTable}</CardTitle>
                 <CardDescription>
@@ -155,41 +155,41 @@ export default function DatabaseBrowser() {
                   {tableData?.total || 0} total records
                 </CardDescription>
               </div>
-              <div className="flex items-center gap-2">
-                <div className="relative">
-                  <SearchIcon className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <Box sx={{ position: 'relative' }}>
+                  <SearchIcon className="top-2.5" sx={{ position: 'absolute', left: 8, height: 16, width: 16, color: 'text.secondary' }} />
                   <Input
                     placeholder="Search..."
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    className="pl-8 w-64"
+                    sx={{ pl: 4, width: 256 }}
                   />
-                </div>
+                </Box>
                 <Tooltip title="Refresh Data">
                   <IconButton onClick={() => refetch()}>
                     <RefreshIcon />
                   </IconButton>
                 </Tooltip>
                 <Button variant="outline" onClick={handleExportCsv}>
-                  <DownloadIcon className="h-4 w-4 mr-2" />
+                  <DownloadIcon sx={{ height: 16, width: 16, mr: 1 }} />
                   Export CSV
                 </Button>
-              </div>
-            </div>
+              </Box>
+            </Box>
           </CardHeader>
           <CardContent>
             {isLoading ? (
-              <div className="flex items-center justify-center py-8">
-                <CircularProgress className="h-8 w-8 animate-spin" />
-              </div>
+              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', py: 4 }}>
+                <CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite' }} />
+              </Box>
             ) : (
               <>
-                <div className="overflow-x-auto">
+                <Box sx={{ overflowX: 'auto' }}>
                   <Table>
                     <TableHeader>
                       <TableRow>
                         {columns.slice(0, 8).map((col) => (
-                          <TableHead key={col} className="whitespace-nowrap">
+                          <TableHead key={col} sx={{ whiteSpace: 'nowrap' }}>
                             {col}
                           </TableHead>
                         ))}
@@ -204,13 +204,13 @@ export default function DatabaseBrowser() {
                           {columns.slice(0, 8).map((col) => (
                             <TableCell
                               key={col}
-                              className="max-w-[200px] truncate text-sm"
+                              sx={{ maxWidth: '200px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontSize: '0.875rem' }}
                             >
                               {formatCellValue((row as Record<string, unknown>)[col])}
                             </TableCell>
                           ))}
                           {columns.length > 8 && (
-                            <TableCell className="text-muted-foreground text-xs">
+                            <TableCell sx={{ color: 'text.secondary', fontSize: '0.75rem' }}>
                               ...
                             </TableCell>
                           )}
@@ -218,21 +218,21 @@ export default function DatabaseBrowser() {
                       ))}
                       {(!filteredRows || filteredRows.length === 0) && (
                         <TableRow>
-                          <TableCell colSpan={columns.length} className="text-center py-8 text-muted-foreground">
+                          <TableCell colSpan={columns.length} sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
                             No records found
                           </TableCell>
                         </TableRow>
                       )}
                     </TableBody>
                   </Table>
-                </div>
+                </Box>
 
                 {/* Pagination */}
-                <div className="flex items-center justify-between mt-4">
-                  <p className="text-sm text-muted-foreground">
+                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mt: 2 }}>
+                  <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                     Showing {page * pageSize + 1} - {Math.min((page + 1) * pageSize, tableData?.total || 0)} of {tableData?.total || 0}
-                  </p>
-                  <div className="flex gap-2">
+                  </Box>
+                  <Box sx={{ display: 'flex', gap: 1 }}>
                     <Button
                       variant="outline"
                       size="sm"
@@ -249,8 +249,8 @@ export default function DatabaseBrowser() {
                     >
                       Next
                     </Button>
-                  </div>
-                </div>
+                  </Box>
+                </Box>
               </>
             )}
           </CardContent>
@@ -261,13 +261,13 @@ export default function DatabaseBrowser() {
           <CardHeader>
             <CardTitle>About Database Browser</CardTitle>
           </CardHeader>
-          <CardContent className="text-sm text-muted-foreground space-y-2">
+          <CardContent sx={{ fontSize: '0.875rem', color: 'text.secondary', display: 'flex', flexDirection: 'column', gap: 1 }}>
             <p>This is a <strong>read-only</strong> view of the database for quick lookups and audits.</p>
             <p>For data modifications, use the appropriate admin pages or Supabase dashboard.</p>
-            <p className="text-amber-600">⚠️ Sensitive fields (passwords, tokens) are not displayed.</p>
+            <Box component="p" sx={{ color: 'warning.dark' }}>⚠️ Sensitive fields (passwords, tokens) are not displayed.</Box>
           </CardContent>
         </Card>
-      </div>
+      </Box>
     </DashboardLayout>
   );
 }

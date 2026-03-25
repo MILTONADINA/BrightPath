@@ -6,10 +6,23 @@ import {
   Query,
   UseGuards,
   Request,
+  Logger,
 } from '@nestjs/common';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiResponse,
+  ApiBearerAuth,
+} from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { Roles, UserRole } from '../auth/roles.decorator';
 import { PrismaService } from '../prisma/prisma.service';
+import {
+  IncrementUsageDto,
+  CheckRateLimitDto,
+  RecordUsageDto,
+} from './dto/billing.dto';
 
 interface AuthenticatedRequest extends Request {
   user: { sub: string; tenant_id?: string };
@@ -20,15 +33,24 @@ interface AuthenticatedRequest extends Request {
  * Handles usage tracking, rate limiting, and quota management
  * Note: Uses raw SQL for tables not in Prisma schema
  */
+@ApiTags('Finance - Billing')
+@ApiBearerAuth('supabase-jwt')
 @Controller('billing')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class BillingController {
+  private readonly logger = new Logger(BillingController.name);
+
   constructor(private readonly prisma: PrismaService) {}
 
   /**
    * Get current usage for a feature
    */
   @Get('usage/current')
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER)
+  @ApiOperation({ summary: 'Get current usage for a feature' })
+  @ApiResponse({ status: 200, description: 'Current usage value returned' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 403, description: 'Forbidden — insufficient role' })
   async getCurrentUsage(
     @Request() req: AuthenticatedRequest,
     @Query('tenantId') tenantId?: string,
@@ -45,15 +67,15 @@ export class BillingController {
       const result = await this.prisma.$queryRaw<
         Array<{ current_value: number }>
       >`
-        SELECT current_value FROM usage_counters 
-        WHERE tenant_id = ${effectiveTenantId} 
+        SELECT current_value FROM usage_counters
+        WHERE tenant_id = ${effectiveTenantId}
         AND counter_key = ${featureKey}
         ORDER BY period_start DESC
         LIMIT 1
       `;
       return { current_value: result?.[0]?.current_value ?? 0 };
-    } catch {
-      // Table may not exist, return 0
+    } catch (error) {
+      this.logger.error('getCurrentUsage failed', error?.message || error);
       return { current_value: 0 };
     }
   }
@@ -62,9 +84,14 @@ export class BillingController {
    * Increment usage counter
    */
   @Post('usage/increment')
+  @Roles(UserRole.ADMIN, UserRole.OWNER)
+  @ApiOperation({ summary: 'Increment a usage counter for a feature' })
+  @ApiResponse({ status: 201, description: 'Usage counter incremented' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 403, description: 'Forbidden — insufficient role' })
   async incrementUsage(
     @Request() req: AuthenticatedRequest,
-    @Body() data: { tenantId?: string; featureKey: string; increment: number },
+    @Body() data: IncrementUsageDto,
   ) {
     const effectiveTenantId = data.tenantId || req.user.tenant_id;
 
@@ -76,14 +103,14 @@ export class BillingController {
       // Try to upsert usage counter
       await this.prisma.$executeRaw`
         INSERT INTO usage_counters (tenant_id, counter_key, current_value, period_start, period_end)
-        VALUES (${effectiveTenantId}, ${data.featureKey}, ${data.increment}, 
+        VALUES (${effectiveTenantId}, ${data.featureKey}, ${data.increment},
                 date_trunc('month', NOW()), (date_trunc('month', NOW()) + INTERVAL '1 month - 1 day'))
-        ON CONFLICT (tenant_id, counter_key, period_start) 
+        ON CONFLICT (tenant_id, counter_key, period_start)
         DO UPDATE SET current_value = usage_counters.current_value + ${data.increment}
       `;
       return { success: true };
-    } catch {
-      // Table may not exist - still return success for development
+    } catch (error) {
+      this.logger.error('incrementUsage failed', error?.message || error);
       return { success: true, note: 'Usage tracking not configured' };
     }
   }
@@ -92,6 +119,11 @@ export class BillingController {
    * Get usage summary for a tenant
    */
   @Get('usage/summary')
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER)
+  @ApiOperation({ summary: 'Get usage summary for the current tenant' })
+  @ApiResponse({ status: 200, description: 'Usage summary returned' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 403, description: 'Forbidden — insufficient role' })
   async getUsageSummary(
     @Request() req: AuthenticatedRequest,
     @Query('tenantId') tenantId?: string,
@@ -111,7 +143,8 @@ export class BillingController {
         AND period_end >= NOW()
       `;
       return counters;
-    } catch {
+    } catch (error) {
+      this.logger.error('getUsageSummary failed', error?.message || error);
       return [];
     }
   }
@@ -120,9 +153,14 @@ export class BillingController {
    * Check rate limit
    */
   @Post('rate-limit/check')
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER, UserRole.OWNER)
+  @ApiOperation({ summary: 'Check if an operation is within its rate limit' })
+  @ApiResponse({ status: 201, description: 'Rate limit check result returned' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 403, description: 'Forbidden — insufficient role' })
   async checkRateLimit(
     @Request() req: AuthenticatedRequest,
-    @Body() data: { operation: string; count: number },
+    @Body() data: CheckRateLimitDto,
   ) {
     const tenantId = req.user.tenant_id;
 
@@ -165,8 +203,8 @@ export class BillingController {
         limit,
         reason: `Quota exceeded for ${data.operation}. Limit: ${limit} per month.`,
       };
-    } catch {
-      // No rate limiting if table doesn't exist
+    } catch (error) {
+      this.logger.error('checkRateLimit failed', error?.message || error);
       return { allowed: true, limit };
     }
   }
@@ -175,9 +213,14 @@ export class BillingController {
    * Record usage after operation
    */
   @Post('usage/record')
+  @Roles(UserRole.ADMIN, UserRole.OWNER)
+  @ApiOperation({ summary: 'Record usage after completing an operation' })
+  @ApiResponse({ status: 201, description: 'Usage recorded' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 403, description: 'Forbidden — insufficient role' })
   async recordUsage(
     @Request() req: AuthenticatedRequest,
-    @Body() data: { operation: string; count: number },
+    @Body() data: RecordUsageDto,
   ) {
     return this.incrementUsage(req, {
       featureKey: data.operation,
@@ -189,6 +232,11 @@ export class BillingController {
    * Get usage stats for display
    */
   @Get('usage/stats')
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER)
+  @ApiOperation({ summary: 'Get usage statistics for an operation' })
+  @ApiResponse({ status: 200, description: 'Usage stats returned' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 403, description: 'Forbidden — insufficient role' })
   async getUsageStats(
     @Request() req: AuthenticatedRequest,
     @Query('operation') operation: string,
@@ -225,7 +273,8 @@ export class BillingController {
       const percentUsed = limit ? Math.round((current / limit) * 100) : 0;
 
       return { current, limit, percent_used: percentUsed, unlimited: !limit };
-    } catch {
+    } catch (error) {
+      this.logger.error('getUsageStats failed', error?.message || error);
       return { current: 0, limit, percent_used: 0, unlimited: !limit };
     }
   }

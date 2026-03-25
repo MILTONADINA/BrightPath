@@ -95,7 +95,7 @@ export class SmsService {
       } catch (error) {
         const errorMessage =
           error instanceof Error ? error.message : 'Unknown error';
-        this.logger.error(`Failed to send SMS to ${recipient.phone}:`, error);
+        this.logger.error(`Failed to send SMS to ${recipient.phone?.replace(/\d(?=\d{4})/g, '*')}:`, error);
         results.push({
           success: false,
           error: errorMessage,
@@ -170,6 +170,7 @@ export class SmsService {
         first_name: true,
         last_name: true,
       },
+      take: 100,
     });
 
     return guardians.map((g) => ({

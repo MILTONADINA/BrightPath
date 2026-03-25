@@ -1,6 +1,7 @@
+import Box from "@mui/material/Box";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import EmojiEventsIcon from "@mui/icons-material/EmojiEvents";
-import { Medal } from "lucide-react";
+import MilitaryTechIcon from "@mui/icons-material/MilitaryTech";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import type { StudentRanking } from "@/types/analytics";
@@ -17,10 +18,10 @@ export function StudentRankingCard({
   description = "Highest scoring students this term",
 }: StudentRankingCardProps) {
   const getRankIcon = (rank: number) => {
-    if (rank === 1) return <EmojiEventsIcon className="h-5 w-5 text-yellow-500" />;
-    if (rank === 2) return <Medal className="h-5 w-5 text-gray-400" />;
-    if (rank === 3) return <EmojiEventsIcon className="h-5 w-5 text-amber-600" />;
-    return <span className="text-lg font-bold text-muted-foreground">{rank}</span>;
+    if (rank === 1) return <EmojiEventsIcon sx={{ height: 20, width: 20, color: 'warning.main' }} />;
+    if (rank === 2) return <MilitaryTechIcon sx={{ height: 20, width: 20, color: 'text.disabled' }} />;
+    if (rank === 3) return <EmojiEventsIcon sx={{ height: 20, width: 20, color: '#b45309' }} />;
+    return <Box component="span" sx={{ fontSize: '1.125rem', fontWeight: 700, color: 'text.secondary' }}>{rank}</Box>;
   };
 
   return (
@@ -30,22 +31,22 @@ export function StudentRankingCard({
         <CardDescription>{description}</CardDescription>
       </CardHeader>
       <CardContent>
-        <div className="space-y-3">
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
           {rankings.length === 0 ? (
-            <p className="text-center text-muted-foreground py-8">
+            <Box component="p" sx={{ textAlign: 'center', color: 'text.secondary', py: 4 }}>
               No rankings available
-            </p>
+            </Box>
           ) : (
             rankings.map((student) => (
-              <div
+              <Box
                 key={student.id}
-                className="flex items-center gap-3 p-3 border rounded-lg hover:bg-muted/50 transition-colors"
+                sx={{ display: 'flex', alignItems: 'center', gap: 1.5, p: 1.5, border: 1, borderColor: 'divider', borderRadius: 2, '&:hover': { bgcolor: 'action.hover' }, transition: 'all 0.2s' }}
               >
-                <div className="flex items-center justify-center w-8">
+                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 32 }}>
                   {getRankIcon(student.rank)}
-                </div>
+                </Box>
 
-                <Avatar className="h-10 w-10">
+                <Avatar sx={{ height: 40, width: 40 }}>
                   <AvatarImage src={student.avatarUrl} />
                   <AvatarFallback>
                     {student.name
@@ -56,20 +57,20 @@ export function StudentRankingCard({
                   </AvatarFallback>
                 </Avatar>
 
-                <div className="flex-1">
-                  <p className="font-semibold">{student.name}</p>
-                  <p className="text-sm text-muted-foreground">
+                <Box sx={{ flex: 1 }}>
+                  <Box component="p" sx={{ fontWeight: 600 }}>{student.name}</Box>
+                  <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                     Position #{student.rank}
-                  </p>
-                </div>
+                  </Box>
+                </Box>
 
-                <Badge variant="default" className="text-lg font-bold">
+                <Badge variant="default" sx={{ fontSize: '1.125rem', fontWeight: 700 }}>
                   {student.score.toFixed(1)}%
                 </Badge>
-              </div>
+              </Box>
             ))
           )}
-        </div>
+        </Box>
       </CardContent>
     </Card>
   );

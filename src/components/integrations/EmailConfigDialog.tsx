@@ -4,6 +4,7 @@ import CircularProgress from "@mui/material/CircularProgress";
 import ErrorIcon from "@mui/icons-material/Error";
 import InfoIcon from "@mui/icons-material/Info";
 import MailIcon from "@mui/icons-material/Mail";
+import Box from "@mui/material/Box";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   Dialog,
@@ -158,10 +159,10 @@ export function EmailConfigDialog({ open, onOpenChange }: EmailConfigDialogProps
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+      <DialogContent sx={{ maxWidth: '42rem', maxHeight: '90vh', overflowY: 'auto' }}>
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <MailIcon className="h-5 w-5" />
+          <DialogTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <MailIcon sx={{ height: '1.25rem', width: '1.25rem' }} />
             Email Service Configuration
           </DialogTitle>
           <DialogDescription>
@@ -170,19 +171,19 @@ export function EmailConfigDialog({ open, onOpenChange }: EmailConfigDialogProps
         </DialogHeader>
 
         {isLoading ? (
-          <div className="flex items-center justify-center py-8">
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', py: 4 }}>
             <LoadingSpinner />
-          </div>
+          </Box>
         ) : (
-          <div className="space-y-4">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             <Alert>
-              <InfoIcon className="h-4 w-4" />
+              <InfoIcon sx={{ height: '1rem', width: '1rem' }} />
               <AlertDescription>
                 Use a transactional email service like SendGrid, Mailgun, Amazon SES, or Gmail SMTP for best deliverability.
               </AlertDescription>
             </Alert>
 
-            <div className="space-y-2">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="smtp_host">SMTP Host *</Label>
               <Input
                 id="smtp_host"
@@ -191,10 +192,10 @@ export function EmailConfigDialog({ open, onOpenChange }: EmailConfigDialogProps
                 placeholder="smtp.gmail.com or smtp.sendgrid.net"
                 required
               />
-            </div>
+            </Box>
 
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
+            <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="smtp_port">SMTP Port *</Label>
                 <Input
                   id="smtp_port"
@@ -204,9 +205,9 @@ export function EmailConfigDialog({ open, onOpenChange }: EmailConfigDialogProps
                   placeholder="587"
                   required
                 />
-              </div>
+              </Box>
 
-              <div className="space-y-2">
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="from_email">From Email *</Label>
                 <Input
                   id="from_email"
@@ -216,10 +217,10 @@ export function EmailConfigDialog({ open, onOpenChange }: EmailConfigDialogProps
                   placeholder="noreply@school.com"
                   required
                 />
-              </div>
-            </div>
+              </Box>
+            </Box>
 
-            <div className="space-y-2">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="smtp_username">SMTP Username *</Label>
               <Input
                 id="smtp_username"
@@ -228,9 +229,9 @@ export function EmailConfigDialog({ open, onOpenChange }: EmailConfigDialogProps
                 placeholder="your-email@example.com or API key"
                 required
               />
-            </div>
+            </Box>
 
-            <div className="space-y-2">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="smtp_password">SMTP Password *</Label>
               <Input
                 id="smtp_password"
@@ -240,9 +241,9 @@ export function EmailConfigDialog({ open, onOpenChange }: EmailConfigDialogProps
                 placeholder="Enter SMTP password or API key"
                 required
               />
-            </div>
+            </Box>
 
-            <div className="space-y-2">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="from_name">From Name</Label>
               <Input
                 id="from_name"
@@ -250,37 +251,37 @@ export function EmailConfigDialog({ open, onOpenChange }: EmailConfigDialogProps
                 onChange={(e) => setFormData({ ...formData, from_name: e.target.value })}
                 placeholder="School Name"
               />
-            </div>
+            </Box>
 
-            <div className="flex items-center gap-6">
-              <div className="flex items-center space-x-2">
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 3 }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                 <Switch
                   id="use_tls"
                   checked={formData.use_tls}
                   onCheckedChange={(checked) => setFormData({ ...formData, use_tls: checked, use_ssl: checked ? formData.use_ssl : false })}
                 />
                 <Label htmlFor="use_tls">Use TLS (Recommended)</Label>
-              </div>
+              </Box>
 
-              <div className="flex items-center space-x-2">
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                 <Switch
                   id="use_ssl"
                   checked={formData.use_ssl}
                   onCheckedChange={(checked) => setFormData({ ...formData, use_ssl: checked, use_tls: checked ? false : formData.use_tls })}
                 />
                 <Label htmlFor="use_ssl">Use SSL</Label>
-              </div>
-            </div>
+              </Box>
+            </Box>
 
-            <div className="flex items-center space-x-2">
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
               <Switch
                 id="is_enabled"
                 checked={formData.is_enabled}
                 onCheckedChange={(checked) => setFormData({ ...formData, is_enabled: checked })}
               />
               <Label htmlFor="is_enabled">Enable Email Service</Label>
-            </div>
-          </div>
+            </Box>
+          </Box>
         )}
 
         <DialogFooter>
@@ -294,12 +295,12 @@ export function EmailConfigDialog({ open, onOpenChange }: EmailConfigDialogProps
           >
             {isTesting ? (
               <>
-                <CircularProgress className="mr-2 h-4 w-4 animate-spin" />
+                <CircularProgress sx={{  mr: 1, height: '1rem', width: '1rem' ,  animation: 'spin 1s linear infinite'  }} />
                 Testing...
               </>
             ) : (
               <>
-                <CheckCircleIcon className="mr-2 h-4 w-4" />
+                <CheckCircleIcon sx={{ mr: 1, height: '1rem', width: '1rem' }} />
                 Test Connection
               </>
             )}
@@ -310,7 +311,7 @@ export function EmailConfigDialog({ open, onOpenChange }: EmailConfigDialogProps
           >
             {saveMutation.isPending ? (
               <>
-                <CircularProgress className="mr-2 h-4 w-4 animate-spin" />
+                <CircularProgress sx={{  mr: 1, height: '1rem', width: '1rem' ,  animation: 'spin 1s linear infinite'  }} />
                 Saving...
               </>
             ) : (
@@ -322,4 +323,3 @@ export function EmailConfigDialog({ open, onOpenChange }: EmailConfigDialogProps
     </Dialog>
   );
 }
-

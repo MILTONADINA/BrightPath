@@ -17,6 +17,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { toast } from "sonner";
+import Box from "@mui/material/Box";
 import {
   fetchPlatformMaintenanceMode,
   updatePlatformMaintenanceMode,
@@ -83,24 +84,24 @@ export default function MaintenanceMode() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center min-h-[400px]">
-        <CircularProgress className="h-8 w-8 animate-spin" />
-      </div>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}>
+        <CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite' }} />
+      </Box>
     );
   }
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <div>
-        <h1 className="text-3xl font-bold">Maintenance Mode</h1>
-        <p className="text-muted-foreground">
+        <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Maintenance Mode</Box>
+        <Box component="p" sx={{ color: 'text.secondary' }}>
           Enable maintenance mode to temporarily disable access to the platform
-        </p>
+        </Box>
       </div>
 
       {formData.enabled && (
         <Alert variant="destructive">
-          <WarningIcon className="h-4 w-4" />
+          <WarningIcon sx={{ height: 16, width: 16 }} />
           <AlertDescription>
             <strong>Maintenance mode is currently ENABLED.</strong> Users will see the maintenance message and cannot access the platform (except allowed IPs).
           </AlertDescription>
@@ -114,22 +115,22 @@ export default function MaintenanceMode() {
             Configure maintenance mode settings and messages
           </CardDescription>
         </CardHeader>
-        <CardContent className="space-y-6">
-          <div className="flex items-center justify-between">
-            <div className="space-y-0.5">
-              <Label htmlFor="enabled" className="text-base">Enable Maintenance Mode</Label>
-              <p className="text-sm text-muted-foreground">
+        <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25 }}>
+              <Label htmlFor="enabled" sx={{ fontSize: '1rem' }}>Enable Maintenance Mode</Label>
+              <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                 When enabled, all users (except allowed IPs) will see the maintenance message
-              </p>
-            </div>
+              </Box>
+            </Box>
             <Switch
               id="enabled"
               checked={formData.enabled}
               onCheckedChange={(checked) => setFormData({ ...formData, enabled: checked })}
             />
-          </div>
+          </Box>
 
-          <div className="space-y-2">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label htmlFor="message">Maintenance Message</Label>
             <Textarea
               id="message"
@@ -138,13 +139,13 @@ export default function MaintenanceMode() {
               onChange={(e) => setFormData({ ...formData, message: e.target.value })}
               rows={4}
             />
-            <p className="text-xs text-muted-foreground">
+            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
               This message will be displayed to all users when maintenance mode is enabled
-            </p>
-          </div>
+            </Box>
+          </Box>
 
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-2">
+          <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="scheduled_start">Scheduled Start (Optional)</Label>
               <Input
                 id="scheduled_start"
@@ -152,12 +153,12 @@ export default function MaintenanceMode() {
                 value={formData.scheduled_start}
                 onChange={(e) => setFormData({ ...formData, scheduled_start: e.target.value })}
               />
-              <p className="text-xs text-muted-foreground">
+              <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                 Automatically enable maintenance mode at this time
-              </p>
-            </div>
+              </Box>
+            </Box>
 
-            <div className="space-y-2">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="scheduled_end">Scheduled End (Optional)</Label>
               <Input
                 id="scheduled_end"
@@ -165,13 +166,13 @@ export default function MaintenanceMode() {
                 value={formData.scheduled_end}
                 onChange={(e) => setFormData({ ...formData, scheduled_end: e.target.value })}
               />
-              <p className="text-xs text-muted-foreground">
+              <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                 Automatically disable maintenance mode at this time
-              </p>
-            </div>
-          </div>
+              </Box>
+            </Box>
+          </Box>
 
-          <div className="space-y-2">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label htmlFor="allowed_ips">Allowed IP Addresses (Optional)</Label>
             <Input
               id="allowed_ips"
@@ -179,12 +180,12 @@ export default function MaintenanceMode() {
               value={formData.allowed_ips}
               onChange={(e) => setFormData({ ...formData, allowed_ips: e.target.value })}
             />
-            <p className="text-xs text-muted-foreground">
+            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
               Comma-separated list of IP addresses that can access the platform during maintenance
-            </p>
-          </div>
+            </Box>
+          </Box>
 
-          <div className="flex justify-end gap-2">
+          <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1 }}>
             <Button
               variant="outline"
               onClick={() => {
@@ -204,37 +205,37 @@ export default function MaintenanceMode() {
             <Button onClick={handleSave} disabled={updateMutation.isPending}>
               {updateMutation.isPending ? (
                 <>
-                  <CircularProgress className="mr-2 h-4 w-4 animate-spin" />
+                  <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />
                   Saving...
                 </>
               ) : (
                 <>
-                  <SaveIcon className="mr-2 h-4 w-4" />
+                  <SaveIcon sx={{ mr: 1, height: 16, width: 16 }} />
                   Save Configuration
                 </>
               )}
             </Button>
-          </div>
+          </Box>
         </CardContent>
       </Card>
 
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <WarningIcon className="h-5 w-5" />
+          <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <WarningIcon sx={{ height: 20, width: 20 }} />
             Important Notes
           </CardTitle>
         </CardHeader>
-        <CardContent className="text-sm text-muted-foreground space-y-2">
-          <ul className="list-disc list-inside space-y-1 ml-4">
+        <CardContent sx={{ fontSize: '0.875rem', color: 'text.secondary', display: 'flex', flexDirection: 'column', gap: 1 }}>
+          <Box component="ul" sx={{ listStyleType: 'disc', listStylePosition: 'inside', display: 'flex', flexDirection: 'column', gap: 0.5, ml: 2 }}>
             <li>Maintenance mode affects all users except those with allowed IP addresses</li>
             <li>Platform admins can always access the platform regardless of maintenance mode</li>
             <li>Changes take effect immediately</li>
             <li>Use scheduled start/end times for planned maintenance windows</li>
             <li>Remember to disable maintenance mode when maintenance is complete</li>
-          </ul>
+          </Box>
         </CardContent>
       </Card>
-    </div>
+    </Box>
   );
 }

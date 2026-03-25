@@ -42,6 +42,7 @@ import {
   CreateITTicketInput,
 } from "@/hooks/useITSupport";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 export default function ITSupportDashboard() {
   const { t } = useTranslation('pages');
@@ -74,10 +75,10 @@ export default function ITSupportDashboard() {
 
   const getStatusBadge = (status: string) => {
     switch (status) {
-      case "resolved": return <Badge className="bg-green-100 text-green-800">Resolved</Badge>;
-      case "in_progress": return <Badge className="bg-blue-100 text-blue-800">In Progress</Badge>;
-      case "open": return <Badge className="bg-yellow-100 text-yellow-800">Open</Badge>;
-      case "on_hold": return <Badge className="bg-gray-100 text-gray-800">On Hold</Badge>;
+      case "resolved": return <Badge sx={{ bgcolor: 'success.light', color: 'success.main' }}>Resolved</Badge>;
+      case "in_progress": return <Badge sx={{ bgcolor: 'primary.light', color: 'primary.main' }}>In Progress</Badge>;
+      case "open": return <Badge sx={{ bgcolor: 'warning.light', color: 'warning.main' }}>Open</Badge>;
+      case "on_hold": return <Badge sx={{ bgcolor: 'grey.100', color: 'text.primary' }}>On Hold</Badge>;
       default: return <Badge variant="secondary">{status}</Badge>;
     }
   };
@@ -85,7 +86,7 @@ export default function ITSupportDashboard() {
   const getPriorityBadge = (priority: string) => {
     switch (priority) {
       case "critical": return <Badge variant="destructive">Critical</Badge>;
-      case "high": return <Badge className="bg-orange-100 text-orange-800">High</Badge>;
+      case "high": return <Badge sx={{ bgcolor: 'warning.light', color: 'warning.main' }}>High</Badge>;
       case "normal": return <Badge variant="outline">Normal</Badge>;
       case "low": return <Badge variant="secondary">Low</Badge>;
       default: return <Badge variant="outline">{priority}</Badge>;
@@ -94,12 +95,12 @@ export default function ITSupportDashboard() {
 
   const getCategoryIcon = (category: string) => {
     switch (category) {
-      case "hardware": return <LaptopIcon className="h-4 w-4" />;
-      case "network": return <WifiIcon className="h-4 w-4" />;
-      case "software": return <DesktopWindowsIcon className="h-4 w-4" />;
-      case "security": return <SecurityIcon className="h-4 w-4" />;
-      case "server": return <ServerIcon className="h-4 w-4" />;
-      default: return <HelpIcon className="h-4 w-4" />;
+      case "hardware": return <LaptopIcon sx={{ height: 16, width: 16 }} />;
+      case "network": return <WifiIcon sx={{ height: 16, width: 16 }} />;
+      case "software": return <DesktopWindowsIcon sx={{ height: 16, width: 16 }} />;
+      case "security": return <SecurityIcon sx={{ height: 16, width: 16 }} />;
+      case "server": return <ServerIcon sx={{ height: 16, width: 16 }} />;
+      default: return <HelpIcon sx={{ height: 16, width: 16 }} />;
     }
   };
 
@@ -111,54 +112,54 @@ export default function ITSupportDashboard() {
   ];
 
   return (
-    <div className="container mx-auto p-6 space-y-6">
+    <Box sx={{ maxWidth: 'lg', mx: 'auto', px: 2, p: 3, display: 'flex', flexDirection: 'column', gap: 3 }}>
       {/* Header */}
-      <div className="flex justify-between items-start">
+      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">IT Support Dashboard</h1>
-          <p className="text-muted-foreground">Helpdesk, device management, and network monitoring</p>
+          <Box component="h1" className="tracking-tight" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>IT Support Dashboard</Box>
+          <Box component="p" sx={{ color: 'text.secondary' }}>Helpdesk, device management, and network monitoring</Box>
         </div>
-        <div className="flex gap-2">
+        <Box sx={{ display: 'flex', gap: 1 }}>
           <Button variant="outline">
-            <ServerIcon className="mr-2 h-4 w-4" />
+            <ServerIcon sx={{ mr: 1, height: 16, width: 16 }} />
             System Status
           </Button>
           <Button onClick={() => setIsTicketDialogOpen(true)}>
-            <AddIcon className="mr-2 h-4 w-4" />
+            <AddIcon sx={{ mr: 1, height: 16, width: 16 }} />
             New Ticket
           </Button>
-        </div>
-      </div>
+        </Box>
+      </Box>
 
       {/* Critical Alert */}
       {stats?.criticalIssues && stats.criticalIssues > 0 && (
-        <Card className="border-red-200 bg-red-50">
-          <CardHeader className="pb-2">
-            <CardTitle className="flex items-center gap-2 text-red-800">
-              <WarningIcon className="h-5 w-5" />
+        <Card className="border-red-200" sx={{ bgcolor: 'error.light' }}>
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1, color: 'error.main' }}>
+              <WarningIcon sx={{ height: 20, width: 20 }} />
               {stats.criticalIssues} Critical Issue{stats.criticalIssues > 1 ? "s" : ""} Open
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <Button size="sm" variant="outline" className="bg-white">View Critical</Button>
+            <Button size="sm" variant="outline" sx={{ bgcolor: 'background.paper' }}>View Critical</Button>
           </CardContent>
         </Card>
       )}
 
       {/* Stats Grid */}
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+      <Box sx={{ gridTemplateColumns: { lg: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
         {statCards.map((stat) => (
           <Card key={stat.label}>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">{stat.label}</CardTitle>
+            <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+              <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>{stat.label}</CardTitle>
               <stat.icon className={`h-4 w-4 ${stat.color}`} />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{statsLoading ? "..." : stat.value}</div>
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{statsLoading ? "..." : stat.value}</Box>
             </CardContent>
           </Card>
         ))}
-      </div>
+      </Box>
 
       {/* Main Content */}
       <Tabs value={activeTab} onValueChange={setActiveTab}>
@@ -169,11 +170,11 @@ export default function ITSupportDashboard() {
           <TabsTrigger value="security">Security</TabsTrigger>
         </TabsList>
 
-        <TabsContent value="tickets" className="space-y-4">
+        <TabsContent value="tickets" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <HelpIcon className="h-5 w-5" />
+              <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <HelpIcon sx={{ height: 20, width: 20 }} />
                 Support Tickets
               </CardTitle>
               <CardDescription>IT helpdesk requests</CardDescription>
@@ -182,29 +183,29 @@ export default function ITSupportDashboard() {
               {ticketsLoading ? (
                 <p>Loading tickets...</p>
               ) : tickets && tickets.length > 0 ? (
-                <div className="space-y-3">
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
                   {tickets.map((ticket: ITTicket) => (
                     <div
                       key={ticket.id}
                       className={`flex items-center justify-between p-4 border rounded-lg ${ticket.priority === "critical" ? "border-red-200 bg-red-50" : ""}`}
                     >
-                      <div className="flex items-start gap-3">
-                        <div className="mt-1">{getCategoryIcon(ticket.category)}</div>
+                      <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1.5 }}>
+                        <Box sx={{ mt: 0.5 }}>{getCategoryIcon(ticket.category)}</Box>
                         <div>
-                          <div className="flex items-center gap-2">
-                            <h4 className="font-medium">{ticket.title}</h4>
+                          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                            <Box component="h4" sx={{ fontWeight: 500 }}>{ticket.title}</Box>
                             {getStatusBadge(ticket.status)}
                             {getPriorityBadge(ticket.priority)}
-                          </div>
-                          <p className="text-sm text-muted-foreground">
+                          </Box>
+                          <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                             {ticket.category} • Ticket #{ticket.id.slice(0, 8)}
-                          </p>
-                          <p className="text-xs text-muted-foreground">
+                          </Box>
+                          <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                             {format(new Date(ticket.created_at), "PP p")}
-                          </p>
+                          </Box>
                         </div>
-                      </div>
-                      <div className="flex items-center gap-2">
+                      </Box>
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                         {ticket.status === "open" && (
                           <Button size="sm" onClick={() => updateStatusMutation.mutate({ ticketId: ticket.id, status: "in_progress" })}>
                             Start Work
@@ -212,20 +213,20 @@ export default function ITSupportDashboard() {
                         )}
                         {ticket.status === "in_progress" && (
                           <Button size="sm" onClick={() => updateStatusMutation.mutate({ ticketId: ticket.id, status: "resolved" })}>
-                            <CheckCircleIcon className="h-4 w-4 mr-1" />
+                            <CheckCircleIcon sx={{ height: 16, width: 16, mr: 0.5 }} />
                             Resolve
                           </Button>
                         )}
-                      </div>
+                      </Box>
                     </div>
                   ))}
-                </div>
+                </Box>
               ) : (
-                <div className="text-center py-8 text-muted-foreground">
-                  <CheckCircleIcon className="h-12 w-12 mx-auto mb-2 text-green-500" />
-                  <p className="font-medium">No open tickets</p>
-                  <p className="text-sm">All support requests have been resolved</p>
-                </div>
+                <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
+                  <CheckCircleIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 1, color: 'success.main' }} />
+                  <Box component="p" sx={{ fontWeight: 500 }}>No open tickets</Box>
+                  <Box component="p" sx={{ fontSize: '0.875rem' }}>All support requests have been resolved</Box>
+                </Box>
               )}
             </CardContent>
           </Card>
@@ -234,39 +235,39 @@ export default function ITSupportDashboard() {
         <TabsContent value="devices">
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <LaptopIcon className="h-5 w-5" />
+              <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <LaptopIcon sx={{ height: 20, width: 20 }} />
                 Device Inventory
               </CardTitle>
               <CardDescription>Managed IT assets</CardDescription>
             </CardHeader>
             <CardContent>
               {devices && devices.length > 0 ? (
-                <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+                <Box sx={{ gridTemplateColumns: { lg: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 2 }}>
                   {devices.map((device: ITDevice) => (
-                    <div key={device.id} className="border rounded-lg p-4">
-                      <div className="flex justify-between items-start">
+                    <Box key={device.id} sx={{ border: 1, borderColor: 'divider', borderRadius: '8px', p: 2 }}>
+                      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                         <div>
-                          <h4 className="font-medium">{device.name}</h4>
-                          <p className="text-sm text-muted-foreground capitalize">{device.type}</p>
+                          <Box component="h4" sx={{ fontWeight: 500 }}>{device.name}</Box>
+                          <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', textTransform: 'capitalize' }}>{device.type}</Box>
                         </div>
                         <Badge variant={device.status === "active" ? "default" : "secondary"}>
                           {device.status}
                         </Badge>
-                      </div>
-                      <div className="mt-2 text-sm space-y-1">
-                        {device.asset_tag && <p className="text-muted-foreground">Asset: {device.asset_tag}</p>}
-                        {device.assigned_to && <p className="text-muted-foreground">Assigned: {device.assigned_to}</p>}
-                        {device.location && <p className="text-muted-foreground">Location: {device.location}</p>}
-                      </div>
-                    </div>
+                      </Box>
+                      <Box sx={{ mt: 1, fontSize: '0.875rem', display: 'flex', flexDirection: 'column', gap: 0.5 }}>
+                        {device.asset_tag && <Box component="p" sx={{ color: 'text.secondary' }}>Asset: {device.asset_tag}</Box>}
+                        {device.assigned_to && <Box component="p" sx={{ color: 'text.secondary' }}>Assigned: {device.assigned_to}</Box>}
+                        {device.location && <Box component="p" sx={{ color: 'text.secondary' }}>Location: {device.location}</Box>}
+                      </Box>
+                    </Box>
                   ))}
-                </div>
+                </Box>
               ) : (
-                <div className="text-center py-8 text-muted-foreground">
-                  <LaptopIcon className="h-12 w-12 mx-auto mb-2 opacity-50" />
+                <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
+                  <LaptopIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 1, opacity: 0.5 }} />
                   <p>No devices registered</p>
-                </div>
+                </Box>
               )}
             </CardContent>
           </Card>
@@ -275,35 +276,35 @@ export default function ITSupportDashboard() {
         <TabsContent value="network">
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <WifiIcon className="h-5 w-5" />
+              <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <WifiIcon sx={{ height: 20, width: 20 }} />
                 Network Status
               </CardTitle>
               <CardDescription>Connectivity and infrastructure</CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="grid gap-4 md:grid-cols-2">
+              <Box sx={{ gridTemplateColumns: { md: 'repeat(2, 1fr)' } ,  display: 'grid', gap: 2 }}>
                 {[
                   { name: "Main Internet", status: "online", speed: "100 Mbps", uptime: "99.9%" },
                   { name: "Backup Line", status: "online", speed: "50 Mbps", uptime: "99.8%" },
                   { name: "Staff WiFi", status: "online", clients: 45, uptime: "99.9%" },
                   { name: "Student WiFi", status: "online", clients: 285, uptime: "99.5%" },
                 ].map((network) => (
-                  <div key={network.name} className="border rounded-lg p-4">
-                    <div className="flex justify-between items-center mb-2">
-                      <h4 className="font-medium">{network.name}</h4>
-                      <Badge className="bg-green-100 text-green-800">
-                        <span className="mr-1">●</span> {network.status}
+                  <Box key={network.name} sx={{ border: 1, borderColor: 'divider', borderRadius: '8px', p: 2 }}>
+                    <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1 }}>
+                      <Box component="h4" sx={{ fontWeight: 500 }}>{network.name}</Box>
+                      <Badge sx={{ bgcolor: 'success.light', color: 'success.main' }}>
+                        <Box component="span" sx={{ mr: 0.5 }}>●</Box> {network.status}
                       </Badge>
-                    </div>
-                    <div className="text-sm text-muted-foreground space-y-1">
+                    </Box>
+                    <Box sx={{ fontSize: '0.875rem', color: 'text.secondary', display: 'flex', flexDirection: 'column', gap: 0.5 }}>
                       {network.speed && <p>Speed: {network.speed}</p>}
                       {network.clients && <p>Connected: {network.clients} devices</p>}
                       <p>Uptime: {network.uptime}</p>
-                    </div>
-                  </div>
+                    </Box>
+                  </Box>
                 ))}
-              </div>
+              </Box>
             </CardContent>
           </Card>
         </TabsContent>
@@ -311,29 +312,29 @@ export default function ITSupportDashboard() {
         <TabsContent value="security">
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <SecurityIcon className="h-5 w-5" />
+              <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <SecurityIcon sx={{ height: 20, width: 20 }} />
                 Security Overview
               </CardTitle>
               <CardDescription>System security and compliance</CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="grid gap-4 md:grid-cols-3">
-                <Button variant="outline" className="h-20 flex-col">
-                  <SecurityIcon className="h-6 w-6 mb-2" />
+              <Box sx={{ gridTemplateColumns: { md: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 2 }}>
+                <Button variant="outline" sx={{ height: 80, flexDirection: 'column' }}>
+                  <SecurityIcon sx={{ height: 24, width: 24, mb: 1 }} />
                   Security Audit
                 </Button>
-                <Button variant="outline" className="h-20 flex-col">
-                  <WarningIcon className="h-6 w-6 mb-2" />
+                <Button variant="outline" sx={{ height: 80, flexDirection: 'column' }}>
+                  <WarningIcon sx={{ height: 24, width: 24, mb: 1 }} />
                   Threat Alerts
                 </Button>
-                <Button variant="outline" className="h-20 flex-col">
-                  <DesktopWindowsIcon className="h-6 w-6 mb-2" />
+                <Button variant="outline" sx={{ height: 80, flexDirection: 'column' }}>
+                  <DesktopWindowsIcon sx={{ height: 24, width: 24, mb: 1 }} />
                   Access Logs
                 </Button>
-              </div>
-              <div className="mt-6 space-y-3">
-                <h4 className="font-medium">Security Status</h4>
+              </Box>
+              <Box sx={{ mt: 3, display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+                <Box component="h4" sx={{ fontWeight: 500 }}>Security Status</Box>
                 {[
                   { item: "Firewall", status: "Active", ok: true },
                   { item: "Antivirus Definitions", status: "Up to date", ok: true },
@@ -341,15 +342,15 @@ export default function ITSupportDashboard() {
                   { item: "Last Backup", status: "Today 03:00 AM", ok: true },
                   { item: "Password Policy", status: "Enforced", ok: true },
                 ].map((item) => (
-                  <div key={item.item} className="flex items-center justify-between p-3 border rounded-lg">
+                  <Box key={item.item} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 1.5, border: 1, borderColor: 'divider', borderRadius: '8px' }}>
                     <span>{item.item}</span>
-                    <div className="flex items-center gap-2">
-                      <span className="text-sm text-muted-foreground">{item.status}</span>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                      <Box component="span" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>{item.status}</Box>
                       <CheckCircleIcon className={`h-4 w-4 ${item.ok ? "text-green-500" : "text-red-500"}`} />
-                    </div>
-                  </div>
+                    </Box>
+                  </Box>
                 ))}
-              </div>
+              </Box>
             </CardContent>
           </Card>
         </TabsContent>
@@ -362,23 +363,23 @@ export default function ITSupportDashboard() {
             <DialogTitle>Create Support Ticket</DialogTitle>
             <DialogDescription>Submit a new IT support request</DialogDescription>
           </DialogHeader>
-          <div className="space-y-4">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             <div>
-              <label className="text-sm font-medium">Title</label>
+              <label sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Title</label>
               <Input
                 value={newTicket.title}
                 onChange={(e) => setNewTicket({ ...newTicket, title: e.target.value })}
                 placeholder="Brief description of the issue"
-                className="mt-1"
+                sx={{ mt: 0.5 }}
               />
             </div>
             <div>
-              <label className="text-sm font-medium">Category</label>
+              <label sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Category</label>
               <Select
                 value={newTicket.category}
                 onValueChange={(value) => setNewTicket({ ...newTicket, category: value })}
               >
-                <SelectTrigger className="mt-1">
+                <SelectTrigger sx={{ mt: 0.5 }}>
                   <SelectValue placeholder="Select category" />
                 </SelectTrigger>
                 <SelectContent>
@@ -393,12 +394,12 @@ export default function ITSupportDashboard() {
               </Select>
             </div>
             <div>
-              <label className="text-sm font-medium">Priority</label>
+              <label sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Priority</label>
               <Select
                 value={newTicket.priority}
                 onValueChange={(value) => setNewTicket({ ...newTicket, priority: value as CreateITTicketInput['priority'] })}
               >
-                <SelectTrigger className="mt-1">
+                <SelectTrigger sx={{ mt: 0.5 }}>
                   <SelectValue placeholder="Select priority" />
                 </SelectTrigger>
                 <SelectContent>
@@ -410,24 +411,24 @@ export default function ITSupportDashboard() {
               </Select>
             </div>
             <div>
-              <label className="text-sm font-medium">Reported By</label>
+              <label sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Reported By</label>
               <Input
                 value={newTicket.requested_by}
                 onChange={(e) => setNewTicket({ ...newTicket, requested_by: e.target.value })}
                 placeholder="Name or email of requester"
-                className="mt-1"
+                sx={{ mt: 0.5 }}
               />
             </div>
             <div>
-              <label className="text-sm font-medium">Description</label>
+              <label sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Description</label>
               <Textarea
                 value={newTicket.description}
                 onChange={(e) => setNewTicket({ ...newTicket, description: e.target.value })}
                 placeholder="Detailed description of the issue..."
-                className="mt-1"
+                sx={{ mt: 0.5 }}
               />
             </div>
-          </div>
+          </Box>
           <DialogFooter>
             <Button variant="outline" onClick={() => setIsTicketDialogOpen(false)}>Cancel</Button>
             <Button
@@ -439,6 +440,6 @@ export default function ITSupportDashboard() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </Box>
   );
 }

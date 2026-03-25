@@ -36,6 +36,7 @@ import {
 } from "@/hooks/useNotifications";
 import { format, formatDistanceToNow } from "date-fns";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 const channelIcons: Record<string, React.ElementType> = {
   email: EmailIcon,
@@ -78,9 +79,9 @@ export default function NotificationCenter() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center min-h-[400px]">
-        <CircularProgress className="h-8 w-8 animate-spin text-primary" />
-      </div>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}>
+        <CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} />
+      </Box>
     );
   }
 
@@ -96,53 +97,53 @@ export default function NotificationCenter() {
     );
   }
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader
         title="Notification Center"
         description="View and manage your notifications"
       />
 
       {/* Summary Stats */}
-      <div className="grid gap-4 md:grid-cols-3">
+      <Box sx={{ gridTemplateColumns: { md: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium">Total Notifications</CardTitle>
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Notifications</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{notifications?.length || 0}</div>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{notifications?.length || 0}</Box>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-blue-600">Unread</CardTitle>
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'primary.main' }}>Unread</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-blue-600">{unreadCount || 0}</div>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'blue.600' }}>{unreadCount || 0}</Box>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-green-600">Read</CardTitle>
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'success.main' }}>Read</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-green-600">
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>
               {(notifications?.length || 0) - (unreadCount || 0)}
-            </div>
+            </Box>
           </CardContent>
         </Card>
-      </div>
+      </Box>
 
       {/* Actions */}
-      <div className="flex justify-end">
+      <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
         <Button
           variant="outline"
           onClick={handleMarkAllAsRead}
           disabled={markAllAsReadMutation.isPending || !unreadCount}
         >
-          <DoneAllIcon className="mr-2 h-4 w-4" />
+          <DoneAllIcon sx={{ mr: 1, height: 16, width: 16 }} />
           Mark All as Read
         </Button>
-      </div>
+      </Box>
 
       {/* Notifications Tabs */}
       <Tabs value={activeTab} onValueChange={setActiveTab}>
@@ -151,7 +152,7 @@ export default function NotificationCenter() {
           <TabsTrigger value="unread">
             Unread
             {unreadCount && unreadCount > 0 && (
-              <Badge variant="destructive" className="ml-2">
+              <Badge variant="destructive" sx={{ ml: 1 }}>
                 {unreadCount}
               </Badge>
             )}
@@ -159,7 +160,7 @@ export default function NotificationCenter() {
           <TabsTrigger value="read">Read</TabsTrigger>
         </TabsList>
 
-        <TabsContent value={activeTab} className="mt-4 space-y-3">
+        <TabsContent value={activeTab} sx={{ mt: 2, display: 'flex', flexDirection: 'column', gap: 1.5 }}>
           {filteredNotifications && filteredNotifications.length > 0 ? (
             filteredNotifications.map((notification) => {
               const ChannelIcon = channelIcons[notification.channel] || NotificationsIcon;
@@ -168,68 +169,66 @@ export default function NotificationCenter() {
               return (
                 <Card
                   key={notification.id}
-                  className={`cursor-pointer hover:shadow-sm transition-shadow ${
-                    isUnread ? "border-l-4 border-l-primary bg-primary/5" : ""
-                  }`}
+                  sx={{ cursor: 'pointer', transition: 'box-shadow 150ms', '&:hover': { boxShadow: 1 }, ...(isUnread ? { borderLeft: '4px solid', borderLeftColor: 'primary.main', bgcolor: 'primary.50' } : {}) }}
                   onClick={() => isUnread && handleMarkAsRead(notification.id)}
                 >
-                  <CardContent className="py-4">
-                    <div className="flex items-start gap-4">
-                      <div className={`p-2 rounded-full ${isUnread ? "bg-primary/10" : "bg-muted"}`}>
-                        <ChannelIcon className={`h-5 w-5 ${isUnread ? "text-primary" : "text-muted-foreground"}`} />
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-start justify-between gap-2">
+                  <CardContent sx={{ py: 2 }}>
+                    <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 2 }}>
+                      <Box sx={{ p: 1, borderRadius: '50%', bgcolor: isUnread ? 'primary.50' : 'action.hover' }}>
+                        <ChannelIcon sx={{ height: 20, width: 20, color: isUnread ? 'primary.main' : 'text.secondary' }} />
+                      </Box>
+                      <Box sx={{ flex: 1, minWidth: 0 }}>
+                        <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 1 }}>
                           <div>
-                            <h4 className={`text-sm ${isUnread ? "font-semibold" : "font-medium"}`}>
+                            <Box component="h4" sx={{ fontSize: '0.875rem', fontWeight: isUnread ? 600 : 500 }}>
                               {notification.subject || "Notification"}
-                            </h4>
-                            <p className="text-sm text-muted-foreground mt-1 line-clamp-2">
+                            </Box>
+                            <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', mt: 0.5, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
                               {notification.body}
-                            </p>
+                            </Box>
                           </div>
-                          <div className="flex items-center gap-2 shrink-0">
-                            <span className="text-xs text-muted-foreground">
+                          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexShrink: 0 }}>
+                            <Box component="span" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                               {notification.created_at
                                 ? formatDistanceToNow(new Date(notification.created_at), {
                                     addSuffix: true,
                                   })
                                 : ""}
-                            </span>
+                            </Box>
                             <Button
                               variant="ghost"
                               size="icon"
-                              className="h-8 w-8 text-muted-foreground hover:text-destructive"
+                              sx={{ height: 32, width: 32, color: 'text.secondary', '&:hover': { color: 'error.main' } }}
                               onClick={(e) => {
                                 e.stopPropagation();
                                 setDeleteNotificationId(notification.id);
                               }}
                               aria-label={`Delete notification: ${notification.subject||"notification"}`}
                             >
-                              <DeleteIcon className="h-4 w-4" />
+                              <DeleteIcon sx={{ height: 16, width: 16 }} />
                             </Button>
-                          </div>
-                        </div>
-                        <div className="flex items-center gap-2 mt-2">
-                          <Badge variant="outline" className="text-xs">
+                          </Box>
+                        </Box>
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mt: 1 }}>
+                          <Badge variant="outline" sx={{ fontSize: '0.75rem' }}>
                             {notification.channel}
                           </Badge>
                           {notification.sent_at && (
-                            <span className="text-xs text-muted-foreground">
+                            <Box component="span" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                               Sent: {format(new Date(notification.sent_at), "MMM d, yyyy h:mm a")}
-                            </span>
+                            </Box>
                           )}
-                        </div>
-                      </div>
-                    </div>
+                        </Box>
+                      </Box>
+                    </Box>
                   </CardContent>
                 </Card>
               );
             })
           ) : (
             <Card>
-              <CardContent className="py-12 text-center text-muted-foreground">
-                <NotificationsIcon className="h-12 w-12 mx-auto mb-4 opacity-20" />
+              <CardContent sx={{ py: 6, textAlign: 'center', color: 'text.secondary' }}>
+                <NotificationsIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.2 }} />
                 <p>No notifications {activeTab !== "all" ? `marked as ${activeTab}` : ""}</p>
               </CardContent>
             </Card>
@@ -249,7 +248,7 @@ export default function NotificationCenter() {
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              sx={{ bgcolor: 'error.main', color: 'error.contrastText', '&:hover': { bgcolor: 'error.dark' } }}
               onClick={handleDelete}
             >
               Delete
@@ -257,6 +256,6 @@ export default function NotificationCenter() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </div>
+    </Box>
   );
 }

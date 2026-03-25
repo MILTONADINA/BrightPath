@@ -18,7 +18,7 @@ import UploadIcon from "@mui/icons-material/Upload";
 import { useParams, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { format, formatDistanceToNow, isPast } from "date-fns";
-import { supabase } from "@/integrations/supabase/client";
+import { studentPortalService } from "@/lib/api/student-portal";
 import { useAuth } from "@/contexts/AuthContext";
 import {
   useAssignment,
@@ -52,6 +52,7 @@ import {
 } from "@/components/ui/dialog";
 import { useDropzone } from "react-dropzone";
 import { toast } from "sonner";
+import Box from "@mui/material/Box";
 
 export default function StudentAssignmentDetail() {
   const { assignmentId } = useParams<{ assignmentId: string }>();
@@ -69,13 +70,7 @@ export default function StudentAssignmentDetail() {
     queryKey: ["student-for-assignment", profile?.id],
     queryFn: async () => {
       if (!profile?.id) return null;
-      const { data, error } = await supabase
-        .from("students")
-        .select("id")
-        .eq("profile_id", profile.id)
-        .maybeSingle();
-      if (error) throw error;
-      return data;
+      return studentPortalService.getStudentProfile(profile.id);
     },
     enabled: !!profile?.id,
   });
@@ -257,29 +252,29 @@ export default function StudentAssignmentDetail() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center min-h-[400px]">
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}>
         <LoadingSpinner />
-      </div>
+      </Box>
     );
   }
 
   if (!assignment) {
     return (
-      <div className="space-y-6">
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
         <Button
           variant="ghost"
           onClick={() => navigate("/student/assignments")}
         >
-          <ArrowBackIcon className="h-4 w-4 mr-2" />
+          <ArrowBackIcon sx={{ height: 16, width: 16, mr: 1 }} />
           Back to Assignments
         </Button>
         <Card>
-          <CardContent className="py-12 text-center">
-            <ErrorIcon className="h-12 w-12 mx-auto mb-4 opacity-50" />
-            <p className="text-muted-foreground">Assignment not found</p>
+          <CardContent sx={{ py: 6, textAlign: 'center' }}>
+            <ErrorIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.5 }} />
+            <Box component="p" sx={{ color: 'text.secondary' }}>Assignment not found</Box>
           </CardContent>
         </Card>
-      </div>
+      </Box>
     );
   }
 
@@ -288,27 +283,27 @@ export default function StudentAssignmentDetail() {
     assignment.close_date && isPast(new Date(assignment.close_date));
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <Button variant="ghost" onClick={() => navigate("/student/assignments")}>
-        <ArrowBackIcon className="h-4 w-4 mr-2" />
+        <ArrowBackIcon sx={{ height: 16, width: 16, mr: 1 }} />
         Back to Assignments
       </Button>
 
-      <div className="grid gap-6 lg:grid-cols-3">
+      <Box sx={{ gridTemplateColumns: { lg: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 3 }}>
         {/* Main Content */}
-        <div className="lg:col-span-2 space-y-6">
+        <Box sx={{ gridColumn: { lg: 'span 2' } ,  display: 'flex', flexDirection: 'column', gap: 3 }}>
           {/* Assignment Details */}
           <Card>
             <CardHeader>
-              <div className="flex items-start justify-between">
+              <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between' }}>
                 <div>
-                  <CardTitle className="text-xl">{assignment.title}</CardTitle>
-                  <CardDescription className="mt-1">
-                    <span className="flex items-center gap-2">
-                      <MenuBookIcon className="h-4 w-4" />
+                  <CardTitle sx={{ fontSize: '1.25rem' }}>{assignment.title}</CardTitle>
+                  <CardDescription sx={{ mt: 0.5 }}>
+                    <Box component="span" sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                      <MenuBookIcon sx={{ height: 16, width: 16 }} />
                       {assignment.course?.name} •{" "}
                       {assignment.class_section?.name}
-                    </span>
+                    </Box>
                   </CardDescription>
                 </div>
                 <Badge
@@ -328,44 +323,42 @@ export default function StudentAssignmentDetail() {
                     ? "Returned for Revision"
                     : submission?.status || "Not Started"}
                 </Badge>
-              </div>
+              </Box>
             </CardHeader>
-            <CardContent className="space-y-4">
+            <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
               {assignment.description && (
                 <div>
-                  <h4 className="font-medium mb-2">Description</h4>
-                  <p className="text-muted-foreground whitespace-pre-wrap">
+                  <Box component="h4" sx={{ fontWeight: 500, mb: 1 }}>Description</Box>
+                  <Box component="p" sx={{ color: 'text.secondary', whiteSpace: 'pre-wrap' }}>
                     {assignment.description}
-                  </p>
+                  </Box>
                 </div>
               )}
 
               {assignment.instructions && (
                 <div>
-                  <h4 className="font-medium mb-2">Instructions</h4>
-                  <div className="bg-muted p-4 rounded-lg whitespace-pre-wrap">
+                  <Box component="h4" sx={{ fontWeight: 500, mb: 1 }}>Instructions</Box>
+                  <Box sx={{ bgcolor: 'action.hover', p: 2, borderRadius: '8px', whiteSpace: 'pre-wrap' }}>
                     {assignment.instructions}
-                  </div>
+                  </Box>
                 </div>
               )}
 
               {/* Attached Files (from teacher) */}
               {assignment.files && assignment.files.length > 0 && (
                 <div>
-                  <h4 className="font-medium mb-2">Attached Resources</h4>
-                  <div className="space-y-2">
+                  <Box component="h4" sx={{ fontWeight: 500, mb: 1 }}>Attached Resources</Box>
+                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                     {assignment.files.map((file) => (
-                      <div
-                        key={file.id}
-                        className="flex items-center justify-between p-3 border rounded-lg"
-                      >
-                        <div className="flex items-center gap-2">
-                          <InsertDriveFileIcon className="h-4 w-4 text-muted-foreground" />
-                          <span className="text-sm">{file.file_name}</span>
-                          <span className="text-xs text-muted-foreground">
+                      <Box
+                        key={file.id} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 1.5, border: 1, borderColor: 'divider', borderRadius: '8px' }}>
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                          <InsertDriveFileIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
+                          <Box component="span" sx={{ fontSize: '0.875rem' }}>{file.file_name}</Box>
+                          <Box component="span" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                             ({(file.file_size / 1024).toFixed(1)} KB)
-                          </span>
-                        </div>
+                          </Box>
+                        </Box>
                         <Button
                           size="sm"
                           variant="ghost"
@@ -373,11 +366,11 @@ export default function StudentAssignmentDetail() {
                             window.open(file.file_url || "", "_blank")
                           }
                         >
-                          <DownloadIcon className="h-4 w-4" />
+                          <DownloadIcon sx={{ height: 16, width: 16 }} />
                         </Button>
-                      </div>
+                      </Box>
                     ))}
-                  </div>
+                  </Box>
                 </div>
               )}
             </CardContent>
@@ -387,7 +380,7 @@ export default function StudentAssignmentDetail() {
           {canSubmit() && (
             <Card>
               <CardHeader>
-                <CardTitle className="text-lg">Your Submission</CardTitle>
+                <CardTitle sx={{ fontSize: '1.125rem' }}>Your Submission</CardTitle>
                 <CardDescription>
                   {assignment.require_text_entry &&
                   assignment.require_file_upload
@@ -399,13 +392,13 @@ export default function StudentAssignmentDetail() {
                     : "Submit your work below"}
                 </CardDescription>
               </CardHeader>
-              <CardContent className="space-y-6">
+              <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
                 {/* Text Entry */}
                 <div>
                   <Label htmlFor="textContent">
                     Your Answer{" "}
                     {assignment.require_text_entry && (
-                      <span className="text-destructive">*</span>
+                      <Box component="span" sx={{ color: 'error.main' }}>*</Box>
                     )}
                   </Label>
                   <Textarea
@@ -413,7 +406,7 @@ export default function StudentAssignmentDetail() {
                     placeholder="Type your answer here..."
                     value={textContent}
                     onChange={(e) => setTextContent(e.target.value)}
-                    className="mt-2 min-h-[200px]"
+                    sx={{ mt: 1, minHeight: '200px' }}
                   />
                 </div>
 
@@ -422,28 +415,26 @@ export default function StudentAssignmentDetail() {
                   <Label>
                     Attachments{" "}
                     {assignment.require_file_upload && (
-                      <span className="text-destructive">*</span>
+                      <Box component="span" sx={{ color: 'error.main' }}>*</Box>
                     )}
                   </Label>
-                  <p className="text-sm text-muted-foreground mt-1 mb-2">
+                  <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', mt: 0.5, mb: 1 }}>
                     Allowed: {assignment.allowed_file_types?.join(", ")} • Max{" "}
                     {assignment.max_file_size_mb}MB per file • Up to{" "}
                     {assignment.max_files} files
-                  </p>
+                  </Box>
 
                   {/* Existing files */}
                   {submission?.files && submission.files.length > 0 && (
-                    <div className="space-y-2 mb-4">
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, mb: 2 }}>
                       {submission.files.map((file) => (
-                        <div
-                          key={file.id}
-                          className="flex items-center justify-between p-3 border rounded-lg bg-muted/50"
-                        >
-                          <div className="flex items-center gap-2">
-                            <AttachFileIcon className="h-4 w-4 text-muted-foreground" />
-                            <span className="text-sm">{file.file_name}</span>
-                          </div>
-                          <div className="flex items-center gap-2">
+                        <Box
+                          key={file.id} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 1.5, border: 1, borderColor: 'divider', borderRadius: '8px' }}>
+                          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                            <AttachFileIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
+                            <Box component="span" sx={{ fontSize: '0.875rem' }}>{file.file_name}</Box>
+                          </Box>
+                          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                             <Button
                               size="sm"
                               variant="ghost"
@@ -451,12 +442,12 @@ export default function StudentAssignmentDetail() {
                                 window.open(file.file_url || "", "_blank")
                               }
                             >
-                              <DownloadIcon className="h-4 w-4" />
+                              <DownloadIcon sx={{ height: 16, width: 16 }} />
                             </Button>
                             <Button
                               size="sm"
                               variant="ghost"
-                              className="text-destructive"
+                              sx={{ color: 'error.main' }}
                               onClick={() =>
                                 handleDeleteExistingFile(
                                   file.id,
@@ -464,40 +455,38 @@ export default function StudentAssignmentDetail() {
                                 )
                               }
                             >
-                              <DeleteIcon className="h-4 w-4" />
+                              <DeleteIcon sx={{ height: 16, width: 16 }} />
                             </Button>
-                          </div>
-                        </div>
+                          </Box>
+                        </Box>
                       ))}
-                    </div>
+                    </Box>
                   )}
 
                   {/* New files to upload */}
                   {uploadedFiles.length > 0 && (
-                    <div className="space-y-2 mb-4">
+                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, mb: 2 }}>
                       {uploadedFiles.map((file, index) => (
-                        <div
-                          key={index}
-                          className="flex items-center justify-between p-3 border rounded-lg border-primary/50"
-                        >
-                          <div className="flex items-center gap-2">
-                            <UploadIcon className="h-4 w-4 text-primary" />
-                            <span className="text-sm">{file.name}</span>
-                            <span className="text-xs text-muted-foreground">
+                        <Box
+                          key={index} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 1.5, border: 1, borderColor: 'divider', borderRadius: '8px' }}>
+                          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                            <UploadIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
+                            <Box component="span" sx={{ fontSize: '0.875rem' }}>{file.name}</Box>
+                            <Box component="span" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                               ({(file.size / 1024).toFixed(1)} KB)
-                            </span>
-                          </div>
+                            </Box>
+                          </Box>
                           <Button
                             size="sm"
                             variant="ghost"
-                            className="text-destructive"
+                            sx={{ color: 'error.main' }}
                             onClick={() => removeUploadedFile(index)}
                           >
-                            <CloseIcon className="h-4 w-4" />
+                            <CloseIcon sx={{ height: 16, width: 16 }} />
                           </Button>
-                        </div>
+                        </Box>
                       ))}
-                    </div>
+                    </Box>
                   )}
 
                   {/* Dropzone */}
@@ -510,13 +499,13 @@ export default function StudentAssignmentDetail() {
                     }`}
                   >
                     <input {...getInputProps()} />
-                    <UploadIcon className="h-8 w-8 mx-auto mb-2 text-muted-foreground" />
+                    <UploadIcon sx={{ height: 32, width: 32, mx: 'auto', mb: 1, color: 'text.secondary' }} />
                     {isDragActive ? (
-                      <p className="text-primary">Drop files here...</p>
+                      <Box component="p" sx={{ color: 'primary.main' }}>Drop files here...</Box>
                     ) : (
-                      <p className="text-muted-foreground">
+                      <Box component="p" sx={{ color: 'text.secondary' }}>
                         Drag & drop files here, or click to select
-                      </p>
+                      </Box>
                     )}
                   </div>
                 </div>
@@ -529,26 +518,26 @@ export default function StudentAssignmentDetail() {
                     placeholder="Any notes or comments about your submission..."
                     value={submissionNotes}
                     onChange={(e) => setSubmissionNotes(e.target.value)}
-                    className="mt-2"
+                    sx={{ mt: 1 }}
                     rows={3}
                   />
                 </div>
 
                 {/* Action Buttons */}
-                <div className="flex flex-wrap gap-3">
+                <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1.5 }}>
                   <Button
                     variant="outline"
                     onClick={handleSaveDraft}
                     disabled={saveDraft.isPending}
                   >
-                    <SaveIcon className="h-4 w-4 mr-2" />
+                    <SaveIcon sx={{ height: 16, width: 16, mr: 1 }} />
                     {saveDraft.isPending ? "Saving..." : "Save Draft"}
                   </Button>
                   <Button onClick={() => setShowSubmitDialog(true)}>
-                    <SendIcon className="h-4 w-4 mr-2" />
+                    <SendIcon sx={{ height: 16, width: 16, mr: 1 }} />
                     Submit Assignment
                   </Button>
-                </div>
+                </Box>
               </CardContent>
             </Card>
           )}
@@ -559,8 +548,8 @@ export default function StudentAssignmentDetail() {
               submission.status === "late") && (
               <Card>
                 <CardHeader>
-                  <CardTitle className="text-lg flex items-center gap-2">
-                    <CheckCircleIcon className="h-5 w-5 text-green-500" />
+                  <CardTitle sx={{ fontSize: '1.125rem', display: 'flex', alignItems: 'center', gap: 1 }}>
+                    <CheckCircleIcon sx={{ height: 20, width: 20, color: 'success.main' }} />
                     Submitted Successfully
                   </CardTitle>
                   <CardDescription>
@@ -576,26 +565,24 @@ export default function StudentAssignmentDetail() {
                 </CardHeader>
                 <CardContent>
                   {submission.text_content && (
-                    <div className="mb-4">
-                      <h4 className="font-medium mb-2">Your Answer</h4>
-                      <div className="bg-muted p-4 rounded-lg whitespace-pre-wrap">
+                    <Box sx={{ mb: 2 }}>
+                      <Box component="h4" sx={{ fontWeight: 500, mb: 1 }}>Your Answer</Box>
+                      <Box sx={{ bgcolor: 'action.hover', p: 2, borderRadius: '8px', whiteSpace: 'pre-wrap' }}>
                         {submission.text_content}
-                      </div>
-                    </div>
+                      </Box>
+                    </Box>
                   )}
                   {submission.files && submission.files.length > 0 && (
                     <div>
-                      <h4 className="font-medium mb-2">Submitted Files</h4>
-                      <div className="space-y-2">
+                      <Box component="h4" sx={{ fontWeight: 500, mb: 1 }}>Submitted Files</Box>
+                      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                         {submission.files.map((file) => (
-                          <div
-                            key={file.id}
-                            className="flex items-center justify-between p-3 border rounded-lg"
-                          >
-                            <div className="flex items-center gap-2">
-                              <InsertDriveFileIcon className="h-4 w-4 text-muted-foreground" />
-                              <span className="text-sm">{file.file_name}</span>
-                            </div>
+                          <Box
+                            key={file.id} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 1.5, border: 1, borderColor: 'divider', borderRadius: '8px' }}>
+                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                              <InsertDriveFileIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
+                              <Box component="span" sx={{ fontSize: '0.875rem' }}>{file.file_name}</Box>
+                            </Box>
                             <Button
                               size="sm"
                               variant="ghost"
@@ -603,11 +590,11 @@ export default function StudentAssignmentDetail() {
                                 window.open(file.file_url || "", "_blank")
                               }
                             >
-                              <DownloadIcon className="h-4 w-4" />
+                              <DownloadIcon sx={{ height: 16, width: 16 }} />
                             </Button>
-                          </div>
+                          </Box>
                         ))}
-                      </div>
+                      </Box>
                     </div>
                   )}
                 </CardContent>
@@ -619,42 +606,42 @@ export default function StudentAssignmentDetail() {
             (submission.status === "graded" ||
               submission.status === "returned") && (
               <Card className="border-green-200">
-                <CardHeader className="bg-green-50 rounded-t-lg">
-                  <CardTitle className="text-lg flex items-center gap-2">
-                    <EmojiEventsIcon className="h-5 w-5 text-green-600" />
+                <CardHeader className="rounded-t-lg" sx={{ bgcolor: 'success.light' }}>
+                  <CardTitle sx={{ fontSize: '1.125rem', display: 'flex', alignItems: 'center', gap: 1 }}>
+                    <EmojiEventsIcon sx={{ height: 20, width: 20, color: 'success.main' }} />
                     {submission.status === "graded"
                       ? "Graded"
                       : "Returned for Revision"}
                   </CardTitle>
                 </CardHeader>
-                <CardContent className="pt-4 space-y-4">
+                <CardContent sx={{ pt: 2, display: 'flex', flexDirection: 'column', gap: 2 }}>
                   {submission.score !== null && (
-                    <div className="flex items-center gap-4">
-                      <div className="text-3xl font-bold text-green-600">
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+                      <Box sx={{ fontSize: '1.875rem', fontWeight: 700, color: 'green.600' }}>
                         {submission.score}/{assignment.total_points}
-                      </div>
+                      </Box>
                       {submission.grade && (
-                        <Badge variant="outline" className="text-lg px-3 py-1">
+                        <Badge variant="outline" sx={{ fontSize: '1.125rem', px: 1.5, py: 0.5 }}>
                           {submission.grade}
                         </Badge>
                       )}
-                    </div>
+                    </Box>
                   )}
                   {submission.feedback && (
                     <div>
-                      <h4 className="font-medium mb-2 flex items-center gap-2">
-                        <ChatIcon className="h-4 w-4" />
+                      <Box component="h4" sx={{ fontWeight: 500, mb: 1, display: 'flex', alignItems: 'center', gap: 1 }}>
+                        <ChatIcon sx={{ height: 16, width: 16 }} />
                         Teacher Feedback
-                      </h4>
-                      <div className="bg-muted p-4 rounded-lg whitespace-pre-wrap">
+                      </Box>
+                      <Box sx={{ bgcolor: 'action.hover', p: 2, borderRadius: '8px', whiteSpace: 'pre-wrap' }}>
                         {submission.feedback}
-                      </div>
+                      </Box>
                     </div>
                   )}
                   {submission.status === "returned" &&
                     assignment.allow_resubmission && (
                       <Alert>
-                        <ErrorIcon className="h-4 w-4" />
+                        <ErrorIcon sx={{ height: 16, width: 16 }} />
                         <AlertTitle>Revision Required</AlertTitle>
                         <AlertDescription>
                           Your teacher has returned this assignment. Please
@@ -669,7 +656,7 @@ export default function StudentAssignmentDetail() {
           {/* Cannot Submit Message */}
           {!canSubmit() && !submission && (
             <Alert variant="destructive">
-              <ErrorIcon className="h-4 w-4" />
+              <ErrorIcon sx={{ height: 16, width: 16 }} />
               <AlertTitle>Submissions Closed</AlertTitle>
               <AlertDescription>
                 {isClosed
@@ -680,108 +667,108 @@ export default function StudentAssignmentDetail() {
               </AlertDescription>
             </Alert>
           )}
-        </div>
+        </Box>
 
         {/* Sidebar */}
-        <div className="space-y-6">
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
           {/* Due Date Card */}
           <Card>
-            <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-medium flex items-center gap-2">
-                <CalendarTodayIcon className="h-4 w-4" />
+            <CardHeader sx={{ pb: 1 }}>
+              <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, display: 'flex', alignItems: 'center', gap: 1 }}>
+                <CalendarTodayIcon sx={{ height: 16, width: 16 }} />
                 Due Date
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <p className="text-lg font-semibold">
+              <Box component="p" sx={{ fontSize: '1.125rem', fontWeight: 600 }}>
                 {format(new Date(assignment.due_date), "MMM d, yyyy")}
-              </p>
-              <p className="text-sm text-muted-foreground">
+              </Box>
+              <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                 {format(new Date(assignment.due_date), "h:mm a")}
-              </p>
+              </Box>
               {isOverdue ? (
-                <p className="text-sm text-destructive mt-2">
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'error.main', mt: 1 }}>
                   Overdue by{" "}
                   {formatDistanceToNow(new Date(assignment.due_date))}
-                </p>
+                </Box>
               ) : (
-                <p className="text-sm text-muted-foreground mt-2">
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', mt: 1 }}>
                   {formatDistanceToNow(new Date(assignment.due_date))} remaining
-                </p>
+                </Box>
               )}
             </CardContent>
           </Card>
 
           {/* Points Card */}
           <Card>
-            <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-medium flex items-center gap-2">
-                <EmojiEventsIcon className="h-4 w-4" />
+            <CardHeader sx={{ pb: 1 }}>
+              <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, display: 'flex', alignItems: 'center', gap: 1 }}>
+                <EmojiEventsIcon sx={{ height: 16, width: 16 }} />
                 Points
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <p className="text-2xl font-bold">{assignment.total_points}</p>
+              <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{assignment.total_points}</Box>
               {assignment.passing_points && (
-                <p className="text-sm text-muted-foreground">
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                   Passing: {assignment.passing_points} points
-                </p>
+                </Box>
               )}
             </CardContent>
           </Card>
 
           {/* Assignment Info */}
           <Card>
-            <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-medium">Details</CardTitle>
+            <CardHeader sx={{ pb: 1 }}>
+              <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Details</CardTitle>
             </CardHeader>
-            <CardContent className="space-y-2 text-sm">
-              <div className="flex justify-between">
-                <span className="text-muted-foreground">Type</span>
-                <span className="capitalize">{assignment.assignment_type}</span>
-              </div>
+            <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 1, fontSize: '0.875rem' }}>
+              <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
+                <Box component="span" sx={{ color: 'text.secondary' }}>Type</Box>
+                <Box component="span" sx={{ textTransform: 'capitalize' }}>{assignment.assignment_type}</Box>
+              </Box>
               <Separator />
-              <div className="flex justify-between">
-                <span className="text-muted-foreground">Late Submissions</span>
+              <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
+                <Box component="span" sx={{ color: 'text.secondary' }}>Late Submissions</Box>
                 <span>
                   {assignment.allow_late_submission ? "Allowed" : "Not Allowed"}
                 </span>
-              </div>
+              </Box>
               {assignment.allow_late_submission && (
                 <>
-                  <div className="flex justify-between">
-                    <span className="text-muted-foreground">Late Penalty</span>
+                  <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
+                    <Box component="span" sx={{ color: 'text.secondary' }}>Late Penalty</Box>
                     <span>{assignment.late_penalty_percent || 0}%</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-muted-foreground">Max Late Days</span>
+                  </Box>
+                  <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
+                    <Box component="span" sx={{ color: 'text.secondary' }}>Max Late Days</Box>
                     <span>{assignment.max_late_days || "Unlimited"}</span>
-                  </div>
+                  </Box>
                 </>
               )}
               <Separator />
-              <div className="flex justify-between">
-                <span className="text-muted-foreground">Resubmission</span>
+              <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
+                <Box component="span" sx={{ color: 'text.secondary' }}>Resubmission</Box>
                 <span>
                   {assignment.allow_resubmission ? "Allowed" : "Not Allowed"}
                 </span>
-              </div>
+              </Box>
               {assignment.created_by_profile && (
                 <>
                   <Separator />
-                  <div className="flex justify-between">
-                    <span className="text-muted-foreground">Assigned By</span>
-                    <span className="flex items-center gap-1">
-                      <PersonIcon className="h-3 w-3" />
+                  <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
+                    <Box component="span" sx={{ color: 'text.secondary' }}>Assigned By</Box>
+                    <Box component="span" sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                      <PersonIcon sx={{ height: 12, width: 12 }} />
                       {assignment.created_by_profile.full_name}
-                    </span>
-                  </div>
+                    </Box>
+                  </Box>
                 </>
               )}
             </CardContent>
           </Card>
-        </div>
-      </div>
+        </Box>
+      </Box>
 
       {/* Submit Confirmation Dialog */}
       <Dialog open={showSubmitDialog} onOpenChange={setShowSubmitDialog}>
@@ -791,15 +778,15 @@ export default function StudentAssignmentDetail() {
             <DialogDescription>
               Are you sure you want to submit this assignment?
               {!assignment.allow_resubmission && (
-                <span className="block mt-2 text-destructive">
+                <Box component="span" sx={{ display: 'block', mt: 1, color: 'error.main' }}>
                   Note: Resubmissions are not allowed for this assignment.
-                </span>
+                </Box>
               )}
             </DialogDescription>
           </DialogHeader>
           {isOverdue && (
             <Alert variant="destructive">
-              <ErrorIcon className="h-4 w-4" />
+              <ErrorIcon sx={{ height: 16, width: 16 }} />
               <AlertTitle>Late Submission</AlertTitle>
               <AlertDescription>
                 This submission is past the due date.
@@ -827,6 +814,6 @@ export default function StudentAssignmentDetail() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </Box>
   );
 }

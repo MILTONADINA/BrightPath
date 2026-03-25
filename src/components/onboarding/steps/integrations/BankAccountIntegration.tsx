@@ -12,6 +12,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { toast } from 'sonner';
 import { useAuth } from '@/contexts/AuthContext';
 import { useBankAccountSettings, useSaveBankAccountSettings } from '@/hooks/useIntegrations';
+import { Box } from "@mui/material";
 
 interface BankAccountIntegrationProps {
   onComplete?: () => void;
@@ -79,23 +80,23 @@ export function BankAccountIntegration({ onComplete, correlationId }: BankAccoun
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <BusinessIcon className="h-5 w-5" />
+        <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+          <BusinessIcon sx={{ height: 20, width: 20 }} />
           Bank Transfer Settings
         </CardTitle>
         <CardDescription>
           Configure your bank account to receive payments via bank transfer
         </CardDescription>
       </CardHeader>
-      <CardContent className="space-y-4">
+      <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
         <Alert>
-          <InfoIcon className="h-4 w-4" />
+          <InfoIcon sx={{ height: 16, width: 16 }} />
           <AlertDescription>
             When users select bank transfer, they'll receive these details via email along with a unique reference number.
           </AlertDescription>
         </Alert>
 
-        <div className="space-y-2">
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
           <Label htmlFor="bank-name">Bank Name *</Label>
           <Input
             id="bank-name"
@@ -103,9 +104,9 @@ export function BankAccountIntegration({ onComplete, correlationId }: BankAccoun
             value={formData.bankName}
             onChange={(e) => setFormData({ ...formData, bankName: e.target.value })}
           />
-        </div>
+        </Box>
 
-        <div className="space-y-2">
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
           <Label htmlFor="account-name">Account Name *</Label>
           <Input
             id="account-name"
@@ -113,9 +114,9 @@ export function BankAccountIntegration({ onComplete, correlationId }: BankAccoun
             value={formData.accountName}
             onChange={(e) => setFormData({ ...formData, accountName: e.target.value })}
           />
-        </div>
+        </Box>
 
-        <div className="space-y-2">
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
           <Label htmlFor="account-number">Account Number *</Label>
           <Input
             id="account-number"
@@ -123,10 +124,10 @@ export function BankAccountIntegration({ onComplete, correlationId }: BankAccoun
             value={formData.accountNumber}
             onChange={(e) => setFormData({ ...formData, accountNumber: e.target.value })}
           />
-        </div>
+        </Box>
 
-        <div className="grid grid-cols-2 gap-4">
-          <div className="space-y-2">
+        <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 2 }}>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label htmlFor="swift-code">SWIFT Code (Optional)</Label>
             <Input
               id="swift-code"
@@ -134,9 +135,9 @@ export function BankAccountIntegration({ onComplete, correlationId }: BankAccoun
               value={formData.swiftCode}
               onChange={(e) => setFormData({ ...formData, swiftCode: e.target.value })}
             />
-          </div>
+          </Box>
 
-          <div className="space-y-2">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label htmlFor="branch-name">Branch Name (Optional)</Label>
             <Input
               id="branch-name"
@@ -144,10 +145,10 @@ export function BankAccountIntegration({ onComplete, correlationId }: BankAccoun
               value={formData.branchName}
               onChange={(e) => setFormData({ ...formData, branchName: e.target.value })}
             />
-          </div>
-        </div>
+          </Box>
+        </Box>
 
-        <div className="space-y-2">
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
           <Label htmlFor="payment-instructions">Payment Instructions (Optional)</Label>
           <Textarea
             id="payment-instructions"
@@ -156,22 +157,22 @@ export function BankAccountIntegration({ onComplete, correlationId }: BankAccoun
             onChange={(e) => setFormData({ ...formData, paymentInstructions: e.target.value })}
             rows={3}
           />
-          <p className="text-sm text-muted-foreground">
+          <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
             Default: "Your payment will be verified within 1-2 business days after we receive the transfer."
-          </p>
-        </div>
+          </Box>
+        </Box>
 
         {hasExisting && (
           <Alert>
-            <CheckCircleIcon className="h-4 w-4" />
+            <CheckCircleIcon sx={{ height: 16, width: 16 }} />
             <AlertDescription>Bank account already configured. You can update the details above.</AlertDescription>
           </Alert>
         )}
 
-        <Button onClick={handleSave} disabled={isSubmitting} className="w-full">
+        <Button onClick={handleSave} disabled={isSubmitting} sx={{ width: '100%' }}>
           {isSubmitting ? (
             <>
-              <CircularProgress className="mr-2 h-4 w-4 animate-spin" />
+              <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />
               Saving...
             </>
           ) : (
@@ -179,9 +180,9 @@ export function BankAccountIntegration({ onComplete, correlationId }: BankAccoun
           )}
         </Button>
 
-        <p className="text-xs text-muted-foreground">
+        <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
           * Required fields. This information will be sent to customers who choose bank transfer payment.
-        </p>
+        </Box>
       </CardContent>
     </Card>
   );

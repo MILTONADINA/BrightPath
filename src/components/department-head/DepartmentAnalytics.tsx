@@ -16,6 +16,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { useAuth } from "@/contexts/AuthContext";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, LineChart, Line } from "recharts";
 import { Badge } from "@/components/ui/badge";
+import { Box } from "@mui/material";
 
 export function DepartmentAnalytics() {
   const { profile } = useAuth();
@@ -91,63 +92,63 @@ export function DepartmentAnalytics() {
   }
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <div>
-        <h2 className="text-3xl font-bold tracking-tight">{department.name} Department</h2>
-        <p className="text-muted-foreground">Analytics and performance insights</p>
+        <Box component="h2" sx={{ fontSize: '1.875rem', fontWeight: 700, letterSpacing: '-0.025em' }}>{department.name} Department</Box>
+        <Box component="p" sx={{ color: 'text.secondary' }}>Analytics and performance insights</Box>
       </div>
 
       {/* Key Metrics */}
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+      <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { lg: 'repeat(4, 1fr)' } }}>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Department Mean</CardTitle>
-            <GpsFixedIcon className="h-4 w-4 text-muted-foreground" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Department Mean</CardTitle>
+            <GpsFixedIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{averageMean.toFixed(1)}%</div>
-            <Badge variant={averageMean >= 50 ? "default" : "destructive"} className="mt-2">
-              {averageMean >= 50 ? <TrendingUpIcon className="mr-1 h-3 w-3" /> : <TrendingDownIcon className="mr-1 h-3 w-3" />}
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{averageMean.toFixed(1)}%</Box>
+            <Badge variant={averageMean >= 50 ? "default" : "destructive"} sx={{ mt: 1 }}>
+              {averageMean >= 50 ? <TrendingUpIcon sx={{ mr: 0.5, height: 12, width: 12 }} /> : <TrendingDownIcon sx={{ mr: 0.5, height: 12, width: 12 }} />}
               {averageMean >= 50 ? "Good" : "Needs Attention"}
             </Badge>
           </CardContent>
         </Card>
 
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Assessment Coverage</CardTitle>
-            <MenuBookIcon className="h-4 w-4 text-muted-foreground" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Assessment Coverage</CardTitle>
+            <MenuBookIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{overallCoverage.toFixed(0)}%</div>
-            <Badge variant={overallCoverage >= 70 ? "default" : "secondary"} className="mt-2">
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{overallCoverage.toFixed(0)}%</Box>
+            <Badge variant={overallCoverage >= 70 ? "default" : "secondary"} sx={{ mt: 1 }}>
               {overallCoverage >= 70 ? "On Track" : "Behind Schedule"}
             </Badge>
           </CardContent>
         </Card>
 
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Courses</CardTitle>
-            <MenuBookIcon className="h-4 w-4 text-muted-foreground" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Courses</CardTitle>
+            <MenuBookIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{courses?.length || 0}</div>
-            <p className="text-xs text-muted-foreground mt-2">In department</p>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{courses?.length || 0}</Box>
+            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 1 }}>In department</Box>
           </CardContent>
         </Card>
 
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Subjects Tracked</CardTitle>
-            <MenuBookIcon className="h-4 w-4 text-muted-foreground" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Subjects Tracked</CardTitle>
+            <MenuBookIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{meanScores?.length || 0}</div>
-            <p className="text-xs text-muted-foreground mt-2">With performance data</p>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{meanScores?.length || 0}</Box>
+            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 1 }}>With performance data</Box>
           </CardContent>
         </Card>
-      </div>
+      </Box>
 
       {/* Mean Scores Chart */}
       <Card>
@@ -209,6 +210,6 @@ export function DepartmentAnalytics() {
           </ResponsiveContainer>
         </CardContent>
       </Card>
-    </div>
+    </Box>
   );
 }

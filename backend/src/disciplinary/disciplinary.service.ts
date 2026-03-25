@@ -44,6 +44,7 @@ export class DisciplinaryService {
         discipline_actions: true,
       },
       orderBy: { incident_date: 'desc' },
+      take: 100,
     });
   }
 
@@ -85,8 +86,13 @@ export class DisciplinaryService {
 
   async updateAction(
     id: string,
+    tenantId: string,
     data: Prisma.discipline_actionsUncheckedUpdateInput,
   ) {
+    const action = await this.prisma.discipline_actions.findFirst({
+      where: { id, tenant_id: tenantId },
+    });
+    if (!action) throw new NotFoundException('Action not found');
     return this.prisma.discipline_actions.update({
       where: { id },
       data: { ...data, updated_at: new Date() },
@@ -144,13 +150,19 @@ export class DisciplinaryService {
         behavior_incidents: { include: { students: true } },
       },
       orderBy: { hearing_date: 'asc' },
+      take: 100,
     });
   }
 
   async updateHearing(
     id: string,
+    tenantId: string,
     data: Prisma.disciplinary_hearingsUncheckedUpdateInput,
   ) {
+    const hearing = await this.prisma.disciplinary_hearings.findFirst({
+      where: { id, tenant_id: tenantId },
+    });
+    if (!hearing) throw new NotFoundException('Hearing not found');
     return this.prisma.disciplinary_hearings.update({
       where: { id },
       data: { ...data, updated_at: new Date() },
@@ -219,13 +231,19 @@ export class DisciplinaryService {
         behavior_incidents: true,
       },
       orderBy: { start_date: 'desc' },
+      take: 100,
     });
   }
 
   async updateSanction(
     id: string,
+    tenantId: string,
     data: Prisma.disciplinary_sanctionsUncheckedUpdateInput,
   ) {
+    const sanction = await this.prisma.disciplinary_sanctions.findFirst({
+      where: { id, tenant_id: tenantId },
+    });
+    if (!sanction) throw new NotFoundException('Sanction not found');
     return this.prisma.disciplinary_sanctions.update({
       where: { id },
       data: { ...data, updated_at: new Date() },
@@ -281,13 +299,19 @@ export class DisciplinaryService {
       where,
       include: { students: true },
       orderBy: { session_date: 'desc' },
+      take: 100,
     });
   }
 
   async updateCounselingSession(
     id: string,
+    tenantId: string,
     data: Prisma.counseling_sessionsUncheckedUpdateInput,
   ) {
+    const session = await this.prisma.counseling_sessions.findFirst({
+      where: { id, tenant_id: tenantId },
+    });
+    if (!session) throw new NotFoundException('Counseling session not found');
     return this.prisma.counseling_sessions.update({
       where: { id },
       data: { ...data, updated_at: new Date() },

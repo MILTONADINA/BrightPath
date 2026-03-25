@@ -1,4 +1,5 @@
 import { useState } from "react";
+import Box from "@mui/material/Box";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import CloseIcon from "@mui/icons-material/Close";
 import MailIcon from "@mui/icons-material/Mail";
@@ -160,10 +161,10 @@ const AssignPrincipals = () => {
       accessorKey: "name",
       header: "School Name",
       cell: ({ row }: { row: { original: SchoolWithPrincipal } }) => (
-        <div className="flex items-center gap-2">
-          <SchoolIcon className="h-4 w-4 text-muted-foreground" />
-          <span className="font-medium">{row.original.name}</span>
-        </div>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+          <SchoolIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
+          <Box component="span" sx={{ fontWeight: 500 }}>{row.original.name}</Box>
+        </Box>
       ),
     },
     {
@@ -171,12 +172,12 @@ const AssignPrincipals = () => {
       header: "Principal",
       cell: ({ row }: { row: { original: SchoolWithPrincipal } }) =>
         row.original.principal_name ? (
-          <div>
-            <p className="font-medium">{row.original.principal_name}</p>
+          <Box>
+            <Box component="p" sx={{ fontWeight: 500 }}>{row.original.principal_name}</Box>
             {row.original.principal_email && (
-              <p className="text-xs text-muted-foreground">{row.original.principal_email}</p>
+              <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>{row.original.principal_email}</Box>
             )}
-          </div>
+          </Box>
         ) : (
           <Badge variant="outline">No Principal Assigned</Badge>
         ),
@@ -192,12 +193,12 @@ const AssignPrincipals = () => {
         >
           {row.original.principal_id ? (
             <>
-              <PersonAddIcon className="h-4 w-4 mr-2" />
+              <PersonAddIcon sx={{ height: 16, width: 16, mr: 1 }} />
               Change Principal
             </>
           ) : (
             <>
-              <PersonAddIcon className="h-4 w-4 mr-2" />
+              <PersonAddIcon sx={{ height: 16, width: 16, mr: 1 }} />
               Assign Principal
             </>
           )}
@@ -208,29 +209,29 @@ const AssignPrincipals = () => {
 
   if (schoolsLoading || usersLoading) {
     return (
-      <div className="flex items-center justify-center min-h-screen">
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100vh' }}>
         <LoadingSpinner />
-      </div>
+      </Box>
     );
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold">Assign Principals</h1>
-          <p className="text-muted-foreground">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+        <Box>
+          <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Assign Principals</Box>
+          <Box component="p" sx={{ color: 'text.secondary' }}>
             Assign or replace principals for schools in your network
-          </p>
-        </div>
-      </div>
+          </Box>
+        </Box>
+      </Box>
 
       {/* Schools Table */}
       {schoolsList && schoolsList.length > 0 ? (
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <PeopleIcon className="h-5 w-5" />
+            <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <PeopleIcon sx={{ height: 20, width: 20 }} />
               School Leadership
             </CardTitle>
             <CardDescription>Manage principal assignments across your network</CardDescription>
@@ -245,8 +246,8 @@ const AssignPrincipals = () => {
         </Card>
       ) : (
         <Card>
-          <CardContent className="py-12 text-center text-muted-foreground">
-            <SchoolIcon className="h-12 w-12 mx-auto mb-4 opacity-50" />
+          <CardContent sx={{ py: 6, textAlign: 'center', color: 'text.secondary' }}>
+            <SchoolIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.5 }} />
             <p>No schools in your network</p>
           </CardContent>
         </Card>
@@ -254,7 +255,7 @@ const AssignPrincipals = () => {
 
       {/* Assign Principal Dialog */}
       <Dialog open={isAssignDialogOpen} onOpenChange={setIsAssignDialogOpen}>
-        <DialogContent className="max-w-2xl">
+        <DialogContent sx={{ maxWidth: '48rem' }}>
           <DialogHeader>
             <DialogTitle>
               {selectedSchool?.principal_id ? "Change Principal" : "Assign Principal"}
@@ -266,21 +267,21 @@ const AssignPrincipals = () => {
             </DialogDescription>
           </DialogHeader>
 
-          <div className="space-y-6">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
             {/* Current Principal Info */}
             {selectedSchool?.principal_id && (
-              <div className="p-4 bg-muted rounded-lg">
-                <p className="text-sm font-medium mb-2">Current Principal:</p>
-                <p className="text-sm">{selectedSchool.principal_name}</p>
+              <Box sx={{ p: 2, bgcolor: 'action.hover', borderRadius: 1 }}>
+                <Box component="p" sx={{ fontSize: '0.875rem', fontWeight: 500, mb: 1 }}>Current Principal:</Box>
+                <Box component="p" sx={{ fontSize: '0.875rem' }}>{selectedSchool.principal_name}</Box>
                 {selectedSchool.principal_email && (
-                  <p className="text-xs text-muted-foreground">{selectedSchool.principal_email}</p>
+                  <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>{selectedSchool.principal_email}</Box>
                 )}
-              </div>
+              </Box>
             )}
 
             {/* Assign Existing User */}
-            <div className="space-y-4">
-              <div>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+              <Box>
                 <Label>Select Existing Staff Member</Label>
                 <Select value={selectedUserId} onValueChange={setSelectedUserId}>
                   <SelectTrigger>
@@ -289,45 +290,45 @@ const AssignPrincipals = () => {
                   <SelectContent>
                     {availableUsers?.map((user) => (
                       <SelectItem key={user.id} value={user.id}>
-                        <div className="flex flex-col">
-                          <span>{user.full_name}</span>
-                          <span className="text-xs text-muted-foreground">{user.email}</span>
-                        </div>
+                        <Box sx={{ display: 'flex', flexDirection: 'column' }}>
+                          <Box component="span">{user.full_name}</Box>
+                          <Box component="span" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>{user.email}</Box>
+                        </Box>
                       </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
-              </div>
+              </Box>
 
               {selectedUserId && (
                 <Button
                   onClick={handleAssignPrincipal}
                   disabled={assignPrincipalMutation.isPending}
-                  className="w-full"
+                  sx={{ width: '100%' }}
                 >
                   {assignPrincipalMutation.isPending ? "Assigning..." : "Assign Principal"}
                 </Button>
               )}
-            </div>
+            </Box>
 
-            <div className="relative">
-              <div className="absolute inset-0 flex items-center">
-                <span className="w-full border-t" />
-              </div>
-              <div className="relative flex justify-center text-xs uppercase">
-                <span className="bg-background px-2 text-muted-foreground">Or</span>
-              </div>
-            </div>
+            <Box sx={{ position: 'relative' }}>
+              <Box sx={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center' }}>
+                <Box component="span" sx={{ width: '100%', borderTop: 1, borderColor: 'divider' }} />
+              </Box>
+              <Box sx={{ position: 'relative', display: 'flex', justifyContent: 'center', fontSize: '0.75rem', textTransform: 'uppercase' }}>
+                <Box component="span" sx={{ bgcolor: 'background.paper', px: 1, color: 'text.secondary' }}>Or</Box>
+              </Box>
+            </Box>
 
             {/* Invite New Principal */}
-            <div className="space-y-4">
-              <div>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+              <Box>
                 <Label>Invite New Principal</Label>
-                <p className="text-xs text-muted-foreground mb-4">
+                <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mb: 2 }}>
                   Send an invitation to a new user to become principal
-                </p>
-              </div>
-              <div>
+                </Box>
+              </Box>
+              <Box>
                 <Label htmlFor="invite-name">Full Name *</Label>
                 <Input
                   id="invite-name"
@@ -335,8 +336,8 @@ const AssignPrincipals = () => {
                   onChange={(e) => setInviteName(e.target.value)}
                   placeholder="John Doe"
                 />
-              </div>
-              <div>
+              </Box>
+              <Box>
                 <Label htmlFor="invite-email">Email Address *</Label>
                 <Input
                   id="invite-email"
@@ -345,17 +346,17 @@ const AssignPrincipals = () => {
                   onChange={(e) => setInviteEmail(e.target.value)}
                   placeholder="principal@school.edu"
                 />
-              </div>
+              </Box>
               <Button
                 variant="outline"
                 onClick={handleInvitePrincipal}
                 disabled={!inviteEmail || !inviteName || invitePrincipalMutation.isPending}
-                className="w-full"
+                sx={{ width: '100%' }}
               >
                 {invitePrincipalMutation.isPending ? "Sending..." : "Send Invitation"}
               </Button>
-            </div>
-          </div>
+            </Box>
+          </Box>
 
           <DialogFooter>
             <Button variant="outline" onClick={() => setIsAssignDialogOpen(false)}>
@@ -364,7 +365,7 @@ const AssignPrincipals = () => {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </Box>
   );
 };
 

@@ -48,6 +48,7 @@ import {
 } from "@/hooks/useTvet";
 import { format } from "date-fns";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 const resultOptions = [
   { value: "competent", label: "Competent (C)" },
@@ -106,9 +107,9 @@ export default function CompetencyAssessments() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center min-h-[400px]">
-        <CircularProgress className="h-8 w-8 animate-spin text-primary" />
-      </div>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}>
+        <CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} />
+      </Box>
     );
   }
 
@@ -124,60 +125,60 @@ export default function CompetencyAssessments() {
     );
   }
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader
         title="Competency Assessments"
         description="Record and track student competency assessments"
       />
 
       {/* Actions Bar */}
-      <div className="flex items-center justify-between gap-4">
-        <div className="relative flex-1 max-w-sm">
-          <SearchIcon className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2 }}>
+        <Box sx={{ position: 'relative', flex: 1, maxWidth: '24rem' }}>
+          <SearchIcon className="top-1/2 -translate-y-1/2" sx={{ position: 'absolute', left: 12, height: 16, width: 16, color: 'text.secondary' }} />
           <Input
             placeholder="Search by student or unit..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="pl-9"
+            sx={{ pl: 4.5 }}
           />
-        </div>
+        </Box>
         <Button onClick={() => setIsCreateDialogOpen(true)}>
-          <AddIcon className="mr-2 h-4 w-4" />
+          <AddIcon sx={{ mr: 1, height: 16, width: 16 }} />
           Record Assessment
         </Button>
-      </div>
+      </Box>
 
       {/* Summary Cards */}
-      <div className="grid gap-4 md:grid-cols-3">
+      <Box sx={{ gridTemplateColumns: { md: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium">Total Assessments</CardTitle>
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Assessments</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{assessments?.length || 0}</div>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{assessments?.length || 0}</Box>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-green-600">Competent</CardTitle>
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'success.main' }}>Competent</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-green-600">
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>
               {assessments?.filter((a) => a.overall_result === "competent").length || 0}
-            </div>
+            </Box>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-orange-600">Not Yet Competent</CardTitle>
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'warning.main' }}>Not Yet Competent</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-orange-600">
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'orange.600' }}>
               {assessments?.filter((a) => a.overall_result === "not_yet_competent").length || 0}
-            </div>
+            </Box>
           </CardContent>
         </Card>
-      </div>
+      </Box>
 
       {/* Assessments Table */}
       <Card>
@@ -191,34 +192,34 @@ export default function CompetencyAssessments() {
                 <TableRow>
                   <TableHead>Student</TableHead>
                   <TableHead>Competency Unit</TableHead>
-                  <TableHead className="text-center">Theory</TableHead>
-                  <TableHead className="text-center">Practical</TableHead>
-                  <TableHead className="text-center">Overall</TableHead>
+                  <TableHead sx={{ textAlign: 'center' }}>Theory</TableHead>
+                  <TableHead sx={{ textAlign: 'center' }}>Practical</TableHead>
+                  <TableHead sx={{ textAlign: 'center' }}>Overall</TableHead>
                   <TableHead>Date</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {filteredAssessments.map((assessment) => (
                   <TableRow key={assessment.id}>
-                    <TableCell className="font-medium">
+                    <TableCell sx={{ fontWeight: 500 }}>
                       {assessment.students?.first_name} {assessment.students?.last_name}
                     </TableCell>
                     <TableCell>{assessment.competency_units?.title || "Unknown"}</TableCell>
-                    <TableCell className="text-center">
+                    <TableCell sx={{ textAlign: 'center' }}>
                       {assessment.theory_result === "competent" ? (
-                        <CheckCircleIcon className="h-5 w-5 text-green-500 mx-auto" />
+                        <CheckCircleIcon sx={{ height: 20, width: 20, color: 'success.main', mx: 'auto' }} />
                       ) : (
-                        <CancelIcon className="h-5 w-5 text-orange-500 mx-auto" />
+                        <CancelIcon sx={{ height: 20, width: 20, color: 'warning.main', mx: 'auto' }} />
                       )}
                     </TableCell>
-                    <TableCell className="text-center">
+                    <TableCell sx={{ textAlign: 'center' }}>
                       {assessment.practical_result === "competent" ? (
-                        <CheckCircleIcon className="h-5 w-5 text-green-500 mx-auto" />
+                        <CheckCircleIcon sx={{ height: 20, width: 20, color: 'success.main', mx: 'auto' }} />
                       ) : (
-                        <CancelIcon className="h-5 w-5 text-orange-500 mx-auto" />
+                        <CancelIcon sx={{ height: 20, width: 20, color: 'warning.main', mx: 'auto' }} />
                       )}
                     </TableCell>
-                    <TableCell className="text-center">
+                    <TableCell sx={{ textAlign: 'center' }}>
                       <Badge
                         variant={
                           assessment.overall_result === "competent" ? "default" : "secondary"
@@ -250,15 +251,15 @@ export default function CompetencyAssessments() {
 
       {/* Create Dialog */}
       <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
-        <DialogContent className="sm:max-w-[500px]">
+        <DialogContent sx={{ maxWidth: { sm: '500px' } }}>
           <DialogHeader>
             <DialogTitle>Record Competency Assessment</DialogTitle>
             <DialogDescription>
               Assess student competency for a specific unit
             </DialogDescription>
           </DialogHeader>
-          <div className="grid gap-4 py-4">
-            <div className="space-y-2">
+          <Box sx={{ display: 'grid', gap: 2, py: 2 }}>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="student">Student *</Label>
               <Input
                 id="student"
@@ -266,8 +267,8 @@ export default function CompetencyAssessments() {
                 value={formData.student_id}
                 onChange={(e) => setFormData({ ...formData, student_id: e.target.value })}
               />
-            </div>
-            <div className="space-y-2">
+            </Box>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="unit">Competency Unit *</Label>
               <Select
                 value={formData.competency_unit_id}
@@ -286,9 +287,9 @@ export default function CompetencyAssessments() {
                   ))}
                 </SelectContent>
               </Select>
-            </div>
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
+            </Box>
+            <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="theory">Theory Result</Label>
                 <Select
                   value={formData.theory_result}
@@ -307,8 +308,8 @@ export default function CompetencyAssessments() {
                     ))}
                   </SelectContent>
                 </Select>
-              </div>
-              <div className="space-y-2">
+              </Box>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label htmlFor="practical">Practical Result</Label>
                 <Select
                   value={formData.practical_result}
@@ -327,9 +328,9 @@ export default function CompetencyAssessments() {
                     ))}
                   </SelectContent>
                 </Select>
-              </div>
-            </div>
-            <div className="space-y-2">
+              </Box>
+            </Box>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="remarks">Remarks</Label>
               <Textarea
                 id="remarks"
@@ -337,8 +338,8 @@ export default function CompetencyAssessments() {
                 value={formData.remarks}
                 onChange={(e) => setFormData({ ...formData, remarks: e.target.value })}
               />
-            </div>
-          </div>
+            </Box>
+          </Box>
           <DialogFooter>
             <Button variant="outline" onClick={() => setIsCreateDialogOpen(false)}>
               Cancel
@@ -349,6 +350,6 @@ export default function CompetencyAssessments() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </Box>
   );
 }

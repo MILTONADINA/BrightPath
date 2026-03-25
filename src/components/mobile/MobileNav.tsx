@@ -9,6 +9,7 @@ import PeopleIcon from "@mui/icons-material/People";
 import { Link, useLocation } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
+import { Box } from "@mui/material";
 
 const mobileNavItems = [
   { title: "Dashboard", url: "/dashboard", icon: HomeIcon },
@@ -23,8 +24,8 @@ export function MobileNav() {
   const location = useLocation();
 
   return (
-    <div className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-background border-t">
-      <div className="flex items-center justify-around h-16">
+    <Box sx={{ display: { md: 'none' }, position: 'fixed', bottom: 0, left: 0, right: 0, zIndex: 50, bgcolor: 'background.default', borderTop: 1, borderColor: 'divider' }}>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-around', height: 64 }}>
         {mobileNavItems.slice(0, 4).map((item) => {
           const Icon = item.icon;
           const isActive = location.pathname === item.url;
@@ -32,32 +33,30 @@ export function MobileNav() {
             <Link
               key={item.url}
               to={item.url}
-              className={`flex flex-col items-center gap-1 p-2 transition-all duration-200 hover-scale ${
-                isActive ? "text-primary" : "text-muted-foreground hover:text-foreground"
-              }`}
+              style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, padding: 8, transition: 'all 200ms', textDecoration: 'none', color: isActive ? 'var(--primary)' : 'var(--muted-foreground)' }}
             >
-              <Icon className="h-5 w-5 icon-pulse" />
-              <span className="text-xs">{item.title}</span>
+              <Icon sx={{ height: 20, width: 20 }} />
+              <Box component="span" sx={{ fontSize: '0.75rem' }}>{item.title}</Box>
             </Link>
           );
         })}
 
         <Sheet open={open} onOpenChange={setOpen}>
           <SheetTrigger asChild>
-            <Button variant="ghost" size="icon" className="flex flex-col items-center gap-1 p-2" aria-label="Open menu">
-              <MenuIcon className="h-5 w-5" aria-hidden="true" />
-              <span className="text-xs">More</span>
+            <Button variant="ghost" size="icon" sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 0.5, p: 1 }} aria-label="Open menu">
+              <MenuIcon sx={{ height: 20, width: 20 }} aria-hidden="true" />
+              <Box component="span" sx={{ fontSize: '0.75rem' }}>More</Box>
             </Button>
           </SheetTrigger>
-          <SheetContent side="bottom" className="h-[80vh]">
-            <div className="space-y-4 py-4">
-              <div className="flex items-center justify-between px-4">
-                <h2 className="text-lg font-semibold">Menu</h2>
+          <SheetContent side="bottom" sx={{ height: '80vh' }}>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, py: 2 }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', px: 2 }}>
+                <Box component="h2" sx={{ fontSize: '1.125rem', fontWeight: 600 }}>Menu</Box>
                 <Button variant="ghost" size="icon" onClick={() => setOpen(false)} aria-label="Close menu">
-                  <CloseIcon className="h-5 w-5" aria-hidden="true" />
+                  <CloseIcon sx={{ height: 20, width: 20 }} aria-hidden="true" />
                 </Button>
-              </div>
-              <div className="grid gap-2 px-4">
+              </Box>
+              <Box sx={{ display: 'grid', gap: 1, px: 2 }}>
                 {mobileNavItems.map((item) => {
                   const Icon = item.icon;
                   const isActive = location.pathname === item.url;
@@ -66,22 +65,24 @@ export function MobileNav() {
                       key={item.url}
                       to={item.url}
                       onClick={() => setOpen(false)}
-                      className={`flex items-center gap-3 p-3 rounded-lg transition-all duration-300 ${
-                        isActive
-                          ? "bg-primary text-primary-foreground shadow-md"
-                          : "hover:bg-muted hover:shadow-md hover:-translate-y-0.5"
-                      }`}
+                      style={{
+                        display: 'flex', alignItems: 'center', gap: 12, padding: 12,
+                        borderRadius: 8, transition: 'all 300ms', textDecoration: 'none',
+                        backgroundColor: isActive ? 'var(--primary)' : undefined,
+                        color: isActive ? 'var(--primary-foreground)' : undefined,
+                        boxShadow: isActive ? '0 4px 6px -1px rgb(0 0 0 / 0.1)' : undefined,
+                      }}
                     >
-                      <Icon className="h-5 w-5 icon-pulse" />
-                      <span className="font-medium">{item.title}</span>
+                      <Icon sx={{ height: 20, width: 20 }} />
+                      <Box component="span" sx={{ fontWeight: 500 }}>{item.title}</Box>
                     </Link>
                   );
                 })}
-              </div>
-            </div>
+              </Box>
+            </Box>
           </SheetContent>
         </Sheet>
-      </div>
-    </div>
+      </Box>
+    </Box>
   );
 }

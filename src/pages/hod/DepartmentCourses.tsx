@@ -14,6 +14,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { fetchDepartmentCoursesDetailed, fetchDepartmentStaffAssignments } from "@/lib/api/hod";
 import { useHODDepartment } from "@/hooks/useHODDepartment";
 import { toast } from "sonner";
+import Box from "@mui/material/Box";
 
 const DepartmentCourses = () => {
   const { profile } = useAuth();
@@ -42,101 +43,101 @@ const DepartmentCourses = () => {
 
   if (deptLoading) {
     return (
-      <div className="space-y-6">
-        <Skeleton className="h-8 w-64" />
-        <Skeleton className="h-32 w-full" />
-      </div>
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+        <Skeleton sx={{ height: 32, width: 256 }} />
+        <Skeleton sx={{ height: 128, width: '100%' }} />
+      </Box>
     );
   }
 
   if (!department) {
     return (
-      <div className="space-y-6">
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
         <div>
-          <h1 className="text-3xl font-bold">Department Courses & Staff</h1>
-          <p className="text-muted-foreground">
+          <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Department Courses & Staff</Box>
+          <Box component="p" sx={{ color: 'text.secondary' }}>
             Manage course assignments and department resources
-          </p>
+          </Box>
         </div>
         <Alert>
-          <ErrorIcon className="h-4 w-4" />
+          <ErrorIcon sx={{ height: 16, width: 16 }} />
           <AlertDescription>
             No department assigned. Please contact the administrator to assign you to a department.
           </AlertDescription>
         </Alert>
-      </div>
+      </Box>
     );
   }
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <div>
-        <h1 className="text-3xl font-bold">Department Courses & Staff</h1>
-        <p className="text-muted-foreground">
+        <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Department Courses & Staff</Box>
+        <Box component="p" sx={{ color: 'text.secondary' }}>
           {department.name} - Manage course assignments and resources
-        </p>
+        </Box>
       </div>
 
       {/* Summary Cards */}
-      <div className="grid gap-4 md:grid-cols-3">
+      <Box sx={{ gridTemplateColumns: { md: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Department</CardTitle>
-            <MenuBookIcon className="h-4 w-4 text-muted-foreground" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Department</CardTitle>
+            <MenuBookIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{department.name}</div>
-            <p className="text-xs text-muted-foreground">
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{department.name}</Box>
+            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
               {department.description || "No description"}
-            </p>
+            </Box>
           </CardContent>
         </Card>
 
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Courses</CardTitle>
-            <MenuBookIcon className="h-4 w-4 text-muted-foreground" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Courses</CardTitle>
+            <MenuBookIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{courses?.length || 0}</div>
-            <p className="text-xs text-muted-foreground">
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{courses?.length || 0}</Box>
+            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
               Active department courses
-            </p>
+            </Box>
           </CardContent>
         </Card>
 
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2"> <CardTitle className="text-sm font-medium">Staff Members</CardTitle>
-            <PeopleIcon className="h-4 w-4 text-muted-foreground" />
+          <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}> <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Staff Members</CardTitle>
+            <PeopleIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{staff?.length || 0}</div>
-            <p className="text-xs text-muted-foreground">
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{staff?.length || 0}</Box>
+            <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
               Teaching department courses
-            </p>
+            </Box>
           </CardContent>
         </Card>
-      </div>
+      </Box>
 
       {/* Courses Table */}
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <MenuBookIcon className="h-5 w-5" />
+          <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <MenuBookIcon sx={{ height: 20, width: 20 }} />
             Department Courses
           </CardTitle>
           <CardDescription>All courses in {department.name}</CardDescription>
         </CardHeader>
         <CardContent>
           {coursesLoading ? (
-            <div className="space-y-2">
-              <Skeleton className="h-12 w-full" />
-              <Skeleton className="h-12 w-full" />
-              <Skeleton className="h-12 w-full" />
-            </div>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+              <Skeleton sx={{ height: 48, width: '100%' }} />
+              <Skeleton sx={{ height: 48, width: '100%' }} />
+              <Skeleton sx={{ height: 48, width: '100%' }} />
+            </Box>
           ) : !courses || courses.length === 0 ? (
             <Alert>
-              <ErrorIcon className="h-4 w-4" />
+              <ErrorIcon sx={{ height: 16, width: 16 }} />
               <AlertDescription>
                 No courses found for this department.
               </AlertDescription>
@@ -155,16 +156,16 @@ const DepartmentCourses = () => {
               <TableBody>
                 {courses.map((course) => (
                   <TableRow key={course.id}>
-                    <TableCell className="font-mono font-medium">{course.code}</TableCell>
+                    <TableCell sx={{ fontFamily: 'monospace', fontWeight: 500 }}>{course.code}</TableCell>
                     <TableCell>
-                      <div className="space-y-1">
-                        <div className="font-medium">{course.name}</div>
+                      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
+                        <Box sx={{ fontWeight: 500 }}>{course.name}</Box>
                         {course.description && (
-                          <div className="text-xs text-muted-foreground">
+                          <Box sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                             {course.description}
-                          </div>
+                          </Box>
                         )}
-                      </div>
+                      </Box>
                     </TableCell>
                     <TableCell>{course.level || "—"}</TableCell>
                     <TableCell>{course.credits || "—"}</TableCell>
@@ -184,21 +185,21 @@ const DepartmentCourses = () => {
       {/* Staff Assignments */}
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <PeopleIcon className="h-5 w-5" />
+          <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <PeopleIcon sx={{ height: 20, width: 20 }} />
             Staff Assignments
           </CardTitle>
           <CardDescription>Teachers assigned to department courses</CardDescription>
         </CardHeader>
         <CardContent>
           {staffLoading ? (
-            <div className="space-y-2">
-              <Skeleton className="h-12 w-full" />
-              <Skeleton className="h-12 w-full" />
-            </div>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+              <Skeleton sx={{ height: 48, width: '100%' }} />
+              <Skeleton sx={{ height: 48, width: '100%' }} />
+            </Box>
           ) : !staff || staff.length === 0 ? (
             <Alert>
-              <ErrorIcon className="h-4 w-4" />
+              <ErrorIcon sx={{ height: 16, width: 16 }} />
               <AlertDescription>
                 No staff assignments found. Staff will appear here once they are assigned courses in the timetable.
               </AlertDescription>
@@ -210,36 +211,36 @@ const DepartmentCourses = () => {
                   <TableHead>Teacher</TableHead>
                   <TableHead>Email</TableHead>
                   <TableHead>Assigned Courses</TableHead>
-                  <TableHead className="text-right">Course Count</TableHead>
+                  <TableHead sx={{ textAlign: 'right' }}>Course Count</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {staff.map((teacher: { id: string; name: string; email: string; courses: Set<string> }) => (
                   <TableRow key={teacher.id}>
                     <TableCell>
-                      <div className="flex items-center gap-2">
-                        <div className="h-8 w-8 rounded-full bg-primary/10 flex items-center justify-center">
-                          <PersonIcon className="h-4 w-4" />
-                        </div>
-                        <div className="font-medium">{teacher.name}</div>
-                      </div>
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                        <Box sx={{ height: '32px', width: '32px', borderRadius: '9999px', display: 'flex', alignItems: 'center', justifyContent: 'center', bgcolor: 'primary.light', opacity: 0.1 }}>
+                          <PersonIcon sx={{ height: 16, width: 16 }} />
+                        </Box>
+                        <Box sx={{ fontWeight: 500 }}>{teacher.name}</Box>
+                      </Box>
                     </TableCell>
-                    <TableCell className="text-muted-foreground">{teacher.email}</TableCell>
+                    <TableCell sx={{ color: 'text.secondary' }}>{teacher.email}</TableCell>
                     <TableCell>
-                      <div className="flex flex-wrap gap-1">
+                      <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
                         {teacher.courses.slice(0, 3).map((course: string, idx: number) => (
-                          <Badge key={idx} variant="outline" className="text-xs">
+                          <Badge key={idx} variant="outline" sx={{ fontSize: '0.75rem' }}>
                             {course}
                           </Badge>
                         ))}
                         {teacher.courses.length > 3 && (
-                          <Badge variant="secondary" className="text-xs">
+                          <Badge variant="secondary" sx={{ fontSize: '0.75rem' }}>
                             +{teacher.courses.length - 3} more
                           </Badge>
                         )}
-                      </div>
+                      </Box>
                     </TableCell>
-                    <TableCell className="text-right font-medium">
+                    <TableCell sx={{ textAlign: 'right', fontWeight: 500 }}>
                       {teacher.courses.length}
                     </TableCell>
                   </TableRow>
@@ -249,7 +250,7 @@ const DepartmentCourses = () => {
           )}
         </CardContent>
       </Card>
-    </div>
+    </Box>
   );
 };
 

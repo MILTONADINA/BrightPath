@@ -27,6 +27,7 @@ import {
   useSavePlatformSettingsArrayItem,
 } from "@/hooks/usePlatformSettings";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 interface Partner {
   id: string;
@@ -131,9 +132,9 @@ export default function ReferralProgramManager() {
   if (isLoading) {
     return (
       <DashboardLayout>
-        <div className="flex items-center justify-center min-h-[400px]">
-          <CircularProgress className="h-8 w-8 animate-spin" />
-        </div>
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}>
+          <CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite' }} />
+        </Box>
       </DashboardLayout>
     );
   }
@@ -151,63 +152,63 @@ export default function ReferralProgramManager() {
   }
   return (
     <DashboardLayout>
-      <div className="space-y-6">
-        <div className="flex items-center justify-between">
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <div>
-            <h1 className="text-3xl font-bold">Referral Program</h1>
-            <p className="text-muted-foreground">
+            <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Referral Program</Box>
+            <Box component="p" sx={{ color: 'text.secondary' }}>
               Manage partners, referrals, and commissions
-            </p>
+            </Box>
           </div>
           <Button onClick={() => setAddDialogOpen(true)}>
-            <AddIcon className="h-4 w-4 mr-2" />
+            <AddIcon sx={{ height: 16, width: 16, mr: 1 }} />
             Add Partner
           </Button>
-        </div>
+        </Box>
 
         {/* Stats */}
-        <div className="grid gap-4 md:grid-cols-4">
+        <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Partners</CardTitle>
-              <PeopleIcon className="h-4 w-4 text-muted-foreground" />
+            <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+              <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Partners</CardTitle>
+              <PeopleIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{data?.activePartners}/{data?.totalPartners}</div>
-              <p className="text-xs text-muted-foreground">Active</p>
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{data?.activePartners}/{data?.totalPartners}</Box>
+              <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Active</Box>
             </CardContent>
           </Card>
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Referrals</CardTitle>
-              <ShareIcon className="h-4 w-4 text-muted-foreground" />
+            <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+              <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Referrals</CardTitle>
+              <ShareIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{data?.totalReferrals}</div>
-              <p className="text-xs text-muted-foreground">{data?.pendingReferrals} pending</p>
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{data?.totalReferrals}</Box>
+              <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>{data?.pendingReferrals} pending</Box>
             </CardContent>
           </Card>
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Total Paid</CardTitle>
-              <AttachMoneyIcon className="h-4 w-4 text-green-600" />
+            <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+              <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Paid</CardTitle>
+              <AttachMoneyIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">KES {data?.totalCommissions.toLocaleString()}</div>
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>KES {data?.totalCommissions.toLocaleString()}</Box>
             </CardContent>
           </Card>
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Pending Payouts</CardTitle>
-              <AttachMoneyIcon className="h-4 w-4 text-yellow-600" />
+            <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+              <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Pending Payouts</CardTitle>
+              <AttachMoneyIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold text-yellow-600">KES {data?.pendingPayouts.toLocaleString()}</div>
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'yellow.600' }}>KES {data?.pendingPayouts.toLocaleString()}</Box>
             </CardContent>
           </Card>
-        </div>
+        </Box>
 
-        <Tabs defaultValue="partners" className="space-y-4">
+        <Tabs defaultValue="partners" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           <TabsList>
             <TabsTrigger value="partners">Partners</TabsTrigger>
             <TabsTrigger value="referrals">Referrals</TabsTrigger>
@@ -229,7 +230,7 @@ export default function ReferralProgramManager() {
                       <TableHead>Conversions</TableHead>
                       <TableHead>Total Earned</TableHead>
                       <TableHead>Pending</TableHead>
-                      <TableHead className="text-right">Actions</TableHead>
+                      <TableHead sx={{ textAlign: 'right' }}>Actions</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -237,18 +238,18 @@ export default function ReferralProgramManager() {
                       <TableRow key={partner.id}>
                         <TableCell>
                           <div>
-                            <div className="font-medium">{partner.name}</div>
-                            <div className="text-xs text-muted-foreground">{partner.email}</div>
+                            <Box sx={{ fontWeight: 500 }}>{partner.name}</Box>
+                            <Box sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>{partner.email}</Box>
                           </div>
                         </TableCell>
                         <TableCell>
-                          <Badge variant="outline" className="font-mono">{partner.referral_code}</Badge>
+                          <Badge variant="outline" sx={{ fontFamily: 'monospace' }}>{partner.referral_code}</Badge>
                         </TableCell>
                         <TableCell>{partner.commission_rate}%</TableCell>
                         <TableCell>
                           {partner.successful_conversions}/{partner.total_referrals}
                         </TableCell>
-                        <TableCell className="font-medium">
+                        <TableCell sx={{ fontWeight: 500 }}>
                           KES {partner.total_earned.toLocaleString()}
                         </TableCell>
                         <TableCell>
@@ -256,14 +257,14 @@ export default function ReferralProgramManager() {
                             KES {partner.pending_payout.toLocaleString()}
                           </span>
                         </TableCell>
-                        <TableCell className="text-right">
+                        <TableCell sx={{ textAlign: 'right' }}>
                           <Button
                             variant="outline"
                             size="sm"
                             onClick={() => handlePayout(partner.id)}
                             disabled={partner.pending_payout === 0}
                           >
-                            <CheckCircleIcon className="h-4 w-4 mr-1" />
+                            <CheckCircleIcon sx={{ height: 16, width: 16, mr: 0.5 }} />
                             Payout
                           </Button>
                         </TableCell>
@@ -295,7 +296,7 @@ export default function ReferralProgramManager() {
                   <TableBody>
                     {referralsList.map((referral) => (
                       <TableRow key={referral.id}>
-                        <TableCell className="font-medium">{referral.tenant_name}</TableCell>
+                        <TableCell sx={{ fontWeight: 500 }}>{referral.tenant_name}</TableCell>
                         <TableCell>{referral.partner_name}</TableCell>
                         <TableCell>
                           <Badge
@@ -308,7 +309,7 @@ export default function ReferralProgramManager() {
                           </Badge>
                         </TableCell>
                         <TableCell>KES {referral.commission_amount.toLocaleString()}</TableCell>
-                        <TableCell className="text-sm text-muted-foreground">
+                        <TableCell sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                           {formatDistanceToNow(new Date(referral.created_at), { addSuffix: true })}
                         </TableCell>
                       </TableRow>
@@ -326,16 +327,16 @@ export default function ReferralProgramManager() {
             <DialogHeader>
               <DialogTitle>Add Referral Partner</DialogTitle>
             </DialogHeader>
-            <div className="space-y-4">
-              <div className="space-y-2">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label>Name</Label>
                 <Input
                   value={newPartner.name}
                   onChange={(e) => setNewPartner({ ...newPartner, name: e.target.value })}
                   placeholder="Partner name"
                 />
-              </div>
-              <div className="space-y-2">
+              </Box>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label>Email</Label>
                 <Input
                   type="email"
@@ -343,16 +344,16 @@ export default function ReferralProgramManager() {
                   onChange={(e) => setNewPartner({ ...newPartner, email: e.target.value })}
                   placeholder="partner@example.com"
                 />
-              </div>
-              <div className="space-y-2">
+              </Box>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Label>Commission Rate (%)</Label>
                 <Input
                   type="number"
                   value={newPartner.commission_rate}
                   onChange={(e) => setNewPartner({ ...newPartner, commission_rate: parseInt(e.target.value) || 0 })}
                 />
-              </div>
-            </div>
+              </Box>
+            </Box>
             <DialogFooter>
               <Button variant="outline" onClick={() => setAddDialogOpen(false)}>Cancel</Button>
               <Button onClick={() => addPartnerMutation.mutate()} disabled={addPartnerMutation.isPending}>
@@ -361,7 +362,7 @@ export default function ReferralProgramManager() {
             </DialogFooter>
           </DialogContent>
         </Dialog>
-      </div>
+      </Box>
     </DashboardLayout>
   );
 }

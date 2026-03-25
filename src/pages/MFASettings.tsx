@@ -6,6 +6,7 @@
 import { MFASetup } from "@/components/mfa/MFASetup";
 import { useAuth } from "@/contexts/AuthContext";
 import { Navigate } from "react-router-dom";
+import Box from "@mui/material/Box";
 
 export default function MFASettings() {
   const { hasRole } = useAuth();
@@ -16,15 +17,15 @@ export default function MFASettings() {
   }
 
   return (
-    <div className="container mx-auto px-6 sm:px-4 py-10 sm:py-8 max-w-4xl">
-      <div className="mb-8 sm:mb-6">
-        <h1 className="text-5xl sm:text-3xl font-bold">Security Settings</h1>
-        <p className="text-xl sm:text-base text-muted-foreground mt-3 sm:mt-2">
+    <Box sx={{ px: { sm: 2 }, py: { sm: 4 } ,  maxWidth: '56rem', mx: 'auto', px: 3, py: 5 }}>
+      <Box sx={{ mb: { sm: 3 } ,  mb: 4 }}>
+        <Box component="h1" sx={{ fontSize: { sm: '1.875rem' }, fontWeight: 700 }}>Security Settings</Box>
+        <Box component="p" sx={{ fontSize: { sm: '1rem' }, color: 'text.secondary', mt: { sm: 1 } }}>
           Manage multi-factor authentication for your account
-        </p>
-      </div>
+        </Box>
+      </Box>
 
       <MFASetup />
-    </div>
+    </Box>
   );
 }

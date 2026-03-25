@@ -1,3 +1,4 @@
+import Box from "@mui/material/Box";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
@@ -30,7 +31,6 @@ import { useCreateStaff } from "@/hooks/queries/useStaff";
 import { createInvitation } from "@/lib/api/invitations";
 import { useToast } from "@/hooks/useToast";
 import { useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { prodConsole } from "@/lib/production-logger";
 import { USER_ROLES } from "@/lib/constants/roles";
@@ -239,34 +239,34 @@ export function AddStaffDialog({ open, onOpenChange }: AddStaffDialogProps) {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md max-h-[85vh] flex flex-col p-4">
-        <DialogHeader className="pb-2 shrink-0">
-          <DialogTitle className="text-lg">Add Staff Member</DialogTitle>
-          <DialogDescription className="text-xs">
+      <DialogContent sx={{ maxWidth: 'md', maxHeight: '85vh', display: 'flex', flexDirection: 'column', p: 2 }}>
+        <DialogHeader sx={{ pb: 1, flexShrink: 0 }}>
+          <DialogTitle sx={{ fontSize: '1.125rem' }}>Add Staff Member</DialogTitle>
+          <DialogDescription sx={{ fontSize: '0.75rem' }}>
             Create invitation with temporary credentials.
           </DialogDescription>
         </DialogHeader>
 
         <Form {...form}>
-          <form
+          <Box component="form"
             onSubmit={form.handleSubmit(onSubmit)}
-            className="flex flex-col flex-1 min-h-0"
+            sx={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 }}
           >
-            <div className="space-y-2 overflow-y-auto flex-1 pr-2 -mr-2">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, overflowY: 'auto', flex: 1, pr: 1, mr: -1 }}>
               <FormField
                 control={form.control}
                 name="full_name"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-xs">Full Name</FormLabel>
+                    <FormLabel sx={{ fontSize: '0.75rem' }}>Full Name</FormLabel>
                     <FormControl>
                       <Input
                         placeholder="John Smith"
                         {...field}
-                        className="h-8 text-sm"
+                        sx={{ height: 32, fontSize: '0.875rem' }}
                       />
                     </FormControl>
-                    <FormMessage className="text-xs" />
+                    <FormMessage sx={{ fontSize: '0.75rem' }} />
                   </FormItem>
                 )}
               />
@@ -276,16 +276,16 @@ export function AddStaffDialog({ open, onOpenChange }: AddStaffDialogProps) {
                 name="email"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-xs">Email (Optional)</FormLabel>
+                    <FormLabel sx={{ fontSize: '0.75rem' }}>Email (Optional)</FormLabel>
                     <FormControl>
                       <Input
                         type="email"
                         placeholder="john.smith@school.com"
                         {...field}
-                        className="h-8 text-sm"
+                        sx={{ height: 32, fontSize: '0.875rem' }}
                       />
                     </FormControl>
-                    <FormMessage className="text-xs" />
+                    <FormMessage sx={{ fontSize: '0.75rem' }} />
                   </FormItem>
                 )}
               />
@@ -295,15 +295,15 @@ export function AddStaffDialog({ open, onOpenChange }: AddStaffDialogProps) {
                 name="phone"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-xs">Phone (Optional)</FormLabel>
+                    <FormLabel sx={{ fontSize: '0.75rem' }}>Phone (Optional)</FormLabel>
                     <FormControl>
                       <Input
                         placeholder="+254712345678"
                         {...field}
-                        className="h-8 text-sm"
+                        sx={{ height: 32, fontSize: '0.875rem' }}
                       />
                     </FormControl>
-                    <FormMessage className="text-xs" />
+                    <FormMessage sx={{ fontSize: '0.75rem' }} />
                   </FormItem>
                 )}
               />
@@ -313,13 +313,13 @@ export function AddStaffDialog({ open, onOpenChange }: AddStaffDialogProps) {
                 name="role"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-xs">Role</FormLabel>
+                    <FormLabel sx={{ fontSize: '0.75rem' }}>Role</FormLabel>
                     <Select
                       onValueChange={field.onChange}
                       defaultValue={field.value}
                     >
                       <FormControl>
-                        <SelectTrigger className="h-8 text-sm">
+                        <SelectTrigger sx={{ height: 32, fontSize: '0.875rem' }}>
                           <SelectValue placeholder="Select role" />
                         </SelectTrigger>
                       </FormControl>
@@ -328,14 +328,14 @@ export function AddStaffDialog({ open, onOpenChange }: AddStaffDialogProps) {
                           <SelectItem
                             key={role.value}
                             value={role.value}
-                            className="text-sm"
+                            sx={{ fontSize: '0.875rem' }}
                           >
                             {role.label}
                           </SelectItem>
                         ))}
                       </SelectContent>
                     </Select>
-                    <FormMessage className="text-xs" />
+                    <FormMessage sx={{ fontSize: '0.75rem' }} />
                   </FormItem>
                 )}
               />
@@ -345,7 +345,7 @@ export function AddStaffDialog({ open, onOpenChange }: AddStaffDialogProps) {
                 name="department_id"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-xs">
+                    <FormLabel sx={{ fontSize: '0.75rem' }}>
                       Department (Optional)
                     </FormLabel>
                     <Select
@@ -354,7 +354,7 @@ export function AddStaffDialog({ open, onOpenChange }: AddStaffDialogProps) {
                     >
                       <FormControl>
                         <SelectTrigger
-                          className="h-8 text-sm"
+                          sx={{ height: 32, fontSize: '0.875rem' }}
                           disabled={isDepartmentsLoading}
                         >
                           <SelectValue
@@ -373,7 +373,7 @@ export function AddStaffDialog({ open, onOpenChange }: AddStaffDialogProps) {
                           <SelectItem
                             value="no-dept"
                             disabled
-                            className="text-sm text-muted-foreground"
+                            sx={{ fontSize: '0.875rem', color: 'text.secondary' }}
                           >
                             No departments available
                           </SelectItem>
@@ -390,7 +390,7 @@ export function AddStaffDialog({ open, onOpenChange }: AddStaffDialogProps) {
                               <SelectItem
                                 key={key}
                                 value={value}
-                                className="text-sm"
+                                sx={{ fontSize: '0.875rem' }}
                               >
                                 {deptName} ({deptCode})
                               </SelectItem>
@@ -399,7 +399,7 @@ export function AddStaffDialog({ open, onOpenChange }: AddStaffDialogProps) {
                         )}
                       </SelectContent>
                     </Select>
-                    <FormMessage className="text-xs" />
+                    <FormMessage sx={{ fontSize: '0.75rem' }} />
                   </FormItem>
                 )}
               />
@@ -409,23 +409,23 @@ export function AddStaffDialog({ open, onOpenChange }: AddStaffDialogProps) {
                 name="hire_date"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="text-xs">Hire Date</FormLabel>
+                    <FormLabel sx={{ fontSize: '0.75rem' }}>Hire Date</FormLabel>
                     <FormControl>
-                      <Input type="date" {...field} className="h-8 text-sm" />
+                      <Input type="date" {...field} sx={{ height: 32, fontSize: '0.875rem' }} />
                     </FormControl>
-                    <FormMessage className="text-xs" />
+                    <FormMessage sx={{ fontSize: '0.75rem' }} />
                   </FormItem>
                 )}
               />
-            </div>
+            </Box>
 
-            <div className="flex justify-end gap-2 pt-3 shrink-0">
+            <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1, pt: 1.5, flexShrink: 0 }}>
               <Button
                 type="button"
                 variant="outline"
                 onClick={() => onOpenChange(false)}
                 size="sm"
-                className="h-8 text-xs"
+                sx={{ height: 32, fontSize: '0.75rem' }}
               >
                 Cancel
               </Button>
@@ -433,7 +433,7 @@ export function AddStaffDialog({ open, onOpenChange }: AddStaffDialogProps) {
                 type="submit"
                 disabled={form.formState.isSubmitting || isChecking}
                 size="sm"
-                className="h-8 text-xs"
+                sx={{ height: 32, fontSize: '0.75rem' }}
               >
                 {isChecking
                   ? "Checking..."
@@ -441,8 +441,8 @@ export function AddStaffDialog({ open, onOpenChange }: AddStaffDialogProps) {
                     ? "Creating..."
                     : "Create & Invite"}
               </Button>
-            </div>
-          </form>
+            </Box>
+          </Box>
         </Form>
       </DialogContent>
     </Dialog>

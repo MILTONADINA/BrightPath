@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { subMonths, format, startOfMonth, endOfMonth } from "date-fns";
 import { getChartColor } from "@/lib/chart-colors";
 import { BillingInvoice } from "@/types/common";
+import { Box } from "@mui/material";
 
 interface CollectionReportCardProps {
   invoices?: BillingInvoice[];
@@ -64,47 +65,47 @@ export function CollectionReportCard({ invoices = [] }: CollectionReportCardProp
           Invoice vs. payment collection over time
         </CardDescription>
       </CardHeader>
-      <CardContent className="space-y-6">
+      <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
         {/* Key Metrics */}
-        <div className="grid grid-cols-3 gap-4">
-          <div className="space-y-2">
-            <p className="text-sm text-muted-foreground">Total Invoiced</p>
-            <p className="text-2xl font-bold">
+        <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 2 }}>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+            <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Total Invoiced</Box>
+            <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
               {new Intl.NumberFormat("en-KE", {
                 style: "currency",
                 currency: "KES",
                 maximumFractionDigits: 0,
               }).format(totalInvoiced)}
-            </p>
-          </div>
-          <div className="space-y-2">
-            <p className="text-sm text-muted-foreground">Total Collected</p>
-            <p className="text-2xl font-bold">
+            </Box>
+          </Box>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+            <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Total Collected</Box>
+            <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
               {new Intl.NumberFormat("en-KE", {
                 style: "currency",
                 currency: "KES",
                 maximumFractionDigits: 0,
               }).format(totalCollected)}
-            </p>
-          </div>
-          <div className="space-y-2">
-            <p className="text-sm text-muted-foreground">Collection Rate</p>
-            <div className="flex items-center gap-2">
-              <p className="text-2xl font-bold">{overallRate.toFixed(1)}%</p>
+            </Box>
+          </Box>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+            <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Collection Rate</Box>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{overallRate.toFixed(1)}%</Box>
               <Badge
                 variant={rateChange >= 0 ? "default" : "destructive"}
-                className="flex items-center gap-1"
+                sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}
               >
                 {rateChange >= 0 ? (
-                  <TrendingUpIcon className="h-3 w-3" />
+                  <TrendingUpIcon sx={{ height: 12, width: 12 }} />
                 ) : (
-                  <TrendingDownIcon className="h-3 w-3" />
+                  <TrendingDownIcon sx={{ height: 12, width: 12 }} />
                 )}
                 {Math.abs(rateChange).toFixed(1)}%
               </Badge>
-            </div>
-          </div>
-        </div>
+            </Box>
+          </Box>
+        </Box>
 
         {/* Collection Chart */}
         <ResponsiveContainer width="100%" height={300}>
@@ -128,27 +129,27 @@ export function CollectionReportCard({ invoices = [] }: CollectionReportCardProp
         </ResponsiveContainer>
 
         {/* Monthly Breakdown */}
-        <div className="space-y-2">
-          <h4 className="text-sm font-medium">Monthly Collection Rates</h4>
-          <div className="space-y-2">
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+          <Box component="h4" sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Monthly Collection Rates</Box>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             {collectionData.map((month) => (
-              <div key={month.month} className="flex items-center gap-3">
-                <div className="w-16 text-sm">{month.month}</div>
-                <div className="flex-1">
-                  <div className="h-6 bg-muted rounded-full overflow-hidden">
-                    <div
-                      className="h-full bg-green-600"
+              <Box key={month.month} sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+                <Box sx={{ width: 64, fontSize: '0.875rem' }}>{month.month}</Box>
+                <Box sx={{ flex: 1 }}>
+                  <Box sx={{ height: 24, bgcolor: 'grey.100', borderRadius: '50%', overflow: 'hidden' }}>
+                    <Box
+                      sx={{ height: '100%', bgcolor: 'success.main' }}
                       style={{ width: `${month.rate}%` }}
                     />
-                  </div>
-                </div>
-                <div className="w-16 text-sm text-right font-medium">
+                  </Box>
+                </Box>
+                <Box sx={{ width: 64, fontSize: '0.875rem', textAlign: 'right', fontWeight: 500 }}>
                   {month.rate}%
-                </div>
-              </div>
+                </Box>
+              </Box>
             ))}
-          </div>
-        </div>
+          </Box>
+        </Box>
       </CardContent>
     </Card>
   );

@@ -1,16 +1,20 @@
 // Edge Function: Process Notifications (HMAC authenticated)
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
+import { corsHeaders } from "../_shared/cors.ts";
+import { createSupabaseClient } from "../_shared/supabase-client.ts";
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
+// process-notifications uses an extended CORS header set to allow HMAC auth
+// headers. Build per-request so the origin allowlist is respected.
+const extendedCorsHeaders = (origin: string | null) => ({
+  ...corsHeaders(origin),
   "Access-Control-Allow-Headers":
-    "authorization, x-client-info, apikey, content-type, x-signature, x-timestamp",
-};
+    corsHeaders(origin)["Access-Control-Allow-Headers"] +
+    ", x-signature, x-timestamp",
+});
 
 serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
-    return new Response("ok", { headers: corsHeaders });
+    return new Response("ok", { headers: extendedCorsHeaders(req.headers.get("origin")) });
   }
 
   try {
@@ -45,7 +49,7 @@ serve(async (req: Request) => {
       if (!valid) {
         return new Response(JSON.stringify({ error: "Invalid signature" }), {
           status: 401,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
+          headers: { ...extendedCorsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
         });
       }
 
@@ -57,7 +61,7 @@ serve(async (req: Request) => {
           // 5 minute window
           return new Response(JSON.stringify({ error: "Request expired" }), {
             status: 401,
-            headers: { ...corsHeaders, "Content-Type": "application/json" },
+            headers: { ...extendedCorsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
           });
         }
       }
@@ -71,14 +75,12 @@ serve(async (req: Request) => {
         JSON.stringify({ error: "Missing notifications array" }),
         {
           status: 400,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
+          headers: { ...extendedCorsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
         }
       );
     }
 
-    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
-    const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-    const supabase = createClient(supabaseUrl, supabaseServiceKey);
+    const supabase = createSupabaseClient(true);
 
     const results = {
       processed: 0,
@@ -139,7 +141,7 @@ serve(async (req: Request) => {
       }),
       {
         status: 200,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
+        headers: { ...extendedCorsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
       }
     );
   } catch (error) {
@@ -148,7 +150,7 @@ serve(async (req: Request) => {
       JSON.stringify({ error: "Processing failed", details: error.message }),
       {
         status: 500,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
+        headers: { ...extendedCorsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
       }
     );
   }

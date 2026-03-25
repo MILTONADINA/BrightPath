@@ -28,6 +28,7 @@ import { format } from "date-fns";
 import { useNavigate } from "react-router-dom";
 import { z } from "zod";
 import { toast } from "sonner";
+import { Box } from "@mui/material";
 
 const searchSchema = z.string()
   .trim()
@@ -134,21 +135,21 @@ export function StudentFeeSearch() {
   };
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       {/* Search Section */}
       <Card>
-        <CardHeader className="p-6 sm:p-5 md:p-6">
-          <CardTitle className="flex items-center gap-3 sm:gap-2 text-2xl sm:text-xl md:text-lg">
-            <SearchIcon className="h-7 w-7 sm:h-6 sm:w-6 md:h-5 md:w-5" />
+        <CardHeader sx={{ p: { md: 3 } }}>
+          <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: { sm: 1 }, fontSize: { md: '1.125rem' } }}>
+            <SearchIcon sx={{ height: { md: 20 }, width: { md: 20 } }} />
             Search Student Fee Profile
           </CardTitle>
-          <CardDescription className="text-lg sm:text-base md:text-sm mt-2 sm:mt-1">
+          <CardDescription sx={{ fontSize: { md: '0.875rem' }, mt: { sm: 0.5 } }}>
             Search by student name or admission number to view their fee details
           </CardDescription>
         </CardHeader>
-        <CardContent className="p-6 sm:p-5 md:p-6">
-          <div className="flex flex-col sm:flex-row gap-3 sm:gap-2">
-            <div className="flex-1">
+        <CardContent sx={{ p: { md: 3 } }}>
+          <Box sx={{ display: 'flex', flexDirection: { sm: 'row' }, gap: { sm: 1 } }}>
+            <Box sx={{ flex: 1 }}>
               <Input
                 placeholder="Enter student name or admission number..."
                 value={searchTerm}
@@ -158,17 +159,17 @@ export function StudentFeeSearch() {
                 }}
                 onKeyPress={handleKeyPress}
                 maxLength={100}
-                className={`min-h-[56px] sm:min-h-[48px] md:min-h-[40px] text-lg sm:text-base md:text-sm ${validationError ? "border-destructive" : ""}`}
+                sx={{ minHeight: { xs: '56px', sm: '48px', md: '40px' }, fontSize: { xs: '1.125rem', sm: '1rem', md: '0.875rem' }, ...(validationError ? { borderColor: 'error.main' } : {}) }}
               />
               {validationError && (
-                <p className="text-base sm:text-sm md:text-sm text-destructive mt-2 sm:mt-1">{validationError}</p>
+                <Box component="p" sx={{ fontSize: { md: '0.875rem' }, color: 'error.main', mt: { sm: 0.5 } }}>{validationError}</Box>
               )}
-            </div>
-            <Button onClick={handleSearch} disabled={searchTerm.length < 2} className="w-full sm:w-auto min-h-[56px] sm:min-h-[48px] md:min-h-[40px] text-lg sm:text-base md:text-sm touch-manipulation">
-              <SearchIcon className="h-6 w-6 sm:h-5 sm:w-5 md:h-4 md:w-4 mr-3 sm:mr-2" />
+            </Box>
+            <Button onClick={handleSearch} disabled={searchTerm.length < 2} sx={{ width: { sm: 'auto' }, minHeight: { md: '40px' }, fontSize: { md: '0.875rem' } }}>
+              <SearchIcon sx={{ height: { md: 16 }, width: { md: 16 }, mr: { sm: 1 } }} />
               Search
             </Button>
-          </div>
+          </Box>
         </CardContent>
       </Card>
 
@@ -178,7 +179,7 @@ export function StudentFeeSearch() {
           {/* Student List */}
           {studentsLoading ? (
             <Card>
-              <CardContent className="flex items-center justify-center py-8">
+              <CardContent sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', py: 4 }}>
                 <LoadingSpinner />
               </CardContent>
             </Card>
@@ -187,11 +188,11 @@ export function StudentFeeSearch() {
               {/* Student Info */}
               <Card>
                 <CardHeader>
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-3">
-                      <div className="h-12 w-12 rounded-full bg-primary/10 flex items-center justify-center">
-                        <PersonIcon className="h-6 w-6 text-primary" />
-                      </div>
+                  <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+                      <Box sx={{ height: 48, width: 48, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', bgcolor: 'primary.50' }}>
+                        <PersonIcon sx={{ height: 24, width: 24, color: 'primary.main' }} />
+                      </Box>
                       <div>
                         <CardTitle>{students[0].profiles?.full_name}</CardTitle>
                         <CardDescription>
@@ -199,81 +200,81 @@ export function StudentFeeSearch() {
                           {students[0].profiles?.email && ` • ${students[0].profiles.email}`}
                         </CardDescription>
                       </div>
-                    </div>
+                    </Box>
                     <Button
                       variant="outline"
                       onClick={() => navigate(`/students/${students[0].id}`)}
                     >
                       View Full Profile
                     </Button>
-                  </div>
+                  </Box>
                 </CardHeader>
               </Card>
 
               {/* Fee Summary */}
               {feesLoading ? (
                 <Card>
-                  <CardContent className="flex items-center justify-center py-8">
+                  <CardContent sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', py: 4 }}>
                     <LoadingSpinner />
                   </CardContent>
                 </Card>
               ) : studentFees ? (
                 <>
-                  <div className="grid gap-4 md:grid-cols-4">
+                  <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { md: 'repeat(4, 1fr)' } }}>
                     <Card>
-                      <CardHeader className="pb-2">
-                        <p className="text-sm text-muted-foreground flex items-center gap-2">
-                          <DescriptionIcon className="h-4 w-4" />
+                      <CardHeader sx={{ pb: 1 }}>
+                        <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', display: 'flex', alignItems: 'center', gap: 1 }}>
+                          <DescriptionIcon sx={{ height: 16, width: 16 }} />
                           Total Invoiced
-                        </p>
+                        </Box>
                       </CardHeader>
                       <CardContent>
-                        <p className="text-2xl font-bold">
+                        <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
                           KES {studentFees.summary.totalInvoiced.toLocaleString()}
-                        </p>
-                        <p className="text-xs text-muted-foreground">
+                        </Box>
+                        <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                           {studentFees.summary.invoiceCount} invoice(s)
-                        </p>
+                        </Box>
                       </CardContent>
                     </Card>
                     <Card>
-                      <CardHeader className="pb-2">
-                        <p className="text-sm text-muted-foreground flex items-center gap-2">
-                          <AttachMoneyIcon className="h-4 w-4" />
+                      <CardHeader sx={{ pb: 1 }}>
+                        <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', display: 'flex', alignItems: 'center', gap: 1 }}>
+                          <AttachMoneyIcon sx={{ height: 16, width: 16 }} />
                           Total Paid
-                        </p>
+                        </Box>
                       </CardHeader>
                       <CardContent>
-                        <p className="text-2xl font-bold text-success">
+                        <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'success.main' }}>
                           KES {studentFees.summary.totalPaid.toLocaleString()}
-                        </p>
-                        <p className="text-xs text-muted-foreground">
+                        </Box>
+                        <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                           {studentFees.summary.paidCount} paid
-                        </p>
+                        </Box>
                       </CardContent>
                     </Card>
                     <Card>
-                      <CardHeader className="pb-2">
-                        <p className="text-sm text-muted-foreground flex items-center gap-2">
-                          <ErrorIcon className="h-4 w-4" />
+                      <CardHeader sx={{ pb: 1 }}>
+                        <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', display: 'flex', alignItems: 'center', gap: 1 }}>
+                          <ErrorIcon sx={{ height: 16, width: 16 }} />
                           Balance Due
-                        </p>
+                        </Box>
                       </CardHeader>
                       <CardContent>
-                        <p className="text-2xl font-bold text-destructive">
+                        <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'error.main' }}>
                           KES {studentFees.summary.totalBalance.toLocaleString()}
-                        </p>
-                        <p className="text-xs text-muted-foreground">
+                        </Box>
+                        <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                           {studentFees.summary.pendingCount} pending
-                        </p>
+                        </Box>
                       </CardContent>
                     </Card>
                     <Card>
-                      <CardHeader className="pb-2">
-                        <p className="text-sm text-muted-foreground">Payment Rate</p>
+                      <CardHeader sx={{ pb: 1 }}>
+                        <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Payment Rate</Box>
                       </CardHeader>
                       <CardContent>
-                        <p className="text-2xl font-bold">
+                        <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
                           {studentFees.summary.totalInvoiced > 0
                             ? Math.round(
                                 (studentFees.summary.totalPaid / studentFees.summary.totalInvoiced) *
@@ -281,11 +282,11 @@ export function StudentFeeSearch() {
                               )
                             : 0}
                           %
-                        </p>
-                        <p className="text-xs text-muted-foreground">Completion rate</p>
+                        </Box>
+                        <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Completion rate</Box>
                       </CardContent>
                     </Card>
-                  </div>
+                  </Box>
 
                   {/* Invoices Table */}
                   <Card>
@@ -294,9 +295,9 @@ export function StudentFeeSearch() {
                     </CardHeader>
                     <CardContent>
                       {studentFees.invoices.length === 0 ? (
-                        <p className="text-center text-muted-foreground py-8">
+                        <Box component="p" sx={{ textAlign: 'center', color: 'text.secondary', py: 4 }}>
                           No invoices found for this student
-                        </p>
+                        </Box>
                       ) : (
                         <Table>
                           <TableHeader>
@@ -317,23 +318,21 @@ export function StudentFeeSearch() {
                               return (
                                 <TableRow
                                   key={invoice.id}
-                                  className="cursor-pointer hover:bg-accent"
+                                  sx={{ cursor: 'pointer', '&:hover': { bgcolor: 'action.hover' } }}
                                   onClick={() => navigate(`/fees/invoice/${invoice.id}`)}
                                 >
-                                  <TableCell className="font-medium">
+                                  <TableCell sx={{ fontWeight: 500 }}>
                                     {invoice.invoice_number}
                                   </TableCell>
                                   <TableCell>{invoice.terms?.name || "N/A"}</TableCell>
                                   <TableCell>
                                     KES {Number(invoice.total_amount).toLocaleString()}
                                   </TableCell>
-                                  <TableCell className="text-success">
+                                  <TableCell sx={{ color: 'success.main' }}>
                                     KES {Number(invoice.paid_amount || 0).toLocaleString()}
                                   </TableCell>
                                   <TableCell
-                                    className={
-                                      balance > 0 ? "text-destructive font-medium" : "text-success"
-                                    }
+                                    sx={{ color: balance > 0 ? 'error.main' : 'success.main', fontWeight: balance > 0 ? 500 : undefined }}
                                   >
                                     KES {balance.toLocaleString()}
                                   </TableCell>
@@ -376,13 +375,13 @@ export function StudentFeeSearch() {
                           <TableBody>
                             {studentFees.payments.slice(0, 5).map((payment) => (
                               <TableRow key={payment.id}>
-                                <TableCell className="font-medium">
+                                <TableCell sx={{ fontWeight: 500 }}>
                                   {payment.payment_reference}
                                 </TableCell>
-                                <TableCell className="text-success font-medium">
+                                <TableCell sx={{ color: 'success.main', fontWeight: 500 }}>
                                   KES {Number(payment.amount).toLocaleString()}
                                 </TableCell>
-                                <TableCell className="capitalize">{payment.method}</TableCell>
+                                <TableCell sx={{ textTransform: 'capitalize' }}>{payment.method}</TableCell>
                                 <TableCell>
                                   <Badge variant={getStatusColor(payment.status)}>
                                     {payment.status}
@@ -403,14 +402,14 @@ export function StudentFeeSearch() {
                 </>
               ) : (
                 <Alert>
-                  <ErrorIcon className="h-4 w-4" />
+                  <ErrorIcon sx={{ height: 16, width: 16 }} />
                   <AlertDescription>No fee information found for this student</AlertDescription>
                 </Alert>
               )}
             </>
           ) : (
             <Alert>
-              <ErrorIcon className="h-4 w-4" />
+              <ErrorIcon sx={{ height: 16, width: 16 }} />
               <AlertDescription>
                 No students found matching "{activeSearch}". Try a different search term.
               </AlertDescription>
@@ -418,6 +417,6 @@ export function StudentFeeSearch() {
           )}
         </>
       )}
-    </div>
+    </Box>
   );
 }

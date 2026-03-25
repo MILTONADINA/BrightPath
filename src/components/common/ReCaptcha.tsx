@@ -41,7 +41,7 @@ export function useRecaptcha() {
           .then(({ prodConsole }) => {
             prodConsole.warn("reCAPTCHA site key not configured");
           })
-          .catch(() => console.warn("[ReCaptcha] Logger import failed"));
+          .catch(() => {});
       }
       return null;
     }
@@ -54,7 +54,7 @@ export function useRecaptcha() {
             .then(({ prodConsole }) => {
               prodConsole.warn("reCAPTCHA not loaded");
             })
-            .catch(() => console.warn("[ReCaptcha] Logger import failed"));
+            .catch(() => {});
         }
         resolve(null);
         return;

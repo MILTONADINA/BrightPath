@@ -4,6 +4,7 @@ import StorageIcon from "@mui/icons-material/Storage";
 import TimelineIcon from "@mui/icons-material/Timeline";
 import { useSystemHealth } from "@/hooks/useSystemHealth";
 import { useMemo } from "react";
+import { Box } from "@mui/material";
 
 export const SystemHealthDashboard = ({ tenantId }: { tenantId?: string }) => {
   const { metrics, isLoading } = useSystemHealth(tenantId);
@@ -26,66 +27,66 @@ export const SystemHealthDashboard = ({ tenantId }: { tenantId?: string }) => {
   }
 
   return (
-    <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+    <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { lg: 'repeat(4, 1fr)' } }}>
       <Card>
-        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-          <CardTitle className="text-sm font-medium">CPU Usage</CardTitle>
-          <MemoryIcon className="h-4 w-4 text-muted-foreground" />
+        <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+          <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>CPU Usage</CardTitle>
+          <MemoryIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
         </CardHeader>
         <CardContent>
-          <div className="text-2xl font-bold">
+          <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
             {latestMetrics?.cpu?.value.toFixed(1) || "0"}%
-          </div>
-          <p className="text-xs text-muted-foreground">
+          </Box>
+          <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
             Last updated: {latestMetrics?.cpu ? new Date(latestMetrics.cpu.recorded_at).toLocaleTimeString() : "Never"}
-          </p>
+          </Box>
         </CardContent>
       </Card>
 
       <Card>
-        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-          <CardTitle className="text-sm font-medium">Memory Usage</CardTitle>
-          <Gauge className="h-4 w-4 text-muted-foreground" />
+        <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+          <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Memory Usage</CardTitle>
+          <Gauge sx={{ height: 16, width: 16, color: 'text.secondary' }} />
         </CardHeader>
         <CardContent>
-          <div className="text-2xl font-bold">
+          <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
             {latestMetrics?.memory?.value.toFixed(0) || "0"} MB
-          </div>
-          <p className="text-xs text-muted-foreground">
+          </Box>
+          <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
             Last updated: {latestMetrics?.memory ? new Date(latestMetrics.memory.recorded_at).toLocaleTimeString() : "Never"}
-          </p>
+          </Box>
         </CardContent>
       </Card>
 
       <Card>
-        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-          <CardTitle className="text-sm font-medium">Database</CardTitle>
-          <StorageIcon className="h-4 w-4 text-muted-foreground" />
+        <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+          <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Database</CardTitle>
+          <StorageIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
         </CardHeader>
         <CardContent>
-          <div className="text-2xl font-bold">
+          <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
             {latestMetrics?.database?.value.toFixed(0) || "0"} ms
-          </div>
-          <p className="text-xs text-muted-foreground">
+          </Box>
+          <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
             Query response time
-          </p>
+          </Box>
         </CardContent>
       </Card>
 
       <Card>
-        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-          <CardTitle className="text-sm font-medium">API Response</CardTitle>
-          <TimelineIcon className="h-4 w-4 text-muted-foreground" />
+        <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
+          <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>API Response</CardTitle>
+          <TimelineIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
         </CardHeader>
         <CardContent>
-          <div className="text-2xl font-bold">
+          <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
             {latestMetrics?.api_response_time?.value.toFixed(0) || "0"} ms
-          </div>
-          <p className="text-xs text-muted-foreground">
+          </Box>
+          <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
             Average response time
-          </p>
+          </Box>
         </CardContent>
       </Card>
-    </div>
+    </Box>
   );
 };

@@ -11,6 +11,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { USER_ROLES } from "@/lib/constants/roles";
+import { Box } from "@mui/material";
 
 interface StaffFormValidatedProps {
   onSubmit: (data: StaffFormData) => Promise<void>;
@@ -32,8 +33,8 @@ export function StaffFormValidated({
   });
 
   return (
-    <form onSubmit={form.handleSubmit} className="space-y-4">
-      <div className="space-y-2">
+    <Box component="form" onSubmit={form.handleSubmit} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
         <Label htmlFor="full_name">Full name *</Label>
         <Input
           id="full_name"
@@ -43,10 +44,10 @@ export function StaffFormValidated({
           placeholder="e.g., John Smith"
         />
         <FieldError error={form.getFieldError("full_name")} />
-      </div>
+      </Box>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <div className="space-y-2">
+      <Box sx={{ display: 'grid', gridTemplateColumns: { sm: 'repeat(2, 1fr)' }, gap: 2 }}>
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
           <Label htmlFor="email">Email *</Label>
           <Input
             id="email"
@@ -57,9 +58,9 @@ export function StaffFormValidated({
             placeholder="staff@school.com"
           />
           <FieldError error={form.getFieldError("email")} />
-        </div>
+        </Box>
 
-        <div className="space-y-2">
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
           <Label htmlFor="phone">Phone *</Label>
           <Input
             id="phone"
@@ -70,11 +71,11 @@ export function StaffFormValidated({
             placeholder="+254712345678"
           />
           <FieldError error={form.getFieldError("phone")} />
-        </div>
-      </div>
+        </Box>
+      </Box>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <div className="space-y-2">
+      <Box sx={{ display: 'grid', gridTemplateColumns: { sm: 'repeat(2, 1fr)' }, gap: 2 }}>
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
           <Label htmlFor="department_id">Department *</Label>
           <Select
             value={form.values.department_id || ""}
@@ -95,9 +96,9 @@ export function StaffFormValidated({
             </SelectContent>
           </Select>
           <FieldError error={form.getFieldError("department_id")} />
-        </div>
+        </Box>
 
-        <div className="space-y-2">
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
           <Label htmlFor="hire_date">Hire Date *</Label>
           <Input
             id="hire_date"
@@ -113,11 +114,11 @@ export function StaffFormValidated({
             aria-invalid={form.hasError("hire_date")}
           />
           <FieldError error={form.getFieldError("hire_date")} />
-        </div>
-      </div>
+        </Box>
+      </Box>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <div className="space-y-2">
+      <Box sx={{ display: 'grid', gridTemplateColumns: { sm: 'repeat(2, 1fr)' }, gap: 2 }}>
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
           <Label htmlFor="date_of_birth">Date of Birth</Label>
           <Input
             id="date_of_birth"
@@ -133,9 +134,9 @@ export function StaffFormValidated({
             aria-invalid={form.hasError("date_of_birth")}
           />
           <FieldError error={form.getFieldError("date_of_birth")} />
-        </div>
+        </Box>
 
-        <div className="space-y-2">
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
           <Label htmlFor="role">Role</Label>
           <Select
             value={form.values.role || ""}
@@ -153,14 +154,14 @@ export function StaffFormValidated({
             </SelectContent>
           </Select>
           <FieldError error={form.getFieldError("role")} />
-        </div>
-      </div>
+        </Box>
+      </Box>
 
-      <div className="flex gap-2 justify-end pt-4">
+      <Box sx={{ display: 'flex', gap: 1, justifyContent: 'flex-end', pt: 2 }}>
         <Button type="submit" disabled={form.isSubmitting}>
           {form.isSubmitting ? "Saving..." : submitLabel}
         </Button>
-      </div>
-    </form>
+      </Box>
+    </Box>
   );
 }

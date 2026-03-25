@@ -23,6 +23,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { getFeaturesByCategory } from "@/lib/features/featureRegistry";
 import { getUsageSummary, isApproachingLimit } from "@/lib/features/usageTracking";
 import { Progress } from "@/components/ui/progress";
+import Box from "@mui/material/Box";
 
 export default function AISettings() {
   const { profile } = useAuth();
@@ -115,9 +116,9 @@ export default function AISettings() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center min-h-[400px]">
-        <CircularProgress className="h-8 w-8 animate-spin" />
-      </div>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}>
+        <CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite' }} />
+      </Box>
     );
   }
 
@@ -132,17 +133,17 @@ export default function AISettings() {
   ];
 
   return (
-    <div className="space-y-6 p-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3, p: 3 }}>
       <div>
-        <h1 className="text-3xl font-bold">AI Features</h1>
-        <p className="text-muted-foreground">
+        <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>AI Features</Box>
+        <Box component="p" sx={{ color: 'text.secondary' }}>
           Configure AI features and privacy settings for your institution
-        </p>
+        </Box>
       </div>
 
       {/* Privacy Warning */}
       <Alert>
-        <SecurityIcon className="h-4 w-4" />
+        <SecurityIcon sx={{ height: 16, width: 16 }} />
         <AlertTitle>Local Processing Only</AlertTitle>
         <AlertDescription>
           All AI features run locally on your devices or on our secure edge network.
@@ -159,30 +160,30 @@ export default function AISettings() {
               Track your AI feature usage against plan limits
             </CardDescription>
           </CardHeader>
-          <CardContent className="space-y-4">
+          <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             {usageSummary.map((item) => {
               const isNearLimit = item.limit ? isApproachingLimit(item.current, item.limit) : false;
 
               return (
-                <div key={item.featureKey} className="space-y-2">
-                  <div className="flex justify-between text-sm">
-                    <span className="font-medium">{item.featureKey}</span>
-                    <span className="text-muted-foreground">
+                <Box key={item.featureKey} sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                  <Box sx={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.875rem' }}>
+                    <Box component="span" sx={{ fontWeight: 500 }}>{item.featureKey}</Box>
+                    <Box component="span" sx={{ color: 'text.secondary' }}>
                       {item.current} / {item.limit || "∞"}
-                    </span>
-                  </div>
+                    </Box>
+                  </Box>
                   {item.limit && (
                     <>
                       <Progress value={item.percentUsed} />
                       {isNearLimit && (
-                        <p className="text-xs text-warning flex items-center gap-1">
-                          <WarningIcon className="h-3 w-3" />
+                        <Box component="p" sx={{ fontSize: '0.75rem', color: 'warning.main', display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                          <WarningIcon sx={{ height: 12, width: 12 }} />
                           Approaching limit ({item.percentUsed}% used)
-                        </p>
+                        </Box>
                       )}
                     </>
                   )}
-                </div>
+                </Box>
               );
             })}
           </CardContent>
@@ -192,167 +193,167 @@ export default function AISettings() {
       {/* Feature Categories */}
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Brain className="h-5 w-5" />
+          <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <Brain sx={{ height: 20, width: 20 }} />
             AI Features
           </CardTitle>
           <CardDescription>
             Enable or disable AI features (within your plan limits)
           </CardDescription>
         </CardHeader>
-        <CardContent className="space-y-6">
-          <div className="space-y-4">
-            <Label className="text-base font-semibold">Summaries & Insights</Label>
-            <div className="flex items-center justify-between">
-              <div className="space-y-0.5">
+        <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <Label sx={{ fontSize: '1rem', fontWeight: 600 }}>Summaries & Insights</Label>
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25 }}>
                 <Label htmlFor="summaries">Summaries & Digests</Label>
-                <p className="text-sm text-muted-foreground">
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                   Weekly digests and micro-insights
-                </p>
-              </div>
+                </Box>
+              </Box>
               <Switch
                 id="summaries"
                 checked={(settings as { summaries_enabled?: boolean | null })?.summaries_enabled ?? true}
                 onCheckedChange={(checked) => handleToggle("summaries_enabled", checked)}
                 disabled={isSaving}
               />
-            </div>
-          </div>
+            </Box>
+          </Box>
 
-          <div className="space-y-4">
-            <Label className="text-base font-semibold">Templates & Writing Aids</Label>
-            <div className="flex items-center justify-between">
-              <div className="space-y-0.5">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <Label sx={{ fontSize: '1rem', fontWeight: 600 }}>Templates & Writing Aids</Label>
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25 }}>
                 <Label htmlFor="templates">Templates & Rewrites</Label>
-                <p className="text-sm text-muted-foreground">
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                   Announcement templates, lesson plan rewrites, comment banks
-                </p>
-              </div>
+                </Box>
+              </Box>
               <Switch
                 id="templates"
                 checked={(settings as { templates_enabled?: boolean | null })?.templates_enabled ?? true}
                 onCheckedChange={(checked) => handleToggle("templates_enabled", checked)}
                 disabled={isSaving}
               />
-            </div>
-          </div>
+            </Box>
+          </Box>
 
-          <div className="space-y-4">
-            <Label className="text-base font-semibold">Analytics & Heuristics</Label>
-            <div className="flex items-center justify-between">
-              <div className="space-y-0.5">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <Label sx={{ fontSize: '1rem', fontWeight: 600 }}>Analytics & Heuristics</Label>
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25 }}>
                 <Label htmlFor="heuristics">Anomaly Detection & Risk Radar</Label>
-                <p className="text-sm text-muted-foreground">
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                   Outlier detection, risk patterns, timetable conflicts
-                </p>
-              </div>
+                </Box>
+              </Box>
               <Switch
                 id="heuristics"
                 checked={(settings as { heuristics_enabled?: boolean | null })?.heuristics_enabled ?? true}
                 onCheckedChange={(checked) => handleToggle("heuristics_enabled", checked)}
                 disabled={isSaving}
               />
-            </div>
-          </div>
+            </Box>
+          </Box>
 
-          <div className="space-y-4">
-            <Label className="text-base font-semibold">OCR (Optical Character Recognition)</Label>
-            <div className="flex items-center justify-between">
-              <div className="space-y-0.5">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <Label sx={{ fontSize: '1rem', fontWeight: 600 }}>OCR (Optical Character Recognition)</Label>
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25 }}>
                 <Label htmlFor="ocr">Mark Sheet OCR</Label>
-                <p className="text-sm text-muted-foreground">
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                   Scan mark sheets and convert to digital (requires human review)
-                </p>
-              </div>
+                </Box>
+              </Box>
               <Switch
                 id="ocr"
                 checked={(settings as { ocr_enabled?: boolean | null })?.ocr_enabled ?? true}
                 onCheckedChange={(checked) => handleToggle("ocr_enabled", checked)}
                 disabled={isSaving}
               />
-            </div>
-          </div>
+            </Box>
+          </Box>
 
-          <div className="space-y-4">
-            <Label className="text-base font-semibold">Speech Features</Label>
-            <div className="flex items-center justify-between">
-              <div className="space-y-0.5">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <Label sx={{ fontSize: '1rem', fontWeight: 600 }}>Speech Features</Label>
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25 }}>
                 <Label htmlFor="speech">Text-to-Speech & Speech-to-Text</Label>
-                <p className="text-sm text-muted-foreground">
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                   Read-aloud and voice dictation (browser-based)
-                </p>
-              </div>
+                </Box>
+              </Box>
               <Switch
                 id="speech"
                 checked={(settings as { speech_enabled?: boolean | null })?.speech_enabled ?? true}
                 onCheckedChange={(checked) => handleToggle("speech_enabled", checked)}
                 disabled={isSaving}
               />
-            </div>
-          </div>
+            </Box>
+          </Box>
 
-          <div className="space-y-4">
-            <Label className="text-base font-semibold">Study Aids</Label>
-            <div className="flex items-center justify-between">
-              <div className="space-y-0.5">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <Label sx={{ fontSize: '1rem', fontWeight: 600 }}>Study Aids</Label>
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25 }}>
                 <Label htmlFor="study">Flashcards, Cloze Tests, Study Planner</Label>
-                <p className="text-sm text-muted-foreground">
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                   Student learning tools
-                </p>
-              </div>
+                </Box>
+              </Box>
               <Switch
                 id="study"
                 checked={(settings as { study_aids_enabled?: boolean | null })?.study_aids_enabled ?? true}
                 onCheckedChange={(checked) => handleToggle("study_aids_enabled", checked)}
                 disabled={isSaving}
               />
-            </div>
-          </div>
+            </Box>
+          </Box>
         </CardContent>
       </Card>
 
       {/* Privacy Settings */}
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <SecurityIcon className="h-5 w-5" />
+          <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <SecurityIcon sx={{ height: 20, width: 20 }} />
             Privacy & Safety
           </CardTitle>
           <CardDescription>
             Protect student data and ensure safe AI usage
           </CardDescription>
         </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="flex items-center justify-between">
-            <div className="space-y-0.5">
+        <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25 }}>
               <Label htmlFor="privacy">Student Privacy Mode</Label>
-              <p className="text-sm text-muted-foreground">
+              <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                 Blur faces and hide names in projected views
-              </p>
-            </div>
+              </Box>
+            </Box>
             <Switch
               id="privacy"
               checked={(settings as { student_privacy_mode?: boolean | null })?.student_privacy_mode ?? true}
               onCheckedChange={(checked) => handleToggle("student_privacy_mode", checked)}
               disabled={isSaving}
             />
-          </div>
+          </Box>
         </CardContent>
       </Card>
 
       {/* Language Settings */}
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <TranslateIcon className="h-5 w-5" />
+          <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <TranslateIcon sx={{ height: 20, width: 20 }} />
             Language Preferences
           </CardTitle>
           <CardDescription>
             Configure default languages for speech features
           </CardDescription>
         </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="space-y-2">
+        <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label htmlFor="tts-lang">Text-to-Speech Language</Label>
             <Select
               value={(settings as { default_tts_language?: string | null })?.default_tts_language || "en-US"}
@@ -370,9 +371,9 @@ export default function AISettings() {
                 <SelectItem value="sw-KE">Swahili</SelectItem>
               </SelectContent>
             </Select>
-          </div>
+          </Box>
 
-          <div className="space-y-2">
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label htmlFor="stt-lang">Speech-to-Text Language</Label>
             <Select
               value={(settings as { default_stt_language?: string | null })?.default_stt_language || "en-US"}
@@ -390,7 +391,7 @@ export default function AISettings() {
                 <SelectItem value="sw-KE">Swahili</SelectItem>
               </SelectContent>
             </Select>
-          </div>
+          </Box>
         </CardContent>
       </Card>
 
@@ -403,29 +404,27 @@ export default function AISettings() {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="grid gap-2">
+          <Box sx={{ display: 'grid', gap: 1 }}>
             {aiFeatures.map((feature) => (
-              <div
-                key={feature.feature_id}
-                className="flex items-start gap-3 p-3 rounded-lg border"
-              >
-                <Brain className="h-5 w-5 text-primary mt-0.5" />
+              <Box
+                key={feature.feature_id} sx={{ display: 'flex', alignItems: 'flex-start', gap: 1.5, p: 1.5, borderRadius: '8px', border: 1, borderColor: 'divider' }}>
+                <Brain sx={{ height: 20, width: 20, color: 'primary.main', mt: 0.25 }} />
                 <div>
-                  <p className="font-medium">{feature.label}</p>
-                  <p className="text-sm text-muted-foreground">
+                  <Box component="p" sx={{ fontWeight: 500 }}>{feature.label}</Box>
+                  <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                     {feature.description}
-                  </p>
+                  </Box>
                   {feature.processing && (
-                    <p className="text-xs text-muted-foreground mt-1">
+                    <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>
                       Processing: {feature.processing === "local" ? "On-device" : "Secure Edge"}
-                    </p>
+                    </Box>
                   )}
                 </div>
-              </div>
+              </Box>
             ))}
-          </div>
+          </Box>
         </CardContent>
       </Card>
-    </div>
+    </Box>
   );
 }

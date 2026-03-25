@@ -29,6 +29,7 @@ import { DashboardLayout } from "@/components/DashboardLayout";
 import { format } from "date-fns";
 import { useCustomReports, useCustomReportMutations, type ReportDefinition } from "@/hooks/usePlatform";
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 const DATA_SOURCES = [
   { id: "tenants", name: "Tenants", columns: ["id", "name", "status", "institution_level", "country_code", "created_at"] },
@@ -125,9 +126,9 @@ export default function CustomReportBuilder() {
   if (isLoading) {
     return (
       <DashboardLayout>
-        <div className="flex items-center justify-center min-h-[400px]">
-          <CircularProgress className="h-8 w-8 animate-spin" />
-        </div>
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}>
+          <CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite' }} />
+        </Box>
       </DashboardLayout>
     );
   }
@@ -145,19 +146,19 @@ export default function CustomReportBuilder() {
   }
   return (
     <DashboardLayout>
-      <div className="space-y-6">
-        <div className="flex items-center justify-between">
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <div>
-            <h1 className="text-3xl font-bold">Custom Reports</h1>
-            <p className="text-muted-foreground">
+            <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Custom Reports</Box>
+            <Box component="p" sx={{ color: 'text.secondary' }}>
               Build and run custom reports
-            </p>
+            </Box>
           </div>
           <Button onClick={handleNew}>
-            <AddIcon className="h-4 w-4 mr-2" />
+            <AddIcon sx={{ height: 16, width: 16, mr: 1 }} />
             New Report
           </Button>
-        </div>
+        </Box>
 
         {/* Saved Reports */}
         <Card>
@@ -172,7 +173,7 @@ export default function CustomReportBuilder() {
                   <TableHead>Data Source</TableHead>
                   <TableHead>Columns</TableHead>
                   <TableHead>Last Run</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
+                  <TableHead sx={{ textAlign: 'right' }}>Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -180,21 +181,21 @@ export default function CustomReportBuilder() {
                   <TableRow key={report.id}>
                     <TableCell>
                       <div>
-                        <div className="font-medium">{report.name}</div>
-                        <div className="text-xs text-muted-foreground">{report.description}</div>
+                        <Box sx={{ fontWeight: 500 }}>{report.name}</Box>
+                        <Box sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>{report.description}</Box>
                       </div>
                     </TableCell>
                     <TableCell>
                       <Badge variant="outline">{report.data_source}</Badge>
                     </TableCell>
-                    <TableCell className="text-sm">{report.columns.length} columns</TableCell>
-                    <TableCell className="text-sm text-muted-foreground">
+                    <TableCell sx={{ fontSize: '0.875rem' }}>{report.columns.length} columns</TableCell>
+                    <TableCell sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                       {report.last_run_at ? format(new Date(report.last_run_at), "MMM d, yyyy") : "Never"}
                     </TableCell>
-                    <TableCell className="text-right">
-                      <div className="flex justify-end gap-2">
+                    <TableCell sx={{ textAlign: 'right' }}>
+                      <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1 }}>
                         <Button size="sm" onClick={() => runReport(report)}>
-                          <PlayArrowIcon className="h-4 w-4 mr-1" /> Run
+                          <PlayArrowIcon sx={{ height: 16, width: 16, mr: 0.5 }} /> Run
                         </Button>
                         <Button size="sm" variant="outline" onClick={() => { setEditing(report); setDialogOpen(true); }}>
                           Edit
@@ -203,12 +204,12 @@ export default function CustomReportBuilder() {
                           <IconButton
                             size="small"
                             onClick={() => deleteMutation.mutate(report.id)}
-                            className="text-destructive"
+                            sx={{ color: 'error.main' }}
                           >
                             <DeleteIcon fontSize="small" />
                           </IconButton>
                         </Tooltip>
-                      </div>
+                      </Box>
                     </TableCell>
                   </TableRow>
                 ))}
@@ -221,18 +222,18 @@ export default function CustomReportBuilder() {
         {previewData && (
           <Card>
             <CardHeader>
-              <div className="flex items-center justify-between">
+              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                 <CardTitle>Report Results ({previewData.length} rows)</CardTitle>
                 <Button size="sm" onClick={exportPreview}>
-                  <DownloadIcon className="h-4 w-4 mr-1" /> Export CSV
+                  <DownloadIcon sx={{ height: 16, width: 16, mr: 0.5 }} /> Export CSV
                 </Button>
-              </div>
+              </Box>
             </CardHeader>
             <CardContent>
               {previewLoading ? (
-                <div className="flex justify-center p-8"><CircularProgress /></div>
+                <Box sx={{ display: 'flex', justifyContent: 'center', p: 4 }}><CircularProgress /></Box>
               ) : previewData.length > 0 ? (
-                <div className="overflow-x-auto">
+                <Box sx={{ overflowX: 'auto' }}>
                   <Table>
                     <TableHeader>
                       <TableRow>
@@ -245,7 +246,7 @@ export default function CustomReportBuilder() {
                         {previewData.slice(0, 20).map((row, i) => (
                           <TableRow key={String(row['id'] || i)}>
                           {Object.values(row).map((val, j) => (
-                            <TableCell key={j} className="text-sm">
+                            <TableCell key={j} sx={{ fontSize: '0.875rem' }}>
                               {typeof val === "object" ? JSON.stringify(val) : String(val ?? "")}
                             </TableCell>
                           ))}
@@ -253,9 +254,9 @@ export default function CustomReportBuilder() {
                       ))}
                     </TableBody>
                   </Table>
-                </div>
+                </Box>
               ) : (
-                <p className="text-center text-muted-foreground">No data found</p>
+                <Box component="p" sx={{ textAlign: 'center', color: 'text.secondary' }}>No data found</Box>
               )}
             </CardContent>
           </Card>
@@ -263,18 +264,18 @@ export default function CustomReportBuilder() {
 
         {/* Report Builder Dialog */}
         <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-          <DialogContent className="max-w-2xl">
+          <DialogContent sx={{ maxWidth: '2xl' }}>
             <DialogHeader>
               <DialogTitle>{editing?.id.startsWith("report-") ? "New" : "Edit"} Report</DialogTitle>
             </DialogHeader>
             {editing && (
-              <div className="space-y-4">
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="space-y-2">
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
+                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                     <Label>Report Name</Label>
                     <Input value={editing.name} onChange={(e) => setEditing({ ...editing, name: e.target.value })} />
-                  </div>
-                  <div className="space-y-2">
+                  </Box>
+                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                     <Label>Data Source</Label>
                     <Select value={editing.data_source} onValueChange={(v) => setEditing({ ...editing, data_source: v, columns: [] })}>
                       <SelectTrigger><SelectValue /></SelectTrigger>
@@ -284,38 +285,38 @@ export default function CustomReportBuilder() {
                         ))}
                       </SelectContent>
                     </Select>
-                  </div>
-                </div>
-                <div className="space-y-2">
+                  </Box>
+                </Box>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                   <Label>Description</Label>
                   <Input value={editing.description} onChange={(e) => setEditing({ ...editing, description: e.target.value })} />
-                </div>
-                <div className="space-y-2">
+                </Box>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                   <Label>Columns</Label>
-                  <div className="flex flex-wrap gap-2">
+                  <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
                     {getDataSourceColumns(editing.data_source).map((col) => (
-                      <div key={col} className="flex items-center gap-1">
+                      <Box key={col} sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
                         <Checkbox
                           checked={editing.columns.includes(col)}
                           onCheckedChange={() => toggleColumn(col)}
                           id={`col-${col}`}
                         />
-                        <label htmlFor={`col-${col}`} className="text-sm">{col}</label>
-                      </div>
+                        <label htmlFor={`col-${col}`} sx={{ fontSize: '0.875rem' }}>{col}</label>
+                      </Box>
                     ))}
-                  </div>
-                </div>
-              </div>
+                  </Box>
+                </Box>
+              </Box>
             )}
             <DialogFooter>
               <Button variant="outline" onClick={() => setDialogOpen(false)}>Cancel</Button>
               <Button onClick={() => editing && saveMutation.mutate(editing)}>
-                <SaveIcon className="h-4 w-4 mr-1" /> Save Report
+                <SaveIcon sx={{ height: 16, width: 16, mr: 0.5 }} /> Save Report
               </Button>
             </DialogFooter>
           </DialogContent>
         </Dialog>
-      </div>
+      </Box>
     </DashboardLayout>
   );
 }

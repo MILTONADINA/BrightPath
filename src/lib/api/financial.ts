@@ -985,10 +985,15 @@ export async function linkStudentToHousehold(
 export interface SubscriptionPlanData {
   id: string;
   name: string;
-  price_monthly: number;
-  price_annually: number;
-  features: string[];
-  limits: Record<string, number>;
+  code?: string;
+  description?: string;
+  tier?: string;
+  price_monthly?: number;
+  price_annually?: number;
+  max_students?: number;
+  max_staff?: number;
+  features: unknown;
+  limits?: Record<string, number>;
   is_active: boolean;
 }
 
@@ -1004,6 +1009,7 @@ export interface SubscriptionAddon {
   id: string;
   name: string;
   description?: string;
+  addon_type?: string;
   price: number;
   billing_cycle: 'monthly' | 'annually' | 'one_time';
 }

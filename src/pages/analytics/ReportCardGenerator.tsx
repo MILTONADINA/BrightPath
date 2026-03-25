@@ -20,9 +20,11 @@ import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/useToast";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { backendApi } from "@/lib/backend-api";
+import { supabase } from "@/integrations/supabase/client";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/contexts/AuthContext";
 import { downloadFile } from "@/lib/utils/download";
+import Box from "@mui/material/Box";
 
 export default function ReportCardGenerator() {
   const [selectedClass, setSelectedClass] = useState("");
@@ -47,24 +49,10 @@ export default function ReportCardGenerator() {
     queryKey: ["class-enrollments", selectedClass],
     queryFn: async () => {
       if (!selectedClass) return [];
-
-      const { data, error } = await supabase
-        .from("student_enrollments")
-        .select(
-          `
-          student_id,
-          students!inner(
-            id,
-            admission_number,
-            profiles!inner(full_name)
-          )
-        `
-        )
-        .eq("class_section_id", selectedClass)
-        .eq("status", "active");
-
-      if (error) throw error;
-      return data || [];
+      const response = await backendApi.get("/enrollments", {
+        params: { class_section_id: selectedClass, status: "active" },
+      });
+      return response.data || [];
     },
     enabled: !!selectedClass,
   });
@@ -168,16 +156,16 @@ export default function ReportCardGenerator() {
   };
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <div>
-        <h1 className="text-3xl font-bold">Report Card Generator</h1>
-        <p className="text-muted-foreground">
+        <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Report Card Generator</Box>
+        <Box component="p" sx={{ color: 'text.secondary' }}>
           Generate and download PDF report cards for students
-        </p>
+        </Box>
       </div>
 
       <Alert>
-        <DescriptionIcon className="h-4 w-4" />
+        <DescriptionIcon sx={{ height: 16, width: 16 }} />
         <AlertDescription>
           Report cards include grades, attendance, conduct, teacher comments,
           and principal signature
@@ -191,7 +179,7 @@ export default function ReportCardGenerator() {
             Select class and term to generate bulk report cards
           </CardDescription>
         </CardHeader>
-        <CardContent className="space-y-4">
+        <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           <div>
             <Label htmlFor="class">Class Section</Label>
             <Select value={selectedClass} onValueChange={setSelectedClass}>
@@ -225,16 +213,16 @@ export default function ReportCardGenerator() {
           <Button
             onClick={handleGenerateReports}
             disabled={generating || !selectedClass || !selectedTerm}
-            className="w-full"
+            sx={{ width: '100%' }}
           >
             {generating ? (
               <>
-                <CircularProgress className="mr-2 h-4 w-4 animate-spin" />
+                <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />
                 Generating Report Cards...
               </>
             ) : (
               <>
-                <DescriptionIcon className="mr-2 h-4 w-4" />
+                <DescriptionIcon sx={{ mr: 1, height: 16, width: 16 }} />
                 Generate Report Cards
               </>
             )}
@@ -248,77 +236,77 @@ export default function ReportCardGenerator() {
           <CardDescription>Preview of the report card layout</CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="border rounded-lg p-6 space-y-4 bg-muted/30">
-            <div className="text-center space-y-2">
-              <h3 className="text-xl font-bold">School Name</h3>
-              <p className="text-sm">Student Report Card - Term [X] 2024</p>
-            </div>
+          <Box className="bg-muted/30" sx={{ border: 1, borderColor: 'divider', borderRadius: '8px', p: 3, display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <Box sx={{ textAlign: 'center', display: 'flex', flexDirection: 'column', gap: 1 }}>
+              <Box component="h3" sx={{ fontSize: '1.25rem', fontWeight: 700 }}>School Name</Box>
+              <Box component="p" sx={{ fontSize: '0.875rem' }}>Student Report Card - Term [X] 2024</Box>
+            </Box>
 
-            <div className="grid grid-cols-2 gap-4 text-sm">
+            <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2, fontSize: '0.875rem' }}>
               <div>
-                <p className="text-muted-foreground">Student Name:</p>
-                <p className="font-medium">[Student Name]</p>
+                <Box component="p" sx={{ color: 'text.secondary' }}>Student Name:</Box>
+                <Box component="p" sx={{ fontWeight: 500 }}>[Student Name]</Box>
               </div>
               <div>
-                <p className="text-muted-foreground">Admission No:</p>
-                <p className="font-medium">[Number]</p>
+                <Box component="p" sx={{ color: 'text.secondary' }}>Admission No:</Box>
+                <Box component="p" sx={{ fontWeight: 500 }}>[Number]</Box>
               </div>
               <div>
-                <p className="text-muted-foreground">Class:</p>
-                <p className="font-medium">[Class Section]</p>
+                <Box component="p" sx={{ color: 'text.secondary' }}>Class:</Box>
+                <Box component="p" sx={{ fontWeight: 500 }}>[Class Section]</Box>
               </div>
               <div>
-                <p className="text-muted-foreground">Term:</p>
-                <p className="font-medium">[Term Name]</p>
+                <Box component="p" sx={{ color: 'text.secondary' }}>Term:</Box>
+                <Box component="p" sx={{ fontWeight: 500 }}>[Term Name]</Box>
               </div>
-            </div>
+            </Box>
 
-            <div className="border-t pt-4">
-              <h4 className="font-semibold mb-2">Academic Performance</h4>
-              <table className="w-full text-sm">
+            <Box sx={{ borderTop: 1, borderColor: 'divider', pt: 2 }}>
+              <Box component="h4" sx={{ fontWeight: 600, mb: 1 }}>Academic Performance</Box>
+              <table sx={{ width: '100%', fontSize: '0.875rem' }}>
                 <thead>
-                  <tr className="border-b">
-                    <th className="text-left py-2">Subject</th>
-                    <th className="text-center">Score</th>
-                    <th className="text-center">Grade</th>
+                  <tr sx={{ borderBottom: 1, borderColor: 'divider' }}>
+                    <th sx={{ textAlign: 'left', py: 1 }}>Subject</th>
+                    <th sx={{ textAlign: 'center' }}>Score</th>
+                    <th sx={{ textAlign: 'center' }}>Grade</th>
                   </tr>
                 </thead>
                 <tbody>
-                  <tr className="border-b">
-                    <td className="py-2">Mathematics</td>
-                    <td className="text-center">85</td>
-                    <td className="text-center">A</td>
+                  <tr sx={{ borderBottom: 1, borderColor: 'divider' }}>
+                    <td sx={{ py: 1 }}>Mathematics</td>
+                    <td sx={{ textAlign: 'center' }}>85</td>
+                    <td sx={{ textAlign: 'center' }}>A</td>
                   </tr>
                   <tr>
-                    <td className="py-2">Science</td>
-                    <td className="text-center">78</td>
-                    <td className="text-center">B+</td>
+                    <td sx={{ py: 1 }}>Science</td>
+                    <td sx={{ textAlign: 'center' }}>78</td>
+                    <td sx={{ textAlign: 'center' }}>B+</td>
                   </tr>
                 </tbody>
               </table>
-            </div>
+            </Box>
 
-            <div className="border-t pt-4 space-y-2">
+            <Box sx={{ borderTop: 1, borderColor: 'divider', pt: 2, display: 'flex', flexDirection: 'column', gap: 1 }}>
               <div>
-                <p className="text-sm text-muted-foreground">Attendance:</p>
-                <p className="text-sm">95% (19/20 days)</p>
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Attendance:</Box>
+                <Box component="p" sx={{ fontSize: '0.875rem' }}>95% (19/20 days)</Box>
               </div>
               <div>
-                <p className="text-sm text-muted-foreground">
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                   Teacher Comments:
-                </p>
-                <p className="text-sm italic">[Teacher remarks]</p>
+                </Box>
+                <Box component="p" sx={{ fontSize: '0.875rem', fontStyle: 'italic' }}>[Teacher remarks]</Box>
               </div>
               <div>
-                <p className="text-sm text-muted-foreground">
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                   Principal Signature:
-                </p>
-                <p className="text-sm">_________________</p>
+                </Box>
+                <Box component="p" sx={{ fontSize: '0.875rem' }}>_________________</Box>
               </div>
-            </div>
-          </div>
+            </Box>
+          </Box>
         </CardContent>
       </Card>
-    </div>
+    </Box>
   );
 }

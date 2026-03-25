@@ -20,6 +20,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { useToast } from "@/hooks/useToast";
 import { createNetwork } from "@/lib/api/platform";
+import Box from "@mui/material/Box";
 
 const networkSchema = z.object({
   name: z.string().min(2, "Name must be at least 2 characters"),
@@ -81,34 +82,34 @@ export default function NetworkWizard() {
   };
 
   return (
-    <div className="max-w-4xl mx-auto space-y-6">
-      <div className="space-y-2">
-        <h1 className="text-3xl font-bold">Create Network</h1>
-        <p className="text-muted-foreground">
+    <Box sx={{ maxWidth: '56rem', mx: 'auto', display: 'flex', flexDirection: 'column', gap: 3 }}>
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+        <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Create Network</Box>
+        <Box component="p" sx={{ color: 'text.secondary' }}>
           Set up a group network to manage multiple institutions
-        </p>
-      </div>
+        </Box>
+      </Box>
 
       {/* Progress Steps */}
-      <div className="flex items-center justify-between mb-8">
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 4 }}>
         {[
           { num: 1, label: "Network Info", icon: BusinessIcon },
           { num: 2, label: "Add Institutions", icon: PeopleIcon },
           { num: 3, label: "Assign Plans", icon: AttachMoneyIcon },
           { num: 4, label: "Complete", icon: CheckCircleIcon },
         ].map((s) => (
-          <div key={s.num} className="flex items-center">
+          <Box key={s.num} sx={{ display: 'flex', alignItems: 'center' }}>
             <div
               className={`flex items-center justify-center w-10 h-10 rounded-full ${
                 step >= s.num ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"
               }`}
             >
-              <s.icon className="h-5 w-5" />
+              <s.icon sx={{ height: 20, width: 20 }} />
             </div>
-            <span className="ml-2 text-sm font-medium">{s.label}</span>
-          </div>
+            <Box component="span" sx={{ ml: 1, fontSize: '0.875rem', fontWeight: 500 }}>{s.label}</Box>
+          </Box>
         ))}
-      </div>
+      </Box>
 
       {/* Step 1: Network Info */}
       {step === 1 && (
@@ -119,7 +120,7 @@ export default function NetworkWizard() {
           </CardHeader>
           <CardContent>
             <Form {...form}>
-              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+              <Box component="form" onSubmit={form.handleSubmit(onSubmit)} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                 <FormField
                   control={form.control}
                   name="name"
@@ -160,10 +161,10 @@ export default function NetworkWizard() {
                   )}
                 />
                 <Button type="submit" disabled={isLoading}>
-                  {isLoading && <CircularProgress className="mr-2 h-4 w-4 animate-spin" />}
+                  {isLoading && <CircularProgress sx={{ mr: 1, height: 16, width: 16, animation: 'spin 1s linear infinite' }} />}
                   Continue
                 </Button>
-              </form>
+              </Box>
             </Form>
           </CardContent>
         </Card>
@@ -176,10 +177,10 @@ export default function NetworkWizard() {
             <CardTitle>Add Institutions</CardTitle>
             <CardDescription>Add schools to your network</CardDescription>
           </CardHeader>
-          <CardContent className="space-y-4">
-            <p className="text-sm text-muted-foreground">
+          <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
               You can add institutions from the network management page after completing setup.
-            </p>
+            </Box>
             <Button onClick={() => setStep(3)}>Continue</Button>
           </CardContent>
         </Card>
@@ -192,10 +193,10 @@ export default function NetworkWizard() {
             <CardTitle>Assign Plans</CardTitle>
             <CardDescription>Configure plans for your institutions</CardDescription>
           </CardHeader>
-          <CardContent className="space-y-4">
-            <p className="text-sm text-muted-foreground">
+          <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
               Plan assignment can be configured from the network management page.
-            </p>
+            </Box>
             <Button onClick={() => setStep(4)}>Continue</Button>
           </CardContent>
         </Card>
@@ -208,15 +209,15 @@ export default function NetworkWizard() {
             <CardTitle>Setup Complete</CardTitle>
             <CardDescription>Your network is ready</CardDescription>
           </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="flex items-center space-x-2 text-green-600">
-              <CheckCircleIcon className="h-5 w-5" />
+          <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, color: 'green.600' }}>
+              <CheckCircleIcon sx={{ height: 20, width: 20 }} />
               <span>Network created successfully</span>
-            </div>
+            </Box>
             <Button onClick={completeWizard}>Go to Networks</Button>
           </CardContent>
         </Card>
       )}
-    </div>
+    </Box>
   );
 }

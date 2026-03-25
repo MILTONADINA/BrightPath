@@ -50,6 +50,7 @@ import { Badge } from '@/components/ui/badge';
 import { CreateActivityDialog } from '@/components/activities/CreateActivityDialog';
 import { EnrollStudentDialog } from '@/components/activities/EnrollStudentDialog';
 import { LoadingSpinner } from '@/components/shared/LoadingSpinner';
+import Box from "@mui/material/Box";
 
 const ACTIVITY_TYPE_LABELS: Record<string, string> = {
     sports: 'Sports',
@@ -152,52 +153,52 @@ export default function ActivitiesManagementPage() {
     };
 
     return (
-        <div className="space-y-6">
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
             <PageHeader
                 title="Extra-Curricular Activities"
                 description="Manage clubs, sports, and student activities"
                 action={
                     <Button onClick={() => setCreateDialogOpen(true)}>
-                        <AddIcon className="h-4 w-4 mr-2" />
+                        <AddIcon sx={{ height: 16, width: 16, mr: 1 }} />
                         Create Activity
                     </Button>
                 }
             />
 
             {/* Stats */}
-            <div className="grid gap-4 md:grid-cols-4">
-                <Card className="p-6">
-                    <h3 className="text-sm font-medium text-muted-foreground">Total Activities</h3>
-                    <p className="text-2xl font-bold mt-2">{stats.total}</p>
+            <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
+                <Card sx={{ p: 3 }}>
+                    <Box component="h3" sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>Total Activities</Box>
+                    <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700, mt: 1 }}>{stats.total}</Box>
                 </Card>
-                <Card className="p-6">
-                    <h3 className="text-sm font-medium text-muted-foreground">Sports</h3>
-                    <p className="text-2xl font-bold mt-2">{stats.sports}</p>
+                <Card sx={{ p: 3 }}>
+                    <Box component="h3" sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>Sports</Box>
+                    <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700, mt: 1 }}>{stats.sports}</Box>
                 </Card>
-                <Card className="p-6">
-                    <h3 className="text-sm font-medium text-muted-foreground">Clubs</h3>
-                    <p className="text-2xl font-bold mt-2">{stats.clubs}</p>
+                <Card sx={{ p: 3 }}>
+                    <Box component="h3" sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>Clubs</Box>
+                    <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700, mt: 1 }}>{stats.clubs}</Box>
                 </Card>
-                <Card className="p-6">
-                    <h3 className="text-sm font-medium text-muted-foreground">Total Participants</h3>
-                    <p className="text-2xl font-bold mt-2">{stats.totalParticipants}</p>
+                <Card sx={{ p: 3 }}>
+                    <Box component="h3" sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>Total Participants</Box>
+                    <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700, mt: 1 }}>{stats.totalParticipants}</Box>
                 </Card>
-            </div>
+            </Box>
 
             {/* Activities List */}
-            <Card className="p-6">
-                <h2 className="text-lg font-semibold mb-4">Activities</h2>
+            <Card sx={{ p: 3 }}>
+                <Box component="h2" sx={{ fontSize: '1.125rem', fontWeight: 600, mb: 2 }}>Activities</Box>
                 {activitiesLoading ? (
                     <LoadingSpinner />
                 ) : activities?.length === 0 ? (
-                    <div className="text-center py-12 text-muted-foreground">
-                        <PeopleIcon className="h-12 w-12 mx-auto mb-4 opacity-50" />
-                        <p className="mb-4">No activities created yet</p>
+                    <Box sx={{ textAlign: 'center', py: 6, color: 'text.secondary' }}>
+                        <PeopleIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.5 }} />
+                        <Box component="p" sx={{ mb: 2 }}>No activities created yet</Box>
                         <Button onClick={() => setCreateDialogOpen(true)}>
-                            <AddIcon className="h-4 w-4 mr-2" />
+                            <AddIcon sx={{ height: 16, width: 16, mr: 1 }} />
                             Create First Activity
                         </Button>
-                    </div>
+                    </Box>
                 ) : (
                     <Table>
                         <TableHeader>
@@ -208,16 +209,16 @@ export default function ActivitiesManagementPage() {
                                 <TableHead>Schedule</TableHead>
                                 <TableHead>Participants</TableHead>
                                 <TableHead>Status</TableHead>
-                                <TableHead className="text-right">Actions</TableHead>
+                                <TableHead sx={{ textAlign: 'right' }}>Actions</TableHead>
                             </TableRow>
                         </TableHeader>
                         <TableBody>
                             {activities?.map((activity) => (
                                 <TableRow
                                     key={activity.id}
-                                    className={selectedActivityId === activity.id ? 'bg-muted/50' : ''}
+                                    sx={selectedActivityId === activity.id ? { bgcolor: 'action.hover' } : {}}
                                 >
-                                    <TableCell className="font-medium">{activity.activity_name}</TableCell>
+                                    <TableCell sx={{ fontWeight: 500 }}>{activity.activity_name}</TableCell>
                                     <TableCell>
                                         <Badge variant="outline">
                                             {ACTIVITY_TYPE_LABELS[activity.activity_type] || activity.activity_type}
@@ -228,7 +229,7 @@ export default function ActivitiesManagementPage() {
                                             ? `${activity.coordinator.first_name} ${activity.coordinator.last_name}`
                                             : '-'}
                                     </TableCell>
-                                    <TableCell className="text-sm">
+                                    <TableCell sx={{ fontSize: '0.875rem' }}>
                                         {activity.meeting_schedule || 'Not set'}
                                     </TableCell>
                                     <TableCell>
@@ -237,7 +238,7 @@ export default function ActivitiesManagementPage() {
                                             size="sm"
                                             onClick={() => handleViewParticipants(activity)}
                                         >
-                                            <PeopleIcon className="h-4 w-4 mr-2" />
+                                            <PeopleIcon sx={{ height: 16, width: 16, mr: 1 }} />
                                             {activity.participants?.[0]?.count || 0}
                                         </Button>
                                     </TableCell>
@@ -246,30 +247,30 @@ export default function ActivitiesManagementPage() {
                                             {activity.is_active ? 'Active' : 'Inactive'}
                                         </Badge>
                                     </TableCell>
-                                    <TableCell className="text-right">
+                                    <TableCell sx={{ textAlign: 'right' }}>
                                         <DropdownMenu>
                                             <DropdownMenuTrigger asChild>
                                                 <Button variant="ghost" size="icon">
-                                                    <MoreVertIcon className="h-4 w-4" />
+                                                    <MoreVertIcon sx={{ height: 16, width: 16 }} />
                                                 </Button>
                                             </DropdownMenuTrigger>
                                             <DropdownMenuContent align="end">
                                                 <DropdownMenuLabel>Actions</DropdownMenuLabel>
                                                 <DropdownMenuSeparator />
                                                 <DropdownMenuItem onClick={() => handleViewParticipants(activity)}>
-                                                    <PeopleIcon className="h-4 w-4 mr-2" />
+                                                    <PeopleIcon sx={{ height: 16, width: 16, mr: 1 }} />
                                                     View Participants
                                                 </DropdownMenuItem>
                                                 <DropdownMenuItem onClick={() => handleEditActivity(activity)}>
-                                                    <EditIcon className="h-4 w-4 mr-2" />
+                                                    <EditIcon sx={{ height: 16, width: 16, mr: 1 }} />
                                                     Edit Activity
                                                 </DropdownMenuItem>
                                                 <DropdownMenuSeparator />
                                                 <DropdownMenuItem
-                                                    className="text-destructive"
+                                                    sx={{ color: 'error.main' }}
                                                     onClick={() => handleDeleteActivity(activity)}
                                                 >
-                                                    <DeleteIcon className="h-4 w-4 mr-2" />
+                                                    <DeleteIcon sx={{ height: 16, width: 16, mr: 1 }} />
                                                     Delete Activity
                                                 </DropdownMenuItem>
                                             </DropdownMenuContent>
@@ -284,37 +285,37 @@ export default function ActivitiesManagementPage() {
 
             {/* Participants Panel */}
             {selectedActivityId && (
-                <Card className="p-6">
-                    <div className="flex justify-between items-center mb-4">
-                        <div className="flex items-center gap-4">
-                            <h2 className="text-lg font-semibold">
+                <Card sx={{ p: 3 }}>
+                    <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+                            <Box component="h2" sx={{ fontSize: '1.125rem', fontWeight: 600 }}>
                                 Participants: {selectedActivity?.activity_name}
-                            </h2>
+                            </Box>
                             <Button
                                 variant="ghost"
                                 size="icon"
                                 onClick={() => setSelectedActivityId('')}
                             >
-                                <CloseIcon className="h-4 w-4" />
+                                <CloseIcon sx={{ height: 16, width: 16 }} />
                             </Button>
-                        </div>
+                        </Box>
                         <Button onClick={handleEnrollStudent}>
-                            <AddIcon className="h-4 w-4 mr-2" />
+                            <AddIcon sx={{ height: 16, width: 16, mr: 1 }} />
                             Enroll Student
                         </Button>
-                    </div>
+                    </Box>
 
                     {participationLoading ? (
                         <LoadingSpinner />
                     ) : participation?.length === 0 ? (
-                        <div className="text-center py-8 text-muted-foreground">
-                            <PeopleIcon className="h-10 w-10 mx-auto mb-2 opacity-50" />
-                            <p className="mb-4">No students enrolled yet</p>
+                        <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
+                            <PeopleIcon sx={{ height: 40, width: 40, mx: 'auto', mb: 1, opacity: 0.5 }} />
+                            <Box component="p" sx={{ mb: 2 }}>No students enrolled yet</Box>
                             <Button variant="outline" onClick={handleEnrollStudent}>
-                                <AddIcon className="h-4 w-4 mr-2" />
+                                <AddIcon sx={{ height: 16, width: 16, mr: 1 }} />
                                 Enroll Students
                             </Button>
-                        </div>
+                        </Box>
                     ) : (
                         <Table>
                             <TableHeader>
@@ -324,7 +325,7 @@ export default function ActivitiesManagementPage() {
                                     <TableHead>Role</TableHead>
                                     <TableHead>Enrolled Date</TableHead>
                                     <TableHead>Status</TableHead>
-                                    <TableHead className="text-right">Actions</TableHead>
+                                    <TableHead sx={{ textAlign: 'right' }}>Actions</TableHead>
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
@@ -334,7 +335,7 @@ export default function ActivitiesManagementPage() {
                                         : 'Unknown';
                                     return (
                                         <TableRow key={p.id}>
-                                            <TableCell className="font-medium">{studentName}</TableCell>
+                                            <TableCell sx={{ fontWeight: 500 }}>{studentName}</TableCell>
                                             <TableCell>{p.student?.admission_number || '-'}</TableCell>
                                             <TableCell>
                                                 {p.role ? (
@@ -351,13 +352,13 @@ export default function ActivitiesManagementPage() {
                                                     {p.status}
                                                 </Badge>
                                             </TableCell>
-                                            <TableCell className="text-right">
+                                            <TableCell sx={{ textAlign: 'right' }}>
                                                 <Button
                                                     variant="ghost"
                                                     size="icon"
                                                     onClick={() => handleRemoveParticipant(p.id, studentName)}
                                                 >
-                                                    <DeleteIcon className="h-4 w-4 text-destructive" />
+                                                    <DeleteIcon sx={{ height: 16, width: 16, color: 'error.main' }} />
                                                 </Button>
                                             </TableCell>
                                         </TableRow>
@@ -398,7 +399,7 @@ export default function ActivitiesManagementPage() {
                         <AlertDialogCancel>Cancel</AlertDialogCancel>
                         <AlertDialogAction
                             onClick={confirmDeleteActivity}
-                            className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                            sx={{ bgcolor: 'error.main', color: 'error.contrastText', '&:hover': { bgcolor: 'error.dark' } }}
                         >
                             {deleteActivityMutation.isPending ? 'Deleting...' : 'Delete'}
                         </AlertDialogAction>
@@ -422,13 +423,13 @@ export default function ActivitiesManagementPage() {
                         <AlertDialogCancel>Cancel</AlertDialogCancel>
                         <AlertDialogAction
                             onClick={confirmRemoveParticipant}
-                            className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                            sx={{ bgcolor: 'error.main', color: 'error.contrastText', '&:hover': { bgcolor: 'error.dark' } }}
                         >
                             {unenrollMutation.isPending ? 'Removing...' : 'Remove'}
                         </AlertDialogAction>
                     </AlertDialogFooter>
                 </AlertDialogContent>
             </AlertDialog>
-        </div>
+        </Box>
     );
 }

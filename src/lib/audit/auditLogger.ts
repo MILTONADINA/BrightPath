@@ -3,7 +3,8 @@
  * Centralized utility for logging business operations to audit_logs table
  */
 
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/integrations/supabase/client"; // auth only
+import { backendApi } from "@/lib/api/backendApi";
 import { prodConsole } from "@/lib/production-logger";
 
 export interface AuditLogEntry {
@@ -41,23 +42,10 @@ export async function logAuditEvent(entry: AuditLogEntry): Promise<void> {
       metadata: entry.metadata || entry.details,
     };
 
-    // Get current user context if not provided
+    // Get current user context if not provided (auth call - allowed)
     const authResult = await supabase.auth.getUser();
     const user = authResult?.data?.user;
     const userId = normalizedEntry.user_id || user?.id;
-
-    // Get tenant ID from profile if not provided
-    let tenantId = normalizedEntry.tenant_id;
-    if (userId && !tenantId) {
-      const { data: profile } = await supabase
-        .from("profiles")
-        .select("tenant_id")
-        .eq("id", userId)
-        .maybeSingle();
-
-      tenantId = profile?.tenant_id;
-    }
-
 
     // Get client info
     const ipAddress = entry.ip_address || null;
@@ -72,33 +60,26 @@ export async function logAuditEvent(entry: AuditLogEntry): Promise<void> {
       }),
     };
 
-    // Prepare changes object
-    const changes = {
-      old_values: normalizedEntry.old_values,
-      new_values: normalizedEntry.new_values,
-      metadata,
-    };
-
-    // Insert audit log
-    const { error } = await supabase
-      .from("audit_logs")
-      .insert({
-        tenant_id: tenantId,
-        user_id: userId,
-        action: normalizedEntry.action,
-        resource_type: normalizedEntry.entity_type, // Map entity_type to resource_type
-        resource_id: normalizedEntry.entity_id,     // Map entity_id to resource_id
-        changes: changes as unknown, // Cast to unknown -> Json compatibility
-        status: 'success', // Default status required by schema
-        ip_address: ipAddress,
-        user_agent: userAgent,
-      });
-
-
-    if (error) {
+    // Post audit log via backend API
+    // TODO: Create backend endpoint POST /security/audit-log
+    await backendApi.post("/security/audit-log", {
+      tenant_id: normalizedEntry.tenant_id,
+      user_id: userId,
+      action: normalizedEntry.action,
+      resource_type: normalizedEntry.entity_type,
+      resource_id: normalizedEntry.entity_id,
+      changes: {
+        old_values: normalizedEntry.old_values,
+        new_values: normalizedEntry.new_values,
+        metadata,
+      },
+      status: 'success',
+      ip_address: ipAddress,
+      user_agent: userAgent,
+    }).catch((err) => {
       // Log error but don't throw - audit logging should not break the app
-      prodConsole.error("Failed to log audit event:", error);
-    }
+      prodConsole.error("Failed to log audit event:", err);
+    });
   } catch (error) {
     // Never throw - audit logging errors should not break the app
     prodConsole.error("Error in audit logger:", error);

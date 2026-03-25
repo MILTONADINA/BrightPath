@@ -19,6 +19,7 @@ import {
 import { useKCPEPrep } from "@/hooks/primary/useKCPEPrep";
 import { PracticeTestList } from '@/components/exams/PracticeTestList';
 import { useTranslation } from "react-i18next";
+import Box from "@mui/material/Box";
 
 const KCPEPrep: React.FC = () => {
   const { profile } = useAuth();
@@ -67,62 +68,62 @@ const KCPEPrep: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6">
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between">
+      <Box sx={{ flexDirection: { md: 'row' }, alignItems: { md: 'center' }, justifyContent: { md: 'space-between' } ,  display: 'flex', flexDirection: 'column' }}>
         <div>
-          <h1 className="text-3xl font-bold tracking-tight flex items-center gap-2">
-            <MenuBookIcon className="h-8 w-8 text-green-500" />
+          <Box component="h1" className="tracking-tight" sx={{ fontSize: '1.875rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 1 }}>
+            <MenuBookIcon sx={{ height: 32, width: 32, color: 'success.main' }} />
             KCPE Preparation
-          </h1>
-          <p className="text-muted-foreground">
+          </Box>
+          <Box component="p" sx={{ color: 'text.secondary' }}>
             Kenya Certificate of Primary Education exam prep modules
-          </p>
+          </Box>
         </div>
-      </div>
+      </Box>
 
       {/* Stats */}
-      <div className="grid gap-4 md:grid-cols-4">
+      <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium">Total Modules</CardTitle>
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Modules</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{stats?.totalModules || 0}</div>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{stats?.totalModules || 0}</Box>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium">Completed</CardTitle>
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Completed</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-green-600">{stats?.completedModules || 0}</div>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>{stats?.completedModules || 0}</Box>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium">Progress</CardTitle>
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Progress</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-blue-600">{stats?.progressPercent || 0}%</div>
-            <Progress value={stats?.progressPercent || 0} className="mt-2" />
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'blue.600' }}>{stats?.progressPercent || 0}%</Box>
+            <Progress value={stats?.progressPercent || 0} sx={{ mt: 1 }} />
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium">Students</CardTitle>
+          <CardHeader sx={{ pb: 1 }}>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Students</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-purple-600">{students?.length || 0}</div>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'purple.600' }}>{students?.length || 0}</Box>
           </CardContent>
         </Card>
-      </div>
+      </Box>
 
       {/* Filters */}
       <Card>
-        <CardContent className="pt-6">
-          <div className="flex flex-col md:flex-row gap-4">
-            <div className="flex-1">
+        <CardContent sx={{ pt: 3 }}>
+          <Box sx={{ flexDirection: { md: 'row' } ,  display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <Box sx={{ flex: 1 }}>
               <Select value={selectedStudent} onValueChange={setSelectedStudent}>
                 <SelectTrigger>
                   <SelectValue placeholder="Select student to track..." />
@@ -135,9 +136,9 @@ const KCPEPrep: React.FC = () => {
                   ))}
                 </SelectContent>
               </Select>
-            </div>
+            </Box>
             <Select value={selectedSubject} onValueChange={setSelectedSubject}>
-              <SelectTrigger className="w-[200px]">
+              <SelectTrigger sx={{ width: '200px' }}>
                 <SelectValue placeholder="Subject" />
               </SelectTrigger>
               <SelectContent>
@@ -148,7 +149,7 @@ const KCPEPrep: React.FC = () => {
                 ))}
               </SelectContent>
             </Select>
-          </div>
+          </Box>
         </CardContent>
       </Card>
 
@@ -156,54 +157,54 @@ const KCPEPrep: React.FC = () => {
       <Tabs defaultValue="modules">
         <TabsList>
           <TabsTrigger value="modules">
-            <DescriptionIcon className="h-4 w-4 mr-2" />
+            <DescriptionIcon sx={{ height: 16, width: 16, mr: 1 }} />
             Prep Modules
           </TabsTrigger>
           <TabsTrigger value="practice">
-            <GpsFixedIcon className="h-4 w-4 mr-2" />
+            <GpsFixedIcon sx={{ height: 16, width: 16, mr: 1 }} />
             Practice Tests
           </TabsTrigger>
           <TabsTrigger value="results">
-            <EmojiEventsIcon className="h-4 w-4 mr-2" />
+            <EmojiEventsIcon sx={{ height: 16, width: 16, mr: 1 }} />
             Results
           </TabsTrigger>
         </TabsList>
 
-        <TabsContent value="modules" className="space-y-4">
+        <TabsContent value="modules" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
           {modulesLoading ? (
-            <div className="text-center py-8">Loading modules...</div>
+            <Box sx={{ textAlign: 'center', py: 4 }}>Loading modules...</Box>
           ) : modules?.length === 0 ? (
             <Card>
-              <CardContent className="py-8 text-center text-muted-foreground">
+              <CardContent sx={{ py: 4, textAlign: 'center', color: 'text.secondary' }}>
                 No KCPE prep modules available. Add modules to get started.
               </CardContent>
             </Card>
           ) : (
-            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+            <Box sx={{ gridTemplateColumns: { lg: 'repeat(3, 1fr)' } ,  display: 'grid', gap: 2 }}>
               {modules?.map((module) => {
                 const status = getProgressStatus(module.id);
                 return (
-                  <Card key={module.id} className="overflow-hidden">
+                  <Card key={module.id} sx={{ overflow: 'hidden' }}>
                     <div className={`h-2 ${getSubjectColor(module.subject)}`} />
-                    <CardHeader className="pb-2">
-                      <div className="flex items-start justify-between">
+                    <CardHeader sx={{ pb: 1 }}>
+                      <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between' }}>
                         <div>
-                          <Badge variant="outline" className="mb-2">{module.subject.replace('_', ' ')}</Badge>
-                          <CardTitle className="text-lg">{module.topic}</CardTitle>
+                          <Badge variant="outline" sx={{ mb: 1 }}>{module.subject.replace('_', ' ')}</Badge>
+                          <CardTitle sx={{ fontSize: '1.125rem' }}>{module.topic}</CardTitle>
                         </div>
                         {status === 'completed' && (
-                          <CheckCircleIcon className="h-5 w-5 text-green-500" />
+                          <CheckCircleIcon sx={{ height: 20, width: 20, color: 'success.main' }} />
                         )}
                         {status === 'in_progress' && (
-                          <AccessTimeIcon className="h-5 w-5 text-yellow-500" />
+                          <AccessTimeIcon sx={{ height: 20, width: 20, color: 'warning.main' }} />
                         )}
-                      </div>
+                      </Box>
                       {module.subtopic && (
                         <CardDescription>{module.subtopic}</CardDescription>
                       )}
                     </CardHeader>
                     <CardContent>
-                      <div className="flex items-center justify-between">
+                      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                         <Badge variant="secondary">{module.difficulty_level}</Badge>
                         {selectedStudent && (
                           <Button 
@@ -217,18 +218,18 @@ const KCPEPrep: React.FC = () => {
                           >
                             {status === 'completed' ? 'Completed' : (
                               <>
-                                <PlayArrowIcon className="h-4 w-4 mr-1" />
+                                <PlayArrowIcon sx={{ height: 16, width: 16, mr: 0.5 }} />
                                 Start
                               </>
                             )}
                           </Button>
                         )}
-                      </div>
+                      </Box>
                     </CardContent>
                   </Card>
                 );
               })}
-            </div>
+            </Box>
           )}
         </TabsContent>
 
@@ -242,13 +243,13 @@ const KCPEPrep: React.FC = () => {
 
         <TabsContent value="results">
           <Card>
-            <CardContent className="py-8 text-center text-muted-foreground">
+            <CardContent sx={{ py: 4, textAlign: 'center', color: 'text.secondary' }}>
               Results will appear here after completing practice tests.
             </CardContent>
           </Card>
         </TabsContent>
       </Tabs>
-    </div>
+    </Box>
   );
 };
 

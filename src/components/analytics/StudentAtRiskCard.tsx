@@ -1,3 +1,4 @@
+import Box from "@mui/material/Box";
 import {
   Card,
   CardContent,
@@ -22,8 +23,8 @@ export function StudentAtRiskCard() {
     return (
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <WarningIcon className="h-5 w-5 text-warning" />
+          <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <WarningIcon sx={{ height: 20, width: 20, color: 'warning.main' }} />
             Students at Risk
           </CardTitle>
           <CardDescription>No students currently at risk</CardDescription>
@@ -36,103 +37,93 @@ export function StudentAtRiskCard() {
 
   const getRiskColor = (level: string) => {
     switch (level) {
-      case "high":
-        return "destructive";
-      case "medium":
-        return "secondary";
-      case "low":
-        return "outline";
-      default:
-        return "default";
+      case "high": return "destructive";
+      case "medium": return "secondary";
+      case "low": return "outline";
+      default: return "default";
     }
   };
 
   return (
     <Card>
       <CardHeader>
-        <div className="flex items-center justify-between gap-4 sm:gap-3">
-          <div className="min-w-0 flex-1">
-            <CardTitle className="flex items-center gap-3 sm:gap-2 text-2xl sm:text-xl md:text-lg">
-              <WarningIcon className="h-7 w-7 sm:h-6 sm:w-6 md:h-5 md:w-5 text-destructive shrink-0" />
-              <span className="truncate">Students At Risk</span>
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: { xs: 2, sm: 1.5 } }}>
+          <Box sx={{ minWidth: 0, flex: 1 }}>
+            <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: { sm: 1 }, fontSize: { md: '1.125rem' } }}>
+              <WarningIcon sx={{ height: { md: 20 }, width: { md: 20 }, color: 'error.main', flexShrink: 0 }} />
+              <Box component="span" sx={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>Students At Risk</Box>
             </CardTitle>
-            <CardDescription className="text-base sm:text-sm">
+            <CardDescription sx={{ fontSize: { sm: '0.875rem' } }}>
               Students requiring immediate intervention
             </CardDescription>
-          </div>
+          </Box>
           <Badge
             variant="destructive"
-            className="text-2xl sm:text-xl md:text-lg px-4 sm:px-3 py-2 sm:py-1.5 shrink-0"
+            sx={{ fontSize: { md: '1.125rem' }, px: { sm: 1.5 }, py: { sm: 0.75 }, flexShrink: 0 }}
           >
             {atRiskStudents.length}
           </Badge>
-        </div>
+        </Box>
       </CardHeader>
-      <CardContent className="space-y-6 sm:space-y-5 md:space-y-4">
+      <CardContent sx={{ display: { md: 'flex' }, flexDirection: { md: 'column' }, gap: { md: 2 } }}>
         {topAtRisk.map((student) => (
-          <div
+          <Box
             key={student.id}
-            className="border rounded-lg p-6 sm:p-5 md:p-4 space-y-4 sm:space-y-3"
+            sx={{ border: 1, borderColor: 'divider', borderRadius: 2, p: { xs: 3, sm: 2.5, md: 2 }, display: 'flex', flexDirection: 'column', gap: { xs: 2, sm: 1.5 } }}
           >
-            <div className="flex items-start justify-between gap-4 sm:gap-3">
-              <div className="min-w-0 flex-1">
-                <h4 className="font-semibold text-xl sm:text-lg md:text-base truncate">
+            <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: { xs: 2, sm: 1.5 } }}>
+              <Box sx={{ minWidth: 0, flex: 1 }}>
+                <Box component="h4" sx={{ fontWeight: 600, fontSize: { xs: '1.25rem', sm: '1.125rem', md: '1rem' }, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                   {student.name}
-                </h4>
-                <p className="text-base sm:text-sm text-muted-foreground">
-                  {student.admissionNumber} • {student.class}
-                </p>
-              </div>
-              <Badge
-                variant={getRiskColor(student.riskLevel)}
-                className="text-sm sm:text-xs shrink-0"
-              >
+                </Box>
+                <Box component="p" sx={{ fontSize: { xs: '1rem', sm: '0.875rem' }, color: 'text.secondary' }}>
+                  {student.admissionNumber} - {student.class}
+                </Box>
+              </Box>
+              <Badge variant={getRiskColor(student.riskLevel)} sx={{ fontSize: { sm: '0.75rem' }, flexShrink: 0 }}>
                 {student.riskLevel} risk
               </Badge>
-            </div>
+            </Box>
 
-            <div className="space-y-2.5 sm:space-y-2">
-              <div className="flex items-center justify-between text-base sm:text-sm">
-                <span>Risk Score</span>
-                <span className="font-bold text-destructive text-lg sm:text-base">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: { xs: '1rem', sm: '0.875rem' } }}>
+                <Box component="span">Risk Score</Box>
+                <Box component="span" sx={{ fontWeight: 700, color: 'error.main', fontSize: { xs: '1.125rem', sm: '1rem' } }}>
                   {student.riskScore}%
-                </span>
-              </div>
-              <Progress
-                value={student.riskScore}
-                className="h-3 sm:h-2.5 md:h-2"
-              />
-            </div>
+                </Box>
+              </Box>
+              <Progress value={student.riskScore} sx={{ height: { md: 8 } }} />
+            </Box>
 
-            <div className="space-y-2.5 sm:space-y-2">
-              <p className="text-base sm:text-sm font-medium">Risk Factors:</p>
-              <div className="space-y-1.5 sm:space-y-1">
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+              <Box component="p" sx={{ fontSize: { xs: '1rem', sm: '0.875rem' }, fontWeight: 500 }}>Risk Factors:</Box>
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
                 {student.reasons.map((reason, index) => (
-                  <div
+                  <Box
                     key={`${student.id}-reason-${index}-${reason.slice(0, 20)}`}
-                    className="text-base sm:text-sm text-muted-foreground"
+                    sx={{ fontSize: { xs: '1rem', sm: '0.875rem' }, color: 'text.secondary' }}
                   >
-                    • {reason}
-                  </div>
+                    - {reason}
+                  </Box>
                 ))}
-              </div>
-            </div>
+              </Box>
+            </Box>
 
-            <div className="flex items-center justify-between pt-3 sm:pt-2 border-t">
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', pt: { xs: 1.5, sm: 1 }, borderTop: 1, borderColor: 'divider' }}>
               <Button
                 size="sm"
                 variant="outline"
-                className="touch-target-sm sm:min-h-[40px] text-base sm:text-sm"
+                sx={{ minHeight: { sm: '40px' }, fontSize: { sm: '0.875rem' } }}
               >
                 View Details
               </Button>
-            </div>
-          </div>
+            </Box>
+          </Box>
         ))}
 
         <Button
           variant="outline"
-          className="w-full touch-manipulation min-h-[48px] sm:min-h-[44px] text-base sm:text-sm"
+          sx={{ width: '100%', minHeight: { sm: '44px' }, fontSize: { sm: '0.875rem' } }}
         >
           View All At-Risk Students
         </Button>

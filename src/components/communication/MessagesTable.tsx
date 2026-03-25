@@ -1,5 +1,6 @@
 import { useState, useCallback } from "react";
 import { useMessages, type Message } from "@/hooks/useMessages";
+import Box from "@mui/material/Box";
 import DeleteIcon from "@mui/icons-material/Delete";
 import VisibilityIcon from "@mui/icons-material/Visibility";
 import {
@@ -72,7 +73,7 @@ export default function MessagesTable({
   }, []);
 
   if (isLoading) {
-    return <div className="text-center py-8">Loading messages...</div>;
+    return <Box sx={{ textAlign: 'center', py: 4 }}>Loading messages...</Box>;
   }
 
   const getPriorityBadge = (priority?: string) => {
@@ -101,8 +102,8 @@ export default function MessagesTable({
 
   return (
     <>
-      <div className="border rounded-lg overflow-hidden">
-        <div className="overflow-x-auto">
+      <Box sx={{ border: 1, borderColor: 'divider', borderRadius: 2, overflow: 'hidden' }}>
+        <Box sx={{ overflowX: 'auto' }}>
           <Table
             role="table"
             aria-label={`${messageType === "sent" ? "Sent" : "Inbox"} messages list`}
@@ -114,7 +115,7 @@ export default function MessagesTable({
                 <TableHead>Priority</TableHead>
                 <TableHead>Date</TableHead>
                 <TableHead>Status</TableHead>
-                <TableHead className="text-right">Actions</TableHead>
+                <TableHead sx={{ textAlign: 'right' }}>Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -131,13 +132,13 @@ export default function MessagesTable({
                 return (
                   <TableRow
                     key={message.id}
-                    className={!isRead ? "font-semibold" : ""}
+                    sx={!isRead ? { fontWeight: 600 } : {}}
                   >
                     <TableCell>
                       {messageType === "sent" ? recipientDisplay :
                         (message.users ? `${message.users.first_name || ''} ${message.users.last_name || ''}` : "System")}
                     </TableCell>
-                    <TableCell className="max-w-md truncate">
+                    <TableCell sx={{ maxWidth: 'md', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                       {message.subject}
                     </TableCell>
                     <TableCell>
@@ -155,15 +156,15 @@ export default function MessagesTable({
                         <Badge variant="outline">Unread</Badge>
                       )}
                     </TableCell>
-                    <TableCell className="text-right">
-                      <div className="flex justify-end gap-2">
+                    <TableCell sx={{ textAlign: 'right' }}>
+                      <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1 }}>
                         <Button
                           variant="ghost"
                           size="icon"
                           aria-label={`View message: ${message.subject}`}
                           onClick={() => handleViewMessage(message.id)}
                         >
-                          <VisibilityIcon className="h-4 w-4" aria-hidden="true" />
+                          <VisibilityIcon sx={{ height: 16, width: 16 }} aria-hidden="true" />
                         </Button>
                         <Button
                           variant="ghost"
@@ -171,9 +172,9 @@ export default function MessagesTable({
                           aria-label={`Delete message: ${message.subject}`}
                           onClick={() => handleDeleteClick(message.id)}
                         >
-                          <DeleteIcon className="h-4 w-4" aria-hidden="true" />
+                          <DeleteIcon sx={{ height: 16, width: 16 }} aria-hidden="true" />
                         </Button>
-                      </div>
+                      </Box>
                     </TableCell>
                   </TableRow>
                 );
@@ -182,7 +183,7 @@ export default function MessagesTable({
                 <TableRow>
                   <TableCell
                     colSpan={6}
-                    className="text-center py-8 text-muted-foreground"
+                    sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}
                   >
                     No messages found
                   </TableCell>
@@ -190,8 +191,8 @@ export default function MessagesTable({
               )}
             </TableBody>
           </Table>
-        </div>
-      </div>
+        </Box>
+      </Box>
 
       {/* Delete Confirmation Dialog */}
       <Dialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>

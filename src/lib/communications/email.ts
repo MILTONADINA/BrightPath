@@ -7,6 +7,7 @@
 import axios from 'axios';
 import { backendApi } from '@/lib/api/backendApi';
 import { supabase } from '@/integrations/supabase/client'; // Only for Edge Functions
+import { prodConsole } from "@/lib/production-logger";
 
 // Configuration
 const EMAIL_PROVIDER = import.meta.env.VITE_EMAIL_PROVIDER || 'sendgrid'; // sendgrid | ses | resend
@@ -77,7 +78,7 @@ async function sendViaSendGrid(request: SendEmailRequest): Promise<void> {
         await logEmailCommunication(recipients, request.subject, request.htmlContent, 'sent');
     } catch (error: unknown) {
         const err = error as { response?: { data?: unknown }; message?: string };
-        console.error('[Email] SendGrid error:', err.response?.data || err);
+        prodConsole.error('[Email] SendGrid error:', err.response?.data || err);
         await logEmailCommunication(recipients, request.subject, request.htmlContent, 'failed', err.message);
         throw error;
     }
@@ -111,7 +112,7 @@ async function sendViaAWSSES(request: SendEmailRequest): Promise<void> {
         await logEmailCommunication(recipients, request.subject, request.htmlContent, 'sent');
     } catch (error: unknown) {
         const err = error as { message?: string };
-        console.error('[Email] AWS SES error:', err);
+        prodConsole.error('[Email] AWS SES error:', err);
         await logEmailCommunication(recipients, request.subject, request.htmlContent, 'failed', err.message);
         throw error;
     }
@@ -145,7 +146,7 @@ async function sendViaResend(request: SendEmailRequest): Promise<void> {
         await logEmailCommunication(recipients, request.subject, request.htmlContent, 'sent');
     } catch (error: unknown) {
         const err = error as { response?: { data?: unknown }; message?: string };
-        console.error('[Email] Resend error:', err.response?.data || err);
+        prodConsole.error('[Email] Resend error:', err.response?.data || err);
         await logEmailCommunication(recipients, request.subject, request.htmlContent, 'failed', err.message);
         throw error;
     }
@@ -427,6 +428,6 @@ async function logEmailCommunication(
 
         await backendApi.post('/communication/logs', { logs });
     } catch (err) {
-        console.error('[Email] Failed to log communication:', err);
+        prodConsole.error('[Email] Failed to log communication:', err);
     }
 }

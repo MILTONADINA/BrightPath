@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { toast } from "sonner";
+import { Box } from "@mui/material";
 
 export function UsageOverageManager() {
   const { profile } = useAuth();
@@ -112,107 +113,107 @@ export function UsageOverageManager() {
           Monitor and bill for usage exceeding plan limits
         </CardDescription>
       </CardHeader>
-      <CardContent className="space-y-6">
+      <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
         {hasOverage && (
           <Alert variant="destructive">
-            <ErrorIcon className="h-4 w-4" />
+            <ErrorIcon sx={{ height: 16, width: 16 }} />
             <AlertDescription>
               <strong>Usage Overage Detected</strong>
-              <p className="mt-1">
+              <Box component="p" sx={{ mt: 0.5 }}>
                 Current usage exceeds plan limits. Additional charges will apply.
-              </p>
+              </Box>
             </AlertDescription>
           </Alert>
         )}
 
         {/* Student Usage */}
-        <div className="space-y-3">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <PeopleIcon className="h-5 w-5 text-muted-foreground" />
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <PeopleIcon sx={{ height: 20, width: 20, color: 'text.secondary' }} />
               <div>
-                <p className="font-medium">Students</p>
-                <p className="text-sm text-muted-foreground">
+                <Box component="p" sx={{ fontWeight: 500 }}>Students</Box>
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                   {currentStudents} / {studentLimit} allowed
-                </p>
+                </Box>
               </div>
-            </div>
+            </Box>
             {studentOverage > 0 && (
               <Badge variant="destructive">+{studentOverage} over limit</Badge>
             )}
-          </div>
+          </Box>
 
           {studentOverage > 0 && (
-            <div className="pl-7 text-sm">
-              <div className="flex items-center justify-between p-3 bg-destructive/10 rounded-lg">
+            <Box sx={{ pl: 3.5, fontSize: '0.875rem' }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 1.5, borderRadius: 2, bgcolor: 'rgba(211,47,47,0.08)' }}>
                 <span>Overage charge</span>
-                <span className="font-semibold">
+                <Box component="span" sx={{ fontWeight: 600 }}>
                   KES {studentOverageCost.toLocaleString()}
-                </span>
-              </div>
-            </div>
+                </Box>
+              </Box>
+            </Box>
           )}
-        </div>
+        </Box>
 
         {/* Storage Usage */}
-        <div className="space-y-3">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <TrendingUpIcon className="h-5 w-5 text-muted-foreground" />
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <TrendingUpIcon sx={{ height: 20, width: 20, color: 'text.secondary' }} />
               <div>
-                <p className="font-medium">Storage</p>
-                <p className="text-sm text-muted-foreground">
+                <Box component="p" sx={{ fontWeight: 500 }}>Storage</Box>
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                   {currentStorage.toFixed(1)} GB / {storageLimit} GB allowed
-                </p>
+                </Box>
               </div>
-            </div>
+            </Box>
             {storageOverage > 0 && (
               <Badge variant="destructive">
                 +{storageOverage.toFixed(1)} GB over limit
               </Badge>
             )}
-          </div>
+          </Box>
 
           {storageOverage > 0 && (
-            <div className="pl-7 text-sm">
-              <div className="flex items-center justify-between p-3 bg-destructive/10 rounded-lg">
+            <Box sx={{ pl: 3.5, fontSize: '0.875rem' }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 1.5, borderRadius: 2, bgcolor: 'rgba(211,47,47,0.08)' }}>
                 <span>Overage charge</span>
-                <span className="font-semibold">
+                <Box component="span" sx={{ fontWeight: 600 }}>
                   KES {storageOverageCost.toLocaleString()}
-                </span>
-              </div>
-            </div>
+                </Box>
+              </Box>
+            </Box>
           )}
-        </div>
+        </Box>
 
         {/* Total */}
         {hasOverage && (
           <>
-            <div className="border-t pt-4">
-              <div className="flex items-center justify-between text-lg font-semibold">
+            <Box sx={{ borderTop: 1, borderColor: 'divider', pt: 2 }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '1.125rem', fontWeight: 600 }}>
                 <span>Total Overage Charges</span>
-                <span className="text-destructive">
+                <Box component="span" sx={{ color: 'error.main' }}>
                   KES {totalOverage.toLocaleString()}
-                </span>
-              </div>
-            </div>
+                </Box>
+              </Box>
+            </Box>
 
             <Button
               onClick={() => generateOverageInvoiceMutation.mutate()}
               disabled={generateOverageInvoiceMutation.isPending}
-              className="w-full"
+              sx={{ width: '100%' }}
             >
-              <AttachMoneyIcon className="mr-2 h-4 w-4" />
+              <AttachMoneyIcon sx={{ mr: 1, height: 16, width: 16 }} />
               Generate Overage Invoice
             </Button>
           </>
         )}
 
         {!hasOverage && (
-          <div className="text-center py-6 text-muted-foreground">
+          <Box sx={{ textAlign: 'center', py: 3, color: 'text.secondary' }}>
             <p>✓ Usage within plan limits</p>
-            <p className="text-sm mt-1">No overage charges at this time</p>
-          </div>
+            <Box component="p" sx={{ fontSize: '0.875rem', mt: 0.5 }}>No overage charges at this time</Box>
+          </Box>
         )}
       </CardContent>
     </Card>

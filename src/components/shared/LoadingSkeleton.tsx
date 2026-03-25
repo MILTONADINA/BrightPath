@@ -1,18 +1,19 @@
+import Box from "@mui/material/Box";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 
 export function StatCardSkeleton() {
   return (
-    <Card className="animate-pulse">
-      <CardHeader className="pb-2">
-        <div className="flex items-center justify-between">
-          <Skeleton className="h-4 w-24" />
-          <Skeleton className="h-10 w-10 rounded-lg" />
-        </div>
+    <Card sx={{ animation: 'pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite' }}>
+      <CardHeader sx={{ pb: 1 }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+          <Skeleton sx={{ height: 16, width: 96 }} />
+          <Skeleton sx={{ height: 40, width: 40, borderRadius: 2 }} />
+        </Box>
       </CardHeader>
       <CardContent>
-        <Skeleton className="h-8 w-20 mb-2" />
-        <Skeleton className="h-3 w-32" />
+        <Skeleton sx={{ height: 32, width: 80, mb: 1 }} />
+        <Skeleton sx={{ height: 12, width: 128 }} />
       </CardContent>
     </Card>
   );
@@ -20,25 +21,25 @@ export function StatCardSkeleton() {
 
 export function TableRowSkeleton({ columns = 5 }: { columns?: number }) {
   return (
-    <div className="flex gap-4 items-center p-4 border-b animate-pulse">
+    <Box sx={{  display: 'flex', gap: 2, alignItems: 'center', p: 2, borderBottom: 1, borderColor: 'divider' ,  animation: 'pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite'  }}>
       {Array.from({ length: columns }).map((_, i) => (
-        <Skeleton key={`col-${i}`} className="h-4 flex-1" />
+        <Skeleton key={`col-${i}`} sx={{ height: 16, flex: 1 }} />
       ))}
-    </div>
+    </Box>
   );
 }
 
 export function CardSkeleton() {
   return (
-    <Card className="animate-pulse">
+    <Card sx={{ animation: 'pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite' }}>
       <CardHeader>
-        <Skeleton className="h-6 w-48 mb-2" />
-        <Skeleton className="h-4 w-full" />
+        <Skeleton sx={{ height: 24, width: 192, mb: 1 }} />
+        <Skeleton sx={{ height: 16, width: '100%' }} />
       </CardHeader>
-      <CardContent className="space-y-3">
-        <Skeleton className="h-4 w-full" />
-        <Skeleton className="h-4 w-3/4" />
-        <Skeleton className="h-4 w-5/6" />
+      <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+        <Skeleton sx={{ height: 16, width: '100%' }} />
+        <Skeleton sx={{ height: 16, width: '75%' }} />
+        <Skeleton sx={{ height: 16, width: '83%' }} />
       </CardContent>
     </Card>
   );
@@ -46,14 +47,14 @@ export function CardSkeleton() {
 
 export function FormSkeleton() {
   return (
-    <div className="space-y-4 animate-pulse">
+    <Box sx={{  display: 'flex', flexDirection: 'column', gap: 2 ,  animation: 'pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite'  }}>
       {Array.from({ length: 4 }).map((_, i) => (
-        <div key={`field-${i}`} className="space-y-2">
-          <Skeleton className="h-4 w-24" />
-          <Skeleton className="h-10 w-full" />
-        </div>
+        <Box key={`field-${i}`} sx={{ '& > * + *': { mt: 1 } }}>
+          <Skeleton sx={{ height: 16, width: 96 }} />
+          <Skeleton sx={{ height: 40, width: '100%' }} />
+        </Box>
       ))}
-      <Skeleton className="h-10 w-32" />
-    </div>
+      <Skeleton sx={{ height: 40, width: 128 }} />
+    </Box>
   );
 }

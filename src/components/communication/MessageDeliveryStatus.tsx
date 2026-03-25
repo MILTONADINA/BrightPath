@@ -35,6 +35,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { format } from "date-fns";
 import { useToast } from "@/hooks/useToast";
 import { useMessage } from "@/hooks/useMessages";
+import { Box } from "@mui/material";
 
 interface MessageDeliveryStatusProps {
   messageId: string;
@@ -122,14 +123,14 @@ export function MessageDeliveryStatus({
     switch (status) {
       case "delivered":
       case "read":
-        return <CheckCircleIcon className="h-4 w-4 text-success" />;
+        return <CheckCircleIcon sx={{ height: 16, width: 16, color: 'success.main' }} />;
       case "sent":
-        return <AccessTimeIcon className="h-4 w-4 text-muted-foreground" />;
+        return <AccessTimeIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />;
       case "failed":
-        return <CancelIcon className="h-4 w-4 text-destructive" />;
+        return <CancelIcon sx={{ height: 16, width: 16, color: 'error.main' }} />;
       default:
         return (
-          <AccessTimeIcon className="h-4 w-4 text-muted-foreground animate-pulse" />
+          <AccessTimeIcon sx={{ height: 16, width: 16, color: 'text.secondary', animation: 'pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite' }} />
         );
     }
   };
@@ -147,7 +148,7 @@ export function MessageDeliveryStatus({
     };
 
     return (
-      <Badge variant={variants[status] || "outline"} className="text-xs">
+      <Badge variant={variants[status] || "outline"} sx={{ fontSize: '0.75rem' }}>
         {status.toUpperCase()}
       </Badge>
     );
@@ -156,10 +157,10 @@ export function MessageDeliveryStatus({
   if (isLoading) {
     return (
       <Card>
-        <CardContent className="py-8">
-          <div className="flex items-center justify-center">
-            <RefreshIcon className="h-6 w-6 animate-spin text-muted-foreground" />
-          </div>
+        <CardContent sx={{ py: 4 }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <RefreshIcon sx={{ height: 24, width: 24, animation: 'spin 1s linear infinite', color: 'text.secondary' }} />
+          </Box>
         </CardContent>
       </Card>
     );
@@ -168,7 +169,7 @@ export function MessageDeliveryStatus({
   if (!recipients || recipients.length === 0) {
     return (
       <Alert>
-        <ErrorIcon className="h-4 w-4" />
+        <ErrorIcon sx={{ height: 16, width: 16 }} />
         <AlertDescription>
           No delivery information available for this message.
         </AlertDescription>
@@ -195,22 +196,22 @@ export function MessageDeliveryStatus({
           Tracking delivery for {stats.total} recipient
           {stats.total !== 1 ? "s" : ""}
         </CardDescription>
-        <div className="flex gap-4 pt-2">
-          <div className="text-sm">
-            <span className="font-medium text-success">{stats.delivered}</span>{" "}
-            <span className="text-muted-foreground">Delivered</span>
-          </div>
-          <div className="text-sm">
-            <span className="font-medium text-muted-foreground">
+        <Box sx={{ display: 'flex', gap: 2, pt: 1 }}>
+          <Box sx={{ fontSize: '0.875rem' }}>
+            <Box component="span" sx={{ fontWeight: 500, color: 'success.main' }}>{stats.delivered}</Box>{" "}
+            <Box component="span" sx={{ color: 'text.secondary' }}>Delivered</Box>
+          </Box>
+          <Box sx={{ fontSize: '0.875rem' }}>
+            <Box component="span" sx={{ fontWeight: 500, color: 'text.secondary' }}>
               {stats.pending}
-            </span>{" "}
-            <span className="text-muted-foreground">Pending</span>
-          </div>
-          <div className="text-sm">
-            <span className="font-medium text-destructive">{stats.failed}</span>{" "}
-            <span className="text-muted-foreground">Failed</span>
-          </div>
-        </div>
+            </Box>{" "}
+            <Box component="span" sx={{ color: 'text.secondary' }}>Pending</Box>
+          </Box>
+          <Box sx={{ fontSize: '0.875rem' }}>
+            <Box component="span" sx={{ fontWeight: 500, color: 'error.main' }}>{stats.failed}</Box>{" "}
+            <Box component="span" sx={{ color: 'text.secondary' }}>Failed</Box>
+          </Box>
+        </Box>
       </CardHeader>
       <CardContent>
         <Table>
@@ -221,53 +222,53 @@ export function MessageDeliveryStatus({
               <TableHead>Status</TableHead>
               <TableHead>Sent</TableHead>
               <TableHead>Delivered</TableHead>
-              <TableHead className="text-right">Actions</TableHead>
+              <TableHead sx={{ textAlign: 'right' }}>Actions</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {recipients.map((recipient) => (
               <TableRow key={recipient.id}>
-                <TableCell className="font-medium">
+                <TableCell sx={{ fontWeight: 500 }}>
                   {recipient.recipient_name}
                 </TableCell>
-                <TableCell className="text-muted-foreground">
+                <TableCell sx={{ color: 'text.secondary' }}>
                   {recipient.recipient_phone || "N/A"}
                 </TableCell>
                 <TableCell>
-                  <div className="flex items-center gap-2">
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                     {getStatusIcon(recipient.status)}
                     {getStatusBadge(recipient.status)}
-                  </div>
+                  </Box>
                 </TableCell>
-                <TableCell className="text-sm text-muted-foreground">
+                <TableCell sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                   {recipient.sent_at
                     ? format(new Date(recipient.sent_at), "MMM d, HH:mm")
                     : "—"}
                 </TableCell>
-                <TableCell className="text-sm text-muted-foreground">
+                <TableCell sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
                   {recipient.delivered_at
                     ? format(new Date(recipient.delivered_at), "MMM d, HH:mm")
                     : recipient.read_at
                       ? format(new Date(recipient.read_at), "MMM d, HH:mm")
                       : "—"}
                 </TableCell>
-                <TableCell className="text-right">
+                <TableCell sx={{ textAlign: 'right' }}>
                   {recipient.status === "failed" && (
                     <Button
                       variant="ghost"
                       size="sm"
                       onClick={() => retryFailed.mutate(recipient.id)}
                       disabled={retryFailed.isPending}
-                      className="flex items-center gap-1"
+                      sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}
                     >
-                      <RefreshIcon className="h-3 w-3" />
+                      <RefreshIcon sx={{ height: 12, width: 12 }} />
                       Retry
                     </Button>
                   )}
                   {recipient.error_message && (
-                    <div className="text-xs text-destructive mt-1">
+                    <Box sx={{ fontSize: '0.75rem', color: 'error.main', mt: 0.5 }}>
                       {recipient.error_message}
-                    </div>
+                    </Box>
                   )}
                 </TableCell>
               </TableRow>

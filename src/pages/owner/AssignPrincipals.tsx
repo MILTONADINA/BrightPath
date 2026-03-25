@@ -1,13 +1,11 @@
 import { useState } from "react";
 import Box from "@mui/material/Box";
-import CheckCircleIcon from "@mui/icons-material/CheckCircle";
-import CloseIcon from "@mui/icons-material/Close";
-import MailIcon from "@mui/icons-material/Mail";
+
 import PeopleIcon from "@mui/icons-material/People";
 import PersonAddIcon from "@mui/icons-material/PersonAdd";
-import PhoneIcon from "@mui/icons-material/Phone";
+
 import SchoolIcon from "@mui/icons-material/School";
-import SearchIcon from "@mui/icons-material/Search";
+
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
@@ -49,7 +47,7 @@ const AssignPrincipals = () => {
     queryFn: async () => {
       try {
         return await fetchOwnerContext();
-      } catch (error) {
+      } catch (_error) {
         toast.error("Failed to load organization context");
         return null;
       }
@@ -66,7 +64,7 @@ const AssignPrincipals = () => {
     queryFn: async (): Promise<SchoolWithPrincipal[]> => {
       try {
         return await fetchSchoolsWithPrincipals();
-      } catch (error) {
+      } catch (_error) {
         toast.error("Failed to load schools");
         return [];
       }
@@ -81,7 +79,7 @@ const AssignPrincipals = () => {
       if (!organizationId) return [];
       try {
         return await fetchAvailablePrincipals(organizationId);
-      } catch (error) {
+      } catch (_error) {
         toast.error("Failed to load available staff");
         return [];
       }

@@ -2,7 +2,7 @@ import { Button } from "@/components/ui/button";
 import React from "react";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
-import { SvgIconComponent } from "@mui/icons-material";
+
 import { Card, CardContent } from "@/components/ui/card";
 
 interface EmptyStateProps {

@@ -6,7 +6,7 @@
 
 import { backendApi } from './backendApi';
 
-interface AttendanceEntryStatus {
+interface _AttendanceEntryStatus {
     status: 'present' | 'absent' | 'late' | 'excused';
 }
 

@@ -1041,7 +1041,7 @@ vi.mock('@/integrations/supabase/client', () => ({
           queryBuilder[key as keyof typeof queryBuilder] = function(this: unknown, ...args: unknown[]) {
             original.call(this, ...args);
             return this;
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+             
           } as any;
         }
       });

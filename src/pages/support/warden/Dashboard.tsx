@@ -18,16 +18,16 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { format } from "date-fns";
 import { useWardenStats, useBoardingHouses, usePendingAllocations, useHostelAttendance, useApproveAllocation, useCreateAllocation, BoardingHouse, BoardingAllocation, AttendanceRecord, CreateAllocationInput } from "@/hooks/useWarden";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 export default function WardenDashboard() {
-  const { t } = useTranslation('pages');
+
   const [activeTab, setActiveTab] = useState("hostels");
   const [isAllocationDialogOpen, setIsAllocationDialogOpen] = useState(false);
   const [newAllocation, setNewAllocation] = useState<Omit<CreateAllocationInput, 'academicYearId'>>({ studentId: "", hostelId: "", roomNumber: "" });
 
-  const { data: stats, isLoading, error: statsError } = useWardenStats();
+  const { data: stats, isLoading, } = useWardenStats();
   const { data: hostels, isLoading: hostelsLoading, error: hostelError } = useBoardingHouses();
   const { data: pendingAllocations, error: pendingError } = usePendingAllocations();
   const { data: attendanceRecords, error: attendanceError } = useHostelAttendance();

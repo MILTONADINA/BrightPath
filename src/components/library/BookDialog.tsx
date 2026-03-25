@@ -33,7 +33,7 @@ import { useAddBook } from "@/hooks/useLibrary";
 import { useAuth } from "@/contexts/AuthContext";
 import { prodConsole } from "@/lib/production-logger";
 
-interface BookInsertInput {
+interface _BookInsertInput {
   title: string;
   author: string;
   isbn?: string;

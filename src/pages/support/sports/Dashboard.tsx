@@ -9,7 +9,7 @@ import PlaceIcon from "@mui/icons-material/Place";
 import TimelineIcon from "@mui/icons-material/Timeline";
 import TimerIcon from "@mui/icons-material/Timer";
 import MilitaryTechIcon from "@mui/icons-material/MilitaryTech";
-import { ErrorState } from "@/components/shared/ErrorState";
+
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
@@ -19,19 +19,19 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { format } from "date-fns";
 import { useSportsStats, useSportsTeams, useSportsEvents, useCreateSportsEvent, SportsTeam, SportsEvent, CreateEventInput } from "@/hooks/useSports";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 export default function SportsCoachDashboard() {
-  const { t } = useTranslation('pages');
+
   const [activeTab, setActiveTab] = useState("teams");
   const [isEventDialogOpen, setIsEventDialogOpen] = useState(false);
   const [newEvent, setNewEvent] = useState<CreateEventInput>({ teamId: "", eventType: "match", opponent: "", venue: "", date: "", notes: "" });
 
-  const { data: stats, isLoading, error: statsError } = useSportsStats();
-  const { data: teams, isLoading: teamsLoading, error: teamsError } = useSportsTeams();
-  const { data: events, error: eventsError } = useSportsEvents(true);
-  const { data: results, error: resultsError } = useSportsEvents(false, 10);
+  const { data: stats, isLoading, } = useSportsStats();
+  const { data: teams, isLoading: teamsLoading, } = useSportsTeams();
+  const { data: events, } = useSportsEvents(true);
+  const { data: results, } = useSportsEvents(false, 10);
 
   const createEventMutation = useCreateSportsEvent();
 

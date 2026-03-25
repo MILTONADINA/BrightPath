@@ -2,9 +2,7 @@
 import AddIcon from "@mui/icons-material/Add";
 import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
 import HomeIcon from "@mui/icons-material/Home";
-import PeopleIcon from "@mui/icons-material/People";
-import SecurityIcon from "@mui/icons-material/Security";
-import { ErrorState } from "@/components/shared/ErrorState";
+
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/contexts/AuthContext';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -19,17 +17,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
-import {
-  fetchPrefectBoard,
-  appointPrefectBoardMember,
-  removePrefectBoardMember,
-  fetchPrefectDutyRoster,
-  createPrefectDutyAssignment,
-  fetchActiveStudents,
-  type PrefectBoardMember,
-  type PrefectDutyAssignment
-} from '@/lib/api/institution';
-import { useTranslation } from "react-i18next";
+import { fetchPrefectBoard, appointPrefectBoardMember, removePrefectBoardMember, fetchPrefectDutyRoster, fetchActiveStudents, type PrefectBoardMember, type PrefectDutyAssignment } from '@/lib/api/institution';
+
 import Box from "@mui/material/Box";
 
 const PrefectBoard: React.FC = () => {

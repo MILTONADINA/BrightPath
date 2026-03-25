@@ -14,14 +14,13 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { useMedicalRecords } from "@/hooks/useMedicalRecords";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 interface MedicalRecord { id?: string; student_id: string; blood_type?: string; allergies?: string; chronic_conditions?: string; emergency_contact_name?: string; emergency_contact_phone?: string; students?: { profiles?: { full_name?: string } } }
 
 export default function MedicalRecordsManager() {
-  const { t } = useTranslation('pages');
-  const { data: records, isLoading, error: recordsError } = useMedicalRecords();
+  const { data: records, isLoading, } = useMedicalRecords();
 
   if (isLoading) {
     return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;

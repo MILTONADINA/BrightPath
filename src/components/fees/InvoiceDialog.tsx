@@ -21,7 +21,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useInvoices, useFeeProfiles } from "@/hooks/useFees";
-import { prodConsole } from "@/lib/production-logger";
+
 import { useStudents } from "@/hooks/useStudents";
 import { useTerms } from "@/hooks/useAcademicData";
 import type { InvoiceItemInput } from "@/hooks/useFees";

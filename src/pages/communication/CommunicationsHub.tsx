@@ -15,14 +15,13 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Badge } from "@/components/ui/badge";
 import { useCommunications } from "@/hooks/useCommunication";
 import { format } from "date-fns";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 interface Communication { id: string; type: string; subject?: string; body: string; status: string; created_at: string; sent_at?: string; recipient_count?: number; }
 
 export default function CommunicationsHub() {
-  const { t } = useTranslation('pages');
-  const { data: communications, isLoading, error: communicationsError } = useCommunications(50);
+  const { data: communications, isLoading, } = useCommunications(50);
 
   if (isLoading) {
     return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;

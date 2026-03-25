@@ -715,7 +715,7 @@ export async function bulkImportStaff(
         } else {
           safeLogger.logRow(rowNum, "error", "Invitation failed");
         }
-      } catch (inviteError: unknown) {
+      } catch (_inviteError: unknown) {
         safeLogger.logRow(rowNum, "error", "Invitation failed");
       }
 

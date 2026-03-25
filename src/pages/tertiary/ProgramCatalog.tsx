@@ -12,14 +12,13 @@ import { PageHeader } from "@/components/shared/PageHeader";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { usePrograms } from "@/hooks/queries/useTertiaryTVET";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 interface Program { id: string; name: string; code: string; level: string; duration_years?: number; total_credits?: number; department?: string; description?: string; }
 
 export default function ProgramCatalog() {
-  const { t } = useTranslation('pages');
-  const { data: programs, isLoading, error: programsError } = usePrograms();
+  const { data: programs, isLoading, } = usePrograms();
 
   if (isLoading) {
     return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;

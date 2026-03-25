@@ -1,15 +1,14 @@
 ﻿import React, { useState } from 'react';
-import AccessTimeIcon from "@mui/icons-material/AccessTime";
-import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+
 import DescriptionIcon from "@mui/icons-material/Description";
 import GpsFixedIcon from "@mui/icons-material/GpsFixed";
 import MenuBookIcon from "@mui/icons-material/MenuBook";
 import PlayArrowIcon from "@mui/icons-material/PlayArrow";
 import SchoolIcon from "@mui/icons-material/School";
-import { ErrorState } from "@/components/shared/ErrorState";
+
 import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '@/contexts/AuthContext';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -18,10 +17,9 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
   fetchBECEPrepModules,
   fetchActiveStudents,
-  type BECEPrepModule
-} from '@/lib/api/institution';
+  _type } from '@/lib/api/institution';
 import { PracticeTestList } from '@/components/exams/PracticeTestList';
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 const BECEPrep: React.FC = () => {

@@ -73,7 +73,7 @@ export function AddGuardianDialog({ open, onOpenChange, guardian }: AddGuardianD
             }
             onOpenChange(false);
             form.reset();
-        } catch (error) {
+        } catch (_error) {
             // Error handling is done in the hook
         }
     };

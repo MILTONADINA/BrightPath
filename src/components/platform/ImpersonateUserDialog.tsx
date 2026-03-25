@@ -39,7 +39,7 @@ export function ImpersonateUserDialog({
   targetUserId,
   targetUserName,
   targetTenantName,
-  onImpersonate,
+  _onImpersonate,
 }: ImpersonateUserDialogProps) {
   const [reason, setReason] = useState("");
   const [isLoading, setIsLoading] = useState(false);

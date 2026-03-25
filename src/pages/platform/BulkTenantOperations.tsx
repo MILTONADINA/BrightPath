@@ -13,7 +13,7 @@ import PeopleIcon from "@mui/icons-material/People";
 import { useMutation } from "@tanstack/react-query";
 import { useBulkTenants } from "@/hooks/usePlatform";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
@@ -27,10 +27,9 @@ import { useToast } from "@/hooks/useToast";
 import { DashboardLayout } from "@/components/DashboardLayout";
 
 import { ErrorState } from "@/components/shared/ErrorState";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 export default function BulkTenantOperations() {
-  const { t } = useTranslation('pages');
   const { toast } = useToast();
   const [selectedTenants, setSelectedTenants] = useState<string[]>([]);
   const [emailSubject, setEmailSubject] = useState("");
@@ -41,7 +40,7 @@ export default function BulkTenantOperations() {
   const [filterPlan, setFilterPlan] = useState<string>("all");
 
   // Use existing hook instead of inline queries
-  const { data: tenants, isLoading, error: tenantsError } = useBulkTenants();
+  const { data: tenants, isLoading, } = useBulkTenants();
 
   // Bulk email mutation
   const sendEmailMutation = useMutation({

@@ -1,24 +1,22 @@
 ﻿import React, { useState } from 'react';
-import EmojiEventsIcon from "@mui/icons-material/EmojiEvents";
+
 import GpsFixedIcon from "@mui/icons-material/GpsFixed";
 import MenuBookIcon from "@mui/icons-material/MenuBook";
-import PersonIcon from "@mui/icons-material/Person";
+
 import SearchIcon from "@mui/icons-material/Search";
-import StarIcon from "@mui/icons-material/Star";
+
 import TrendingUpIcon from "@mui/icons-material/TrendingUp";
-import { ErrorState } from "@/components/shared/ErrorState";
+
 import { useAuth } from '@/contexts/AuthContext';
 import { useClasses } from '@/hooks/useClasses';
 import { useReadingLevelsWithStudents } from '@/hooks/usePrimary';
 
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Progress } from '@/components/ui/progress';
-import { format } from 'date-fns';
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 const ReadingProgram: React.FC = () => {
@@ -223,7 +221,7 @@ const ReadingProgram: React.FC = () => {
 };
 
 // Simulated reading level generator
-function getSimulatedReadingLevel() {
+function _getSimulatedReadingLevel() {
   const levels = ['Pre-emergent', 'Emergent', 'Early', 'Transitional', 'Fluent', 'Advanced'];
   const weights = [0.05, 0.1, 0.2, 0.3, 0.25, 0.1];
   const random = Math.random();

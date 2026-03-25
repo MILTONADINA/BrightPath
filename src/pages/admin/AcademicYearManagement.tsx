@@ -4,7 +4,7 @@
  */
 
 import { useState } from "react";
-import { ErrorState } from "@/components/shared/ErrorState";
+
 import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
 import AddIcon from "@mui/icons-material/Add";
 import SchoolIcon from "@mui/icons-material/School";
@@ -41,11 +41,10 @@ import {
 } from "@/hooks/useAcademicData";
 import { format } from "date-fns";
 import { EmptyState } from "@/components/shared/EmptyState";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 export default function AcademicYearManagement() {
-  const { t } = useTranslation('pages');
   const [showCreateDialog, setShowCreateDialog] = useState(false);
   const [newYear, setNewYear] = useState<CreateAcademicYearInput>({
     name: "",

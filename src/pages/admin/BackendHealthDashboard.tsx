@@ -15,11 +15,9 @@ import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { useBackendHealth, useConnectionQuality } from "@/hooks/useBackendHealth";
 
-import { ErrorState } from "@/components/shared/ErrorState";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 export default function BackendHealthDashboard() {
-  const { t } = useTranslation('pages');
   const { isHealthy, isDegraded, isOffline, status, latency, databaseConnected, isChecking, refetch } = useBackendHealth({ deep: true });
   const { quality, averageLatency, latencyHistory } = useConnectionQuality();
 

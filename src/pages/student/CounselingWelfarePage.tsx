@@ -4,7 +4,7 @@
  */
 
 import PsychologyIcon from "@mui/icons-material/Psychology";
-import { ErrorState } from "@/components/shared/ErrorState";
+
 import FavoriteIcon from "@mui/icons-material/Favorite";
 import WarningIcon from "@mui/icons-material/Warning";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
@@ -16,16 +16,15 @@ import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useCounselingSessions, useWelfareRecords } from "@/hooks/useCounseling";
 import { format } from "date-fns";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 interface CounselingSession { id: string; student_id: string; date: string; type: string; status: string; notes?: string; student?: { first_name: string; last_name: string }; }
 interface WelfareRecord { id: string; student_id: string; category: string; severity: string; status: string; description: string; reported_at: string; student?: { first_name: string; last_name: string }; }
 
 export default function CounselingWelfarePage() {
-  const { t } = useTranslation('pages');
-  const { data: sessions, isLoading: sessionsLoading, error: sessionsError } = useCounselingSessions();
-  const { data: welfare, isLoading: welfareLoading, error: welfareError } = useWelfareRecords();
+  const { data: sessions, isLoading: sessionsLoading, } = useCounselingSessions();
+  const { data: welfare, isLoading: welfareLoading, } = useWelfareRecords();
 
   if (sessionsLoading || welfareLoading) {
     return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;

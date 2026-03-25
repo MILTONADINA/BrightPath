@@ -81,7 +81,7 @@ class MonitoringService {
         environment: config.environment || "production",
         tracesSampleRate: config.sampleRate || 0.1,
       });
-    } catch (e) {
+    } catch (_e) {
       if (import.meta.env.DEV) console.warn('[Monitoring] Sentry not available');
     }
   }
@@ -96,7 +96,7 @@ class MonitoringService {
       if (config.dsn) {
         LogRocket.default.init(config.dsn);
       }
-    } catch (e) {
+    } catch (_e) {
       if (import.meta.env.DEV) console.warn('[Monitoring] LogRocket not available');
     }
   }
@@ -117,7 +117,7 @@ class MonitoringService {
         version: "1.0.0",
         sessionSampleRate: config.sampleRate ? config.sampleRate * 100 : 10,
       });
-    } catch (e) {
+    } catch (_e) {
       if (import.meta.env.DEV) console.warn('[Monitoring] Datadog not available');
     }
   }
@@ -133,7 +133,7 @@ class MonitoringService {
         apiKey: config.dsn || "",
         releaseStage: config.environment || "production",
       });
-    } catch (e) {
+    } catch (_e) {
       if (import.meta.env.DEV) console.warn('[Monitoring] Bugsnag not available');
     }
   }

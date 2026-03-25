@@ -14,15 +14,15 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { useNotifications, useUnreadNotificationsCount, useMarkAllNotificationsAsRead, useMarkNotificationAsRead, useDeleteNotification } from "@/hooks/useNotifications";
 import { format } from "date-fns";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 interface Notification { id: string; subject: string | null; body: string; channel: string; status: string; sent_at: string | null; created_at: string; }
 
 export default function NotificationCenter() {
-  const { t } = useTranslation('pages');
-  const { data: notifications, isLoading, error: notificationsError } = useNotifications(50);
-  const { data: unreadCount, error: unreadCountError } = useUnreadNotificationsCount();
+
+  const { data: notifications, isLoading, } = useNotifications(50);
+  const { data: unreadCount, } = useUnreadNotificationsCount();
   const markAllRead = useMarkAllNotificationsAsRead();
   const markRead = useMarkNotificationAsRead();
   const deleteNotification = useDeleteNotification();
@@ -30,7 +30,6 @@ export default function NotificationCenter() {
   if (isLoading) {
     return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;
   }
-
 
   // Error state
   if (error) {

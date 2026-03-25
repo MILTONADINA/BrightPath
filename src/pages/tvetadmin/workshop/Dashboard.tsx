@@ -8,7 +8,7 @@ import InventoryIcon from "@mui/icons-material/Inventory";
 import SearchIcon from "@mui/icons-material/Search";
 import SecurityIcon from "@mui/icons-material/Security";
 import WarningIcon from "@mui/icons-material/Warning";
-import { ErrorState } from "@/components/shared/ErrorState";
+
 import { useAuth } from "@/contexts/AuthContext";
 import { useTVETWorkshopStats, useTVETEquipment, useLogEquipmentMaintenance, type Equipment } from "@/hooks/useTvet";
 // Mutations use hooks which call API functions - no direct Supabase import needed
@@ -16,26 +16,16 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Progress } from "@/components/ui/progress";
+
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-  DialogFooter,
-} from "@/components/ui/dialog";
-import { useToast } from "@/hooks/useToast";
-import { format } from "date-fns";
-import { useTranslation } from "react-i18next";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+
 import Box from "@mui/material/Box";
 
 export default function WorkshopSupervisorDashboard() {
-  const { t } = useTranslation('pages');
-  const { tenantId, error: authError } = useAuth();
+
+  const { tenantId, } = useAuth();
   const [activeTab, setActiveTab] = useState("equipment");
   const [searchTerm, setSearchTerm] = useState("");
   const [isMaintenanceDialogOpen, setIsMaintenanceDialogOpen] = useState(false);
@@ -43,8 +33,8 @@ export default function WorkshopSupervisorDashboard() {
   const [maintenanceNotes, setMaintenanceNotes] = useState("");
 
   // Use hooks instead of inline queries
-  const { data: stats, isLoading, error: statsError } = useTVETWorkshopStats(tenantId);
-  const { data: equipment, isLoading: equipmentLoading, error: equipmentError } = useTVETEquipment(tenantId);
+  const { data: stats, isLoading, } = useTVETWorkshopStats(tenantId);
+  const { data: equipment, isLoading: equipmentLoading, } = useTVETEquipment(tenantId);
 
   // Filter equipment by search term client-side
   const filteredEquipment = equipment?.filter(item => 

@@ -6,7 +6,6 @@
 
 import { backendApi } from "@/lib/api/backendApi";
 import { supabase } from "@/integrations/supabase/client";
-import { logSecurityEvent } from "./securityAuditLogger";
 
 export interface ImpersonationSession {
   id: string;

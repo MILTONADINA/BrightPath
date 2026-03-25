@@ -4,7 +4,7 @@
  */
 
 import CircularProgress from "@mui/material/CircularProgress";
-import { ErrorState } from "@/components/shared/ErrorState";
+
 import PersonAddIcon from "@mui/icons-material/PersonAdd";
 import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import TimelineIcon from "@mui/icons-material/Timeline";
@@ -25,14 +25,14 @@ import {
   useActiveUserMetrics,
   useEngagementMetrics,
 } from "@/hooks/useOnboardingAnalytics";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 export default function OnboardingAnalytics() {
-  const { t } = useTranslation('pages');
-  const { data: funnelData, isLoading: funnelDataLoading, error: funnelDataError } = useOnboardingFunnelData();
+
+  const { data: funnelData, isLoading: funnelDataLoading, } = useOnboardingFunnelData();
   const { dau, wau, mau, error } = useActiveUserMetrics();
-  const { data: engagementData, isLoading: engagementDataLoading, error: engagementDataError } = useEngagementMetrics(30);
+  const { data: engagementData, isLoading: engagementDataLoading, } = useEngagementMetrics(30);
 
   if (funnelLoading || engagementLoading) {
     return (

@@ -46,8 +46,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useAutomationWorkflows } from "@/hooks/useAutomationWorkflows";
-import { format, formatDistanceToNow } from "date-fns";
-import { useTranslation } from "react-i18next";
+import { formatDistanceToNow } from "date-fns";
+
 import Box from "@mui/material/Box";
 
 const triggerTypes = [
@@ -65,7 +65,7 @@ const triggerColors: Record<string, string> = {
 };
 
 export default function AutomationWorkflows() {
-  const { t } = useTranslation('pages');
+
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [deleteWorkflowId, setDeleteWorkflowId] = useState<string | null>(null);
   const [formData, setFormData] = useState({
@@ -125,7 +125,6 @@ export default function AutomationWorkflows() {
       </Box>
     );
   }
-
 
   // Error state
   if (error) {

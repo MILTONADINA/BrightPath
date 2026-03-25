@@ -44,10 +44,10 @@ import { useCourseOfferings } from "@/hooks/queries/useTertiaryTVET";
 import { useStudentEnrollments, useEnrollInCourse } from "@/hooks/useCourseCredits";
 import { useCurrentTerm } from "@/hooks/useTeacher";
 import { toast } from "sonner";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
-interface CourseOffering {
+interface _CourseOffering {
   id: string;
   course_code: string;
   course_name: string;
@@ -59,7 +59,7 @@ interface CourseOffering {
   semester: string;
 }
 
-interface Registration {
+interface _Registration {
   id: string;
   course_id: string;
   course_code: string;
@@ -77,18 +77,17 @@ const statusColors: Record<string, string> = {
 };
 
 export default function CourseRegistration() {
-  const { t } = useTranslation('pages');
-  const { user, error: authError } = useAuth();
+  const { user, } = useAuth();
   const [searchQuery, setSearchQuery] = useState("");
   const [isRegisterDialogOpen, setIsRegisterDialogOpen] = useState(false);
   const [selectedCourse, setSelectedCourse] = useState<string>("");
 
   // Use existing hooks instead of inline queries
-  const { data: availableCourses, isLoading: availableCoursesLoading, error: availableCoursesError } = useCourseOfferings();
-  const { data: registrations, isLoading: registrationsLoading, error: registrationsError } = useStudentEnrollments(user?.id);
+  const { data: availableCourses, isLoading: availableCoursesLoading, } = useCourseOfferings();
+  const { data: registrations, isLoading: registrationsLoading, } = useStudentEnrollments(user?.id);
 
   // Get current term for enrollment
-  const { data: currentTerm, error: currentTermError } = useCurrentTerm();
+  const { data: currentTerm, } = useCurrentTerm();
 
   // Enrollment mutation
   const enrollMutation = useEnrollInCourse();

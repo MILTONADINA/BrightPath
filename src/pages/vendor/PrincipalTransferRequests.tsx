@@ -6,7 +6,7 @@
 import { useState } from "react";
 import { ErrorState } from "@/components/shared/ErrorState";
 import { EmptyState } from "@/components/shared/EmptyState";
-import PersonIcon from "@mui/icons-material/Person";
+
 import SwapHorizIcon from "@mui/icons-material/SwapHoriz";
 import CheckIcon from "@mui/icons-material/Check";
 import CloseIcon from "@mui/icons-material/Close";
@@ -38,7 +38,7 @@ import {
   useDecideTransferRequest,
 } from "@/hooks/usePrincipalTransfer";
 import { format, formatDistanceToNow } from "date-fns";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 interface DecisionDialog {
@@ -49,10 +49,9 @@ interface DecisionDialog {
 }
 
 export default function PrincipalTransferRequests() {
-  const { t } = useTranslation('pages');
   const [decisionDialog, setDecisionDialog] = useState<DecisionDialog | null>(null);
 
-  const { data: requests, isLoading, error: requestsError } = usePendingTransferRequests();
+  const { data: requests, isLoading, } = usePendingTransferRequests();
   const decideRequest = useDecideTransferRequest();
 
   const handleDecision = () => {

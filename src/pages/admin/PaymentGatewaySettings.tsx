@@ -17,11 +17,11 @@ import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { usePaymentGatewaySettings } from "@/hooks/usePaymentGatewaySettings";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 export default function PaymentGatewaySettings() {
-  const { t } = useTranslation('pages');
+
   const [activeTab, setActiveTab] = useState("mpesa");
 
   const {
@@ -55,7 +55,6 @@ export default function PaymentGatewaySettings() {
       </Box>
     );
   }
-
 
   // Error state
   if (error) {

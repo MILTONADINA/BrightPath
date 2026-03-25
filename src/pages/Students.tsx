@@ -91,7 +91,7 @@ const Students = () => {
                   try {
                     // Use backend API for production-ready export
                     await exportStudents('csv');
-                  } catch (error) {
+                  } catch (_error) {
                     // Fallback to client-side export if backend fails
                     const exportData = (students || []).map(s => {
                       // Get primary guardian info

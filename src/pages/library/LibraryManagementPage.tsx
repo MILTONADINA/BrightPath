@@ -16,16 +16,15 @@ import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useLibraryBooks, useLibraryBorrowings } from "@/hooks/useLibrary";
 import { format } from "date-fns";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 interface LibraryBook { id: string; title: string; author: string; category?: string; total_copies: number; available_copies: number; isbn?: string }
 interface LibraryBorrowing { id: string; book_id: string; borrowed_at: string; due_date: string; returned_at?: string; fine_amount?: number }
 
 export default function LibraryManagementPage() {
-  const { t } = useTranslation('pages');
-  const { data: books, isLoading: booksLoading, error: booksError } = useLibraryBooks();
-  const { data: borrowings, isLoading: borrowingsLoading, error: borrowingsError } = useLibraryBorrowings();
+  const { data: books, isLoading: booksLoading, } = useLibraryBooks();
+  const { data: borrowings, isLoading: borrowingsLoading, } = useLibraryBorrowings();
 
   const isLoading = booksLoading || transLoading;
 

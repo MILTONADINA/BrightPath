@@ -14,14 +14,13 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { useActivities } from "@/hooks/useActivities";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 interface Activity { id: string; activity_name: string; activity_type?: string; status?: string; max_participants?: number; location?: string; _count?: { activity_participation: number }; }
 
 export default function ActivitiesDashboard() {
-  const { t } = useTranslation('pages');
-  const { data: activities, isLoading, error: activitiesError } = useActivities();
+  const { data: activities, isLoading, } = useActivities();
 
   if (isLoading) {
     return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;

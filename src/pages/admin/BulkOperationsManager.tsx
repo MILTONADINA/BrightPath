@@ -17,11 +17,9 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useBulkEnrollStudents, useBulkGenerateInvoices, useBulkPromoteStudents } from "@/hooks/useBulkOperations";
 
-import { ErrorState } from "@/components/shared/ErrorState";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 export default function BulkOperationsManager() {
-  const { t } = useTranslation('pages');
   const [classId, setClassId] = useState("");
   const [academicYearId, setAcademicYearId] = useState("");
   const [termId, setTermId] = useState("");

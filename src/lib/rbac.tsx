@@ -1,8 +1,6 @@
-import { ReactNode } from "react";
-import { useAuth } from "@/contexts/AuthContext";
+
 
 // Import role hierarchy from single source of truth
-import { ROLE_HIERARCHY } from "@/lib/rbac-constants";
 
 // Feature permissions map
 export const FEATURE_PERMISSIONS = {

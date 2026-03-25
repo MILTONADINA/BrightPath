@@ -5,7 +5,7 @@
 
 import DescriptionIcon from "@mui/icons-material/Description";
 import { ErrorState } from "@/components/shared/ErrorState";
-import AddIcon from "@mui/icons-material/Add";
+
 import DeleteIcon from "@mui/icons-material/Delete";
 import PublicIcon from "@mui/icons-material/Public";
 import CircularProgress from "@mui/material/CircularProgress";
@@ -16,13 +16,12 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useReportTemplates } from "@/hooks/useReportTemplates";
 import { format } from "date-fns";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 interface ReportTemplate { id: string; name: string; description?: string; report_type: string; is_public?: boolean; created_at: string }
 
 export default function ReportTemplatesManager() {
-  const { t } = useTranslation('pages');
   const { templates, isLoading, deleteTemplate, isDeleting, error } = useReportTemplates();
 
   if (isLoading) {

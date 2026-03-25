@@ -7,8 +7,7 @@
 import { useState, useEffect } from "react";
 import AccessTimeIcon from "@mui/icons-material/AccessTime";
 import ChatIcon from "@mui/icons-material/Chat";
-import CheckCircleIcon from "@mui/icons-material/CheckCircle";
-import ErrorIcon from "@mui/icons-material/Error";
+
 import MailIcon from "@mui/icons-material/Mail";
 import PeopleIcon from "@mui/icons-material/People";
 import PersonIcon from "@mui/icons-material/Person";
@@ -100,7 +99,6 @@ export default function ParentMessages() {
     },
     enabled: !!selectedChildId && !!profile?.school_id,
   });
-
 
   // Get principal
   const { data: principal, isLoading: principalLoading } = useQuery({

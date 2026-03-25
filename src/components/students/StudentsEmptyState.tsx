@@ -17,7 +17,7 @@ export function StudentsEmptyState({
   canManage = true
 }: StudentsEmptyStateProps) {
   return (
-    {/* TODO: animate-fade-in - Tailwind custom animation, use MUI Fade if needed */}
+    /* TODO: animate-fade-in - Tailwind custom animation, use MUI Fade if needed */
     <Card sx={{ p: 6, textAlign: 'center' }}>
       <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', maxWidth: '28rem', mx: 'auto' }}>
         {/* TODO: bg-primary/10 alpha color - approximated */}
@@ -33,7 +33,7 @@ export function StudentsEmptyState({
         </Box>
 
         {canManage && (
-          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5, width: '100%' ,  flexDirection: { sm: 'row' }, width: { sm: 'auto' } }}>
+          <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, gap: 1.5, width: { xs: '100%', sm: 'auto' } }}>
             <Button
               onClick={onAddStudent}
               sx={{ minHeight: '44px', width: { sm: 'auto' } }}

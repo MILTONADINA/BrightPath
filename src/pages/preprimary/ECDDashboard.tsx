@@ -18,7 +18,7 @@ import { Link } from 'react-router-dom';
 import { format } from 'date-fns';
 import { LoadingSpinner } from '@/components/shared/LoadingSpinner';
 import { ErrorState } from '@/components/shared/ErrorState';
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 const ECDDashboard: React.FC = () => {

@@ -4,7 +4,7 @@
  */
 
 import { useState } from "react";
-import { ErrorState } from "@/components/shared/ErrorState";
+
 import SchoolIcon from "@mui/icons-material/School";
 import PeopleIcon from "@mui/icons-material/People";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
@@ -18,18 +18,18 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useClassEnrollments, useClassEnrollmentStats } from "@/hooks/useEnrollments";
 import { format } from "date-fns";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 interface Enrollment { id: string; status: string; enrolled_at?: string; class_sections?: { name: string } | null; students?: { admission_number: string; profiles?: { full_name: string } | null } | null; academic_years?: { name: string; is_current: boolean } | null; }
 interface Stats { totalStudents: number; activeEnrollments: number; withdrawnEnrollments: number; averageAttendance: number; }
 
 export default function EnrollmentManager() {
-  const { t } = useTranslation('pages');
+
   const [classId, setClassId] = useState("");
 
-  const { data: enrollments, isLoading, error: enrollmentsError } = useClassEnrollments(classId);
-  const { data: stats, error: statsError } = useClassEnrollmentStats(classId);
+  const { data: enrollments, isLoading, } = useClassEnrollments(classId);
+  const { data: stats, } = useClassEnrollmentStats(classId);
 
   const typedEnrollments = (enrollments || []) as Enrollment[];
   const typedStats = (stats || { totalStudents: 0, activeEnrollments: 0, withdrawnEnrollments: 0, averageAttendance: 0 }) as Stats;

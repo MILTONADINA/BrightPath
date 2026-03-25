@@ -14,13 +14,12 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { useClasses } from "@/hooks/useClasses";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 interface ClassItem { id: string; name: string; capacity?: number; room_number?: string; grade_levels?: { name: string }; academic_years?: { name: string }; _count?: { student_enrollments: number }; }
 
 export default function ClassesManager() {
-  const { t } = useTranslation('pages');
   const { classes, isLoading, error } = useClasses();
 
   if (isLoading) {

@@ -3,7 +3,7 @@
  * Part of the service layer pattern: Component → Hook → API → Service → Supabase
  */
 
-import { supabase } from "@/integrations/supabase/client";
+
 import { backendApi } from "@/lib/api/backendApi";
 
 /**

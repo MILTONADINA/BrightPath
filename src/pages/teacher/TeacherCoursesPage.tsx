@@ -16,14 +16,13 @@ import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAvailableSubjects, useAvailableClasses, useTeacherCourses } from "@/hooks/useTeacherCourses";
 import { useAuth } from "@/contexts/AuthContext";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 interface Subject { id: string; name: string; code: string; category?: string; }
 interface ClassItem { id: string; name: string; code: string; grade_levels?: { name: string } | null; }
 
 export default function TeacherCoursesPage() {
-  const { t } = useTranslation('pages');
   const { user, error: authError } = useAuth();
   const { data: subjects, isLoading: subjectsLoading, error: subjectsError } = useAvailableSubjects();
   const { data: classes, isLoading: classesLoading, error: classesError } = useAvailableClasses();

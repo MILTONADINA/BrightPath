@@ -6,23 +6,22 @@
 import StarIcon from "@mui/icons-material/Star";
 import { ErrorState } from "@/components/shared/ErrorState";
 import { IconButton, Tooltip } from "@mui/material";
-import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
+
 import DeleteIcon from "@mui/icons-material/Delete";
 import CircularProgress from "@mui/material/CircularProgress";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+
 import { useSubscriptionPlans, useDeleteSubscriptionPlan } from "@/hooks/useSubscriptionManagement";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 interface SubscriptionPlan { id: string; name: string; description?: string; price_monthly?: number; price_annually?: number; is_active?: boolean; max_users?: number }
 
 export default function SubscriptionPlansManager() {
-  const { t } = useTranslation('pages');
-  const { data: plans, isLoading, error: plansError } = useSubscriptionPlans();
+  const { data: plans, isLoading, } = useSubscriptionPlans();
   const deletePlan = useDeleteSubscriptionPlan();
 
   if (isLoading) {

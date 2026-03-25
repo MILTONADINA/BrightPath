@@ -15,16 +15,15 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useStudentRiskScores, useRiskAlerts } from "@/hooks/usePredictiveAnalytics";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 interface RiskScore { id: string; student_id: string; overall_risk: number; risk_level?: string; attendance_risk?: number; grade_risk?: number; student?: { first_name: string; last_name: string; class?: { name: string } } }
 interface RiskAlert { id: string; title: string; severity?: string; status?: string; alert_type?: string; student?: { first_name: string; last_name: string } }
 
 export default function PredictiveAnalyticsDashboard() {
-  const { t } = useTranslation('pages');
-  const { data: riskScores, isLoading: riskScoresLoading, error: riskScoresError } = useStudentRiskScores();
-  const { data: alerts, isLoading: alertsLoading, error: alertsError } = useRiskAlerts();
+  const { data: riskScores, isLoading: riskScoresLoading, } = useStudentRiskScores();
+  const { data: alerts, isLoading: alertsLoading, } = useRiskAlerts();
 
   const isLoading = scoresLoading || alertsLoading;
 

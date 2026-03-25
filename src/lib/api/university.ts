@@ -157,17 +157,17 @@ export interface Course {
 // VC DASHBOARD API
 // ============================================================================
 
-export async function fetchVCStats(tenantId: string): Promise<VCStats> {
+export async function fetchVCStats(_tenantId: string): Promise<VCStats> {
   const response = await backendApi.get('/university/vc/stats');
   return response.data;
 }
 
-export async function fetchFaculties(tenantId: string): Promise<Faculty[]> {
+export async function fetchFaculties(_tenantId: string): Promise<Faculty[]> {
   const response = await backendApi.get('/university/faculties');
   return response.data;
 }
 
-export async function fetchVCAnnouncements(tenantId: string): Promise<Announcement[]> {
+export async function fetchVCAnnouncements(_tenantId: string): Promise<Announcement[]> {
   const response = await backendApi.get('/university/vc/announcements');
   return response.data;
 }
@@ -282,17 +282,17 @@ export interface DeanStats {
   courses: number;
 }
 
-export async function fetchDeanStats(tenantId: string): Promise<DeanStats> {
+export async function fetchDeanStats(_tenantId: string): Promise<DeanStats> {
   const response = await backendApi.get('/university/dean/stats');
   return response.data;
 }
 
-export async function fetchDeanDepartments(tenantId: string): Promise<Department[]> {
+export async function fetchDeanDepartments(_tenantId: string): Promise<Department[]> {
   const response = await backendApi.get('/university/dean/departments');
   return response.data;
 }
 
-export async function fetchDeanCourseSections(tenantId: string): Promise<CourseSection[]> {
+export async function fetchDeanCourseSections(_tenantId: string): Promise<CourseSection[]> {
   const response = await backendApi.get('/university/dean/sections');
   return response.data;
 }
@@ -308,13 +308,13 @@ export interface LecturerStats {
   upcomingClasses: number;
 }
 
-export async function fetchLecturerStats(tenantId: string, userId: string): Promise<LecturerStats> {
+export async function fetchLecturerStats(_tenantId: string, _userId: string): Promise<LecturerStats> {
   // backend extracts tenantId and userId from token
   const response = await backendApi.get('/university/lecturer/stats');
   return response.data;
 }
 
-export async function fetchLecturerCourses(tenantId: string, userId: string): Promise<CourseSection[]> {
+export async function fetchLecturerCourses(_tenantId: string, _userId: string): Promise<CourseSection[]> {
   const response = await backendApi.get('/university/lecturer/courses');
   return response.data;
 }
@@ -330,17 +330,17 @@ export interface RegistrarStats {
   transcriptRequests: number;
 }
 
-export async function fetchRegistrarStats(tenantId: string): Promise<RegistrarStats> {
+export async function fetchRegistrarStats(_tenantId: string): Promise<RegistrarStats> {
   const response = await backendApi.get('/university/registrar/stats');
   return response.data;
 }
 
-export async function fetchRecentStudents(tenantId: string): Promise<Student[]> {
+export async function fetchRecentStudents(_tenantId: string): Promise<Student[]> {
   const response = await backendApi.get('/university/registrar/students');
   return response.data;
 }
 
-export async function fetchTranscriptRequests(tenantId: string): Promise<TranscriptRequest[]> {
+export async function fetchTranscriptRequests(_tenantId: string): Promise<TranscriptRequest[]> {
   const response = await backendApi.get('/university/registrar/transcripts');
   return response.data;
 }
@@ -356,22 +356,22 @@ export interface DVCStats {
   thesisSubmissions: number;
 }
 
-export async function fetchDVCStats(tenantId: string): Promise<DVCStats> {
+export async function fetchDVCStats(_tenantId: string): Promise<DVCStats> {
   const response = await backendApi.get('/university/dvc/stats');
   return response.data;
 }
 
-export async function fetchDVCFaculties(tenantId: string): Promise<(Faculty & { university_departments?: Department[] })[]> {
+export async function fetchDVCFaculties(_tenantId: string): Promise<(Faculty & { university_departments?: Department[] })[]> {
   const response = await backendApi.get('/university/dvc/faculties');
   return response.data;
 }
 
-export async function fetchResearchProjects(tenantId: string): Promise<ResearchProject[]> {
+export async function fetchResearchProjects(_tenantId: string): Promise<ResearchProject[]> {
   const response = await backendApi.get('/university/research');
   return response.data;
 }
 
-export async function fetchThesisSubmissions(tenantId: string): Promise<ThesisSubmission[]> {
+export async function fetchThesisSubmissions(_tenantId: string): Promise<ThesisSubmission[]> {
   const response = await backendApi.get('/university/dvc/thesis');
   return response.data;
 }
@@ -387,17 +387,17 @@ export interface DeptChairStats {
   students: number;
 }
 
-export async function fetchDeptChairStats(tenantId: string): Promise<DeptChairStats> {
+export async function fetchDeptChairStats(_tenantId: string): Promise<DeptChairStats> {
   const response = await backendApi.get('/university/chair/stats');
   return response.data;
 }
 
-export async function fetchDeptCourses(tenantId: string): Promise<Course[]> {
+export async function fetchDeptCourses(_tenantId: string): Promise<Course[]> {
   const response = await backendApi.get('/university/chair/courses');
   return response.data;
 }
 
-export async function fetchDeptStaff(tenantId: string): Promise<StaffMember[]> {
+export async function fetchDeptStaff(_tenantId: string): Promise<StaffMember[]> {
   const response = await backendApi.get('/university/chair/staff');
   return response.data;
 }

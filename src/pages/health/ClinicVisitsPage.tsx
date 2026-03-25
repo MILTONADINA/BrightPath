@@ -14,14 +14,13 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Badge } from "@/components/ui/badge";
 import { useClinicVisits } from "@/hooks/useClinicVisits";
 import { format } from "date-fns";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 interface ClinicVisit { id: string; student_id: string; visit_date: string; visit_time: string; reason: string; treatment?: string; status: string; notes?: string; student?: { first_name: string; last_name: string; admission_number: string }; created_at: string; }
 
 export default function ClinicVisitsPage() {
-  const { t } = useTranslation('pages');
-  const { data: visits, isLoading, error: visitsError } = useClinicVisits();
+  const { data: visits, isLoading, } = useClinicVisits();
 
   if (isLoading) {
     return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;

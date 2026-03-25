@@ -19,13 +19,13 @@ import { Label } from "@/components/ui/label";
 import { useAuditLogs } from "@/hooks/useAuditLogs";
 import { ErrorState } from "@/components/shared/ErrorState";
 import { format } from "date-fns";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 interface AuditLog { id: string; user_id: string; action: string; entity_type: string; entity_id?: string; ip_address?: string; created_at: string; }
 
 export default function AuditLogViewer() {
-  const { t } = useTranslation('pages');
+
   const [actionFilter, setActionFilter] = useState<string | undefined>();
   const [entityFilter, setEntityFilter] = useState<string | undefined>();
 

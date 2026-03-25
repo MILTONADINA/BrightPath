@@ -14,13 +14,12 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { useGradeLevels } from "@/hooks/useGradeLevels";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 interface GradeLevel { id: string; name: string; code: string; level: number; education_level?: string; }
 
 export default function GradeLevelsManager() {
-  const { t } = useTranslation('pages');
   const { gradeLevels, isLoading, error } = useGradeLevels();
 
   if (isLoading) {

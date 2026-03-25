@@ -16,15 +16,14 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useImpersonationAudit, useImpersonationStats, useEndImpersonation } from "@/hooks/useImpersonationAudit";
 import { format } from "date-fns";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 interface ImpersonationLog { id: string; impersonator?: { first_name?: string; last_name?: string }; impersonated?: { first_name?: string; last_name?: string }; reason?: string; started_at: string; ended_at?: string }
 
 export default function ImpersonationAuditDashboard() {
-  const { t } = useTranslation('pages');
-  const { data: logs, isLoading, error: logsError } = useImpersonationAudit({ limit: 50 });
-  const { data: stats, error: statsError } = useImpersonationStats("30d");
+  const { data: logs, isLoading, } = useImpersonationAudit({ limit: 50 });
+  const { data: stats, } = useImpersonationStats("30d");
   const endImpersonation = useEndImpersonation();
 
   if (isLoading) {

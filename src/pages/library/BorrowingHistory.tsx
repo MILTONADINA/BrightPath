@@ -18,18 +18,17 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useBorrowingHistory } from "@/hooks/queries/useLibraryTransport";
 import { format } from "date-fns";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 interface BorrowRecord { id: string; book_title: string; borrower_name: string; borrower_type: string; borrowed_at: string; due_date: string; returned_at?: string; status: string; }
 
 export default function BorrowingHistory() {
-  const { t } = useTranslation('pages');
   const [borrowerType, setBorrowerType] = useState<"student" | "staff" | undefined>();
   const [borrowerId, setBorrowerId] = useState("");
   const [statusFilter, setStatusFilter] = useState<string | undefined>();
 
-  const { data: history, isLoading, error: historyError } = useBorrowingHistory({
+  const { data: history, isLoading, } = useBorrowingHistory({
     borrowerType,
     borrowerId: borrowerId || undefined,
     status: statusFilter,

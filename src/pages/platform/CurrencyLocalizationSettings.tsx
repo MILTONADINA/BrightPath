@@ -6,10 +6,10 @@
 import { useState, useEffect } from "react";
 import { ErrorState } from "@/components/shared/ErrorState";
 import CircularProgress from "@mui/material/CircularProgress";
-import LanguageIcon from "@mui/icons-material/Language";
+
 import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
 import TranslateIcon from "@mui/icons-material/Translate";
-import RefreshIcon from "@mui/icons-material/Refresh";
+
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Input } from "@/components/ui/input";
@@ -24,7 +24,7 @@ import {
   usePlatformSettingsValue,
   useSavePlatformSettingsValue,
 } from "@/hooks/usePlatformSettings";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 interface Currency {
@@ -65,14 +65,13 @@ const DEFAULT_LANGUAGES: Language[] = [
 ];
 
 export default function CurrencyLocalizationSettings() {
-  const { t } = useTranslation('pages');
-  const { toast, error: toastError } = useToast();
+  const { toast, } = useToast();
 
   // Use hooks instead of inline Supabase calls
-  const { data: savedCurrencies, isLoading: savedCurrenciesLoading, error: savedCurrenciesError } = usePlatformSettingsValue<Currency[]>("currencies");
-  const { data: savedLanguages, isLoading: savedLanguagesLoading, error: savedLanguagesError } = usePlatformSettingsValue<Language[]>("languages");
-  const { data: savedDefaultCurrency, error: savedDefaultCurrencyError } = usePlatformSettingsValue<string>("default_currency");
-  const { data: savedDefaultLanguage, error: savedDefaultLanguageError } = usePlatformSettingsValue<string>("default_language");
+  const { data: savedCurrencies, isLoading: savedCurrenciesLoading, } = usePlatformSettingsValue<Currency[]>("currencies");
+  const { data: savedLanguages, isLoading: savedLanguagesLoading, } = usePlatformSettingsValue<Language[]>("languages");
+  const { data: savedDefaultCurrency, } = usePlatformSettingsValue<string>("default_currency");
+  const { data: savedDefaultLanguage, } = usePlatformSettingsValue<string>("default_language");
   const saveMutation = useSavePlatformSettingsValue();
 
   const [currencies, setCurrencies] = useState<Currency[]>(DEFAULT_CURRENCIES);

@@ -36,11 +36,10 @@ import {
 import { useDiscussionForums, useCreateForum } from "@/hooks/queries/useLMS";
 import { format } from "date-fns";
 import { useNavigate } from "react-router-dom";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 export default function DiscussionForums() {
-  const { t } = useTranslation('pages');
   const navigate = useNavigate();
   const [searchQuery, setSearchQuery] = useState("");
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
@@ -51,7 +50,7 @@ export default function DiscussionForums() {
     is_locked: false,
   });
 
-  const { data: forums, isLoading, error: forumsError } = useDiscussionForums({});
+  const { data: forums, isLoading, } = useDiscussionForums({});
   const createMutation = useCreateForum();
 
   const filteredForums = forums?.filter(

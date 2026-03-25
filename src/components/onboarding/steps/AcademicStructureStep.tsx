@@ -4,7 +4,7 @@
  * Matches specification: Academic Structure Setup (highly encouraged but skippable)
  */
 
-import { useState } from "react";
+
 import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
 import InfoIcon from "@mui/icons-material/Info";
 import SchoolIcon from "@mui/icons-material/School";

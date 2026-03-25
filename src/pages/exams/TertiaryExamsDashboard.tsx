@@ -16,16 +16,15 @@ import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useExamPeriods, useExamVenues } from "@/hooks/useTertiaryExams";
 import { format } from "date-fns";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 interface ExamPeriod { id: string; name: string; semester_id?: string; start_date?: string; end_date?: string; status?: string }
 interface ExamVenue { id: string; name: string; code?: string; capacity?: number; is_active?: boolean }
 
 export default function TertiaryExamsDashboard() {
-  const { t } = useTranslation('pages');
-  const { data: periods, isLoading: periodsLoading, error: periodsError } = useExamPeriods();
-  const { data: venues, isLoading: venuesLoading, error: venuesError } = useExamVenues();
+  const { data: periods, isLoading: periodsLoading, } = useExamPeriods();
+  const { data: venues, isLoading: venuesLoading, } = useExamVenues();
 
   const isLoading = periodsLoading || venuesLoading;
 

@@ -15,11 +15,9 @@ import { Label } from "@/components/ui/label";
 import { useImport } from "@/hooks/useImport";
 import { useState } from "react";
 
-import { ErrorState } from "@/components/shared/ErrorState";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 export default function ImportWizardPage() {
-  const { t } = useTranslation('pages');
   const { importStudents, importGrades, isImporting } = useImport();
   const [studentFile, setStudentFile] = useState<File | null>(null);
   const [gradeFile, setGradeFile] = useState<File | null>(null);

@@ -20,7 +20,6 @@ import { Badge } from "@/components/ui/badge";
 
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { useToast } from "@/hooks/useToast";
-import { useTranslation } from "react-i18next";
 
 // Key tables that are safe to browse
 const BROWSABLE_TABLES = [
@@ -39,7 +38,6 @@ const BROWSABLE_TABLES = [
 type TableName = typeof BROWSABLE_TABLES[number]["name"];
 
 export default function DatabaseBrowser() {
-  const { t } = useTranslation('pages');
   const { toast } = useToast();
   const [selectedTable, setSelectedTable] = useState<TableName>("tenants");
   const [searchQuery, setSearchQuery] = useState("");

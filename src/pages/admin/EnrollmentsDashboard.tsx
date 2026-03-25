@@ -16,15 +16,14 @@ import { Badge } from "@/components/ui/badge";
 import { useStudentEnrollments } from "@/hooks/useEnrollments";
 import { useAuth } from "@/contexts/AuthContext";
 import { format } from "date-fns";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 interface Enrollment { id: string; student_id: string; status?: string; enrollment_date?: string; class_sections?: { name: string; programs?: { name: string } }; academic_years?: { name: string }; students?: { admission_number?: string; profiles?: { full_name: string } } }
 
 export default function EnrollmentsDashboard() {
-  const { t } = useTranslation('pages');
-  const { profile, error: authError } = useAuth();
-  const { data: enrollments, isLoading, error: enrollmentsError } = useStudentEnrollments(profile?.id || "");
+  const { profile, } = useAuth();
+  const { data: enrollments, isLoading, } = useStudentEnrollments(profile?.id || "");
 
   if (isLoading) {
     return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;

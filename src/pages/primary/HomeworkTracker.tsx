@@ -1,21 +1,19 @@
 ﻿import React, { useState } from 'react';
-import AccessTimeIcon from "@mui/icons-material/AccessTime";
+
 import AddIcon from "@mui/icons-material/Add";
-import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
-import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+
 import DescriptionIcon from "@mui/icons-material/Description";
 import FilterListIcon from "@mui/icons-material/FilterList";
-import MenuBookIcon from "@mui/icons-material/MenuBook";
-import PeopleIcon from "@mui/icons-material/People";
+
 import SearchIcon from "@mui/icons-material/Search";
-import { ErrorState } from "@/components/shared/ErrorState";
+
 import { useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/contexts/AuthContext';
 import { useClasses } from '@/hooks/useClasses';
 import { useSubjects } from '@/hooks/useSubjectCatalog';
 import { useHomeworkAssignments, useCreateHomeworkAssignment } from '@/hooks/useTeacher';
 
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
@@ -24,9 +22,9 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { toast } from 'sonner';
+
 import { format, addDays } from 'date-fns';
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 const HomeworkTracker: React.FC = () => {

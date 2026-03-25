@@ -9,10 +9,10 @@ import SecurityIcon from "@mui/icons-material/Security";
 import LoginIcon from "@mui/icons-material/Login";
 import WarningIcon from "@mui/icons-material/Warning";
 import BlockIcon from "@mui/icons-material/Block";
-import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+
 import DownloadIcon from "@mui/icons-material/Download";
 import { useSecurityAuditLogs } from "@/hooks/usePlatform";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -23,7 +23,7 @@ import { DashboardLayout } from "@/components/DashboardLayout";
 import { formatDistanceToNow, format } from "date-fns";
 
 import { ErrorState } from "@/components/shared/ErrorState";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 interface SecurityEvent {
   id: string;
@@ -39,13 +39,12 @@ interface SecurityEvent {
 }
 
 export default function SecurityAuditLog() {
-  const { t } = useTranslation('pages');
   const [filterSeverity, setFilterSeverity] = useState<string>("all");
   const [filterType, setFilterType] = useState<string>("all");
   const [searchQuery, setSearchQuery] = useState("");
 
   // Use existing hook instead of inline query
-  const { data: auditLogs, isLoading, error: auditLogsError } = useSecurityAuditLogs(100);
+  const { data: auditLogs, isLoading, } = useSecurityAuditLogs(100);
 
   // Helper functions
   const mapEventType = (action: string): SecurityEvent["event_type"] => {

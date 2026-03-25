@@ -6,14 +6,14 @@
 import TranslateIcon from "@mui/icons-material/Translate";
 import { ErrorState } from "@/components/shared/ErrorState";
 import LanguageIcon from "@mui/icons-material/Language";
-import AddIcon from "@mui/icons-material/Add";
+
 import CircularProgress from "@mui/material/CircularProgress";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { useTranslations } from "@/hooks/useTranslations";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 interface Translation { id: string; translation_key: string; locale_code: string; translation_value: string; context?: string }

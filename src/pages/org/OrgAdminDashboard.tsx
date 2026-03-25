@@ -21,7 +21,7 @@ import { useQuery } from "@tanstack/react-query";
 import { fetchOrgSchoolsWithCounts } from "@/lib/api/settings";
 import { useAuth } from "@/contexts/AuthContext";
 import { useNavigate } from "react-router-dom";
-import { formatCurrency } from "@/lib/utils";
+
 import Box from "@mui/material/Box";
 
 interface OrgSchool {

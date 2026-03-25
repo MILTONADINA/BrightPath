@@ -5,7 +5,6 @@
 
 import { format, parseISO, formatISO } from 'date-fns';
 import { toZonedTime, fromZonedTime } from 'date-fns-tz';
-import { getConfig } from './config';
 
 /**
  * Get tenant timezone from config or profile

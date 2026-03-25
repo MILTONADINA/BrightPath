@@ -7,7 +7,7 @@ import DescriptionIcon from "@mui/icons-material/Description";
 import { ErrorState } from "@/components/shared/ErrorState";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import PendingIcon from "@mui/icons-material/Pending";
-import AddIcon from "@mui/icons-material/Add";
+
 import CircularProgress from "@mui/material/CircularProgress";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -16,14 +16,13 @@ import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useCommunicationTemplates } from "@/hooks/useCommunicationTemplates";
 import { format } from "date-fns";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 interface Template { id: string; template_name: string; template_type?: string; subject_template?: string; requires_approval?: boolean; is_active?: boolean; created_at: string }
 interface Approval { id: string; message_id?: string; reviewer_role?: string; status?: string; created_at: string }
 
 export default function CommunicationTemplatesManager() {
-  const { t } = useTranslation('pages');
   const { templates, pendingApprovals, isLoading, error } = useCommunicationTemplates();
 
   if (isLoading) {

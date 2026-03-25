@@ -7,8 +7,7 @@ import {
   fetchHodDepartmentId,
   fetchDelegationsWithProfiles,
   revokeDelegation,
-  type DelegationWithProfile,
-} from "@/lib/api/hod";
+  _type } from "@/lib/api/hod";
 import { useAuth } from "@/contexts/AuthContext";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -18,7 +17,7 @@ import { Badge } from "@/components/ui/badge";
 import { format } from "date-fns";
 import Box from "@mui/material/Box";
 
-type Delegation = {
+type _Delegation = {
   id: string;
   delegate_id: string;
   permission: string;

@@ -3,29 +3,27 @@
  * View current usage metrics for tenant
  */
 
-import DataUsageIcon from "@mui/icons-material/DataUsage";
 import { ErrorState } from "@/components/shared/ErrorState";
 import PeopleIcon from "@mui/icons-material/People";
 import SmsIcon from "@mui/icons-material/Sms";
-import StorageIcon from "@mui/icons-material/Storage";
+
 import CircularProgress from "@mui/material/CircularProgress";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { useUsageTracking } from "@/hooks/useUsageTracking";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 interface UsageData { seats_used?: number; staff_count?: number; sms_sent?: number; whatsapp_sent?: number; storage_used_mb?: number; storage_gb?: number; api_calls?: number }
 
 export default function UsageTrackingDashboard() {
-  const { t } = useTranslation('pages');
+
   const { currentUsage, isLoading, error } = useUsageTracking();
 
   if (isLoading) {
     return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;
   }
-
 
   // Error state
   if (error) {

@@ -44,7 +44,7 @@ interface ClassPerformance {
   submissionRate: number;
 }
 
-interface AssignmentStats {
+interface _AssignmentStats {
   total: number;
   graded: number;
   pending: number;

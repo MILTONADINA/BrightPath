@@ -6,7 +6,7 @@
 
 import { useState } from "react";
 import DescriptionIcon from "@mui/icons-material/Description";
-import DownloadIcon from "@mui/icons-material/Download";
+
 import MailIcon from "@mui/icons-material/Mail";
 import SmartphoneIcon from "@mui/icons-material/Smartphone";
 import { Button } from "@/components/ui/button";
@@ -168,7 +168,7 @@ export function RecordPaymentDialog({
             )}, Reference: ${paymentRef}`,
           });
           toast.success("SMS receipt sent");
-        } catch (error) {
+        } catch (_error) {
           toast.error("Failed to send SMS receipt");
         }
       }

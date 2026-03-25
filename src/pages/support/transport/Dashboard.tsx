@@ -6,7 +6,7 @@ import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import DirectionsBusIcon from "@mui/icons-material/DirectionsBus";
 import PlaceIcon from "@mui/icons-material/Place";
 import WarningIcon from "@mui/icons-material/Warning";
-import { ErrorState } from "@/components/shared/ErrorState";
+
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
@@ -42,11 +42,11 @@ import {
   FuelLog,
   TransportRoute,
 } from "@/hooks/useTransport";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 export default function TransportOfficerDashboard() {
-  const { t } = useTranslation('pages');
+
   const [activeTab, setActiveTab] = useState("fleet");
   const [isTripDialogOpen, setIsTripDialogOpen] = useState(false);
   const [newTrip, setNewTrip] = useState({
@@ -58,11 +58,11 @@ export default function TransportOfficerDashboard() {
   });
 
   // Use hooks instead of direct Supabase calls
-  const { data: stats, isLoading: statsLoading, error: statsError } = useTransportOfficerStats();
-  const { data: vehicles, isLoading: vehiclesLoading, error: vehiclesError } = useVehicles();
-  const { data: routes, error: routesError } = useTransportRoutes();
-  const { data: trips, error: tripsError } = useTransportTrips(20);
-  const { data: fuelLogs, error: fuelLogsError } = useFuelLogs(15);
+  const { data: stats, isLoading: statsLoading, } = useTransportOfficerStats();
+  const { data: vehicles, isLoading: vehiclesLoading, } = useVehicles();
+  const { data: routes, } = useTransportRoutes();
+  const { data: trips, } = useTransportTrips(20);
+  const { data: fuelLogs, } = useFuelLogs(15);
   
   const scheduleTripMutation = useScheduleTrip();
   const updateTripStatusMutation = useUpdateTripStatus();

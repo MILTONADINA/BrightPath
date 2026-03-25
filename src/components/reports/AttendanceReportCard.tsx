@@ -34,17 +34,17 @@ interface ClassSection {
   name: string;
 }
 
-interface EnrollmentRow {
+interface _EnrollmentRow {
   student_id: string;
   students: { id: string; profile_id: string } | null;
 }
 
-interface ProfileRow {
+interface _ProfileRow {
   id: string;
   full_name: string;
 }
 
-interface AttendanceRow {
+interface _AttendanceRow {
   student_id: string;
   status: string;
   created_at: string;
@@ -130,7 +130,7 @@ export function AttendanceReportCard() {
         "Attendance Report"
       );
       toast.success("Attendance report exported successfully");
-    } catch (error) {
+    } catch (_error) {
       toast.error("Failed to export report");
     }
   };

@@ -37,7 +37,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useFeeStructures, type FeeStructure, type CreateFeeStructureInput } from "@/hooks/useFees";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 const categoryColors: Record<string, string> = {
@@ -61,7 +61,7 @@ const frequencyLabels: Record<string, string> = {
 };
 
 export default function FeeStructureManagement() {
-  const { t } = useTranslation('pages');
+
   const [showCreateDialog, setShowCreateDialog] = useState(false);
   const [newFee, setNewFee] = useState<CreateFeeStructureInput>({
     name: "",
@@ -95,7 +95,6 @@ export default function FeeStructureManagement() {
       </Box>
     );
   }
-
 
   // Error state
   if (error) {

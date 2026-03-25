@@ -3,7 +3,7 @@ import CloudIcon from "@mui/icons-material/Cloud";
 import CloudOffIcon from "@mui/icons-material/CloudOff";
 import WifiIcon from "@mui/icons-material/Wifi";
 import WifiOffIcon from "@mui/icons-material/WifiOff";
-import { cn } from '@/lib/utils';
+
 import { Box } from "@mui/material";
 
 export function OfflineIndicator() {

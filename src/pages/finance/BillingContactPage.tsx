@@ -16,11 +16,10 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { useOrganizationBillingContact } from "@/hooks/useOrganizationBillingContact";
 import { useState } from "react";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 export default function BillingContactPage() {
-  const { t } = useTranslation('pages');
   const { contact, isLoading, upsertContact, error } = useOrganizationBillingContact();
   const [formData, setFormData] = useState({
     billing_email: contact?.billing_email || "",

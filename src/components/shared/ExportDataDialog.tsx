@@ -1,6 +1,6 @@
 import { useState } from "react";
 import Box from "@mui/material/Box";
-import Typography from "@mui/material/Typography";
+
 import CircularProgress from "@mui/material/CircularProgress";
 import DownloadIcon from "@mui/icons-material/Download";
 import {
@@ -59,7 +59,7 @@ export function ExportDataDialog({
       });
 
       onOpenChange(false);
-    } catch (error) {
+    } catch (_error) {
       toast({
         title: "Export failed",
         description: "There was an error exporting the data",

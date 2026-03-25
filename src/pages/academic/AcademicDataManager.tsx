@@ -16,7 +16,7 @@ import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAcademicYears, useTerms, usePrograms, useCourses } from "@/hooks/useAcademicData";
 import { format } from "date-fns";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 interface Year { id: string; name: string; start_date?: string; end_date?: string; is_current?: boolean; }
@@ -25,11 +25,10 @@ interface Program { id: string; name: string; code?: string; duration?: string; 
 interface Course { id: string; name: string; code?: string; credits?: number; }
 
 export default function AcademicDataManager() {
-  const { t } = useTranslation('pages');
-  const { data: years, isLoading: yearsLoading, error: yearsError } = useAcademicYears();
-  const { data: terms, isLoading: termsLoading, error: termsError } = useTerms();
-  const { data: programs, isLoading: programsLoading, error: programsError } = usePrograms();
-  const { data: courses, isLoading: coursesLoading, error: coursesError } = useCourses();
+  const { data: years, isLoading: yearsLoading, } = useAcademicYears();
+  const { data: terms, isLoading: termsLoading, } = useTerms();
+  const { data: programs, isLoading: programsLoading, } = usePrograms();
+  const { data: courses, isLoading: coursesLoading, } = useCourses();
 
   const isLoading = yearsLoading || termsLoading || programsLoading || coursesLoading;
 

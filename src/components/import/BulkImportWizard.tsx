@@ -51,11 +51,7 @@ import {
   acquireImportLock,
   releaseImportLock,
 } from "@/lib/api/imports";
-import {
-  secureReadFile,
-  secureSheetToJson,
-  utils,
-} from "@/lib/xlsx-secure-wrapper";
+import { secureReadFile, secureSheetToJson } from "@/lib/xlsx-secure-wrapper";
 import { safeLogger } from "@/lib/pii-safe-logger";
 import { FeatureGate } from "@/components/ui/FeatureGate";
 import { downloadBlob } from "@/lib/utils/download";

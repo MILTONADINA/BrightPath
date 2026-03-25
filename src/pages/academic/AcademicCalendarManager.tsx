@@ -17,14 +17,13 @@ import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAcademicYears, useTerms } from "@/hooks/useAcademicData";
 import { format } from "date-fns";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 interface AcademicYear { id: string; name: string; start_date: string; end_date: string; is_current: boolean; }
 interface Term { id: string; name: string; start_date: string; end_date: string; is_current: boolean; academic_year_id: string; }
 
 export default function AcademicCalendarManager() {
-  const { t } = useTranslation('pages');
   const { data: academicYears, isLoading: yearsLoading, error: yearsError } = useAcademicYears();
   const { data: terms, isLoading: termsLoading, error: termsError } = useTerms();
 

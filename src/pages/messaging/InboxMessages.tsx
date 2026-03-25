@@ -3,8 +3,7 @@
  * View and manage inbox messages
  */
 
-import { useState } from "react";
-import { ErrorState } from "@/components/shared/ErrorState";
+
 import InboxIcon from "@mui/icons-material/Inbox";
 import SendIcon from "@mui/icons-material/Send";
 import MarkEmailReadIcon from "@mui/icons-material/MarkEmailRead";
@@ -18,16 +17,15 @@ import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useInbox, useSentMessages, useMarkMessageRead, useDeleteMessage, useUnreadNotificationCount } from "@/hooks/queries/useCommunication";
 import { format } from "date-fns";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 interface Message { id: string; subject?: string; content: string; sender_id?: string; is_read: boolean; created_at: string; sender?: { first_name?: string; last_name?: string }; recipient?: { first_name?: string; last_name?: string }; }
 
 export default function InboxMessages() {
-  const { t } = useTranslation('pages');
-  const { data: inbox, isLoading: inboxLoading, error: inboxError } = useInbox();
-  const { data: sent, isLoading: sentLoading, error: sentError } = useSentMessages();
-  const { data: unreadCount, error: unreadCountError } = useUnreadNotificationCount();
+  const { data: inbox, isLoading: inboxLoading, } = useInbox();
+  const { data: sent, isLoading: sentLoading, } = useSentMessages();
+  const { data: unreadCount, } = useUnreadNotificationCount();
   const markRead = useMarkMessageRead();
   const deleteMessage = useDeleteMessage();
 

@@ -16,14 +16,13 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useCourseMaterials, useDownloadCourseMaterial } from "@/hooks/useCourseMaterials";
 import { format } from "date-fns";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 interface CourseMaterial { id: string; title: string; description?: string; file_name: string; file_path: string; file_size: number; file_type: string; category?: string; is_published?: boolean; download_count?: number; created_at: string }
 
 export default function CourseMaterialsPage() {
-  const { t } = useTranslation('pages');
-  const { data: materials, isLoading, error: materialsError } = useCourseMaterials();
+  const { data: materials, isLoading, } = useCourseMaterials();
   const downloadMaterial = useDownloadCourseMaterial();
 
   if (isLoading) {

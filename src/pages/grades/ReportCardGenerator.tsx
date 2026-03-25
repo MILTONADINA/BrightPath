@@ -16,11 +16,9 @@ import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useGenerateReportCard, useGenerateBulkReportCards } from "@/hooks/useReportCards";
 
-import { ErrorState } from "@/components/shared/ErrorState";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 export default function ReportCardGenerator() {
-  const { t } = useTranslation('pages');
   const [studentId, setStudentId] = useState("");
   const [termId, setTermId] = useState("");
   const [classId, setClassId] = useState("");

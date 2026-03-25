@@ -38,23 +38,23 @@ interface AcademicYear {
   name: string;
 }
 
-interface EnrollmentRow {
+interface _EnrollmentRow {
   student_id: string;
   students: { id: string; profile_id: string } | null;
 }
 
-interface ProfileRow {
+interface _ProfileRow {
   id: string;
   full_name: string;
 }
 
-interface GradeRow {
+interface _GradeRow {
   score: number;
   student_id: string;
   assessment_id: string;
 }
 
-interface AssessmentRow {
+interface _AssessmentRow {
   id: string;
   name: string;
   term_id: string;
@@ -162,7 +162,7 @@ export function ClassReportCard() {
         "Class Performance"
       );
       toast.success("Report exported successfully");
-    } catch (error) {
+    } catch (_error) {
       toast.error("Failed to export report");
     }
   };

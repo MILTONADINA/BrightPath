@@ -8,7 +8,7 @@ import InventoryIcon from "@mui/icons-material/Inventory";
 import ScienceIcon from "@mui/icons-material/Science";
 import SearchIcon from "@mui/icons-material/Search";
 import WarningIcon from "@mui/icons-material/Warning";
-import { ErrorState } from "@/components/shared/ErrorState";
+
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
@@ -23,20 +23,20 @@ import {
   useUpdateEquipmentStatus, useScheduleLabMaintenance, useCompleteLabMaintenance,
   LabEquipment, LabMaintenance, LabChemical, CreateMaintenanceInput,
 } from "@/hooks/useLabTech";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 export default function LabTechnicianDashboard() {
-  const { t } = useTranslation('pages');
+
   const [activeTab, setActiveTab] = useState("equipment");
   const [searchTerm, setSearchTerm] = useState("");
   const [isMaintenanceDialogOpen, setIsMaintenanceDialogOpen] = useState(false);
   const [newMaintenance, setNewMaintenance] = useState<CreateMaintenanceInput>({ equipmentId: "", type: "routine", description: "", scheduledDate: "" });
 
-  const { data: stats, isLoading, error: statsError } = useLabStats();
-  const { data: equipment, isLoading: equipmentLoading, error: equipmentError } = useLabEquipment(searchTerm);
-  const { data: maintenanceSchedule, error: maintenanceScheduleError } = useLabMaintenance();
-  const { data: chemicals, error: chemicalsError } = useLabChemicals();
+  const { data: stats, isLoading, } = useLabStats();
+  const { data: equipment, isLoading: equipmentLoading, } = useLabEquipment(searchTerm);
+  const { data: maintenanceSchedule, } = useLabMaintenance();
+  const { data: chemicals, } = useLabChemicals();
 
   const updateStatusMutation = useUpdateEquipmentStatus();
   const scheduleMutation = useScheduleLabMaintenance();

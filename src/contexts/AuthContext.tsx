@@ -581,7 +581,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (resolved?.email) {
           email = resolved.email;
         }
-      } catch (err) {
+      } catch (_err) {
         // Username lookup not available, skip
         prodConsole.debug("Username lookup skipped");
       }
@@ -609,7 +609,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           // Log successful login
           await logLoginSuccess(user.id);
         }
-      } catch (err) {
+      } catch (_err) {
         prodConsole.debug("Post-login update skipped");
       }
 

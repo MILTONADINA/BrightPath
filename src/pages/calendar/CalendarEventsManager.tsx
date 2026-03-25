@@ -15,17 +15,16 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Badge } from "@/components/ui/badge";
 import { useCalendarEvents } from "@/hooks/useCalendarEvents";
 import { format, startOfMonth, endOfMonth, isAfter, isBefore } from "date-fns";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 interface CalendarEvent { id: string; title: string; description?: string; start_date: string; end_date?: string; event_type?: string; is_all_day?: boolean; location?: string; attendees?: unknown[] }
 
 export default function CalendarEventsManager() {
-  const { t } = useTranslation('pages');
   const now = new Date();
   const startDate = startOfMonth(now).toISOString();
   const endDate = endOfMonth(now).toISOString();
-  const { data: events, isLoading, error: eventsError } = useCalendarEvents(startDate, endDate);
+  const { data: events, isLoading, } = useCalendarEvents(startDate, endDate);
 
   if (isLoading) {
     return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;

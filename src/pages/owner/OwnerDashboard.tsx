@@ -12,13 +12,13 @@ import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
 import BlockIcon from "@mui/icons-material/Block";
 import BusinessIcon from "@mui/icons-material/Business";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
-import DescriptionIcon from "@mui/icons-material/Description";
+
 import ErrorIcon from "@mui/icons-material/Error";
-import PeopleIcon from "@mui/icons-material/People";
+
 import PersonAddIcon from "@mui/icons-material/PersonAdd";
-import SchoolIcon from "@mui/icons-material/School";
+
 import SearchIcon from "@mui/icons-material/Search";
-import SettingsIcon from "@mui/icons-material/Settings";
+
 import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import { useNavigate } from "react-router-dom";
 import {
@@ -34,7 +34,7 @@ import { DataTable } from "@/components/shared/DataTable";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { useAuth } from "@/contexts/AuthContext";
-import { formatCurrency } from "@/lib/utils";
+
 import { SuspendSchoolDialog } from "@/components/owner/SuspendSchoolDialog";
 import { Input } from "@/components/ui/input";
 import { useState } from "react";
@@ -64,7 +64,7 @@ export default function OwnerDashboard() {
     queryFn: async () => {
       try {
         return await fetchOwnerContext();
-      } catch (error) {
+      } catch (_error) {
         toast.error("Failed to load organization context");
         return null;
       }
@@ -78,7 +78,7 @@ export default function OwnerDashboard() {
     queryFn: async () => {
       try {
         return await fetchNetworkStats();
-      } catch (error) {
+      } catch (_error) {
         toast.error("Failed to load network stats");
         return { totalSchools: 0, totalStudents: 0, totalStaff: 0 };
       }
@@ -106,7 +106,7 @@ export default function OwnerDashboard() {
     queryFn: async (): Promise<DashboardSchoolItem[]> => {
       try {
         return await fetchDashboardSchools(searchQuery || undefined);
-      } catch (error) {
+      } catch (_error) {
         toast.error("Failed to load schools list");
         return [];
       }

@@ -14,14 +14,13 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { useStaff, useStaffStats } from "@/hooks/queries/useStaff";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 interface StaffMember { id: string; first_name: string; last_name: string; email: string; role: string; department?: string; status: string; phone?: string; }
 interface StaffStats { total: number; activeCount: number; teacherCount: number; adminCount: number; }
 
 export default function StaffDirectory() {
-  const { t } = useTranslation('pages');
   const { data: staff, isLoading, error: staffError } = useStaff();
   const { data: stats, error: statsError } = useStaffStats();
 

@@ -15,17 +15,15 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAssets, useAssetCategories } from "@/hooks/useAssets";
-import { format } from "date-fns";
-import { useTranslation } from "react-i18next";
+
 import Box from "@mui/material/Box";
 
 interface Asset { id: string; asset_name: string; serial_number?: string; status?: string; condition?: string; location?: string; purchase_date?: string; asset_categories?: { category_name?: string } }
 interface AssetCategory { id: string; category_name: string; description?: string }
 
 export default function AssetsDashboard() {
-  const { t } = useTranslation('pages');
-  const { data: assetsResp, isLoading, error: assetsRespError } = useAssets();
-  const { data: categories, error: categoriesError } = useAssetCategories();
+  const { data: assetsResp, isLoading, } = useAssets();
+  const { data: categories, } = useAssetCategories();
 
   if (isLoading) {
     return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;

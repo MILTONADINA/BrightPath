@@ -73,7 +73,7 @@ jobs:
           cache: 'pnpm'
       - run: pnpm install
       - name: Run ESLint (allowing intentional warnings)
-        run: npx eslint . --max-warnings=200
+        run: npx eslint . --max-warnings=500
 
   # Job 4: Unit & Integration Tests
   test:

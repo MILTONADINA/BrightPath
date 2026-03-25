@@ -24,7 +24,7 @@ interface LibraryBorrowing { id: string; book_id: string; borrowed_at: string; d
 
 export default function LibraryManagementPage() {
   const { data: books, isLoading: booksLoading, } = useLibraryBooks();
-  const { data: borrowings, isLoading: borrowingsLoading, } = useLibraryBorrowings();
+  const { data: borrowings } = useLibraryBorrowings();
 
   const isLoading = booksLoading || transLoading;
 

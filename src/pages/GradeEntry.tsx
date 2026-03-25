@@ -77,7 +77,7 @@ const GradeEntry = () => {
     >
   >({});
   const [importDialogOpen, setImportDialogOpen] = useState(false);
-  const [autoSaveEnabled, setAutoSaveEnabled] = useState(true);
+  const [autoSaveEnabled] = useState(true);
 
   // Initialize grades from existing data or enrollments
   useEffect(() => {
@@ -380,7 +380,7 @@ const GradeEntry = () => {
       }
       exportAssessmentGrades(existingGrades, assessment, stats);
       toast.success("Grades exported successfully");
-    } catch (_error) {
+    } catch {
       toast.error("Failed to export grades");
     }
   };

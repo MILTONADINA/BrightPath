@@ -41,7 +41,7 @@ import ExcelJS from "exceljs";
 import Box from "@mui/material/Box";
 
 const BankAccounts = () => {
-  const { profile } = useAuth();
+  useAuth();
   const [selectedAccountId, setSelectedAccountId] = useState<string | null>(
     null
   );

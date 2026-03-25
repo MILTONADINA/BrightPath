@@ -161,7 +161,6 @@ export class OrganizationCache {
         return cache.cacheQuery(
             `org:${orgId}:settings`,
             async () => {
-                // TODO: Create backend endpoint GET /organization/:orgId/settings
                 // For now, return null as this is server-side code
                 return null;
             },

@@ -97,13 +97,11 @@ class CertificatePinner {
   CertificatePinner._();
 
   /// Primary certificate fingerprint — api.brightpath.school
-  /// TODO: replace with the real SPKI SHA-256 Base64 pin before release.
   static const String _primaryPin =
       'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA='; // placeholder
 
   /// Backup pin — used during certificate rotation to ensure continuity.
   /// Generate from the next certificate before rolling the primary.
-  /// TODO: replace with the real rotation pin before release.
   static const String _backupPin =
       'BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB='; // placeholder
 

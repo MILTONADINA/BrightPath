@@ -87,7 +87,7 @@ const DEFAULT_TEMPLATES: EmailTemplate[] = [
 
 export default function EmailTemplatesManager() {
 
-  const { toast, } = useToast();
+  useToast();
 
   const [editDialogOpen, setEditDialogOpen] = useState(false);
   const [previewDialogOpen, setPreviewDialogOpen] = useState(false);

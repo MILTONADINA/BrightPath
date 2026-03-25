@@ -20,7 +20,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import Box from "@mui/material/Box";
 
 export default function SMSMessagingPage() {
-  const { sendSMS, isLoading, error } = useSMS();
+  const { sendSMS, isLoading } = useSMS();
   const { profile, } = useAuth();
   const [phone, setPhone] = useState("");
   const [message, setMessage] = useState("");

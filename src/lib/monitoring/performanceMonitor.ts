@@ -138,7 +138,7 @@ class PerformanceMonitor {
       for (const entryType of entryTypes) {
         try {
           this.observer.observe({ entryTypes: [entryType] });
-        } catch (_error) {
+        } catch {
           // Some entry types might not be supported
           prodConsole.warn(`Performance entry type '${entryType}' not supported`);
         }

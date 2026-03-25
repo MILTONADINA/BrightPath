@@ -19,7 +19,6 @@ import { exportPayments } from "@/lib/exportUtils";
 import { toast } from "sonner";
 import { z } from "zod";
 import { Checkbox } from "@/components/ui/checkbox";
-import type { PaymentMethod, PaymentStatus } from "@/types/supabase-helpers";
 import { Box } from "@mui/material";
 
 const exportSchema = z.object({

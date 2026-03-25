@@ -23,7 +23,7 @@ import { format } from "date-fns";
 import Box from "@mui/material/Box";
 
 export default function LiaisonDashboard() {
-  const { user, tenantId, } = useAuth();
+  const { tenantId } = useAuth();
   const [activeTab, setActiveTab] = useState("partners");
 
   // Use hooks instead of inline queries

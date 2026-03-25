@@ -30,11 +30,11 @@ import {
 } from "@/lib/api/owner";
 
 const AssignPrincipals = () => {
-  const navigate = useNavigate();
+  const _navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const { user } = useAuth();
   const queryClient = useQueryClient();
-  const [searchQuery, setSearchQuery] = useState("");
+  useState("");
   const [isAssignDialogOpen, setIsAssignDialogOpen] = useState(false);
   const [selectedSchool, setSelectedSchool] = useState<SchoolWithPrincipal | null>(null);
   const [selectedUserId, setSelectedUserId] = useState<string>("");
@@ -47,7 +47,7 @@ const AssignPrincipals = () => {
     queryFn: async () => {
       try {
         return await fetchOwnerContext();
-      } catch (_error) {
+      } catch {
         toast.error("Failed to load organization context");
         return null;
       }
@@ -64,7 +64,7 @@ const AssignPrincipals = () => {
     queryFn: async (): Promise<SchoolWithPrincipal[]> => {
       try {
         return await fetchSchoolsWithPrincipals();
-      } catch (_error) {
+      } catch {
         toast.error("Failed to load schools");
         return [];
       }
@@ -79,7 +79,7 @@ const AssignPrincipals = () => {
       if (!organizationId) return [];
       try {
         return await fetchAvailablePrincipals(organizationId);
-      } catch (_error) {
+      } catch {
         toast.error("Failed to load available staff");
         return [];
       }

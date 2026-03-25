@@ -49,7 +49,7 @@ export function QuotaBlockDialog({
   alternativeAction,
 }: QuotaBlockDialogProps) {
   const navigate = useNavigate();
-  const percentUsed = limit > 0 ? (currentUsage / limit) * 100 : 100;
+  const _percentUsed = limit > 0 ? (currentUsage / limit) * 100 : 100;
 
   const handleUpgrade = () => {
     navigate("/settings/billing?upgrade=true");

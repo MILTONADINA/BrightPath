@@ -65,7 +65,7 @@ import {
 import { formatDistanceToNow } from "date-fns";
 import Box from "@mui/material/Box";
 
-const riskLevelColors: Record<RiskLevel, string> = {
+const _riskLevelColors: Record<RiskLevel, string> = {
   critical: "bg-red-500",
   high: "bg-orange-500",
   moderate: "bg-yellow-500",

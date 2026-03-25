@@ -573,7 +573,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // If username, look up email via backend API
     if (!isEmail) {
       try {
-        // TODO: Create backend endpoint GET /auth/resolve-username/:username
         const { data: resolved } = await backendApi.get<{ email: string }>(
           `/auth/resolve-username/${encodeURIComponent(identifier.toLowerCase())}`
         );
@@ -581,7 +580,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (resolved?.email) {
           email = resolved.email;
         }
-      } catch (_err) {
+      } catch {
         // Username lookup not available, skip
         prodConsole.debug("Username lookup skipped");
       }
@@ -599,7 +598,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           data: { user },
         } = await supabase.auth.getUser();
         if (user) {
-          // TODO: Create backend endpoint POST /auth/update-reauth-timestamp
           await backendApi.post("/auth/update-reauth-timestamp", {
             userId: user.id,
           }).catch(() => {
@@ -609,7 +607,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           // Log successful login
           await logLoginSuccess(user.id);
         }
-      } catch (_err) {
+      } catch {
         prodConsole.debug("Post-login update skipped");
       }
 

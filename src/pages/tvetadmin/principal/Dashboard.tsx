@@ -22,7 +22,7 @@ import { Progress } from "@/components/ui/progress";
 import Box from "@mui/material/Box";
 
 export default function TVETPrincipalDashboard() {
-  const { user, tenantId, } = useAuth();
+  const { tenantId } = useAuth();
   const [activeTab, setActiveTab] = useState("overview");
 
   // Use hooks instead of inline queries

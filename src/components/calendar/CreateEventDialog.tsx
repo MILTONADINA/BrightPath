@@ -48,7 +48,7 @@ type EventFormData = z.infer<typeof eventSchema>;
 export default function CreateEventDialog() {
   const [open, setOpen] = useState(false);
   const { toast } = useToast();
-  const { user, profile } = useAuth();
+  useAuth();
   const queryClient = useQueryClient();
 
   const form = useForm<EventFormData>({

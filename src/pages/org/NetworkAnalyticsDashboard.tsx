@@ -21,7 +21,7 @@ interface Organization { id: string; role: string; organization_id: string; orga
 interface Tenant { id: string; name: string; institution_level?: string; plan_instances?: { status: string }[] }
 
 export default function NetworkAnalyticsDashboard() {
-  const { data: orgsData, isLoading: orgsDataLoading, } = useOrganizations();
+  const { data: orgsData } = useOrganizations();
   const orgId = (orgsData as Organization[] | undefined)?.[0]?.organization_id;
   const { data: analytics, isLoading: analyticsLoading, } = useNetworkAnalytics(orgId);
   const { data: tenants, isLoading: tenantsLoading, } = useOrganizationTenants(orgId);
@@ -44,7 +44,7 @@ export default function NetworkAnalyticsDashboard() {
     );
   }
   const typedTenants = (tenants || []) as Tenant[];
-  const activeSchools = typedTenants.filter(t => t.plan_instances?.some(p => p.status === "active"));
+  const _activeSchools = typedTenants.filter(t => t.plan_instances?.some(p => p.status === "active"));
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>

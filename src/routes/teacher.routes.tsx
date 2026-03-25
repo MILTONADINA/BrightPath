@@ -25,7 +25,7 @@ const TeacherMessages = lazyWithRetry(() => import("@/pages/teacher/TeacherMessa
 const TeacherAnalytics = lazyWithRetry(() => import("@/pages/teacher/TeacherAnalytics"), "TeacherAnalytics");
 const CourseMaterials = lazyWithRetry(() => import("@/pages/teacher/CourseMaterials"), "CourseMaterials");
 const CoursesManagement = lazyWithRetry(() => import("@/pages/courses/CoursesManagement"), "CoursesManagement");
-const TeacherCoursesPage = lazyWithRetry(() => import("@/pages/teacher/TeacherCoursesPage"), "TeacherCoursesPage");
+const _TeacherCoursesPage = lazyWithRetry(() => import("@/pages/teacher/TeacherCoursesPage"), "TeacherCoursesPage");
 const AssignmentReminderConfig = lazyWithRetry(() => import("@/pages/teacher/AssignmentReminderConfig"), "AssignmentReminderConfig");
 
 export const teacherRoutes: RouteObject[] = [

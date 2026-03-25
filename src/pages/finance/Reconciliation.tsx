@@ -48,7 +48,7 @@ import {
   matchPaymentToInvoice,
   autoMatchPayments,
 } from "@/lib/api/finance";
-import type { UnmatchedPayment, UnpaidInvoice } from "@/lib/api/finance";
+import type { UnmatchedPayment } from "@/lib/api/finance";
 import { formatCurrency } from "@/lib/utils";
 import { toast } from "sonner";
 import { format } from "date-fns";

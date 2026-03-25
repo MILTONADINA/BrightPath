@@ -51,7 +51,7 @@ import { prodConsole } from "@/lib/production-logger";
 
 export default function OwnerDashboard() {
   const navigate = useNavigate();
-  const { profile, user } = useAuth();
+  const { user } = useAuth();
   const [searchQuery, setSearchQuery] = useState("");
   const [suspendDialogOpen, setSuspendDialogOpen] = useState(false);
   const [selectedSchool, setSelectedSchool] = useState<DashboardSchoolItem | null>(
@@ -64,7 +64,7 @@ export default function OwnerDashboard() {
     queryFn: async () => {
       try {
         return await fetchOwnerContext();
-      } catch (_error) {
+      } catch {
         toast.error("Failed to load organization context");
         return null;
       }
@@ -78,7 +78,7 @@ export default function OwnerDashboard() {
     queryFn: async () => {
       try {
         return await fetchNetworkStats();
-      } catch (_error) {
+      } catch {
         toast.error("Failed to load network stats");
         return { totalSchools: 0, totalStudents: 0, totalStaff: 0 };
       }
@@ -106,7 +106,7 @@ export default function OwnerDashboard() {
     queryFn: async (): Promise<DashboardSchoolItem[]> => {
       try {
         return await fetchDashboardSchools(searchQuery || undefined);
-      } catch (_error) {
+      } catch {
         toast.error("Failed to load schools list");
         return [];
       }

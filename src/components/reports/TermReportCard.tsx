@@ -36,7 +36,7 @@ export function TermReportCard({ studentId, termId }: TermReportCardProps) {
     window.print();
   };
 
-  const getGradeDetails = (percentage: number) => {
+  const _getGradeDetails = (percentage: number) => {
     const range = GRADE_RANGES.find(
       (r) => percentage >= r.min && percentage <= r.max
     );
@@ -76,7 +76,7 @@ export function TermReportCard({ studentId, termId }: TermReportCardProps) {
   }
 
   return (
-    // TODO: print:shadow-none and print:border-b require @media print CSS — use a global print stylesheet instead
+
     <Card>
       <CardHeader sx={{ display: 'flex', flexDirection: { sm: 'row' }, alignItems: { sm: 'center' }, justifyContent: 'space-between', gap: { sm: 1 }, p: { md: 3 } }}>
         <Box sx={{ flex: 1, minWidth: 0 }}>
@@ -87,7 +87,7 @@ export function TermReportCard({ studentId, termId }: TermReportCardProps) {
             {report.student.class} • {report.student.admissionNumber}
           </Box>
         </Box>
-        {/* TODO: print:hidden requires @media print CSS — use a global print stylesheet instead */}
+
         <Box sx={{ display: 'flex', gap: { sm: 1 }, width: { sm: 'auto' } }}>
           <Button
             variant="outline"

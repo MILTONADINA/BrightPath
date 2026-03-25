@@ -149,7 +149,7 @@ export async function getPaymentById(id: string): Promise<Payment | null> {
   try {
     const { data } = await backendApi.get<Payment>(`/finance/payments/${id}`);
     return data;
-  } catch (_error) {
+  } catch {
     return null;
   }
 }

@@ -192,7 +192,7 @@ export function useAuditLogEntityTypes() {
 }
 
 // ========== ONBOARDING STATUS ==========
-import { fetchTenantsOnboardingStatus, type } from '@/lib/api/platform';
+import { fetchTenantsOnboardingStatus } from '@/lib/api/platform';
 
 export function useOnboardingStatus() {
   return useQuery({

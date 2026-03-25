@@ -51,7 +51,7 @@ export function PlanSelectionStep({ onNext, onBack }: PlanSelectionStepProps) {
     };
   }
 
-  const [featureLevels, setFeatureLevels] = useState<FeatureLevelsMap>({});
+  useState<FeatureLevelsMap>({});
   interface GroupConfig {
     numberOfSchools: number;
     currency: string;
@@ -71,14 +71,14 @@ export function PlanSelectionStep({ onNext, onBack }: PlanSelectionStepProps) {
     };
   }
   const [groupConfig, setGroupConfig] = useState<GroupConfig | null>(null);
-  const [isGroup, setIsGroup] = useState(false);
+  const [setIsGroup] = useState(false);
   const { toast } = useToast();
   const { t } = useTranslation('onboarding'); // Use onboarding namespace
 
   // Hardcoded fallback plans when database table doesn't exist
   // NO FALLBACK PLANS - Database is source of truth for pricing
   // If database is unavailable, we throw an error rather than show incorrect prices
-  const handleDatabaseError = useCallback((error: unknown) => {
+  const _handleDatabaseError = useCallback((error: unknown) => {
     const errorMessage = error instanceof Error ? error.message : String(error);
     toast({
       title: t('plans_error_title', "Unable to load plans"),
@@ -163,7 +163,7 @@ export function PlanSelectionStep({ onNext, onBack }: PlanSelectionStepProps) {
     } finally {
       setIsLoading(false);
     }
-  }, [groupConfig]);
+  }, [groupConfig, setIsGroup]);
 
   useEffect(() => {
     loadPlans();
@@ -256,7 +256,6 @@ export function PlanSelectionStep({ onNext, onBack }: PlanSelectionStepProps) {
               {t('plans_flexible_pricing', "Flexible Pricing")}
             </CardDescription>
           </CardHeader>
-          {/* TODO: custom-scrollbar requires a global CSS class for custom scrollbar styling */}
           <CardContent sx={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', pt: 0, overflowY: 'auto' }}>
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1 }}>
@@ -319,7 +318,6 @@ export function PlanSelectionStep({ onNext, onBack }: PlanSelectionStepProps) {
                 </Box>
               </CardDescription>
             </CardHeader>
-            {/* TODO: custom-scrollbar requires a global CSS class for custom scrollbar styling */}
             <CardContent sx={{ flex: 1, display: 'flex', flexDirection: 'column', pt: 0, minHeight: 0 }}>
               <Box
                 sx={{

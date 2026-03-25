@@ -19,7 +19,7 @@ import Box from "@mui/material/Box";
 interface Translation { id: string; translation_key: string; locale_code: string; translation_value: string; context?: string }
 
 export default function TranslationsManager() {
-  const { translations, isLoading, t } = useTranslations();
+  const { translations, isLoading } = useTranslations();
 
   if (isLoading) {
     return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress sx={{ height: 32, width: 32, animation: 'spin 1s linear infinite', color: 'primary.main' }} /></Box>;

@@ -22,7 +22,7 @@ import { format } from 'date-fns';
 import Box from "@mui/material/Box";
 const JSSPrincipalDashboard: React.FC = () => {
   const { profile } = useAuth();
-  const tenantId = profile?.tenant_id;
+  const _tenantId = profile?.tenant_id;
 
   // Use existing hook instead of inline queries
   const { data: schoolStats } = useSchoolStats();

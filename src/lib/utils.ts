@@ -31,7 +31,7 @@ export function formatCurrency(amount: number, currency: string = "KES"): string
       minimumFractionDigits: 0,
       maximumFractionDigits: 2,
     }).format(amount);
-  } catch (_error) {
+  } catch {
     // If currency code is invalid, fallback to basic formatting
     return `${currency} ${amount.toLocaleString()}`;
   }

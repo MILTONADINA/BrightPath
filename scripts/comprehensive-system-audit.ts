@@ -294,7 +294,7 @@ function getAllFiles(dir: string, extensions: string[]): string[] {
           files.push(fullPath);
         }
       }
-    } catch (_error) {
+    } catch {
       // Skip directories we can't read
     }
   }

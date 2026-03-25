@@ -17,11 +17,11 @@ import { Progress } from "@/components/ui/progress";
 import { useToast } from "@/hooks/useToast";
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { formatDistanceToNow } from "date-fns";
-import { useOnboardingStatus, type type } from "@/hooks/usePlatform";
+import { useOnboardingStatus } from "@/hooks/usePlatform";
 
 import Box from "@mui/material/Box";
 
-const ONBOARDING_STEPS = [
+const _ONBOARDING_STEPS = [
   { id: "profile", name: "Complete Profile" },
   { id: "add_staff", name: "Add Staff Members" },
   { id: "add_students", name: "Add Students" },

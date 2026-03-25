@@ -35,7 +35,7 @@ const metricIcons: Record<string, React.ElementType> = {
   database: StorageIcon,
 };
 
-const metricColors: Record<string, { normal: string; warning: string; critical: string }> = {
+const _metricColors: Record<string, { normal: string; warning: string; critical: string }> = {
   cpu: { normal: "text-green-600", warning: "text-yellow-600", critical: "text-red-600" },
   memory: { normal: "text-green-600", warning: "text-yellow-600", critical: "text-red-600" },
   storage: { normal: "text-green-600", warning: "text-yellow-600", critical: "text-red-600" },

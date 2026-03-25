@@ -37,7 +37,7 @@ class ErrorReporter {
     try {
       // Initialize Sentry if available and in production
       if (this.isProduction && import.meta.env.VITE_SENTRY_DSN) {
-        const { init, setUser, setTag, addBreadcrumb } = await import(
+        const { init } = await import(
           "@sentry/browser"
         );
 

@@ -49,7 +49,7 @@ async function checkStudentAccess() {
 
   // Check Students Table
   console.log('\nChecking "students" table access...');
-  const { data: students, error: studentError, count } = await supabase
+  const { data: students, error: studentError } = await supabase
     .from('students')
     .select('*', { count: 'exact' })
     .eq('profile_id', session?.user.id);

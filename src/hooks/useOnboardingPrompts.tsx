@@ -75,7 +75,7 @@ interface OnboardingState {
 }
 
 export function useOnboardingPrompts() {
-  const { profile, user } = useAuth();
+  const { user } = useAuth();
   const navigate = useNavigate();
   const [promptOpen, setPromptOpen] = useState(false);
   const [currentPrompt, setCurrentPrompt] = useState<OnboardingPromptConfig | null>(null);

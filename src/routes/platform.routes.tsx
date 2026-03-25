@@ -55,7 +55,7 @@ const PricingTiersPage = lazyWithRetry(() => import("@/pages/platform/PricingTie
 const SubscriptionPlansManager = lazyWithRetry(() => import("@/pages/platform/SubscriptionPlansManager"), "SubscriptionPlansManager");
 const TenantsManager = lazyWithRetry(() => import("@/pages/platform/TenantsManager"), "TenantsManager");
 const PrincipalTransferPage = lazyWithRetry(() => import("@/pages/platform/PrincipalTransferPage"), "PrincipalTransferPage");
-const RateLimitConfiguration = lazyWithRetry(() => import("@/pages/platform/RateLimitConfiguration"), "RateLimitConfiguration");
+const _RateLimitConfiguration = lazyWithRetry(() => import("@/pages/platform/RateLimitConfiguration"), "RateLimitConfiguration");
 
 export const platformRoutes: RouteObject[] = [
   rbacRoute("/platform-admin", PlatformAdminDashboard),

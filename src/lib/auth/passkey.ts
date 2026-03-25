@@ -66,7 +66,7 @@ export function isWebAuthnSupported(): boolean {
       typeof window.PublicKeyCredential !== "undefined" &&
       typeof navigator.credentials !== "undefined" &&
       typeof navigator.credentials.create !== "undefined";
-  } catch (_error) {
+  } catch {
     return false;
   }
 }

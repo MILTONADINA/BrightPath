@@ -30,7 +30,7 @@ class ParentHomeScreen extends ConsumerWidget {
             _SectionCard(
               title: 'Recent Grades',
               trailing: TextButton(onPressed: () {}, child: const Text('View All')),
-              child: Column(
+              child: const Column(
                 children: [
                   _GradeRow(subject: 'Mathematics', grade: 'A', percentage: 85),
                   _GradeRow(subject: 'English', grade: 'B+', percentage: 78),
@@ -86,7 +86,7 @@ class ParentHomeScreen extends ConsumerWidget {
                   ),
                   const SizedBox(height: 12),
                   FilledButton.icon(
-                    onPressed: () { /* TODO: M-Pesa payment */ },
+                    onPressed: () {},
                     icon: const Icon(Icons.phone_android),
                     label: const Text('Pay via M-Pesa'),
                     style: FilledButton.styleFrom(minimumSize: const Size(double.infinity, 48)),
@@ -120,7 +120,7 @@ class _SectionCard extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(title, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
-                if (trailing != null) trailing!,
+                ?trailing,
               ],
             ),
             const SizedBox(height: 12),

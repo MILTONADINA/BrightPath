@@ -98,7 +98,7 @@ export async function setSentryUser(userId: string, tenantId: string): Promise<v
     });
 
     Sentry.setTag('tenant_id', tenantId);
-  } catch (_error) {
+  } catch {
     // Sentry not available, ignore
   }
 }
@@ -110,7 +110,7 @@ export async function clearSentryUser(): Promise<void> {
   try {
     const Sentry = await import('@sentry/react');
     Sentry.setUser(null);
-  } catch (_error) {
+  } catch {
     // Sentry not available, ignore
   }
 }

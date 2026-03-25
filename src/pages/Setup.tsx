@@ -21,11 +21,11 @@ import Box from "@mui/material/Box";
  * Fixes: BLOCKER-005, BLOCKER-006 from onboarding audit
  */
 export default function Setup() {
-    const { user, profile, refreshUserData } = useAuth();
+    const { user, profile } = useAuth();
     const navigate = useNavigate();
     const { toast } = useToast();
     const [loading, setLoading] = useState(true);
-    const [setupChoice, setSetupChoice] = useState<'standalone' | 'group' | null>(null);
+    const [setSetupChoice] = useState<'standalone' | 'group' | null>(null);
 
     useEffect(() => {
         const checkUserStatus = async () => {

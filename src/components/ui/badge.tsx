@@ -44,15 +44,15 @@ const Badge = React.forwardRef<HTMLDivElement, BadgeProps>(
     // (onClick, onMouseEnter, etc. are fine — Chip forwards them)
     const {
       // These are not valid on Chip — consume silently
-      onCopy, onCut, onPaste, onCompositionEnd, onCompositionStart,
-      onCompositionUpdate, onKeyDown, onKeyUp, onFocus, onBlur,
-      onMouseDown, onMouseEnter, onMouseLeave, onMouseMove, onMouseOut,
-      onMouseOver, onMouseUp, onTouchCancel, onTouchEnd, onTouchMove,
-      onTouchStart, onScroll, onWheel, onPointerDown, onPointerMove,
-      onPointerUp, onPointerCancel, onPointerEnter, onPointerLeave,
-      onPointerOver, onPointerOut, onGotPointerCapture, onLostPointerCapture,
-      onDrag, onDragEnd, onDragEnter, onDragExit, onDragLeave, onDragOver,
-      onDragStart, onDrop, onContextMenu, onDoubleClick,
+      _onCopy, _onCut, _onPaste, _onCompositionEnd, _onCompositionStart,
+      _onCompositionUpdate, _onKeyDown, _onKeyUp, _onFocus, _onBlur,
+      _onMouseDown, _onMouseEnter, _onMouseLeave, _onMouseMove, _onMouseOut,
+      _onMouseOver, _onMouseUp, _onTouchCancel, _onTouchEnd, _onTouchMove,
+      _onTouchStart, _onScroll, _onWheel, _onPointerDown, _onPointerMove,
+      _onPointerUp, _onPointerCancel, _onPointerEnter, _onPointerLeave,
+      _onPointerOver, _onPointerOut, _onGotPointerCapture, _onLostPointerCapture,
+      _onDrag, _onDragEnd, _onDragEnter, _onDragExit, _onDragLeave, _onDragOver,
+      _onDragStart, _onDrop, _onContextMenu, _onDoubleClick,
       ...domProps
     } = rest;
 
@@ -82,8 +82,4 @@ const Badge = React.forwardRef<HTMLDivElement, BadgeProps>(
 
 Badge.displayName = "Badge";
 
-// No-op shim — preserves the export name for any consumers that import it
-// without using cva or Tailwind
-const badgeVariants = (_options?: { variant?: BadgeVariant }): string => "";
-
-export { Badge, badgeVariants };
+export { Badge };

@@ -28,7 +28,7 @@ export default function MeanScoresDashboard() {
   const [departmentId, setDepartmentId] = useState("");
   const [termId, setTermId] = useState("");
 
-  const { data: meanScores, isLoading: meanScoresLoading, } = useMeanScores(departmentId, termId);
+  const { data: meanScores } = useMeanScores(departmentId, termId);
   const { data: coverage, isLoading: coverageLoading, } = useAssessmentCoverage(departmentId, termId);
   const computeScores = useComputeMeanScores();
 

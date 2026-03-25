@@ -78,7 +78,7 @@ const startConnectionCheck = () => {
       } else {
         successfulPings = 0;
       }
-    } catch (_error) {
+    } catch {
       successfulPings = 0;
     }
   }, 15 * 1000); // Check every 15 seconds

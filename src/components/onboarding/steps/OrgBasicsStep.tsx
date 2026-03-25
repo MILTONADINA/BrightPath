@@ -476,7 +476,7 @@ export function OrgBasicsStep({ _onNext }: OnboardingStepProps) {
 
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="address">Physical Address</Label>
-              {/* TODO: focus-visible:ring-* / placeholder:text-muted-foreground require CSS pseudo-selectors — add to global styles or use a MUI TextField */}
+
               <Box
                 component="textarea"
                 id="address"

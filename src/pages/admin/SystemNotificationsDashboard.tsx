@@ -40,7 +40,7 @@ export default function SystemNotificationsDashboard() {
   }
   const typedNotifs = (notifications || []) as Array<{ id: string; title: string; message: string; notification_type?: string; priority?: string; is_read?: boolean; created_at: string }>;
   const urgentCount = typedNotifs.filter(n => n.priority === "urgent" || n.priority === "high").length;
-  const warningCount = typedNotifs.filter(n => n.notification_type === "warning").length;
+  const _warningCount = typedNotifs.filter(n => n.notification_type === "warning").length;
   const errorCount = typedNotifs.filter(n => n.notification_type === "error").length;
 
   const typeColors: Record<string, string> = { info: "bg-blue-100 text-blue-800", warning: "bg-yellow-100 text-yellow-800", error: "bg-red-100 text-red-800", maintenance: "bg-purple-100 text-purple-800" };

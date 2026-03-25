@@ -79,7 +79,7 @@ export function GroupConfigurationStep({
     handleSubmit,
     watch,
     setValue,
-    formState: { errors, isValid },
+    formState: { errors },
   } = useForm<GroupConfigForm>({
     resolver: zodResolver(groupConfigSchema),
     defaultValues: {

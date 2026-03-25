@@ -130,7 +130,7 @@ export function AttendanceReportCard() {
         "Attendance Report"
       );
       toast.success("Attendance report exported successfully");
-    } catch (_error) {
+    } catch {
       toast.error("Failed to export report");
     }
   };

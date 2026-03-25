@@ -11,7 +11,7 @@ interface EventCalendarProps {
 }
 
 export default function EventCalendar({ selectedDate, onSelectDate }: EventCalendarProps) {
-  const { profile } = useAuth();
+  useAuth();
   
   const { data: events } = useCalendarEvents();
 

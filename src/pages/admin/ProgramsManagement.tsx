@@ -90,7 +90,7 @@ const programTypes = [
 ];
 
 const ProgramsManagement = () => {
-  const { profile } = useAuth();
+  useAuth();
   const [searchQuery, setSearchQuery] = useState("");
   const [typeFilter, setTypeFilter] = useState<string>("all");
   const [dialogOpen, setDialogOpen] = useState(false);

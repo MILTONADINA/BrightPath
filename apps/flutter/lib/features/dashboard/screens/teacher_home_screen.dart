@@ -33,7 +33,7 @@ class TeacherHomeScreen extends ConsumerWidget {
               color: theme.colorScheme.primaryContainer,
               child: InkWell(
                 borderRadius: BorderRadius.circular(12),
-                onTap: () => Navigator.push(context, MaterialPageRoute(
+                onTap: () => Navigator.push(context, MaterialPageRoute<void>(
                   builder: (_) => const MarkAttendanceScreen(classId: '1', className: 'Class 3A', studentCount: 48),
                 )),
                 child: Padding(
@@ -68,9 +68,9 @@ class TeacherHomeScreen extends ConsumerWidget {
               child: ListView(
                 scrollDirection: Axis.horizontal,
                 children: [
-                  _ScheduleCard(time: '8:00', cls: '3A', subject: 'Math', isCurrent: true),
-                  _ScheduleCard(time: '10:00', cls: '4B', subject: 'Math', isCurrent: false),
-                  _ScheduleCard(time: '2:00', cls: '2C', subject: 'Math', isCurrent: false),
+                  const _ScheduleCard(time: '8:00', cls: '3A', subject: 'Math', isCurrent: true),
+                  const _ScheduleCard(time: '10:00', cls: '4B', subject: 'Math', isCurrent: false),
+                  const _ScheduleCard(time: '2:00', cls: '2C', subject: 'Math', isCurrent: false),
                 ],
               ),
             ),

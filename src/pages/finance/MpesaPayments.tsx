@@ -27,7 +27,7 @@ export default function MpesaPayments() {
   const [paymentId, setPaymentId] = useState<string | null>(null);
 
   const initiatePayment = useInitiateMpesaPayment();
-  const { data: paymentStatus, isLoading: paymentStatusLoading, } = usePaymentStatus(paymentId);
+  const { data: paymentStatus } = usePaymentStatus(paymentId);
 
   const handleInitiate = () => {
     if (invoiceId && phoneNumber && amount) {

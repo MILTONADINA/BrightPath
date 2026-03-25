@@ -49,7 +49,7 @@ export function AddDelegationDialog({
   onOpenChange,
   departmentId,
 }: AddDelegationDialogProps) {
-  const { user, profile } = useAuth();
+  useAuth();
   const { toast } = useToast();
   const queryClient = useQueryClient();
 

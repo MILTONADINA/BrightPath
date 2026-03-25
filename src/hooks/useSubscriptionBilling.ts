@@ -180,7 +180,7 @@ export function useSubscriptionBilling() {
           try {
             const billingContact = await financialApi.fetchOrganizationBillingContact(undefined, profile?.tenant_id);
             const recipientEmail = billingContact?.billing_email || profile?.email;
-            const recipientName = billingContact?.billing_contact_name || profile?.full_name;
+            const _recipientName = billingContact?.billing_contact_name || profile?.full_name;
 
             if (recipientEmail) {
               // Note: Email sending would be done through a dedicated email API function

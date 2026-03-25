@@ -96,7 +96,7 @@ export function CountrySelectionStep({ onNext }: CountrySelectionStepProps) {
   const [selectedCountry, setSelectedCountry] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState("");
   const [isLoading, setIsLoading] = useState(true);
-  const [loadError, setLoadError] = useState<string | null>(null);
+  const [setLoadError] = useState<string | null>(null);
   const { toast } = useToast();
 
   const loadCountries = useCallback(async () => {
@@ -151,7 +151,7 @@ export function CountrySelectionStep({ onNext }: CountrySelectionStepProps) {
     } finally {
       setIsLoading(false);
     }
-  }, [toast]);
+  }, [toast, setLoadError]);
 
   useEffect(() => {
     loadCountries();
@@ -210,7 +210,7 @@ export function CountrySelectionStep({ onNext }: CountrySelectionStepProps) {
 
       <Box sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 1.5 } }}>
         <Box sx={{ position: 'relative' }}>
-          {/* TODO: -translate-y-1/2 uses CSS transform — use style prop for precise vertical centering */}
+
           <SearchIcon sx={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', height: { sm: 12 }, width: { sm: 12 }, color: 'text.secondary' }} />
           <Input
             placeholder="Search for your country..."

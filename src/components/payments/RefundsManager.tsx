@@ -9,13 +9,12 @@ import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { useRefunds, useApproveRefund, useRejectRefund } from '@/hooks/queries/usePayments';
-import type { Refund } from '@/lib/api/financial';
 import { Box } from "@mui/material";
 
 
 export function RefundsManager() {
-    const [isCreating, setIsCreating] = useState(false);
-    const { toast } = useToast();
+    useState(false);
+    useToast();
 
     const { data: refunds, isLoading } = useRefunds();
     const approveMutation = useApproveRefund();

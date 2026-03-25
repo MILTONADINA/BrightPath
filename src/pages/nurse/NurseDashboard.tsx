@@ -15,8 +15,8 @@ import Box from "@mui/material/Box";
 export default function NurseDashboard() {
     const navigate = useNavigate();
     // Use the existing hooks to fetch stats
-    const { data: records, isLoading: recordsLoading } = useMedicalRecords();
-    const { data: visits, isLoading: visitsLoading } = useClinicVisits();
+    const { data: records } = useMedicalRecords();
+    const { data: visits } = useClinicVisits();
 
     const today = new Date().toISOString().split('T')[0];
     const visitsTodayCount = visits?.filter(v =>

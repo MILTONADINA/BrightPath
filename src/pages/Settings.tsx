@@ -37,7 +37,7 @@ import Box from "@mui/material/Box";
 const SettingsPage = () => {
   const { profile } = useAuth();
   const [activeTab, setActiveTab] = useState("plan");
-  const { isMobile, isTablet } = useResponsive();
+  useResponsive();
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3, px: { xs: 1, md: 0 } }}>

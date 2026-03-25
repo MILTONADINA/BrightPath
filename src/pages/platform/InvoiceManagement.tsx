@@ -56,7 +56,7 @@ function _getInvoiceStatus(inv: { status?: string; due_date?: string; paid_at?: 
 export default function InvoiceManagement() {
 
   const { toast, } = useToast();
-  const queryClient = useQueryClient();
+  const _queryClient = useQueryClient();
   const [selectedInvoice, setSelectedInvoice] = useState<Invoice | null>(null);
   const [editDialogOpen, setEditDialogOpen] = useState(false);
   const [filterStatus, setFilterStatus] = useState<string>("all");

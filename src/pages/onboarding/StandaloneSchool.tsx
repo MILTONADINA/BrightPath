@@ -58,7 +58,7 @@ export default function StandaloneSchool() {
         throw new Error("No active session");
       }
 
-      const { data, error } = await supabase.functions.invoke("onboarding-standalone", {
+      const { error } = await supabase.functions.invoke("onboarding-standalone", {
         body: {
           school_name: formData.schoolName,
           country_code: formData.countryCode,

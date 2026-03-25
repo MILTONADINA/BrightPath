@@ -162,7 +162,7 @@ export function ClassReportCard() {
         "Class Performance"
       );
       toast.success("Report exported successfully");
-    } catch (_error) {
+    } catch {
       toast.error("Failed to export report");
     }
   };

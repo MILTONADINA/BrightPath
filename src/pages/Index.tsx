@@ -219,7 +219,7 @@ const Index = () => {
         };
         setGroupPricing(pricingMap);
 
-      } catch (_error) {
+      } catch {
         // Graceful fallback - use default pricing if anything fails
         // Don't log to console to avoid noise for unauthenticated users
         const pricingMap: Record<string, number> = {

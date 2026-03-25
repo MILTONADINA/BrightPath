@@ -228,7 +228,7 @@ export default function StudentAssignmentDetail() {
 
       setShowSubmitDialog(false);
       navigate("/student/assignments");
-    } catch (_error) {
+    } catch {
       // Error already handled by mutation
     } finally {
       setIsSubmitting(false);

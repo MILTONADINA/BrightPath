@@ -112,7 +112,7 @@ export default function SchoolSettings() {
           data: profileForm 
       });
       toast.success("School profile settings saved successfully");
-    } catch (_error) {
+    } catch {
        // Error handled by hook or global handler usually, but toast here for UX
        // Hook onError handles toast
     } finally {

@@ -20,7 +20,7 @@ const timeSlots = [
 ];
 
 export default function AdvancedScheduling() {
-  const { profile } = useAuth();
+  useAuth();
 
   const { data: schedules, isLoading } = useQuery({
     queryKey: ["timetable-entries-all"],

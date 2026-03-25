@@ -15,7 +15,7 @@
 ///   dart run lib/core/security/pin_check.dart || exit 1
 ///
 /// Or add to your release Makefile / fastlane lane before `flutter build`.
-library pin_check;
+library;
 
 import 'dart:io';
 

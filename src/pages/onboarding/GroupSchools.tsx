@@ -92,7 +92,7 @@ export default function GroupSchools() {
     setIsLoading(true);
 
     try {
-      const { data, error } = await supabase.functions.invoke("onboarding-group", {
+      const { error } = await supabase.functions.invoke("onboarding-group", {
         body: {
           action: "add-schools",
           organization_id: orgId,

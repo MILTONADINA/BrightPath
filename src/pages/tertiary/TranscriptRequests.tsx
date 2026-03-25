@@ -99,7 +99,7 @@ export default function TranscriptRequests() {
   const { data: requests, isLoading, } = useTranscriptRequests(user?.id);
   const createMutation = useRequestTranscript();
 
-  const resetForm = () => {
+  const _resetForm = () => {
     setFormData({
       transcript_type: "official",
       purpose: "",

@@ -53,7 +53,7 @@ interface _Student {
 
 const MyClasses = () => {
   const navigate = useNavigate();
-  const { profile, user } = useAuth();
+  useAuth();
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedClass, setSelectedClass] = useState<ClassWithDetails | null>(null);
   const [rosterDialogOpen, setRosterDialogOpen] = useState(false);

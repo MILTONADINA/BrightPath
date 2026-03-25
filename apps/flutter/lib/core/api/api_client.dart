@@ -171,7 +171,7 @@ class _AuthInterceptor extends Interceptor {
           err.requestOptions.extra['retried'] = true;
 
           // Re-execute the original request with the refreshed credentials.
-          final retryResponse = await _dio.fetch(err.requestOptions);
+          final retryResponse = await _dio.fetch<dynamic>(err.requestOptions);
           return handler.resolve(retryResponse);
         }
       } catch (_) {

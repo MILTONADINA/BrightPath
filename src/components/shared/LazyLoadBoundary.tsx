@@ -17,7 +17,7 @@ interface LazyLoadBoundaryProps {
 export function LazyLoadBoundary({ 
   children, 
   fallback,
-  // TODO: minHeight prop is a Tailwind class string - refactor to accept sx/number value
+
   minHeight = "min-h-[60vh]"
 }: LazyLoadBoundaryProps) {
   return (

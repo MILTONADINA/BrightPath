@@ -53,7 +53,7 @@ export default function ResumeSignup() {
   const [isLoading, setIsLoading] = useState(false);
   const [isResuming, setIsResuming] = useState(false);
   const [signupIntent, setSignupIntent] = useState<SignupIntent | null>(null);
-  const [onboardingState, setOnboardingState] = useState<OnboardingState | null>(null);
+  const [onboardingState] = useState<OnboardingState | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   // Load signup intent from localStorage on mount

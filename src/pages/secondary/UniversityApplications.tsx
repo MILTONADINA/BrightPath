@@ -56,7 +56,7 @@ const UniversityApplications: React.FC = () => {
   const students: Student[] = studentsData || [];
 
   // Fetch applications
-  const { data: applications, isLoading, error: applicationsError } = useQuery({
+  const { data: applications, isLoading } = useQuery({
     queryKey: ['university-applications', tenantId, selectedStatus],
     queryFn: () => fetchUniversityApplications(
       undefined, 

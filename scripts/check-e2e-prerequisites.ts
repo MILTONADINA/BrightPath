@@ -55,7 +55,7 @@ async function checkSupabase(): Promise<CheckResult> {
 
   try {
     const supabase = createClient(supabaseUrl, supabaseKey);
-    const { data, error } = await supabase.from('profiles').select('id').limit(1);
+    const { error } = await supabase.from('profiles').select('id').limit(1);
     
     if (error) {
       return {

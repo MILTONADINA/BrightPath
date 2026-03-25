@@ -48,7 +48,7 @@ export function ExportButton({
           description: `Your ${format.toUpperCase()} file has been downloaded`,
         });
       }
-    } catch (_error) {
+    } catch {
       toast({
         title: "Export failed",
         description: "There was an error exporting the data",

@@ -46,8 +46,8 @@ interface _ChildInfo {
 }
 
 export default function ChildAssignments() {
-  const navigate = useNavigate();
-  const { profile, user } = useAuth();
+  const _navigate = useNavigate();
+  const { user } = useAuth();
   const [selectedChildId, setSelectedChildId] = useState<string>("");
   const [statusFilter, setStatusFilter] = useState<
     "all" | "pending" | "submitted" | "graded"
@@ -257,7 +257,7 @@ export default function ChildAssignments() {
     );
   }
 
-  const selectedChild = children.find((c) => c.id === selectedChildId);
+  const _selectedChild = children.find((c) => c.id === selectedChildId);
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>

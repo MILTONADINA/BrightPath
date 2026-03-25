@@ -56,13 +56,13 @@ class SyncService {
   Future<void> _executeOperation(SyncOperation op) async {
     switch (op.type) {
       case SyncOperationType.create:
-        await _api.post('/sync/record/${op.table}', data: op.data);
+        await _api.post<void>('/sync/record/${op.table}', data: op.data);
       case SyncOperationType.update:
         final id = op.data['id'];
-        await _api.patch('/sync/record/${op.table}/$id', data: op.data);
+        await _api.patch<void>('/sync/record/${op.table}/$id', data: op.data);
       case SyncOperationType.delete:
         final id = op.data['id'];
-        await _api.delete('/sync/record/${op.table}/$id');
+        await _api.delete<void>('/sync/record/${op.table}/$id');
     }
   }
 

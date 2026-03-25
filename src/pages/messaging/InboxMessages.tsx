@@ -24,7 +24,7 @@ interface Message { id: string; subject?: string; content: string; sender_id?: s
 
 export default function InboxMessages() {
   const { data: inbox, isLoading: inboxLoading, } = useInbox();
-  const { data: sent, isLoading: sentLoading, } = useSentMessages();
+  const { data: sent } = useSentMessages();
   const { data: unreadCount, } = useUnreadNotificationCount();
   const markRead = useMarkMessageRead();
   const deleteMessage = useDeleteMessage();

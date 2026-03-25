@@ -14,10 +14,11 @@ export interface NavItem {
 
 export function useNavigation(items: NavItem[]) {
   const { profile } = useAuth();
-  const { subscription, hasFeature, isLoading } = useEntitlements();
-  const { canAccessRoute, canUseFeature } = useCapabilities();
+  const { subscription, isLoading } = useEntitlements();
+  const { canAccessRoute } = useCapabilities();
 
-  const { data: userRoles } = useQuery({
+  // Pre-fetch user roles (will be implemented)
+  useQuery({
     queryKey: ["user-roles", profile?.id],
     queryFn: async () => {
       // This would fetch user roles from the database

@@ -22,14 +22,13 @@ interface ZoomMeeting {
 }
 
 export function ZoomIntegration() {
-    const [creating, setCreating] = useState(false);
+    useState(false);
     const { toast } = useToast();
 
     const { data: integration } = useQuery({
         queryKey: ['zoom-integration'],
         queryFn: async () => {
             try {
-                // TODO: Create backend endpoint GET /integrations/provider/zoom
                 const { data } = await backendApi.get<{ access_token: string }>('/integrations/provider/zoom');
                 return data;
             } catch (err) {
@@ -66,7 +65,7 @@ export function ZoomIntegration() {
         window.location.href = authUrl;
     };
 
-    const createMeeting = useMutation({
+    const _createMeeting = useMutation({
         mutationFn: async (data: { topic: string; start_time: string; duration: number }) => {
             const response = await fetch('https://api.zoom.us/v2/users/me/meetings', {
                 method: 'POST',

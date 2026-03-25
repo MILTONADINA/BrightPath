@@ -5,7 +5,7 @@
  * Uses IndexedDB for persistent storage and syncs when back online.
  */
 
-import React, { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useToast } from "@/hooks/useToast";
 import * as offlineApi from "@/lib/api/offline";
 import { useAuth } from "@/contexts/AuthContext";

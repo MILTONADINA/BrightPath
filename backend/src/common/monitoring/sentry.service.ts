@@ -14,7 +14,8 @@
 
 import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 
-type SentryNodeModule = typeof import('@sentry/node');
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type SentryNodeModule = any;
 
 @Injectable()
 export class SentryService implements OnModuleInit {

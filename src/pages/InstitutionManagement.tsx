@@ -20,7 +20,7 @@ import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import Box from "@mui/material/Box";
 
 const InstitutionManagement = () => {
-  const { profile } = useAuth();
+  useAuth();
   const [assignDialogOpen, setAssignDialogOpen] = useState(false);
   const [removeConfirmOpen, setRemoveConfirmOpen] = useState(false);
   const [institutionToRemove, setInstitutionToRemove] = useState<string | null>(null);

@@ -54,7 +54,7 @@ export function useUnreadNotificationsCount() {
 
 export function useMarkNotificationAsRead() {
   const queryClient = useQueryClient();
-  const { profile } = useAuth();
+  useAuth();
 
   return useMutation({
     mutationFn: async (notificationId: string) => {
@@ -96,7 +96,7 @@ export function useMarkAllNotificationsAsRead() {
 
 export function useDeleteNotification() {
   const queryClient = useQueryClient();
-  const { profile } = useAuth();
+  useAuth();
 
   return useMutation({
     mutationFn: async (notificationId: string) => {

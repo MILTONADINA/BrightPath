@@ -79,7 +79,7 @@ export function AddGradeDialog({
             await createGrade.mutateAsync(data as CreateGradeInput);
             onOpenChange(false);
             form.reset();
-        } catch (_error) {
+        } catch {
             // Error handled in hook
         }
     };

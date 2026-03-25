@@ -1,29 +1,19 @@
 /**
- * Shared helpers for route modules.
- * Centralizes the createRBACRoute helper and re-exports common dependencies.
+ * Shared route builder functions for route modules.
+ * Non-component exports live in this .ts file to avoid react-refresh warnings.
  */
 
-import React, { Suspense } from "react";
+import React from "react";
 import { RouteObject } from "react-router-dom";
-import { RBACRoute } from "@/components/RBACRoute";
-import { ErrorBoundary } from "@/components/shared/ErrorBoundary";
-import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { RoleBasedLayout } from "@/components/layout/RoleBasedLayout";
+import { RBACRouteWrapper } from "./route-utils";
 
 /** Creates an RBAC-protected route element with Suspense + ErrorBoundary wrapping */
 export function createRBACRoute(
   path: string,
   Component: React.LazyExoticComponent<() => JSX.Element> | React.ComponentType
 ) {
-  return (
-    <RBACRoute path={path}>
-      <ErrorBoundary>
-        <Suspense fallback={<LoadingSpinner />}>
-          <Component />
-        </Suspense>
-      </ErrorBoundary>
-    </RBACRoute>
-  );
+  return React.createElement(RBACRouteWrapper, { path, Component });
 }
 
 /** Helper to create a standard protected route with RoleBasedLayout */
@@ -33,7 +23,7 @@ export function rbacRoute(
 ): RouteObject {
   return {
     path,
-    element: <RoleBasedLayout />,
+    element: React.createElement(RoleBasedLayout),
     children: [
       {
         index: true,

@@ -164,7 +164,7 @@ export function PaymentPlans({ studentId }: PaymentPlansProps) {
                             <Label>Start Date</Label>
                             <Popover>
                                 <PopoverTrigger asChild>
-                                    {/* TODO: text-muted-foreground placeholder color requires CSS — replace cn() with sx when MUI Button supports conditional color */}
+
                                     <Button
                                         variant="outline"
                                         sx={{

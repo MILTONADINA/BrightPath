@@ -61,7 +61,7 @@ export default function NetworkAnalytics() {
     start: format(new Date(new Date().getFullYear(), 0, 1), "yyyy-MM-dd"),
     end: format(new Date(), "yyyy-MM-dd"),
   });
-  const [selectedSchools, setSelectedSchools] = useState<string[]>([]);
+  useState<string[]>([]);
 
   // Get organization context
   const { data: ownerContext } = useQuery({
@@ -69,7 +69,7 @@ export default function NetworkAnalytics() {
     queryFn: async () => {
       try {
         return await fetchOwnerContext();
-      } catch (_error) {
+      } catch {
         toast.error("Failed to load organization context");
         return null;
       }
@@ -100,7 +100,7 @@ export default function NetworkAnalytics() {
     queryFn: async (): Promise<SchoolComparisonData[]> => {
       try {
         return await fetchSchoolComparison(dateRange);
-      } catch (_error) {
+      } catch {
         toast.error("Failed to load school comparison data");
         return [];
       }
@@ -114,7 +114,7 @@ export default function NetworkAnalytics() {
     queryFn: async (): Promise<AggregatedReportData> => {
       try {
         return await fetchAggregatedReport(dateRange);
-      } catch (_error) {
+      } catch {
         toast.error("Failed to load aggregated report");
         return {
           total_schools: 0,

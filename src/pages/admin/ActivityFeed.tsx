@@ -44,7 +44,7 @@ export default function ActivityFeed() {
   const [activityType, setActivityType] = useState("all");
   const [limit, setLimit] = useState(50);
 
-  const { data: allActivities, isLoading: allActivitiesLoading, } = useActivities(limit);
+  const { data: allActivities } = useActivities(limit);
   const { data: filteredActivities, isLoading: filteredLoading, error: filteredError } = useActivitiesByType(
     activityType,
     limit

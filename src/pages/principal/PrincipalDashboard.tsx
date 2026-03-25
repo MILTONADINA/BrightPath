@@ -135,7 +135,7 @@ export default function PrincipalDashboard() {
     assessmentsLoading;
 
   // Collect all errors
-  const errors = [
+  const _errors = [
     studentsError,
     staffError,
     attendanceError,

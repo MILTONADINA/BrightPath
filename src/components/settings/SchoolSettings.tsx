@@ -301,7 +301,7 @@ export function SchoolSettings() {
       </Card>
 
       {/* Save Button */}
-      {/* TODO: bg-background/95 backdrop-blur - complex Tailwind glass effect, use bgcolor approximation */}
+
       <Box sx={{ display: 'flex', justifyContent: 'flex-end', position: 'sticky', bottom: 0, py: { sm: 1.5 }, bgcolor: 'background.paper' }}>
         <Button onClick={handleSave} sx={{ width: { sm: 'auto' }, height: { md: 40 }, minHeight: '52px', touchAction: 'manipulation' }}>
           <SaveIcon sx={{ height: { sm: 12 }, width: { sm: 12 }, mr: 1 }} />

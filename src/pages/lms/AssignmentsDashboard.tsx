@@ -41,7 +41,7 @@ export default function AssignmentsDashboard() {
   const typedAssignments = (assignments || []) as Assignment[];
   const published = typedAssignments.filter(a => a.status === "published");
   const draft = typedAssignments.filter(a => a.status === "draft");
-  const closed = typedAssignments.filter(a => a.status === "closed");
+  const _closed = typedAssignments.filter(a => a.status === "closed");
   const totalSubmissions = typedAssignments.reduce((s, a) => s + (a.submission_count || 0), 0);
 
   const statusColors: Record<string, string> = { published: "bg-green-100 text-green-800", draft: "bg-gray-100 text-gray-800", closed: "bg-blue-100 text-blue-800" };

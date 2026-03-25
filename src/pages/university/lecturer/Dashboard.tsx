@@ -25,7 +25,7 @@ export default function LecturerDashboard() {
   const [activeTab, setActiveTab] = useState("courses");
 
   // Use hooks instead of inline queries
-  const { data: myCourses, isLoading: myCoursesLoading, } = useLecturerCourses(tenantId, user?.id);
+  const { data: myCourses } = useLecturerCourses(tenantId, user?.id);
   
   // Placeholder for upcoming classes (would need dedicated hook)
   const upcomingClasses: unknown[] = [];

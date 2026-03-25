@@ -17,10 +17,10 @@ export function StudentsEmptyState({
   canManage = true
 }: StudentsEmptyStateProps) {
   return (
-    /* TODO: animate-fade-in - Tailwind custom animation, use MUI Fade if needed */
+
     <Card sx={{ p: 6, textAlign: 'center' }}>
       <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', maxWidth: '28rem', mx: 'auto' }}>
-        {/* TODO: bg-primary/10 alpha color - approximated */}
+
         <Box sx={{ height: 80, width: 80, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', mb: 3, bgcolor: 'primary.light', opacity: 0.8 }}>
           <PeopleIcon sx={{ height: 40, width: 40, color: 'primary.main' }} />
         </Box>

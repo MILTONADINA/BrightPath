@@ -54,7 +54,7 @@ export function ContinueSetupBanner({
     return null;
   }
 
-  // TODO: animate-in slide-in-from-top requires a custom @keyframes animation — add to global CSS
+
   return (
     <Box sx={{ position: 'sticky', top: 0, zIndex: 50, width: '100%', borderBottom: 1, borderColor: 'divider', bgcolor: 'primary.main', color: 'primary.contrastText', boxShadow: 1 }}>
       <Box sx={{ mx: 'auto', px: 2, py: 1.5, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2 }}>

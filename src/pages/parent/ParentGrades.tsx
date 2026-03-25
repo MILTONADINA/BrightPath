@@ -77,7 +77,7 @@ interface SubjectPerformance {
 }
 
 export default function ParentGrades() {
-  const { profile, user } = useAuth();
+  const { profile } = useAuth();
   const { data: children, isLoading: childrenLoading } = useChildrenForParent(
     profile?.id || ""
   );
@@ -117,7 +117,7 @@ export default function ParentGrades() {
   }, [terms, selectedTermId]);
 
   // Get performance trends across terms
-  const { data: performanceTrends, isLoading: trendsLoading } =
+  const { data: performanceTrends } =
     usePerformanceTrends(
       selectedChildId,
       undefined // All terms for trends

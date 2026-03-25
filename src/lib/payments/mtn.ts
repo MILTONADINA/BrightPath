@@ -170,7 +170,7 @@ function formatPhoneNumber(phone: string): string {
     let cleaned = phone.replace(/\D/g, '');
 
     // Add country code if missing
-    const countryPrefixes: Record<string, string> = {
+    const _countryPrefixes: Record<string, string> = {
         '233': 'GH', // Ghana
         '256': 'UG', // Uganda
         '250': 'RW', // Rwanda

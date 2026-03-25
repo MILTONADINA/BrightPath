@@ -42,7 +42,7 @@ export default function SessionManagementDashboard() {
   const typedSessions = (sessions || []) as Session[];
   const desktop = typedSessions.filter(s => s.device_type === "desktop");
   const mobile = typedSessions.filter(s => s.device_type === "mobile");
-  const current = typedSessions.find(s => s.is_current);
+  const _current = typedSessions.find(s => s.is_current);
 
   const deviceIcons: Record<string, React.ReactNode> = { desktop: <LaptopIcon sx={{ height: 16, width: 16 }} />, mobile: <SmartphoneIcon sx={{ height: 16, width: 16 }} />, tablet: <DevicesIcon sx={{ height: 16, width: 16 }} /> };
 

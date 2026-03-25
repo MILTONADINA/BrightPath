@@ -18,7 +18,8 @@ export interface FilteredNavItem {
 
 export function useFilteredNavigation(items: FilteredNavItem[]) {
   const { canAccessRoute, canUseFeature } = useCapabilities();
-  const { hasFeature } = useEntitlements();
+  // useEntitlements() called for side effects (context registration)
+  useEntitlements();
 
   // Check feature access for all items with featureKey
   const featureChecks = useQuery({

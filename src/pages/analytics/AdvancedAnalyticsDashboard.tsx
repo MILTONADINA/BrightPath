@@ -24,9 +24,9 @@ interface Engagement { id: string; name: string; engagementScore: number; attend
 interface ClassPerf { id: string; name: string; averageScore: number; studentCount: number; }
 
 export default function AdvancedAnalyticsDashboard() {
-  const { data: atRisk, isLoading: atRiskLoading, } = useStudentsAtRisk();
+  const { data: atRisk } = useStudentsAtRisk();
   const { data: engagement, isLoading: engagementLoading, } = useStudentEngagement();
-  const { data: classComparison, isLoading: classComparisonLoading, } = useClassComparison();
+  const { data: classComparison } = useClassComparison();
 
   const isLoading = riskLoading || engagementLoading || classLoading;
 

@@ -49,7 +49,7 @@ export function AirtelMoneyIntegration({
     const {
         register,
         handleSubmit,
-        setValue,
+        _setValue,
         watch,
         formState: { errors },
     } = useForm<AirtelMoneyForm>({
@@ -59,7 +59,7 @@ export function AirtelMoneyIntegration({
         },
     });
 
-    const environment = watch("environment");
+    const _environment = watch("environment");
 
     const testConnection = async (_data: AirtelMoneyForm) => {
         setIsTestingConnection(true);

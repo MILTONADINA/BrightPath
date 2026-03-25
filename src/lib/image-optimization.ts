@@ -23,7 +23,7 @@ export function getOptimizedImageProps({
   height,
   priority = false,
   sizes,
-  quality = 85,
+  _quality = 85,
 }: ImageOptimizationOptions) {
   return {
     src,

@@ -5,9 +5,6 @@
  */
 
 import { backendApi } from "@/lib/api/backendApi";
-import { type } from "@/lib/features/featureRegistry";
-import { type } from "@/lib/features/planMatrix";
-import { type } from "@/lib/features/usageTracking";
 
 export interface Entitlement {
   feature_key: string;

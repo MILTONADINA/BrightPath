@@ -42,7 +42,7 @@ export default function SubjectCatalogManager() {
     );
   }
   const typedSubjects = (subjects || []) as Subject[];
-  const typedGroups = (optionGroups || []) as OptionGroup[];
+  const _typedGroups = (optionGroups || []) as OptionGroup[];
   const activeSubjects = typedSubjects.filter(s => s.is_active);
   const coreSubjects = typedSubjects.filter(s => s.category === "core");
   const electiveSubjects = typedSubjects.filter(s => s.category === "elective");

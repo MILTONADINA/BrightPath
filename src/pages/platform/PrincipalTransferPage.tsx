@@ -23,7 +23,7 @@ interface TransferRequest { id: string; new_email?: string; reason?: string; sta
 
 export default function PrincipalTransferPage() {
   const { data: currentRequest, isLoading, } = useCurrentTransferRequest();
-  const { data: pendingRequests, isLoading: pendingRequestsLoading, } = usePendingTransferRequests();
+  const { data: pendingRequests } = usePendingTransferRequests();
   const cancelRequest = useCancelTransferRequest();
 
   if (isLoading && pendingLoading) {

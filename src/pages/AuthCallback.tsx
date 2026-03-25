@@ -39,7 +39,7 @@ export default function AuthCallback() {
 
         const userId = session.user.id;
         const userEmail = session.user.email || "";
-        const userName = session.user.user_metadata?.full_name ||
+        const _userName = session.user.user_metadata?.full_name ||
           session.user.user_metadata?.name ||
           userEmail.split("@")[0];
 

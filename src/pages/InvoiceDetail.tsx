@@ -33,7 +33,7 @@ const InvoiceDetail = () => {
   const [isVoidDialogOpen, setIsVoidDialogOpen] = useState(false);
 
   const { data: invoice, isLoading } = useInvoice(invoiceId!);
-  const { data: payments } = usePayments(invoiceId);
+  usePayments(invoiceId);
 
   if (isLoading) {
     return (

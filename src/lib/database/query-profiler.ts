@@ -179,7 +179,7 @@ export function getOptimizationRecommendations(): Array<{
     severity: 'low' | 'medium' | 'high';
   }> = [];
 
-  const stats = getQueryStats();
+  const _stats = getQueryStats();
   const slowQueries = getSlowQueries();
 
   // Check for tables with many slow queries

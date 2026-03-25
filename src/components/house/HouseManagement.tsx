@@ -43,7 +43,7 @@ export function HouseManagementPage() {
     const [awardPointsDialogOpen, setAwardPointsDialogOpen] = useState(false);
 
     const { data: houses, isLoading } = useHouses();
-    const { data: leaderboard } = useHouseLeaderboard();
+    useHouseLeaderboard();
 
     if (isLoading) {
         return <div>Loading houses...</div>;

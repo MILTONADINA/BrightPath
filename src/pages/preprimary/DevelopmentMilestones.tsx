@@ -66,7 +66,7 @@ const statusConfig = {
 };
 
 const DevelopmentMilestones: React.FC = () => {
-  const { user, tenantId, error: authError } = useAuth();
+  useAuth();
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedDomain, setSelectedDomain] = useState<string>('all');
   const [selectedChild, setSelectedChild] = useState<string>('');
@@ -75,13 +75,13 @@ const DevelopmentMilestones: React.FC = () => {
   const [recordForm, setRecordForm] = useState({ status: '', notes: '' });
 
   // Use hooks instead of inline queries
-  const { data: children, error: childrenError } = useECDChildren();
-  const { data: milestones, isLoading, error: milestonesError } = useDevelopmentalMilestones();
-  const { data: childProgress, error: childProgressError } = useChildMilestoneProgress(selectedChild || undefined);
+  const { data: children } = useECDChildren();
+  const { data: milestones, isLoading } = useDevelopmentalMilestones();
+  const { data: childProgress } = useChildMilestoneProgress(selectedChild || undefined);
   const recordProgressMutation = useRecordMilestoneProgress();
 
   // Handle recording progress
-  const handleRecordSubmit = () => {
+  const _handleRecordSubmit = () => {
     if (!selectedChild || !selectedMilestone) return;
     recordProgressMutation.mutate({
       studentId: selectedChild,

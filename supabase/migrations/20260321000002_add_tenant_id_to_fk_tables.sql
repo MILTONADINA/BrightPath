@@ -55,64 +55,84 @@ CREATE INDEX IF NOT EXISTS idx_thesis_examiners_tenant ON thesis_examiners(tenan
 -- Drop the permissive USING(true) policies and replace with tenant-scoped ones
 
 DROP POLICY IF EXISTS "alumni_employment_all" ON alumni_employment;
+DROP POLICY IF EXISTS "alumni_employment_tenant" ON alumni_employment;
 CREATE POLICY "alumni_employment_tenant" ON alumni_employment FOR ALL USING (tenant_id = public.get_user_tenant_id() OR public.is_platform_admin());
 
 DROP POLICY IF EXISTS "alumni_event_registrations_all" ON alumni_event_registrations;
+DROP POLICY IF EXISTS "alumni_event_registrations_tenant" ON alumni_event_registrations;
 CREATE POLICY "alumni_event_registrations_tenant" ON alumni_event_registrations FOR ALL USING (tenant_id = public.get_user_tenant_id() OR public.is_platform_admin());
 
 DROP POLICY IF EXISTS "asset_maintenance_all" ON asset_maintenance;
+DROP POLICY IF EXISTS "asset_maintenance_tenant" ON asset_maintenance;
 CREATE POLICY "asset_maintenance_tenant" ON asset_maintenance FOR ALL USING (tenant_id = public.get_user_tenant_id() OR public.is_platform_admin());
 
 DROP POLICY IF EXISTS "asset_transfers_all" ON asset_transfers;
+DROP POLICY IF EXISTS "asset_transfers_tenant" ON asset_transfers;
 CREATE POLICY "asset_transfers_tenant" ON asset_transfers FOR ALL USING (tenant_id = public.get_user_tenant_id() OR public.is_platform_admin());
 
 DROP POLICY IF EXISTS "course_prerequisites_all" ON course_prerequisites;
+DROP POLICY IF EXISTS "course_prerequisites_tenant" ON course_prerequisites;
 CREATE POLICY "course_prerequisites_tenant" ON course_prerequisites FOR ALL USING (tenant_id = public.get_user_tenant_id() OR public.is_platform_admin());
 
 DROP POLICY IF EXISTS "credit_note_applications_all" ON credit_note_applications;
+DROP POLICY IF EXISTS "credit_note_applications_tenant" ON credit_note_applications;
 CREATE POLICY "credit_note_applications_tenant" ON credit_note_applications FOR ALL USING (tenant_id = public.get_user_tenant_id() OR public.is_platform_admin());
 
 DROP POLICY IF EXISTS "forum_replies_all" ON forum_replies;
+DROP POLICY IF EXISTS "forum_replies_tenant" ON forum_replies;
 CREATE POLICY "forum_replies_tenant" ON forum_replies FOR ALL USING (tenant_id = public.get_user_tenant_id() OR public.is_platform_admin());
 
 DROP POLICY IF EXISTS "forum_topics_all" ON forum_topics;
+DROP POLICY IF EXISTS "forum_topics_tenant" ON forum_topics;
 CREATE POLICY "forum_topics_tenant" ON forum_topics FOR ALL USING (tenant_id = public.get_user_tenant_id() OR public.is_platform_admin());
 
 DROP POLICY IF EXISTS "message_recipients_all" ON message_recipients;
+DROP POLICY IF EXISTS "message_recipients_tenant" ON message_recipients;
 CREATE POLICY "message_recipients_tenant" ON message_recipients FOR ALL USING (tenant_id = public.get_user_tenant_id() OR public.is_platform_admin());
 
 DROP POLICY IF EXISTS "partner_contacts_all" ON partner_contacts;
+DROP POLICY IF EXISTS "partner_contacts_tenant" ON partner_contacts;
 CREATE POLICY "partner_contacts_tenant" ON partner_contacts FOR ALL USING (tenant_id = public.get_user_tenant_id() OR public.is_platform_admin());
 
 DROP POLICY IF EXISTS "payment_allocations_all" ON payment_allocations;
+DROP POLICY IF EXISTS "payment_allocations_tenant" ON payment_allocations;
 CREATE POLICY "payment_allocations_tenant" ON payment_allocations FOR ALL USING (tenant_id = public.get_user_tenant_id() OR public.is_platform_admin());
 
 DROP POLICY IF EXISTS "payment_installments_all" ON payment_installments;
+DROP POLICY IF EXISTS "payment_installments_tenant" ON payment_installments;
 CREATE POLICY "payment_installments_tenant" ON payment_installments FOR ALL USING (tenant_id = public.get_user_tenant_id() OR public.is_platform_admin());
 
 DROP POLICY IF EXISTS "program_courses_all" ON program_courses;
+DROP POLICY IF EXISTS "program_courses_tenant" ON program_courses;
 CREATE POLICY "program_courses_tenant" ON program_courses FOR ALL USING (tenant_id = public.get_user_tenant_id() OR public.is_platform_admin());
 
 DROP POLICY IF EXISTS "quiz_attempts_all" ON quiz_attempts;
+DROP POLICY IF EXISTS "quiz_attempts_tenant" ON quiz_attempts;
 CREATE POLICY "quiz_attempts_tenant" ON quiz_attempts FOR ALL USING (tenant_id = public.get_user_tenant_id() OR public.is_platform_admin());
 
 DROP POLICY IF EXISTS "quiz_questions_all" ON quiz_questions;
+DROP POLICY IF EXISTS "quiz_questions_tenant" ON quiz_questions;
 CREATE POLICY "quiz_questions_tenant" ON quiz_questions FOR ALL USING (tenant_id = public.get_user_tenant_id() OR public.is_platform_admin());
 
 DROP POLICY IF EXISTS "research_members_all" ON research_members;
+DROP POLICY IF EXISTS "research_members_tenant" ON research_members;
 CREATE POLICY "research_members_tenant" ON research_members FOR ALL USING (tenant_id = public.get_user_tenant_id() OR public.is_platform_admin());
 
 DROP POLICY IF EXISTS "section_instructors_all" ON section_instructors;
+DROP POLICY IF EXISTS "section_instructors_tenant" ON section_instructors;
 CREATE POLICY "section_instructors_tenant" ON section_instructors FOR ALL USING (tenant_id = public.get_user_tenant_id() OR public.is_platform_admin());
 
 DROP POLICY IF EXISTS "student_scholarships_all" ON student_scholarships;
+DROP POLICY IF EXISTS "student_scholarships_tenant" ON student_scholarships;
 CREATE POLICY "student_scholarships_tenant" ON student_scholarships FOR ALL USING (tenant_id = public.get_user_tenant_id() OR public.is_platform_admin());
 
 DROP POLICY IF EXISTS "thesis_examiners_all" ON thesis_examiners;
+DROP POLICY IF EXISTS "thesis_examiners_tenant" ON thesis_examiners;
 CREATE POLICY "thesis_examiners_tenant" ON thesis_examiners FOR ALL USING (tenant_id = public.get_user_tenant_id() OR public.is_platform_admin());
 
 -- equipment_usage_log already has user_id policy, add tenant policy too
 DROP POLICY IF EXISTS "equipment_usage_log_user" ON equipment_usage_log;
+DROP POLICY IF EXISTS "equipment_usage_log_tenant" ON equipment_usage_log;
 CREATE POLICY "equipment_usage_log_tenant" ON equipment_usage_log FOR ALL USING (tenant_id = public.get_user_tenant_id() OR public.is_platform_admin());
 
 COMMIT;
